@@ -10122,7 +10122,7 @@ const LANG = {
     pr6_llega_t:"¿Te llega?", pr6_te_faltan:"te faltan", pr6_justo:"lo más justo, el {d}", pr6_justo_hoy:"lo más justo, hoy", pr6_justo_sin:"lo más justo",
     pr6_tienes_hoy:"Tienes hoy", pr6_faltan_recibos:"Recibos que faltan", pr6_dia_n:"{name} · día {d}",
     pr6_pasa:"Pasa {x} a {bank} antes del {d}", pr6_pasa_hoy:"Pasa {x} a {bank} hoy", pr6_pasa_sin:"Pasa {x} a {bank}",
-    pr6_enlazado_x:"Enlazado · {x}", pr6_enlazado:"Enlazado", pr6_enlazado_d:"Enlazado al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_importe:"Se cobró {x} y la cuota es {y}.", pr6_deuda_sin_dia:"La cuota no tiene día de cobro.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
+    pr6_enlazado_x:"Enlazado · {x}", pr6_enlazado:"Enlazado", pr6_enlazado_d:"Enlazado al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_mas:"El banco cobró {x} más que la cuota.", pr6_deuda_menos:"El banco cobró {x} menos que la cuota.", pr6_es_cuota:"Sí, es la cuota", pr6_cuota_a:"Cambiar la cuota a {x}", pr6_cuota_a_t:"¿Cambiar la cuota a {x}?", pr6_cuota_a_s:"Cambia el total o el plazo de la deuda.", pr6_cuota_a_ok:"Cambiar", pr6_deuda_sin_dia:"La cuota no tiene día de cobro.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
     pr6_de_una_vez:"De una vez", pr6_a_plazos:"A plazos", pr6_meses_n:"{n} meses", pr6_meses:"Meses", pr6_meses_min:"De 2 a 120 meses", pr6_entrada:"Entrada", pr6_entrada_x:"Entrada {x}", pr6_cuota_hasta:"Sin intereses, hasta {d}", pr6_al_mes:"{x}/mes", pr6_plazos_que:"¿Qué compras?", pr6_crear_deuda:"Crear la deuda", pr6_colchon:"Colchón tras el gasto", pr6_colchon_de:"{bank} · mín. {x}",
     pr6_si_gasto:"¿Y si gasto…?", pr6_importe:"Importe", pr6_si_llega:"Llega · te quedan {x}", pr6_no_llega:"No llega · faltan {x}",
     pr6_entra_en:"entra en {bank}", pr6_dia:"día {d}", pr6_dia_menos:"Un día antes", pr6_dia_mas:"Un día después",
@@ -16559,6 +16559,13 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const series=useMemo(function(){ return netWorthSeries(state,{today:seriesToday,liquid:tt.liquid,invested:tt.invested,debtTotal:tt.debtTotal,balanceInputs:tt}); },
     [netWorthHistoryKey(state.accountBalanceHistory,seriesToday),tt,seriesToday].concat(stateDeps(state,NET_WORTH_STATE),settingsDeps(state.settings,NET_WORTH_SETTINGS)));
 
+  // Lo pospuesto en Recibos vive en el almacén local; Plan avisa al guardarlo (feedback 28/11).
+  const [pospuesto,setPospuesto]=useState(pr6PospuestoLeer);
+  useEffect(function(){
+    const relee=function(){ setPospuesto(pr6PospuestoLeer()); };
+    window.addEventListener("mc-pr6-pospuesto",relee);
+    return function(){ window.removeEventListener("mc-pr6-pospuesto",relee); };
+  },[]);
   const overdue=[];
   // La fecha prevista no es un pago: la misma lectura de evidencia que Plan conserva los
   // vencidos aparte y retira el gas confirmado aunque arrastre `wait` (feedback 30/9).
@@ -16573,7 +16580,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       const status=fixedEstadoMes(state,f,tt.curYear,cm,today);
       if(status.paid||fixedSinCobroIn(f,tt.curYear,cm)) return;
       const row={rid:"fixed_"+f.id, day:status.day, name:f.name||t("fj_fixed"), sub:(entOf(accOf(f)).label||""), amount:amount, pos:false};
-      (status.overdue?overdue:rows).push(row);
+      (pr6RevisarVencido({id:row.rid,day:status.day,overdue:status.overdue},today,pospuesto)?overdue:rows).push(row);
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d) || !(d.monthly>0)) return;
@@ -26016,7 +26023,11 @@ function debtPaymentState(s,d,y,m,today){
     var identity=fixedPaymentIdentity(bank,x);
     // Vincular un apunte manual o una notificación no prueba que el saldo ya incluya el
     // pago: sin origen bancario hace falta un BOOK único (NO-GO de revisión, 3/10/2026).
-    if(x.source!=="ob"&&(s.bankTx||[]).filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===identity; }).length!==1) return false;
+    // Salvo la NOTIFICACIÓN del banco que él/ella confirmó como cuota (`debtManual`): la financiación
+    // cobrada a 158,60 con cuota de 158,53 llegaba así y ni confirmándola dejaba de salir pendiente
+    // (feedback 2026-11-28). El cobro lo avisó el banco y la persona dijo que es la cuota. Un apunte
+    // tecleado a mano sigue sin probar nada: ahí no hay banco detrás.
+    if(x.source!=="ob"&&!(x.debtManual&&x.source==="macrodroid")&&(s.bankTx||[]).filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===identity; }).length!==1) return false;
     return fixedPaymentFeedClear(s,identity)&&(s.expenses||[]).filter(function(other){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
@@ -29359,6 +29370,33 @@ function marcarCuotaAMano(s, expenseId, debtId){
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
 }
+/* «Sí, es la cuota» desde la ficha de la deuda en Recibos (feedback 2026-11-28): cuota de 158,53 y el
+   banco cobra 158,60 cada mes. Confirmar un mes y que el anterior siga dudando obligaba a ir mes a mes
+   por Gastos, así que se confirman a la vez todos los cargos ya enlazados a ESA deuda con ESE importe.
+   Va por `marcarCuotaAMano`, la misma puerta que la chapa de Gastos. → {state, subir:[filas]}. */
+function confirmarCobrosDeuda(s, debtId, importe){
+  const c=Math.round(Number(importe)*100), borrados=expenseDeletedSet(s);
+  const ids=((s&&s.expenses)||[]).filter(function(x){
+    return x&&x.debtId===debtId&&x.category==="deudas"&&!x.debtManual&&!x.possibleDup&&Math.round(Number(x.amount)*100)===c&&!expenseIsTombstoned(x,borrados);
+  }).map(function(x){ return x.id; });
+  let st=s; const subir=[];
+  ids.forEach(function(id){ const r=marcarCuotaAMano(st,id,debtId); if(r){ st=r.state; subir.push(r.e); } });
+  return {state:st, subir:subir};
+}
+/* «Cambiar la cuota a X»: lo que cobra el banco pasa a ser la cuota. Va por `debtEditResult`, la misma
+   puerta que Editar deuda (re-ancla el saldo y valida el plazo; con la cuota que amortiza, `amort` la
+   sigue). Si esa puerta lo rechaza no se toca nada y vuelve el error para decirlo. Los cargos con ese
+   importe quedan además confirmados: ella ya dijo que eso es la cuota, y una notificación sin
+   movimiento del banco no la daría por pagada solo por casar los céntimos. → {state, subir} o {error}. */
+function cambiarCuotaAlCobro(s, debtId, importe){
+  const d=((s&&s.debts)||[]).find(function(x){ return x&&x.id===debtId; });
+  if(!d||!(Number(importe)>0)) return {error:"plan_edit_invalid"};
+  const r=debtEditResult(d,Object.assign(debtEditDraft(d),{monthly:String(Math.round(Number(importe)*100)/100)}));
+  if(!r.item) return {error:r.error||"plan_edit_invalid"};
+  const st=planEditCommit(s,"debts",d,r.item);
+  if(st===s) return {error:"plan_edit_changed"};
+  return confirmarCobrosDeuda(st,debtId,importe);
+}
 /* «ES APORTACIÓN A LA META X» (decisión suya del 24/10/2026). Qué cargo admite la marca:
    · del banco (`ob`/`ob-hist`): es lo único que sabe llevarla en `source` y que viaja a la nube y
      al widget. Un apunte a mano o un aviso del móvil se aportan con «Aportar» en la meta;
@@ -29730,12 +29768,20 @@ function reservedSince(state, fromMs, hastaMs){
    devolvían nada («gastos 422 € por encima» con 486 € recibidos).
    En "mes" el margen NO pasa del límite: unos ingresos mayores que el gasto dejan lo gastado a 0,
    no convierten 1.500 € de límite en 1.900 € «para gastar». El límite es un tope de gasto que él
-   eligió; Mi ciclo conserva su neto sin tope (contrato de la 4.26.73). */
-function budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina){
+   eligió.
+   MI CICLO TAMBIÉN TIENE TOPE (feedback 2026-11-28, pareja del dueño en producción): el «neto sin
+   tope» de la 4.26.73 dejaba que una entrada grande que no era la nómina —la llegada a otro banco
+   de la nómina que se pasaba ella misma— bajara lo gastado a −567 €: el widget decía «Pots gastar
+   1.217 €» de un límite de 650 € e Inicio «0 %» cuando en realidad se había pasado. En el ciclo
+   devuelve margen lo que reembolsa un gasto del ciclo (Bizums de una cena, devoluciones), y eso
+   nunca deja más margen que el límite entero; un ingreso grande genérico (`nomina`, ver
+   `monthBudgetStats`) no devuelve nada, como la nómina en el mes. Lo pide `ciclo`: el Balance de
+   un informe mensual ("net" sin ciclo) conserva su neto. */
+function budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina,ciclo){
   const budget=budgetRaw>0?Math.max(0,+(budgetRaw-reserved).toFixed(2)):null;
   const balance=income-spent;
-  const against=mode==="net"?(spent-income)
-    :mode==="mes"?Math.max(0,+(spent-(income-(nomina||0))).toFixed(2)):spent;
+  const against=mode==="net"&&!ciclo?(spent-income)
+    :mode==="mes"||mode==="net"?Math.max(0,+(spent-(income-(nomina||0))).toFixed(2)):spent;
   const shown=mode==="net"?Math.abs(balance):spent;
   const remaining=budget==null?null:budget-against;
   return {spent:spent, income:income, balance:balance, mode:mode, budget:budget, reserved:reserved,
@@ -29747,7 +29793,7 @@ function budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina){
    mes cerrado. Con su propia regla cada una, el 1/11 diría «128 % del presupuesto» de un octubre que
    se vio entero «64 € por debajo» (revisión 26/10/2026). */
 function limiteDeStats(bs, state){
-  return budgetStatsFromAmounts(bs.spent,bs.income,typeof state.budget==="number"?state.budget:0,bs.reserved,bs.cycle?"net":"mes",bs.nomina);
+  return budgetStatsFromAmounts(bs.spent,bs.income,typeof state.budget==="number"?state.budget:0,bs.reserved,bs.cycle?"net":"mes",bs.nomina,bs.cycle);
 }
 // El presupuesto cambia de ventana solo con la preferencia activada y un cobro real.
 // Los informes con fecha explícita conservan sus meses naturales ya cerrados.
@@ -29781,10 +29827,16 @@ function budgetRowSigned(e, state, period, delSet){
 /* ¿Esta entrada de dinero es de las que Gastos RESTA de lo gastado (los «otros ingresos» de su línea)? Entra en el
    banco del día a día y no es la nómina: en el mes natural, la nómina es un ingreso ≥200 € que reconoce `esNomina`
    (un Bizum no lo es nunca); en Mi ciclo, solo la que abre el ciclo (`cicloInc`). UNA regla para Gastos y Plan. */
+/* Ingreso grande de categoría genérica dentro de Mi ciclo que no es el que lo abre: otra nómina o un
+   traspaso propio sin reconocer, no el reembolso de un gasto. UNA sola regla para Gastos
+   (`monthBudgetStats`) y el Plan: si cada uno decide por su cuenta, el Plan netea lo que Gastos ya no
+   devuelve y los dos «gastado» dejan de coincidir (feedback 2026-11-28). */
+function esIngresoGrandeDeCiclo(e){ return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup; }
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
-  // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo).
-  if(ciclo) return e!==cicloInc&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state);
+  // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
+  // y los grandes genéricos, que no devuelven margen).
+  if(ciclo) return e!==cicloInc&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e);
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
 }
@@ -29806,7 +29858,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // ya la aparta `budgetRowSigned`: es la que lo abre. `nominas`/`noNominas` son las claves de los
   // ingresos grandes que se decidieron aquí, para que ingest no tenga que adivinarlos (widget).
   const flows=period.cycle?null:nominaFlowsOf(state);
-  const nominas=[], noNominas=[], traspasos=[];
+  const nominas=[], noNominas=[], traspasos=[], grandes=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
@@ -29827,6 +29879,12 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
         if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
+      /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
+         ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
+         2026-11-28). Va con la nómina y no devuelve margen. Una devolución que queda en la
+         categoría del gasto («super», «ropa»…) sí lo devuelve aunque pase de 200 €. Sus claves
+         viajan al widget para que ingest decida lo mismo sin adivinar. */
+      else if(period.cycle && esIngresoGrandeDeCiclo(e)){ nomina-=v; grandes.push(keyOfExpense(e)); }
     }
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;
@@ -29834,8 +29892,8 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // El ciclo usa el neto aunque el mes natural prefiera gasto bruto: si adelantas una cena,
   // los Bizums recibidos devuelven margen al límite elegido (feedback 28/9).
   const mode=period.cycle?"net":(budgetMode||(state.settings&&state.settings.gTotalMode)||"split");
-  return Object.assign(budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina),
-    {periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos});
+  return Object.assign(budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina,!!period.cycle),
+    {periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -29857,7 +29915,11 @@ function widgetScopeOf(state,stats,anchor,bank){
   const tras=(stats.traspasos||[]).slice().sort();
   /* Con traspasos derivados el hueco cambia de forma A PROPÓSITO: un ingest sin esta regla calcula otro
      alcance y no responde, en vez de contar esa llegada como ingreso. Sin ellos, el alcance de siempre. */
-  const lists=stats.cycle?(tras.length?[anchor||"",tras]:(anchor||"")):[(stats.nominas||[]).slice().sort(),(stats.noNominas||[]).slice().sort()].concat(tras.length?[tras]:[]);
+  /* Con ingresos grandes que no devuelven margen el ciclo lleva tres huecos (ancla, traspasos,
+     grandes): un ingest anterior a la regla calcula otro alcance y no responde, en vez de dar por
+     buena la cifra que los restaba (feedback 2026-11-28). */
+  const gr=(stats.grandes||[]).slice().sort();
+  const lists=stats.cycle?(gr.length?[anchor||"",tras,gr]:tras.length?[anchor||"",tras]:(anchor||"")):[(stats.nominas||[]).slice().sort(),(stats.noNominas||[]).slice().sort()].concat(tras.length?[tras]:[]);
   return JSON.stringify([2,stats.periodStart,stats.cycle?"ciclo":"mes",stats.cycle?"neto":"gasto",
     lists,stats.budget,expenseBankEnts(state).slice().sort(),bank||""]);
 }
@@ -29866,6 +29928,7 @@ function widgetPeriodOf(stats,anchor,scope){
   const w={v:2,kind:stats.cycle?"ciclo":"mes",start:stats.periodStart,anchor:anchor||"",scope:scope};
   if(!stats.cycle){ w.nominas=(stats.nominas||[]).slice(); w.noNominas=(stats.noNominas||[]).slice(); }
   if(stats.traspasos&&stats.traspasos.length) w.traspasos=stats.traspasos.slice();
+  if(stats.cycle&&stats.grandes&&stats.grandes.length) w.grandes=stats.grandes.slice();
   return w;
 }
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto
@@ -37258,7 +37321,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="bb9984a82789c6b437962a100b6fbecc6bfd7276fe314fb4f47dd6abdb35b42f";
+var _rnSha="d3441ecd2d9bf4abeb3464c1a476d8e2736cab8ec4164c09da9d88643a4bd0bb";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -39475,7 +39538,14 @@ function pr6PospuestoLeer(){
     Object.keys(o||{}).forEach(function(k){ if(o[k]===hoy) out[k]=hoy; }); return out;
   }catch(e){ return {}; }
 }
-function pr6PospuestoGuardar(o){ try{ localStorage.setItem(PR6_POSPUESTO_KEY,JSON.stringify(o)); }catch(e){} }
+// Avisa a Inicio, que está premontado y no se entera de un cambio del almacén (feedback 28/11).
+function pr6PospuestoGuardar(o){ try{ localStorage.setItem(PR6_POSPUESTO_KEY,JSON.stringify(o)); }catch(e){}
+  try{ window.dispatchEvent(new CustomEvent("mc-pr6-pospuesto")); }catch(e){} }
+/* «No ha llegado»: la MISMA regla en Plan › Recibos y en Inicio. Inicio tenía la suya, sin el
+   margen ni lo pospuesto, y seguía enseñando un recibo que Plan ya había apartado (feedback 28/11). */
+function pr6RevisarVencido(x, today, pospuesto){
+  return !!x.overdue&&x.day!=null&&today-x.day>PR6_MARGEN_DIAS&&!(pospuesto||{})[x.id];
+}
 /* Enlaces de baja (SPEC §2.6.2): solo páginas oficiales de ayuda comprobadas a mano el
    28/10/2026 (cargan y explican cómo cancelar). Sin URL comprobada no sale el enlace. */
 const PR6_BAJA=[
@@ -39500,7 +39570,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
     else if(a&&a.rv==="trial") review.push(Object.assign({},x,{rv:"trial",dias:a.dias}));
     else if(a&&a.rv==="ghost") review.push(Object.assign({},x,{rv:"ghost",meses:a.meses}));
     else if(a&&a.rv==="cand") review.push(Object.assign({},x,{rv:"cand",cobrado:a.cobrado,previsto:a.previsto,cargo:a.cargo}));
-    else if(x.overdue&&x.day!=null&&today-x.day>PR6_MARGEN_DIAS) review.push(Object.assign({},x,{rv:"late"}));
+    else if(pr6RevisarVencido(x,today,pospuesto)) review.push(Object.assign({},x,{rv:"late"}));
     else if(a&&a.rv==="perm") review.push(Object.assign({},x,{rv:"perm",permYm:a.ym}));
     else due.push(x);
   });
@@ -40176,7 +40246,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     deshacer&&React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"plan-deshacer"},
       React.createElement("span",null, deshacer.msg),
       React.createElement("button",{type:"button",onClick:deshacerYa}, t("f_undo"))),
-    ficha&&fichaRow&&(fichaRow.kind==="debt"||fichaRow.kind==="balloon")&&React.createElement(DeudaFicha,{key:ficha.id,row:fichaRow,state:state,totals:totals,
+    ficha&&fichaRow&&(fichaRow.kind==="debt"||fichaRow.kind==="balloon")&&React.createElement(DeudaFicha,{key:ficha.id,row:fichaRow,state:state,set:set,showToast:showToast,totals:totals,
       onClose:function(){ setFicha(null); },onGoDebts:onGoDebts}),
     ficha&&fichaRow&&(fichaRow.kind==="income"||fichaRow.kind==="transfer")&&React.createElement(FlujoFicha,{key:ficha.id,row:fichaRow,state:state,set:set,totals:totals,showToast:showToast,
       onDeshacer:avisarDeshacer,onClose:function(){ setFicha(null); },
@@ -40973,7 +41043,7 @@ function useEstadoEstable(state){
   if(ref.current!==state&&!(state&&ref.current&&estadoMismasPorciones(ref.current,state))) ref.current=state;
   return ref.current;
 }
-function DeudaFicha({row, state, totals, onClose, onGoDebts}){
+function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const swipe=useSheetSwipe(true,onClose);
   useBackClose(true,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
@@ -40985,10 +41055,32 @@ function DeudaFicha({row, state, totals, onClose, onGoDebts}){
   const ce=useMemo(function(){ return deudaCargoEnlazado(sE,d,y,m,today); },[sE,d,y,m,today]);
   const x=ce&&ce.x, b=x?expenseBankOf(x)||row.bank:row.bank;
   // Pagada con otro importe: se dice lo previsto, como en los recibos («Esperabas X»).
-  const nota=!ce?"":ce.acredita?(Math.round(ce.cuota*100)!==Math.round(Number(x.amount)*100)?tf("pr6_esperabas",{x:eur(ce.cuota)}):""):ce.motivo==="importe"?tf("pr6_deuda_importe",{x:eur(Number(x.amount)),y:eur(ce.cuota)})
+  const nota=!ce?"":ce.acredita?(Math.round(ce.cuota*100)!==Math.round(Number(x.amount)*100)?tf("pr6_esperabas",{x:eur(ce.cuota)}):""):ce.motivo==="importe"?tf(Number(x.amount)>ce.cuota?"pr6_deuda_mas":"pr6_deuda_menos",{x:eur(Math.abs(Math.round(Number(x.amount)*100)-Math.round(ce.cuota*100))/100)})
     :ce.motivo==="sin_dia"?t("pr6_deuda_sin_dia"):t("pr6_deuda_sin_banco");
   // Se cierra la hoja y, al terminar de bajar, Deudas se abre con la deuda a la vista.
   const verDeuda=function(){ swipe.close(); setTimeout(function(){ if(onGoDebts) onGoDebts(id); },320); };
+  /* Cobrada con otro importe (158,60 con cuota de 158,53): solo había «Ver en Deudas» y la nota, y se
+     quedaba dudando; confirmarla vivía escondido en la chapa de Gastos (feedback 2026-11-28). Las dos
+     respuestas valen para todos los meses con ese cargo, no solo el que está a la vista. */
+  const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set);
+  const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
+  const esCuota=function(){
+    let r=null;
+    set(function(s){ r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); return r.state; });
+    if(r) sube(r.subir);
+    if(showToast) showToast(tf("v4_cuota_confirmada",{name:String(d.name||"").trim()||catName("deudas")}));
+  };
+  const cambiaCuota=function(){
+    const importe=Number(x.amount);
+    askConfirm({title:tf("pr6_cuota_a_t",{x:eur(importe)}),sub:t("pr6_cuota_a_s"),ok:t("pr6_cuota_a_ok")}).then(function(yes){
+      if(!yes) return;
+      let r=null;
+      set(function(s){ r=cambiarCuotaAlCobro(s,d.id,importe); return r.state||s; });
+      if(r&&r.error){ if(showToast) showToast(t(r.error)); return; }
+      if(r) sube(r.subir);
+      if(showToast) showToast(t("plan_edit_saved"));
+    });
+  };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet pr6-ficha","data-sheet":"deuda",role:"dialog","aria-modal":"true","aria-labelledby":titleId,
@@ -41011,6 +41103,9 @@ function DeudaFicha({row, state, totals, onClose, onGoDebts}){
             // El aro vacío parecía algo que marcar: solo sale, lleno, cuando el cargo paga la cuota.
             ce.acredita&&React.createElement("span",{className:"pr6-ring on","aria-hidden":"true"},"✓")),
           nota&&React.createElement("div",{className:"pr6-nota","data-testid":"deuda-nota"}, nota),
+          dudaImporte&&React.createElement("div",{className:"pr6-btns pr6-acts"},
+            React.createElement("button",{type:"button",className:"pr6-btn pr6-btn-main","data-act":"es-cuota",onClick:esCuota}, t("pr6_es_cuota")),
+            React.createElement("button",{type:"button",className:"pr6-btn","data-act":"cambiar-cuota",onClick:cambiaCuota}, tf("pr6_cuota_a",{x:eur(Number(x.amount))}))),
           React.createElement("div",{className:"pr6-btns"},
             React.createElement("button",{type:"button",className:"pr6-btn","data-act":"ver-deuda",onClick:verDeuda}, t("pr6_ver_deuda")))))),
     document.body);
