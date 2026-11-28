@@ -6479,6 +6479,8 @@ const sourceBeta258=sourceAt("d687f409c46e04c1709a82bc095bfd6e87bd7050");
 // La 259 servida (cabeza de beta antes de la 260): 01f9c1e9e. Catálogo259 pasa a histórico con la 260.
 const sourceBeta259=sourceAt("01f9c1e9e3cc0d3451e3070e94850e0d5ffd4255");
 const sourceBeta262=sourceAt("e74df84afef39cd70f05218c2a116029c5d9bfe6");
+// La 263 servida (cabeza de beta antes de la 264): fad97db56. Catálogo263 pasa a histórico con la 264.
+const sourceBeta263=sourceAt("fad97db566c2e5ce664220c095c3c962b1468b46");
 // 4.26.229 (11/11/2026): tres ramas sobre la beta 4.26.228 aprobada (c4d6b7b9d): el cierre de «Tus recibos» con un desliz rápido
 // (claude/tus-recibos-cierre), «Más opciones» de un solo movimiento (claude/mas-opciones-suave) y tres por sección, sin «¿Me lo
 // puedo permitir?», aviso de duplicado y filas compactas (claude/recibos-tres-y-duplicado). Las diez tandas aprobadas se retiran con
@@ -7090,9 +7092,54 @@ test("Catálogo253 histórico abre la nota 4.26.253 sin tanda nueva, deja intact
 // 4.26.263 (28/11/2026): sobre la 4.26.262 (e74df84af), tres arreglos que no son web: cobros del widget (claude/fix-widget-cobro),
 // comercio numérico y lector nativo (claude/fix-noti-numerica, el lector requiere APK) y la negación de gasto (claude/fix-gasto-negado).
 // Nota sin tanda nueva; las nueve vivas intactas. Registro: sin cambios (se comprueba). Sin APK nueva: sigue la 64.
-test("Catálogo263 abre la nota 4.26.263 sin tanda nueva, deja intactas las nueve vivas, no toca el registro ni la APK",()=>{
-  const before=JSON.parse(sourceBeta262("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta262("scripts/beta-sources.json"));
+// 4.26.264 (28/11/2026): sobre la 4.26.263 (fad97db56), cuatro arreglos web en `claude/integra-264`: lo pospuesto fuera de
+// «Para revisar» de Inicio (claude/fix-revisar-pospuesto), tu parte en el recibo compartido (claude/fix-recibo-dividido), Mi ciclo
+// con tope sin negativos (claude/fix-ciclo-negativo) y la cuota con céntimos de más (claude/fix-cuota-centimos). UNA tanda nueva,
+// beta-264, con cuatro pasos; las nueve vivas intactas. Registro: solo entra el descriptor beta-264, el último. Sin APK nueva.
+test("Catálogo264 abre la nota 4.26.264 con la tanda beta-264, deja intactas las nueve vivas, solo añade su descriptor y no toca la APK",()=>{
+  const nueva="beta-264",previas=["beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"];
+  const before=JSON.parse(sourceBeta263("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta263("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.263");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");assert.equal(notes.length,before.length+1);
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las nueve tandas vivas");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,[nueva,...previas],"en el panel, la nueva y las nueve de antes");
+  assert.deepEqual(notes[0].tandas.map(g=>g.id),[nueva]);assert.deepEqual(Object.keys(notes[0].tandas[0]),["id","t","items"],"sin APK nueva");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,4,lang+": cuatro puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+    const steps=notes[0].tandas[0].items[lang];
+    assert.equal(steps.length,4,lang+": cuatro pasos, uno por arreglo (E1-E4)");
+    assert.ok(steps.every((s,i)=>s.startsWith((i+1)+". ")),lang+": pasos numerados");
+    for(const step of steps)assert.ok(/MAL|WRONG|MALAMENT/.test(step)&&/BIEN|RIGHT|BÉ/.test(step),lang+": cada paso dice qué es MAL y qué es BIEN");
+  }
+  const textos=source("src/modules/01-i18n.js");
+  const rotulo=key=>{const all=[...textos.matchAll(new RegExp("(?<![A-Za-z0-9_])"+key+':"([^"]*)"',"g"))].map(x=>x[1]);assert.ok(all.length>=3,key+": un texto por idioma");return {es:all[0],en:all[1],ca:all[2]};};
+  for(const [key,paso] of [["tab_plan",0],["v4_plan_recibos",0],["pr6_revisar",0],["pr6_manana_btn",0],["gb_title",1],["rp5_tu_parte",1],["g_cycle",2],["pr6_es_cuota",3],["pr6_ver_deuda",3]]){
+    const r=rotulo(key);for(const lang of ["es","en","ca"])assert.ok(notes[0].tandas[0].items[lang][paso].includes(r[lang]),lang+": el paso "+(paso+1)+" cita «"+r[lang]+"» ("+key+")");
+  }
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),[...Object.keys(integrated),nueva],"el descriptor nuevo, el último");
+  const propio=registro[nueva];delete registro[nueva];
+  assert.deepEqual(registro,integrated,"lo demás del registro, intacto");
+  assert.deepEqual(Object.keys(propio),["web","unidades"]);assert.equal(propio.unidades,true);
+  const fns=logicFunctions(source),dat=logicData(source);
+  for(const f of scopeDependencies({web:propio.web},source,fns))assert.ok(propio.web.some(u=>u.file===f.file&&u.function===f.name),"beta-264: dependencia vigilada: "+f.name);
+  for(const d of scopeDataDependencies({web:propio.web},source,fns,dat))assert.ok(propio.web.some(u=>u.file===d.file&&u.data===d.name),"beta-264: dato vigilado: "+d.name);
+  for(const name of ["pr6RevisarVencido","pr6PospuestoGuardar","BillsManagePush","ReciboPasos","budgetStatsFromAmounts","esIngresoGrandeDeCiclo","monthBudgetStats","DeudaFicha","cuotaDudaOfrecible","confirmarCobrosDeuda","cambiarCuotaAlCobro"])assert.ok(propio.web.some(u=>u.function===name),"beta-264 vigila "+name);
+  assert.ok(propio.web.some(u=>u.file==="src/modules/03-tab-dash.js"&&u.from&&u.from.includes("Lo pospuesto en Recibos")),"Inicio relee lo pospuesto: lleva su bloque");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
+  const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+
+test("Catálogo263 histórico abre la nota 4.26.263 sin tanda nueva, deja intactas las nueve vivas, no toca el registro ni la APK",()=>{
+  const before=JSON.parse(sourceBeta262("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta262("scripts/beta-sources.json"));
+  const source=f=>nl(sourceBeta263(f));
   assert.equal(before[0].v,"4.26.262");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

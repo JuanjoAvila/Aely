@@ -4630,6 +4630,17 @@ function marcarCuotaAMano(s, expenseId, debtId){
    banco cobra 158,60 cada mes. Confirmar un mes y que el anterior siga dudando obligaba a ir mes a mes
    por Gastos, así que se confirman a la vez todos los cargos ya enlazados a ESA deuda con ESE importe.
    Va por `marcarCuotaAMano`, la misma puerta que la chapa de Gastos. → {state, subir:[filas]}. */
+/* Cuándo la ficha ofrece «Sí, es la cuota» / «Cambiar la cuota a X» (revisión de Grok, 28/11): solo si el
+   cargo lo trae el banco (`ob`) o su aviso (`macrodroid`), nunca un apunte tecleado, y si se parece de verdad
+   a la cuota: como mucho 1 € o el 1 % de la cuota de diferencia (lo que sea mayor). Un cobro de 300 € con
+   cuota de 158,53 no es «unos céntimos de más»: ahí solo «Ver en Deudas». */
+function cuotaDudaOfrecible(x, cuota){
+  if(!x||!(Number(cuota)>0)||(x.source!=="ob"&&x.source!=="macrodroid")) return false;
+  const a=Math.round(Number(x.amount)*100), c=Math.round(Number(cuota)*100);
+  if(!isFinite(a)||!(a>0)) return false;
+  const dif=Math.abs(a-c);
+  return dif>0&&dif<=Math.max(100,c/100);
+}
 function confirmarCobrosDeuda(s, debtId, importe){
   const c=Math.round(Number(importe)*100), borrados=expenseDeletedSet(s);
   const ids=((s&&s.expenses)||[]).filter(function(x){

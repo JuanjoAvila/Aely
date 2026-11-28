@@ -1,5 +1,64 @@
 [
   {
+    "v": "4.26.264",
+    "d": "2026-11-28",
+    "t": {
+      "es": "Recibos y ciclo más claros",
+      "en": "Clearer bills and cycle",
+      "ca": "Rebuts i cicle més clars"
+    },
+    "items": {
+      "es": [
+        "Lo que dejas para mañana en Recibos tampoco sale en Inicio como pendiente.",
+        "En un recibo compartido ves tu parte, en la lista y al editarlo.",
+        "Con «Mi ciclo» y un límite, los traspasos y bizums que recibes ya no dejan lo gastado por debajo de cero.",
+        "Si el banco cobra unos céntimos más que la cuota de una deuda, puedes decir que es la cuota o cambiarla desde su ficha."
+      ],
+      "en": [
+        "What you leave for tomorrow in Bills no longer shows up as pending on Home either.",
+        "In a bill you split with someone you see your part, in the list and when you edit it.",
+        "With «My cycle» and a limit, transfers and Bizums you receive no longer push what you spent below zero.",
+        "If the bank charges a few cents more than a debt's payment, you can say it is the payment or change it from its card."
+      ],
+      "ca": [
+        "El que deixes per a demà a Rebuts tampoc no surt a l’Inici com a pendent.",
+        "En un rebut compartit veus la teva part, a la llista i en editar-lo.",
+        "Amb «El meu cicle» i un límit, els traspassos i bizums que reps ja no deixen el que has gastat per sota de zero.",
+        "Si el banc cobra uns cèntims més que la quota d’un deute, pots dir que és la quota o canviar-la des de la seva fitxa."
+      ]
+    },
+    "tandas": [
+      {
+        "id": "beta-264",
+        "t": {
+          "es": "Recibos, ciclo y cuotas",
+          "en": "Bills, cycle and payments",
+          "ca": "Rebuts, cicle i quotes"
+        },
+        "items": {
+          "es": [
+            "1. Plan › Recibos: en «Para revisar», toca un recibo y «Recuérdamelo mañana». Vuelve a Inicio. BIEN: ese recibo ya no sale en «Para revisar» de Inicio. MAL: Inicio lo sigue enseñando.",
+            "2. Plan › Recibos › «Tus recibos»: busca un recibo compartido y ábrelo para editarlo. BIEN: en la fila y arriba de la ficha sale tu parte, la misma que en «Tu parte». MAL: sale el cargo entero del banco.",
+            "3. Inicio con «Mi ciclo» y un límite, en un ciclo con traspasos entre tus cuentas o bizums recibidos. BIEN: lo gastado no baja de 0 y lo libre no pasa del límite. MAL: un porcentaje o un gasto en negativo, o más libre que el límite.",
+            "4. Plan › Recibos: abre una deuda que el banco cobró con céntimos de más («El banco cobró … más que la cuota»). BIEN: salen «Sí, es la cuota» y «Cambiar la cuota a …»; con el primero la nota desaparece y con el segundo, tras confirmar, la cuota pasa a ese importe. MAL: solo sale «Ver en Deudas» o no cambia nada."
+          ],
+          "en": [
+            "1. Plan › Bills: under «To review», tap a bill and «Remind me tomorrow». Go back to Home. RIGHT: that bill no longer shows under «To review» on Home. WRONG: Home still shows it.",
+            "2. Plan › Bills › «Your bills»: find a shared bill and open it to edit. RIGHT: the row and the top of the card show your share, the same as «Your share». WRONG: it shows the bank's full charge.",
+            "3. Home with «My cycle» and a limit, in a cycle with transfers between your accounts or Bizums received. RIGHT: what you spent never goes below 0 and what is left never exceeds the limit. WRONG: a negative percentage or spending, or more left than the limit.",
+            "4. Plan › Bills: open a debt the bank charged a few cents more («The bank charged … more than the payment»). RIGHT: «Yes, it's the payment» and «Change payment to …» appear; the first one removes the note and the second, after confirming, sets the payment to that amount. WRONG: only «See in Debts» shows, or nothing changes."
+          ],
+          "ca": [
+            "1. Pla › Rebuts: a «Per revisar», toca un rebut i «Recorda-m'ho demà». Torna a l’Inici. BÉ: aquest rebut ja no surt a «Per revisar» de l’Inici. MALAMENT: l’Inici el continua ensenyant.",
+            "2. Pla › Rebuts › «Els teus rebuts»: busca un rebut compartit i obre’l per editar-lo. BÉ: a la fila i a dalt de la fitxa surt la teva part, la mateixa que a «La teva part». MALAMENT: surt el càrrec sencer del banc.",
+            "3. Inici amb «El meu cicle» i un límit, en un cicle amb traspassos entre els teus comptes o bizums rebuts. BÉ: el que has gastat no baixa de 0 i el que queda lliure no passa del límit. MALAMENT: un percentatge o una despesa en negatiu, o més lliure que el límit.",
+            "4. Pla › Rebuts: obre un deute que el banc va cobrar amb cèntims de més («El banc va cobrar … més que la quota»). BÉ: surten «Sí, és la quota» i «Canviar la quota a …»; amb el primer la nota desapareix i amb el segon, després de confirmar, la quota passa a aquest import. MALAMENT: només surt «Veure a Deutes» o no canvia res."
+          ]
+        }
+      }
+    ]
+  },
+  {
     "v": "4.26.263",
     "d": "2026-11-28",
     "t": {

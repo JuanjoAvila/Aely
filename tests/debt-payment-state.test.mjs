@@ -89,6 +89,28 @@ test("notificación del banco confirmada a mano acredita con otro importe; sin c
   assert.equal(pending(state({expenses:[{...expense,amount:59,source:"macrodroid",debtManual:true}]})).length,0);
   assert.equal(pending(state({expenses:[{...expense,source:"macrodroid"}]})).length,1);
 });
+/* Revisión de Grok (28/11), R1+R2: la ficha solo ofrece «Sí, es la cuota» / «Cambiar la cuota a X» con un
+   cargo del banco o de su aviso y a ≤1 € o ≤1 % de la cuota; un apunte tecleado o un cobro de 300 con cuota
+   de 158,53 se quedan con «Ver en Deudas». */
+test("cuotaDudaOfrecible: tolerancia de 1 € o 1 % y solo ob/macrodroid",()=>{
+  const x=(amount,source="ob")=>({amount,source});
+  assert.equal(typeof c.cuotaDudaOfrecible,"function");
+  for(const src of ["ob","macrodroid"]){
+    assert.equal(c.cuotaDudaOfrecible(x(158.60,src),158.53),true,src+": 7 céntimos");
+    assert.equal(c.cuotaDudaOfrecible(x(159.53,src),158.53),true,src+": 1 € justo");
+    assert.equal(c.cuotaDudaOfrecible(x(157.53,src),158.53),true,src+": 1 € de menos");
+  }
+  assert.equal(c.cuotaDudaOfrecible(x(61),60),true,"cuota de 60: 1 € justo, dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(61.01),60),false,"cuota de 60: 1,01 € (más de 1 € y del 1 %), fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(160.11),158.53),true,"1 % de 158,53 = 1,58: dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(160.12),158.53),false,"1,59 sobre 158,53: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(300),158.53),false,"300 con cuota 158,53: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(646.40),640),true,"1 % de 640 = 6,40: dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(646.41),640),false,"6,41 sobre 640: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(158.53),158.53),false,"exacta: no hay duda");
+  for(const src of ["manual",undefined,"ob-hist-tecleado"]) assert.equal(c.cuotaDudaOfrecible({amount:158.60,source:src},158.53),false,"origen "+src+": no se ofrece");
+  assert.equal(c.cuotaDudaOfrecible(null,158.53),false);assert.equal(c.cuotaDudaOfrecible(x(158.6),0),false);
+});
 test("la exacta manda: otra marcada a mano con otro importe no deshace el pago",()=>{
   const s=state({expenses:[expense,{...expense,id:"charge-b",merchant:"Otro",obName:"Otro",amount:15,debtManual:true}]});
   assert.equal(pending(s).length,0);assert.equal(c.debtPaymentState(s,debt,y,m,2).expense.id,expense.id);

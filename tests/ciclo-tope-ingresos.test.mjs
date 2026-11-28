@@ -71,4 +71,15 @@ caso("el Plan netea lo mismo que Gastos: una entrada grande que no es la nómina
   const biz=estado([NOMINA,...COMPRAS,fila("z1","bancob","2026-11-26",-100,"Bizum recibido","bizum",{source:"macrodroid"})]);
   assert.equal(c.planReparto(biz,{}).gastado,73300,"un Bizum sí netea, en el Plan igual que en Gastos");
 });
+// Borde de la regla (revisión de Grok, 28/11): 199,99 € de `ingreso` todavía devuelve margen; 200 € ya no.
+caso("borde: una entrada de 199,99 € devuelve margen y una de 200 € no",()=>{
+  assert.equal(c.esIngresoGrandeDeCiclo({amount:-199.99,category:"ingreso"}),false);
+  assert.equal(c.esIngresoGrandeDeCiclo({amount:-200,category:"ingreso"}),true);
+  const casi=estado([NOMINA,...COMPRAS,fila("e1","bancob","2026-11-26",-199.99,"Movimiento","ingreso")]);
+  const justo=estado([NOMINA,...COMPRAS,fila("e2","bancob","2026-11-26",-200,"Movimiento","ingreso")]);
+  assert.equal(+c.dashboardBudgetStats(casi).against.toFixed(2),633.01,"199,99 € devuelve margen");
+  assert.equal(c.dashboardBudgetStats(justo).against,833,"200 € es grande: no devuelve margen");
+  assert.deepEqual(Array.from(c.dashboardBudgetStats(casi).grandes),[]);
+  assert.deepEqual(Array.from(c.dashboardBudgetStats(justo).grandes),[c.keyOfExpense(justo.expenses[4])]);
+});
 console.log(`ciclo-tope-ingresos: ${n} casos OK`);

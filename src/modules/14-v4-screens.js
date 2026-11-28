@@ -2123,7 +2123,8 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   /* Cobrada con otro importe (158,60 con cuota de 158,53): solo había «Ver en Deudas» y la nota, y se
      quedaba dudando; confirmarla vivía escondido en la chapa de Gastos (feedback 2026-11-28). Las dos
      respuestas valen para todos los meses con ese cargo, no solo el que está a la vista. */
-  const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set);
+  // Solo un cargo del banco o de su aviso, y a 1 € o al 1 % de la cuota como mucho (`cuotaDudaOfrecible`).
+  const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
   const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
   const esCuota=function(){
     let r=null;
