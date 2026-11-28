@@ -1,3 +1,12 @@
+## [4.26.264] — 2026-11-28 · Candidata de beta con tanda beta-264: pospuesto, recibo compartido, ciclo con tope y cuota con céntimos
+
+- **Qué lleva (sobre la 4.26.263, fad97db56; rama `claude/integra-264`).** Cuatro arreglos web, una tanda nueva `beta-264` de cuatro pasos (E1-E4). Las nueve tandas vivas siguen; sus huellas cambian porque su alcance toca `08-motor-bank` y `14-v4-screens`. Sin APK nueva; sin SQL. **Al promocionar, desplegar también `ingest`** (`widget.ts` aplica la misma regla del ciclo).
+- **E1 Inicio sin lo pospuesto (`claude/fix-revisar-pospuesto`, 3dd5fb60b).** «Para revisar» de Inicio usa la misma regla que Plan › Recibos (`pr6RevisarVencido`: margen y pospuesto) y se entera al posponer (evento `mc-pr6-pospuesto`).
+- **E2 Recibo compartido con tu parte (`claude/fix-recibo-dividido`, 5d70ecb03).** La fila de «Tus recibos» y la cabecera de Editar enseñan tu parte; un mes congelado en `soloMes` sin reparto ya no se lee como tu parte.
+- **E3 Mi ciclo con tope sin negativos (`claude/fix-ciclo-negativo`, aa1604ff0 + 81b2598a3).** `budgetStatsFromAmounts(..., ciclo)`: lo usado = max(0, gasto − (ingresos − grandes)); una entrada ≥200 € de `ingreso` que no es la nómina (`esIngresoGrandeDeCiclo`) no devuelve margen. Plan netea igual. `grandes` viaja en el periodo y el alcance del widget; Edge `ingest/widget.ts` con la misma regla.
+- **E4 Cuota con céntimos de más (`claude/fix-cuota-centimos`, a9454c510).** La ficha de la deuda en Plan ofrece «Sí, es la cuota» (`confirmarCobrosDeuda`) y «Cambiar la cuota a X» (`cambiarCuotaAlCobro`), para todos los meses con ese cargo. El commit de salidas de build (ea52481a0) no se integra: se regenera.
+- **Tests.** Entra Catálogo264 (registro con el descriptor `beta-264`, el último); Catálogo263 pasa a histórico (lee fad97db56); `revisar-beta` cuenta la 264 con una tanda.
+
 ## [4.26.263] — 2026-11-28 · Candidata de beta, sin tanda nueva: widget, comercio numérico y gasto negado
 
 - **Qué lleva (sobre la 4.26.262, e74df84af; ramas `claude/fix-widget-cobro`, `claude/fix-noti-numerica`, `claude/fix-gasto-negado`).** Nada web: la nota es familiar y no abre tanda. Lo del servidor llega al desplegar `ingest`; el lector nativo, con la próxima APK.

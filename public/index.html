@@ -29374,6 +29374,17 @@ function marcarCuotaAMano(s, expenseId, debtId){
    banco cobra 158,60 cada mes. Confirmar un mes y que el anterior siga dudando obligaba a ir mes a mes
    por Gastos, así que se confirman a la vez todos los cargos ya enlazados a ESA deuda con ESE importe.
    Va por `marcarCuotaAMano`, la misma puerta que la chapa de Gastos. → {state, subir:[filas]}. */
+/* Cuándo la ficha ofrece «Sí, es la cuota» / «Cambiar la cuota a X» (revisión de Grok, 28/11): solo si el
+   cargo lo trae el banco (`ob`) o su aviso (`macrodroid`), nunca un apunte tecleado, y si se parece de verdad
+   a la cuota: como mucho 1 € o el 1 % de la cuota de diferencia (lo que sea mayor). Un cobro de 300 € con
+   cuota de 158,53 no es «unos céntimos de más»: ahí solo «Ver en Deudas». */
+function cuotaDudaOfrecible(x, cuota){
+  if(!x||!(Number(cuota)>0)||(x.source!=="ob"&&x.source!=="macrodroid")) return false;
+  const a=Math.round(Number(x.amount)*100), c=Math.round(Number(cuota)*100);
+  if(!isFinite(a)||!(a>0)) return false;
+  const dif=Math.abs(a-c);
+  return dif>0&&dif<=Math.max(100,c/100);
+}
 function confirmarCobrosDeuda(s, debtId, importe){
   const c=Math.round(Number(importe)*100), borrados=expenseDeletedSet(s);
   const ids=((s&&s.expenses)||[]).filter(function(x){
@@ -37321,7 +37332,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d3441ecd2d9bf4abeb3464c1a476d8e2736cab8ec4164c09da9d88643a4bd0bb";
+var _rnSha="9ccc2b0ff865f15f175a9669182a208a9dd06d30cf1bc7c0a75f75570ba2ffd4";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41062,7 +41073,8 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   /* Cobrada con otro importe (158,60 con cuota de 158,53): solo había «Ver en Deudas» y la nota, y se
      quedaba dudando; confirmarla vivía escondido en la chapa de Gastos (feedback 2026-11-28). Las dos
      respuestas valen para todos los meses con ese cargo, no solo el que está a la vista. */
-  const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set);
+  // Solo un cargo del banco o de su aviso, y a 1 € o al 1 % de la cuota como mucho (`cuotaDudaOfrecible`).
+  const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
   const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
   const esCuota=function(){
     let r=null;
