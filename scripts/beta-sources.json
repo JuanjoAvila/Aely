@@ -4113,6 +4113,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -5954,6 +5958,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -8795,6 +8803,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -10636,6 +10648,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -13261,6 +13277,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -16761,6 +16781,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -18444,6 +18468,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -20270,6 +20298,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -23011,6 +23043,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -26056,6 +26092,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -28107,6 +28147,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "edge": [
@@ -30678,6 +30722,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -32737,6 +32785,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -37757,6 +37809,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -39598,6 +39654,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -42975,6 +43035,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "native": [
@@ -50428,6 +50492,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -53192,6 +53260,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "edge": [
@@ -55072,6 +55144,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -67629,6 +67705,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -80977,6 +81057,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -90489,6 +90573,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -99930,6 +100018,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -102860,6 +102952,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -104758,6 +104854,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -112315,6 +112415,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "edge": [
@@ -118418,6 +118522,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -120713,6 +120821,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -122652,6 +122764,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -124586,6 +124702,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -126516,6 +126636,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -130214,6 +130338,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reservaMetaActiva"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -134177,6 +134305,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -136186,6 +136318,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -140016,6 +140152,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -142294,6 +142434,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -158789,6 +158933,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -160797,6 +160945,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaDudaOfrecible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "confirmarCobrosDeuda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cambiarCuotaAlCobro"
       }
     ],
     "unidades": true
@@ -172400,6 +172560,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -175952,6 +176116,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaDudaOfrecible"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "confirmarCobrosDeuda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cambiarCuotaAlCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCuotaAMano"
       }
     ],
     "unidades": true
@@ -180505,6 +180685,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -189267,6 +189451,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -191892,6 +192080,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -194540,6 +194732,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -196934,6 +197130,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -199565,6 +199765,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -203888,6 +204092,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -219508,6 +219716,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -223523,6 +223735,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -225306,6 +225522,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -227183,6 +227403,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboPagadoCon"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esIngresoGrandeDeCiclo"
       }
     ],
     "unidades": true
@@ -227233,6 +227457,11 @@
         "file": "src/modules/03-tab-dash.js",
         "from": "  // Lo pospuesto en Recibos vive en el almacén local",
         "to": "  },[]);"
+      },
+      {
+        "file": "src/modules/11-app-main.js",
+        "from": "  // INC-0410 guardado: de aquí al límite está cuándo y qué estado se escribe en disco. Cambiarlo invalida las revisiones que prometen conservar algo al cerrar o recargar.",
+        "to": "  // INC-0410 guardado: límite."
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -228781,6 +229010,194 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reciboPagadoCon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSkipPersist"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSaveRaw"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reconcileGemelosAutomaticos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "planSyncEditState"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcPersistCommit"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncRecords"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "planSyncStore"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncStore"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mergeAccountBalanceHistory"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obPendingAbsorbedState"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloMismosCampos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloAvisoKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoAutomatico"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloDatos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloCompatible"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gemeloDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pushGemelos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloAvisoAutomatico"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloAsignar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "manualBalanceCommit"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "goalSyncSnapshot"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "planSyncRecords"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcLoadRaw"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obPendingGroup"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obIsPending"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obReferenceKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedEnqueue"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidaPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obConfirmedRestore"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedRestore"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedJoin"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedPersist"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "lapidasTope"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "pushDeleted"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedMerge"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedStorageKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedDisk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "obAbsorbedIdsKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSkipPersist"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "EXP_SUFFIX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "gemeloCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "PLAN_EDIT_INTENT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "gemeloDatosCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "gemeloDiasCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GEMELOS_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DELETED_AT_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DELETED_MAX"
       }
     ],
     "unidades": true
