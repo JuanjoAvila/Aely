@@ -2,6 +2,10 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
 import {register} from "node:module";
+import {conShasReescritos} from "../scripts/shas-reescritura.mjs";
+// Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
+// (ver scripts/shas-reescritura.mjs); lo vivo y los literales de aquí ya llevan los nuevos.
+const gitShowHistorico=(args,opts)=>conShasReescritos(execFileSync("git",args,opts));
 // Los dos módulos se importan DESPUÉS de registrar el hook de cachés (ver tests/helpers/beta-memo-hook.mjs: sin él
 // este fichero tarda horas y no se puede tocar beta-source-code.mjs sin mover huellas de dos descriptores).
 register("./helpers/beta-memo-hook.mjs",import.meta.url);
@@ -16,15 +20,15 @@ const read=f=>{if(!liveCache.has(f))liveCache.set(f,fs.readFileSync(new URL("../
 const nlCache=new Map();
 const nl=raw=>{let v=nlCache.get(raw);if(v===undefined){v=raw.replace(/\r\n/g,"\n");nlCache.set(raw,v);}return v;};
 // Los contratos retirados del panel se prueban con su catálogo publicado, contra el código actual.
-const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f9f97a7ecb9113d2aed9de:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+const historicalNotes=JSON.parse(gitShowHistorico(["show","2c185104ef7b537e97f9f97a7ecb9113d2aed9de:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
 // El alta110 pertenece al commit previo al retiro; los lectores y mutantes siguen usando read actual.
-const delivered110Notes=JSON.parse(execFileSync("git",["show","6ff7ea2e3abcf1501e355cfcca13a16c14752755:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+const delivered110Notes=JSON.parse(gitShowHistorico(["show","6ff7ea2e3abcf1501e355cfcca13a16c14752755:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
 const source112Cache=new Map();
-const source112=f=>{if(!source112Cache.has(f))source112Cache.set(f,execFileSync("git",["show","61a80554e426cf1c93a74d016025ace1c87b5b5c:"+f],{encoding:"utf8",maxBuffer:10e6}));return source112Cache.get(f);};
+const source112=f=>{if(!source112Cache.has(f))source112Cache.set(f,gitShowHistorico(["show","61a80554e426cf1c93a74d016025ace1c87b5b5c:"+f],{encoding:"utf8",maxBuffer:10e6}));return source112Cache.get(f);};
 // Fuentes inmutables de la integración114: catálogo113 ya retirado (76bd8162), beta113 servida
 // (fde8d2d1) y el arreglo del solape tal como se revisó (2d1f59f4, que nace de esa beta).
 const sourceAtCache=new Map();
-const sourceAt=sha=>f=>{const k=sha+":"+f;if(!sourceAtCache.has(k))sourceAtCache.set(k,execFileSync("git",["show",k],{encoding:"utf8",maxBuffer:10e6}));return sourceAtCache.get(k);};
+const sourceAt=sha=>f=>{const k=sha+":"+f;if(!sourceAtCache.has(k))sourceAtCache.set(k,gitShowHistorico(["show",k],{encoding:"utf8",maxBuffer:10e6}));return sourceAtCache.get(k);};
 const source113=sourceAt("76bd81627aee8adbf8f618b306364055bfbd3deb");
 // Integración115: beta114 servida (e738789a) y el arreglo del widget tal como se revisó
 // (ec1e1c9e, que nace de esa beta).
@@ -374,7 +378,7 @@ const archiveId="inc-0810-inicio-grafica-significado";
 const archiveFiles=new Map();
 const archiveHistory=(sha,file)=>{
   const key=sha+":"+file;
-  if(!archiveFiles.has(key))archiveFiles.set(key,execFileSync("git",["show",key],{encoding:"utf8",maxBuffer:10e6,stdio:["ignore","pipe","ignore"]}));
+  if(!archiveFiles.has(key))archiveFiles.set(key,gitShowHistorico(["show",key],{encoding:"utf8",maxBuffer:10e6,stdio:["ignore","pipe","ignore"]}));
   return archiveFiles.get(key);
 };
 function auditedScope(id,source){
@@ -431,8 +435,8 @@ test("Indicador107 vigila CSS, geometría y controladores sin reabrir dinero aje
   assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_name_ph:"Otro (opcional'):source(f)).web,before,"un texto financiero ajeno no pertenece al indicador");
 });
 test("Indicador107 conserva las33 unidades previas y declara el cambio real de contorno",()=>{
-  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,execFileSync("git",["show","d89937ab33fc8997a56133edd027dc66eaef7d81:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache.get(f);};
-  const cache107=new Map(),source107=f=>{if(!cache107.has(f))cache107.set(f,execFileSync("git",["show","8f602047a002158016d93b0d60185f43bbfaa473:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache107.get(f);};
+  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","d89937ab33fc8997a56133edd027dc66eaef7d81:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache.get(f);};
+  const cache107=new Map(),source107=f=>{if(!cache107.has(f))cache107.set(f,gitShowHistorico(["show","8f602047a002158016d93b0d60185f43bbfaa473:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache107.get(f);};
   const antes=JSON.parse(base("scripts/beta-sources.json")),actual=JSON.parse(source107("scripts/beta-sources.json"));
   assert.equal(Object.keys(antes).length,33);
   assert.deepEqual(Object.keys(actual).filter(id=>!antes[id]),["inc-0810-nav-indicator"]);
@@ -455,7 +459,7 @@ if(process.argv.includes("--nav-indicator-only")) process.exit(failed?1:0);
 // El contrato de la gráfica retirada sigue en su fuente inmutable: no se reescribe su
 // identidad rechazada para que parezca la del renderer nuevo (2026-10-09).
 test("Inicio109 histórico vigila ausencia de fechas, moneda, escala y dibujo en los tres idiomas",()=>{
-  const cache=new Map(),source=f=>{if(!cache.has(f))cache.set(f,execFileSync("git",["show","68fb379aa0c810dc1c26630265ec02f589d9963a:"+f],{encoding:"utf8",maxBuffer:10e6}).replace(/\r\n/g,"\n"));return cache.get(f);};
+  const cache=new Map(),source=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","68fb379aa0c810dc1c26630265ec02f589d9963a:"+f],{encoding:"utf8",maxBuffer:10e6}).replace(/\r\n/g,"\n"));return cache.get(f);};
   const id="inc-0810-inicio-grafica-significado",scope=JSON.parse(source("scripts/beta-sources.json"))[id],before=betaRevision(id,source,undefined,scope).web;
   for(const [file,from,to] of [
     ["src/modules/03-tab-dash.js",'?t("v4_chart_line"):t("v4_hist_empty")','?t("v4_hist_empty"):t("v4_chart_line")'],
@@ -578,7 +582,7 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
 });
 
 test("La integración112 histórica no cambia las otras unidades ni repina el rechazo109",()=>{
-  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,execFileSync("git",["show","bf3f04a76da52f0cabcef3da466e96119a3398df:"+f],{encoding:"utf8",maxBuffer:10e6}));return cache.get(f);};
+  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","bf3f04a76da52f0cabcef3da466e96119a3398df:"+f],{encoding:"utf8",maxBuffer:10e6}));return cache.get(f);};
   const before=JSON.parse(base("scripts/beta-sources.json")),actual=JSON.parse(source112("scripts/beta-sources.json")),old="inc-0810-inicio-grafica-significado",current="inc-0910-inicio-solo-actual";
   assert.deepEqual(Object.keys(actual).filter(id=>!before[id]),[current]);
   for(const [id,scope] of Object.entries(before)){
@@ -604,7 +608,7 @@ test("La integración112 histórica no cambia las otras unidades ni repina el re
 // Este registro describe la integración cerrada109, no los cambios posteriores110.
 // Su metadata se lee del commit inmutable; los contratos y mutantes runtime siguen en read.
 test("Integración109 histórica conserva las tres revisiones y solo cambia dos identidades anteriores",()=>{
-  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,execFileSync("git",["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
+  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,gitShowHistorico(["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
   const base=f=>at("d89937ab33fc8997a56133edd027dc66eaef7d81",f),integrated=f=>at("68fb379aa0c810dc1c26630265ec02f589d9963a",f),before=JSON.parse(base("scripts/beta-sources.json")),actual=JSON.parse(integrated("scripts/beta-sources.json"));
   const leaves={"inc-0810-nav-indicator":"8f602047a002158016d93b0d60185f43bbfaa473","inc-0810-metas-editar-regla":"784a813946678bf56b77d32d565e517b622afb96","inc-0810-inicio-grafica-significado":"d3fadcc47cdfd7d8cda349c3d2f4963359b7a59d"};
   assert.equal(Object.keys(actual).length,36);assert.deepEqual(Object.keys(actual).filter(id=>!before[id]).sort(),Object.keys(leaves).sort());
@@ -626,7 +630,7 @@ test("Integración109 histórica conserva las tres revisiones y solo cambia dos 
 // El retiro es selectivo: se apoya en código publicado inmutable y conserva cada guion
 // pendiente/rechazado. El gate HTTP/ZIP previo queda en el acta, no se infiere de este test.
 test("Retiro109 elimina solo las cinco aprobadas entregadas y conserva todo el historial",()=>{
-  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,execFileSync("git",["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
+  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,gitShowHistorico(["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
   const published=f=>at("42970af6b6c1c1fe6a90f8e9caf60a787087425a",f);
   const ids=["inc-0710-gastos-mes-madrid","inc-0710-appstate-listener-cleanup","inc-0710-banknotif-cleanup","inc-0710-auth-disposal","inc-0810-dashboard-recents-memo"];
   // El retiro ya entregado se contrasta con su fuente y alcance inmutables; un fix posterior
@@ -640,7 +644,7 @@ test("Retiro109 elimina solo las cinco aprobadas entregadas y conserva todo el h
 });
 
 test("Integración112 histórica conserva BackClose110 y Bienes111",()=>{
-  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,execFileSync("git",["show","68fb379aa0c810dc1c26630265ec02f589d9963a:"+f],{encoding:"utf8",maxBuffer:10e6}));return cache.get(f);};
+  const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","68fb379aa0c810dc1c26630265ec02f589d9963a:"+f],{encoding:"utf8",maxBuffer:10e6}));return cache.get(f);};
   const before=JSON.parse(base("scripts/beta-sources.json")),actual=JSON.parse(source112("scripts/beta-sources.json")),id="inc-0810-backclose-handover";
   assert.equal(Object.keys(before).length,36);assert.equal(Object.keys(actual).length,39);
   assert.deepEqual(Object.keys(actual).filter(key=>!before[key]),["inc-2709-07-bienes-toque",id,"inc-0910-inicio-solo-actual"]);
@@ -16799,7 +16803,7 @@ test("la compatibilidad requiere la misma fuente histórica y no acepta aliases 
   }
   // Gasolina cambia TR: el positivo usa su fuente fija anterior, mientras los diez lectores
   // actuales de arriba deben rechazar la aprobación histórica. No se repina el catálogo.
-  const sha="f5288e838e2ccc738344bf7d9363fa4d01dda8ce",history=(ref,file)=>execFileSync("git",["show",ref+":"+file],{encoding:"utf8",maxBuffer:8*1024*1024});
+  const sha="f5288e838e2ccc738344bf7d9363fa4d01dda8ce",history=(ref,file)=>gitShowHistorico(["show",ref+":"+file],{encoding:"utf8",maxBuffer:8*1024*1024});
   const fixedRead=file=>history(sha,file),fixedScope=JSON.parse(history("b3fe03c358d1603ff7d91b610d64d6114bc7a6ed","scripts/beta-sources.json"))[id];
   const current=betaRevision(id,fixedRead,["web","native","edge"],fixedScope),compatible=betaCompatible(g,current,fixedScope);
   assert.ok(compatible.codigosCompatibles.length>=1);assert.equal(compatible.compatibilidadGit[0].sha,sha);
@@ -16974,7 +16978,7 @@ test("Recientes106 reanclada conserva expresión, identidad y recibo completos",
   assert.notEqual(sinAuto132,currentText,"la 132 excluye autoGemelo");
   assert.equal(sinAuto132,scopeText(sinAbsorcion143(anchor),source119),"la expresión de Recientes no cambia en la120 ni en la122, salvo el filtro de la132");
   assert.notEqual(current.web,current119.web,"la clave con ordinal mueve la identidad: no se conserva la de la119");
-  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,execFileSync("git",["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
+  const cache=new Map(),at=(sha,f)=>{const k=sha+":"+f;if(!cache.has(k))cache.set(k,gitShowHistorico(["show",k],{encoding:"utf8",maxBuffer:10e6}));return cache.get(k);};
   for(const sha of ["bf3f04a76da52f0cabcef3da466e96119a3398df","68fb379aa0c810dc1c26630265ec02f589d9963a","42970af6b6c1c1fe6a90f8e9caf60a787087425a"]){
     const before=JSON.parse(at(sha,"scripts/beta-sources.json"))[id],source=f=>at(sha,f);
     assert.ok(before,"el baseline debe contener la unidad106 real");
