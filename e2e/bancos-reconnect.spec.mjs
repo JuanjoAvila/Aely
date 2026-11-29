@@ -3,7 +3,7 @@
  * Decisiones 2026-07-26 (tras CaixaBank invalid_request y el rechazo .18):
  *  · la noti / handleGoto("banks|…") aterriza SOLO en Cartera con el banner visible;
  *  · Mis bancos pinta rojo con state.bankIssues aunque bank_links diga «active»;
- *  · TR desconectado tiene banner propio, sin mezclarse con Open Banking.
+ *  · TR desconectado tiene aviso propio (píldora bajo Inversiones), sin mezclarse con Open Banking.
  */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
@@ -154,12 +154,14 @@ test("TR desconectado: banner en Cartera; el CTA abre Mis bancos con TR, no OAut
   });
 
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
-  const banner = page.locator(".v4-tr-issue");
-  await expect(banner).toBeVisible({ timeout: 10_000 });
-  await expect(banner).toContainText(/Trade Republic/i);
+  // Desde el 29/11 el aviso es una píldora bajo Inversiones; la tarjeta con botón gigante ya no existe.
+  const chip = page.locator('button[data-bs-chip="trade_republic"]');
+  await expect(chip).toBeVisible({ timeout: 10_000 });
+  await expect(chip).toContainText(/Trade Republic/i);
+  await expect(page.locator(".v4-tr-issue")).toHaveCount(0);
 
   await page.evaluate(() => { window.__e2eConnects = 0; cloud.bankConnect = async () => { window.__e2eConnects++; return { ok:true, url:"x" }; }; });
-  await banner.locator(".v4-cta").click();
+  await chip.click();
   await expect(page.locator(".v4-banks")).toBeVisible({ timeout: 10_000 });
   // TR no es Open Banking: el CTA NO debe llamar a bankConnect.
   expect(await page.evaluate(() => window.__e2eConnects)).toBe(0);
@@ -180,5 +182,5 @@ test("TR en frío: un status desconectado sin authExpired NO inventa otra recone
   });
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await page.waitForTimeout(500);
-  await expect(page.locator(".v4-tr-issue")).toHaveCount(0);
+  await expect(page.locator("[data-bs-chip]")).toHaveCount(0);
 });

@@ -746,19 +746,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   // Banco a resaltar al entrar (viene del sync o del banner de Cartera): lo centramos en
   // pantalla, que con tres o cuatro bancos enlazados el bueno se pierde en la lista (2026-07-24).
-  // TR llega como focus «trade_republic» → abre su ficha de bróker, no una fila OB.
+  // TR y MyInvestor llegan como focus con su clave de bróker → abre su ficha, no una fila OB.
   const focusRef=useRef(null);
   useEffect(function(){
     if(!focusAspsp) return;
-    if(focusAspsp==="trade_republic" || focusAspsp==="tr"){
+    const brFocus=focusAspsp==="tr"?"trade_republic":focusAspsp;
+    if(brFocus==="trade_republic" || brFocus==="myinvestor"){
       // Si venías a reconectar y TR no estaba en `brokersOn`, su fila ni existía: el deep-link
       // aterrizaba en una lista sin TR, sin fallo visible (2026-07-31). Reconectar SIEMPRE implica
       // que la quieres ver. Y se abre su ficha directamente: antes había que bajar a buscarla
       // («le doy y no me lleva a Trade Republic», 2026-07-31).
-      if(brokersOn.indexOf("trade_republic")<0){
-        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat(["trade_republic"])})}); });
+      if(brokersOn.indexOf(brFocus)<0){
+        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat([brFocus])})}); });
       }
-      setFicha("br:trade_republic");
+      setFicha("br:"+brFocus);
       return;
     }
     if(!links || !links.length) return;
@@ -821,7 +822,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
-    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); }).catch(function(){ setMiSt("off"); });
+    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
   const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.

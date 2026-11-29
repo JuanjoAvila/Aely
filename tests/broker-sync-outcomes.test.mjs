@@ -5,7 +5,7 @@ import fs from "node:fs";
 const source=fs.readFileSync("src/modules/11-app-main.js","utf8");
 const from=source.indexOf("  const runBrokerSync=function(opts){"),to=source.indexOf("  /* La pantalla de Inversiones",from);
 assert.ok(from>=0&&to>from);
-const make=Function("brokerSyncing","stateRef","trBridge","trPhoneSaved","signalTrAlive","signalTrDead","applyBrokerPositions","cloud","sessionRef","BROKER_SYNC_THROTTLE","avisaSync","tf","t","tabOrderOf","setTab","trLogFailure","trLogStartupStatus",source.slice(from,to)+"return runBrokerSync;");
+const make=Function("brokerSyncing","stateRef","trBridge","trPhoneSaved","signalTrAlive","signalTrDead","applyBrokerPositions","cloud","sessionRef","BROKER_SYNC_THROTTLE","avisaSync","tf","t","tabOrderOf","setTab","trLogFailure","trLogStartupStatus","signalMiStatus",source.slice(from,to)+"return runBrokerSync;");
 const core=fs.readFileSync("src/modules/00-core.js","utf8");
 const sanitize=Function("USO_OK",core.slice(core.indexOf("function mcLogCode("),core.indexOf("var _mcSentryReady"))+"return mcLogEvent;")([]);
 const trSource=fs.readFileSync("src/modules/06-sync-brokers.js","utf8"),logStart=trSource.indexOf("function trLogFailure("),logEnd=trSource.indexOf("function TRSync(",logStart);
@@ -16,7 +16,7 @@ async function run(tr,mi,opts={manual:true,inv:true},busy=false,failApply=false)
   const trLog=logStart>=0?Function("cloud",trSource.slice(logStart,logEnd)+"return trLogFailure;")(cloud):function(){};
   const startup=trSource.includes("function trLogStartupStatus(")?Function("cloud","trPhoneSaved",trSource.slice(logStart,logEnd)+"return trLogStartupStatus;")(cloud,()=>true):function(){};
   const lock={current:busy};
-  const fn=make(lock,{current:{lastMiSync:Date.now()}},function(){return bridge;},function(){return true;},function(){signals.push("alive");},function(){signals.push("dead");},function(p,key){if(failApply&&key==="lastTrSync")throw new Error("synthetic client exception");applied.push(key);},cloud,{current:{}},60000,function(o,m){messages.push(m);},function(k,v){return k+":"+JSON.stringify(v);},function(k){return k;},function(){return ["inicio","gastos","plan","cartera"];},function(){},trLog,startup);
+  const fn=make(lock,{current:{lastMiSync:Date.now()}},function(){return bridge;},function(){return true;},function(){signals.push("alive");},function(){signals.push("dead");},function(p,key){if(failApply&&key==="lastTrSync")throw new Error("synthetic client exception");applied.push(key);},cloud,{current:{}},60000,function(o,m){messages.push(m);},function(k,v){return k+":"+JSON.stringify(v);},function(k){return k;},function(){return ["inicio","gastos","plan","cartera"];},function(){},trLog,startup,function(dead){signals.push(dead?"mi-dead":"mi-alive");});
   const result=await fn(opts);
   return {applied,messages,calls,signals,events,result,locked:lock.current};
 }
@@ -28,7 +28,9 @@ const soft=bank=>'⚠ bank_syncsoft:'+JSON.stringify({bank});
 for(const [tr,mi,bank]of [["ok","none","Trade Republic"],["none","ok","MyInvestor"]])await check("éxito solo de "+bank,async()=>{const r=await run(tr,mi);assert.deepEqual(r.messages,[ok(bank)]);assert.equal(r.result.n,1);assert.equal(r.locked,false);});
 await check("ambos éxitos tienen sus dos filas",async()=>{const r=await run("ok","ok");assert.deepEqual(r.messages,[ok("Trade Republic"),ok("MyInvestor")]);assert.equal(r.applied.length,2);assert.equal(r.result.n,2);});
 await check("TR caducado conserva el éxito de MyInvestor",async()=>{const r=await run("expired","ok");assert.deepEqual(r.messages,[expired("Trade Republic"),ok("MyInvestor")]);assert.ok(r.signals.includes("dead"));});
-await check("MyInvestor caducado conserva el éxito de TR",async()=>{const r=await run("ok","expired");assert.deepEqual(r.messages,[expired("MyInvestor"),ok("Trade Republic")]);});
+await check("MyInvestor caducado conserva el éxito de TR",async()=>{const r=await run("ok","expired");assert.deepEqual(r.messages,[expired("MyInvestor"),ok("Trade Republic")]);assert.ok(r.signals.includes("mi-dead"));});
+// El aviso de Cartera (29/11) se enciende con el `expired` de la BD y se apaga con un sync bueno.
+await check("MyInvestor: sync bueno apaga el aviso, refresco rechazado lo enciende",async()=>{assert.ok((await run("none","ok")).signals.includes("mi-alive"));assert.ok((await run("none","auth-expired")).signals.includes("mi-dead"));});
 await check("ambas caducidades se muestran",async()=>{const r=await run("expired","expired");assert.equal(r.messages.length,2);assert.ok(r.messages.includes(expired("Trade Republic")));assert.ok(r.messages.includes(expired("MyInvestor")));});
 for(const failure of ["soft","status-error","sync-error"])await check("TR "+failure+" conserva éxito parcial y aviso",async()=>{const r=await run(failure,"ok");assert.ok(r.messages.includes(ok("MyInvestor")));assert.ok(r.messages.includes(soft("Trade Republic")));assert.ok(!r.signals.includes("dead"));assert.equal(r.locked,false);});
 for(const failure of ["soft","status-error","sync-error"])await check("MyInvestor "+failure+" en Actualizar también avisa",async()=>{const r=await run("ok",failure,{manual:true});assert.ok(r.messages.includes(ok("Trade Republic")));assert.ok(r.messages.includes(soft("MyInvestor")));});

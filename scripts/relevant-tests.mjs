@@ -742,6 +742,11 @@ export const E2E_MAP = [
     "e2e/cartera-parte-mia.spec.mjs",
   ] },
   { file: "src/modules/15-import-hoja.js", specs: ["e2e/import-hoja.spec.mjs", "e2e/import-docx-pdf.spec.mjs"] },
+  // Sesión de bróker caducada (29/11): estado en 06, la píldora en 02, dónde va en 14 y 07, quién
+  // la enciende en 11, la ficha a la que lleva en 10, los textos en 01 y el estilo en el shell.
+  ...["01-i18n", "02-ui-shared", "06-sync-brokers", "07-tab-patri-fijos", "10-app-components", "11-app-main", "14-v4-screens"]
+    .map(function(m){ return { file: "src/modules/" + m + ".js", specs: ["e2e/brokers-sesion-chip.spec.mjs", "e2e/quitar-banco.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/brokers-sesion-chip.spec.mjs"] },
 ];
 
 /** Specs que no son de una pantalla: persistencia, swipes, frames. Si se toca CUALQUIER

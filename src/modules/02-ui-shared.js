@@ -217,6 +217,84 @@ function AvisosBanco({issues, onReconnect}){
           React.createElement("div",null,React.createElement("p",null,x.sub))));
     }));
 }
+/* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
+   ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
+   Cartera dijera nada. El estado lo da `brokerSesionDead()` y lo mantiene vivo `mc-broker-status`;
+   aquí solo se relee: el refresco de las sesiones no se toca desde la pantalla. */
+function useBrokerSesion(conMi){
+  const [dead,setDead]=useState(function(){
+    return typeof brokerSesionDead==="function" ? brokerSesionDead() : {trade_republic:false, myinvestor:false};
+  });
+  useEffect(function(){
+    const put=function(ent,v){ setDead(function(d){ return d[ent]===!!v ? d : Object.assign({},d,{[ent]:!!v}); }); };
+    const check=function(){
+      const b=(typeof trBridge==="function")?trBridge():null;
+      /* Un `connected=false` del puente no demuestra que la cookie haya muerto: solo el resultado
+         firme de un sync (`_trAuthExpired`) o el `authExpired` del propio puente lo encienden. */
+      if(!b||!b.status||!(typeof trPhoneSaved==="function"&&trPhoneSaved())) put("trade_republic",false);
+      else Promise.resolve(b.status()).then(function(r){ put("trade_republic", !!(r&&r.authExpired) || trAuthExpiredSaved()); }).catch(function(){});
+      // MyInvestor lo decide la BD (cron o sync). Sin sesión de la nube se queda lo guardado.
+      if(conMi && cloud.enabled() && cloud.myinvestorStatus) Promise.resolve(cloud.myinvestorStatus()).then(function(r){
+        if(r&&r.status==="expired") miSignalStatus(true);
+        else if(!r||r.status==="active") miSignalStatus(false);
+      }).catch(function(){});
+    };
+    check();
+    const onVis=function(){ if(document.visibilityState==="visible") check(); };
+    const onBrk=function(e){ const d=(e&&e.detail)||{}; if(d.ent) put(d.ent, d.dead); };
+    const onTr=function(e){
+      if(e&&e.detail&&typeof e.detail.connected==="boolean"){ put("trade_republic", !!e.detail.authExpired || trAuthExpiredSaved()); return; }
+      check();
+    };
+    document.addEventListener("visibilitychange",onVis);
+    window.addEventListener("mc-broker-status",onBrk);
+    window.addEventListener("mc-tr-status",onTr);
+    return function(){
+      document.removeEventListener("visibilitychange",onVis);
+      window.removeEventListener("mc-broker-status",onBrk);
+      window.removeEventListener("mc-tr-status",onTr);
+    };
+  },[conMi]);
+  return dead;
+}
+/* Una píldora de una línea, la misma para TR y MyInvestor: «Sesión caducada · hace 3 h» y
+   «Reconectar». Va pegada al dato afectado y nunca encima. `soloEstado` es la versión sin botón
+   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro.
+   «hace X» se repinta cada minuto, pero solo con la pantalla a la vista. */
+function BrokerSesionChip({ent, at, nombre, soloEstado, onReconnect}){
+  const [,setTick]=useState(0);
+  useEffect(function(){
+    if(!at) return undefined;
+    const tic=function(){ if(document.visibilityState==="visible") setTick(function(n){ return n+1; }); };
+    const id=setInterval(tic,60000);
+    document.addEventListener("visibilitychange",tic);
+    return function(){ clearInterval(id); document.removeEventListener("visibilitychange",tic); };
+  },[at]);
+  const hace=at&&typeof bkHace==="function" ? bkHace(at) : "";
+  const txt=t("bs_dead")+(hace?" · "+hace:"");
+  const brk=entOf(ent).label;
+  if(soloEstado) return React.createElement("span",{className:"v4-bs-chip estado","data-bs-chip":ent},
+    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},txt));
+  return React.createElement("button",{type:"button",className:"v4-bs-chip","data-bs-chip":ent,
+      "aria-label":hace?tf("bs_aria",{broker:brk,x:hace}):tf("bs_aria_0",{broker:brk}),
+      onClick:function(){
+        if(onReconnect){ onReconnect(ent); return; }
+        // TR y MyInvestor no son Open Banking: se abre su ficha en Mis bancos, nunca un OAuth.
+        try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:ent}})); }catch(e){}
+      }},
+    React.createElement("i",{"aria-hidden":true}),
+    React.createElement("span",{className:"v4-bs-t"}, (nombre?brk+" · ":"")+txt),
+    React.createElement("span",{className:"v4-bs-cta","aria-hidden":true}, t("bs_cta")));
+}
+// Una línea por bróker caído; el contenedor está siempre montado para que `aria-live` avise al caer.
+function BrokerSesionAvisos({dead, state}){
+  const ents=["trade_republic","myinvestor"].filter(function(k){ return dead&&dead[k]; });
+  return React.createElement("div",{className:"v4-bs-list"+(ents.length?" on":""),"aria-live":"polite"},
+    ents.map(function(k){
+      return React.createElement(BrokerSesionChip,{key:k,ent:k,nombre:true,
+        at:k==="trade_republic"?state.lastTrSync:state.lastMiSync});
+    }));
+}
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */

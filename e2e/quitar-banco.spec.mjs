@@ -127,11 +127,13 @@ test("★ TR por su propia API dice que es la sesión de INVERSIONES", async ({ 
   await page.evaluate(() => { localStorage.setItem("mc_tr_phone", "600000000"); localStorage.setItem("_trAuthExpired", "1"); });
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-tr-status", { detail: { connected: false, authExpired: true } })));
-  const banner = page.locator(".v4-tr-issue");
-  await expect(banner).toBeVisible();
-  await expect(banner).toContainText(/\(inversiones\)/i);
-  // Las dos tarjetas no pueden decir lo mismo: ese era todo el problema.
-  await expect(banner).not.toContainText(/\(banco\)/i);
+  // Desde el 29/11 es una píldora bajo la cabecera de Inversiones, no una tarjeta junto a la del banco.
+  const chip = page.locator('[data-cartera-sec="inversiones"] button[data-bs-chip="trade_republic"]');
+  await expect(chip).toBeVisible();
+  await expect(chip).toContainText(/Trade Republic/);
+  // Las dos no pueden decir lo mismo: ese era todo el problema.
+  await expect(chip).not.toContainText(/\(banco\)/i);
+  await expect(page.locator(".v4-bank-issue")).toHaveCount(0);
 });
 
 test("★ si el banco ES el de tu día a día, no se ofrece lo que no se puede cumplir", async ({ page }) => {

@@ -155,6 +155,11 @@ function MyInvestorSync({state, set, onConn}){
   // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
   // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
   useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
+  // El aviso de Cartera se apaga al reconectar aquí y se enciende si esta ficha ve la caducidad.
+  useEffect(function(){
+    if(step==="connected") miSignalStatus(false);
+    else if(expired) miSignalStatus(true);
+  },[step,expired]);
   const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
@@ -278,7 +283,7 @@ function MyInvestorSync({state, set, onConn}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -386,8 +391,24 @@ function markTrAuthExpired(){
 function trSignalStatus(connected, opts){
   opts=opts||{};
   try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:!!connected, ack:!!opts.ack, authExpired:!!opts.authExpired}})); }catch(e){}
+  brokerSignalStatus("trade_republic", !connected && (!!opts.authExpired || trAuthExpiredSaved()));
 }
 function markTrConnected(opts){ try{ localStorage.removeItem("_trAuthExpired"); }catch(e){} trSignalStatus(true, opts||{}); }
+/* SESIÓN DE BRÓKER CADUCADA, una sola verdad para TR y MyInvestor (29/11). Cartera solo
+   escuchaba `mc-tr-status`, así que un MyInvestor caído no se veía en ningún sitio salvo en
+   Mis bancos. `_miExpired` guarda el último `expired` de la BD para pintarlo al abrir sin red;
+   solo lo escriben el estado de la nube o un sync, nunca una suposición de la app. */
+function miExpiredSaved(){ try{ return localStorage.getItem("_miExpired")==="1"; }catch(e){ return false; } }
+function brokerSesionDead(){
+  return { trade_republic: !!trPhoneSaved() && trAuthExpiredSaved(), myinvestor: miExpiredSaved() };
+}
+function brokerSignalStatus(ent, dead){
+  try{ window.dispatchEvent(new CustomEvent("mc-broker-status",{detail:{ent:ent, dead:!!dead}})); }catch(e){}
+}
+function miSignalStatus(dead){
+  try{ if(dead) localStorage.setItem("_miExpired","1"); else localStorage.removeItem("_miExpired"); }catch(e){}
+  brokerSignalStatus("myinvestor", dead);
+}
 // Edad y causa salen SOLO del `diag` estructurado del puente (APK con login v2, 31/10/2026); la
 // APK 62 no lo trae y queda unknown. Nunca deducirlas del error libre ni de lastTrSync, que fecha
 // la cartera y no las cookies. El sanitizador de 00-core vuelve a filtrar cada campo.
