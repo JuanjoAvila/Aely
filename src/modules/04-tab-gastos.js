@@ -3618,7 +3618,14 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
   const [foco,setFoco]=useState(null);       // campo de importe con foco: se escribe sin punto de millar
   const [filasDe,setFilasDe]=useState(null); // apartado con varias aportaciones, desplegado
   // Un cambio de presupuesto que llega por sync no borra lo escrito en los apartados.
-  useEffect(function(){ if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); } },[open]);
+  /* Al abrir, todo vuelve a su estado inicial ANTES del primer pintado. La hoja no se desmonta al cerrarse, así que
+     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (Ahorro desplegado, cifras
+     escritas) y luego saltaba a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
+  const [vistaAbierta,setVistaAbierta]=useState(!!open);
+  if(!!open!==vistaAbierta){
+    setVistaAbierta(!!open);
+    if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); setB(Math.max(100, Math.round(budget||700))); }
+  }
   useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
