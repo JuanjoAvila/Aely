@@ -809,6 +809,21 @@ function bolsasDeAhorro(aps){
   return fijas.slice(0,2).concat(propias,fijas.slice(2));
 }
 function bolsaNombre(b){ return b.kind==="propia"?(b.name||t("d_saving")):t("bolsa_"+b.kind); }
+/* AHORRO AL MES, UN NÚMERO (diseño de Metas, 29/11/2026): `state.ahorroMes` en € (null = sin fijar). El reparto pasa a
+   Metas y `aportaciones` se queda como el plan por bróker de Cartera, así que el ahorro deja de ser su suma. Sin fijar,
+   la suma de siempre: un estado sin migrar (o la nube de una versión anterior) da la misma cifra. Devuelve céntimos. */
+function ahorroMesFijado(s){ const v=s&&s.ahorroMes; return typeof v==="number"&&isFinite(v)&&v>=0; }
+function ahorroMesCts(s){
+  if(ahorroMesFijado(s)) return bolsaCts(s.ahorroMes);
+  return ((s&&s.aportaciones)||[]).reduce(function(n,a){ return n+(a?Math.round((Number(a.amount)||0)*100):0); },0);
+}
+/* La migración, una vez y al cargar: `ahorroMes` = la suma de las aportaciones, al céntimo (sin filas, null). Solo si el
+   campo no existe —`null` es «sin fijar» y se respeta— y sin tocar las filas: ni `bolsa`, ni `viene`, ni `previo`. */
+function ahorroMesMigrado(s){
+  if(!s||typeof s!=="object"||s.ahorroMes!==undefined) return s;
+  const aps=(Array.isArray(s.aportaciones)?s.aportaciones:[]).filter(Boolean);
+  return Object.assign({},s,{ahorroMes:aps.length?ahorroMesCts({aportaciones:aps})/100:null});
+}
 /* Lo cambiado en la hoja de Inicio, sobre la lista del momento de escribir. `cambios` = {clave: euros} SOLO de las bolsas
    tocadas (null = quitar una propia); `nuevas` = [{name,amount}]. Una bolsa con una fila cambia su importe (conserva id,
    banco y nombre); sin filas, nace una; con VARIAS filas no se toca (se editan una a una en Cartera): repartir un total
@@ -5073,6 +5088,8 @@ function validateBackupSnapshot(s){
     if(!Array.isArray(s[key]) || s[key].some(function(v){ return !object(v); })) return bad("rows");
   }
   if(s.settings!=null && !object(s.settings)) return bad("settings");
+  // `ahorroMes` es un número de euros o null (sin fijar); otra cosa es una copia dañada, no un ahorro.
+  if(s.ahorroMes!=null && (typeof s.ahorroMes!=="number" || !Number.isFinite(s.ahorroMes) || s.ahorroMes<0)) return bad("ahorro");
   if(s.deleted!=null && (!Array.isArray(s.deleted) || s.deleted.some(function(k){ return typeof k!=="string"; }))) return bad("deleted");
   const seen=Object.create(null);
   for(const e of s.expenses){

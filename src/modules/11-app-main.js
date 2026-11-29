@@ -943,6 +943,9 @@ function App(){
                desaparecían de la cartera (CI de beta 240, recompensas-tr con la máquina lenta). Sin libro,
                `aplicarRecompensasTR` lo suma una vez sobre lo bajado. */
             if(cloudState.trRecompensas) baseObj.trRecompensas=cloudState.trRecompensas; else delete baseObj.trRecompensas;
+            /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
+               cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
+            if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;

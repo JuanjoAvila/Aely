@@ -4512,7 +4512,8 @@ function loadState(){
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
-    const now=new Date(), s=accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))));
+    // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
+    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -4556,6 +4557,7 @@ Object.assign(LANG.es,{
   "bk_invalid_arrays": "faltan listas de datos o su formato es incorrecto",
   "bk_invalid_rows": "hay registros con formato incorrecto",
   "bk_invalid_settings": "los ajustes tienen un formato incorrecto",
+  "bk_invalid_ahorro": "el ahorro al mes tiene un formato incorrecto",
   "bk_invalid_deleted": "la lista de borrados tiene un formato incorrecto",
   "bk_invalid_duplicate_id": "hay identificadores repetidos",
   "bk_invalid_amount": "hay importes inválidos",
@@ -4619,6 +4621,7 @@ Object.assign(LANG.en,{
   "bk_invalid_arrays": "data lists are missing or malformed",
   "bk_invalid_rows": "some records are malformed",
   "bk_invalid_settings": "settings are malformed",
+  "bk_invalid_ahorro": "monthly savings are malformed",
   "bk_invalid_deleted": "the list of deletions is malformed",
   "bk_invalid_duplicate_id": "identifiers are repeated",
   "bk_invalid_amount": "some amounts are invalid",
@@ -4682,6 +4685,7 @@ Object.assign(LANG.ca,{
   "bk_invalid_arrays": "falten llistes de dades o el format és incorrecte",
   "bk_invalid_rows": "hi ha registres amb format incorrecte",
   "bk_invalid_settings": "els ajustos tenen un format incorrecte",
+  "bk_invalid_ahorro": "l'estalvi al mes té un format incorrecte",
   "bk_invalid_deleted": "la llista de baixes té un format incorrecte",
   "bk_invalid_duplicate_id": "hi ha identificadors repetits",
   "bk_invalid_amount": "hi ha imports invàlids",

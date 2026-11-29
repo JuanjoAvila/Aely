@@ -4940,6 +4940,21 @@ function bolsasDeAhorro(aps){
   return fijas.slice(0,2).concat(propias,fijas.slice(2));
 }
 function bolsaNombre(b){ return b.kind==="propia"?(b.name||t("d_saving")):t("bolsa_"+b.kind); }
+/* AHORRO AL MES, UN NÚMERO (diseño de Metas, 29/11/2026): `state.ahorroMes` en € (null = sin fijar). El reparto pasa a
+   Metas y `aportaciones` se queda como el plan por bróker de Cartera, así que el ahorro deja de ser su suma. Sin fijar,
+   la suma de siempre: un estado sin migrar (o la nube de una versión anterior) da la misma cifra. Devuelve céntimos. */
+function ahorroMesFijado(s){ const v=s&&s.ahorroMes; return typeof v==="number"&&isFinite(v)&&v>=0; }
+function ahorroMesCts(s){
+  if(ahorroMesFijado(s)) return bolsaCts(s.ahorroMes);
+  return ((s&&s.aportaciones)||[]).reduce(function(n,a){ return n+(a?Math.round((Number(a.amount)||0)*100):0); },0);
+}
+/* La migración, una vez y al cargar: `ahorroMes` = la suma de las aportaciones, al céntimo (sin filas, null). Solo si el
+   campo no existe —`null` es «sin fijar» y se respeta— y sin tocar las filas: ni `bolsa`, ni `viene`, ni `previo`. */
+function ahorroMesMigrado(s){
+  if(!s||typeof s!=="object"||s.ahorroMes!==undefined) return s;
+  const aps=(Array.isArray(s.aportaciones)?s.aportaciones:[]).filter(Boolean);
+  return Object.assign({},s,{ahorroMes:aps.length?ahorroMesCts({aportaciones:aps})/100:null});
+}
 /* Lo cambiado en la hoja de Inicio, sobre la lista del momento de escribir. `cambios` = {clave: euros} SOLO de las bolsas
    tocadas (null = quitar una propia); `nuevas` = [{name,amount}]. Una bolsa con una fila cambia su importe (conserva id,
    banco y nombre); sin filas, nace una; con VARIAS filas no se toca (se editan una a una en Cartera): repartir un total
@@ -9204,6 +9219,8 @@ function validateBackupSnapshot(s){
     if(!Array.isArray(s[key]) || s[key].some(function(v){ return !object(v); })) return bad("rows");
   }
   if(s.settings!=null && !object(s.settings)) return bad("settings");
+  // `ahorroMes` es un número de euros o null (sin fijar); otra cosa es una copia dañada, no un ahorro.
+  if(s.ahorroMes!=null && (typeof s.ahorroMes!=="number" || !Number.isFinite(s.ahorroMes) || s.ahorroMes<0)) return bad("ahorro");
   if(s.deleted!=null && (!Array.isArray(s.deleted) || s.deleted.some(function(k){ return typeof k!=="string"; }))) return bad("deleted");
   const seen=Object.create(null);
   for(const e of s.expenses){
@@ -12696,7 +12713,8 @@ function loadState(){
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
-    const now=new Date(), s=accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))));
+    // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
+    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -12740,6 +12758,7 @@ Object.assign(LANG.es,{
   "bk_invalid_arrays": "faltan listas de datos o su formato es incorrecto",
   "bk_invalid_rows": "hay registros con formato incorrecto",
   "bk_invalid_settings": "los ajustes tienen un formato incorrecto",
+  "bk_invalid_ahorro": "el ahorro al mes tiene un formato incorrecto",
   "bk_invalid_deleted": "la lista de borrados tiene un formato incorrecto",
   "bk_invalid_duplicate_id": "hay identificadores repetidos",
   "bk_invalid_amount": "hay importes inválidos",
@@ -45955,6 +45974,9 @@ function App(){
                desaparecían de la cartera (CI de beta 240, recompensas-tr con la máquina lenta). Sin libro,
                `aplicarRecompensasTR` lo suma una vez sobre lo bajado. */
             if(cloudState.trRecompensas) baseObj.trRecompensas=cloudState.trRecompensas; else delete baseObj.trRecompensas;
+            /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
+               cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
+            if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
