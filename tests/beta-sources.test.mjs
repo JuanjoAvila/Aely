@@ -7098,8 +7098,10 @@ const sourceBeta266=sourceAt("ab24ecb0a1ef1182f02d23ee70f852414e494443");
 const sourceBeta267=sourceAt("1e62d7fc9abce5a96ac7dda6b0ed50463d179b58");
 // 4.26.268 (29/11/2026): sobre la 4.26.267 (1e62d7fc9), en `claude/fecha-datos-viejos`: el aviso «datos del …» de Metas y
 // Cartera mira `invDatosAtMs` (lo más reciente entre las cotizaciones y la sincronización de los brókers), no solo
-// `lastPriceSync`. Nota sin tanda nueva; las trece vivas intactas. Registro: sin cambios (se comprueba). Sin APK nueva.
-test("Catálogo268 abre la nota 4.26.268 sin tanda nueva, deja intactas las trece vivas, no toca el registro ni la APK",()=>{
+// `lastPriceSync`. Nota sin tanda nueva; las trece vivas intactas. Registro: los siete alcances que ya llegaban a los avisos
+// de datos viejos (Cartera → Inversiones y Metas) suman al final `invDatosAtMs` (00), que no llama ni lee nada más; lo demás
+// intacto (se comprueba). Sin APK nueva.
+test("Catálogo268 abre la nota 4.26.268 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta267("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta267("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
   assert.equal(before[0].v,"4.26.267");
@@ -7114,10 +7116,24 @@ test("Catálogo268 abre la nota 4.26.268 sin tanda nueva, deja intactas las trec
     assert.equal(notes[0].items[lang].length,1,lang+": un punto familiar");
     for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
   }
-  assert.deepEqual(JSON.parse(source("scripts/beta-sources.json")),integrated,"registro intacto");
+  // Quien ya llegaba a los avisos de datos viejos alcanza ahora `invDatosAtMs`, al final y solo eso.
+  const registro=JSON.parse(source("scripts/beta-sources.json")),unidad={file:"src/modules/00-core.js",function:"invDatosAtMs"},crecen=[];
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  for(const id of Object.keys(registro)){
+    const antes=integrated[id].web,ahora=registro[id].web;
+    if(ahora.length===antes.length){assert.deepEqual(registro[id],integrated[id],id+": intacto");continue;}
+    crecen.push(id);
+    assert.deepEqual(ahora,[...antes,unidad],id+": lo de antes, intacto y delante, y solo invDatosAtMs detrás");
+    registro[id].web=antes;
+  }
+  assert.deepEqual(crecen.sort(),["auditorias-233","beta-266","cartera-moneda","cartera-ordenar-brokers","diseno-237","limpieza-ajustes-perfil","remate-236"],"los 7 alcances que crecen");
+  assert.deepEqual(registro,integrated,"lo demás del registro, intacto salvo ese cierre");
+  const fns=logicFunctions(source),dat=logicData(source),regla={web:[unidad]};
+  assert.deepEqual(scopeDependencies(regla,source,fns).map(f=>f.name).filter(n=>n!==unidad.function),[],"invDatosAtMs no llama a otra lógica vigilada (su propia declaración la lee el lector)");
+  assert.deepEqual(scopeDataDependencies(regla,source,fns,dat).map(d=>d.name),[],"invDatosAtMs no lee datos vigilados");
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
-  const built=betaNotes(notes,source,integrated);
+  const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
   assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
 });
 

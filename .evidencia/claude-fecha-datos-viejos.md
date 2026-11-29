@@ -30,3 +30,21 @@ Otros, después: `meta-libertad-cartera` EXIT=0, `relevant-tests` EXIT=0, `i18n-
 ## Entorno
 `E:\Mi cartera\node_modules` estaba VACÍO (0 entradas) al empezar: la junction no servía. Este worktree
 usa un `npm ci` propio (109 paquetes, @playwright/test 1.61.1 como el lock). No se tocó el de la raíz.
+
+## Registro de tandas: `invDatosAtMs` sin vigilar (segundo commit)
+
+`npm test` completo salía EXIT 1 con un solo fallo de `beta-sources`:
+`✗ cada llamada de lógica, incluidas flechas y dependencias transitivas, mueve el digest —
+limpieza-ajustes-perfil: dependencia sin vigilar invDatosAtMs`. Los alcances que ya llegaban a los
+avisos (Cartera → Inversiones, Metas) llaman ahora a la regla nueva de 00-core y no la vigilaban: un
+cambio en ella no habría reabierto su revisión. Barrido con `scopeDependencies` sobre el registro:
+son siete (`limpieza-ajustes-perfil`, `cartera-ordenar-brokers`, `cartera-moneda`, `auditorias-233`,
+`remate-236`, `diseno-237`, `beta-266`). Cada uno suma `{00-core, invDatosAtMs}` al final y nada más
+(la función no llama ni lee otra lógica vigilada). Catálogo268 deja de exigir «registro intacto» y
+declara esos siete crecimientos, como Catálogo266 con el ahorro al mes.
+
+Salidas reales tras `npm run build`:
+- `BETA_SOURCES_ONLY="mueve el digest"`: `43143 de 43143 dependencias mutadas` ✓ y
+  `12271 de 12271 datos mutados` ✓ (el de datos también contiene el filtro), código real 0.
+- `BETA_SOURCES_ONLY="Catálogo268"`: ✓, EXIT=0.
+- `docs-frescura` EXIT=0 · `i18n-keys` EXIT=0 · `datos-inversion-frescura` EXIT=0 · `test:syntax` EXIT=0 (7 bloques).
