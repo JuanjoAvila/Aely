@@ -991,6 +991,27 @@
   .v4-bank-issue-sub > div{min-height:0;overflow:hidden;}
   .v4-bank-issue-sub p{margin:0;padding:0 0 12px 38px;font-size:12.5px;color:var(--muted);line-height:1.45;}
   html.reduce-motion .v4-bank-issue-sub{transition:none;}
+  /* Sesión de bróker caducada (29/11): una píldora de una línea pegada a lo que deja de
+     actualizarse, no una tarjeta encima. 28 px de dibujo y 44 de dedo con el `::after`. */
+  .v4-bs-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+  .v4-bs-list.on{margin:2px 0 10px;}
+  .v4-bs-chip{position:relative;display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:28px;
+    padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
+    background:color-mix(in srgb,var(--coral) 7%,transparent);color:var(--text);font:inherit;font-size:12.5px;
+    font-weight:650;line-height:1.2;white-space:nowrap;cursor:pointer;animation:bsIn .16s ease-out both;}
+  .v4-bs-chip::after{content:"";position:absolute;inset:-8px -2px;}
+  .v4-bs-chip > i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+  .v4-bs-logo{flex:0 0 auto;display:inline-flex;margin-left:-2px;}
+  .v4-bs-t{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .v4-bs-cta{flex:0 0 auto;margin-left:3px;color:var(--coral);font-weight:800;}
+  .v4-bs-chip:active{transform:scale(.97);}
+  /* Dentro de la fila de la cuenta solo el estado: la fila ya abre su ficha al tocarla. */
+  .v4-bs-chip.estado{min-height:0;margin-top:3px;padding:0;border:none;background:none;font-size:12px;
+    color:var(--coral);cursor:inherit;}
+  .v4-bs-chip.estado::after{content:none;}
+  @keyframes bsIn{from{opacity:0}to{opacity:1}}
+  html.reduce-motion .v4-bs-chip{animation:none;}
+  @media (prefers-reduced-motion:reduce){ .v4-bs-chip{animation:none;} }
   .v4-bank-strip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
     border-radius:12px;background:color-mix(in srgb,var(--tan) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--tan) 40%,transparent);color:var(--text);
@@ -10222,7 +10243,7 @@ const LANG = {
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
     bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
-    bk_issue_cta:"Reconectar {bank}", bk_tr_dead:"⚠ Trade Republic (inversiones): sesión caducada",
+    bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
     // verdad y al tocarla lleva a Cartera → Mis bancos, que era lo que no se encontraba.
     bk_notif_title:"Un banco necesita que lo reconectes",
@@ -10233,8 +10254,8 @@ const LANG = {
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
     bk_issue_noacct:"{bank} está conectado a medias", bk_issue_noacct_sub:"El enlace existe pero el banco no da ninguna cuenta. Vuelve a conectarlo y elige las cuentas que quieres ver.",
-    bk_tr_sub:"Su sesión caducó: las posiciones y el efectivo no se actualizan. Se reconecta aquí, en la app (PIN + código SMS) — no en la app de Trade Republic.",
-    bk_tr_cta:"Reconectar Trade Republic",
+    bs_dead:"Sesión caducada", bs_cta:"Reconectar", bs_aria:"{broker}: sesión caducada, último dato {x}. Reconectar",
+    bs_aria_0:"{broker}: sesión caducada. Reconectar", bk_mi_notif_title:"MyInvestor está desconectado",
     bk_tr_ob:"Trade Republic (banco): permiso caducado",
     bk_tr_ob_noacct:"Trade Republic (banco): no devuelve ninguna cuenta",
     bk_tr_ob_sub:"Conexión de banco: trae tus compras con tarjeta. No afecta a tus posiciones ni al efectivo.",
@@ -13295,6 +13316,86 @@ function AvisosBanco({issues, onReconnect}){
         // Plegado con alto animado (grid 0fr → 1fr): abrir no da saltos (feedback 28/10).
         React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!open},
           React.createElement("div",null,React.createElement("p",null,x.sub))));
+    }));
+}
+/* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
+   ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
+   Cartera dijera nada. El estado lo da `brokerSesionDead()` y lo mantiene vivo `mc-broker-status`;
+   aquí solo se relee: el refresco de las sesiones no se toca desde la pantalla. */
+function useBrokerSesion(conMi){
+  const [dead,setDead]=useState(function(){
+    return typeof brokerSesionDead==="function" ? brokerSesionDead() : {trade_republic:false, myinvestor:false};
+  });
+  useEffect(function(){
+    const put=function(ent,v){ setDead(function(d){ return d[ent]===!!v ? d : Object.assign({},d,{[ent]:!!v}); }); };
+    const check=function(){
+      const b=(typeof trBridge==="function")?trBridge():null;
+      /* Un `connected=false` del puente no demuestra que la cookie haya muerto: solo el resultado
+         firme de un sync (`_trAuthExpired`) o el `authExpired` del propio puente lo encienden. */
+      if(!b||!b.status||!(typeof trPhoneSaved==="function"&&trPhoneSaved())) put("trade_republic",false);
+      else Promise.resolve(b.status()).then(function(r){ put("trade_republic", !!(r&&r.authExpired) || trAuthExpiredSaved()); }).catch(function(){});
+      // MyInvestor lo decide la BD (cron o sync). Sin sesión de la nube se queda lo guardado.
+      if(conMi && cloud.enabled() && cloud.myinvestorStatus) Promise.resolve(cloud.myinvestorStatus()).then(function(r){
+        if(r&&r.status==="expired") miSignalStatus(true);
+        else if(!r||r.status==="active") miSignalStatus(false);
+      }).catch(function(){});
+    };
+    check();
+    const onVis=function(){ if(document.visibilityState==="visible") check(); };
+    const onBrk=function(e){ const d=(e&&e.detail)||{}; if(d.ent) put(d.ent, d.dead); };
+    const onTr=function(e){
+      if(e&&e.detail&&typeof e.detail.connected==="boolean"){ put("trade_republic", !!e.detail.authExpired || trAuthExpiredSaved()); return; }
+      check();
+    };
+    document.addEventListener("visibilitychange",onVis);
+    window.addEventListener("mc-broker-status",onBrk);
+    window.addEventListener("mc-tr-status",onTr);
+    return function(){
+      document.removeEventListener("visibilitychange",onVis);
+      window.removeEventListener("mc-broker-status",onBrk);
+      window.removeEventListener("mc-tr-status",onTr);
+    };
+  },[conMi]);
+  return dead;
+}
+/* Una píldora de una línea, la misma para TR y MyInvestor: «Sesión caducada · hace 3 h» y
+   «Reconectar». Va pegada al dato afectado y nunca encima. `soloEstado` es la versión sin botón
+   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro;
+   allí va sin «hace X», que a 360 px no cabía junto al saldo. El bróker va con su logo y no con
+   su nombre: con el nombre escrito, «hace X» se cortaba a 360 px. El nombre sigue en el aria-label.
+   «hace X» se repinta cada minuto, pero solo con la pantalla a la vista. */
+function BrokerSesionChip({ent, at, logo, soloEstado, onReconnect}){
+  const [,setTick]=useState(0);
+  useEffect(function(){
+    if(!at) return undefined;
+    const tic=function(){ if(document.visibilityState==="visible") setTick(function(n){ return n+1; }); };
+    const id=setInterval(tic,60000);
+    document.addEventListener("visibilitychange",tic);
+    return function(){ clearInterval(id); document.removeEventListener("visibilitychange",tic); };
+  },[at]);
+  const hace=at&&typeof bkHace==="function" ? bkHace(at) : "";
+  const brk=entOf(ent).label;
+  if(soloEstado) return React.createElement("span",{className:"v4-bs-chip estado","data-bs-chip":ent},
+    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},t("bs_dead")));
+  return React.createElement("button",{type:"button",className:"v4-bs-chip","data-bs-chip":ent,
+      "aria-label":hace?tf("bs_aria",{broker:brk,x:hace}):tf("bs_aria_0",{broker:brk}),
+      onClick:function(){
+        if(onReconnect){ onReconnect(ent); return; }
+        // TR y MyInvestor no son Open Banking: se abre su ficha en Mis bancos, nunca un OAuth.
+        try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:ent}})); }catch(e){}
+      }},
+    React.createElement("i",{"aria-hidden":true}),
+    logo && React.createElement("span",{className:"v4-bs-logo","aria-hidden":true}, React.createElement(Mono,{ent:ent,size:18})),
+    React.createElement("span",{className:"v4-bs-t"}, t("bs_dead")+(hace?" · "+hace:"")),
+    React.createElement("span",{className:"v4-bs-cta","aria-hidden":true}, t("bs_cta")));
+}
+// Una línea por bróker caído; el contenedor está siempre montado para que `aria-live` avise al caer.
+function BrokerSesionAvisos({dead, state}){
+  const ents=["trade_republic","myinvestor"].filter(function(k){ return dead&&dead[k]; });
+  return React.createElement("div",{className:"v4-bs-list"+(ents.length?" on":""),"aria-live":"polite"},
+    ents.map(function(k){
+      return React.createElement(BrokerSesionChip,{key:k,ent:k,logo:true,
+        at:k==="trade_republic"?state.lastTrSync:state.lastMiSync});
     }));
 }
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
@@ -22217,6 +22318,11 @@ function MyInvestorSync({state, set, onConn}){
   // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
   // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
   useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
+  // El aviso de Cartera se apaga al reconectar aquí y se enciende si esta ficha ve la caducidad.
+  useEffect(function(){
+    if(step==="connected") miSignalStatus(false);
+    else if(expired) miSignalStatus(true);
+  },[step,expired]);
   const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
@@ -22340,7 +22446,7 @@ function MyInvestorSync({state, set, onConn}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -22448,8 +22554,24 @@ function markTrAuthExpired(){
 function trSignalStatus(connected, opts){
   opts=opts||{};
   try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:!!connected, ack:!!opts.ack, authExpired:!!opts.authExpired}})); }catch(e){}
+  brokerSignalStatus("trade_republic", !connected && (!!opts.authExpired || trAuthExpiredSaved()));
 }
 function markTrConnected(opts){ try{ localStorage.removeItem("_trAuthExpired"); }catch(e){} trSignalStatus(true, opts||{}); }
+/* SESIÓN DE BRÓKER CADUCADA, una sola verdad para TR y MyInvestor (29/11). Cartera solo
+   escuchaba `mc-tr-status`, así que un MyInvestor caído no se veía en ningún sitio salvo en
+   Mis bancos. `_miExpired` guarda el último `expired` de la BD para pintarlo al abrir sin red;
+   solo lo escriben el estado de la nube o un sync, nunca una suposición de la app. */
+function miExpiredSaved(){ try{ return localStorage.getItem("_miExpired")==="1"; }catch(e){ return false; } }
+function brokerSesionDead(){
+  return { trade_republic: !!trPhoneSaved() && trAuthExpiredSaved(), myinvestor: miExpiredSaved() };
+}
+function brokerSignalStatus(ent, dead){
+  try{ window.dispatchEvent(new CustomEvent("mc-broker-status",{detail:{ent:ent, dead:!!dead}})); }catch(e){}
+}
+function miSignalStatus(dead){
+  try{ if(dead) localStorage.setItem("_miExpired","1"); else localStorage.removeItem("_miExpired"); }catch(e){}
+  brokerSignalStatus("myinvestor", dead);
+}
 // Edad y causa salen SOLO del `diag` estructurado del puente (APK con login v2, 31/10/2026); la
 // APK 62 no lo trae y queda unknown. Nunca deducirlas del error libre ni de lastTrSync, que fecha
 // la cartera y no las cookies. El sanitizador de 00-core vuelve a filtrar cada campo.
@@ -23965,6 +24087,8 @@ function mcTrozos(partes, cls){
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
   const [sheetAsset,setSheetAsset]=useState(null);
+  // La cuenta de efectivo de TR deja de actualizarse si su sesión cae: se dice en su propia fila.
+  const brkDead=useBrokerSesion(false);
   const [balanceReady,setBalanceReady]=React.useState(function(){ return !!window.__mcBootReady; });
   React.useEffect(function(){
     if(balanceReady) return;
@@ -24113,7 +24237,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       const rowDragging=!!(dragAcc&&dragAcc.from===rowKey);
       const rowOver=!!(dragAcc&&dragAcc.to===rowKey&&dragAcc.from!==rowKey);
       return React.createElement("button",{className:"v4-mov"+(rowDragging?" dragging":"")+(rowOver?" drag-over":""),key:rowKey,type:"button",
-        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a)),
+        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a))+(a.ent==="trade_republic"&&brkDead.trade_republic?" · "+t("bs_dead"):""),
         title:t("drag_hint"),
         onClick:function(){ if(Date.now()<suppressSheetRef.current) return; setSheetAcc(rowKey); }},
         React.createElement("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},React.createElement(Mono,{ent:a.ent,size:44})),
@@ -24129,7 +24253,8 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             React.createElement("div",{className:"v4-meta-row"},React.createElement("span",{className:"v4-meta-1l"},tit), isSynced(a)&&badge(t("pt_ob_badge"),"#7FB5E8")),
             /* Sin elipsis (auditoría de diseño 237, P1-5: «CaixaBank · 🛒 Gasto diario…»): trozos
                enteros que bajan de renglón entre ellos si no caben, como las subfilas de Recibos. */
-            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"));
+            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"),
+            a.ent==="trade_republic" && brkDead.trade_republic && React.createElement(BrokerSesionChip,{ent:"trade_republic",at:state.lastTrSync,soloEstado:true}));
         })(),
         React.createElement("div",{className:"am num"},eur(shownAcc(a)))
       );
@@ -36361,19 +36486,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   // Banco a resaltar al entrar (viene del sync o del banner de Cartera): lo centramos en
   // pantalla, que con tres o cuatro bancos enlazados el bueno se pierde en la lista (2026-07-24).
-  // TR llega como focus «trade_republic» → abre su ficha de bróker, no una fila OB.
+  // TR y MyInvestor llegan como focus con su clave de bróker → abre su ficha, no una fila OB.
   const focusRef=useRef(null);
   useEffect(function(){
     if(!focusAspsp) return;
-    if(focusAspsp==="trade_republic" || focusAspsp==="tr"){
+    const brFocus=focusAspsp==="tr"?"trade_republic":focusAspsp;
+    if(brFocus==="trade_republic" || brFocus==="myinvestor"){
       // Si venías a reconectar y TR no estaba en `brokersOn`, su fila ni existía: el deep-link
       // aterrizaba en una lista sin TR, sin fallo visible (2026-07-31). Reconectar SIEMPRE implica
       // que la quieres ver. Y se abre su ficha directamente: antes había que bajar a buscarla
       // («le doy y no me lleva a Trade Republic», 2026-07-31).
-      if(brokersOn.indexOf("trade_republic")<0){
-        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat(["trade_republic"])})}); });
+      if(brokersOn.indexOf(brFocus)<0){
+        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat([brFocus])})}); });
       }
-      setFicha("br:trade_republic");
+      setFicha("br:"+brFocus);
       return;
     }
     if(!links || !links.length) return;
@@ -36436,7 +36562,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
-    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); }).catch(function(){ setMiSt("off"); });
+    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
   const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
@@ -37931,7 +38057,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="3ec19937a519361a0e6bf7195436bce3e8ed72f8c9828399578708a5bba9895f";
+var _rnSha="c067d43399a03ed7287452693da23030a3e4571dcf39eb3f3dfc8743579ec9f2";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -44329,38 +44455,10 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Atrás el lector de pantalla se queda apuntando a un nodo que ya no existe.
     requestAnimationFrame(function(){ if(invLinkRef.current) invLinkRef.current.focus(); });
   };
-  // TR desconectado (y el usuario SÍ lo tuvo conectado alguna vez → mc_tr_phone guardado):
-  // banner con botón que abre Mis bancos directamente. UX padre 2026-07-18: al ver el saldo
-  // descuadrado se fue a la app de Trade Republic — el arreglo debe estar donde está el problema.
-  // Se reconsulta al volver a primer plano y cuando App avisa por `mc-tr-status` (antes solo
-  // miraba al montar y el banner se quedaba mudo tras un sync que caducaba la sesión).
-  const [trDead,setTrDead]=useState(false);
-  useEffect(function(){
-    const check=function(){
-      const b=(typeof trBridge==="function")?trBridge():null;
-      if(!b||!b.status) return;
-      if(!(typeof trPhoneSaved==="function"&&trPhoneSaved())){ setTrDead(false); return; }
-      /* Un flag `connected=false` del puente no demuestra que la cookie haya muerto. Solo el
-         resultado firme de un sync manual (`_trAuthExpired`) enciende este banner. */
-      Promise.resolve(b.status()).then(function(r){
-        setTrDead(!!(r&&r.authExpired) || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved()));
-      }).catch(function(){});
-    };
-    check();
-    const onVis=function(){ if(document.visibilityState==="visible") check(); };
-    const onEvt=function(e){
-      if(e&&e.detail&&typeof e.detail.connected==="boolean"){
-        setTrDead(!!e.detail.authExpired || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())); return;
-      }
-      check();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("mc-tr-status", onEvt);
-    return function(){
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("mc-tr-status", onEvt);
-    };
-  },[]);
+  /* Bróker con la sesión caducada (TR o MyInvestor): una píldora bajo la cabecera de Inversiones,
+     junto a los datos que se quedan sin actualizar. UX padre 2026-07-18: el arreglo debe estar
+     donde está el problema; y sin tapar ni empujar el resto (29/11). */
+  const brkDead=useBrokerSesion(true);
   // Qué compone el gráfico del hero: liquidez / inversiones / bienes, multiseleccionables
   // (petición 2026-07-18: «quiero ver inversiones + líquido, por ejemplo»). Todo ON por defecto.
   // Se PERSISTE en settings.carteraParts (petición 2026-07-18: «que se guarde tu elección aunque
@@ -44427,13 +44525,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
-    trDead && React.createElement("div",{className:"v4-card v4-tr-issue",style:{marginTop:10,padding:"14px 16px",border:"1px solid rgba(226,112,95,.45)",background:"rgba(226,112,95,.08)"}},
-      React.createElement("div",{style:{fontWeight:800,fontSize:14.5,lineHeight:1.4}}, t("bk_tr_dead")),
-      React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:3,lineHeight:1.45}}, t("bk_tr_sub")),
-      // TR no es Open Banking: el CTA abre Mis bancos con la tarjeta de TR desplegada (PIN+SMS),
-      // nunca un OAuth de Enable Banking.
-      React.createElement("button",{type:"button",className:"v4-cta",style:{marginTop:10,height:46},onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); }catch(e){} }}, t("bk_tr_cta"))
-    ),
+    // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
+    simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
        un botón más al pie que no usaba), pero el orden que ya tuviera en settings.secOrder.cartera
        se respeta: quitar el botón no debe recolocarle la pantalla. */
@@ -44481,6 +44574,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           // El nombre largo se queda en el aria-label: «Ver todo» a secas no dice de qué.
           React.createElement("button",{type:"button",className:"link",ref:invLinkRef,"aria-label":t("iv_see_all"),
             onClick:function(){ setInvTools(true); }}, t("v4_all"))),
+        React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
         React.createElement(Investments,{state:state,set:set,fetchPrices:fetchPrices,pricing:pricing,syncInv:syncInv,showToast:showToast})
       ) }
     ].filter(function(i){ return i && i.el; });
@@ -47018,6 +47112,7 @@ function App(){
   const signalTrDead=function(){
     try{ localStorage.setItem("_trAuthExpired","1"); }catch(e){}
     try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:false}})); }catch(e){}
+    if(typeof brokerSignalStatus==="function") brokerSignalStatus("trade_republic", true);
     try{
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
@@ -47025,6 +47120,20 @@ function App(){
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
+    }
+  };
+  /* MyInvestor caído: el mismo aviso que TR (chip en Cartera y UNA noti), también en automático,
+     que es cuando el cron lo deja en `expired` sin que él haya tocado nada (29/11). */
+  const signalMiStatus=function(dead){
+    if(typeof miSignalStatus==="function") miSignalStatus(dead);
+    if(!dead){ try{ localStorage.removeItem("_miDeadNotif"); }catch(e){} return; }
+    try{
+      if(localStorage.getItem("_miDeadNotif")==="1") return;
+      localStorage.setItem("_miDeadNotif","1");
+    }catch(e){}
+    const nat=natPlugin();
+    if(nat&&nat.showNotification){
+      try{ nat.showNotification({title:t("bk_mi_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"banks|myinvestor", tag:"mi"}).catch(function(){}); }catch(e){}
     }
   };
   /* «Sale conectado pero no te avisa ni nada que se ha conectado bien» — su rechazo de
@@ -47091,14 +47200,16 @@ function App(){
     if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
+          signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
           return;
         }
-        if(!(r && r.status==="active")) return;
+        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         tried++;
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
+          signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");
         });
       }).catch(function(){ if(opts.manual) soft.push("MyInvestor"); }));

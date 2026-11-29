@@ -1,5 +1,64 @@
 [
   {
+    "v": "4.26.266",
+    "d": "2026-11-29",
+    "t": {
+      "es": "Metas, ahorro y brókers",
+      "en": "Goals, savings and brokers",
+      "ca": "Metes, estalvi i brókers"
+    },
+    "items": {
+      "es": [
+        "En Plan › Metas hay un apartado «Lo básico» con tu colchón y tu libertad financiera, calculados con lo que gastas de verdad.",
+        "El ahorro del mes es ahora una sola cifra en tu presupuesto, y se reparte en Metas.",
+        "Las cuentas de Metas no cuentan dos veces lo que ya trae el banco, y un mes sin datos no baja tu gasto medio.",
+        "En Cartera, si la sesión de Trade Republic o MyInvestor caduca, lo verás en su fila con un botón para reconectar."
+      ],
+      "en": [
+        "Plan › Goals has a «The basics» section with your safety net and your financial freedom, worked out from what you really spend.",
+        "Monthly savings are now a single figure in your budget, and you split them in Goals.",
+        "Goals no longer count twice what the bank already brings in, and a month with no data does not lower your average spending.",
+        "In Portfolio, if your Trade Republic or MyInvestor session expires, you will see it on its row with a button to reconnect."
+      ],
+      "ca": [
+        "A Pla › Metes hi ha un apartat «El bàsic» amb el teu coixí i la teva llibertat financera, calculats amb el que gastes de debò.",
+        "L’estalvi del mes ara és una sola xifra al teu pressupost, i es reparteix a Metes.",
+        "Els comptes de Metes no compten dues vegades el que ja porta el banc, i un mes sense dades no abaixa la teva despesa mitjana.",
+        "A Cartera, si la sessió de Trade Republic o MyInvestor caduca, ho veuràs a la seva fila amb un botó per reconnectar."
+      ]
+    },
+    "tandas": [
+      {
+        "id": "beta-266",
+        "t": {
+          "es": "Metas, ahorro y brókers",
+          "en": "Goals, savings and brokers",
+          "ca": "Metes, estalvi i brókers"
+        },
+        "items": {
+          "es": [
+            "1. Plan › Metas, en «Lo básico». BIEN: el Colchón y la Libertad financiera enseñan un objetivo sacado de tu gasto, o un texto de espera si aún no hay un mes de gastos. MAL: cifras sin sentido, una meta cumplida sin datos o textos cortados.",
+            "2. Inicio: abre «Tu presupuesto del mes», cambia «Ahorro al mes», guarda y vuelve a abrirlo; luego toca «Repártelo en Metas». BIEN: un solo campo, Plan dice esa cifra y se abre Metas. MAL: salen los apartados de antes o la cifra no cambia.",
+            "3. Plan › Metas: abre la ficha de la Libertad financiera y la del Colchón. BIEN: el gasto medio y lo que pones al mes cuadran con lo que ves en Gastos y en Cartera; un mes sin datos se dice y no cuenta. MAL: lo que aportas sale doble o un mes vacío baja el gasto medio.",
+            "4. Cartera, con Trade Republic o MyInvestor desconectado. BIEN: su fila dice «Sesión caducada» con «Reconectar», cabe entero y lleva a reconectar. MAL: no avisa, el aviso se corta o el botón no hace nada."
+          ],
+          "en": [
+            "1. Plan › Goals, in «The basics». RIGHT: the Safety net and Financial freedom show a target worked out from your spending, or a waiting message if there is not a month of spending yet. WRONG: figures that make no sense, a goal reached with no data or cut-off text.",
+            "2. Home: open «Your monthly budget», change «Savings per month», save and open it again; then tap «Split it in Goals». RIGHT: a single field, Plan shows that figure and Goals opens. WRONG: the old pots show up or the figure does not change.",
+            "3. Plan › Goals: open the Financial freedom card and the Safety net card. RIGHT: the average spending and what you put in each month match what you see in Spending and Portfolio; a month with no data is mentioned and not counted. WRONG: what you put in shows double or an empty month lowers the average spending.",
+            "4. Portfolio, with Trade Republic or MyInvestor disconnected. RIGHT: its row says «Session expired» with «Reconnect», fits whole and leads to reconnecting. WRONG: no warning, the warning is cut off or the button does nothing."
+          ],
+          "ca": [
+            "1. Pla › Metes, a «El bàsic». BÉ: el Coixí i la Llibertat financera ensenyen un objectiu tret de la teva despesa, o un text d’espera si encara no hi ha un mes de despeses. MALAMENT: xifres sense sentit, una meta complerta sense dades o textos tallats.",
+            "2. Inici: obre «El teu pressupost del mes», canvia «Estalvi al mes», desa i torna’l a obrir; després toca «Reparteix-lo a Metes». BÉ: un sol camp, Pla diu aquesta xifra i s’obre Metes. MALAMENT: surten els apartats d’abans o la xifra no canvia.",
+            "3. Pla › Metes: obre la fitxa de la Llibertat financera i la del Coixí. BÉ: la despesa mitjana i el que poses al mes quadren amb el que veus a Despeses i a Cartera; un mes sense dades es diu i no compta. MALAMENT: el que aportes surt doble o un mes buit abaixa la despesa mitjana.",
+            "4. Cartera, amb Trade Republic o MyInvestor desconnectat. BÉ: la seva fila diu «Sessió caducada» amb «Reconnecta», hi cap sencera i porta a reconnectar. MALAMENT: no avisa, l’avís es talla o el botó no fa res."
+          ]
+        }
+      }
+    ]
+  },
+  {
     "v": "4.26.265",
     "d": "2026-11-29",
     "t": {
