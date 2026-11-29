@@ -84,7 +84,7 @@ function reservaDeudasPeriodo(state, P){
     if(!d||d.restarPres!==true) return;
     let c=0;
     P.meses.forEach(function(mm){
-      if(!debtActiveIn(d,mm.y,mm.m)) return;
+      if(!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       c+=repCuotaPropia(state,d,mm.y,mm.m,repHoyDe(P,mm.y,mm.m)).propia;
@@ -201,7 +201,7 @@ function planReparto(state, o){
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
   P.meses.forEach(function(mm){
     (state.debts||[]).forEach(function(d){
-      if(!d||!debtActiveIn(d,mm.y,mm.m)) return;
+      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
