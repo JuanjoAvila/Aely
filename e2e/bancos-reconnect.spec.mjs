@@ -157,7 +157,7 @@ test("TR desconectado: banner en Cartera; el CTA abre Mis bancos con TR, no OAut
   // Desde el 29/11 el aviso es una píldora bajo Inversiones; la tarjeta con botón gigante ya no existe.
   const chip = page.locator('button[data-bs-chip="trade_republic"]');
   await expect(chip).toBeVisible({ timeout: 10_000 });
-  await expect(chip).toContainText(/Trade Republic/i);
+  await expect(chip).toHaveAttribute("aria-label", /Trade Republic/);
   await expect(page.locator(".v4-tr-issue")).toHaveCount(0);
 
   await page.evaluate(() => { window.__e2eConnects = 0; cloud.bankConnect = async () => { window.__e2eConnects++; return { ok:true, url:"x" }; }; });

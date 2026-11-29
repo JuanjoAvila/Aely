@@ -49,7 +49,7 @@ test("TR caducado: píldora en Inversiones y en su fila, sin la tarjeta gigante 
   await cartera(page, { tr: true });
   const chip = invChip(page, "trade_republic");
   await expect(chip).toBeVisible({ timeout: 10_000 });
-  await expect(chip).toContainText("Trade Republic · Sesión caducada · hace 3 h");
+  await expect(chip).toContainText("Sesión caducada · hace 3 h");
   await expect(chip).toContainText("Reconectar");
   await expect(page.locator(".v4-tr-issue")).toHaveCount(0);
   await expect(invChip(page, "myinvestor")).toHaveCount(0);
@@ -82,7 +82,8 @@ test("MyInvestor caducado: Cartera lo dice con la misma píldora (antes, nada)",
   await cartera(page, { mi: "expired" });
   const chip = invChip(page, "myinvestor");
   await expect(chip).toBeVisible({ timeout: 10_000 });
-  await expect(chip).toContainText("MyInvestor · Sesión caducada · hace 2 min");
+  await expect(chip).toContainText("Sesión caducada · hace 2 min");
+  await expect(chip).toHaveAttribute("aria-label", /^MyInvestor: sesión caducada, último dato hace 2 min\. Reconectar$/);
   await expect(invChip(page, "trade_republic")).toHaveCount(0);
   await expect(page.locator('[data-account-id="tr"] [data-bs-chip]')).toHaveCount(0);
   await expect(page.locator('[data-cartera-sec="inversiones"]')).toContainText(/MyInvestor\s*1 posición\s*200,00/);
@@ -153,12 +154,15 @@ for (const width of [360, 393]) {
       const chip = invChip(page, ent);
       await expect(chip).toBeVisible({ timeout: 10_000 });
       expect((await chip.boundingBox()).height).toBeLessThanOrEqual(32);
+      // Y sin recortar: «hace X» es lo que dice cuánto lleva parado el dato.
+      expect(await chip.locator(".v4-bs-t").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
       // Las pestañas viven una al lado de otra: se mide contra su propio bloque, no contra la ventana.
       const cabe = await chip.evaluate((el) => el.getBoundingClientRect().right <= el.closest("[data-cartera-sec]").getBoundingClientRect().right + 0.5);
       expect(cabe).toBe(true);
     }
     const estado = page.locator('[data-account-id="tr"] [data-bs-chip]');
     expect((await estado.boundingBox()).height).toBeLessThanOrEqual(20);
+    expect(await estado.locator(".v4-bs-t").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await ctx.close();
   });
 }

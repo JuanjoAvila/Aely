@@ -259,9 +259,11 @@ function useBrokerSesion(conMi){
 }
 /* Una píldora de una línea, la misma para TR y MyInvestor: «Sesión caducada · hace 3 h» y
    «Reconectar». Va pegada al dato afectado y nunca encima. `soloEstado` es la versión sin botón
-   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro.
+   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro;
+   allí va sin «hace X», que a 360 px no cabía junto al saldo. El bróker va con su logo y no con
+   su nombre: con el nombre escrito, «hace X» se cortaba a 360 px. El nombre sigue en el aria-label.
    «hace X» se repinta cada minuto, pero solo con la pantalla a la vista. */
-function BrokerSesionChip({ent, at, nombre, soloEstado, onReconnect}){
+function BrokerSesionChip({ent, at, logo, soloEstado, onReconnect}){
   const [,setTick]=useState(0);
   useEffect(function(){
     if(!at) return undefined;
@@ -271,10 +273,9 @@ function BrokerSesionChip({ent, at, nombre, soloEstado, onReconnect}){
     return function(){ clearInterval(id); document.removeEventListener("visibilitychange",tic); };
   },[at]);
   const hace=at&&typeof bkHace==="function" ? bkHace(at) : "";
-  const txt=t("bs_dead")+(hace?" · "+hace:"");
   const brk=entOf(ent).label;
   if(soloEstado) return React.createElement("span",{className:"v4-bs-chip estado","data-bs-chip":ent},
-    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},txt));
+    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},t("bs_dead")));
   return React.createElement("button",{type:"button",className:"v4-bs-chip","data-bs-chip":ent,
       "aria-label":hace?tf("bs_aria",{broker:brk,x:hace}):tf("bs_aria_0",{broker:brk}),
       onClick:function(){
@@ -283,7 +284,8 @@ function BrokerSesionChip({ent, at, nombre, soloEstado, onReconnect}){
         try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:ent}})); }catch(e){}
       }},
     React.createElement("i",{"aria-hidden":true}),
-    React.createElement("span",{className:"v4-bs-t"}, (nombre?brk+" · ":"")+txt),
+    logo && React.createElement("span",{className:"v4-bs-logo","aria-hidden":true}, React.createElement(Mono,{ent:ent,size:18})),
+    React.createElement("span",{className:"v4-bs-t"}, t("bs_dead")+(hace?" · "+hace:"")),
     React.createElement("span",{className:"v4-bs-cta","aria-hidden":true}, t("bs_cta")));
 }
 // Una línea por bróker caído; el contenedor está siempre montado para que `aria-live` avise al caer.
@@ -291,7 +293,7 @@ function BrokerSesionAvisos({dead, state}){
   const ents=["trade_republic","myinvestor"].filter(function(k){ return dead&&dead[k]; });
   return React.createElement("div",{className:"v4-bs-list"+(ents.length?" on":""),"aria-live":"polite"},
     ents.map(function(k){
-      return React.createElement(BrokerSesionChip,{key:k,ent:k,nombre:true,
+      return React.createElement(BrokerSesionChip,{key:k,ent:k,logo:true,
         at:k==="trade_republic"?state.lastTrSync:state.lastMiSync});
     }));
 }

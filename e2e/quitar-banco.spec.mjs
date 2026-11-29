@@ -130,7 +130,7 @@ test("★ TR por su propia API dice que es la sesión de INVERSIONES", async ({ 
   // Desde el 29/11 es una píldora bajo la cabecera de Inversiones, no una tarjeta junto a la del banco.
   const chip = page.locator('[data-cartera-sec="inversiones"] button[data-bs-chip="trade_republic"]');
   await expect(chip).toBeVisible();
-  await expect(chip).toContainText(/Trade Republic/);
+  await expect(chip).toHaveAttribute("aria-label", /^Trade Republic: sesión caducada/);
   // Las dos no pueden decir lo mismo: ese era todo el problema.
   await expect(chip).not.toContainText(/\(banco\)/i);
   await expect(page.locator(".v4-bank-issue")).toHaveCount(0);
