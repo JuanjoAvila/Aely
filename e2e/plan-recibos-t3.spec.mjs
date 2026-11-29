@@ -132,13 +132,16 @@ test("editar la nómina desde la hoja: el primer número sustituye, el día se m
 });
 
 test("un recibo vencido sin cobro acreditado es cargo de hoy: filas, cifra, píldora e Inicio cuadran", async ({ page }) => {
-  // Decisión del dueño (revisión t3, B1). 800 € de base del mes; Teléfono 30 del día 8 sin cargo del
+  // Decisión del dueño (revisión t3, B1). 800 € de base del mes; Teléfono 30 del día 7 sin cargo del
   // banco, Luz 300 (15), Coche 200 (18) y Seguro 400 (25). Sembrado ya anclado (`_dynBalAnchored`):
   // si la carga lo anclara, «Tienes hoy» no restaría el Teléfono y no se vería el caso (revisión de la
   // 237, H2). El saldo mostrado ya lo resta por calendario (770); el recorrido lo cobra hoy y devuelve
   // lo ya restado en su fila: 770 − 930 + 30 = −130 el 25, lo mismo que pide B1, sin restarlo dos veces.
+  // E1 4.26.264: Inicio usa ya la regla de Plan (`pr6RevisarVencido`, con `PR6_MARGEN_DIAS` = 2), así
+  // que un recibo del día 8 con hoy 10 aún no es «No ha llegado» en ningún sitio. El Teléfono pasa al
+  // día 7 (3 días de retraso) para que Inicio lo siga enseñando; las cifras no cambian (sigue vencido).
   const recibos = await abrePlan(page, { accounts: cuenta(800), _dynBalAnchored: true,
-    fixed: [recibo("tel", "Teléfono", 30, 8), recibo("luz", "Luz", 300, 15), recibo("coche", "Coche", 200, 18), recibo("seg", "Seguro", 400, 25)] });
+    fixed: [recibo("tel", "Teléfono", 30, 7), recibo("luz", "Luz", 300, 15), recibo("coche", "Coche", 200, 18), recibo("seg", "Seguro", 400, 25)] });
   await expect(recibos.getByTestId("plan-summary").locator(".pr6-big")).toHaveText("930,00 €");
   await expect(recibos.getByTestId("plan-llega")).toHaveText(/Falta 130 €/);
   const hoja = await abreLlega(page, recibos);
@@ -152,7 +155,8 @@ test("un recibo vencido sin cobro acreditado es cargo de hoy: filas, cifra, píl
   await page.locator(".v4-sheet-back").first().click({ position: { x: 20, y: 20 } });
   await expect(hoja).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  const inicio = page.locator(".page-live").filter({ hasText: "Para revisar" });
+  // Con 3 días de retraso Plan (premontado) también tiene su «Para revisar»: se descarta su página.
+  const inicio = page.locator(".page-live").filter({ hasText: "Para revisar" }).filter({ hasNotText: "Tu plan del mes" });
   await expect(inicio).toContainText("770,00 €");
   await expect(inicio).toContainText(/Teléfono\s*Sabadell · No ha llegado\s*30,00 €/);
   expect(await saldoVisto(page)).toEqual([770]);
