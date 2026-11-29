@@ -113,6 +113,15 @@ const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f
 const baselineCache=new Map(),baselineSource=f=>{if(!baselineCache.has(f))baselineCache.set(f,execFileSync("git",["show","fde8d2d1911ef97cf887920912cb604d6bb54df2:"+f],{encoding:"utf8",maxBuffer:10e6}));return baselineCache.get(f);};
 const baselineScopes=JSON.parse(baselineSource("scripts/beta-sources.json"));
 const registered=JSON.parse(readSource("scripts/beta-sources.json"));
+// El historial se reescribió con filter-repo (29/11/2026): los commits cambiaron de SHA, pero
+// lo que GUARDAN los commits viejos no, así que el registro de la base sigue citando el SHA
+// de antes de reescribir. Se toma el SHA traducido del registro vivo, y solo si es la MISMA
+// auditoría (misma huella ampliada); otra auditoría seguiría fallando como debe.
+for(const [id,scope] of Object.entries(baselineScopes)){
+  const audit=scope&&scope.auditoria,live=registered[id]&&registered[id].auditoria;
+  if(!audit||!live||!audit.ampliada||!live.ampliada||audit.ampliada.codigo!==live.ampliada.codigo) continue;
+  audit.sha=live.sha; audit.ampliada.sha=live.ampliada.sha;
+}
 const approvedIds=["fin05-widget-reentrada", "fin05-pago-cerrada", "tr-descripcion-clasificacion", "widget-banco", "widget-app-cerrada", "inc-2709-01-arranque-red", "inc-2809-02-ayuda-ciclo"];
 
 t("un parte antiguo por id exacto no aprueba una revisión nueva", () => {
