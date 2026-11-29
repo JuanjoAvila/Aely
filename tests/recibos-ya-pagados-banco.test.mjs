@@ -2,7 +2,7 @@
 // (queja del 8/11/2026). Sabadell manda el acreedor SEPA o el concepto del adeudo como comercio:
 // el recibo «Luz» se cobra como «ENERGIA SINTETICA SA» y el motor, que solo casaba por nombre, lo
 // dejaba pendiente con el cargo ya en el banco. Datos inventados. Los casos R1-R7 son los repros de
-// la revisión independiente del 8/11 (NO-GO de f851ee814).
+// la revisión independiente del 8/11 (NO-GO de 25f8a5a55).
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";

@@ -128,7 +128,7 @@ for(const window of ['actual','futuro','anterior']){
     assert.equal(server.widgetSnapshot(cloud,[...oct,{...nomina,comercio:'EMPRESA SINTETICA SL'}],at,{id:'nom',event:'e3',key:'k3'}),null);
     // La web anterior (beta 4.26.183, la de la familia mientras no se promocione): su ventana sin
     // listas recibe SU cifra, el bruto que pinta su Inicio (R1 de la revisión, 26/10/2026).
-    const vieja=loadPureLogic(execFileSync('git',['show','9627c867b:public/index.html'],{encoding:'utf8',maxBuffer:64<<20}));
+    const vieja=loadPureLogic(execFileSync('git',['show','865592e56:public/index.html'],{encoding:'utf8',maxBuffer:64<<20}));
     vieja.Date=class extends RealDate{static now(){return at;}};
     const appVieja={...base,expenses:vieja.mergeExpenses([],oct.map(vieja.expenseFromRow)).list};
     const sv=vieja.dashboardBudgetStats(appVieja), scopeViejo=vieja.widgetScopeOf(appVieja,sv,'','trade_republic');

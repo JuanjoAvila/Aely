@@ -1,13 +1,13 @@
 # FIN12 · Financiaciones antes de su inicio
 
-Revisión1 de PR242, sobre `bdd46f4aa817eabc5aa3692719de8b6eed5c57f7`;
-base original `9370565008aa2c4df9fb0588b2bf4f97e2cdc726` (4.26.136).
+Revisión1 de PR242, sobre `1839636b292272d1bf8d2b203f4ee3991cbab975`;
+base original `d1ba2ebdfe3388b5e361844903f350309a28346c` (4.26.136).
 La revisión sustituye el criterio inicial basado en `asOf`: la migración lo
 asigna a deudas antiguas y el editor lo reancla cuando `amort` es cero.
 Por tanto, ese campo no acredita cuándo nació la financiación.
 
-La consulta `9ffbd2fedfc8b6f10dcfe5a7d29196997190c873` recibió aprobación
-`f30d80cac3ced25a2a65fb19dea2ff6d7e81bf87` para un campo explícito:
+La consulta `c5ba8f338e61d19268bbcddbfb5c92c206188b97` recibió aprobación
+`29d57969d6ac1f270dd7d1a7d78ad1d441e49daa` para un campo explícito:
 
 - El alta con plazo en 09 guarda `startMonth = asOf` después de convertir las
   cuotas pagadas. AffordCard en 08 lo guarda al crear la financiación.

@@ -107,7 +107,7 @@ function huecosTandas(notas) {
 }
 
 // Tras promover no quedan tandas vivas; el catálogo publicado mantiene todos los mutantes activos.
-const auditadas=NOTAS.concat(JSON.parse(execFileSync("git",["show","c5f62d6603d016150afd9d0e20547b608b323045:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6})));
+const auditadas=NOTAS.concat(JSON.parse(execFileSync("git",["show","e5304f49b97041b430989856894ea0a80aca669c:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6})));
 const conTandas = auditadas.filter((n) => Array.isArray(n.tandas) && n.tandas.length);
 const totalTandas = conTandas.reduce((s, n) => s + n.tandas.length, 0);
 

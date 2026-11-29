@@ -13,7 +13,7 @@
  * Los dos saldos salen del MISMO motor en dos momentos (`git show <commit>` contra el de ahora), como
  * en `contar-traspasos-nombre.mjs`: ninguna copia de la lógica aquí.
  *
- * Uso:  node scripts/contar-deudas-234.mjs [--viejo=0184ef82c] [--detalle]
+ * Uso:  node scripts/contar-deudas-234.mjs [--viejo=fee8bfdab] [--detalle]
  *       Necesita SUPABASE_SERVICE_ROLE_KEY en .env.local (o en el entorno). Sin --detalle solo saca
  *       números por usuario: deudas, cuántas cambian, cuántas pasan de 0 a deber algo y la diferencia
  *       total de hoy redondeada a decenas de euros.
@@ -56,7 +56,7 @@ export function motor(leer, reloj){
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const arg=(k,d)=>{ const a=process.argv.find(x=>x.startsWith("--"+k+"=")); return a?a.slice(k.length+3):d; };
-  const viejoRev=arg("viejo","0184ef82c"), detalle=process.argv.includes("--detalle");
+  const viejoRev=arg("viejo","fee8bfdab"), detalle=process.argv.includes("--detalle");
   const env={};
   const f=path.join(root,".env.local");
   if(fs.existsSync(f)) for(const line of fs.readFileSync(f,"utf8").split(/\r?\n/)){ const m=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/); if(m) env[m[1]]=m[2].trim().replace(/^["']|["']$/g,""); }

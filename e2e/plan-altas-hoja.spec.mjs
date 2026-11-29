@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
 /* DIS-31 (15/11/2026): «Añadir deuda» y «Nueva meta» pasan de abrirse dentro de la lista a una hoja
    con etiquetas, y la fecha límite usa el calendario de la app. CREAN DINERO, así que lo guardado
    tiene que ser campo a campo lo que guardaba el formulario viejo: los objetos de abajo se volcaron
-   del localStorage en la base 0184ef82c rellenando los mismos valores (solo cambian id y createdAt). */
+   del localStorage en la base fee8bfdab rellenando los mismos valores (solo cambian id y createdAt). */
 
 const accounts = [
   { id: "tr", ent: "trade_republic", name: "Efectivo", value: 6300, role: "diario", spendFrom: true },

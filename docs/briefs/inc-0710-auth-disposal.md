@@ -1,6 +1,6 @@
 # Disposición de sesión · candidata102, ajuste de representación
 
-## Ajuste fit sobre9881214e (sin publicación)
+## Ajuste fit sobread3a92ad (sin publicación)
 
 El bloqueo de tamaño descrito debajo corresponde a la representación anterior. Esta candidata conserva el mismo remedio y ajusta solamente `cloud.onAuth` y el efecto inicial: callbacks arrow con bloques (retorno undefined), registro/disposer equivalente, asignación de referencia antes del setter y predicado de login que ya acredita IDs distintos cuando había titular. En esa rama `dropTx:!!prev` conserva el valor para sesiones planas del SDK; no se generaliza a objetos con getters que muten IDs. El disposer sigue invocando unsubscribe como método y leyendo sus propiedades al retirar, sin anticipar excepciones.
 
@@ -14,7 +14,7 @@ Dos casos DOM del efecto exacto en mini componente React real conservados; ejecu
 
 ## Diagnóstico y representación anterior (histórico, superado para tamaño)
 
-Base exacta77b7d5e4d6188ec08c7aea0a598c741bb3025d13, fuente101. Encargo inc-0710-auth-disposal-relay21. Locator real `cloud.onAuth` en `src/modules/00-core.js`, no en módulos01-cloud/01-storage-data.
+Base exacta7b95b72cc2719f755f4d1c2cb9ee903132766eaa, fuente101. Encargo inc-0710-auth-disposal-relay21. Locator real `cloud.onAuth` en `src/modules/00-core.js`, no en módulos01-cloud/01-storage-data.
 
 La suscripción de autenticación no se liberaba al desmontar el efecto inicial de App. Se conserva el disposer; cleanup desactiva primero y después cancela timer y libera suscripción. Los callbacks retenidos, ambas continuaciones de sesión, timer e idle quedan inertes tras desmontar. No incorpora authSeen ni altera orden inicial, freshLogin/dropTx, sincronización bancaria ni trabajos de syncFromCloud ya iniciados. No aborta lecturas/escrituras anteriores.
 

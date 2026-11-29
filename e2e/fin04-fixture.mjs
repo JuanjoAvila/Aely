@@ -12,7 +12,7 @@ const db={app_state:[...new Set(ids)].map(uid=>({user_id:uid,data:{...clone(base
 if(scenario==='expense-reread'){db.expenses[0].importe=40;db.expenses.push({...clone(expense),id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',importe:30,comercio:'Segunda compra'});}
 if(scenario==='rename-unrelated')db.expenses.push({...clone(expense),id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',importe:-8.97,comercio:'Otro movimiento',cat:'ingreso',nota:'Intocable'});
 if(scenario==='permanent-rename')db.expenses.push({...clone(expense),id:'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',importe:4.56,comercio:'Otra compra',cat:'ocio',nota:'Intocable'});
-const evidence={scenario,baseSHA:'408d8d3484568e1c02fa25dcd2df30ad71477bf1',startedAt:new Date().toISOString(),workers:1,retries:0,CPU6Calls:0,profileCalls:0,traceCalls:0,initial:clone(db),requests:[],blockedExternal:[],pageErrors:[],snapshots:[],assertions:[],events:[]};
+const evidence={scenario,baseSHA:'a321ffcb329b6446e140b4cd405820df0d862c41',startedAt:new Date().toISOString(),workers:1,retries:0,CPU6Calls:0,profileCalls:0,traceCalls:0,initial:clone(db),requests:[],blockedExternal:[],pageErrors:[],snapshots:[],assertions:[],events:[]};
 let seq=0,hold=null,held=[],contexts=[];const offline=new Set();
 const rejectedNames=new Set(scenario==='permanent-rename'?['Nombre bloqueado']:scenario==='late-rename-failure'?['Primero']:[]);
 function record(label,data){evidence.events.push({seq:++seq,label,data:clone(data),at:Date.now()});}

@@ -1,6 +1,6 @@
 # INC-0810 · Editar una regla de Metas existente
 
-Candidata separada **4.26.108**, asignada por el coordinador local26, sobre `8dcc5ed39b6e212ba1e34a90b550685794ce0bd5`; rama `codex/metas-editar-regla-local26`. Sin merge, publicación ni aceptación móvil. El coordinador integra historias, sella catálogo y verifica entrega. No incluye la candidata107 de navegación.
+Candidata separada **4.26.108**, asignada por el coordinador local26, sobre `d89937ab33fc8997a56133edd027dc66eaef7d81`; rama `codex/metas-editar-regla-local26`. Sin merge, publicación ni aceptación móvil. El coordinador integra historias, sella catálogo y verifica entrega. No incluye la candidata107 de navegación.
 
 ## Contrato
 
@@ -22,7 +22,7 @@ El cierre exige ver la configuración enviada. Si React pinta un commit provisio
 
 HTML DOM: `2159b4b7afa422736608cfcad6791f160cc9d8f6d35e079e637bd6dc9be7b79a`. Build108: `7d36892323be49890f7011729ef237f56e3fc9a34dfd53e9776539d329b5ed23`. Sustituir únicamente `_rnSha` por el de las notas anteriores reproduce byte por byte el hash DOM: runtime intacto. Los archivos generados son snapshots de candidata, no entrega final. Chromium/servidor detenidos, puerto4426 sin listener; lease96 liberado expresamente.
 
-Build determinista final: los cinco archivos generados permanecen byte por byte iguales; frescura108, mapa y privacidad PASS. Primera entrega de rama: `3f6ddda680d11391d0388574f2aa3f5f2a254098`, PR188 en borrador contra beta. CI inicial37828167309 sobre ese SHA queda obsoleta por el fallo de guardianes históricos detectado después por el coordinador; no acredita verde ni se atribuye al entorno.
+Build determinista final: los cinco archivos generados permanecen byte por byte iguales; frescura108, mapa y privacidad PASS. Primera entrega de rama: `3e638bbaff01bb70f54e6cd9e1216d6091a078bd`, PR188 en borrador contra beta. CI inicial37828167309 sobre ese SHA queda obsoleta por el fallo de guardianes históricos detectado después por el coordinador; no acredita verde ni se atribuye al entorno.
 
 La corrección posterior es solo tests y esta acta: tres premisas históricas incompatibles con nuevas unidades suponían nota106 siempre primera, registro102+solo106 siempre actual y lectores de todas las unidades antiguas siempre idénticos. `history106` cachea fuente exacta8dcc exclusivamente para esas comparaciones. Runtime de auth, trazas,7 funciones/9 datos y8 mutantes causales siguen leyendo la fuente actual; el reader normaliza CRLF para localizar los mutantes sin cambiar el código. Se conservan todas las assertions106 y se comprueba también que descriptor/huella auth actual coinciden con106. El guardián actual de Metas verifica su propia nota108, cierre de al menos75 entradas, ausencia de equivalencias heredadas, helpers propios y preservación de entradas/campos del alta anterior. Focales auth-fit/auth-disposal/reserva-dinero: **3 PASS,11,54 s** (`metas-edit-history-guardian.log`). Runtime, scopes, build y las pruebas DOM permanecen idénticos. La CI debe ejecutarse sobre el HEAD correctivo exacto y su estado se consulta en el PR; revisión y CI completas siguen pendientes en este corte.
 

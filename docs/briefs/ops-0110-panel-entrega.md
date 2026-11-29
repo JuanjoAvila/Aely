@@ -1,6 +1,6 @@
 # OPS-0110 · Pruebas: revisión y entrega
 
-Candidata76 preparada desde beta `ca7b97d438e01f60091a3818fdca734740ec8a9e`, mismo chat y worktree del panel75. Solo panel; no promoción a main, APK, Edge, SQL ni cambio financiero. El coordinador revisa SHA/CI exactos antes de publicar beta.
+Candidata76 preparada desde beta `04f83c07b5e0272c8fda1d84dc86b7259aae825c`, mismo chat y worktree del panel75. Solo panel; no promoción a main, APK, Edge, SQL ni cambio financiero. El coordinador revisa SHA/CI exactos antes de publicar beta.
 
 ## Las siete tandas reportadas
 
@@ -21,7 +21,7 @@ Ninguna tiene entrega completa acreditada. El [acta selectiva28/9](promocion-apr
 ## Artefactos servidos y DOM
 
 - Producción: manifiesto web4.26.67, APK4.26.32/code48, `beta-delivery.json`404. ZIP declarado SHA256 `4cc6e0ba97a2c9e7c23ece6affbfa23677fae920bc9413532631121f0e547b6d` (HTML también cotejado por el coordinador contra Pages).
-- Beta: manifiesto4.26.75.1/source20d068e03569117b, APK4.26.55/code51. ZIP SHA256 `768c36bb71a9dcc890f3386f5d628aa94b8c998a6a454c88024fb980530a7502`, recibo dentro del ZIP/sourceca7b97d4. No existe como asset separado.
+- Beta: manifiesto4.26.75.1/source20d068e03569117b, APK4.26.55/code51. ZIP SHA256 `768c36bb71a9dcc890f3386f5d628aa94b8c998a6a454c88024fb980530a7502`, recibo dentro del ZIP/source04f83c07. No existe como asset separado.
 - DOM del ZIP beta75 con respuesta de producción67/48 y404 reales: diez filas, siete reportadas más Panel75, Recibos74 e Inicio73. Con aprobaciones SINTÉTICAS de la referencia auditada, tres quedan aprobadas/plegadas y cuatro abiertas con cambio web. Esto prueba reglas, no el estado remoto del usuario.
 - Sin `.env.local` ni clave de servicio en este worktree/proceso. No se leyeron últimos `app_events` remotos ni se presume un OK vigente. No se consultaron datos financieros. Tampoco se acredita despliegue Edge por Git.
 
@@ -45,7 +45,7 @@ No se inicia otro objetivo en este chat. Publicación de las cinco tandas nativa
 
 ## CI351 y corrección aislada de fixture
 
-CI [36829164352](https://github.com/JuanjoAvila/Aely/actions/runs/36829164352) sobre351053b9 terminó FAILURE: Node/Deno verdes,554DOM PASS,1captura opcional skip y1fallo reproducido también en retry; rendimiento7/7 PASS. Privacidad no llegó a su paso por el fallo previo (guard local PASS).
+CI [36829164352](https://github.com/JuanjoAvila/Aely/actions/runs/36829164352) sobre0097e072 terminó FAILURE: Node/Deno verdes,554DOM PASS,1captura opcional skip y1fallo reproducido también en retry; rendimiento7/7 PASS. Privacidad no llegó a su paso por el fallo previo (guard local PASS).
 
 El fallo es `panel: ronda multi-versión pinta tandas, marks por índice y aprobar una no pisa las otras`: esperaba2 y encontró12. El escenario añadía sus dos tandas legado9.9 al histórico real. Si producción termina con recibo nulo, el contrato corregido conserva las diez modernas reales aunque el número sea9.9.0. El doble dependía del tiempo de una petición externa; el verde local no bastaba.
 

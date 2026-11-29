@@ -1,6 +1,6 @@
 # Aely — Auditoría de diseño, septiembre 2026
 
-> Hecha leyendo `main` (tree `c34fe81c`): `shell.html`, `04-tab-gastos.js`, `06-sync-brokers.js`,
+> Hecha leyendo `main` (tree `bfc042df`): `shell.html`, `04-tab-gastos.js`, `06-sync-brokers.js`,
 > `07-tab-patri-fijos.js`, `14-v4-screens.js`, `SPEC-v4.md` y `PULIDO-v4.md`.
 > No incluye lo que ya está encargado en la spec de esta tanda (`handoff/SPEC-v4.1-fichas.md`).
 

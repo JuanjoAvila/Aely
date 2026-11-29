@@ -44,7 +44,7 @@ llevar BOM: `.replace(/^\uFEFF/,"")` antes de `JSON.parse`.
 |---|---|
 | producción (`main`) | **4.18.25** |
 | beta publicada | **4.19.96.1** ⚠ |
-| `beta` remota | `4.19.98` (`e9ea731e`) |
+| `beta` remota | `4.19.98` (`25c35362`) |
 | sin publicar aún | **4.19.97, .98 y .99** |
 
 ⚠ **Lo primero de la mañana: que la 97/98/99 le lleguen al móvil.** Ahora mismo tiene en la mano una

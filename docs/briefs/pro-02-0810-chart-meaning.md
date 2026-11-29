@@ -1,6 +1,6 @@
 # INC-0810 · significado de la gráfica de Inicio
 
-Unidad `inc-0810-inicio-grafica-significado`, candidata `4.26.109`. Base beta `8dcc5ed39b6e212ba1e34a90b550685794ce0bd5`; entrega Grok PR187 `edc84ecd9743e4888f4ae4a8b802ed31164289da`. Producto guardado en `47ec665141669acfce14096f951a86c29a797055`: Node, presupuesto autorizado y auditoría histórica postcommit verificados; DOM25/25 y control causal6 rojos esperados terminales. Borrador propio y CI exacta pendientes en este corte; sin publicación. Nav107 y Meta108 son unidades separadas del coordinador.
+Unidad `inc-0810-inicio-grafica-significado`, candidata `4.26.109`. Base beta `d89937ab33fc8997a56133edd027dc66eaef7d81`; entrega Grok PR187 `d414f87d5efafbef8b42e22b9081d654a9969841`. Producto guardado en `b7c26223a90a4b297f9d8b1a723e5d1cf7f94853`: Node, presupuesto autorizado y auditoría histórica postcommit verificados; DOM25/25 y control causal6 rojos esperados terminales. Borrador propio y CI exacta pendientes en este corte; sin publicación. Nav107 y Meta108 son unidades separadas del coordinador.
 
 ## Auditoría de la fuente
 
@@ -8,7 +8,7 @@ Se revisaron los cinco ficheros de PR187 y los escritores de `state.history`. `S
 
 Se conserva el dibujo y todos sus números. No hay cambios en `Sparkline`, saldos, curva, cálculos, escritores, onboarding ni semillas. La nota debajo de la cifra principal es texto visible accesible. La moneda de visualización convierte la cifra grande; la línea conserva EUR.
 
-La revisión local corrige los dos hallazgos de PR187: elimina «Tu histórico empieza hoy» y adapta su guard de DOM sin retirar la ausencia de SVG/pastilla de cero; restaura íntegro `pt_trb_hint` español desde beta8dcc5ed3. El recorte de ese texto financiero no pertenece a esta tarea.
+La revisión local corrige los dos hallazgos de PR187: elimina «Tu histórico empieza hoy» y adapta su guard de DOM sin retirar la ausencia de SVG/pastilla de cero; restaura íntegro `pt_trb_hint` español desde betad89937ab. El recorte de ese texto financiero no pertenece a esta tarea.
 
 ## Texto propuesto
 

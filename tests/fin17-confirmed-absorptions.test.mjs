@@ -8,7 +8,7 @@ import {client,database,seed,pending,booked,kept,uid,uuid,h1,h2,server,original,
 const make=()=>{const db=database(),a=client(db,'A');db.rows=[a.wire(pending),a.wire(booked)];return{db,a};};
 const record=(a,n=0,ackAt=1792324800000)=>({owner:uid,id:uuid(100+n),key:a.c.obAbsorptionKey(n?{...booked,extId:'confirmed-'+n}:booked),keepId:kept.id,keepKey:a.c.obAbsorptionKey(kept),ackAt});
 const boundCloud=e=>{const s=read('src/modules/00-core.js'),a=s.indexOf('const cloud = (function(){'),b=s.indexOf('\n})();',a),start=s.indexOf('  return {',a);assert.ok(a>=0&&b>start);return vm.runInContext('(function(sb){'+s.slice(start,b)+'})',e.c)(e.sdk);};
-const mutation=(id,file,from,to)=>{const source=read(file);assert.equal(source.split(from).length,2,id+' ancla unica');const changed=source.replace(from,to),sha=s=>crypto.createHash('sha256').update(s).digest('hex');console.log(JSON.stringify({reconstructed:true,authority:'55d1f423',id,file,from,to,sourceSHA256:sha(source),mutantSHA256:sha(changed)}));return changed;};
+const mutation=(id,file,from,to)=>{const source=read(file);assert.equal(source.split(from).length,2,id+' ancla unica');const changed=source.replace(from,to),sha=s=>crypto.createHash('sha256').update(s).digest('hex');console.log(JSON.stringify({reconstructed:true,authority:'698af7b0',id,file,from,to,sourceSHA256:sha(source),mutantSHA256:sha(changed)}));return changed;};
 
 test('FIN17T M1 cola vacia conserva referencia tras disco vacio y sync repetido',async()=>{
  const {a,db}=make(),empty=[];a.state.obAbsorbedPending=empty;

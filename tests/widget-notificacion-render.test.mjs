@@ -51,8 +51,8 @@ assert.equal(sent.readGeneration,proof.readGeneration,'la foto web envía la gen
 assert.equal(sent.nativeCut,proof.nativeCut,'la foto web envía el corte de esa misma lectura');
 const dir=fs.mkdtempSync(path.join(os.tmpdir(),'aely-widget-notificacion-'));
 try {
-const legacy=spawnSync('git',['show','74c5f075:android/app/src/main/java/com/micartera/app/WidgetSnapshotArbiter.java'],{cwd:root,encoding:'utf8'});assert.equal(legacy.status,0);fs.writeFileSync(path.join(dir,'LegacyWidgetSnapshotArbiter.java'),legacy.stdout.replaceAll('WidgetSnapshotArbiter','LegacyWidgetSnapshotArbiter'));
-const legacyWidget=spawnSync('git',['show','74c5f075:android/app/src/main/java/com/micartera/app/MiCarteraWidget.java'],{cwd:root,encoding:'utf8'});assert.equal(legacyWidget.status,0);
+const legacy=spawnSync('git',['show','61a80554:android/app/src/main/java/com/micartera/app/WidgetSnapshotArbiter.java'],{cwd:root,encoding:'utf8'});assert.equal(legacy.status,0);fs.writeFileSync(path.join(dir,'LegacyWidgetSnapshotArbiter.java'),legacy.stdout.replaceAll('WidgetSnapshotArbiter','LegacyWidgetSnapshotArbiter'));
+const legacyWidget=spawnSync('git',['show','61a80554:android/app/src/main/java/com/micartera/app/MiCarteraWidget.java'],{cwd:root,encoding:'utf8'});assert.equal(legacyWidget.status,0);
 const legacyReadWrite=legacyWidget.stdout.slice(legacyWidget.stdout.indexOf('    private static WidgetSnapshotArbiter.State read('),legacyWidget.stdout.indexOf('    static synchronized long beginIngest(')).replaceAll('WidgetSnapshotArbiter','LegacyWidgetSnapshotArbiter');
 fs.writeFileSync(path.join(dir,'WidgetNotificationTest.java'),`package com.micartera.app;
 import java.util.*;

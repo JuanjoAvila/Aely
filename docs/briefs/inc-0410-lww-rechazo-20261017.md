@@ -1,6 +1,6 @@
 # Port privado INC-0410 para beta 141
 
-Tarea `inc0410-beta141-port-codex-20261017`, grant `2d7767bafa474b80048ebff1865d9041ff577b9c`. Nuevo checkout/rama desde beta exacta `a9c9e45d76d0d92c2c529b0652c24496dea75300`; se porta únicamente la lógica revisada de `c42b7b74c9a300d7103c9e1fcb8b69a17a41cce2`. PR253/rama/result47b4401e permanecen congelados. No hay solapamiento de hunks de runtime con los cambios de beta; Deudas/Metas v4, 08/09, VERSION, catálogo y caps se conservan. El fallo contextual de aplicación se limita a cabeceras de Arquitectura/Testing y se documenta sin cambiar lógica.
+Tarea `inc0410-beta141-port-codex-20261017`, grant `8b5d721c6a91d8009e73a52be970c5491f17196f`. Nuevo checkout/rama desde beta exacta `0e25d2309c9039eb05cff9ec2046366299ae6a7c`; se porta únicamente la lógica revisada de `1e553b03fd5c3cd8c8714df13ebe3ae68ae40bc4`. PR253/rama/resultceeba67e permanecen congelados. No hay solapamiento de hunks de runtime con los cambios de beta; Deudas/Metas v4, 08/09, VERSION, catálogo y caps se conservan. El fallo contextual de aplicación se limita a cabeceras de Arquitectura/Testing y se documenta sin cambiar lógica.
 
 La fuente nueva requiere cuatro tests propios de metas, transporte mensual, reserva-dinero y E2E dirigidos de Metas/persistencia. Las pruebas de la fuente anterior no sustituyen estas comprobaciones. Puerto/checkouts/evidencias propios; un worker y cero retries; sin CPU6/suite/Gradle ni SQL, bancos o backend reales. El límite inverso de subida sigue siendo manual-only:15000c tras conflicto y17000c solo al reaplicar20 mediante App.set. Tamaño oficial, CI, integración, servido y aceptación móvil mantienen sus gates; no ProductREADY.
 
@@ -16,7 +16,7 @@ El build regeneró también digests en public/release-notes.json y public/beta-d
 
 # INC-0410 · R3: asiento de reserva y conflicto de su meta
 
-Sucesora privada de PR253 sobre `ecd536bbd660e1e4d13fad3b097bdd1181910a73`, task `inc0410-pr253-review3-reserve-conflict-codex-20261017` (`622b72062ec83b567e4777c09754b3e98cc319eb`), NO-GO Claude `f9b0d2ae68140425586dd657c1232fa46cbaf4ed`. Mismo titular y PR; result R2 `ebbf174c6d0c96e434a075cda82b0752787922e9` y todas las fuentes/evidencias anteriores inmutables. Los demás casos R2 están cerrados por el revisor. Esta fuente trata exclusivamente R3-1 y sigue pendiente de revisión, tamaño e integración; no es ProductREADY.
+Sucesora privada de PR253 sobre `f3809122ccb93c856813a9168a9173a90c48ee63`, task `inc0410-pr253-review3-reserve-conflict-codex-20261017` (`066eee517ccd1ff410f531725c731355edd536e6`), NO-GO Claude `0d3f25d6a546fc6a17a9293f1203beea0dd2186d`. Mismo titular y PR; result R2 `4fb1fc9797bd6bb806be4122203cbfc1b8dd14c0` y todas las fuentes/evidencias anteriores inmutables. Los demás casos R2 están cerrados por el revisor. Esta fuente trata exclusivamente R3-1 y sigue pendiente de revisión, tamaño e integración; no es ProductREADY.
 
 ## Contrato
 
@@ -30,7 +30,7 @@ Se mantienen R2: reservas cambiadas solo en un lado o iguales permiten fusión d
 
 ## Evidencia y límites
 
-`tests/goals-review3-reserve-conflict.test.mjs` está registrado en run-tests. Sobre ecd536bb, antes de modificar producto, el rojo da tres fallos y dos controles correctos: en ambos órdenes de edición se observa 12000 frente a 17000 céntimos; la nueva regla con conflicto de nombre tampoco rechazaba. La primera captura roja verificaba el asiento indebidamente retenido; la segunda adelanta la aserción monetaria para mostrar la pérdida exacta, conservando ambas. El verde final añade un control de regla base intacta: seis casos correctos. El mutante que retira solo la guarda nueva vuelve a perder los 50 en ambos casos y deja de rechazar la nueva regla: tres aserciones causales fallan.
+`tests/goals-review3-reserve-conflict.test.mjs` está registrado en run-tests. Sobre f3809122, antes de modificar producto, el rojo da tres fallos y dos controles correctos: en ambos órdenes de edición se observa 12000 frente a 17000 céntimos; la nueva regla con conflicto de nombre tampoco rechazaba. La primera captura roja verificaba el asiento indebidamente retenido; la segunda adelanta la aserción monetaria para mostrar la pérdida exacta, conservando ambas. El verde final añade un control de regla base intacta: seis casos correctos. El mutante que retira solo la guarda nueva vuelve a perder los 50 en ambos casos y deja de rechazar la nueva regla: tres aserciones causales fallan.
 
 Las regresiones focales se justifican por el cambio en goalSyncPull: R2, tres vías, R1 (incluidos M9/M12, privacidad/partición/logout) y transporte del pull mensual. El build genera public/index.html y la sintaxis comprueba sus bloques. No se repiten suite general, pruebas ajenas ni motores sin cambios.
 

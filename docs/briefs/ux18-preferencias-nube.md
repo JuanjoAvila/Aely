@@ -1,6 +1,6 @@
 # UX18: idioma recibido de nube y preferencias visibles
 
-Candidato de fuente sobre `78c41edf87e2784ed31f8c9a083656c786d2632f`, sin publicación,
+Candidato de fuente sobre `04cf63ec455fad809e0934c1f1f180ab41dd797c`, sin publicación,
 integración, beta servida ni aceptación móvil acreditadas por este documento.
 
 La reproducción causal cambia el idioma desde otro cliente después del arranque. El SDK real

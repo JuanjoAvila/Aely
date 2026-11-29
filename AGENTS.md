@@ -178,7 +178,7 @@ Lo que hay que saber al usarlo:
 
 - **`-X theirs` se traga en silencio todo lo que solo exista en `main`.** No es teórico: ese mismo
   día se perdió la entrada de 4.12.4 del `CHANGELOG.md` y hubo que rescatarla a mano en un commit
-  aparte (`1340e53`).
+  aparte (`b38f605`).
 - Los que más lo van a sufrir son **`CHANGELOG.md` y `RELEASE_NOTES`**, porque se escriben siempre
   arriba del todo: conflictan en cada promote y pierden la parte de `main` sin decir nada.
 - Después de promocionar, **abre el diff `main` vs `beta` y `npm run test:syntax`** antes de dar por

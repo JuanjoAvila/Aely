@@ -1,17 +1,17 @@
 # Inicio: revisión sobre beta119
 
 Este corte conserva la evidencia de la ronda anterior. La segunda revisión
-independiente pidió correcciones sobre f274ef04: [continuación concreta](inicio-ronda3-bienes-20261012.md).
+independiente pidió correcciones sobre 57c4641e: [continuación concreta](inicio-ronda3-bienes-20261012.md).
 VERSION aceptada como rojo de candidata por el coordinador; no repetir CI por ese motivo.
 
 PR204 en borrador; unidad nueva `inicio-patrimonio-flujos`, base de ejecución
-`788432f4682c199edd785f6973d9353330c0064a`. El encargo/claim conserva su base118.
+`753f5e0fc6746f4997cabd5fa3d3120f9dbb142d`. El encargo/claim conserva su base118.
 Las actas previas son históricas. Esta revisión no está publicada ni aprobada.
 
 ## Corte de validación del12/10,19:20UTC
 
 Runtime y pruebas de pantalla congelados en
-`16d921c56d5b244bd4b9dd68a82244a5c505c305`. El cierre documental posterior
+`95a763eefd4f3be85ad7d56ba3db872031d708ef`. El cierre documental posterior
 conserva esos bytes; no atribuye a otra fuente una pasada nueva.
 
 | Gate ejecutado | Resultado real |
@@ -34,7 +34,7 @@ Dos intentos de publicación fallaron antes de lanzar la repetición: son errore
 de transporte, no pasadas ni reintentos de Playwright.
 
 Las tomas y devoluciones fueron propias y nuevas por fase. La última devolución
-`8fb65911888da1160a3515d9c88d5b82619868c9` conserva el nonce62ef y el payload
+`0aac1cd6ba31d4e473069f2813b2d1c84d3855ea` conserva el nonce62ef y el payload
 preparado por el helper canónico. Tras fallar GitTCP443 se publicó por el conector
 GitHub con el padre remoto227f, sin force, y se leyó el fichero exacto.
 Censo final libre, HTML antes/después
@@ -98,7 +98,7 @@ rendimiento completo, tres entradas CPU6 contra119 y CI final pendientes.
 Funcional completa sólo en Tests remoto. Consulta VERSION pendiente: no se
 elude cambiando la rama ni rebajando guardas. Se conservan rojos y omisiones previos.
 
-La primera focal0361901f dejó27PASS/4FAIL, sin omisiones ni reintentos. Sus tres
+La primera focalbd5f36b3 dejó27PASS/4FAIL, sin omisiones ni reintentos. Sus tres
 rojos del anillo demostraron que pintaba gastado junto al restante: corregido
 para representar el porcentaje restante. El cuarto buscaba `.spark` en la hija
 fullMode, donde no se monta. Se conserva el CSS del renderer legado y se prueba

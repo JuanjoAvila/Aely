@@ -1,6 +1,6 @@
 # FIN22 · moneda de las inversiones en Cartera
 
-Candidata aislada sobre beta 4.26.159, fuente `85b0a560ea1e44217f6a081634424c6a7dcc3a49`, elegida al reanudar por instrucción posterior de Claude. El checkout original sobre beta158 y sus siete archivos WIP permanecen intactos. Solo se porta FIN22; no se incorporan cambios propios de FIN19. No acredita integración, versión servida ni aceptación móvil.
+Candidata aislada sobre beta 4.26.159, fuente `0a859a4c539c12e22e3573b2b048ee81282f2db4`, elegida al reanudar por instrucción posterior de Claude. El checkout original sobre beta158 y sus siete archivos WIP permanecen intactos. Solo se porta FIN22; no se incorporan cambios propios de FIN19. No acredita integración, versión servida ni aceptación móvil.
 
 El resumen de inversiones de Cartera usaba una moneda local que se fijaba cuando montaba `Investments`. Cambiar después Ajustes → Dinero → Moneda de visualización actualizaba las cuentas y el patrimonio, pero los brókers conservaban el formato anterior. La reproducción renderizada usa datos sintéticos y un cambio fijo de 0,8 EUR por USD: TR conserva 1200,40 EUR de valor original y debe mostrar 1500,50 USD en su posición, o 1501 USD en el resumen sin decimales. En base158, después de elegir USD, el resumen seguía en 1200 EUR mientras la cuenta TR ya mostraba 625,00 USD y el patrimonio 3638,00 USD.
 

@@ -1,6 +1,6 @@
 # SEC02 PR313 R2: lector nativo y escritura en dos fases
 
-Candidato privado sobre f62bd0794b509303cc0e4d579ccdbc0a70484214. El control de compatibilidad es 74ea9c63880b23a975f2a5852d82970f3cbffefd; no se afirma que sea el SHA de una Edge desplegada. Sin despliegue ni activación acreditados.
+Candidato privado sobre 400147a598a2ef1f4ba67d2720c5c9f1a321e186. El control de compatibilidad es b19d987c42fa4903ab1453a2200f706304f48a65; no se afirma que sea el SHA de una Edge desplegada. Sin despliegue ni activación acreditados.
 
 ## Fase 1 de esta PR
 

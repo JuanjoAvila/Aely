@@ -1,8 +1,8 @@
 # FIN04 fase 2 · PR293 R3: lectura y commit antes de escribir
 
 Continuación privada del WIP 7811d426862d1ddc57be5eb04c0620a9fb7604ab,
-con padre beta 4.26.163 e5ff9eef17d9e6626205539ca0f459db5a52171e.
-Rebase final sin conflictos sobre beta164 ce5969d3b787ab2a98e736d2036b2c7626ff1d4f.
+con padre beta 4.26.163 67903ba9a8f31151f1cb8fd58fe35664460cb85c.
+Rebase final sin conflictos sobre beta164 b850c9827979ea638e78fd163e5f08a9c12a9af0.
 El informe de entrega identifica las fuentes y los EXIT de cada corrida.
 PR296 se porta encima de R3 en la misma entrega; la fusión por grupos de
 recibos/deudas y su interfaz de conflictos siguen fuera de este alcance A.

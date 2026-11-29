@@ -1,7 +1,7 @@
 # Contrato durable del handler actual de categorize · 9/10/2026
 
 Evidencia inicial del **9/10/2026 a las 03:49 UTC**: preparación estática, sin tests ejecutados,
-commit ni push en ese corte. Base revisada: `798226ce2ddcc506c3f0768a5daf9619eff97e15`.
+commit ni push en ese corte. Base revisada: `2b8d5e3d86eed3271bff82244fb065673f3ccf95`.
 Rama propia `codex/categorize-handler-current-local26`. Este corte histórico no acredita
 el estado de una ejecución, revisión o entrega posterior.
 

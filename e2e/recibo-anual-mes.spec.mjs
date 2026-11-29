@@ -1,4 +1,4 @@
-/* Recibo anual y CTA de ReciboPasos: regresiones que sí existían en e04778e0a (bundle base). */
+/* Recibo anual y CTA de ReciboPasos: regresiones que sí existían en 2d1e50e84 (bundle base). */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 

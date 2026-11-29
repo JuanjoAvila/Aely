@@ -6,7 +6,7 @@ import {sync,link,movement,handlerSource} from './helpers/h2-sync.mjs';
 import {contexto,STATE_KEY,ACK_KEY} from './helpers/banco-sintetico.mjs';
 
 const L=process.env.H2_CLIENT_FILE?loadPureLogic(fs.readFileSync(process.env.H2_CLIENT_FILE,'utf8')):loadPureLogicFromFile();
-const old=loadPureLogic(execFileSync('git',['show','ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13:public/index.html'],{encoding:'utf8',maxBuffer:8*1024*1024}));
+const old=loadPureLogic(execFileSync('git',['show','70d28588f7dde612b44751ab7e50cd8f47f13abf:public/index.html'],{encoding:'utf8',maxBuffer:8*1024*1024}));
 const stamp='2026-10-18T01:00:00.000Z', prior='2026-10-16T01:00:00.000Z';
 let now=Date.parse(stamp);
 class Clock extends Date { constructor(...a){super(...(a.length?a:[now]));} static now(){return now;} }
@@ -55,7 +55,7 @@ await t('old client new server valid balance survives failed transaction page',a
  assert.equal(r.data.links[0].ack,undefined);
 });
 await t('new client actual base server mixed accounts retain previous failed balance',async()=>{
- const legacy=handlerSource(execFileSync('git',['show','ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13:supabase/functions/bank-sync/index.ts'],{encoding:'utf8'}));
+ const legacy=handlerSource(execFileSync('git',['show','70d28588f7dde612b44751ab7e50cd8f47f13abf:supabase/functions/bank-sync/index.ts'],{encoding:'utf8'}));
  const reply=()=>({transactions:[]});reply.balanceError=p=>p.includes('/a/')?'EB 503':null;
  const {data:{links}}=await sync([bank()],reply,body,Clock,null,legacy);
  const s=L.applyBankBalances(state(),links).state;assert.equal(cents(s),22500);assert.equal(s.obAccounts[0].balanceAt,prior);

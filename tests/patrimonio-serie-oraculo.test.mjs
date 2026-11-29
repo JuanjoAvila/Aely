@@ -6,7 +6,7 @@
  * vieja sería una cifra de dinero mal pintada.
  *
  * El oráculo es el texto de las dos funciones tal como estaban antes del cambio
- * (`tests/helpers/net-worth-series-oraculo.txt`, sacado de 8d82bb729 = 4.26.232), cargado en su
+ * (`tests/helpers/net-worth-series-oraculo.txt`, sacado de 03a19e9e5 = 4.26.232), cargado en su
  * propio sandbox y sin caché ninguna entre comparaciones. La nueva conserva sus cachés durante toda
  * la secuencia, que es justo lo que hay que probar: cada estado se compara después de haber visto
  * los anteriores. Igualdad exacta de cada punto (día y valor, que ya sale en céntimos enteros / 100),

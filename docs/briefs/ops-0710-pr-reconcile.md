@@ -14,17 +14,17 @@ prueba de entrega.
 
 ## Referencias congeladas
 
-- main: `067371705615e9cc58923509e3f60c3d0c9003ff`, tree `9b4d215282c51b4b5254be2c948b2d73648ea3a5`.
-- beta102: `6b81279676d66337d7b34b7badc6d1ff2c66bc24`, tree `839c975d8ba3ca7a9c3a7a53c1b474c01b160971`.
+- main: `d392cab7d5cb8e36ffbdb3cbc8c7aeb93689993f`, tree `9b4d215282c51b4b5254be2c948b2d73648ea3a5`.
+- beta102: `1feaa29dcd5a50ac278fa48e154b30203fdce6ca`, tree `839c975d8ba3ca7a9c3a7a53c1b474c01b160971`.
 - Checkout de esta acta: aislado desde main; sólo documentación.
 
 | PR | Head examinado | Tree |
 |---|---|---|
-| [#89](https://github.com/JuanjoAvila/Aely/pull/89) | `c76e1f94c6711533f005ddb7d5a9e7c7a2516c00` | `5571f829740c4353d0b1f4e6ba68dc2c4f765c74` |
-| [#91](https://github.com/JuanjoAvila/Aely/pull/91) | `6d823e9bb6c00aa74daf34fbd2d5f2f9cf8d5d8d` | `80ac0bfb350fffd6e79b9137c8da139e1d78cca3` |
-| [#93](https://github.com/JuanjoAvila/Aely/pull/93) | `8236a769ba6d4c3ee05db2260c2de6a0d0c9ddaa` | `dc60450aa6128da4dee1b4d8bc9b49422b58ed2b` |
-| [#137](https://github.com/JuanjoAvila/Aely/pull/137) | `5cf28328d7c061aa1d99fb6f466512aaef8531ae` | `35fdac3183b60675265b2d977576ed90fa8a7d3a` |
-| [#138](https://github.com/JuanjoAvila/Aely/pull/138) | `085b215175a7904c9bc39c98879225d9a3bf43d2` | `8553727a36bf5e5ff13374d6c7c106b71306f7c2` |
+| [#89](https://github.com/JuanjoAvila/Aely/pull/89) | `9db4fe0e9de37e193264a9900c05cc246a6c9e34` | `5571f829740c4353d0b1f4e6ba68dc2c4f765c74` |
+| [#91](https://github.com/JuanjoAvila/Aely/pull/91) | `474e7fd1639d2efbc2662af32e4b27878a0b852c` | `80ac0bfb350fffd6e79b9137c8da139e1d78cca3` |
+| [#93](https://github.com/JuanjoAvila/Aely/pull/93) | `385ff185554a8e1fa3451173a77c41d675cb0834` | `dc60450aa6128da4dee1b4d8bc9b49422b58ed2b` |
+| [#137](https://github.com/JuanjoAvila/Aely/pull/137) | `e4cd3311117d187801f32a0e2236d158316a42d5` | `35fdac3183b60675265b2d977576ed90fa8a7d3a` |
+| [#138](https://github.com/JuanjoAvila/Aely/pull/138) | `aa30ec31e4c0e2b3237d4aa9228a38093f539b27` | `8553727a36bf5e5ff13374d6c7c106b71306f7c2` |
 
 Se leyeron oficialmente PR, lista completa de archivos y árboles recursivos sin truncamiento.
 Las comparaciones de producto usan los patches originales y la fuente actual, no igualdad
@@ -102,7 +102,7 @@ Los seis blobs preservados son:
 - natural-3000.json: `266f8d1219c7ee32b9a04c363a4d833768a45353`.
 - natural-5200.json: `f2c8580c61fd61f9021441e212347365b28ea63a`.
 
-La integración de tooling PR144, commit `0d64c1ab35a6ef48a4bbc11c97c33f31b2062fda`,
+La integración de tooling PR144, commit `ac896db2f9ca7048e70466a6a80dfb3b2e03a464`,
 es ancestro comprobado de main067. Esta auditoría comprueba los contenidos posteriores
 directamente; no hereda un verde de los heads137/138 ni presume que los datos de v2 sean de v3.
 

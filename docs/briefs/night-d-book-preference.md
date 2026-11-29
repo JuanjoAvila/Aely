@@ -1,7 +1,7 @@
 # Preferencia de representación contabilizada · Night D
 
-Base exacta: `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13` (fuente 4.26.141).
-GO de alcance: `e35652b8590598fa4f4d93515c0e13e6deb57c86`.
+Base exacta: `70d28588f7dde612b44751ab7e50cd8f47f13abf` (fuente 4.26.141).
+GO de alcance: `1f15beeff22bc16d7ca2b6b7f298743c5baedc38`.
 Estado: candidata para revisión; sin entrega Edge, publicación ni aceptación móvil.
 
 Una pareja de filas OB idénticas podía conservar `#pdng` sólo por llegar primero.

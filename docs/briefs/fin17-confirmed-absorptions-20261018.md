@@ -1,6 +1,6 @@
 # FIN17 · memoria de absorciones confirmadas
 
-Ronda 3 sobre `87706775`: la unión de intenciones conserva el array anterior cuando
+Ronda 3 sobre `8601397e`: la unión de intenciones conserva el array anterior cuando
 el resultado durable tiene las mismas entradas, orden, claves y valores, incluida la cola
 vacía. La comparación ocurre después de validar y unir; se mantiene la prioridad de
 identificadores durables sobre disco completo y estado. Un cambio de testigo, contenido,
@@ -18,7 +18,7 @@ El valor predeterminado del perfil sigue siendo 6 para futuras pasadas autorizad
 No se repite la suite Node completa ni los gates de integración: catálogo, VERSION,
 topes y publicación siguen a cargo del coordinador. La PR continúa en borrador.
 
-Fuente desde `fbff73ee`, contrato Claude `066532de` y `0036b768`. Investigación, rojos
+Fuente desde `05e2bc9b`, contrato Claude `42ca5e58` y `e9770df1`. Investigación, rojos
 históricos y fallos intermedios se conservan en la evidencia privada del titular.
 
 Tras el ACK real de FIN11 se persiste y relee `obAbsorbedConfirmed` antes de retirar la
@@ -51,9 +51,9 @@ es/en/ca y telemetría de código cerrado. El rojo histórico de 320 queda como 
 no se presenta como deduplicación resuelta. No se fabrica propietario, no se expulsa una
 intención sin confirmar ni se añade caducidad silenciosa o liquidación manual.
 
-Remates F1–F5, sobre beta141 exacta `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13`:
+Remates F1–F5, sobre beta141 exacta `70d28588f7dde612b44751ab7e50cd8f47f13abf`:
 el aviso se guarda por dispositivo y propietario, se consume una vez y se elimina al
-resolver la cola. No viaja en `app_state`. La ronda 2 (`181d74fd`) cambia F5: `SIGNED_OUT`
+resolver la cola. No viaja en `app_state`. La ronda 2 (`01f0c032`) cambia F5: `SIGNED_OUT`
 elimina confirmadas y limpia el estado visible, pero conserva las intenciones sin ACK en
 una partición del titular saliente con solo identificadores. Se guardan propietario,
 UUID objetivo/superviviente y claves de identidad completas, incluida la referencia
@@ -82,9 +82,9 @@ La partición local solo se escribe cuando sus bytes cambian y se relee antes de
 registro del estado ligero. Un fallo de persistencia mantiene el registro como fallback.
 Se omite el push completo únicamente si coinciden el payload semántico y el CAS confirmado;
 `_savedAt` por sí solo no cambia ese payload. Un cambio ajeno reenvía el registro compacto:
-es el contrato actual, aceptado en `55d1f423`; columna/RPC separada queda para FIN18.
+es el contrato actual, aceptado en `698af7b0`; columna/RPC separada queda para FIN18.
 
-Medición sintética idéntica de 1000 entradas frente a `5fb63762`: registro 310940 → 151419
+Medición sintética idéntica de 1000 entradas frente a `8c8f9348`: registro 310940 → 151419
 bytes; estado principal 311293 → 376 bytes; dos persistencias iguales 2 → 1 escrituras.
 Cinco llamadas (inicial, tres cambios solo de `_savedAt`, cambio de presupuesto) generan
 5 → 2 envíos. Es medición de bytes y llamadas, no de fluidez ni CPU6.

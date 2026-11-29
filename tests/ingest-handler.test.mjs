@@ -257,7 +257,7 @@ await t("ON CONFLICT nativo sin fila ni identidad comprobada devuelve reintento,
 
 
 // El clasificador del candidato base representa el contrato anterior; no afirma qué hash vive en Supabase.
-const priorClassifierSrc=execFileSync("git",["show","3467bbd4fddcd213f862bedddac971c827099f3d:supabase/functions/_shared/ingest_logic.ts"],{encoding:"utf8"});
+const priorClassifierSrc=execFileSync("git",["show","683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0:supabase/functions/_shared/ingest_logic.ts"],{encoding:"utf8"});
 const priorClassifier=await import("data:text/javascript;base64,"+Buffer.from(transformSync(priorClassifierSrc,{loader:"ts",format:"esm"}).code).toString("base64"));
 await t("ingest con clasificador anterior respeta gasolina/taxi manual en retry y conflicto",async()=>{
  for(const cat of ["gasolina","taxi"]){

@@ -1,6 +1,6 @@
 # OPS-0110 · Aprobaciones persistentes entre entregas
 
-Candidata **4.26.82**, base beta80 `955765a9ec0ad96d20140a8f12da00c9fa04985c`. Un objetivo: una entrega ajena no vuelve a pedir lo ya aprobado. Sin publicación propia, cambios financieros, Edge/SQL ni APK nueva. Android y `apk.json` conservan80/code52.
+Candidata **4.26.82**, base beta80 `f5288e838e2ccc738344bf7d9363fa4d01dda8ce`. Un objetivo: una entrega ajena no vuelve a pedir lo ya aprobado. Sin publicación propia, cambios financieros, Edge/SQL ni APK nueva. Android y `apk.json` conservan80/code52.
 
 ## Defectos y contrato
 
@@ -39,7 +39,7 @@ Prerrevisión135530Z: se limita la caché a una compilación, purgando solo `_rn
 
 ## Integración CLI para revisión exacta
 
-La candidata conjunta conserva fuente Panel02bdff20 y CLI f284b4ea como dos padres. El injerto CLI afecta únicamente scripts/listo-para-produccion, registro de tests, su guardián y documentación. La fixture del CLI en beta-veredictos acredita profiles.user_id/is_admin antes de filtrar eventos; los nuevos casos del Panel se conservan. No cambia runtime, scopes, notas familiares, Android, apk.json, Edge ni SQL respecto al Panel congelado. La entrada técnica CLI queda en81, sin atribuirla a80 ya servida. GO exacto, CI completa y cotejo servido pendientes; no es publicación.
+La candidata conjunta conserva fuente Paneld1a12ec8 y CLI d4f73c4f como dos padres. El injerto CLI afecta únicamente scripts/listo-para-produccion, registro de tests, su guardián y documentación. La fixture del CLI en beta-veredictos acredita profiles.user_id/is_admin antes de filtrar eventos; los nuevos casos del Panel se conservan. No cambia runtime, scopes, notas familiares, Android, apk.json, Edge ni SQL respecto al Panel congelado. La entrada técnica CLI queda en81, sin atribuirla a80 ya servida. GO exacto, CI completa y cotejo servido pendientes; no es publicación.
 
 ## Corrección tras NO-GO450 · candidata82
 

@@ -7,11 +7,11 @@ import path from "node:path";
 import { createHash } from "node:crypto";
 import { spawnSync } from "node:child_process";
 
-// Política expresa 9727de55; revisión del diff y congelación del oráculo todavía pendientes.
+// Política expresa fb42896a; revisión del diff y congelación del oráculo todavía pendientes.
 const CLOCK_ROLLBACK_POLICY = "EXPIRE_AND_ADMIT";
 const root = path.resolve(import.meta.dirname, "..");
 const native = path.join(root, "android/app/src/main/java/com/micartera/app");
-const base = "034fdb7b3b068408c2d113eb80382d13fdafa11e";
+const base = "2cea8f4abb1ace9726ab734843c81dc8acf7b4f0";
 const parent = process.env.MC_NATIVE_DEBOUNCE_OUTPUT_DIR || os.tmpdir();
 fs.mkdirSync(parent, { recursive: true });
 const dir = fs.mkdtempSync(path.join(parent, "native-event-debounce-"));

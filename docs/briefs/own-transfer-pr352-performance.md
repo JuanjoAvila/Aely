@@ -1,6 +1,6 @@
 # Traspaso propio: coste de las fichas de entrada y salida
 
-Corrección candidata sobre `2e4cfb5a0c6465afe9318a04c497863b4774d28e`.
+Corrección candidata sobre `2f6faf75767f39ead6a40c7ff165e3a466646a91`.
 La revisión de PR352 detectó que ambas fichas calculaban sus firmas antes del
 `useMemo`, recorriendo el histórico incluso al cambiar otra parte del estado.
 La búsqueda aplicaba las comprobaciones bancarias completas antes de descartar

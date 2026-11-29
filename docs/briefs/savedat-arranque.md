@@ -29,7 +29,7 @@ integración, despliegue ni aceptación móvil; el dispositivo real permanece bl
 ## Port sobre R3
 
 Base de este port: PR293 R3 privada b92976b1edcdea292ca8d88f8a61942b79fa95e7,
-rebasada sin conflictos sobre beta164 ce5969d3b787ab2a98e736d2036b2c7626ff1d4f.
+rebasada sin conflictos sobre beta164 b850c9827979ea638e78fd163e5f08a9c12a9af0.
 Se conserva la barrera de commit y las guardias ACK de R3. El test mantiene GET retenido
 mas de cuatro segundos sin POST state_backups ni lastBackup nuevo; tras liberar GET
 exige el backup del estado mezclado, su titular, sello y4237/120023/10011 céntimos.

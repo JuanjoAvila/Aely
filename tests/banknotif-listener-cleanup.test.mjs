@@ -25,7 +25,7 @@ for(const mode of ["throw","reject"]){const r=run(source,"late",mode);r.cleanup(
 const absent=run(source,"late","ok","");assert.equal(absent.cleanup,undefined);assert.equal(absent.live.size,0);
 for(const [linked,allowed]of [[false,true],[true,false]]){const r=run(source,"sync","ok","synthetic",linked,allowed);r.call();assert.equal(r.scheduled,0);r.cleanup();await flush();}
 // La contraprueba ejecuta la base publicada exacta: conserva seis registros al resolver tarde.
-const old=execFileSync("git",["show","a56ab25be46985a0e78eca45146729027757b3ab:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:8e6});
+const old=execFileSync("git",["show","891d569135d213f7e97c5bc504b81f2dbde6e9d7:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:8e6});
 const bad=Array.from({length:6},()=>run(old,"late"));bad.forEach(r=>r.cleanup());bad.forEach(r=>r.resolve());await flush();assert.equal(bad.reduce((n,r)=>n+r.live.size,0),6);bad[0].call();assert.equal(bad[0].scheduled,1);console.log("✓ red baseline: six late handles retained, retired callback active");
 const reader=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8"),id="inc-0710-banknotif-cleanup",revision=betaRevision(id,reader).web;
 for(const [a,b]of [["if(off) return;","if(false) return;"],['sub=Promise.resolve(nat.addListener("bankNotif", onPing));',"sub=null;"],["h=>h&&h.remove&&h.remove()","h=>h"]]){assert.ok(source.includes(a));assert.notEqual(betaRevision(id,f=>f==="src/modules/11-app-main.js"?source.replace(effect(source),effect(source).replace(a,b)):reader(f)).web,revision);}

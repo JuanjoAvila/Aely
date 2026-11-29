@@ -43,7 +43,7 @@ cambio es riesgo gratis.
 ## 4. «El widget descontrolado» → VIVO, y es el 475 €
 
 Es el mismo hilo que su queja del 10/9 (457 + 2,40 → 475 en vez de 460). El arreglo de la ventana de
-mes (`f0698252`) vive en `beta`, dentro de la tanda `4.19.2/ventana-mes` **que él rechazó**, y por eso
+mes (`b507f26d`) vive en `beta`, dentro de la tanda `4.19.2/ventana-mes` **que él rechazó**, y por eso
 no está en producción. Circular: la tanda se rechazó por este bug, y el bug no se arregla sin la
 tanda. Romperlo pide desplegar cliente y servidor con la MISMA regla de mes a la vez.
 

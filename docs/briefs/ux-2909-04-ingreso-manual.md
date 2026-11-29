@@ -1,12 +1,12 @@
 # UX-2909-04 · revisión de ingresos manuales coincidentes
 
-Estado: remates privados de PR251 sobre `da1b370eb9ccb09f0a943adb5c2561b784af794f`, sin
+Estado: remates privados de PR251 sobre `2aa5f7b85d6e8815b01b9f11c9710c2cfce41790`, sin
 commit ni push nuevo. Bloqueo minificado de 1214 bytes, cap intacto. GO de revisión
-`e3d09d2f25239ab0f0b13fcddedb05553398c20e`; sucesor `ux290904-pr251-remates-codex-20261017`,
-claim `a195a6a4` y ACK `ef3f8b91`. El result predecesor `09c58454` permanece inmutable.
+`ea91906f2105000d80f23fe0271e3c31f7c5b57e`; sucesor `ux290904-pr251-remates-codex-20261017`,
+claim `34dd9f57` y ACK `415d7787`. El result predecesor `a5d88805` permanece inmutable.
 Sin integración, publicación de estos remates ni aceptación móvil.
-Base original exacta `a9916c3cdb21c93f9d3a47653c0608e630ce50ab`.
-GO causal de Claude `5267ceb4005ecb98b37da2f8e4efbb280fb85c33`: solo la propuesta A.
+Base original exacta `75e80a974d38da1ddede3ad8e260369b1afa24e6`.
+GO causal de Claude `7d39f41239b8c6d8ecb06371743563d8ed2cacd5`: solo la propuesta A.
 La antigüedad de datos y los textos de sincronización (B) esperan UX-15/PR244.
 
 ## Causa y comportamiento
@@ -63,7 +63,7 @@ La restauración global sin protección local rompe el caso de ambigüedad: vinc
 genérico al aviso y lo oculta, pese a tener varios manuales. El mutante `automatic` mata
 precisamente la protección local; el control histórico sin manuales sigue pasando.
 
-| Bytes y cargas | Predecesor da1b370e | WIP privado | Cap intacto |
+| Bytes y cargas | Predecesor 2aa5f7b8 | WIP privado | Cap intacto |
 |---|---:|---:|---:|
 | Minificado | 1330945 | 1330366 | 1329152 |
 | Gzip | 369438 | 369330 | 369664 |

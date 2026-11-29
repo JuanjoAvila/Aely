@@ -26,7 +26,7 @@ for(const mode of ["throw","reject"]){const r=run(source,mode);r.cleanup();await
 for(const mode of ["throw","reject"]){const r=run(source,"immediate",mode);r.cleanup();await flush();assert.equal(r.live.size,0);console.log("✓ retirada "+mode);}
 const absent=run(source,"immediate","ok","");assert.equal(absent.cleanup,undefined);assert.equal(absent.dom.size,0);assert.equal(absent.live.size,0);
 // Contraprueba con la fuente anterior: la Promise no tiene .remove y el callback sigue activo.
-const old=execFileSync("git",["show","3aeed496442ad9e5a3a7c8c2759a50622853512b:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:8e6});
+const old=execFileSync("git",["show","5c6ac22c39497474b6daa84dab0e689eea0ab758:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:8e6});
 const bad=run(old);bad.cleanup();await flush();assert.equal(bad.live.size,1);bad.call();assert.equal(bad.sync,1);console.log("✓ rojo anterior: handle vivo y callback retirado todavía activo");
 const reader=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8"),id="inc-0710-appstate-listener-cleanup",revision=betaRevision(id,reader).web;
 for(const [a,b]of [["!off&&st&&st.isActive","st&&st.isActive"],["off=true;","off=false;"],["h=>h&&h.remove&&h.remove()","h=>h"]]){assert.ok(source.includes(a));assert.notEqual(betaRevision(id,f=>f==="src/modules/11-app-main.js"?source.replace(a,b):reader(f)).web,revision);}

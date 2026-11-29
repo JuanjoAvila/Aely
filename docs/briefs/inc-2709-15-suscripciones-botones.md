@@ -1,6 +1,6 @@
 # INC-2709-15 · Acciones de suscripciones en Gastos
 
-Candidata desde `9370565008aa2c4df9fb0588b2bf4f97e2cdc726` (4.26.136),
+Candidata desde `d1ba2ebdfe3388b5e361844903f350309a28346c` (4.26.136),
 sin publicación ni aceptación en móvil físico.
 
 En la fila original, nombre, importe y acciones compartían columnas flex estrechas.

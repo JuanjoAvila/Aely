@@ -4,7 +4,7 @@ Acta histórica de la segunda ronda. El relleno por primitivas y las intensidade
 se sustituyen en la [tercera ronda](ux16-round3-ramp-edge-chart.md), tras el nuevo
 rechazo comunicado. Las pruebas de esta acta conservan su fuente original.
 
-Candidata de revisión desde beta `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13`.
+Candidata de revisión desde beta `70d28588f7dde612b44751ab7e50cd8f47f13abf`.
 Encargo nuevo tras el rechazo comunicado del APK 56: un toque fuerte en vez de
 acompañar el relleno y ausencia de toque al llegar al extremo por inercia.
 Primera ronda, su resultado y sus pruebas quedan cerrados; no se presentan como

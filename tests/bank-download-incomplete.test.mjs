@@ -81,7 +81,7 @@ await test("tramo antiguo pendiente no es descarga cortada",()=>{
   const warnings=ctx.bankReadWarnings([{aspsp:"CaixaBank",ok:true,gapPending:true,accounts:[{ok:true,count:1,transactions:[incoming()]}]}]);
   assert.equal(warnings[0].key,"bank_read_pending");
 });
-const before=execFileSync("git",["show","3625fa7ed5134cfbc5e364adc4f588bfdaf670c0:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:6e6});
+const before=execFileSync("git",["show","191f73e68a37d0fa8cd31248dcb47d4b057c70f4:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:6e6});
 for(const reason of ["provider_error","repeated_cursor"])await test("updater real: ambos consumidores preservan extracto, lápidas, gemelos y recibo ("+reason+")",()=>{
   const links=[link(reason,[incoming()])],a=updater(before,links),b=updater(main,links);
   assert.ok(!a.proof[0].some(x=>x.id==="old"),"la base123 debe reproducir el rojo en la lectura para pruebas de pago");
@@ -189,8 +189,8 @@ await test("readChunk al agotar llamadas antes del siguiente trozo conserva page
 
 await test("base2d53 importa60 de84 sin id; revisión conserva los mismos60 con acuse",async()=>{
   const r=await scenario("page_limit");
-  const baseLogic=loadPureLogic(execFileSync("git",["show","2d53ab24dc32a83faf17ce08c3b2d50b304d8e55:public/index.html"],{encoding:"utf8",maxBuffer:6e6}));
-  const baseApp=execFileSync("git",["show","2d53ab24dc32a83faf17ce08c3b2d50b304d8e55:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:6e6});
+  const baseLogic=loadPureLogic(execFileSync("git",["show","9205c9efa248dae03854e310c13066fb8538698f:public/index.html"],{encoding:"utf8",maxBuffer:6e6}));
+  const baseApp=execFileSync("git",["show","9205c9efa248dae03854e310c13066fb8538698f:src/modules/11-app-main.js"],{encoding:"utf8",maxBuffer:6e6});
   const state={bankTx:[],expenses:[],deleted:[],gemelos:[]};
   assert.equal(updater(baseApp,r.data.links,state,baseLogic).state.expenses.length,60);
   assert.equal(updater(main,r.data.links,state).state.expenses.length,60);

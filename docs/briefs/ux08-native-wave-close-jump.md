@@ -1,6 +1,6 @@
 # UX08 / INC-2709-03 · scroll nativo y cierre · candidata web
 
-Base exacta `dca4c71c640e3ebbc26256f9e79572fdda94e39e` (beta 4.26.150).
+Base exacta `44a8d9da008035989acc226fcca13e0f22ad1d01` (beta 4.26.150).
 El objetivo confirmado el 19/10 es **conservar la ola nativa Android en los bordes**.
 El rótulo histórico «sin ola» de la integración anterior expresaba el objetivo al revés.
 Esta candidata conserva la corrección de geometría de PR285 y no cambia su entrega histórica.
@@ -36,7 +36,7 @@ En ficha/alta se retira únicamente la promoción permanente `will-change:transf
 reutiliza `plainScroll` para limpiar el gesto lateral al cancelar. Las transiciones de
 entrada/salida y el candado compartido siguen vigentes. Su `touch-action:pan-x pan-y`
 calculado permite desplazamiento nativo; no hace falta sustituirlo ni tocar otras pantallas.
-`.app{overflow:clip}` de `200e9a6e` permanece intacto.
+`.app{overflow:clip}` de `2442fbfb` permanece intacto.
 
 Las pruebas usan UI real, tacto CDP, viewport estrecho, datos sintéticos y red externa
 abortada. Registran CSS efectivo, scroll, geometría, cancelaciones, historia de un nivel y

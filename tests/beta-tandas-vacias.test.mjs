@@ -30,7 +30,7 @@ const VERSION_ACTUAL = fs.readFileSync(new URL("../VERSION", import.meta.url), "
 const HAY_RONDA = JSON.parse(fs.readFileSync(new URL("../src/data/release-notes.json", import.meta.url), "utf8"))
   .some((n) => Array.isArray(n.tandas) && n.tandas.length > 0);
 // Las siete pendientes de septiembre siguen protegidas después de su entrega real.
-const historicalNotes=JSON.parse(execFileSync("git",["show","4403b252933410741a877eea59b85d812b2fe543:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f9f97a7ecb9113d2aed9de:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
 function conHistoria(fn){const current=cli.RELEASE_NOTES;try{cli.RELEASE_NOTES=historicalNotes;return fn();}finally{cli.RELEASE_NOTES=current;}}
 let failed = 0;
 function t(name, fn) {
@@ -57,7 +57,7 @@ function entregasHasta(version, apk) {
 const ARCHIVE109_ID="inc-0810-inicio-grafica-significado";
 const archive109=JSON.parse(fs.readFileSync(new URL("../scripts/beta-archives.json",import.meta.url),"utf8")).refs[ARCHIVE109_ID];
 const EXPECTED109={
-  sha:"f4ffb9340adfd0a13b631271e8158d2c630613c0",version:"4.26.109",
+  sha:"68fb379aa0c810dc1c26630265ec02f589d9963a",version:"4.26.109",
   codigo:"b90e6223cd45ef64e8689d4c772560c31c7db47939694211a892316030a283f0",
   web:"d05bb0d4d86dce14c5ba4794a0be2a265e52f3a167cf8eadce87aa198e5cd38d",estado:"ausente"
 };
@@ -173,7 +173,7 @@ t("★ el snapshot80 conserva trece tandas y81 traslada el panel sin perder hist
   const current=cli.RELEASE_NOTES;
   try{
     // La historia se prueba con su fuente fija: el traslado81 no debe reescribir el fixture77.
-    cli.RELEASE_NOTES=JSON.parse(execFileSync("git",["show","955765a9ec0ad96d20140a8f12da00c9fa04985c:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+    cli.RELEASE_NOTES=JSON.parse(execFileSync("git",["show","f5288e838e2ccc738344bf7d9363fa4d01dda8ce:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
     const prior=cli.betaChecklist("4.26.77.1","4.26.67",48),next=cli.betaChecklist("4.26.78.1","4.26.67",48);
     const ids=pack=>Array.from(pack.tandas,g=>String(g.id).split("/").at(-1));
     assert.equal(prior.tandas.length,13);
@@ -182,7 +182,7 @@ t("★ el snapshot80 conserva trece tandas y81 traslada el panel sin perder hist
   }finally{cli.RELEASE_NOTES=current;}
   // La promoción vacía el catálogo vivo; el traslado81 se sigue probando en la beta publicada.
   try{
-    cli.RELEASE_NOTES=JSON.parse(execFileSync("git",["show","c5f62d6603d016150afd9d0e20547b608b323045:public/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+    cli.RELEASE_NOTES=JSON.parse(execFileSync("git",["show","e5304f49b97041b430989856894ea0a80aca669c:public/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
   const panels=cli.betaChecklist(VERSION_ACTUAL,"4.26.67",48).tandas.filter(g=>String(g.id).endsWith("/beta-panel-veredictos"));
   assert.equal(panels.length,1);
   assert.ok(panels[0].historial.includes("4.26.76/beta-panel-veredictos"));

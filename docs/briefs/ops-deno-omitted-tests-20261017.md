@@ -1,5 +1,5 @@
-> Corte histórico de la primera candidata `f7bba04d`, entregada en PR255 con
-> result77423905. La ausencia observada era en PATH; no acreditaba ausencia de
+> Corte histórico de la primera candidata `c137b194`, entregada en PR255 con
+> resultb05ac7d0. La ausencia observada era en PATH; no acreditaba ausencia de
 > una instalación en el perfil. Los remates privados verifican Deno2.9 y131 casos
 > reales: [fuente, tiempos y límites](deno-pr255-runtime-real-tests-20261017.md).
 > El texto y los resultados anteriores se conservan debajo como evidencia de esa fase.
@@ -7,7 +7,7 @@
 # Higiene Deno: inventario y candidata privada
 
 Tarea `ops-deno-omitted-tests-codex-20261017`; base exacta main
-`a9916c3cdb21c93f9d3a47653c0608e630ce50ab`. Candidata local, sin push de producto,
+`75e80a974d38da1ddede3ad8e260369b1afa24e6`. Candidata local, sin push de producto,
 sin PR ni publicación en el canal durante el hold. El grant original autoriza este
 tooling focal; no queda pendiente de un GO financiero adicional.
 

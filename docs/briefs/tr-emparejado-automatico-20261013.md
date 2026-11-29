@@ -1,6 +1,6 @@
 # Revisión NO-GO de PR228 · candidata sin publicar
 
-Encargo actual: tr-emparejado-revision-nogo-codex-20261013. Base del encargo beta124 f5904735; ejecución rebasada sobre producción/beta126 33d39cb80764aaf22998f69ac8bbaeffeadf4013. La entrega anterior 2ff4c59e fue rechazada y su resultado se conserva como histórico, no como aceptación. La dependencia Recibos queda rebasada en a921008a. No se modifica VERSION, notas de publicación, catálogo ni topes.
+Encargo actual: tr-emparejado-revision-nogo-codex-20261013. Base del encargo beta124 f209eba4; ejecución rebasada sobre producción/beta126 f76b55b119240b3756a318396db2369171ee2a53. La entrega anterior ff9ba457 fue rechazada y su resultado se conserva como histórico, no como aceptación. La dependencia Recibos queda rebasada en 4683be87. No se modifica VERSION, notas de publicación, catálogo ni topes.
 
 ## Corrección posterior a la CI general (14/10/2026)
 
@@ -50,7 +50,7 @@ No se ha ejecutado navegador, CPU6, suite completa, Gradle o APK local. No se ha
 ## Histórico de la candidata rechazada (conservado, no describe el arreglo actual)
 
 
-Candidata del 13/10/2026, sin publicación. Encargo tr-emparejado-automatico-codex-20261013, base histórica beta123 3625fa7e; ejecución rebasada sobre beta124 f5904735. Conserva la dependencia autorizada Recibos 24bfb4e5 (cuatro commits), rebasada en 07383d4a. Sus topes no se incorporan: siguen los de beta124.
+Candidata del 13/10/2026, sin publicación. Encargo tr-emparejado-automatico-codex-20261013, base histórica beta123 191f73e6; ejecución rebasada sobre beta124 f209eba4. Conserva la dependencia autorizada Recibos 350ed983 (cuatro commits), rebasada en 9be922a4. Sus topes no se incorporan: siguen los de beta124.
 
 ## Regla y conservación
 
@@ -60,7 +60,7 @@ La migración ocurre en loadState, en el updater de App y al sincronizar. Un avi
 
 ## Evidencia sintética
 
-El generador ejecuta el importador del bundle beta123 3625fa7e durante 90 días: 450 filas almacenadas antes y después; visibles 450 → 270; preguntas 180 → 0. Total 282015 céntimos (2820,15 euros), variación de gastado cero en julio, agosto, septiembre y octubre. Una segunda vía calcula el total con presupuesto.ts real y las filas serializadas para servidor. Esto es un estado generado, no la cartera del dueño.
+El generador ejecuta el importador del bundle beta123 191f73e6 durante 90 días: 450 filas almacenadas antes y después; visibles 450 → 270; preguntas 180 → 0. Total 282015 céntimos (2820,15 euros), variación de gastado cero en julio, agosto, septiembre y octubre. Una segunda vía calcula el total con presupuesto.ts real y las filas serializadas para servidor. Esto es un estado generado, no la cartera del dueño.
 
 22 pruebas Node, incluidas 49 combinaciones N/M y una matriz que ejecuta los 21 casos en UTC, Madrid y Canarias. Nueve mutaciones sobre cuenta, manual, banco, fecha, importe, separación, hora y metadatos deben fallar. Pendiente/contabilizado, respuestas repetidas, dos bizums iguales, aviso tardío, cambios de hora de marzo/octubre, cuenta anterior y copia atrasada están cubiertos. El e2e abre Gastos/ficha/separar/recargar y el caso manual; aún no ejecutado al escribir esta acta.
 
@@ -79,4 +79,4 @@ Build, 22 casos propios (más los 21 de cada zona), nueve mutantes, 38 casos de 
 
 La comparación final contra beta124 detecta 31 huellas web modificadas, ninguna edge ni nativa. El lector directo conserva una ancla histórica ambigua de Inicio que también falla en beta124; no se ha cambiado su descriptor. Integración debe ampliar las dependencias de los consumidores del updater/pull y de Gastos: gemeloGrupo, gemeloBancoAutomatico, gemeloAvisoAutomatico, reconcileGemelosAutomaticos, gemeloAutomaticoDe, separarGemeloAutomatico, gemelosCambiosNube; pushGemelos/fusionarGemelos y el método cloud.setExpenseDup. La dependencia Recibos añade a su vez lapidasAlEditar, lapidasUnion, recibosBorradosUnion y GASTO_ORIGENES. Catálogo124/Retiro124 deben valorar las huellas nuevas sin heredar veredictos; no se retiran pruebas para obtener verde. lastPaydayOf y budgetPeriodOf están cotejadas y son idénticas a beta124.
 
-Una reserva concurrente del mismo banco para otro aviso podía ganar a una separación humana por el orden de ids: reproducción inicial EXIT 1. La prioridad se resuelve primero por hora y separación, antes del orden estable; la regresión pasa en ambos órdenes y en los tres husos, y quitar esa prioridad muere como noveno mutante. La CI inicial 38406077444 sobre f3ed68fc se canceló al descubrirlo; no acredita esta corrección.
+Una reserva concurrente del mismo banco para otro aviso podía ganar a una separación humana por el orden de ids: reproducción inicial EXIT 1. La prioridad se resuelve primero por hora y separación, antes del orden estable; la regresión pasa en ambos órdenes y en los tres husos, y quitar esa prioridad muere como noveno mutante. La CI inicial 38406077444 sobre bb3dc984 se canceló al descubrirlo; no acredita esta corrección.

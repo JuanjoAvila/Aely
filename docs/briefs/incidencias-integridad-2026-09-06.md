@@ -21,7 +21,7 @@ Su incorporación a la tabla principal debe coordinarse con Cursor, cuyo PR #24 
 - Las evidencias originales se conservan fuera del repo. No copiar fotografías, nombres ni
   importes reales al canal, a los fixtures o a un PR público.
 
-Base inspeccionada: `refs/remotes/origin/beta` en `2cec2796` (VERSION 4.18.5).
+Base inspeccionada: `refs/remotes/origin/beta` en `0daf00e3` (VERSION 4.18.5).
 Foto de canales comprobada en el onboarding: Pages 4.18.3; beta publicada 4.18.5.1; APK anunciada
 42 / 4.18.3. Esto no acredita qué revisión llevaba cada teléfono al capturar el fallo.
 

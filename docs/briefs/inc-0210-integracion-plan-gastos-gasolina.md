@@ -1,6 +1,6 @@
 # Integración Plan + Gastos + Gasolina/Taxi · candidata85 · 3/10/2026
 
-Unión aislada sobre Plan/Gastos8587e4b6b80f6d7010f8154b9f1877fb2f0563c1 y Featureb51b095d261e8f1e2dafdfd426e4fb40559a6881 (fuente final e3aed087); base común3467bbd4. Rama propia del coordinador codex/coord-int85-0310. Conserva las notas85+84+83,206 versiones del histórico,19 alcances y el registro de contratos/DOM. Categoría86, Meta87, Movilidad88 y Widget89 no forman parte de esta unión. No acredita publicación ni aceptación móvil.
+Unión aislada sobre Plan/Gastosb3fe03c358d1603ff7d91b610d64d6114bc7a6ed y Feature6d2e7b1a384028ae8937db3c162baeec60c98cef (fuente final 5eab964d); base común683ff037. Rama propia del coordinador codex/coord-int85-0310. Conserva las notas85+84+83,206 versiones del histórico,19 alcances y el registro de contratos/DOM. Categoría86, Meta87, Movilidad88 y Widget89 no forman parte de esta unión. No acredita publicación ni aceptación móvil.
 
 ## NO-GO reproducido y corrección
 
@@ -19,7 +19,7 @@ Gastos usa un solo periodo en cifra, categorías, límites y lista. El singular 
 - DOM anterior del SHA invalidado:104 PASS, fail/skip/retry/flaky0,185794 ms, HTMLc56c278b7073f682aad50cd783135445c69595eded7dae10924451ff91ff3d34. No acredita la corrección nueva. La ampliación final prevé39 Plan+5 Gastos+6 Gasolina+63 Panel=113 pruebas, incluida recarga manual/notificación y BOOK único; necesita concesión expresa de lease tras FEATURE47. Informe final independiente del anterior, sin sustituir evidencia roja.
 - Suite Node completa de Claude en TZ=UTC sobre dac44322:116 etapas/1592,6 s, único fallo externo memoria-espejo. Es referencia del SHA invalidado, no PASS integral de la corrección. Deno local ausente no se presenta como PASS; CI completa exacta sigue siendo gate.
 
-Los alcances actuales son unión explícita de ambos candidatos; el guardián verifica llamadas/datos sin dependencias omitidas. Diez lectores financieros actuales rechazan compatibilidad histórica, incluido TR cambiado por Gasolina. El positivo de compatibilidad usa fuente fija955765a9 y alcance preintegración real8587, con mutante Java real de esa fuente. No se presenta TR85 como intacto ni se aliasan aprobaciones.
+Los alcances actuales son unión explícita de ambos candidatos; el guardián verifica llamadas/datos sin dependencias omitidas. Diez lectores financieros actuales rechazan compatibilidad histórica, incluido TR cambiado por Gasolina. El positivo de compatibilidad usa fuente fijaf5288e83 y alcance preintegración real8587, con mutante Java real de esa fuente. No se presenta TR85 como intacto ni se aliasan aprobaciones.
 
 A/B inicial mismo host/minificador con sellos82.99/84.99/85.99: base82 min1292833/gzip351893; Plan/Gastos84 min1296320/gzip352724; Feature85 min1294335/gzip352407; unión85 min1297889/gzip353265. Delta unión frente84:+1569/+541B. Topes mínimos1268/346KiB, tres bloqueantes, sin recortar idiomas/notas. Medición actual corregida con minificador oficial:1297918 min/353247 gzip9, márgenes514/1057B; no se compara ese sello local con el futuro como si fuera el mismo. Fichero min temporal retirado, métricas JSON locales conservadas.
 

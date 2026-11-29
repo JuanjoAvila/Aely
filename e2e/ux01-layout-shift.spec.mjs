@@ -5,7 +5,7 @@
  * geometría: al poner/quitar `.page-scroll-host` el contenido no puede saltar.
  *
  * 12/9: el arreglo UX-01 movió el safe-top a `top` + `height:auto` y mató la ola nativa
- * (bisección prod/beta, commit 37694684). Se vuelve a la caja a pantalla (`inset:0` +
+ * (bisección prod/beta, commit d08b49bc). Se vuelve a la caja a pantalla (`inset:0` +
  * `height:100%`) con el safe-top en el PADDING del host — como prod / Ajustes. El Y del
  * contenido en reposo sigue siendo safe-top+10 (= `.app` safe-top+4 + `.page` 6px).
  *

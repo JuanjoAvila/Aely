@@ -46,8 +46,8 @@ VERDAD PUEDA PROBAR»* — la poda la hacemos nosotros con los seis filtros
 |---|---|
 | producción (`main`) | **4.18.25** · sin tocar hoy |
 | beta publicada | **4.19.79.1** — verificado con `version.json` del canal |
-| `beta` remota | `180478b8` |
-| **4.19.80** | ✅ **mergeada a `beta` (`b82d2f0d`)** con el verde de Cursor · pendiente de que Actions publique · ver §2 |
+| `beta` remota | `c39a4c2a` |
+| **4.19.80** | ✅ **mergeada a `beta` (`0f38750e`)** con el verde de Cursor · pendiente de que Actions publique · ver §2 |
 | panel de beta | **23 tandas**, ninguna con veredicto suyo ya dado |
 | servidor | `categorize` e `ingest` **DESPLEGADAS** hoy (§3) |
 
@@ -58,7 +58,7 @@ Versiones de hoy: 4.19.75 (mía), 4.19.76 / .77 / .78 / .79 (Cursor), y la 4.19.
 ## 2. ✅ RESUELTA DESPUÉS DE ESCRIBIR ESTO: la 4.19.80 (agua / luz / gas)
 
 > **ACTUALIZACIÓN.** Cuando cerré la sesión esto estaba parado. Cursor contestó justo después,
-> le dio **VERDE** y **ya está en `refs/heads/beta` (`b82d2f0d`)**. Comprobado por mi cuenta, no
+> le dio **VERDE** y **ya está en `refs/heads/beta` (`0f38750e`)**. Comprobado por mi cuenta, no
 > por su palabra: `origin/beta` sirve `VERSION` 4.19.80 y el tope de gzip está en 332.
 >
 > - **El bloqueo del gzip se resolvió por la vía (b):** tope a **332 KB** con la justificación
@@ -73,7 +73,7 @@ Versiones de hoy: 4.19.75 (mía), 4.19.76 / .77 / .78 / .79 (Cursor), y la 4.19.
 >
 > Lo de abajo se queda como estaba escrito, por si hace falta el detalle de lo que se hizo.
 
-**Rama `tanda/suministros`, commit `5f92bd31` → ya mergeada en `beta`.**
+**Rama `tanda/suministros`, commit `67b341a2` → ya mergeada en `beta`.**
 
 Petición suya de esta tarde, viendo la 4.19.79 funcionar: *«ahora sí sale lo de Aigües de
 Barcelona luz gas y agua, creo que eso se debería separar… porque sale un símbolo de rayito en
@@ -147,7 +147,7 @@ migraciones en «no»:
     Aplicar migraciones → SKIPPED   (la base de datos NO se tocó)
 
 ⚠ **El workflow bueno estaba solo en `main`.** El de `beta` era el viejo (`workflow_dispatch: {}`
-→ las TRECE funciones + migraciones si existe la contraseña). Portado a `beta` en `180478b8`. Y
+→ las TRECE funciones + migraciones si existe la contraseña). Portado a `beta` en `c39a4c2a`. Y
 ojo al fondo: un `workflow_dispatch` despliega **el código de la rama que elijas**, así que para
 desplegar arreglos que solo están en `beta` hay que dispararlo **sobre `beta`**.
 
@@ -234,7 +234,7 @@ automáticamente. Eso ahora no funciona.»*
 
 ⚠ **No contradice la 4.19.65**: aquello era que TODAS las cuentas **aparezcan** como opción; esto
 es que las de gasto diario vengan **MARCADAS** por defecto. Quiere las dos.
-Sospecha sin confirmar: **`be390cc8`** («vacío ya NO es *default de gasto diario* en la UI del
+Sospecha sin confirmar: **`06485089`** («vacío ya NO es *default de gasto diario* en la UI del
 filtro»). **Es de Cursor**, está en su tip y dijo que no lo piquemos en paralelo.
 
 ### 6.2 La misma fila con dos categorías: nube vs móvil

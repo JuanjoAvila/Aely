@@ -21,7 +21,7 @@ CI80 conjunta sigue siendo gate de publicación; CI79 FAILURE queda registrada, 
 
 ## Cierre de CI79 · corrección mínima del guardián heredado
 
-Fuente runtime `d45fb8b17cda1a1d628d34bbe9ea660ec7f38a18`, PR100 borrador sobre78.
+Fuente runtime `7be8cb83ef0fef3d8ef08917abe00c56d604a1d8`, PR100 borrador sobre78.
 CI36834862549 FAILURE: todos los Node/Deno sin fallo, los17 DOM de Retirada PASS,
 607DOM PASS,1FAILED,1FLAKY aprobado al reintentar,1SKIP;7rendimiento PASS.
 Fallo estable en gastos-cajones:195, expectativa antigua «El importe lo manda el banco»
@@ -38,7 +38,7 @@ Lease28 sigue liberado y no se arranca Chromium sin concesión nueva.
 
 ## Corte79 sobre fuente78 final · 1 de octubre, DOM28 verde
 
-Parent exacto `eaf55e4af38d2277a50baa5e736a93cd09b3a627`; rama `codex/inc-2909-03-graft78-79`.
+Parent exacto `ebbc5d3e7dfa200c15adb4ca5ab72e133a1484f3`; rama `codex/inc-2909-03-graft78-79`.
 El delta exclusivo de Retirada aff910b9 aplica sin conflicto en sus ocho rutas; conserva
 Panel76/UI77 y las notas/guiones76/77/78. No modifica08,10,14 ni shell fuera del ensamblado
 generado de RELEASE_NOTES. 43 Node PASS; sintaxis, frescura, i18n, seguridad y mapa PASS.
@@ -72,7 +72,7 @@ Los apartados inferiores documentan preparación y evidencia histórica, no el c
 
 Coordinador único `01a0f653-42f0-7ed0-80a8-29ed5837b446`; rama propia
 `codex/inc-2909-03-graft78-79`. Reserva web4.26.79 posterior a UI77/Nómina78.
-Parent final `eaf55e4af38d2277a50baa5e736a93cd09b3a627`, delta financiero
+Parent final `ebbc5d3e7dfa200c15adb4ca5ab72e133a1484f3`, delta financiero
 `aff910b95c0e5f5408306235bf1ccf0670eae100`. La nota y guion de Retirada se trasladan a79;
 no queda una nota de Retirada en77. VERSION/package/lock/README/ROADMAP/CHANGELOG dicen79
 y preparación local: no se declara final, publicado ni aprobado. PR88 no se publica.
@@ -96,7 +96,7 @@ ya con selector `.v4-exp-sheet .v4-ficha-done`. El coordinador concede lease28 a
 
 ## Preparación anterior77 cancelada · evidencia conservada, no publicar esa numeración
 
-Rama `codex/inc-2909-03-injerto76`, parent exacto `8941adfc46e92f0264a18e465b421d7f2bc848b4`.
+Rama `codex/inc-2909-03-injerto76`, parent exacto `3e867e876eefbbe814a17bd6c6dc190e76a939b0`.
 VERSION/package/lock/notas/README/ROADMAP alineados77. Injerto por diff3-way exclusivo de
 Retirada; no cambia `08-motor-bank`, `14-v4-screens`, `10-app-components` ni la implementación
 de los scanners de75. Los conflictos de Arquitectura/Roadmap conservan Nómina y se añade
@@ -182,7 +182,7 @@ La pasada corregida y pago B después de ACK siguen pendientes; no se atribuye v
 Fixed-payment-state, seguridad, idiomas, mapa, sintaxis y presupuesto PASS. Medición Windows
 previa al último ajuste explícito sandbox: min1.283.524 / gzip349.910 B. Topes1254/342 KiB
 (+1/+1 necesarios respecto a63), tres bloqueantes. Remedir injerto76 y sello final77.
-Base76 autorizada `8941adfc46e92f0264a18e465b421d7f2bc848b4`; injerto después del DOM20.
+Base76 autorizada `3e867e876eefbbe814a17bd6c6dc190e76a939b0`; injerto después del DOM20.
 Los26 bloques preparados abajo no activan scope/huella ni aprobación; cierre transitivo real
 de75, guion, versión77, GO y CI exactos siguen pendientes. El coordinador serializa publicación.
 
@@ -243,8 +243,8 @@ por SHA. El registro preparado abajo incorpora ahora sus dos puertas adicionales
 
 Rama `codex/inc-2909-03-injerto74`, commit local de implementación
 `1922a09ef9df46fefface7ffe9a4e3bb79382e3a`, base Recibos74
-`9ecd6a172e1c451016e6b4e102fa7b8e8bdc5359`. Injerto local del runtime `259a0393` y QA
-`11a7e3df`; no se modifica ni publica la rama original/PR88. Fuente sigue en 4.26.74:
+`d818154d17adfaaffd8178e0a9be87b00bfe4fc6`. Injerto local del runtime `9a0c5f07` y QA
+`cfe9fbd9`; no se modifica ni publica la rama original/PR88. Fuente sigue en 4.26.74:
 77 es provisional y la base definitiva debe incluir primero Panel75 y Nómina76.
 No se crea aún guion/tanda ni se traslada una versión antigua a las notas. El guion nuevo
 deberá declarar su scope tras Panel75. No publicación, Chromium, APK, Edge, SQL ni datos reales.
@@ -283,10 +283,10 @@ Log local ignorado `test-results/retirada-injerto74-node-final.log`; no queda pl
 
 ## Candidata original y evidencia conservada
 
-Base `a03a2a06` (Inicio beta 4.26.73). Fuente sin bump final: el coordinador serializa Recibos74,
+Base `9f3186e9` (Inicio beta 4.26.73). Fuente sin bump final: el coordinador serializa Recibos74,
 panel75, nómina y widget antes de esta entrega. No publicada, no aprobada en móvil.
 
-Fuente de implementación `259a0393c088586a083d69c90f19294a565f5072`,
+Fuente de implementación `9a0c5f0714a9a2b84c72774bc81782e5920469e5`,
 [PR88 en borrador](https://github.com/JuanjoAvila/Aely/pull/88), rama `codex/inc-2909-03-retirada`.
 Revisión de Claude solicitada sobre ese SHA; GO todavía no recibido. La PR contra beta no dispara
 el workflow Tests de main ni publica beta. Después de commit, `docs-frescura` falla únicamente
@@ -347,7 +347,7 @@ sin registro explícito de efectivo no se inventan los 80 € en patrimonio.
 Los campos reales comprobados son `bankIban`, `balSaldo`, `balTipo`, `bankTx` y `obAccounts`;
 `bankTxSnapshot` y `_balanceAsOf` no existen en esta fuente ni en Recibos `74d85bc3`, confirmado
 por coordinación. No se usan propiedades ignoradas como prueba. Esta ampliación cambia solo
-test/documentación, no el runtime `259a0393`. Retirada26, rol-cuenta-sin-salto10 y saldo-por-banco9
+test/documentación, no el runtime `9a0c5f07`. Retirada26, rol-cuenta-sin-salto10 y saldo-por-banco9
 pasan en Node; el nuevo guardián de saldo no se ha ejecutado aún en DOM integrado.
 `e2e/retirada-bancaria.spec.mjs` se registra bajo Gastos: confirmación/cancelación, DOM es/en/ca,
 presupuesto 80→0, origen conservado, recarga, dispositivo B con almacenamiento independiente y

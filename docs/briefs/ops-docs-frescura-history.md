@@ -1,7 +1,7 @@
 # Frescura de documentación: ancla histórica de VERSION · 5/10/2026
 
 Unidad local `ops-0510-docs-freshness-history-20261005`, sobre la base exacta
-`8bb0398f9d16a848b984c989a6515e87937c815c`. Solo tooling, pruebas y esta acta;
+`302b906a61991e350c9544dab1fe15d554337ef8`. Solo tooling, pruebas y esta acta;
 sin publicación ni integración en PR134. El incidente comunicado es CI `37338992164`
 de PR134: su merge de documentación denunciaba 28 ficheros históricos de `src/`
 posteriores al bump `094a`, ya incluidos en la promoción versionada de producción.
@@ -108,7 +108,7 @@ La ruta omitida corresponde a un archivo temporal con el mutante de cada fila.
 | `indeterminate-pass`: sustituir `bad` por `console.log` en el diagnóstico indeterminado | 1 | 28/29; ancestro malformado |
 
 Para repetir el rojo desde cualquier checkout, guardar el original con
-`git show 8bb0398f9d16a848b984c989a6515e87937c815c:tests/docs-frescura.test.mjs`
+`git show 302b906a61991e350c9544dab1fe15d554337ef8:tests/docs-frescura.test.mjs`
 y pasar ese archivo a `--guard`. Para el rojo de la revisión, guardar
 `git show 930cc4783891f79ea15703137b3b40c19c2a9d8d:tests/docs-frescura.test.mjs`
 y pasarlo igualmente a `--guard`: la suite corregida debe salir1. Son recetas de
@@ -120,7 +120,7 @@ No se ejecutó npm test entero, instalación, build de producto, Chromium ni mó
 ## Límites y entrega
 
 La copia local heredó `shallow=true`, frontera
-`dd59064e1edb6bd0e14a0d9682a9b61f47dc212e`, con 1319 commits alcanzables desde base8bb.
+`b3349a7b74ca3205853cb2be01ec3b1eab0a3803`, con 1319 commits alcanzables desde base8bb.
 El guard nuevo muestra esa limitación y no emite el check de frescura histórica;
 su exit0 en esta copia **no acredita** la historia completa de base8bb. Los 29
 fixtures sí tienen historia completa salvo los dos casos que prueban la limitación.

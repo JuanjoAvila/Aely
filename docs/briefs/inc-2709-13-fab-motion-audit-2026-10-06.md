@@ -3,9 +3,9 @@
 # INC-2709-13 · auditoría de la transición FAB · 6/10/2026
 
 **Estado: reproducción visual BLOQUEADA; mecanismo CSS candidato, sin fix ni GO de producto.**
-Base `6f035b09bc873ed102029aad9ddfe89efa78bb40`, árbol
+Base `bf8a00c9a8e0767a00c70ca1fa910cfacd6f0e44`, árbol
 `e309f422fa2e3565c1a4c442d9a9185753420c62`. Tarea y reserva root comprobadas en
-`codex/coordinacion` `9d800102b9aa44f7c64f15a86caf66cb7c8010c3` para
+`codex/coordinacion` `f084d67db9b04aae86e3ac38240e455b402dab57` para
 `inc-2709-13-fab-motion-audit-20261006`. AGENTS y EMPIEZA-AQUI leídos íntegros.
 El BACKLOG identifica el recorte transitorio en su fila INC-2709-13; las búsquedas
 locales no localizaron otro guion de esta auditoría. No se tocaron tandas ajenas.
@@ -13,7 +13,7 @@ locales no localizaron otro guion de esta auditoría. No se tocaron tandas ajena
 ## Fuente exacta y mecanismo leído
 
 `src/shell.html` tiene blob Git `26e2795fefcd99c5075daa1624c62a0f6c5595af`,
-idéntico al obtenido por API para beta `ca6f5e854c58ae7d73f24b604f20c8058b4b50a3`.
+idéntico al obtenido por API para beta `473e5742dbe11cc4e1dea465d202376c9107c4c1`.
 Esto acredita equivalencia de ese shell; no acredita equivalencia de todo el runtime.
 
 - Líneas 715–758: en modo `scroll-host-on` la barra conserva `transform:none` y
@@ -132,9 +132,9 @@ publicación, nueva PR de producto ni lectura de memoria privada.
 
 Entorno Cloud sintético, UTC, Chromium 141.0.7390.37 (binario preinstalado, no el 149
 citado arriba), headless, sin capturas (`AELY_AUDIT_CAPTURE` apagado, `timingContaminated:false`).
-Base `6f035b09`, blob del shell `26e2795f` comprobado por el propio guion, `public/index.html`
+Base `bf8a00c9`, blob del shell `26e2795f` comprobado por el propio guion, `public/index.html`
 reconstruido con SHA-256 `cdd42115…7429c` (igual al de la base). Guion con SHA-256 idéntico al
-importado de `3f9bbc9f`. El protocolo salió válido (`validProtocol:true`, exit 0) en las cuatro
+importado de `a169979a`. El protocolo salió válido (`validProtocol:true`, exit 0) en las cuatro
 configuraciones; los eventos táctiles observados fueron start/end, start/end, start/cancel.
 
 | Configuración | Frames con recorte rectangular parcial (hide-touch / cancel-touch / cancel-settle) | clipTop máx | clipBottom máx |
@@ -166,7 +166,7 @@ Lectura (solo rectángulo, sin contorno):
   WebView Android. Propuesta mínima (sin implementar): la ya descrita arriba, separar contorno/animación
   del FAB del rectángulo que colapsa. Sin cambios de runtime.
 
-## Contraste A/B del contorno (claude-cloud, 2026-10-06, base beta ca6f5e85)
+## Contraste A/B del contorno (claude-cloud, 2026-10-06, base beta 473e5742)
 
 Medida causal, sin depender de timing: la transición de la barra se pausa en t=1 ms del primer frame con
 `botnav-hidden` y se cuenta el área del círculo del FAB aún pintada frente al estado visible

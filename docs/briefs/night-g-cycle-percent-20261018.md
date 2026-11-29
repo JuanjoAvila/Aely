@@ -1,6 +1,6 @@
 # INC-290902: porcentaje positivo pequeño
 
-Base `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13` (4.26.141). Contrato de presentación aprobado por Claude en `d259eba8dbe237f7d708582915d0a2b056855072`.
+Base `70d28588f7dde612b44751ab7e50cd8f47f13abf` (4.26.141). Contrato de presentación aprobado por Claude en `de507c9709de3f308508434bf8384df0dc9c38ed`.
 
 Al desactivar Mi ciclo, un caso sintético pasa de 99,99 € disponibles en el ciclo a 0,01 € en el mes. El importe conserva el céntimo; `Math.round` del porcentaje pinta 0%. No se demostró pérdida de dinero ni la causa del incidente original del móvil.
 

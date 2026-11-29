@@ -2,7 +2,7 @@
 
 ## Sucesor Compras4 · 15/10/2026 · misma PR235
 
-Base inmutable `f80a318424519dcfa4a2bb20d3f46f6ddf451cb4`, tarea
+Base inmutable `9b04f0592d0a6832391b546518f66b5ad0d6e537`, tarea
 `compras-identicas-ids-distintos-4-codex-20261015`. La primera etapa descrita debajo se conserva
 como historia. Este sucesor sí modifica el lector compartido del servidor, sin desplegarlo.
 
@@ -25,9 +25,9 @@ ejecuta navegador/CPU6 ni acredita móvil desde esta fase ligera. VERSION/catál
 ## Historia de Compras2
 
 Encargo sucesor `compras-identicas-ids-distintos-2-codex-20261014`. Base histórica inmutable
-`24d0d463e0c0055ba000149f07d7fa2fe12d4c9b`; ejecución autorizada sobre
-`7865111be8e2e1f8994bccba4b515bf4c6193074` (132), rebasada por instrucción del canal
-`85f33537` sobre `52e1957db385bc03cceba138fe68ff16b1b84f9f` (133). No es una versión publicada.
+`c54a9caf34dcaff82cd1e69e944b6afd45c72393`; ejecución autorizada sobre
+`40dac290afe1323421e143dedfb869b22bed8409` (132), rebasada por instrucción del canal
+`daf9f259` sobre `7f2abbd810f13433a3c70f2b3d8ec6432451d766` (133). No es una versión publicada.
 
 El handler real de bank-sync entrega las dos referencias. El importador las descartaba por
 día, importe y nombre; mergeExpenses y mergeExpensesFromCloud repetían esa fusión. El rojo

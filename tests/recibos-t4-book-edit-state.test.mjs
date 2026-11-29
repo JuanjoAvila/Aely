@@ -5,12 +5,12 @@ import {execFileSync} from "node:child_process";
 import {test} from "node:test";
 import {loadPureLogic} from "../scripts/load-pure-logic.mjs";
 
-const base="c89bb12c528f079640a514b95334c21b9df2d2c1";
+const base="7ac1d934ae9c11f768810356d6ad6d107dc3987c";
 const root=new URL("../",import.meta.url),read=p=>fs.readFileSync(new URL(p,root),"utf8");
 const copy=x=>JSON.parse(JSON.stringify(x)),cents=x=>Math.round(Number(x)*100);
 const y=2026,m=10,today=18,ym=y*12+m;
 // Cada lado carga SU motor y SU callback de totals, enteros. El de ahora llama a
-  // `fixedCargoBanco`; el de c89bb12c no la declara y el cargo es `occAmountIn`. Mezclarlos
+  // `fixedCargoBanco`; el de 7ac1d934 no la declara y el cargo es `occAmountIn`. Mezclarlos
   // (o aliasar uno al otro) o revienta o pone el extra del compartido a 0 y la comparación miente.
 function moduleText(source,file){
   const path="src/modules/"+file;
@@ -273,7 +273,7 @@ test("compartido con céntimos: recorrido y previsto no divergen si el banco cob
   assert.equal(cents(tot.pendingThisMonth),parte,"el total del mes sigue con tu parte");
   assert.equal(cents(tot.pendingByBank.sabadell),banco,"por banco sale el cargo entero");
   assert.notEqual(st.minByBank,10000-parte);
-  // La base no tiene fixedCargoBanco: motor y totals de c89bb12c cuentan tu parte, y no se les inventa el alias.
+  // La base no tiene fixedCargoBanco: motor y totals de 7ac1d934 cuentan tu parte, y no se les inventa el alias.
   assert.equal(typeof baseline.fixedCargoBanco,"undefined");
   const b=snapshot(baseline,copy(s));
   assert.deepEqual(b.events,[{bank:"sabadell",day:28,amt:-parte}]);

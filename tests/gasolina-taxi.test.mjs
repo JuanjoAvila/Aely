@@ -94,7 +94,7 @@ t("desglose y límites independientes cuadran con el presupuesto",()=>{
   assert.equal(rows.reduce((sum,r)=>sum+r.spent,0),ctx.monthBudgetStats(s,Date.parse("2026-09-26T12:00:00Z")).spent);
 });
 
-const priorRead=f=>execFileSync("git",["show","3467bbd4fddcd213f862bedddac971c827099f3d:"+f],{encoding:"utf8",maxBuffer:6*1024*1024});
+const priorRead=f=>execFileSync("git",["show","683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0:"+f],{encoding:"utf8",maxBuffer:6*1024*1024});
 const priorBudget=await import("data:text/javascript;base64,"+Buffer.from(transformSync(priorRead("supabase/functions/_shared/presupuesto.ts"),{loader:"ts",format:"esm"}).code).toString("base64"));
 t("presupuesto servidor anterior cuenta ambos IDs diarios sin nuevo despliegue",()=>{
  const rows=[{id:"fuel",fecha:"2026-09-20T12:00:00Z",importe:30,comercio:"Repsol",cat:"gasolina",source:"manual:trade_republic"},{id:"taxi",fecha:"2026-09-21T12:00:00Z",importe:10,comercio:"Uber",cat:"taxi",source:"manual:trade_republic"}];

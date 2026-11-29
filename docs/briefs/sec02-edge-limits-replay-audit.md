@@ -1,6 +1,6 @@
 # SEC-02 · auditoría local de límites y replay · 26/10/2026
 
-Fuente auditada: `74ea9c63880b23a975f2a5852d82970f3cbffefd`. Se censaron los **14 directorios con `index.ts`** de `supabase/functions`; `_shared` no es un endpoint. Esta entrega añade documentación y guardianes, sin cambiar funciones, configuración ni SQL. No se consultaron proyecto vivo, logs, secretos, cuentas ni datos reales. Fuente local, protección de plataforma, configuración desplegada y aceptación real son evidencias distintas.
+Fuente auditada: `b19d987c42fa4903ab1453a2200f706304f48a65`. Se censaron los **14 directorios con `index.ts`** de `supabase/functions`; `_shared` no es un endpoint. Esta entrega añade documentación y guardianes, sin cambiar funciones, configuración ni SQL. No se consultaron proyecto vivo, logs, secretos, cuentas ni datos reales. Fuente local, protección de plataforma, configuración desplegada y aceptación real son evidencias distintas.
 
 La fila histórica SEC-02 del 15/10 quedó atrasada: esta fuente ya tiene cuotas en `bank-connect`, `bank-sync` y `bank-callback`. Hay **7 endpoints con cuota de peticiones activa en código**, otro (`myinvestor-sync`) usa el contador para una decisión de sesión, y `prices` conserva una propuesta condicional apagada por defecto. La presencia o ausencia de una llamada a `rateLimit` no resuelve por sí sola la seguridad de un endpoint.
 

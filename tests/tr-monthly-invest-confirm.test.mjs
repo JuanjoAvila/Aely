@@ -5,9 +5,9 @@ import { execFileSync } from "node:child_process";
 import { createLogicSandbox } from "../scripts/load-pure-logic.mjs";
 
 const root=new URL("../",import.meta.url), order=JSON.parse(fs.readFileSync(new URL("src/build-order.json",root)));
-const base="ea4a04efa82444f8ff3a2588aa3867205e3d772e";
+const base="cd0a6ef988087068a63c6abb91030ffac91c56e7";
 const rematesBase=process.argv.includes("--remates-base"),rematesOnly=process.argv.includes("--remates-only"),rematesFocus=process.argv.find(x=>x.startsWith("--remates-focus="))?.split("=")[1];
-const prHead="6a0749c351916e2bc097094817b157beb6be8fe0";
+const prHead="19b9c34c7b55c0bcc20d78c2846ebf2a6aef7769";
 const sourceFile=p=>rematesBase?execFileSync("git",["show",prHead+":"+p],{cwd:new URL(".",root),maxBuffer:8e6}).toString():fs.readFileSync(new URL(p,root),"utf8");
 let now=Date.parse("2026-11-04T12:00:00Z"), count=0;
 function context(original=false,extra={}){

@@ -1,6 +1,6 @@
 # INC-0210-03 · Gastos por periodo · 2/10/2026
 
-Propietario: Codex. Base3467bbd4fddcd213f862bedddac971c827099f3d, rama codex/inc-0210-03-gastos-periodo. Candidata4.26.84, sin publicación, revisión ajena ni aprobación móvil en este corte.
+Propietario: Codex. Base683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0, rama codex/inc-0210-03-gastos-periodo. Candidata4.26.84, sin publicación, revisión ajena ni aprobación móvil en este corte.
 
 El reporte describe categorías del ciclo actual al elegir otro mes o fechas. La causa en fuente: la lista leía presetBoundsMs, mientras cabecera y categorías consultaban budgetPeriodOf sin esa elección. El contrato humano del2/10 prevalece sobre el comentario histórico del28/9 de cabecera fija.
 

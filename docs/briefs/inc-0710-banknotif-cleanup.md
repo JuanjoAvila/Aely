@@ -1,6 +1,6 @@
 # Aviso nativo por sesión · candidata101
 
-Base exacta a56ab25be46985a0e78eca45146729027757b3ab, árbol daa5e1f11d67ec2438966c60ab8cc4e8a970d6ad. Registro independiente, sin repin ni retiro del historial. La tanda100 repara `appStateChange`; esta unidad repara exclusivamente `bankNotif`.
+Base exacta 891d569135d213f7e97c5bc504b81f2dbde6e9d7, árbol daa5e1f11d67ec2438966c60ab8cc4e8a970d6ad. Registro independiente, sin repin ni retiro del historial. La tanda100 repara `appStateChange`; esta unidad repara exclusivamente `bankNotif`.
 
 El cleanup anterior lee `h` antes de que resuelva el puente; el handle tardío no se retira. La fuente real aislada deja seis registros vivos tras seis retiradas previas a la resolución; la corrección libera los seis y bloquea callbacks retirados. Altas/retiradas fallidas y uid ausente tienen guardianes. El DOM usa transporte sintético diferido, sin operaciones ni red bancaria real.
 

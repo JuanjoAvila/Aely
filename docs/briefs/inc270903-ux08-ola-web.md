@@ -1,7 +1,7 @@
 # INC-2709-03 / UX-08 · Gestionar y categoría · candidata web, 19/10/2026
 
-Base exacta: `78b54d61d690ff25965a4bffafc13c92287157cc`, beta4.26.148. Encargo
-`a39c6d25`, grants `f63fb0c3` y `522babf7`; sucede al cierre R2 de PR284, que queda
+Base exacta: `23cdc67397bcf5c5ef728ac31fe75192603b9951`, beta4.26.148. Encargo
+`cf416894`, grants `b11cc076` y `f05fde32`; sucede al cierre R2 de PR284, que queda
 intacto. Esta candidata no acredita una integración ni una entrega al móvil.
 
 El síntoma comunicado es la ausencia de la ola nativa Android al llegar al borde del scroll

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { freshRun, pageMatches, waitPromotedDeploy } from "../scripts/wait-promote-deploy.mjs";
 
-const sha = "54b21925eb53fe50dbc32048151bd57a9834391a";
+const sha = "e0742e56f25706f0b227dc938c7428ccbf18fd4c";
 const url = "https://github.com/JuanjoAvila/Aely/actions/runs/36174101720";
 const oldRun = { id: 4, event: "workflow_dispatch", head_sha: sha, head_branch: "main" };
 const target = { id: 5, event: "workflow_dispatch", head_sha: sha, head_branch: "main", html_url: url };
@@ -10,7 +10,7 @@ assert.equal(freshRun([oldRun, target], sha, new Set([4])), target);
 assert.equal(freshRun([{ ...target, head_sha: "otro" }], sha, new Set()), undefined);
 assert.throws(() => freshRun([target, { ...target, id: 6 }], sha, new Set()), /varios deploys/);
 assert.equal(pageMatches({ version: "4.26.47" },
-  'const VERSION = "4.26.47-2026-09-25-54b21925";', "4.26.47", sha), true);
+  'const VERSION = "4.26.47-2026-09-25-e0742e56";', "4.26.47", sha), true);
 assert.equal(pageMatches({ version: "4.26.47" },
   'const VERSION = "4.26.47-2026-09-25-otro";', "4.26.47", sha), false);
 
@@ -27,7 +27,7 @@ const dependencies = {
     pagesReads++;
     return { manifest: { version: "4.26.47" },
       sw: pagesReads === 1 ? 'const VERSION = "4.26.47-2026-09-25-viejo";'
-        : 'const VERSION = "4.26.47-2026-09-25-54b21925";' };
+        : 'const VERSION = "4.26.47-2026-09-25-e0742e56";' };
   },
   log: () => {},
 };

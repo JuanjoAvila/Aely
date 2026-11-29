@@ -121,7 +121,7 @@ function suite(c){
   return fallos;
 }
 
-// La regla de antes de la 234, tal cual estaba (0184ef82c): la limpieza la necesita para saber qué marcaba.
+// La regla de antes de la 234, tal cual estaba (fee8bfdab): la limpieza la necesita para saber qué marcaba.
 const A_LA_VIEJA=[
   [`const benef=recNorm(e&&(e.obName!=null&&String(e.obName).trim()?e.obName:e.merchant)), sinPre=benef.replace(TRASPASO_A_RE,"");
   if(!(w.indexOf(" ")>0&&palabras(sinPre.replace(TRASPASO_COLA_RE,""))===w)) return false;

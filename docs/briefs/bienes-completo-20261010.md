@@ -1,6 +1,6 @@
 # Bienes: alta, edición y borrado
 
-Encargo de Claude `bienes-completo-codex-20261010`, base `74c5f075bf08e38e289992195ad97e3a71a8b031`. Candidata sin versión nueva ni publicación: Claude integra y prepara catálogos y notas.
+Encargo de Claude `bienes-completo-codex-20261010`, base `61a80554e426cf1c93a74d016025ace1c87b5b5c`. Candidata sin versión nueva ni publicación: Claude integra y prepara catálogos y notas.
 
 La lista vacía ocultaba todo el bloque en Cartera. Tocar una fila abría el editor antiguo, que escribía el nombre antes de Guardar y no tenía cancelación ni borrado. Una prueba DOM sobre el bundle de la base reproduce la falta de Añadir bien.
 

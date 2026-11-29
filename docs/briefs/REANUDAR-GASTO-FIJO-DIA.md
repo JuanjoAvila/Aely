@@ -6,7 +6,7 @@ Rama de trabajo: `codex/gasto-fijo-dia-24sep`
 
 Betas previas: `4.26.46.1` rechazada; `4.26.46.2` aprobada inicialmente y reabierta por un caso inverso comunicado antes de producción; `4.26.46.3` bloqueada por revisión externa; `4.26.46.4` rechazada por el caso Pepegas de madrugada
 
-Beta final: `4.26.46.5`, aprobada por el dueño. Producción: `4.26.46`, commit `1dc3be91`.
+Beta final: `4.26.46.5`, aprobada por el dueño. Producción: `4.26.46`, commit `5d465a8b`.
 
 ## Alcance único
 
@@ -112,24 +112,24 @@ prueba de ausencia.
   `codex/gasto-fijo-dia-24sep`: detecta correctamente commits posteriores al bump. En la rama
   `beta` esa comprobación se omite por diseño porque las correcciones de una ronda conservan
   `VERSION` y se publican como `4.26.46.RUN_NUMBER`; la CI de beta quedó verde.
-- Claude 5.5 Opus confirmó que `7f51d065` era financieramente correcto y retiró la objeción al
-  guardián de rama. Después bloqueó `50aae61f` (`4.26.46.3`) por el reanclaje ciego del saldo base
+- Claude 5.5 Opus confirmó que `e05c7dd3` era financieramente correcto y retiró la objeción al
+  guardián de rama. Después bloqueó `836968a9` (`4.26.46.3`) por el reanclaje ciego del saldo base
   y porque una espera sin cobertura bancaria rompería el modo solo-calendario. Ambos puntos quedan
-  corregidos en `31ca7226`. Su PASS dejó anotado que `covered` era laxo; el rechazo móvil de
+  corregidos en `4f630380`. Su PASS dejó anotado que `covered` era laxo; el rechazo móvil de
   `4.26.46.4` confirmó ese límite. Claude aprobó después la barrera por `lastBankSync` y revisó
-  también el merge de producción `1dc3be91` con PASS independiente.
+  también el merge de producción `5d465a8b` con PASS independiente.
 
 ## Cierre verificado el 25/09
 
 - El dueño aprobó la beta `4.26.46.5` en el panel móvil: 5/5 comprobaciones y ningún fallo.
-- El promote oficial fusionó beta en `main` como `944dde6a`, pero el deploy detectó una función
+- El promote oficial fusionó beta en `main` como `08d705af`, pero el deploy detectó una función
   `planCoverState` duplicada y claves `iv_*` duplicadas. No llegó a publicarse esa build fallida.
 - En el worktree aislado se retiró solo la duplicidad del merge y se conservaron los tests de
-  `main`; Claude 5.5 Opus dio PASS a `1dc3be91`. `git diff origin/beta 1dc3be91 -- src supabase`
+  `main`; Claude 5.5 Opus dio PASS a `5d465a8b`. `git diff origin/beta 5d465a8b -- src supabase`
   quedó vacío: la lógica financiera publicada es la misma que aprobó el dueño.
 - `deploy.yml` [36160528039](https://github.com/JuanjoAvila/Aely/actions/runs/36160528039) y
   `test.yml` [36160527952](https://github.com/JuanjoAvila/Aely/actions/runs/36160527952): verdes.
-  Pages sirve `4.26.46`, el service worker lleva `4.26.46-2026-09-25-1dc3be9`, y
+  Pages sirve `4.26.46`, el service worker lleva `4.26.46-2026-09-25-5d465a8`, y
   `npm run salud` confirmó bundle y manifiesto; APK 4.26.32/48 sin cambios nativos.
 - Supabase no pudo cotejarse en `salud` sin credenciales de solo lectura. Esta tanda no modificó
   migraciones ni Edge. La comprobación móvil fue en beta; no se declara prueba manual posterior
@@ -158,7 +158,7 @@ en el canal beta, queda a la espera del veredicto móvil del dueño:
 ## Prompt para la siguiente conversación
 
 > Abre un objetivo nuevo de una sola tarea en Aely. El objetivo «gasto fijo: cambio de día sin
-> doble descuento» quedó cerrado en producción `4.26.46` (`1dc3be91`), tras aprobación móvil de
+> doble descuento» quedó cerrado en producción `4.26.46` (`5d465a8b`), tras aprobación móvil de
 > beta `4.26.46.5` y PASS de Claude. Lee `EMPIEZA-AQUI.md`, este brief, el canal compartido y los
 > handoffs; verifica base, worktrees, Actions y `npm run salud` antes de editar. No reutilices el
 > checkout raíz. Selecciona conmigo una sola tarea concreta del backlog, delimítala y publícala

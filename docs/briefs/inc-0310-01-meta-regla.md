@@ -1,6 +1,6 @@
 # INC-0310-01 · borrar regla de Meta
 
-Encargo humano del 3/10/2026; base aislada `3467bbd4fddcd213f862bedddac971c827099f3d`, rama `codex/inc-0310-01-meta-regla`, candidata web 4.26.87. Relación con PRO-01/FIN-01, sin cierre de esos objetivos generales.
+Encargo humano del 3/10/2026; base aislada `683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0`, rama `codex/inc-0310-01-meta-regla`, candidata web 4.26.87. Relación con PRO-01/FIN-01, sin cierre de esos objetivos generales.
 
 ## Contrato y causa
 
@@ -10,7 +10,7 @@ La confirmación de borrado conserva el ahorro acumulado (incluidas aportaciones
 
 Revisión ROOT rechazó `c88d9627`: reponer la misma configuración con el log liberado producía otra compensación (−70 reservado frente a0). Prueba roja registrada sobre su HTML en `inc0310-resurrection-red.log`, EXIT1. El guard corregido indexa identidades en una pasada, conserva originales duplicados/sin identidad/fecha o cobro comprobables y no añade nada si existe `releaseOf` hacia esa asignación. Una liberación parcial de20 sobre70 conserva50 pendientes sin una segunda compensación. Un descuento anterior sin vínculo impide nuevas liberaciones de esa regla, conservador ante identidad desconocida. No normaliza ni repara un registro previamente corrupto. El diálogo es/en/ca limita su promesa a reservas pendientes comprobables.
 
-Revisión exacta de `1fc13d81`: financiera favorable, NO-GO de alcance porque los nueve cambios de botón/pregunta/explicación no movían la huella. Regresión roja `inc0310-dialog-scope-red.log`, EXIT1; verde explícito `inc0310-dialog-scope-green.log`, EXIT0. Tres rangos es/en/ca propios cubren solo esas claves, con controles que excluyen textos de creación. No se añaden idiomas ajenos ni se repinan alcances anteriores. El DOM ahora exige título y explicación íntegros al cancelar/confirmar; las pruebas financieras anteriores conservan su fuente y contrato.
+Revisión exacta de `380adefb`: financiera favorable, NO-GO de alcance porque los nueve cambios de botón/pregunta/explicación no movían la huella. Regresión roja `inc0310-dialog-scope-red.log`, EXIT1; verde explícito `inc0310-dialog-scope-green.log`, EXIT0. Tres rangos es/en/ca propios cubren solo esas claves, con controles que excluyen textos de creación. No se añaden idiomas ajenos ni se repinan alcances anteriores. El DOM ahora exige título y explicación íntegros al cancelar/confirmar; las pruebas financieras anteriores conservan su fuente y contrato.
 
 Las reservas de meses anteriores mantienen sus originales y su ventana; sus descuentos también quedan liberados expresamente, sin cambiar gastos históricos ni saldos. No existe limpieza automática de asignaciones huérfanas: una regla ya borrada por la versión antigua requiere una propuesta separada con identidad comprobada. El alta de otra regla no reaplica una nómina ya repartida.
 
@@ -35,7 +35,7 @@ A/B con el mismo minificador y base3467 generada: 1.292.826/351.886 B min/gzip �
 
 ## Unión sobre beta86 (3/10)
 
-La candidata se integra en worktree propio sobre49a219a7, conservando cuotasBOOK/sourceob, ventana de Gastos, Gasolina/Taxi y protección de la categoría elegida. Veinte ficheros con conflictos se resuelven explícitamente: las notas se unen por versión sin perder83–86 ni el histórico, los veinte alcances anteriores se conservan y se añade únicamente Metas87; public se reconstruye desde fuente. El panel exige los21 IDs modernos exactos y14 pendientes tras los siete recibos antiguos.
+La candidata se integra en worktree propio sobrea7895a42, conservando cuotasBOOK/sourceob, ventana de Gastos, Gasolina/Taxi y protección de la categoría elegida. Veinte ficheros con conflictos se resuelven explícitamente: las notas se unen por versión sin perder83–86 ni el histórico, los veinte alcances anteriores se conservan y se añade únicamente Metas87; public se reconstruye desde fuente. El panel exige los21 IDs modernos exactos y14 pendientes tras los siete recibos antiguos.
 
 A/B del mismo host/minificador con sellos86.99→87.99:1.301.821/354.536→1.303.649/355.027 B min/gzip (+1.828/+491),3 bloqueantes iguales. Mínimo1274/347 KiB deja927/301 B; no se amplía descarga gzip ni se recortan idiomas. Las pruebas locales conjuntas se detallan abajo; revisión exacta, CI completa y entrega de esta unión pendientes. Los GO de ramas individuales no las sustituyen. Huérfanas históricas, móvil y Edge mantienen sus gates separados.
 

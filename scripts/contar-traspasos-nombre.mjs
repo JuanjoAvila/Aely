@@ -16,7 +16,7 @@
  * Las dos reglas salen del MISMO motor en dos momentos (`git show <commit>` contra el de ahora), como
  * en `recat-una-vez.mjs`: ninguna copia de la lógica aquí.
  *
- * Uso:  node scripts/contar-traspasos-nombre.mjs [--viejo=0184ef82c] [--desde=2026-10-24] [--ids]
+ * Uso:  node scripts/contar-traspasos-nombre.mjs [--viejo=fee8bfdab] [--desde=2026-10-24] [--ids]
  *       Necesita SUPABASE_SERVICE_ROLE_KEY en .env.local. Sin --ids solo saca números.
  *       ⚠ Con --ids saca ids, fechas e importes SUYOS: para mirar y ya, nunca al repo (es PÚBLICO).
  */
@@ -64,7 +64,7 @@ function motor(leer, reloj){
 
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
   const arg=(k,d)=>{ const a=process.argv.find(x=>x.startsWith("--"+k+"=")); return a?a.slice(k.length+3):d; };
-  const viejoRev=arg("viejo","0184ef82c"), desde=arg("desde","2026-10-24"), ids=process.argv.includes("--ids");
+  const viejoRev=arg("viejo","fee8bfdab"), desde=arg("desde","2026-10-24"), ids=process.argv.includes("--ids");
   const env={};
   const f=path.join(root,".env.local");
   if(fs.existsSync(f)) for(const line of fs.readFileSync(f,"utf8").split(/\r?\n/)){ const m=line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)$/); if(m) env[m[1]]=m[2].trim().replace(/^["']|["']$/g,""); }

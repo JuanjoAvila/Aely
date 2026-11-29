@@ -2,7 +2,7 @@
   "schema": 2,
   "variant": "natural-gc-v2",
   "guionSHA256": "914369bdf409f52371675ddf7b460f3eeebfec216e86419118378b2ca3e28c5c",
-  "sourceSHA": "dd59064e1edb6bd0e14a0d9682a9b61f47dc212e",
+  "sourceSHA": "b3349a7b74ca3205853cb2be01ec3b1eab0a3803",
   "htmlSHA256": "b51a3ef55d6e8ce9530e9e7e986fa5d6024ac0ed1e99196494ff50bce978f22c",
   "appVersion": "dev",
   "platform": "Linux cloud / Chromium desktop / Pixel5 viewport",

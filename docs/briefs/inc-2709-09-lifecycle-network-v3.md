@@ -1,9 +1,9 @@
 # INC-2709-09 · lifecycle y conectividad · candidata v3
 
 6/10/2026. Encargo `inc-2709-09-sustained-cause-next-20261006`, desde
-PR137/head `5cf28328d7c061aa1d99fb6f466512aaef8531ae`.
+PR137/head `e4cd3311117d187801f32a0e2236d158316a42d5`.
 INC-2709-09 sigue abierto: no hay reproducción espontánea ni causa o fix acreditados.
-Validación separable sobre main `e9336aeeac692badc093d463907de1ee8b1d0553`:
+Validación separable sobre main `a03cd568c1ec1867c6545c6cc2cbb7f5a5ad938d`:
 solo se traslada el delta de tooling de PR137 y v3; se conserva el contenido de
 main en mapas/documentación y no se arrastra producto de beta. La PR138
 permanece en draft contra beta. La nueva candidata se revisa contra main.
@@ -60,7 +60,7 @@ Comando reproducible en entorno con Chromium y servidor de este checkout:
 
 ```sh
 npm run build
-PLAYWRIGHT_CHROMIUM_PATH=<chromium> MC_LAG_CYCLES=2 MC_LAG_SIZES=3000 MC_LAG_SOURCE_SHA=e9336aeeac692badc093d463907de1ee8b1d0553 node node_modules/playwright/cli.js test e2e/rendimiento-sostenido.spec.mjs --workers=1
+PLAYWRIGHT_CHROMIUM_PATH=<chromium> MC_LAG_CYCLES=2 MC_LAG_SIZES=3000 MC_LAG_SOURCE_SHA=a03cd568c1ec1867c6545c6cc2cbb7f5a5ad938d node node_modules/playwright/cli.js test e2e/rendimiento-sostenido.spec.mjs --workers=1
 ```
 
 El SHA de source identifica la base runtime; el informe registra también los bytes del guion
@@ -71,7 +71,7 @@ causa discriminante y A/B reversible antes de proponer corrección. Inputs priva
 
 ## Serie larga v3 de 30 min efectivos (6/10/2026, entorno Cloud Linux)
 
-Encargo `inc-2709-09-duration30-claude-20261006`, sobre main `6f035b09bc873ed102029aad9ddfe89efa78bb40`.
+Encargo `inc-2709-09-duration30-claude-20261006`, sobre main `bf8a00c9a8e0767a00c70ca1fa910cfacd6f0e44`.
 INC-2709-09 **sigue abierto**: una serie sintética sin pendiente no descarta el síntoma humano.
 Chromium 141 de escritorio con viewport Pixel 5, CPU×6, fixture sintético de 5.200 gastos,
 `MC_LAG_CYCLES=80`. Único cambio de tooling: el timeout del test pasa a `cycles*30000+300000`
@@ -103,7 +103,7 @@ no equivale a días de uso ni a la memoria de un móvil real. Sigue pendiente el
 
 ## Lectura en vuelo · contrato separable 8/10
 
-Preparación de tooling desde main `56c7e328ce801f0e2e2fe5ec1ebd36169f0ac89b`, sin
+Preparación de tooling desde main `5c8126fff35630cad826b23f1022d68241de6d8a`, sin
 runtime de la candidata Plan. La serie v3 original y sus cifras permanecen intactas.
 `e2e/lifecycle-inflight.spec.mjs` cubre el hueco que v3 declara: no retiene una lectura
 cuando cambia la conectividad. Reutiliza cuenta, gasto y nube inventados del fixture;
@@ -127,7 +127,7 @@ privacidad. La fuente183 tiene CI37810907496 SUCCESS; el port sobre main106 requ
 
 ### Port sobre main106 · comprobación local 8/10
 
-Base `b1ad23f34f2a94933e57246dfdf12c451f5360a1`, sin delta runtime. Pasan sintaxis del
+Base `42970af6b6c1c1fe6a90f8e9caf60a787087425a`, sin delta runtime. Pasan sintaxis del
 spec/mapa, build, sintaxis del HTML, relevant-tests, privacy y docs-frescura. El HTML
 servido coincide byte a byte con el local, SHA256
 `c7477df17c406c71655c8c9d1b3aac361ff3dcd118939fe4a0dfa980cc76341e`.

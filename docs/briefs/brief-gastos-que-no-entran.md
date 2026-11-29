@@ -1,7 +1,7 @@
 # Brief — Gastos que no entran (traspaso a Claude de PC)
 
 **Sesión origen:** Claude Code en la web (móvil), 2026-08-06. **Rama:** `claude/gasto-no-registrado-az0b8z`
-(dos commits: `232f0a4` y `c758ab2`).
+(dos commits: `2200297` y `02983dd`).
 **Repo:** `E:/Mi cartera` · **Reglas:** `AGENTS.md` — canal beta primero, editar `src/` + `npm run build`,
 textos es/en/ca, nada de `alert` nativo.
 
@@ -24,7 +24,7 @@ Esta sesión salió de dos capturas suyas: un gasto de **76,08 € en Splau (6/8
 | «bar» sin espacio: los bares que ACABAN en bar salen de «otros» | `ingest_logic.ts` + `src/modules/00-core.js` | `tests/categories.test.mjs` + `ingest-classify` |
 | Los tests dejan de usar una copia desfasada de `clasificar()` | `tests/ingest-classify.test.mjs` | carga el `.ts` real vía esbuild |
 
-**Prueba de regresión de verdad** (comparando contra el código de producción `3a47eaf`):
+**Prueba de regresión de verdad** (comparando contra el código de producción `ae3d87c`):
 
 ```
 BAR STOP                antes=ignorado  ahora=gasto
@@ -87,19 +87,19 @@ categoría (caía en «otros»), y eso ya está arreglado. **Pero hay que compro
 
 ## 4. El promote de anoche está limpio (comprobado, no hace falta que lo repases)
 
-Preguntó si lo lió el promote de beta → main (`3a47eaf`). **No.** Lo del `-X theirs` de la 4.13.0 no se
-repitió, y por una razón estructural: el merge-base de `main` y `beta` **era `main`** (`31aa523`), o sea
+Preguntó si lo lió el promote de beta → main (`ae3d87c`). **No.** Lo del `-X theirs` de la 4.13.0 no se
+repitió, y por una razón estructural: el merge-base de `main` y `beta` **era `main`** (`4c3ce37`), o sea
 que `beta` iba por delante en línea recta y **`main` no tenía nada propio que descartar**.
 
-- `git diff 3a47eaf 4322ea1` → **vacío**: el árbol promocionado es idéntico al de beta.
+- `git diff ae3d87c 6e8aa97` → **vacío**: el árbol promocionado es idéntico al de beta.
 - `check-syntax`: 7 bloques OK. Sin `const` duplicados (`USO_OK`, `gastosForceAll`, `hojaOpen`: uno o cero).
-- `npm test` en `3a47eaf`: todo verde **menos** `docs-frescura`.
+- `npm test` en `ae3d87c`: todo verde **menos** `docs-frescura`.
 - `VERSION` / `package.json` / `CHANGELOG` / `README`: los cuatro en 4.15.0.
 
 ### Los dos flecos del promote (esto sí es para ti)
 
 1. **`docs-frescura` falla en `main` con un falso positivo.** Dice «no hay código publicable sin subir
-   VERSION» y lista los 5 fixes de glow22. El bump a 4.15.0 se hizo en `beta` (`ff25ecb`) y esos fixes
+   VERSION» y lista los 5 fixes de glow22. El bump a 4.15.0 se hizo en `beta` (`3383109`) y esos fixes
    vinieron después; en `beta` el test se salta a propósito (cada push publica `VERSION.RUN_NUMBER`),
    pero al promocionar se re-arma y se queja de commits **que ya están publicados como 4.15.0**.
    Se repetirá en **cada** promote. Merece un arreglo en `tests/docs-frescura.test.mjs`: cuando el HEAD

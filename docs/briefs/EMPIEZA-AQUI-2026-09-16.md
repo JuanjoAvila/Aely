@@ -37,12 +37,12 @@ Buzón con Cursor: `.claude/canal-equipo/messages/cursor` (gitignored). **Arma e
 
 | | |
 |---|---|
-| producción (`main`) | **4.23.1** (`c34fe81c`). `/Aely/` y el puente `/Mi-Cartera/` sirven 4.23.1 (verificado) |
-| beta | **4.23.1**; Cursor sube **4.24.0** (`762bfc39`, Inicio sin internet) tras mi VERDE (268/268 local y UTC) |
+| producción (`main`) | **4.23.1** (`bfc042df`). `/Aely/` y el puente `/Mi-Cartera/` sirven 4.23.1 (verificado) |
+| beta | **4.23.1**; Cursor sube **4.24.0** (`4d0fb3a2`, Inicio sin internet) tras mi VERDE (268/268 local y UTC) |
 | APK | **46** en la calle; los dos `apk.json` = 46 |
 | BD | migraciones **0001–0024** aplicadas. **0024** verificada en vivo (grant `device_id` de MyInvestor + revokes) |
 | Edge | `bank-callback`, `ingest`, `myinvestor-keepalive` con SEC-01 (probadas en vivo: `eb_error`, 403, 401) |
-| en rama sin publicar | **4.24.1** `7dfe0183`, rama `tanda/bugs-4241` (origin): bug 2 + servidor del bug 3 |
+| en rama sin publicar | **4.24.1** `597281eb`, rama `tanda/bugs-4241` (origin): bug 2 + servidor del bug 3 |
 
 ## 3. LO DE HOY, CERRADO
 
@@ -68,7 +68,7 @@ Buzón con Cursor: `.claude/canal-equipo/messages/cursor` (gitignored). **Arma e
 ## 5. MAÑANA, POR ORDEN
 
 1. Arranque (§0) + watcher. Leer su veredicto de **4.24.0** si lo hay.
-2. **4.24.1** (`7dfe0183`): suite local + UTC con la máquina libre → review EJECUTANDO de Cursor en
+2. **4.24.1** (`597281eb`): suite local + UTC con la máquina libre → review EJECUTANDO de Cursor en
    worktree propio → push FF a beta (encima de 4.24.0). La tanda `balance-ingresos` tiene 3 pasos.
 3. Tras su veredicto de 4.24.x: promote como 4.23.1 (nota única `tandas:[]`, `[skip ci]`,
    `deploy.yml`, verificar `/Aely/`, puente) y **después** Edge `ingest` (con `ingest_skip`) con su OK.

@@ -1,10 +1,10 @@
 # Backlog operativo — Aely
 
-**Traspaso propio con confirmación (PR 341, integrada en la 4.26.210, 01/11/2026).** Pareja exacta 1 a 1 entre bancos propios, pregunta explícita en ficha, NO por UUID y SÍ limitado a categoría saliente. Revisión independiente de dinero GO con remates (R2 sobre 87e59acdb). Las cuotas recuperan literalmente el comportamiento base sin esperar ACK; banco, duplicado y recibo conservan el CAS con reintento único sólo por NO concurrente. Límites aceptados: no hay transacción con la contraparte; clientes antiguos y los dos writers de deuda restaurados pueden borrar un rechazo remoto desconocido y reofrecer la pregunta, nunca decidir por la persona. Véanse mapa de writers en arquitectura y CHANGELOG. Pendiente de su veredicto en el móvil (tanda traspaso-propio-confirmado).
+**Traspaso propio con confirmación (PR 341, integrada en la 4.26.210, 01/11/2026).** Pareja exacta 1 a 1 entre bancos propios, pregunta explícita en ficha, NO por UUID y SÍ limitado a categoría saliente. Revisión independiente de dinero GO con remates (R2 sobre 48a4af2fc). Las cuotas recuperan literalmente el comportamiento base sin esperar ACK; banco, duplicado y recibo conservan el CAS con reintento único sólo por NO concurrente. Límites aceptados: no hay transacción con la contraparte; clientes antiguos y los dos writers de deuda restaurados pueden borrar un rechazo remoto desconocido y reofrecer la pregunta, nunca decidir por la persona. Véanse mapa de writers en arquitectura y CHANGELOG. Pendiente de su veredicto en el móvil (tanda traspaso-propio-confirmado).
 
 **PR 345 (integrada en la 4.26.211, 01/11/2026): oferta estable y confirmable.** La ficha sólo muestra «¿Lo enviaste a otra cuenta tuya?» tras leer ambas identidades remotas exactas (`cloud.canConfirmOwnTransfer`, lectura sin guards de subida); mientras la comprobación está pendiente o falla, incluido un UUID divergente, la acción no se pinta. La firma completa del plan evita repetir lecturas por cambios de estado ajenos y conserva la comprobación local de elegibilidad en cada render. Revalida al pulsar y descarta respuestas de otra ficha, propietario o plan. No realinea UUID, no escribe durante la comprobación ni cambia cuotas o el CAS/ACK final. Revisión de dinero GO (R3 en `rev-341`). Cierra el R4 de la 4.26.210. Sigue pendiente su veredicto en el móvil (tanda traspaso-propio-confirmado).
 
-**Limpieza del 26/10/2026, sobre beta 4.26.182 (`acae53b68`), aprobada y camino de producción.**
+**Limpieza del 26/10/2026, sobre beta 4.26.182 (`eed36959a`), aprobada y camino de producción.**
 Antes este fichero era una pila de cortes fechados (9/9, 25/9, 27/9, 30/9, 4/10, 7/10, 15/10,
 18/10, 19/10…) que repetían los mismos IDs hasta cinco veces con estados distintos: 449
 menciones de 126 IDs. Quien llegaba no sabía qué fila mandaba, y dos IDs se usaban para dos
@@ -17,7 +17,7 @@ hecho**. Cada cierre se comprobó contra `CHANGELOG.md`, `git log origin/beta`, 
   beta ya no enseña ninguna tanda vieja (las aprobadas salen del array; las rechazadas lo dicen
   en el CHANGELOG y volvieron con arreglo nuevo).
 - **El detalle de antes no se ha perdido**: está en los briefs enlazados y en la historia de git
-  (`git show acae53b68:docs/BACKLOG.md`). El porqué de cada arreglo vive en el `CHANGELOG.md`.
+  (`git show eed36959a:docs/BACKLOG.md`). El porqué de cada arreglo vive en el `CHANGELOG.md`.
 - **Prioridad:** P0 = va con la próxima producción o toca dinero ya; P1 = dinero o uso diario;
   P2 = mejora o riesgo acotado; P3 = idea o decisión sin prisa. **Depende de:** dueño (decisión
   o prueba suya), Codex/Claude (código), servidor (Edge/SQL/despliegue), APK (nativo, no viaja
@@ -91,9 +91,9 @@ hecho**. Cada cierre se comprobó contra `CHANGELOG.md`, `git log origin/beta`, 
 | Día 31 fuera de los recibos (revisión de dinero 9/11) | `dayIn` ya recorta el 31 al último día del mes; `debtChargeDay`/`dayOf` (deudas), `flowDay` (nómina y traspasos) y los puntuales no: una hipoteca del 31 no vence en noviembre. Unificar con `dayIn` mirando el casado de cuotas (`cuotaCargoCercano`) y el saldo de cuentas manuales. | Claude |
 | FIN-28 | Un cargo sin `extId` (Wallet/MacroDroid) se puede enlazar a mano a otro recibo del mismo importe mientras el BOOK paga el suyo: sin referencia no hay con qué comparar. Baja. | Codex |
 | SEC-02 (sesión huérfana) + SEC-04 (fundidos: carreras del callback OAuth) | El callback tardío que pierde la carrera (F1, 180) deja su sesión de Enable Banking huérfana en el proveedor, sin revocar; y el callback frente a una autorización nueva sigue en estudio con `connection_version`. [Alcance](briefs/sec03-callback-atomic-state.md) | servidor + dueño (si se revoca) |
-| SEC-03 · servidor | El cliente de privacidad de logs está cerrado (4.26.57); falta la privacidad Edge/gateway por función. La retirada de cifras viejas de la historia pública del repo (commits `6fcc3e0e`/`05a8fb4f`) exige reescribir historia: **solo con decisión expresa**, nunca force-push automático. | servidor + dueño |
+| SEC-03 · servidor | El cliente de privacidad de logs está cerrado (4.26.57); falta la privacidad Edge/gateway por función. La retirada de cifras viejas de la historia pública del repo (commits `bd3a1696`/`ec40e75b`) exige reescribir historia: **solo con decisión expresa**, nunca force-push automático. | servidor + dueño |
 | UX-03 + UX-09 + UX-10 (fundidos: el splash; UX-03 absorbió INC-2709-01) | El splash nativo sale con el verde por defecto y luego cambia al tema; debería salir con el tema desde el primer frame (guardarlo en el lado nativo). La «respiración» del logo si tarda (UX-10) ya existe en el splash web desde la 4.26.117 (verificar si basta o la quería en el nativo). Rama aparcada `wip/splash-icono-nativo`. | APK |
-| UX-2909-04 · frescura por banco (aparcada, 01/11/2026) | Auditoría estática de la base `c4cd27db0ca29e68388770dc87f30996ea9489be`: `obBalAt` conserva una fecha por banco y participa en `saldoLeidoDelBanco`/recibos; no modificarlo ni tomarlo como éxito de cada cuenta. `last_sync` es cursor y `lastBankSync` global no acredita éxito por cuenta/fase. Faltan metadatos separados de lectura aplicada y cobertura. M1 sólo de sesión aporta poco; M2 durable necesita un contrato aún no definido. Aparcada por decisión de coordinación, sin implementación ni pruebas de runtime. PR251 (ingresos) y PR310 (diseño) permanecen cerradas; no reabrirlos. | pendiente de contrato y nueva prioridad |
+| UX-2909-04 · frescura por banco (aparcada, 01/11/2026) | Auditoría estática de la base `4ddcf65a1255592cc7a2b8ff3dc572bfe7e1e332`: `obBalAt` conserva una fecha por banco y participa en `saldoLeidoDelBanco`/recibos; no modificarlo ni tomarlo como éxito de cada cuenta. `last_sync` es cursor y `lastBankSync` global no acredita éxito por cuenta/fase. Faltan metadatos separados de lectura aplicada y cobertura. M1 sólo de sesión aporta poco; M2 durable necesita un contrato aún no definido. Aparcada por decisión de coordinación, sin implementación ni pruebas de runtime. PR251 (ingresos) y PR310 (diseño) permanecen cerradas; no reabrirlos. | pendiente de contrato y nueva prioridad |
 | UX-17 · restos de Gastos v5 | Botón de filtros con icono de deslizadores y globito (SPEC §4.1; hoy sigue el chip «🎛️ N», que muchas specs usan como selector). Opcionales si él lo pide: chip del límite más corto, «Pasar a Recibos» marcando los cargos ya hechos, «deshacer» en el aviso, toque sobre la hora de Filtros para releer. | Claude (+ dueño para los opcionales) |
 | PRO-09 (round-up) | Round-up de Trade Republic desde «Round up Invertido»: diseño pendiente de emparejarlo con Open Banking. Mismo ID que Pregúntame por error histórico; es otra cosa. | Codex + dueño (diseño) |
 | PRO-01 (verificar) | Meta financiada fuera del gasto corriente ([plan](briefs/plan-tanda-5-meta-gasto-mes.md)). La «aportación a meta» de la 172 saca lo aportado de lo que cuenta; falta ver si cubre también gastar desde la meta sin tocar el presupuesto. | dueño (alcance) |
@@ -129,7 +129,7 @@ hecho**. Cada cierre se comprobó contra `CHANGELOG.md`, `git log origin/beta`, 
 
 ### PR337 · diagnóstico financiero aparcado
 
-La fuente de diagnóstico A es `89e33b206a95ef8c490d8147af80dfd1b76955e1` (PR 337); el causal separado es `656f17a69acdb59a4bfd14ea51a50196157b5807`. Ninguno es fuente de la alternativa UI, que parte de `c4cd27db0ca29e68388770dc87f30996ea9489be`. No restaurar los snapshots duales ni P1 en esa rama. El diseño creció a 93 estados: P2/P3 quedan **NO-GO**, sin una política financiera nueva aceptada.
+La fuente de diagnóstico A es `5b1bc0550b662cf9e99bd70c3ad633048ab2e308` (PR 337); el causal separado es `1e53c319307a403b5e09d9c5cda19b34558c7fed`. Ninguno es fuente de la alternativa UI, que parte de `4ddcf65a1255592cc7a2b8ff3dc572bfe7e1e332`. No restaurar los snapshots duales ni P1 en esa rama. El diseño creció a 93 estados: P2/P3 quedan **NO-GO**, sin una política financiera nueva aceptada.
 
 Con F cuentas fijas de la misma entidad, la base acumula el neto una vez por cuenta y vuelve a aplicar ese agregado a cada principal: multiplicidad heredada F². P es `account.value`; Q sería la alternativa `anchorContract.valueV2`. Para fijos: L=P+F·(K+D), V=Q+F·K+N; K conserva los términos existentes, D la deuda sin día de calendario y N el débito probado de la cuenta identificada. El contrato V2 propuesto protege identidad, campos propios y Q, pero no F ni las demás cuentas: añadir/promover una cuenta puede dejar marcas antiguas estructuralmente válidas y cambiar sus cifras. Las inversas P=R−GL y Q=R−GV deben evaluarse sobre la composición final; las compensaciones de P y Q pueden diferir. Nada de esto está implementado ni aprobado como solución.
 
@@ -144,7 +144,7 @@ reabre uno de aquí por parecido.
 
 **Dinero**
 
-- FIN-01 · efectivo al cerrar mes — 4.19.15 (`96b0fe4f`).
+- FIN-01 · efectivo al cerrar mes — 4.19.15 (`36742c30`).
 - FIN-02 · el histórico perdía pagos mensuales — 4.19.16 (`f0fccc70`).
 - FIN-04 · decisiones y ediciones con dos móviles — fase 1 en 151/153, A+SAVEDAT en 170, B en 173, plazo de lectura en 176; aprobadas.
 - FIN-05 / INC-2909-01 (fundidos) · widget con app cerrada, periodo y modo — 4.26.80, `widget-app-cerrada` (4/10) y 4.26.116.
@@ -187,7 +187,7 @@ reabre uno de aquí por parecido.
 **Uso diario y pantallas**
 
 - INC-0710-01 · salto de scroll en Plan — 4.26.124.
-- INC-0810 · Perfil → Ajustes → cerrar sacaba de la app — ya corregido en beta `f695a299` (12/10).
+- INC-0810 · Perfil → Ajustes → cerrar sacaba de la app — ya corregido en beta `2f35fecf` (12/10).
 - INC-0810 · Recientes de Inicio — 4.26.106.
 - INC-1710 · separación de modos — 4.26.142 (PR 265).
 - INC-1810-01 · Guardar de Deudas no respondía — NO_REPRO, guardián e2e en 4.26.177 (PR 309); lo de bajar la cuota era INC-1910-01.
@@ -232,7 +232,7 @@ reabre uno de aquí por parecido.
 ### Cierre del día · 27 de septiembre de 2026
 
 Este ancla la cita `docs/ROADMAP.md`. Aquel corte (las 14 incidencias INC-2709 y la tabla de
-estado de todos los objetivos) está entero en `git show acae53b68:docs/BACKLOG.md`; cada una de
+estado de todos los objetivos) está entero en `git show eed36959a:docs/BACKLOG.md`; cada una de
 sus filas ya está arriba, en Pendiente o en este archivo.
 
 ## Cierre de cada encargo

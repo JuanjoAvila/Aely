@@ -345,7 +345,7 @@ test("borrar un manual enlazado y un vínculo de otro grupo coinciden con el cá
     assert.ok(w.banks * 10 < bootWork.banks, "borrar m1 no reparte el histórico (" + w.banks + ")");
   });
   // R1: el banco de 30 € vive en otro grupo que el manual. El cálculo completo
-  // conserva ese enlace y, al borrar el manual, lo pasa a su aviso. En 561b8fe5 el
+  // conserva ese enlace y, al borrar el manual, lo pasa a su aviso. En 9e9abed8 el
   // banco se quedaba apuntando al manual.
   const suelto = ctx.reconcileGemelosAutomaticos(estado(mundoPequeno()));
   const cruce = suelto.expenses.map(function(e){ return e.id === "b30" ? Object.assign({}, e, { possibleDup: true, possibleDupOf: "m1" }) : e; });
@@ -387,7 +387,7 @@ test("un manual sin banco marcado como distinto sigue contando cuando llega un a
   // «No es el mismo» quita el #dup y la decisión se queda (hora 0 o 1: no es un
   // emparejado automático con hora propia). El manual no tiene grupo. Al llegar un
   // aviso del mismo banco e importe, con gemelos copiados del mismo contenido, el
-  // parcial de db9e109fd escondía el cargo y el total bajaba sus 14,50 €. El cálculo
+  // parcial de 976e16cb2 escondía el cargo y el total bajaba sus 14,50 €. El cálculo
   // completo lo deja contando.
   const day = "2026-06-01T12:00:00.000Z";
   const manual = { id: "m1", date: day, amount: 14.5, merchant: "Apunte", category: "otros", source: "manual" };

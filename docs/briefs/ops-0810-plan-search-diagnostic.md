@@ -1,6 +1,6 @@
 # Plan: evidencia del vaciado del buscador · 8/10/2026
 
-Estado: diagnóstico de test preparado sobre `a4d0128199e496bba181edd4cfc661ed5b8407c3`;
+Estado: diagnóstico de test preparado sobre `cb24c51c4b0420117ea760827c9e612bccb2846f`;
 requiere revisión y CI exacta. No cambia producto ni corrige el fallo intermitente.
 
 La [CI 37719554158](https://github.com/JuanjoAvila/Aely/actions/runs/37719554158)

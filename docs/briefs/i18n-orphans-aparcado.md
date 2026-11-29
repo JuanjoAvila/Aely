@@ -4,7 +4,7 @@ Investigación Cursor + Claude. **No borrar claves.** El ahorro no compensa el r
 
 ## Qué se midió
 
-Sobre `a2abcf61` (4.19.13): ~1484 claves string en `LANG.es`. Dos barridos dieron listas distintas; ninguna es segura para borrar a ciegas.
+Sobre `0a7a847b` (4.19.13): ~1484 claves string en `LANG.es`. Dos barridos dieron listas distintas; ninguna es segura para borrar a ciegas.
 
 | Intento | Criterio | Resultado | Agujero |
 |---------|----------|-----------|---------|

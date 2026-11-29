@@ -4,7 +4,7 @@
 
 Diagnóstico preparado sobre `48410e5b9c47f48dd0462d8bb84192a1f73efbce`,
 tree `839c975d8ba3ca7a9c3a7a53c1b474c01b160971`: producto equivalente a beta102
-`6b81279676d66337d7b34b7badc6d1ff2c66bc24`. Sólo pruebas, documentación y registro.
+`1feaa29dcd5a50ac278fa48e154b30203fdce6ca`. Sólo pruebas, documentación y registro.
 **0 DOM ejecutados localmente. Revisión independiente y CI exacta pendientes.**
 INC-2709-09 sigue abierto; no se acredita causa ni resolución del lag humano.
 
@@ -111,7 +111,7 @@ corresponda. No heredar aprobaciones ni promover beta102 completa por este diagn
 
 ## Campaña parcial y control pendiente (7 de octubre)
 
-CI 37691444682, head de comprobación 951f3949355d788d01ce9007837f16a753706c8d,
+CI 37691444682, head de comprobación 5ba26c90857b7c1e7ada06e2632ee86e9a693c45,
 árbol 5cfd4e1b9d25c6fb2b7e817e4533f56a20d23280: FAILURE. Los cuatro informes
 completos (3000/5200, intento y retry) fallaron en el control artificial: hubo frames
 de 166–183 ms, pero longtasks vacío. Los controles anteriores de filas, invalidaciones
@@ -131,6 +131,6 @@ debe verificar fuente y árbol corregidos, CI completa, privacidad y controles f
 
 ## Validación del control e integración solo de guardianes
 
-La CI `37706060548`, head `b9fd854ecf755a594150e3b7359fa69bc2793193`, árbol `1e3fffbc45df4004f5cea635015224728df75a5a`, terminó SUCCESS el 8 de octubre de 2026 a las 00:57:49 UTC. Se recuperaron los dos informes completos de 3000/5200 filas: el bloqueo artificial produjo longtasks de 180/181 ms y la ventana posterior recuperó frames. Cero llamadas bancarias. El A/B de ese guion continúa siendo una caché virtual, no prueba de un hook real ni resolución del lag humano.
+La CI `37706060548`, head `dacee4ee8eb37ccc1a47bcae16358568832e0726`, árbol `1e3fffbc45df4004f5cea635015224728df75a5a`, terminó SUCCESS el 8 de octubre de 2026 a las 00:57:49 UTC. Se recuperaron los dos informes completos de 3000/5200 filas: el bloqueo artificial produjo longtasks de 180/181 ms y la ventana posterior recuperó frames. Cero llamadas bancarias. El A/B de ese guion continúa siendo una caché virtual, no prueba de un hook real ni resolución del lag humano.
 
-Esta integración parte de main `70c5d4032f67cb26c07b81fc17f5b8a26f8f10e5` y copia únicamente helper/spec/guardián/mapa/runner y documentación. No incorpora runtime beta101/102, ni modifica src/public/registro/versiones o dependencias. Su revisión y CI exactas están pendientes; la CI anterior acredita el instrumento sobre su fuente declarada, no automáticamente este nuevo árbol de main.
+Esta integración parte de main `7b7c07e485fd4b43d7203d067321e6f3dc8d2bc6` y copia únicamente helper/spec/guardián/mapa/runner y documentación. No incorpora runtime beta101/102, ni modifica src/public/registro/versiones o dependencias. Su revisión y CI exactas están pendientes; la CI anterior acredita el instrumento sobre su fuente declarada, no automáticamente este nuevo árbol de main.

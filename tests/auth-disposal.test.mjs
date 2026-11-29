@@ -7,7 +7,7 @@ import {betaRevision} from '../scripts/beta-revisions.mjs';
 import {scopeText} from '../scripts/beta-source-code.mjs';
 const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8').replace(/\r\n/g,'\n');
 // El contrato histórico106 no puede exigir que su nota y todos los lectores sigan siendo los últimos.
-const historyCache=new Map(),history106=f=>{if(!historyCache.has(f))historyCache.set(f,execFileSync('git',['show','8dcc5ed39b6e212ba1e34a90b550685794ce0bd5:'+f],{encoding:'utf8',maxBuffer:8e6}));return historyCache.get(f);};
+const historyCache=new Map(),history106=f=>{if(!historyCache.has(f))historyCache.set(f,execFileSync('git',['show','d89937ab33fc8997a56133edd027dc66eaef7d81:'+f],{encoding:'utf8',maxBuffer:8e6}));return historyCache.get(f);};
 const core=read('src/modules/00-core.js'),app=read('src/modules/11-app-main.js'),parts=authFragments(core,app);
 const flush=async()=>{for(let i=0;i<6;i++)await Promise.resolve();};
 const s=id=>({user:{id}});
@@ -30,7 +30,7 @@ w.event('PASSWORD_RECOVERY',s('B'));assert.equal(count(w,'recovery'),1);assert.e
 {const w=authWorld(parts,{offline:true});w.mount();assert.equal(count(w,'boot'),1);w.fireTimers();assert.equal(count(w,'boot'),2);}
 {const w=authWorld(parts,{enabled:false});w.mount()();assert.equal(count(w,'boot'),1);assert.equal(w.live.size,0);assert.equal(w.sessions.length,0);assert.doesNotThrow(()=>w.env.cloud.onAuth(()=>{})());}
 // Rojo sobre la fuente exacta anterior: siete suscripciones y continuación tras desmontar.
-const old=f=>execFileSync('git',['show','77b7d5e4d6188ec08c7aea0a598c741bb3025d13:'+f],{encoding:'utf8',maxBuffer:8e6});
+const old=f=>execFileSync('git',['show','7b95b72cc2719f755f4d1c2cb9ee903132766eaa:'+f],{encoding:'utf8',maxBuffer:8e6});
 const red=authWorld(authFragments(old('src/modules/00-core.js'),old('src/modules/11-app-main.js')));
 for(let i=0;i<6;i++)red.mount()();red.mount();assert.equal(red.live.size,7);red.event('SIGNED_IN',s('red'));assert.equal(count(red,'sync'),7);red.sessions[0].resolve(s('late'));await flush();red.idle();assert.equal(count(red,'sync'),8);
 // El alcance nuevo identifica las dos partes y sus guards; las revisiones anteriores no se repinan.
@@ -130,9 +130,9 @@ for(const key of ['codigoDesde','revisionesDesde','codigosCompatibles','compatib
 // La promoción conserva también los controles107/108/110/113 de main en su fuente exacta,
 // y fija el registro actual aprobado117 completo: ningún alcance nuevo entra por copia de HEAD.
 {
-const mainCache=new Map(),mainRead=f=>{if(!mainCache.has(f))mainCache.set(f,execFileSync('git',['show','b2dfd2c01d7ec6a9a30b74ae71d473054932c42f:'+f],{encoding:'utf8',maxBuffer:8e6}));return mainCache.get(f);};
+const mainCache=new Map(),mainRead=f=>{if(!mainCache.has(f))mainCache.set(f,execFileSync('git',['show','4935a3051d54a726670aa0ec4eea00d5486fd1bb:'+f],{encoding:'utf8',maxBuffer:8e6}));return mainCache.get(f);};
 const reg=JSON.parse(mainRead('scripts/beta-sources.json'));
-const oldReg=JSON.parse(execFileSync('git',['show','56c7e328ce801f0e2e2fe5ec1ebd36169f0ac89b:scripts/beta-sources.json'],{encoding:'utf8',maxBuffer:8e6})),currentReg=JSON.parse(mainRead('scripts/beta-sources.json'));
+const oldReg=JSON.parse(execFileSync('git',['show','5c8126fff35630cad826b23f1022d68241de6d8a:scripts/beta-sources.json'],{encoding:'utf8',maxBuffer:8e6})),currentReg=JSON.parse(mainRead('scripts/beta-sources.json'));
 // 107/108/110 cambian dependencias compartidas: sólo añadimos los cierres revisados, sin repinar auditorías ni heredar aprobaciones.
 for(const [key,scope]of Object.entries(oldReg)){
  const expected=structuredClone(scope);
@@ -146,12 +146,12 @@ for(const [key,scope]of Object.entries(oldReg)){
  }
  assert.deepEqual(currentReg[key],expected,key+': alcance histórico conservado salvo cierres Madrid99/108/110 explícitos');
 }
-const approved=f=>execFileSync('git',['show','8dcc5ed39b6e212ba1e34a90b550685794ce0bd5:'+f],{encoding:'utf8',maxBuffer:8e6});
+const approved=f=>execFileSync('git',['show','d89937ab33fc8997a56133edd027dc66eaef7d81:'+f],{encoding:'utf8',maxBuffer:8e6});
 assert.deepEqual(betaRevision('inc-0710-auth-disposal',mainRead,undefined,reg['inc-0710-auth-disposal']),betaRevision('inc-0710-auth-disposal',approved,undefined,JSON.parse(approved('scripts/beta-sources.json'))['inc-0710-auth-disposal']),'identidad auth exacta aprobada en106');
 console.log('✓ auth disposal: remount, callbacks/promesas/timer/idle tardíos, controles activos, rojo anterior; '+Object.keys(oldReg).length+' descriptores históricos conservados salvo cierres Madrid99/108/110 explícitos');
 
 const memoReg=currentReg['inc-0810-dashboard-recents-memo'];for(const key of ['historial','auditoria','codigosCompatibles','compatibilidadGit'])assert.equal(memoReg[key],undefined,'memo nueva sin heredar '+key);
-const memoNote=JSON.parse(execFileSync('git',['show','8dcc5ed39b6e212ba1e34a90b550685794ce0bd5:src/data/release-notes.json'],{encoding:'utf8',maxBuffer:8e6}))[0].tandas.find(g=>g.id==='inc-0810-dashboard-recents-memo');
+const memoNote=JSON.parse(execFileSync('git',['show','d89937ab33fc8997a56133edd027dc66eaef7d81:src/data/release-notes.json'],{encoding:'utf8',maxBuffer:8e6}))[0].tandas.find(g=>g.id==='inc-0810-dashboard-recents-memo');
 for(const key of ['codigoDesde','revisionesDesde','codigosCompatibles','compatibilidadGit','verdict'])assert.equal(memoNote[key],undefined,'memo nueva sin heredar '+key);
 
 }
@@ -175,4 +175,4 @@ for(const key of ['codigoDesde','revisionesDesde','codigosCompatibles','compatib
 // La 240 (18/11): descriptor nuevo diseno-240 al final (Deudas, Metas, Ajustes y Perfil) y una reancla declarada en Catálogo240:
 // gastos-meses-letra-nombres cierra su bloque de la letra al final de los botones, sin la frase «Agranda toda la app.».
 // La 241 (18/11): descriptor nuevo teclado-241 al final (Apuntar con el teclado del móvil de verdad), sin reanclas.
-assert.equal(createHash('sha256').update(JSON.stringify(JSON.parse(read('scripts/beta-sources.json')))).digest('hex'),'5b5be6ed46b3467147ea7610897bfd090910e940dd7a9d0d743539536a3baed2','registro131 íntegro: el de la beta 4.26.130 (67666d42) más el descriptor nuevo cuenta-parte-mia al final (la parte mía de cada cuenta, su bloque del guardado y su cierre de lectores) y el cierre de lectores que las funciones nuevas exigen a los descriptores de Inicio, de bancos, del emparejado de Trade Republic y de la nómina anticipada; nada se recorta; la 143 suma los descriptores de sus tres tandas y el cierre de lectores de FIN-17, la preferencia BOOK y el signo de referencia; la 144 suma los descriptores de sus tres tandas (vibración, Guardar en Deudas, recibo renombrado) y el cierre de lectores de las pruebas de recibo v2 y del histórico de CaixaBank; la 145 suma los descriptores de la vibración ronda 3 y de Plan por confirmar (PR 281) (rampa, tirón repetido y cursor de la gráfica, y las pruebas de pago de Plan y la ficha); la 146 suma el descriptor de la vuelta sin tirón y las unidades de la memoria de categorías y filas en los alcances que las leen y los vigías de la reserva huérfana del hotfix 142; la 235 suma el descriptor diseno-235, el cierre de lectores de `textSizeOf`, `accDaily` e `isEfectivoEnt` y seis reanclas declaradas en Catálogo235, y su remate deshace dos y reancla otras cuatro; la 236 suma el descriptor remate-236, el cierre de lectores del tope de la lectura sola del banco y de las cuotas en céntimos, y nueve reanclas declaradas en Catálogo236; la 237 suma los descriptores diseno-237 y dinero-237, el cierre de lectores del libro de avisos de TR, del casado de recibos por comercio y de las suscripciones, y dos reanclas declaradas en Catálogo237; la 238 suma el descriptor dinero-238 y el cierre de lectores de quién carga el neto del banco; la 239 suma concepto-239 y dos reanclas del numérico de Apuntar; la 240 suma diseno-240 y la reancla del bloque de la letra; la 241 suma teclado-241');
+assert.equal(createHash('sha256').update(JSON.stringify(JSON.parse(read('scripts/beta-sources.json')))).digest('hex'),'5b5be6ed46b3467147ea7610897bfd090910e940dd7a9d0d743539536a3baed2','registro131 íntegro: el de la beta 4.26.130 (42049950) más el descriptor nuevo cuenta-parte-mia al final (la parte mía de cada cuenta, su bloque del guardado y su cierre de lectores) y el cierre de lectores que las funciones nuevas exigen a los descriptores de Inicio, de bancos, del emparejado de Trade Republic y de la nómina anticipada; nada se recorta; la 143 suma los descriptores de sus tres tandas y el cierre de lectores de FIN-17, la preferencia BOOK y el signo de referencia; la 144 suma los descriptores de sus tres tandas (vibración, Guardar en Deudas, recibo renombrado) y el cierre de lectores de las pruebas de recibo v2 y del histórico de CaixaBank; la 145 suma los descriptores de la vibración ronda 3 y de Plan por confirmar (PR 281) (rampa, tirón repetido y cursor de la gráfica, y las pruebas de pago de Plan y la ficha); la 146 suma el descriptor de la vuelta sin tirón y las unidades de la memoria de categorías y filas en los alcances que las leen y los vigías de la reserva huérfana del hotfix 142; la 235 suma el descriptor diseno-235, el cierre de lectores de `textSizeOf`, `accDaily` e `isEfectivoEnt` y seis reanclas declaradas en Catálogo235, y su remate deshace dos y reancla otras cuatro; la 236 suma el descriptor remate-236, el cierre de lectores del tope de la lectura sola del banco y de las cuotas en céntimos, y nueve reanclas declaradas en Catálogo236; la 237 suma los descriptores diseno-237 y dinero-237, el cierre de lectores del libro de avisos de TR, del casado de recibos por comercio y de las suscripciones, y dos reanclas declaradas en Catálogo237; la 238 suma el descriptor dinero-238 y el cierre de lectores de quién carga el neto del banco; la 239 suma concepto-239 y dos reanclas del numérico de Apuntar; la 240 suma diseno-240 y la reancla del bloque de la letra; la 241 suma teclado-241');

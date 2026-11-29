@@ -76,7 +76,7 @@ t("desglose y límites independientes conservan el mismo total diario",()=>{
   assert.equal(rows.reduce((sum,r)=>sum+r.spent,0),61);
   assert.equal(ctx.monthBudgetStats(s,Date.parse("2026-09-26T12:00:00Z")).spent,61);
 });
-const baseline=f=>execFileSync("git",["show","b51b095d:"+f],{encoding:"utf8",maxBuffer:6*1024*1024});
+const baseline=f=>execFileSync("git",["show","6d2e7b1a:"+f],{encoding:"utf8",maxBuffer:6*1024*1024});
 const priorBudget=await import("data:text/javascript;base64,"+Buffer.from(transformSync(baseline("supabase/functions/_shared/presupuesto.ts"),{loader:"ts",format:"esm"}).code).toString("base64"));
 t("presupuesto TS del baseline cuenta los tres IDs sin desplegar servidor",()=>{
   const rows=["multas","zona_azul","peajes"].map((cat,i)=>({id:cat,fecha:"2026-09-20T12:00:00Z",importe:[40,6,8][i],comercio:"Comercio",cat,source:"manual:trade_republic"}));

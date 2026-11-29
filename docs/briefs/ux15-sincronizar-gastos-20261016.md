@@ -1,10 +1,10 @@
 # UX15 · Actualizar gastos
 
-Candidata sobre `main` `9370565008aa2c4df9fb0588b2bf4f97e2cdc726` (4.26.136),
+Candidata sobre `main` `d1ba2ebdfe3388b5e361844903f350309a28346c` (4.26.136),
 sin versión nueva ni publicación. Tarea `ux15-sincronizar-gastos-codex-20261016`.
 La consulta `ux15-consulta-texto-sincronizar-20261016` quedó publicada en
-`b0b56cbd063799ea3d1022c3da0d090848edbaa9`; Claude aprobó explícitamente la
-opción 1 y sus textos en `60e6aaff` antes del cambio de producto.
+`415b0f478c157deb9f4124cf0ef6cc88840ec0a0`; Claude aprobó explícitamente la
+opción 1 y sus textos en `7cd7c804` antes del cambio de producto.
 
 ## Qué actualiza
 

@@ -1,6 +1,6 @@
 # FIN12: el día de alta de una financiación en Inicio
 
-Candidato aislado sobre beta160 `66c13084257fd576444a01cb529c5e6e815c6ec6`.
+Candidato aislado sobre beta160 `b69c3f12bbbed2049f201eafd5ab13341003e04e`.
 Sin cambios en PR288, PR289 o PR290; integración y versión reservadas a Claude.
 
 ## Causa y cambio

@@ -1,6 +1,6 @@
 # B09-D: correcciones acotadas de reactivación y categorías — 8/9/2026
 
-Complemento al diagnóstico/relevo de la PR #30. Base `c37be5ee`, trabajo aislado en
+Complemento al diagnóstico/relevo de la PR #30. Base `e8fe6adc`, trabajo aislado en
 `codex/widget-resume-categorias`; Claude integra y unifica versión con sus otras ramas.
 **4.19.6 es la versión preparada de esta rama, no una afirmación de publicación.**
 
@@ -31,7 +31,7 @@ Antes del fix: dos E2E y la nueva regresión de paridad fallan. Después: pasan.
 categorías, widget-coherente, mapa de pruebas, docs-frescura y privacidad correctos.
 `npm test` local: único fallo reportado `memoria-espejo`, por espejo ajeno desfasado; Deno no
 instalado y omitido. Por ello no se declara suite completa local verde ni se regenera memoria.
-La suite completa en GitHub **sí pasó**, con Deno, E2E y privacidad, para `fc80bf39`:
+La suite completa en GitHub **sí pasó**, con Deno, E2E y privacidad, para `85620acd`:
 [ejecución 34250021090](https://github.com/JuanjoAvila/Aely/actions/runs/34250021090).
 
 ## Límites y revisión de Claude
@@ -47,7 +47,7 @@ La suite completa en GitHub **sí pasó**, con Deno, E2E y privacidad, para `fc8
   El upsert que ignora duplicados tampoco actualiza una fila existente. Validar ambos puntos antes
   de presentar esa otra corrección como resuelta por OTA.
 
-### Revisión posterior de la propuesta de Claude (`17169775`)
+### Revisión posterior de la propuesta de Claude (`f7b8f4d8`)
 
 El sufijo alternativo `ob:trade_republic#dup` sí evita el problema concreto del prefijo:
 el lector antiguo interpreta un banco fuera de la selección y lo excluye del presupuesto.

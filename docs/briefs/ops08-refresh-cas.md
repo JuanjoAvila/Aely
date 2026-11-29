@@ -1,8 +1,8 @@
 # OPS-08: guardado de refresh entre keepalive y sync
 
-Candidata sin despliegue. GO causal de Claude `5267ceb4`, propuesta A solamente.
-La rama nace de PR241 `fdc0524d` y reconcilia sin conflictos main exacto `a9916c3c`
-en `70c49941`: conserva la telemetría/timeout/guardas de PR241 y las protecciones
+Candidata sin despliegue. GO causal de Claude `7d39f412`, propuesta A solamente.
+La rama nace de PR241 `52e4784c` y reconcilia sin conflictos main exacto `75e80a97`
+en `0389638a`: conserva la telemetría/timeout/guardas de PR241 y las protecciones
 de contador/reconexión de main. No modifica la rama congelada de PR241.
 
 La reproducción inicial en main da EXIT1, 7 fallos y 4 controles; la base reconciliada
@@ -39,7 +39,7 @@ no se deducen de los fixtures sintéticos. No cambia VERSION, catálogo ni orác
 Referencias actuales de API: [UPDATE y retorno de filas](https://supabase.com/docs/reference/javascript/update),
 [igualdad y NULL](https://supabase.com/docs/reference/javascript/eq).
 
-## Remates de revisión de PR252 (GO e3d09d2f)
+## Remates de revisión de PR252 (GO ea91906f)
 
 El caso M10 ahora entrega un refresh distinto en cada una de las tres pulsaciones
 manuales que siguen en 401 tras renovarse: exige caducidad en la tercera, tres
@@ -47,7 +47,7 @@ refresh y seis lecturas, sin posiciones ni otro intento bancario. Quitar
 `link = { ...link, ...enc }` deja el snapshot viejo y hace fallar ese caso con
 `refresh_raced` en lugar de ofrecer reconectar. La asignación de producto se conserva.
 
-El inventario local de la fuente4aa3e015 no encuentra consumidores de producción
+El inventario local de la fuente72cecc33 no encuentra consumidores de producción
 de `ensureMiLinkEncrypted`: sólo su definición, dobles y una prueba que lo invoca.
 Se retiran esa función, su fixture y esa prueba; las pruebas del recifrado real
 guardado en sync permanecen. La referencia histórica del CHANGELOG describe su

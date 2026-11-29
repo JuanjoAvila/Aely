@@ -1,6 +1,6 @@
 # UX16 · rampa, tirón y cursor de Inicio · tercera ronda
 
-Candidata desde `7090802099ac0c7956c0d3597a9936a82c52a95f`. El rechazo comunicado
+Candidata desde `515c339311ff68d27623bacb018c32a1b325fe22`. El rechazo comunicado
 de APK57 pide un relleno continuo y sutil, algo más de intensidad en los bordes,
 repetición mientras se tira y un tick por punto cambiado de la gráfica de Inicio.
 El añadido sobre botnav fue anulado por la corrección de la gráfica. Se conserva

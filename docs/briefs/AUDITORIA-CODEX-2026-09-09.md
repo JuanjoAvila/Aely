@@ -6,7 +6,7 @@
 cerrado, pero la revisión encuentra casos sin cubrir. Esta auditoría no modifica datos reales,
 no despliega Supabase y no aprueba ninguna tanda en nombre del dueño.
 
-Base revisada: `953a4773`, con beta publicada **4.19.13.1** (`a2abcf61`) y producción
+Base revisada: `8c85f982`, con beta publicada **4.19.13.1** (`0a7a847b`) y producción
 **4.18.7**, comprobadas con GitHub Actions, `salud` y `listo`. Al empezar había **2 tandas
 aprobadas, 3 rechazadas y 10 sin veredicto**. Los rechazos son ventana del mes, avisos de
 presupuesto y TR reactivo; pertenecen a compilaciones anteriores y requieren revalidación.

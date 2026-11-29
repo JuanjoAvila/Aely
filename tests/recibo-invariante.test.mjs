@@ -25,9 +25,9 @@ import { test } from "node:test";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 // La referencia es el código tal como queda ANTES de esta entrega: la 4.26.119 más los apuntes
-// iguales con ordinal (`claude/tr-iguales-ordinal`, `dea5d883`, que entra en beta primero). Ahí
+// iguales con ordinal (`claude/tr-iguales-ordinal`, `ccf58e5f`, que entra en beta primero). Ahí
 // el cargo parecido a un recibo se sigue tirando; donde se lee «la 119» es esa referencia.
-const BASE="dea5d8836cc772fff27feb329ee6fe1b56f6a959";
+const BASE="ccf58e5f57dadc941dc2f55e62e20cfca58e066f";
 const disco=file=>fs.readFileSync(new URL("../"+file,import.meta.url),"utf8");
 const deGit=file=>execFileSync("git",["show",BASE+":"+file],{encoding:"utf8",maxBuffer:3e7,cwd:new URL("..",import.meta.url)});
 function carga(src){
@@ -38,7 +38,7 @@ function carga(src){
   c.Date=class extends Date { constructor(...a){ super(...(a.length?a:[reloj.t])); } static now(){ return reloj.t; } };
   return {c,reloj};
 }
-/* Tercera excepción (4.26.237, el Round up de TR con tres revisiones de dinero, c29a5eea7): el redondeo
+/* Tercera excepción (4.26.237, el Round up de TR con tres revisiones de dinero, e9ed189ae): el redondeo
    estimado solo cuenta COMPRAS del propio banco. La referencia anclaba el saldo leído con el redondeo de
    las compras de TODOS los bancos (y de cuotas y traspasos) y lo pintaba con el de las suyas, así que
    justo después de leer el banco pintaba más que el banco: 462,67 con el banco en 461,47 en el amplio #1

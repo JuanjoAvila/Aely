@@ -19,7 +19,7 @@ y no el importador. Está arreglado y esperando su OK.
 
 ## Lo que hay listo y espera SOLO su sí
 
-### `integra/prod-11sep` @ `06b65184` · **4.18.14** · suite entera exit 0, 148 e2e
+### `integra/prod-11sep` @ `18acb7f6` · **4.18.14** · suite entera exit 0, 148 e2e
 
 Seis tandas que él ya había aprobado, portadas **una a una desde `main`** como pidió desde el
 principio, integradas y verdes. Es el rescate de las aprobadas que llevaban desde el 9/9 sin poder
@@ -36,7 +36,7 @@ llegar a la familia porque yo las commiteé mezcladas en beta.
 
 **Falta su OK para tocar `main`.** `main` es suyo; yo no lo toco.
 
-### `tanda/fin07-historico` @ `3b7f7804` · 4.18.9
+### `tanda/fin07-historico` @ `6731909d` · 4.18.9
 La misma corrección de FIN-07, sola y desde `main`, por si quiere subir **solo eso** y dejar el
 resto para después. Es la opción prudente si quiere que la familia tenga ya el arreglo de los
 gastos sin nada más encima.
@@ -68,7 +68,7 @@ Rechazó cinco cosas el 10/9 por la mañana, en la **4.19.22.1**. Cuatro de los 
 
 ```
 ingest    desplegada 2026-08-17 21:08    24 días de atraso
-          propio, sin desplegar: f0698252 fix(presupuesto): misma ventana de mes en app e ingest
+          propio, sin desplegar: b507f26d fix(presupuesto): misma ventana de mes en app e ingest
 ```
 
 El servidor calcula el mes con una regla distinta a la de la app. **Eso es el 475 € del widget**, y
@@ -125,7 +125,7 @@ en verde y comprobado con `npm run salud`, no supuesto: *«la beta publicada es 
 **Lo primero que deberías mirar:** abre Gastos, vete a un mes viejo, cuenta lo que hay. Sincroniza.
 Vuelve. **No puede faltar ni un movimiento.** Antes sí faltaban.
 
-### Listo y esperando tu OK: `integra/prod-11sep` @ `61d3c3d1` · **4.18.18**
+### Listo y esperando tu OK: `integra/prod-11sep` @ `bb00d40e` · **4.18.18**
 **Suite entera: exit 0, 155 e2e.** El rescate completo de las tandas que aprobaste, cada una
 portada desde `main` como pediste:
 

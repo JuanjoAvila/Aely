@@ -11,7 +11,7 @@ let core=read('src/modules/00-core.js'),bank=read('src/modules/08-motor-bank.js'
 const pauseSource=process.argv.find(x=>x.startsWith('--pause-source='));
 if(pauseSource){
  const sha=pauseSource.slice('--pause-source='.length);
- assert.ok(['550a9cf47e72aa62d7e190aa2994858ca52c5b6d','380121e69b0352be290c7e2b2c7c23b08d966b29'].includes(sha),'fuente roja explícita rechazada');
+ assert.ok(['c45c453e91f9102fb4dea5da1466fd4e1828a494','d980eacf675d98ac2b008babf8a0451a4d492b84'].includes(sha),'fuente roja explícita rechazada');
  const source=execFileSync('git',['show',sha+':src/modules/08-motor-bank.js'],{cwd:new URL('..',import.meta.url),encoding:'utf8',windowsHide:true});
  bank=bank.replace(block(bank,'function fixedPausa('),()=>block(source,'function fixedPausa('));
 }
@@ -52,7 +52,7 @@ function clock(s){now=Date.parse(s);}
 function tick(){now+=10;}
 function block(src,token){const mask=codeMask(src),start=mask.indexOf(token);assert.ok(start>=0,token);let i=mask.indexOf('{',start)+1,n=1;for(;n;i++){if(mask[i]==='{')n++;if(mask[i]==='}')n--;}return src.slice(start,i);}
 function fixture(account={},receipt={}){return {accounts:[Object.assign({id:'a',ent:'sabadell',role:'fijos',value:0},account)],fixed:[Object.assign({id:'f',name:'Cuota sintetica',amount:12.99,day:5,freq:'mes',account:'sabadell'},receipt)],expenses:[],bankTx:[],debts:[],flows:[],oneoffs:[],settings:{},_savedAt:now-1000,_historyOwner:'synthetic-owner'};}
-// Vía anterior de c89bb12c5 (t4), idéntica a la de 555fe0c3 para las exclusiones sin
+// Vía anterior de 7ac1d934a (t4), idéntica a la de bd1019d2 para las exclusiones sin
 // lectura nueva. Oráculo separado: NO llama a fixedPausa ni decide con la prueba del candidato.
 let baselinePausa=`function(s,id,from,until){
  let changed=false;
@@ -71,7 +71,7 @@ let baselinePausa=`function(s,id,from,until){
 const baselineSelector=process.argv.find(x=>x.startsWith('--baseline='));
 if(baselineSelector){
  const sha=baselineSelector.slice('--baseline='.length);
- assert.ok(['555fe0c3656a3aeb948ff2423c79f674c5b3f92c','c89bb12c528f079640a514b95334c21b9df2d2c1'].includes(sha),'base de comparación explícita');
+ assert.ok(['bd1019d2f1518fe810962a977c883e292f3bdb97','7ac1d934ae9c11f768810356d6ad6d107dc3987c'].includes(sha),'base de comparación explícita');
  baselinePausa=block(execFileSync('git',['show',sha+':src/modules/08-motor-bank.js'],{cwd:new URL('..',import.meta.url),encoding:'utf8',windowsHide:true}),'function fixedPausa(');
 }
 function harness(s=fixture(),baseline=false){

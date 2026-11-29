@@ -75,7 +75,7 @@ test("las dos mutaciones supervivientes mueren en contratos funcionales",()=>{
 });
 
 test("90 días y 12 semillas: verdad independiente y migración 126 al céntimo",()=>{
- const c=context(),old=context(execFileSync("git",["show","33d39cb80764aaf22998f69ac8bbaeffeadf4013:public/index.html"],{encoding:"utf8",maxBuffer:16e6})),table=[];
+ const c=context(),old=context(execFileSync("git",["show","f76b55b119240b3756a318396db2369171ee2a53:public/index.html"],{encoding:"utf8",maxBuffer:16e6})),table=[];
  const monthly=(ctx,s)=>{const out={};s.expenses.forEach(e=>{if(ctx.expenseCountsBudget(e,s)){const ym=e.date.slice(0,7);out[ym]=(out[ym]||0)+Math.round(e.amount*100);}});return out;};
  for(let seed=0;seed<12;seed++){
   let n=state(),legacy=state(),truth=0;const txs=[];

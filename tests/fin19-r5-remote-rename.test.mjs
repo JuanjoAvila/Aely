@@ -81,7 +81,7 @@ for(const r of cases.filter(r=>!r.legacy))test('FIN19 R6 cadena remota completa 
   assert.equal(r.uploads.length,0);assert.equal(cents(r.undo.rows),expected+320);assert.equal(r.undo.widget.cents,expected+320);
 });
 test('FIN19 R6 limitación legacy sin cuenta: base640, no confundir borrado antiguo con renombrado',()=>{
- // Decisión Claude d7d6c1e (20/10): un cliente antiguo deja la misma lápida sin
+ // Decisión Claude 60c0eb9 (20/10): un cliente antiguo deja la misma lápida sin
  // ámbito que deja el renombrado al editar. Base ya da640; leerla por obName
  // rompe renombrar/borrar/deshacer (oculta320). Requiere distinguir su origen,
  // no ampliar ese borrado. Los siete casos de cuenta mantienen sus oráculos.

@@ -14,7 +14,7 @@
  *   · las k filas suben, bajan y vuelven a casar en un servidor con el índice único real
  *     (usuario+fecha+importe+comercio) sin duplicarse ni perderse;
  *   · lo guardado y las lápidas de la versión anterior siguen casando (migración implícita);
- *   · el móvil con la versión anterior (788432f4) ni duplica ni pierde más que hoy;
+ *   · el móvil con la versión anterior (753f5e0f) ni duplica ni pierde más que hoy;
  *   · las referencias distintas del banco también conservan sus ranuras.
  */
 import assert from "node:assert/strict";
@@ -52,7 +52,7 @@ const flat = (txs, c = ctx, aspsp = "Trade Republic") => c.flattenBankTx([{ asps
 // Una sincronización tal como la aplica `runBankSync` (11-app-main): filas + vínculos al estado.
 function sync(s, txs, c = ctx) {
   const add = c.importObExpenses(s, flat(txs, c), LINKS) || [];
-  // Motor viejo (788432f4): no hay vínculos que guardar.
+  // Motor viejo (753f5e0f): no hay vínculos que guardar.
   const vinculos = c.gemelosDeImportacion ? c.gemelosDeImportacion(add, s.expenses) : [];
   s.expenses = add.concat(s.expenses);
   if (vinculos.length) s.gemelos = c.pushGemelos(s.gemelos, vinculos);
@@ -338,8 +338,8 @@ t("las k filas iguales suben al servidor con índice único, bajan a otro móvil
   assert.equal(sync(a, Array.from({ length: 5 }, () => ob(-2, -12))).length, 0, "A con las lápidas de B: nada nuevo");
 });
 
-/* ── 9. Compatibilidad con lo ya guardado y con el móvil viejo (788432f4) ─────────────── */
-const htmlViejo = execFileSync("git", ["show", "788432f4:public/index.html"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 64e6 });
+/* ── 9. Compatibilidad con lo ya guardado y con el móvil viejo (753f5e0f) ─────────────── */
+const htmlViejo = execFileSync("git", ["show", "753f5e0f:public/index.html"], { cwd: new URL("..", import.meta.url), encoding: "utf8", maxBuffer: 64e6 });
 const viejo = loadPureLogic(htmlViejo);
 
 t("lo guardado por la versión anterior conserva su clave: ni se repregunta ni se duplica al actualizar", () => {

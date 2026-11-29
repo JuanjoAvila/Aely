@@ -1,8 +1,8 @@
 # Inicio: correcciones de la segunda revisión independiente
 
-Continuación de PR204 sobre `f274ef04`, misma rama y titular. Encargo
+Continuación de PR204 sobre `57c4641e`, misma rama y titular. Encargo
 `inicio-v42-ronda3-bienes-codex-20261012`, base119
-`788432f4682c199edd785f6973d9353330c0064a`. El resultado anterior sigue cerrado.
+`753f5e0fc6746f4997cabd5fa3d3120f9dbb142d`. El resultado anterior sigue cerrado.
 Esta fuente no está integrada ni publicada en beta.
 
 ## Contrato corregido

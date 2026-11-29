@@ -3,7 +3,7 @@
  * El nombre de una categoría se pinta con `catName`, que pide `t("cat_"+id)`: la clave se compone
  * en marcha y `i18n-keys` solo ve literales, así que una categoría sin traducir no la cazaba nadie.
  * Borrar `cat_agua` de cualquiera de los tres idiomas dejaba `i18n-keys` en verde (reproducido
- * por Codex el 3/10/2026 sobre beta 4a2e3c54). En pantalla sería «cat_agua» a pelo, o el texto
+ * por Codex el 3/10/2026 sobre beta c5b16083). En pantalla sería «cat_agua» a pelo, o el texto
  * castellano en inglés y catalán.
  *
  * Los ids salen del registro CATEGORIES de verdad, evaluando 00-core.js: una lista copiada aquí

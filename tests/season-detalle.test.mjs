@@ -96,7 +96,7 @@ assert.match(shell, /\.season-amb\{[^}]*top:calc\(var\(--safe-top\)/,
   "las partículas arrancan bajo `--safe-top`");
 
 /* Host transparente en reposo: lavado fijo en .season-glow; hermanas aparcadas hidden
-   (8016d7df — sin esto fusionan tabs; e2e acota a `.page-scroll-host`). Gesto: .page opaca. */
+   (a1b2c53f — sin esto fusionan tabs; e2e acota a `.page-scroll-host`). Gesto: .page opaca. */
 assert.match(shell, /\.page\.page-scroll-host\{[\s\S]*?background:\s*var\(--bg\)/, "host opaco default");
 assert.match(shell, /html\[data-season\]\s+\.page\.page-scroll-host\{background:transparent!important;/, "host transparente reposo");
 assert.match(shell, /\.track\.scroll-host-park\{[^}]*overflow:\s*hidden/, "scroll-host-park recorta hermanas");
@@ -119,7 +119,7 @@ assert.match(shell, /\.app\{[^}]*padding-top:calc\(var\(--safe-top\) \+ 4px\)/, 
 /* OLA NATIVA + UX-01 (12/9): dos verdades medidas que se pelearon.
    UX-01 (10/9) movió el safe-top a `top` + padding 6px para matar el salto de 44 px al
    entrar/salir de `.page-scroll-host`. Eso dejó el scroller sin caja a pantalla y Android
-   dejó de pintar la ola (bisección prod/beta, commit 37694684).
+   dejó de pintar la ola (bisección prod/beta, commit d08b49bc).
    Se vuelve a la geometría de prod/Ajustes: `inset:0` / `top:0` / `height:100%` y el
    safe-top en el PADDING del host. El Y del contenido en reposo sigue siendo safe-top+10
    (= `.app` + `.page`). El EFECTO del salto lo vigila `e2e/ux01-layout-shift.spec.mjs`
