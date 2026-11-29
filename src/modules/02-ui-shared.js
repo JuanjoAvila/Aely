@@ -1704,7 +1704,7 @@ function netWorthSeries(state, options){
     // Una salida de una sola pata hacia un bróker (traspaso con enlace, o la aportación
     // periódica) se decide abajo: si una foto de inversiones la recoge, es aportación. Sin
     // enlace no: medido con la cartera real, el vaivén diario de la bolsa «recogía» un seguro de
-    // viaje de 247 € o un cambio de divisa de Revolut y movía 300 € la comparación (14/10).
+    // viaje o un cambio de divisa de Revolut y movía la comparación entera (14/10).
     const transit=!row.ownTransfer&&e.amount>0&&((transfer&&linked)||plan);
     if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push({row:row,day:day,cents:row.cents,transit:transit,plan:plan});
     else daily[day]=(daily[day]||0)-row.cents;
