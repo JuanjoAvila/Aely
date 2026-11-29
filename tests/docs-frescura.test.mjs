@@ -20,6 +20,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { ficheroSoloShas } from "../scripts/shas-reescritura.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Se quita el BOM: en Windows, `Set-Content -Encoding utf8` (PowerShell 5.1) lo mete SIEMPRE, y
@@ -217,7 +218,31 @@ ok(`VERSION = ${VERSION}`);
       // resolución se compara con un padre descendiente del ancla, si existe, o el primero.
       const zonas = ["src/", "supabase/functions/", "android/app/src/", "public/vendor/", "public/sw.js"];
       const rango = `${anchor}..HEAD`;
-      const simples = git(["log", "--full-history", "--no-merges", rango, "--name-only", "--format=", "--"].concat(zonas));
+      // Excepción ESTRICTA de la reescritura de historial del 2026-11-30: un fichero cuyo único
+      // cambio es poner el hash nuevo donde estaba el viejo (pares de scripts/shas-reescritura.mjs)
+      // no es código que el móvil tenga que recibir. Un solo carácter más, o un hex que no esté
+      // en la tabla, y cuenta como siempre.
+      // Sin recortar: un salto de línea añadido al final también es un cambio.
+      const blob = (ref, fichero) => {
+        const r = spawnSync("git", ["show", `${ref}:${fichero}`], { cwd: root, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+        return r.status === 0 ? r.stdout : null;
+      };
+      const excusados = new Set();
+      const publicables = (desde, hasta, lista) => lista === null ? null : lista.split("\n").filter(Boolean).filter(fichero => {
+        if (!ficheroSoloShas(blob(desde, fichero), blob(hasta, fichero))) return true;
+        excusados.add(fichero); return false;
+      }).join("\n");
+      const simplesRefs = git(["log", "--full-history", "--no-merges", "--format=%H", rango, "--"].concat(zonas));
+      let simples = simplesRefs === null ? null : "";
+      for (const ref of (simplesRefs || "").split("\n").filter(Boolean)) {
+        // Una raíz suelta no tiene padre con el que comparar: todo lo suyo cuenta.
+        const raiz = git(["rev-list", "--parents", "-n", "1", ref]);
+        const propios = raiz === null ? null : raiz.split(/\s+/).length < 2
+          ? git(["diff-tree", "--no-commit-id", "--name-only", "-r", "--root", ref, "--"].concat(zonas))
+          : publicables(ref + "^", ref, git(["diff-tree", "--no-commit-id", "--name-only", "-r", ref + "^", ref, "--"].concat(zonas)));
+        if (propios === null) { simples = null; break; }
+        if (propios) simples += "\n" + propios;
+      }
       const fusiones = git(["log", "--full-history", "--min-parents=2", "--format=%H %P", rango]);
       const posteriores = git(["rev-list", "--ancestry-path", rango]);
       let sueltos = simples;
@@ -230,7 +255,7 @@ ok(`VERSION = ${VERSION}`);
             sueltos = null; break;
           }
           const padre = padres.find(valor => descendientes.has(valor)) || padres[0];
-          const cambios = git(["diff-tree", "--no-commit-id", "--name-only", "-r", padre, ref, "--"].concat(zonas));
+          const cambios = publicables(padre, ref, git(["diff-tree", "--no-commit-id", "--name-only", "-r", padre, ref, "--"].concat(zonas)));
           if (cambios === null) { sueltos = null; break; }
           if (cambios) sueltos += "\n" + cambios;
         }
@@ -246,6 +271,7 @@ ok(`VERSION = ${VERSION}`);
           "\n      → sube VERSION y añade RELEASE_NOTES + CHANGELOG (AGENTS §6), o el móvil NO se enterará");
       } else {
         ok("no queda código publicable sin subir de versión");
+        if (excusados.size) console.log(`  ⊘ solo cambian hashes de la reescritura de historial: ${[...excusados].join(", ")}`);
       }
     }
   }

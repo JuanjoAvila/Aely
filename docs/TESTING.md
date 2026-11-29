@@ -1140,6 +1140,13 @@ No se cuenta de nuevo el producto cubierto por esa línea; siguen fallando códi
 sin versión, una resolución nueva y código lateral revertido. La auditoría recorre todos los
 commits no merge y las resoluciones; no se limita al árbol final ni al delta de la PR.
 
+Única excepción (reescritura de historial del 2026-11-30, que quitó cifras reales de
+docs/memoria): un fichero cuyo único cambio es poner el hash nuevo donde estaba el viejo,
+con los pares de `scripts/shas-reescritura.mjs`, no cuenta como código. Un carácter más o un
+hex fuera de la tabla y vuelve a contar; los seis grafos `sha-*`/`hex-*` de
+`docs-frescura-history` lo fijan. Esa misma tabla traduce lo que `beta-sources` lee de
+commits antiguos con `git show`, que conservan los hashes de antes.
+
 ### Dos guardas más, de la 4.10.0
 
 - **`tests/edge-sintaxis.test.mjs`** — las Edge Functions se despliegan manualmente con autorización, en un

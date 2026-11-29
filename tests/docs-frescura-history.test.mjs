@@ -12,6 +12,8 @@ const guardIndex = process.argv.indexOf("--guard");
 // Permite acreditar el rojo contra el guardián anterior con los mismos repositorios y aserciones.
 const guard = fs.readFileSync(guardIndex < 0 ? path.join(root, "tests/docs-frescura.test.mjs")
   : path.resolve(process.argv[guardIndex + 1]), "utf8");
+// El guardián importa la tabla de la reescritura de historial; la fixture lleva la del repo.
+const shasTabla = fs.readFileSync(path.join(root, "scripts/shas-reescritura.mjs"), "utf8");
 const scratch = fs.mkdtempSync(path.join(os.tmpdir(), "aely-docs-history-"));
 // Git for Windows no admite la ruta especial os.devNull; un fichero vacío conserva
 // el aislamiento de configuración sin cambiar ninguna historia ni aserción del guardián.
@@ -52,6 +54,7 @@ function create(name) {
   git(repo, "config", "user.name", "Fixture local");
   git(repo, "config", "commit.gpgsign", "false");
   write(repo, "tests/docs-frescura.test.mjs", guard);
+  write(repo, "scripts/shas-reescritura.mjs", shasTabla);
   write(repo, "AGENTS.md", "Fixture sin datos reales\n");
   write(repo, "docs/TESTING.md", "Fixture\n");
   write(repo, "src/modules/app.js", "const fixture = 0;\n");
@@ -214,6 +217,45 @@ try {
     const shallow = path.join(scratch, "shallow-clone");
     git(scratch, "clone", "-q", "--depth=2", `file://${repo}`, shallow);
     const result = verdict(shallow, 0, limited); assert.doesNotMatch(result.output, pass);
+  });
+  // Reescritura del 2026-11-30: cambiar SOLO el hash viejo por el nuevo de la tabla no exige
+  // subir VERSION; cualquier otra cosa en el mismo fichero, sí.
+  const viejo = "f4ffb9340adfd0a13b631271e8158d2c630613c0", nuevo = "68fb379aa0c810dc1c26630265ec02f589d9963a";
+  const conSha = (repo, linea) => { write(repo, "src/modules/app.js", "const fixture = 0;\n" + linea + "\n"); };
+  const versionadoConViejo = repo => {
+    promote(repo); conSha(repo, `if(ref.sha!=="${viejo}"||ref.corto!=="${viejo.slice(0, 9)}")return null;`);
+    align(repo, "1.0.3"); commit(repo, "código con el hash viejo, versionado");
+  };
+  test("sha-reescrito-no-requiere-bump", repo => {
+    versionadoConViejo(repo);
+    conSha(repo, `if(ref.sha!=="${nuevo}"||ref.corto!=="${nuevo.slice(0, 9)}")return null;`); commit(repo, "traduce el hash");
+    verdict(repo, 0, /⊘ solo cambian hashes de la reescritura de historial: src\/modules\/app\.js/);
+  });
+  test("sha-reescrito-en-merge-no-requiere-bump", repo => {
+    versionadoConViejo(repo); git(repo, "checkout", "-qb", "traduce");
+    conSha(repo, `if(ref.sha!=="${nuevo}"||ref.corto!=="${nuevo.slice(0, 9)}")return null;`); commit(repo, "traduce el hash");
+    git(repo, "checkout", "-q", "main"); docs(repo); git(repo, "merge", "--no-ff", "-qm", "merge de la traducción", "traduce");
+    verdict(repo, 0, pass);
+  });
+  test("sha-reescrito-con-codigo-en-el-mismo-fichero", repo => {
+    versionadoConViejo(repo);
+    conSha(repo, `if(ref.sha!=="${nuevo}"||ref.corto!=="${nuevo.slice(0, 9)}")return 0;`); commit(repo, "hash y código");
+    verdict(repo, 1, fail);
+  });
+  test("sha-reescrito-con-linea-de-mas", repo => {
+    versionadoConViejo(repo);
+    write(repo, "src/modules/app.js", "const fixture = 0;\n" + `if(ref.sha!=="${nuevo}"||ref.corto!=="${nuevo.slice(0, 9)}")return null;` + "\n\n");
+    commit(repo, "hash y un salto de más"); verdict(repo, 1, fail);
+  });
+  test("hex-fuera-de-la-tabla", repo => {
+    versionadoConViejo(repo);
+    conSha(repo, `if(ref.sha!=="${"0123456789abcdef".repeat(2) + "01234567"}"||ref.corto!=="${nuevo.slice(0, 9)}")return null;`);
+    commit(repo, "hex que no es de la reescritura"); verdict(repo, 1, fail);
+  });
+  test("sha-reescrito-con-longitud-distinta", repo => {
+    versionadoConViejo(repo);
+    conSha(repo, `if(ref.sha!=="${nuevo}"||ref.corto!=="${nuevo.slice(0, 10)}")return null;`); commit(repo, "corto con otra longitud");
+    verdict(repo, 1, fail);
   });
   test("non-history-checks-still-fail", repo => {
     promote(repo); docs(repo); write(repo, "package.json", JSON.stringify({ version: "0.0.0" }));
