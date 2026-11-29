@@ -210,34 +210,27 @@ test("«Entran este mes» suma los ingresos reales del mes que no bajan lo gasta
   await page.keyboard.press("Escape");
 });
 
-test("la fila Ahorro abre su edición y cambiarla mueve la cascada; Inicio edita la misma cifra", async ({ page }) => {
+// Diseño de Metas (29/11/2026): Ahorro es `ahorroMes` (al cargar, la suma de las aportaciones) y ya no se despliega en
+// bolsas. Un toque abre su hoja; el plan por bróker sigue ahí, pero cambiarlo ya no es cambiar el ahorro.
+test("la fila Ahorro abre su hoja con el ahorro al mes; el plan por bróker ya no lo mueve", async ({ page }) => {
   await abrePlan(page, base(3000));
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   const antes = await lee(page);
+  expect(antes.filas.find((f) => f.k === "aho").c).toBe(20000);
+  await expect(hoja.locator('.cas-row[data-k="aho"]')).not.toHaveAttribute("aria-expanded", /.*/);
   await hoja.locator('.cas-row[data-k="aho"]').click();
-  await expect(hoja.locator('.cas-bolsa[data-bolsa="otros"]')).toContainText("200");
-  await hoja.getByTestId("plan-bolsas-editar").click();
   const det = page.getByTestId("plan-reparto-detalle");
+  await expect(det.locator(".rpt-kv").first()).toContainText("200");
   await expect(det.locator("[data-savings-plan]")).toBeVisible();
   await det.locator("[data-savings-edit]").click();
-  const inp = det.locator('[data-savings-draft="a1"] input.num');
-  await inp.fill("300");
+  await det.locator('[data-savings-draft="a1"] input.num').fill("300");
   await det.locator("[data-savings-save]").click();
   await det.locator(".rpt-sback").click();
   const despues = await lee(page);
-  expect(despues.filas.find((f) => f.k === "aho").c).toBe(30000);
-  expect(despues.cifra * despues.signo).toBe(antes.cifra * antes.signo - 10000);
+  expect(despues.filas.find((f) => f.k === "aho").c).toBe(20000);
+  expect(despues.cifra * despues.signo).toBe(antes.cifra * antes.signo);
   await page.keyboard.press("Escape");
-  // Inicio: la hoja del presupuesto lleva «Ahorro al mes» con la MISMA cifra (300) y al guardar cambia la lista única de aportaciones.
-  await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  await page.locator(".v4-budget").first().click();
-  const bs = page.locator(".v4-budget-sheet");
-  await expect(bs.getByTestId("budget-ahorro-val")).toContainText("300");
-  await bs.getByTestId("budget-ahorro-toggle").click();
-  await bs.getByRole("button", { name: "+ Otros" }).click();
-  await bs.locator(".v4-cta").click();
-  await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("micartera_v3") || "{}").aportaciones || []).reduce((a, x) => a + x.amount, 0))).toBe(350);
 });
 
 test("espejo 26/11: con una cuota en «Restar del presupuesto», Gastos es lo gastado y «Te sobran» no cuenta la cuota dos veces", async ({ page }) => {

@@ -26,7 +26,7 @@ function rptMesCorto(abs){
   return (CURLANG==="en"?s:s.toLowerCase())+" "+String(Math.floor(abs/12)).slice(2);
 }
 const RPT_DEPS_REPARTO=function(s){
-  return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
+  return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
     s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado];
 };
 function useReparto(state,totals){
@@ -81,7 +81,6 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
-  const [verBolsas,setVerBolsas]=useState(false);
   const subDe=function(k){
     if(k==="rec") return rptPl(r.nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:r.nRec}));
     if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
@@ -97,11 +96,12 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
   }
   if(vista==="aho"){
-    /* El ahorro mensual planificado se edita donde ya se edita (`SavingsPlanCard`, `state.aportaciones`): UNA sola fuente de verdad. */
+    /* El ahorro al mes es `ahorroMes` (se fija en la hoja de Presupuesto de Inicio); debajo, el plan por bróker de siempre
+       (`SavingsPlanCard`, `state.aportaciones`), que ya no es el ahorro sino de dónde sale lo invertido. */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
-      React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_invertido"),rptC(r.inversion)),
+      React.createElement("div",{className:"rpt-sg"},rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),rptKv(t("rpt_invertido"),rptC(r.inversion)),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
   /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
@@ -110,24 +110,13 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
   const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
   const res=r.entra==null?null:r.falta>0?{l:t("rpt_faltan"),a:rptC(r.falta),c:"rojo"}:r.libre>0?{l:r.st==="nobud"?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libre),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
-  // Ahorro se despliega en sus bolsas, euro por euro (suman la línea); la edición sigue a un toque.
-  const bolsaFila=function(key,nombreB,c){
-    return React.createElement("div",{key:key,className:"cas-bolsa","data-bolsa":key,"data-cts":c},React.createElement("span",null,nombreB),React.createElement("b",{className:"num"},rptC(c)));
-  };
-  const bolsas=function(){
-    return React.createElement("div",{key:"bolsas",className:"v4-bol-fold"+(verBolsas?" open":"")},React.createElement("div",{inert:verBolsas?undefined:""},
-      React.createElement("div",{className:"cas-bolsas","data-testid":"plan-bolsas"},
-        r.bolsas.map(function(b){ return bolsaFila(b.key,bolsaNombre(b),b.c); }),
-        r.ahoExtra>0&&bolsaFila("extra",t("bolsa_extra"),r.ahoExtra),
-        React.createElement("button",{type:"button",className:"cas-bolsas-edit","data-testid":"plan-bolsas-editar",onClick:function(){ setVista("aho"); }},t("fj_edit")))));
-  };
+  // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
   const paso=function(x){
-    const fila=React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,"aria-expanded":x.k==="aho"?verBolsas:undefined,
-      onClick:function(){ if(x.k==="aho") setVerBolsas(function(v){ return !v; }); else if(x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
+    return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
+      onClick:function(){ if(x.k==="aho"||x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
       React.createElement("span",{className:"cas-nm"},React.createElement("i",{className:"rpt-sw",style:{background:"var("+RPT_COLS[x.k]+")"}}),nombre[x.k]),
       React.createElement("span",{className:"cas-sub"},subDe(x.k)),
-      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px",transform:x.k==="aho"&&verBolsas?"rotate(90deg)":undefined})));
-    return x.k==="aho"?React.createElement(React.Fragment,{key:x.k},fila,bolsas()):fila;
+      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
   };
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
     React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
