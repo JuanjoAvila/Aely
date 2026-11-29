@@ -4242,6 +4242,13 @@ function App(){
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
   });
+  // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
+  // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
+  useEffect(function(){
+    const h=function(){ goInversiones(); };
+    window.addEventListener("mc-go-inversiones",h);
+    return function(){ window.removeEventListener("mc-go-inversiones",h); };
+  });
   // Tras el primer pintado: NO montar vecinas en auto. Montar ±1 al toque/swipe (prepMountTab)
   // evitaba un segundo hitch a ~900 ms junto con WhatsNew (feedback 2026-07-16).
   //

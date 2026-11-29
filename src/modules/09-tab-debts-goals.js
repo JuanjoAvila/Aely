@@ -504,7 +504,7 @@ function metaFormCumplida(form){
   const tg=parseFloat(String(form.target).replace(',','.'))||0, sv=parseFloat(String(form.saved).replace(',','.'))||0;
   return tg>0&&sv>=tg;
 }
-function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state}){
+function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind}){
   const [dlCal,setDlCal]=useState(false), [emoOpen,setEmoOpen]=useState(false);
   const set1=function(patch){ setForm(function(o){ return Object.assign({},o,patch); }); };
   // Un emoji que no está en la lista (el de una meta antigua) se suma al principio: si no, ninguno salía marcado (filtro 253b).
@@ -512,10 +512,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
   return React.createElement(AddHoja,{keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
     name:form.name,setName:function(v){ set1({name:v}); },namePh:t("gl_name_ph"),
     nameLead:React.createElement("button",{type:"button",className:"rpa-emo","aria-label":t("ah_icono"),"aria-expanded":emoOpen,[attr]:"emoji",onClick:function(){ setEmoOpen(!emoOpen); }},form.emoji||"🎯"),
-    amtKey:"target",amtLabel:t("ah_objetivo"),vals:form,setVals:setForm,
-    cells:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"},
-      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}],
-    more:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
+    // Colchón y Libertad no tienen objetivo que teclear (sale del gasto real): el campo grande es lo ahorrado en el
+    // colchón y el «Al mes» en la Libertad, cuyo ahorrado es la cartera y no se escribe.
+    amtKey:kind==="emergencia"?"saved":kind==="libertad"?"monthly":"target",amtLabel:t(kind==="emergencia"?"ah_ya_ahorrado":kind==="libertad"?"ah_al_mes":"ah_objetivo"),vals:form,setVals:setForm,
+    cells:(kind?[]:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"}]).concat([
+      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}]),
+    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
     ctaOn:ctaOn,ctaLabel:ctaLabel,onSave:onSave,notes:notes,del:del},
     // «Restar del presupuesto»: lo que antes era la tarjeta «Ahorro mensual» (una regla de reserva por meta), ahora dentro de la hoja
     // y con el mismo interruptor que las deudas. Aparta el «Al mes» de la meta de tu presupuesto.
@@ -557,7 +559,7 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     set(function(s){ return metaReservaSync(s,goal.id,on,m,ruleId); });
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
-  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,
+  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),
     ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
@@ -1266,10 +1268,18 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     });
   };
 
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); }};
+  // Colchón y Libertad (trozo 7): crear es un toque en su tarjeta (una de cada tipo, `metaKindCrear`) y los chips
+  // cambian meses o tasa con la foto del objetivo al día, en la misma escritura.
+  const crearKind=function(kind,opts){ set(function(s){ return metaKindCrear(s,kind,opts).state; }); };
+  const cambiarKind=function(g,patch){
+    set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){ return x.id===g.id?metaConFoto(Object.assign({},x,patch),s):x; })}); });
+  };
+  // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
+  const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   return React.createElement("div",null,
-    goals.length>0 ? React.createElement(RptMetasVista,{state:state,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setAdding(true); }}) : tabs,
+    React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"},t("gl_empty_t")), t("gl_empty_d")),
@@ -1285,7 +1295,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
 
     React.createElement(ContributeGoalSheet,{goal:contribGoal,state:state,onClose:function(){ setContribGoal(null); },
       onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); setContribGoal(null); }}),
-    fichaMeta&&React.createElement(RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
+    fichaMeta&&React.createElement(metaKindDe(fichaMeta)?MbFicha:RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,totals:totals,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
     editingGoal&&React.createElement(GoalEditSheet,{key:editingGoal.id,goal:editingGoal,state:state,set:set,onClose:function(){setEditingGoal(null);},onDelete:delGoal,showToast:showToast})
   );
 }

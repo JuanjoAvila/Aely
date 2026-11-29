@@ -331,9 +331,12 @@ function deudasEscalera(state, nowMs){
 function metasResumen(state){
   let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
   (state&&state.goals||[]).forEach(function(g){
-    if(!g) return;
-    const gv=metaConAportes(g,state);
-    ahorrado+=repCts(gv.saved); objetivo+=repCts(g.target);
+    // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
+    // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
+    if(!g||metaKindDe(g)==="libertad") return;
+    const gv=metaKindDe(g)?metaVista(g,state):metaConAportes(g,state);
+    ahorrado+=repCts(gv.saved); objetivo+=repCts(gv.sinObjetivo?0:gv.target);
+    if(gv.sinObjetivo) return;
     if(g.done||goalRemaining(gv)<=0) return;
     const r=repCts(metaRitmoReglas(state,g));
     ritmo+=r;

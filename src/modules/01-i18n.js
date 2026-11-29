@@ -5293,3 +5293,43 @@ Object.assign(LANG.ca,{
   rpt_m_en_marcha:"En marxa",
   rpt_m_conseguidas:"Aconseguides"
 });
+/* Metas › «Lo básico»: el colchón y la Libertad con objetivo calculado (diseño de Metas, trozo 7). */
+Object.assign(LANG.es,{
+  mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
+  mb_meses_sub:"{n} meses de tu gasto", mb_veces_sub:"{n} veces tu gasto anual", mb_n_meses:"{n} meses",
+  mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_ya_apartas:"Ya apartas {x}/mes para emergencias", mb_empezar:"Empezar", mb_empieza:"Empieza cuando quieras",
+  mb_ir_inversiones:"Ir a Inversiones ›", mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
+  mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
+  mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
+  mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar"
+});
+Object.assign(LANG.en,{
+  mb_basico:"The basics", mb_libertad_t:"Financial freedom",
+  mb_meses_sub:"{n} months of your spending", mb_veces_sub:"{n} times your yearly spending", mb_n_meses:"{n} months",
+  mb_tasa_ayuda:"What you could withdraw each year without running out", mb_provisional:"provisional",
+  mb_sin_gasto_c:"We'll work it out after a month of spending", mb_sin_gasto_l:"We'll work it out after a month of spending",
+  mb_ya_apartas:"You already set aside {x}/month for emergencies", mb_empezar:"Start", mb_empieza:"Start whenever you like",
+  mb_ir_inversiones:"Go to Investments ›", mb_ver_proy:"See projection ›", mb_de:"of {x}",
+  mb_puesto:"Put in by you", mb_mercado:"The market", mb_regalo:"Saveback and rewards", mb_en_cartera:"In your portfolio",
+  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
+  mb_falta_cambio_1:"Missing the exchange rate for 1 position · approximate", mb_falta_cambio:"Missing the exchange rate for {n} positions · approximate",
+  mb_falta_precio_1:"1 position without a price · not counted", mb_falta_precio:"{n} positions without a price · not counted",
+  mb_oferta_t:"From your budget", mb_oferta:"Create goal “{name}” with {x}/month", mb_descartar:"Dismiss"
+});
+Object.assign(LANG.ca,{
+  mb_basico:"El bàsic", mb_libertad_t:"Llibertat financera",
+  mb_meses_sub:"{n} mesos de la teva despesa", mb_veces_sub:"{n} vegades la teva despesa anual", mb_n_meses:"{n} mesos",
+  mb_tasa_ayuda:"El que podries retirar cada any sense esgotar-lo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"El calcularem quan tinguis un mes de despeses", mb_sin_gasto_l:"La calcularem quan tinguis un mes de despeses",
+  mb_ya_apartas:"Ja apartes {x}/mes per a emergències", mb_empezar:"Començar", mb_empieza:"Comença quan vulguis",
+  mb_ir_inversiones:"Ves a Inversions ›", mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
+  mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
+  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
+  mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
+  mb_falta_precio_1:"1 posició sense preu · no suma", mb_falta_precio:"{n} posicions sense preu · no sumen",
+  mb_oferta_t:"Del teu pressupost", mb_oferta:"Crea la meta «{name}» amb {x}/mes", mb_descartar:"Descarta"
+});

@@ -3239,6 +3239,70 @@
   .rpt-own{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12.5px;color:var(--muted);}
   /* La cifra no se parte: en 360 px la previsión dejaba el «€» solo en la línea de abajo (26/11). Salta el texto. */
   .rpt-own>b,.rpt-own>s{white-space:nowrap;}
+  /* Metas › «Lo básico» (diseño de Metas, trozo 7): dos tarjetas con el dibujo de Recibos (borde, fondo propio, cifra en
+     serif). Suben con `rise` escalonado, la barra crece desde 0 con la curva del diseño (600 ms), el número que cambia con
+     un chip entra con un fundido de 180 ms en un renglón de alto fijo (sin saltos) y el marcado del chip se desliza. */
+  .mb-grid{display:flex;flex-direction:column;gap:12px;}
+  .mb-card{container-type:inline-size;padding:14px 16px 16px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);animation:rise .5s cubic-bezier(.2,.8,.2,1) both;}
+  .mb-card.on{background:linear-gradient(180deg,var(--sur),var(--bg-2));box-shadow:var(--shadow);}
+  .mb-head{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;}
+  button.mb-head{cursor:pointer;border-radius:14px;transition:transform .14s var(--ease);}
+  button.mb-head:active{transform:scale(.99);}
+  button.mb-head:focus-visible{outline:2px solid var(--mint);outline-offset:4px;}
+  .mb-ico{width:44px;height:44px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:22px;line-height:1;}
+  .mb-tt{min-width:0;display:flex;flex-direction:column;}
+  .mb-nm{font-size:15px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;}
+  .mb-prov{display:inline-block;padding:0 8px;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);vertical-align:2px;}
+  html[data-theme="light"] .mb-prov{color:#82600A;}
+  /* La etiqueta «provisional» va al lado del subtítulo y, si no cabe, salta entera a su renglón sin sangría. */
+  .mb-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12.5px;font-weight:500;color:var(--muted);line-height:1.5;min-height:1.5em;}
+  .mb-go{color:var(--muted-2);display:grid;place-items:center;}
+  .mb-cifras{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin-top:12px;}
+  .mb-big{font-family:'Fraunces',Georgia,serif;font-size:min(32px,10cqi);font-weight:550;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mint-ink,var(--mint));}
+  .mb-big.q{color:var(--text);}
+  .mb-de{font-size:13px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .mb-fade{animation:mbfade .18s ease-out both;}
+  @keyframes mbfade{from{opacity:0;}to{opacity:1;}}
+  .mb-bar{height:8px;border-radius:4px;background:var(--track);margin-top:12px;overflow:hidden;}
+  .mb-bar>i{display:flex;height:100%;border-radius:4px;background:var(--mint);overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .mb-bar.dos>i{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-bar>i>b{display:block;height:100%;background:var(--mint);}
+  .mb-ley{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12.5px;color:var(--muted);}
+  .mb-ley i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px;background:var(--mint);}
+  .mb-ley i.b{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-ley b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .mb-ley b.neg,.mb-kv2 .neg{color:var(--coral);}
+  .mb-kv2 .pos{color:var(--mint-ink,var(--mint));}
+  .mb-nota{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+  .mb-aviso{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--tan);}
+  html[data-theme="light"] .mb-aviso{color:#82600A;}
+  .mb-aviso::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;}
+  .mb-empieza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin-top:4px;font-size:13px;color:var(--muted);}
+  .mb-empieza .rpt-link{padding:12px 0 12px 8px;}
+  .mb-chips{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:14px;padding:3px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-soft);}
+  .mb-chip-on{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:11px;background:var(--mint);transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+  .mb-chip{position:relative;min-height:40px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:color .2s;}
+  .mb-chip.on{color:var(--on-mint);}
+  .mb-chip:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .mb-ayuda{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
+  .mb-crear{width:100%;margin-top:14px;}
+  .mb-of{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line-soft);}
+  .rpt-list>.mb-of:first-child{border-top:0;}
+  .mb-of-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:left;cursor:pointer;}
+  .mb-of-b>span:last-child{min-width:0;overflow-wrap:anywhere;}
+  .mb-of-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer;}
+  .mb-kv2>span{display:flex;flex-direction:column;}
+  .mb-kv2 small{font-size:11.5px;color:var(--muted-2);margin-top:2px;}
+  .mb-sgt{font-size:13px;font-weight:800;color:var(--text);padding:14px 0 4px;}
+  .mb-proy{display:block;margin:6px auto 0;}
+  html.hugetext .mb-chip{font-size:12.5px;white-space:normal;line-height:1.15;}
+  html.hugetext .mb-cifras{flex-direction:column;}
+  html.reduce-motion .mb-card,html.reduce-motion .mb-fade{animation:none;}
+  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on{transition:none;}
+  @media (prefers-reduced-motion:reduce){
+    .mb-card,.mb-fade{animation:none;}
+    .mb-bar>i,.mb-chip-on{transition:none;}
+  }
   /* Cascada de «A dónde va tu sueldo»: lo que entra, menos cada destino, y el resultado en grande. */
   .cas-entra{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0 10px;font-size:14px;font-weight:700;}
   .cas-entra b{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;}
@@ -13014,6 +13078,22 @@ Object.assign(LANG.es,{
   rpt_m_todas:"Todas",
   rpt_m_en_marcha:"En marcha",
   rpt_m_conseguidas:"Conseguidas"
+});
+
+
+/* Metas › «Lo básico»: el colchón y la Libertad con objetivo calculado (diseño de Metas, trozo 7). */
+Object.assign(LANG.es,{
+  mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
+  mb_meses_sub:"{n} meses de tu gasto", mb_veces_sub:"{n} veces tu gasto anual", mb_n_meses:"{n} meses",
+  mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_ya_apartas:"Ya apartas {x}/mes para emergencias", mb_empezar:"Empezar", mb_empieza:"Empieza cuando quieras",
+  mb_ir_inversiones:"Ir a Inversiones ›", mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
+  mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
+  mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
+  mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar"
 });
 
 
@@ -23089,6 +23169,11 @@ function InvestmentRewards({state,set}){
   );
 }
 
+/* Tipo de una posición para los desgloses (Cartera y la meta Libertad): por id conocido y, si no, por
+   nombre. Fuera de Investments para que la ficha de Libertad cuente con la MISMA regla y no diga
+   «solo fondos» donde Cartera ve acciones. */
+const INV_TIPO_POR_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
+function invTipoDe(it){ if(INV_TIPO_POR_ID[it.id]) return INV_TIPO_POR_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; }
 function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMode, showToast}){
   const fx=fxRateOf("USD",state);   // USD→EUR (legacy + display toggle); GBP/CHF van en state.fxRates
   const [editing,setEditing]=useState(false);
@@ -23210,8 +23295,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   state.investments.forEach(function(i){ const v=invValueEur(i, state); const c=invCostEur(i, state); const o=byBroker[i.ent]||(byBroker[i.ent]={c:0,v:0}); o.c=c==null||o.c==null?null:o.c+c; o.v=v==null||o.v==null?null:o.v+v; });
   // rendimiento por posición (en €), ordenado de mejor a peor
   // Desglose por tipo de activo (clasificación por id conocido, con respaldo por nombre)
-  const TYPE_BY_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
-  const invType=function(it){ if(TYPE_BY_ID[it.id]) return TYPE_BY_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; };
+  const invType=invTipoDe;
   const byType={acciones:0,etf:0,fondo:0,materias:0};
   state.investments.forEach(function(i){ byType[invType(i)]+=invValueEur(i, state)||0; });
   const typeMeta=[["acciones","var(--mint)"],["etf","var(--blue)"],["fondo","#C9A0E0"],["materias","#E6C36A"]];
@@ -32530,7 +32614,7 @@ function metaFormCumplida(form){
   const tg=parseFloat(String(form.target).replace(',','.'))||0, sv=parseFloat(String(form.saved).replace(',','.'))||0;
   return tg>0&&sv>=tg;
 }
-function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state}){
+function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind}){
   const [dlCal,setDlCal]=useState(false), [emoOpen,setEmoOpen]=useState(false);
   const set1=function(patch){ setForm(function(o){ return Object.assign({},o,patch); }); };
   // Un emoji que no está en la lista (el de una meta antigua) se suma al principio: si no, ninguno salía marcado (filtro 253b).
@@ -32538,10 +32622,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
   return React.createElement(AddHoja,{keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
     name:form.name,setName:function(v){ set1({name:v}); },namePh:t("gl_name_ph"),
     nameLead:React.createElement("button",{type:"button",className:"rpa-emo","aria-label":t("ah_icono"),"aria-expanded":emoOpen,[attr]:"emoji",onClick:function(){ setEmoOpen(!emoOpen); }},form.emoji||"🎯"),
-    amtKey:"target",amtLabel:t("ah_objetivo"),vals:form,setVals:setForm,
-    cells:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"},
-      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}],
-    more:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
+    // Colchón y Libertad no tienen objetivo que teclear (sale del gasto real): el campo grande es lo ahorrado en el
+    // colchón y el «Al mes» en la Libertad, cuyo ahorrado es la cartera y no se escribe.
+    amtKey:kind==="emergencia"?"saved":kind==="libertad"?"monthly":"target",amtLabel:t(kind==="emergencia"?"ah_ya_ahorrado":kind==="libertad"?"ah_al_mes":"ah_objetivo"),vals:form,setVals:setForm,
+    cells:(kind?[]:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"}]).concat([
+      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}]),
+    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
     ctaOn:ctaOn,ctaLabel:ctaLabel,onSave:onSave,notes:notes,del:del},
     // «Restar del presupuesto»: lo que antes era la tarjeta «Ahorro mensual» (una regla de reserva por meta), ahora dentro de la hoja
     // y con el mismo interruptor que las deudas. Aparta el «Al mes» de la meta de tu presupuesto.
@@ -32583,7 +32669,7 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     set(function(s){ return metaReservaSync(s,goal.id,on,m,ruleId); });
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
-  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,
+  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),
     ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
@@ -33292,10 +33378,18 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     });
   };
 
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); }};
+  // Colchón y Libertad (trozo 7): crear es un toque en su tarjeta (una de cada tipo, `metaKindCrear`) y los chips
+  // cambian meses o tasa con la foto del objetivo al día, en la misma escritura.
+  const crearKind=function(kind,opts){ set(function(s){ return metaKindCrear(s,kind,opts).state; }); };
+  const cambiarKind=function(g,patch){
+    set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){ return x.id===g.id?metaConFoto(Object.assign({},x,patch),s):x; })}); });
+  };
+  // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
+  const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   return React.createElement("div",null,
-    goals.length>0 ? React.createElement(RptMetasVista,{state:state,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setAdding(true); }}) : tabs,
+    React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"},t("gl_empty_t")), t("gl_empty_d")),
@@ -33311,7 +33405,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
 
     React.createElement(ContributeGoalSheet,{goal:contribGoal,state:state,onClose:function(){ setContribGoal(null); },
       onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); setContribGoal(null); }}),
-    fichaMeta&&React.createElement(RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
+    fichaMeta&&React.createElement(metaKindDe(fichaMeta)?MbFicha:RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,totals:totals,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
     editingGoal&&React.createElement(GoalEditSheet,{key:editingGoal.id,goal:editingGoal,state:state,set:set,onClose:function(){setEditingGoal(null);},onDelete:delGoal,showToast:showToast})
   );
 }
@@ -33930,9 +34024,12 @@ function deudasEscalera(state, nowMs){
 function metasResumen(state){
   let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
   (state&&state.goals||[]).forEach(function(g){
-    if(!g) return;
-    const gv=metaConAportes(g,state);
-    ahorrado+=repCts(gv.saved); objetivo+=repCts(g.target);
+    // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
+    // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
+    if(!g||metaKindDe(g)==="libertad") return;
+    const gv=metaKindDe(g)?metaVista(g,state):metaConAportes(g,state);
+    ahorrado+=repCts(gv.saved); objetivo+=repCts(gv.sinObjetivo?0:gv.target);
+    if(gv.sinObjetivo) return;
     if(g.done||goalRemaining(gv)<=0) return;
     const r=repCts(metaRitmoReglas(state,g));
     ritmo+=r;
@@ -34339,9 +34436,15 @@ function RptMetaFicha({g,state,h,onClose}){
       gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null,
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
-function RptMetasVista({state,goals,h,tabs,onAdd,onInfo}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog]);
-  const abiertas=goals.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=goals.filter(function(g){ return abiertas.indexOf(g)<0; });
+function RptMetasVista({state,set,totals,goals,h,tabs,onAdd,onInfo,onOferta}){
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts]);
+  // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
+  const normales=goals.filter(function(g){ return !metaKindDe(g); });
+  const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
+  const ofertas=React.createElement(MbOfertas,{state:state,set:set,onCrear:onOferta});
+  // Sin ninguna meta todavía no hay cabecera que sumar: el selector, «Lo básico» y las ofertas; el vacío lo pone Goals.
+  if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas);
+  const abiertas=normales.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=normales.filter(function(g){ return abiertas.indexOf(g)<0; });
   const fila=function(g){
     const gv=metaConAportes(g,state), eta=goalEta(gv,metaRitmoMensual(state,g));
     const dot=eta.cls==="warn"?React.createElement("i",{className:"rpt-dot",key:"p"}):eta.cls==="ok"?React.createElement("i",{className:"rpt-dot ok",key:"p"}):null;
@@ -34355,8 +34458,221 @@ function RptMetasVista({state,goals,h,tabs,onAdd,onInfo}){
       accion:onAdd&&React.createElement(RptAnadir,{act:"goal-new",label:t("v4_goal_new"),onClick:onAdd}),
       celdas:[{l:t("rpt_m_apartas"),v:rptC0(res.ritmo)+t("rpt_m_mes")},{l:f2[0],v:f2[1],cls:res.hueco>0||res.vencidas>0?"warn":res.conFecha>0?"ok":""}]}),
     tabs,
+    basico,
+    ofertas,
     abiertas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_en_marcha"))),React.createElement("div",{className:"rpt-list"},abiertas.map(fila))),
     hechas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_conseguidas"))),React.createElement("div",{className:"rpt-list"},hechas.map(fila))));
+}
+/* ---------------- Metas › «Lo básico»: el colchón y la Libertad (diseño de Metas, trozo 7) ----------------
+   Dos tarjetas fijas encima de «En marcha». Su objetivo no lo escribe nadie: sale del gasto real (`metaVista`), y
+   lo que se elige son los meses o la tasa con chips. Antes de crearlas ya enseñan su cifra (para que se entienda qué
+   se va a crear); crear es un toque y nunca sucede solo. La Libertad mira la cartera ENTERA a mercado (fondos,
+   ETF, acciones, oro…): la misma cifra que Cartera, partida en lo que pusiste tú y lo que hizo el mercado. */
+// Una cifra grande se cuenta desde 0 solo la primera vez en la sesión (500 ms); después aparece quieta. La clave
+// recuerda cuál ya se contó: volver a la pestaña no repite el número de feria.
+const _mbContadas={};
+function useMbCuenta(valor, clave){
+  const anima=!_mbContadas[clave]&&valor>0&&!mcReduced();
+  const [v,setV]=useState(anima?0:valor);
+  useEffect(function(){
+    if(!anima){ setV(valor); return undefined; }
+    _mbContadas[clave]=1;
+    let raf=0, fuera=false;
+    const t0=performance.now();
+    const paso=function(now){
+      if(fuera) return;
+      const p=Math.min(1,Math.max(0,(now-t0)/500));
+      setV(p>=1?valor:valor*(1-Math.pow(1-p,3)));
+      if(p<1) raf=requestAnimationFrame(paso);
+    };
+    raf=requestAnimationFrame(paso);
+    return function(){ fuera=true; cancelAnimationFrame(raf); };
+  },[valor]);
+  return v;
+}
+// Las barras salen de 0 al montar: el primer pintado va a 0 y el siguiente a su sitio, así la transición del CSS
+// tiene un «antes». Con movimiento reducido ya nacen en su sitio.
+function useMbListo(){
+  const [listo,setListo]=useState(mcReduced());
+  useEffect(function(){
+    if(listo) return undefined;
+    let r2=0;
+    const r1=requestAnimationFrame(function(){ r2=requestAnimationFrame(function(){ setListo(true); }); });
+    return function(){ cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  },[]);
+  return listo;
+}
+// Objetivo en pantalla redondeado a 100 €: es una cifra de orientación, los céntimos viven dentro.
+function mbObj(x){ return eur0(Math.round((x||0)/100)*100); }
+function mbPct(n){ return String(n).replace(".",numDecSep())+" %"; }
+function mbVeces(tasa){ return String(Math.round(1000/tasa)/10).replace(".",numDecSep()); }
+// Lo que ya aparta en el presupuesto viejo para emergencias (bolsas de `aportaciones`): se ofrece como «Al mes».
+function mbBolsaEmergencia(state){
+  return ((state&&state.aportaciones)||[]).reduce(function(a,x){ return a+(x&&x.bolsa==="emergencia"?Math.round((Number(x.amount)||0)*100):0); },0)/100;
+}
+function mbIrInversiones(){ try{ window.dispatchEvent(new CustomEvent("mc-go-inversiones")); }catch(e){} }
+// Chips de meses (3 | 6) o de tasa (4 % | 3,5 % | 3 %). Segmentado, con el marcado que se desliza.
+function MbChips({kind,sel,onPick}){
+  const ops=kind==="emergencia"?META_MESES:META_TASAS;
+  const i=Math.max(0,ops.indexOf(sel));
+  return React.createElement("div",{className:"mb-chips",role:"radiogroup","aria-label":kind==="emergencia"?t("gl_kind_emergencia"):t("mb_libertad_t"),
+      "data-testid":"mb-chips-"+kind,style:{"--n":ops.length,"--i":i},onClick:function(e){ e.stopPropagation(); }},
+    React.createElement("i",{className:"mb-chip-on","aria-hidden":"true"}),
+    ops.map(function(n){
+      return React.createElement("button",{key:n,type:"button",role:"radio","aria-checked":n===sel,className:"mb-chip"+(n===sel?" on":""),"data-v":n,
+        onClick:function(){ if(n!==sel){ mcTickHaptic(); onPick(n); } }},kind==="emergencia"?tf("mb_n_meses",{n:n}):mbPct(n));
+    }));
+}
+// Barra de la Libertad partida en dos tonos: lo que pusiste tú y lo que añadió el mercado (si restó, solo lo tuyo).
+function MbBarra({pct,parte,listo}){
+  const w=listo?Math.max(0,Math.min(100,pct)):0;
+  return React.createElement("div",{className:"mb-bar"+(parte!=null?" dos":"")},
+    React.createElement("i",{style:{width:w+"%"}},parte!=null&&React.createElement("b",{style:{width:Math.max(0,Math.min(100,parte))+"%"}})));
+}
+function mbAvisos(p){
+  if(!p) return [];
+  const out=[];
+  if(p.faltaCambio>0) out.push(p.faltaCambio===1?t("mb_falta_cambio_1"):tf("mb_falta_cambio",{n:p.faltaCambio}));
+  if(p.faltaPrecio>0) out.push(p.faltaPrecio===1?t("mb_falta_precio_1"):tf("mb_falta_precio",{n:p.faltaPrecio}));
+  return out;
+}
+function mbViejoDia(state){
+  const ms=new Date((state&&state.lastPriceSync)||0).getTime();
+  // El mismo día que enseña Cartera en su aviso («datos del lunes»).
+  return isFinite(ms)&&ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
+}
+function MbTarjeta({kind,g,state,totals,h,orden}){
+  const listo=useMbListo();
+  const [selLocal,setSelLocal]=useState(kind==="emergencia"?6:4);
+  const sel=g?(kind==="emergencia"?metaMesesDe(g):metaTasaDe(g)):selLocal;
+  const gm=gastoRealMedio(state);
+  const probe=g||(kind==="emergencia"?{id:"__mb_c",kind:kind,meses:sel,saved:0}:{id:"__mb_l",kind:kind,tasa:sel,saved:0});
+  const gv=metaVista(probe,state,totals);
+  const lib=kind==="libertad", p=lib?gv.cartera:null;
+  const sinGasto=gm.mes==null;
+  const obj=gv.sinObjetivo?null:gv.target;
+  const saved=gv.saved||0;
+  const pct=obj>0?Math.min(100,saved/obj*100):0;
+  const sinInv=lib&&!(saved>0)&&!((state.investments||[]).some(function(i){ return i&&!i.fileGone; }));
+  const bolsa=!lib&&!g?mbBolsaEmergencia(state):0;
+  const titulo=lib?t("mb_libertad_t"):t("gl_kind_emergencia");
+  const sub=sinGasto?null:lib?tf("mb_veces_sub",{n:mbVeces(sel)}):tf("mb_meses_sub",{n:sel});
+  // La cifra grande: lo ahorrado; sin crear el colchón todavía no hay nada ahorrado, así que es lo que haría falta.
+  const grande=!g&&!lib?(obj||0):saved;
+  const cuenta=useMbCuenta(grande,kind+(g?":g":":p"));
+  const parte=lib&&saved>0&&p&&p.puesto>0?Math.min(100,p.puesto/saved*100):null;
+  const avisos=lib?mbAvisos(p):[];
+  const cabeza=[
+    React.createElement("span",{className:"mb-ico",key:"i","aria-hidden":"true"},g&&g.emoji?g.emoji:(lib?"🌅":"🛟")),
+    React.createElement("span",{className:"mb-tt",key:"t"},
+      React.createElement("span",{className:"mb-nm"},titulo),
+      sub&&React.createElement("span",{className:"mb-sub mb-fade",key:"s"+sel},sub,gm.provisional&&React.createElement("em",{className:"mb-prov","data-testid":"mb-provisional"},t("mb_provisional")))),
+    g&&React.createElement("span",{className:"mb-go",key:"c","aria-hidden":"true"},rptIcon("chevr",18))];
+  // Sin gasto medido no hay objetivo: la Libertad solo enseña su cifra si ya hay cartera (un «0 €» suelto no dice nada).
+  const cifras=!(sinGasto&&!(lib&&saved>0))&&React.createElement("div",{className:"mb-cifras"},
+    React.createElement("span",{className:"mb-big"+(!g&&!lib||!(grande>0)?" q":""),"data-testid":"mb-cifra-"+kind},eur0(cuenta)),
+    !(!g&&!lib)&&React.createElement("span",{className:"mb-de mb-fade",key:"d"+sel,"data-testid":"mb-objetivo-"+kind},obj!=null?tf("mb_de",{x:mbObj(obj)}):""));
+  return React.createElement("article",{className:"mb-card"+(g?" on":""),"data-testid":"mb-"+kind,"data-kind":kind,style:{animationDelay:(orden||0)*70+"ms"}},
+    g?React.createElement("button",{type:"button",className:"mb-head","data-act":"mb-open","aria-label":titulo,onClick:function(){ h.abrir(g); }},cabeza)
+      :React.createElement("div",{className:"mb-head"},cabeza),
+    sinGasto&&!lib?React.createElement("p",{className:"mb-nota","data-testid":"mb-sin-gasto"},t("mb_sin_gasto_c")):null,
+    cifras,
+    sinGasto&&lib?React.createElement("p",{className:"mb-nota","data-testid":"mb-sin-gasto"},t("mb_sin_gasto_l")):null,
+    (g||lib)&&!sinGasto&&React.createElement(MbBarra,{pct:pct,parte:parte,listo:listo}),
+    lib&&saved>0&&p&&React.createElement("div",{className:"mb-ley","data-testid":"mb-ley"},
+      React.createElement("span",null,React.createElement("i",{className:"a"}),t("mb_puesto")," ",React.createElement("b",null,eur0(p.puesto))),
+      React.createElement("span",null,React.createElement("i",{className:"b"+(p.mercado<0?" neg":"")}),t("mb_mercado")," ",React.createElement("b",{className:p.mercado<0?"neg":""},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))))),
+    avisos.map(function(a){ return React.createElement("p",{className:"mb-aviso",key:a,"data-testid":"mb-aviso"},a); }),
+    lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso",key:"v","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
+    sinInv&&React.createElement("div",{className:"mb-empieza"},React.createElement("span",null,t("mb_empieza")),
+      React.createElement("button",{type:"button",className:"rpt-link","data-act":"mb-ir-inversiones",onClick:mbIrInversiones},t("mb_ir_inversiones"))),
+    bolsa>0&&!sinGasto&&React.createElement("p",{className:"mb-nota","data-testid":"mb-ya-apartas"},tf("mb_ya_apartas",{x:eur0(bolsa)})),
+    !sinGasto&&React.createElement(MbChips,{kind:kind,sel:sel,onPick:function(n){
+      if(!g){ setSelLocal(n); return; }
+      h.cambiar(g,kind==="emergencia"?{meses:n}:{tasa:n});
+    }}),
+    lib&&!sinGasto&&React.createElement("p",{className:"mb-ayuda"},t("mb_tasa_ayuda")),
+    !g&&!sinGasto&&React.createElement("button",{type:"button",className:"rpt-btn mb-crear","data-act":"mb-crear-"+kind,
+      onClick:function(){ h.crear(kind,kind==="emergencia"?{meses:sel,monthly:bolsa>0?bolsa:null}:{tasa:sel}); }},t("mb_empezar")));
+}
+function MbBasico({state,totals,h}){
+  const col=metaDeKind(state,"emergencia"), lib=metaDeKind(state,"libertad");
+  return React.createElement("section",{className:"rpt-sec mb-sec","data-sec":"basico","data-testid":"metas-basico"},
+    React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("mb_basico"))),
+    React.createElement("div",{className:"mb-grid"},
+      React.createElement(MbTarjeta,{kind:"emergencia",g:col,state:state,totals:totals,h:h,orden:0,key:"c"}),
+      React.createElement(MbTarjeta,{kind:"libertad",g:lib,state:state,totals:totals,h:h,orden:1,key:"l"})));
+}
+/* Bolsas propias del presupuesto viejo («Viaje», 80 €/mes) que aún no son meta: una línea cada una que abre la hoja
+   de meta nueva ya rellena (nombre y «Al mes»; el objetivo lo pone él). Nunca se convierten solas; la × la descarta
+   para siempre (`settings.bolsasOfrecidas`). Una meta con el mismo nombre ya la cubre. */
+function mbOfertas(state){
+  const vistas=(state.settings&&state.settings.bolsasOfrecidas)||[];
+  const nombres={}; (state.goals||[]).forEach(function(g){ if(g&&g.name) nombres[String(g.name).trim().toLowerCase()]=1; });
+  return (state.aportaciones||[]).filter(function(x){
+    return x&&x.bolsa==="propia"&&Number(x.amount)>0&&x.name&&vistas.indexOf(x.id)<0&&!nombres[String(x.name).trim().toLowerCase()];
+  });
+}
+function MbOfertas({state,set,onCrear}){
+  const lista=mbOfertas(state);
+  if(!lista.length) return null;
+  const descartar=function(x){
+    set(function(s){ const st=s.settings||{}, ya=st.bolsasOfrecidas||[]; return ya.indexOf(x.id)>=0?s:Object.assign({},s,{settings:Object.assign({},st,{bolsasOfrecidas:ya.concat([x.id])})}); });
+  };
+  return React.createElement("section",{className:"rpt-sec","data-sec":"ofertas","data-testid":"metas-ofertas"},
+    React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("mb_oferta_t"))),
+    React.createElement("div",{className:"rpt-list rpt-card"},lista.map(function(x){
+      return React.createElement("div",{className:"mb-of",key:x.id,"data-bolsa":x.id},
+        React.createElement("button",{type:"button",className:"mb-of-b","data-act":"mb-oferta",onClick:function(){ onCrear(x); }},
+          React.createElement("span",{className:"rpt-lvl empty","aria-hidden":"true"},rptIcon("plus",18)),
+          React.createElement("span",null,tf("mb_oferta",{name:x.name,x:eur0(x.amount)}))),
+        React.createElement("button",{type:"button",className:"mb-of-x","aria-label":t("mb_descartar"),"data-act":"mb-oferta-x",onClick:function(){ descartar(x); }},rptIcon("x",16)));
+    })));
+}
+/* La ficha del colchón y de la Libertad: en vez de «Editar objetivo», los chips; y las filas que explican la cifra
+   (tu gasto medio, y en Libertad lo puesto por ti, el mercado, lo que aportas al mes y qué hay en la cartera). */
+function MbFicha({g,state,totals,h,onClose}){
+  const kind=metaKindDe(g), lib=kind==="libertad";
+  const gv=metaVista(g,state,totals), gm=gastoRealMedio(state), p=gv.cartera, a=gv.aportacion;
+  const listo=useMbListo();
+  const cierra=useRef(null);
+  const obj=gv.sinObjetivo?null:gv.target, saved=gv.saved||0, pct=obj>0?Math.min(100,saved/obj*100):0;
+  // En Libertad `gv.monthly` ya es lo que aportas al bróker (o el «Al mes» que él fijó): `metaRitmoMensual` lo devuelve tal cual.
+  const ritmo=metaRitmoMensual(state,lib?gv:g);
+  const eta=obj>0?goalEta(gv,metaRitmoMensual(state,lib?gv:g)):null;
+  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
+  const raro=(gm.meses||[]).filter(function(f){ return f.atipico; }).map(function(f){ return monthLong(f.m-1); });
+  const rem=obj>0?Math.max(0,obj-saved):0;
+  const pie=rptPie(!lib&&!g.done&&rem>0&&React.createElement("button",{key:"a",type:"button",className:"rpt-btn","data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute")),
+    function(){ onClose(); h.editar(g); },function(){ onClose(); h.eliminar(g); });
+  const porTipo={};
+  if(lib) (state.investments||[]).forEach(function(i){ if(!i||i.fileGone) return; const v=invValueEur(i,state); if(v==null) return; const k=invTipoDe(i); porTipo[k]=(porTipo[k]||0)+v; });
+  const tipos=["fondo","etf","acciones","materias"].filter(function(k){ return porTipo[k]>0; });
+  const kvSub=function(k,v,s,test){ return React.createElement("div",{className:"rpt-kv mb-kv2",key:k,"data-testid":test||undefined},
+    React.createElement("span",null,k,s&&React.createElement("small",null,s)),React.createElement("b",null,v)); };
+  return React.createElement(RptHoja,{title:(g.emoji||(lib?"🌅":"🛟"))+" "+(lib?t("mb_libertad_t"):g.name),onClose:onClose,closer:cierra,foot:pie,testid:"plan-meta-ficha"},
+    React.createElement("div",{className:"rpt-big","data-testid":"goal-saved",style:{marginTop:8}},eur0(saved)),
+    React.createElement("div",{className:"rpt-hs mb-fade",key:"o"+(lib?metaTasaDe(g):metaMesesDe(g))},obj!=null?tf("rpt_m_de",{x:mbObj(obj),p:Math.round(pct)}):"—"),
+    React.createElement(MbBarra,{pct:pct,parte:lib&&saved>0&&p&&p.puesto>0?Math.min(100,p.puesto/saved*100):null,listo:listo}),
+    React.createElement(MbChips,{kind:kind,sel:lib?metaTasaDe(g):metaMesesDe(g),onPick:function(n){ h.cambiar(g,lib?{tasa:n}:{meses:n}); }}),
+    lib&&React.createElement("p",{className:"mb-ayuda"},t("mb_tasa_ayuda")),
+    mbAvisos(p).map(function(x){ return React.createElement("p",{className:"mb-aviso",key:x,"data-testid":"mb-aviso"},x); }),
+    lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
+    React.createElement("div",{className:"rpt-sg"},
+      rptKv(t("rpt_m_estado"),estado),
+      gm.mes!=null&&kvSub(t("mb_gasto_medio"),eur0(gm.mes)+t("rpt_m_mes"),
+        [tf("mb_n_meses",{n:gm.n}),gm.provisional?t("mb_provisional"):null,raro.length?tf("mb_mes_raro",{m:raro.join(", ")}):null].filter(Boolean).join(" · "),"mb-gasto-medio"),
+      lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
+      lib&&p&&kvSub(t("mb_mercado"),React.createElement("span",{className:p.mercado<0?"neg":"pos"},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))),null,"mb-mercado"),
+      lib&&p&&p.regalo>0?kvSub(t("mb_regalo"),eur0(p.regalo),null,"mb-regalo"):null,
+      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.previsto&&a.mes>0?t("mb_previsto"):null,"mb-al-mes"):null,
+      !lib?rptKv(t("rpt_m_al_mes"),ritmo>0?eur0(ritmo):t("rpt_m_sin_ritmo")):null,
+      !lib&&rem>0?rptKv(t("rpt_m_faltan"),mbObj(rem)):null,
+      !lib&&gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null),
+    lib&&tipos.length>0&&React.createElement("div",{className:"rpt-sg mb-tipos","data-testid":"mb-en-cartera"},
+      React.createElement("div",{className:"mb-sgt"},t("mb_en_cartera")),
+      tipos.map(function(k){ return React.createElement("div",{className:"rpt-kv",key:k,"data-tipo":k},React.createElement("span",null,t("type_"+k)),React.createElement("b",null,eur0(porTipo[k]))); })),
+    lib&&React.createElement("button",{type:"button",className:"rpt-link mb-proy","data-act":"mb-ver-proyeccion",onClick:function(){ onClose(); mbIrInversiones(); }},t("mb_ver_proy")));
 }
 /* ============================================================
    IMPORTAR UNA HOJA DE CÁLCULO CON GASTOS (Excel o CSV)
@@ -37538,7 +37854,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f7258ceb6ee82dc4893171734b7f815b6dc5dc56766d0551bc151ab009132c9b";
+var _rnSha="149474830a3afde3850748a8a70b2a680e46c04e54d50c959df2cc4adb4793dc";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -49459,6 +49775,13 @@ function App(){
     };
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
+  });
+  // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
+  // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
+  useEffect(function(){
+    const h=function(){ goInversiones(); };
+    window.addEventListener("mc-go-inversiones",h);
+    return function(){ window.removeEventListener("mc-go-inversiones",h); };
   });
   // Tras el primer pintado: NO montar vecinas en auto. Montar ±1 al toque/swipe (prepMountTab)
   // evitaba un segundo hitch a ~900 ms junto con WhatsNew (feedback 2026-07-16).
