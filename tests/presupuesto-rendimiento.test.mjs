@@ -560,7 +560,10 @@ const PRESUPUESTO = {
   // 4.26.262 (28/11/2026): H7 y las bolsas dejan la build sellada en 2.215.119 B minificado y 608.911 B gzip (2163,2 / 594,6 KiB),
   // rozando los dos topes: la CI de beta paró en «Ensamblar y sellar». Es producto pedido, sin nada que recortar; el mandato del
   // 11/10 dice que el tamaño no bloquea. Se deja aire de verdad (~9 KiB / ~5 KiB) para que la próxima nota no vuelva a parar la beta.
-  minificado: 2172 * 1024,
+  // 4.26.266 (29/11/2026): Metas («Lo básico» con colchón y Libertad, fichas, ahorro al mes de un número, revisión de dinero)
+  // y el aviso de sesión caducada de brókers, en tres idiomas: 2197 / 604 KiB medidos en local (la sellada pesa ~1 KiB más).
+  // Es producto pedido y sin grasa que recortar; mismo mandato del 11/10. Aire como en la 262 (~9 / ~5 KiB).
+  minificado: 2206 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
@@ -603,7 +606,7 @@ const PRESUPUESTO = {
   // Ronda 238 (17/11): el neto de un banco con dos cuentas de recibos lo carga una sola, y reordenar, borrar o
   // cambiar de rol conserva el saldo de la hermana. 541.541 → 542.097 B gzip (+556), 401 por encima. Es lógica
   // de dinero (un recibo restado varias veces del «Tienes hoy»); SUBE (mandato 11/10) a 530 KiB, 623 B de aire.
-  gzip: 600 * 1024, // 28/11 (4.26.262, H7 y bolsas: 594,6 KiB sellados, al 100 %; ver el comentario de minificado). 24/11 (4.26.255: 587 KiB medidos con la build sellada, 1 KiB de aire; antes 588 sin aire). 22/11 (4.26.252, E2 H1/H3/H4; antes 586 en la 251). 21/11 (CI sellada pesa ~1 KiB mas que la local): ver el comentario de minificado (Plan A y sin conexión, 21/11/2026, integración 250); antes 571 KiB en la 249.
+  gzip: 609 * 1024, // 29/11 (4.26.266, Metas y sesión caducada de brókers: 604 KiB locales; ver el comentario de minificado). 28/11 (4.26.262, H7 y bolsas: 594,6 KiB sellados, al 100 %; ver el comentario de minificado). 24/11 (4.26.255: 587 KiB medidos con la build sellada, 1 KiB de aire; antes 588 sin aire). 22/11 (4.26.252, E2 H1/H3/H4; antes 586 en la 251). 21/11 (CI sellada pesa ~1 KiB mas que la local): ver el comentario de minificado (Plan A y sin conexión, 21/11/2026, integración 250); antes 571 KiB en la 249.
   bloqueantes: 3,           // medido 2026-07-25: 3 (supabase-js + las dos fuentes precargadas)
 };
 
