@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { SHAS_REESCRITOS } from "../scripts/shas-reescritura.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const guardIndex = process.argv.indexOf("--guard");
@@ -220,7 +221,8 @@ try {
   });
   // Reescritura del 2026-11-30: cambiar SOLO el hash viejo por el nuevo de la tabla no exige
   // subir VERSION; cualquier otra cosa en el mismo fichero, sí.
-  const viejo = "f4ffb9340adfd0a13b631271e8158d2c630613c0", nuevo = "68fb379aa0c810dc1c26630265ec02f589d9963a";
+  // El viejo sale de la tabla: fuera de ella no debe quedar ningún hash anterior a la reescritura.
+  const nuevo = "68fb379aa0c810dc1c26630265ec02f589d9963a", viejo = Object.keys(SHAS_REESCRITOS).find(v => SHAS_REESCRITOS[v] === nuevo);
   const conSha = (repo, linea) => { write(repo, "src/modules/app.js", "const fixture = 0;\n" + linea + "\n"); };
   const versionadoConViejo = repo => {
     promote(repo); conSha(repo, `if(ref.sha!=="${viejo}"||ref.corto!=="${viejo.slice(0, 9)}")return null;`);
