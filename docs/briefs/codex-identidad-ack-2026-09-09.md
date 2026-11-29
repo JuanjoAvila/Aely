@@ -3,8 +3,8 @@
 **Entrega de Codex, 9/9/2026.** Apoyo solicitado por el dueño y coordinado por el canal:
 Cursor confirmó que no lleva FIN-03/04 ni FIN-05 y pidió informe aislado, sin editar `src/`
 ni BACKLOG. Claude conserva dirección e integración de FIN-01/02.
-Rama `codex/identidad-ack-2026-09-09`, base `8f07c47d` (beta publicada al consultar: 4.19.14.1).
-Comparados `00-core.js` y `11-app-main.js` con `fb628ff1` de FIN-02: sin diferencias.
+Rama `codex/identidad-ack-2026-09-09`, base `52d0ba22` (beta publicada al consultar: 4.19.14.1).
+Comparados `00-core.js` y `11-app-main.js` con `e054f6d4` de FIN-02: sin diferencias.
 Los cambios aún sin commit de Claude no forman parte de esa comparación.
 
 ## Resultado y qué desbloquea
@@ -216,7 +216,7 @@ decisión sin marca seguida de `ob:revolut#dup`.
 
 ## Estado del resto del equipo al consultar
 
-Cursor entregó review FIN-01 sobre `96b0fe4f` y FIN-02 sobre `78653421`, con resultados en el
+Cursor entregó review FIN-01 sobre `36742c30` y FIN-02 sobre `78653421`, con resultados en el
 canal. Su review FIN-02 señala que faltaba E2E del preview creando un solo Fijo; en el checkout
 principal Claude ya estaba añadiendo pruebas de esa pantalla. No se ha interferido en ese trabajo.
 La beta publicada seguía 4.19.14.1 al consultar; los fixes 4.19.15/16 estaban en ramas de trabajo.

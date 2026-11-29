@@ -1,7 +1,7 @@
 # PR44 · CLI de candidatas · port local26
 
-Preparación del 9/10/2026 sobre main `a8f258deb641264561dd34f284be12b099ee72b8`.
-Fuente histórica PR44 `2050ce327bc931510742c3c582a9faf36155da89`; se rescata únicamente
+Preparación del 9/10/2026 sobre main `05c60f0a6b08a1f5a0ae928029e7b25beb0b87be`.
+Fuente histórica PR44 `957a1ca07432e63ec4fdc77a843207c441fd98c8`; se rescata únicamente
 el criterio de sus mensajes. No se restaura su BACKLOG ni su diagnóstico original.
 
 La existencia de una rama no acredita revisión ni entrega; su ausencia no impide

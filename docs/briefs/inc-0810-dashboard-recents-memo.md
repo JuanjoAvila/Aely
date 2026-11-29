@@ -1,6 +1,6 @@
 # Recientes de Inicio · candidata106 · 8/10/2026
 
-Fuente aislada sobre beta102 `6b81279676d66337d7b34b7badc6d1ff2c66bc24`.
+Fuente aislada sobre beta102 `1feaa29dcd5a50ac278fa48e154b30203fdce6ca`.
 Implementación local, sin entrega ni aprobación. INC-2709-09 permanece abierto.
 
 Dashboard mantiene exactamente el filtro de lápidas, sort estable con String/localeCompare

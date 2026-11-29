@@ -1,7 +1,7 @@
 # EMPIEZA AQUÍ — 16/9/2026 (él teletrabaja: sesión larga)
 
 Traspaso de la sesión del 15/9 (tarde-noche, cerrada ~20:40Z). Rama de este fichero:
-`docs/traspaso-15-9-noche` (encima de `fd31aa20`). Todo lo «verificado» se comprobó por EXIT real,
+`docs/traspaso-15-9-noche` (encima de `cb989ec7`). Todo lo «verificado» se comprobó por EXIT real,
 por contenido o en vivo.
 
 ---
@@ -21,8 +21,8 @@ para las dos carpetas; caduca a los 30 min, re-armar). Mensajes con hora REAL (`
 
 | | |
 |---|---|
-| producción (`main`) | **4.23.1** `c34fe81c` (sin cambios hoy) |
-| beta | **4.24.3** `fd31aa20`, publicada (CI completa verde) |
+| producción (`main`) | **4.23.1** `bfc042df` (sin cambios hoy) |
+| beta | **4.24.3** `cb989ec7`, publicada (CI completa verde) |
 | veredictos | ✅ **4.24.1** balance-ingresos · ✅ **4.24.3** banco-espera-nube · ⛔ **4.24.2** inicio-offline-2 |
 | en curso | **4.24.4** (Cursor): el panel de beta reabre Ajustes para siempre |
 | congelado | Codex 4.25 bancos+tooling · 4.26 categorías · 4.27 ayuda (ramas en origin/local, SIN beta) |

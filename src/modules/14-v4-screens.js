@@ -1250,7 +1250,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     React.createElement("section",{className:"pr6-sec","data-testid":"plan-due","data-vista":vista,"aria-label":sig?pr6EnMes(sigM):t("pr6_por_pagar")},
       React.createElement("div",{className:"pr6-sec-h v4-section-h"},
         /* «Por pagar», como la SPEC (§2.4) y el prototipo. El «Pendiente» del 26/10 fue cosa nuestra al
-           quitar la línea de ayuda de la pantalla vieja, no una petición suya (b4621988f). */
+           quitar la línea de ayuda de la pantalla vieja, no una petición suya (61e563758). */
         React.createElement("span",null, sig?pr6Cap(pr6EnMes(sigM)):t("pr6_por_pagar")),
         React.createElement("button",{type:"button",className:"link pr6-todos","data-testid":"plan-todos",onClick:openManage}, t("pr6_todos"),
           React.createElement("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round","aria-hidden":"true"},

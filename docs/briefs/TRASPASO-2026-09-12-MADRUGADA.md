@@ -38,7 +38,7 @@ sin categoría. **No le inventes una**: pregúntale qué es.
 |---|---|
 | producción (`main`) | **4.18.25** · APK **4.18.22 (45)** |
 | beta publicada | **4.19.74.1** — verificado con `npm run salud`, no supuesto |
-| `beta` remota | `d7631abc` |
+| `beta` remota | `9e994668` |
 | en local, sin pushear | nada de código (solo documentación) |
 
 Todo lo de esta sesión pasó por review de Cursor. **Nada mío fue a `beta` sin su verde.**

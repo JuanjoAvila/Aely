@@ -8,7 +8,7 @@ Estado: **brief, sin código.** Acordado con Cursor (12/9): brief antes de picar
 
 ---
 
-## 1. Cómo está hoy (leído en `main` a5c885ab)
+## 1. Cómo está hoy (leído en `main` b7cb48d2)
 
 - **Apuntar (+)** (`14-v4-screens.js`, `ApuntarSheet`): la categoría arranca en `super`
   (`useState("super")`) y **no mira el concepto** que escribes. Si no tocas los chips, todo es

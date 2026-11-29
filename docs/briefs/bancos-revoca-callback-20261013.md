@@ -1,12 +1,12 @@
 # Revocación y carreras: revisión de reservas13/10/2026
 
 Task vigente: `bancos-revoca-callback-revision-reservas-codex-20261013`.
-Claim/base124 `f5904735b514751ee926d25c22c92195b6ce3653` inmutable.
+Claim/base124 `f209eba4588e7b0085fb46d06392517657384155` inmutable.
 Rebase expresamente ordenado de los DOS commits propios sobre la dependencia REMOTA
-`2d53ab24dc32a83faf17ce08c3b2d50b304d8e55`, VERSION4.26.122. Los commits propios
-2c2084d6/0a1cef0c quedan reaplicados como4e77f31c/37d457f3; la rama de Claude no cambia.
+`9205c9efa248dae03854e310c13066fb8538698f`, VERSION4.26.122. Los commits propios
+2c2084d6/0a1cef0c quedan reaplicados como0302d2b4/5a4581df; la rama de Claude no cambia.
 No es un rollback publicado de beta124. El result históricoffeaf se conserva sin reapertura.
-A terminó y se liberó en58f158f7 antes del claim nuevo de B: no hay dos CODE propios activos.
+A terminó y se liberó en0c191a75 antes del claim nuevo de B: no hay dos CODE propios activos.
 
 ## Cambios y decisión de carrera
 
@@ -71,18 +71,18 @@ se declaran solapes bank-sync con su catch/consulta y A PR223 (paginación/diagn
 ### Revocar al desconectar y respetar un callback nuevo — candidato13/10/2026
 
 Task `bancos-desconectar-revoca-y-carrera-callback-codex-20261013`.
-Base inmutable de task/claim:123, `3625fa7ed5134cfbc5e364adc4f588bfdaf670c0`.
+Base inmutable de task/claim:123, `191f73e68a37d0fa8cd31248dcb47d4b057c70f4`.
 Ejecución autorizada sobre `claude/brokers-falsa-caducidad`,
-`2d53ab24dc32a83faf17ce08c3b2d50b304d8e55`, publicada y verificada.
+`9205c9efa248dae03854e310c13066fb8538698f`, publicada y verificada.
 Rebase posterior autorizado por `beta-124-publicada-rebasar-20261013` sobre beta124,
-`f5904735b514751ee926d25c22c92195b6ce3653`. Las dos dependencias de Claude quedan
+`f209eba4588e7b0085fb46d06392517657384155`. Las dos dependencias de Claude quedan
 reaplicadas como `62eb6572c` y `dd195b2d8`; el diff propio se revisa contra este último.
 El claim conserva su base123; la rama original de Claude no se modifica.
 Sólo candidato para revisión de Claude; no desplegado ni publicado en beta/main.
 
 ## Defectos reproducidos
 
-En2d53ab24, `bank-disconnect/index.ts:41` enviaba el `session_id` cifrado directamente a
+En9205c9ef, `bank-disconnect/index.ts:41` enviaba el `session_id` cifrado directamente a
 `DELETE /sessions`; su catch lo ignoraba y el borrado local seguía. También un id legacy con
 caracteres reservados escapaba de su ruta. Se reutiliza `decryptSessionId`, el mismo helper de
 Claude, sin cambiar clave o formato. El DELETE codifica su resultado. Ante error de descifrado,
@@ -105,7 +105,7 @@ No hay comprobación seguida de otro UPDATE desprotegido ni SELECT/consulta adic
 - `bank-callback`, `keepsCursor`, `_shared/crypto.ts` y `token_store.ts` no se editan. El callback
   real se ejecuta intercalado en los tests y se comprueba que conserva el cursor de las mismas
   cuentas antes y después de liberar el sync antiguo.
-- Solape de fichero con `claude/brokers-falsa-caducidad` (2d53ab24, dependencia incluida) y
+- Solape de fichero con `claude/brokers-falsa-caducidad` (9205c9ef, dependencia incluida) y
   PR223 (`f236a2f4668929ea635ebeba4f3d96a91dc28727`) en `bank-sync/index.ts`. El hunk propio
   es el UPDATE final; PR223 cambia paginación/diagnóstico y Claude el catch/consulta de sesión.
   Declarar el fichero compartido al integrar, sin sustituir sus superficies.
@@ -118,7 +118,7 @@ No hay comprobación seguida de otro UPDATE desprotegido ni SELECT/consulta adic
 
 ## Evidencia causal sintética
 
-| Ejecución | Base2d53ab24 | Candidato |
+| Ejecución | Base9205c9ef | Candidato |
 |---|---|---|
 | Node, handlers reales/cifrado real/DB y API dobles |4 PASS /10 FAIL, EXIT1|14 PASS /0 FAIL, EXIT0|
 | Deno real, handlers y SDK reales, HTTP interceptado |1 PASS /5 FAIL, EXIT1|6 PASS /0 FAIL, EXIT0|

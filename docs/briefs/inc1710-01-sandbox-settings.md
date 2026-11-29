@@ -1,6 +1,6 @@
 INC1710 — aviso de recarga a1800ms, alineado con beta141
 
-Task `inc1710-pr265-reload-fallback-delay-codex-20261018`; claim c3b2fc09, ACK 910f4130. Base histórica3f6410f29a9c617443c9c3b1d8751a4afa5ebad1 preservada. Alineación con ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13 mediante merge normal conservando ambas ascendencias, bajo2893f0d3. Candidata para la misma PR265, pendiente de revisión/integración.
+Task `inc1710-pr265-reload-fallback-delay-codex-20261018`; claim e0a6a2ad, ACK 2be15274. Base históricaf7bb8260a41f8271088c56ee38123e1ed6cf52db preservada. Alineación con 70d28588f7dde612b44751ab7e50cd8f47f13abf mediante merge normal conservando ambas ascendencias, bajocd06751b. Candidata para la misma PR265, pendiente de revisión/integración.
 
 El aviso y la marca local `mc_mode_change_reopen_required` se programan después de solicitar `location.reload()` y solo aparecen si este documento sigue vivo y en transición a los1800ms. Una recarga normal no los emite. Pagehide, desmontaje o cancelación de transición limpian el temporizador. Entrar, salir y recargar sin volcar usan el mismo helper; textos y persistencia conservados.
 
@@ -20,7 +20,7 @@ Los cortes de abajo son históricos; el aviso inmediato y sus estados de entrega
 
 INC1710 remates — sucesor privado de 673, pendiente de revisión ROOT
 
-Task `inc1710-pr265-dirty-flush-remates-codex-20261018`; base exacta `673fc18f2498893306c1bfbaca13ddaff5643927`. Claim `ddf4cf37de75927b83f2d1a3133aae772fa4450c`, ACK `3fd69831488c0be96fa5dd58a58a80ae98a608c7`, admisión privada ROOT61 del 18/10. Checkout nuevo `work/inc1710r`; la fuente anterior 673 y su resultado bloqueado/released se conservan. PR265 no se actualiza en esta fase.
+Task `inc1710-pr265-dirty-flush-remates-codex-20261018`; base exacta `4cc3c40799cb60e51a56aa636b71023d20ceaa08`. Claim `0a85a9756f67b2332ee0998112aa06ddf38fcc3e`, ACK `22dd15f776476ee4acd2edd0378190bd2ee9d69d`, admisión privada ROOT61 del 18/10. Checkout nuevo `work/inc1710r`; la fuente anterior 673 y su resultado bloqueado/released se conservan. PR265 no se actualiza en esta fase.
 
 ROJO causal sobre el blob canónico de 673: el test original `modo-inicial.spec.mjs:23` falla al comparar la cartera real antes/después de `mcSeedSandboxVacio` (EXIT1). Abrir la guarda ejecutaba `flushPersist` y escribía el estado automático de arranque. No había una edición del usuario que autorizase esa escritura; el búfer pendiente por sí solo no lo distinguía. El test original permanece intacto.
 
@@ -38,7 +38,7 @@ Historial anterior preservado a continuación; sus afirmaciones de flush y verde
 
 INC1710-01 — candidata privada con guarda de transición; validación focal verde
 
-Continuación expresa `8ac59d41bc4d9cb20ca56aac9a2a7a10a8ab1326`, desde la candidata preservada654d38a7. La ventana empieza al aceptar el Ask, antes del cambio de flag/semilla y de esperar el acuse OWN. La guarda existente de escritores ahora rechaza también mientras `mcSandboxTransition()` está activo. La lista CLOUD_WRITES no cambia. El estado de transición solo vive en el documento; el arranque destino vuelve a su valor inicial y a su modo fijado normal. Un acuse inválido libera la ventana y rearma el push habitual.
+Continuación expresa `3e7ad197544560fd727f70c2e200a0fa3c184c80`, desde la candidata preservadae96129df. La ventana empieza al aceptar el Ask, antes del cambio de flag/semilla y de esperar el acuse OWN. La guarda existente de escritores ahora rechaza también mientras `mcSandboxTransition()` está activo. La lista CLOUD_WRITES no cambia. El estado de transición solo vive en el documento; el arranque destino vuelve a su valor inicial y a su modo fijado normal. Un acuse inválido libera la ventana y rearma el push habitual.
 
 Archivos adicionales expresamente necesarios: `00-core.js` para estado/guarda y para que las entradas directas de activar/vaciar/salir también abran la ventana; `11-app-main.js` para cancelar el debounce de1200ms, impedir rearmarlo durante la ventana y ejecutar el `flushPersist` ya existente. No se cambia el cuerpo del volcado, las particiones, el esquema ni el modo fijado. `05-dialogs-inv.js` abre la guarda al confirmar y la libera si no llega el acuse exacto; 02/10 conservan la candidata anterior. Pruebas adicionales en `tests/security.test.mjs`, `tests/backclose-history.test.mjs` y el spec ya registrado `e2e/modo-pruebas.spec.mjs`.
 
@@ -52,9 +52,9 @@ El upsert antiguo a4ms llevaba presupuesto REAL500, no la semilla9999: era la AP
 
 Historial de la fase anterior, conservada sin ocultar su bloqueo:
 
-INC1710-01 — candidata privada654d38a7 BLOQUEADA: el escritor inmediato todavía atravesaba la ventana
+INC1710-01 — candidata privadae96129df BLOQUEADA: el escritor inmediato todavía atravesaba la ventana
 
-Actualización de producto tras GO `c87b4f67d32c3305d1df3b1d07e0b5959a76b08d` y admisión privada ROOT60 del 17/10. Se implementó únicamente el camino terminal del Ask en 02/05/10: retirar su entrada propia, esperar el pop exacto y entonces resolver la confirmación. Cancelar y los Ask normales resuelven como antes; entrada ajena, fallos de History o un pop inesperado no autorizan la transición. Sin timeout, cambios de nube, guardas, CLOUD_WRITES, modo fijado o volcado. Fuente padre 503.
+Actualización de producto tras GO `f8e305a10a65c51c15d3acc561b8e0651d2d8f63` y admisión privada ROOT60 del 17/10. Se implementó únicamente el camino terminal del Ask en 02/05/10: retirar su entrada propia, esperar el pop exacto y entonces resolver la confirmación. Cancelar y los Ask normales resuelven como antes; entrada ajena, fallos de History o un pop inesperado no autorizan la transición. Sin timeout, cambios de nube, guardas, CLOUD_WRITES, modo fijado o volcado. Fuente padre 503.
 
 Resultados nuevos, conservados por separado de los rojos originales:
 
@@ -72,9 +72,9 @@ Evidencia nueva fuera del checkout: `work/evidence/inc171001-red-whole-window-50
 
 Diagnóstico y propuesta históricos de la fase anterior (conservados también byte a byte en beforeimages):
 
-Base exacta: `503d23267091eb5aa0b0e37dd94fac20ea37bd08` (package 4.26.140).
+Base exacta: `652fd8d1e7e4d62ef93d0d733d43aadf1c6215ac` (package 4.26.140).
 Rama local aislada: `codex/inc171001-settings-diagnosis-20261017`.
-Claim `147b93d33734b9810e036147ae9c6fdc28391062`, ACK `d359c90180039cb82b9e8ce5cfc8ec9f5a3e8b9a`.
+Claim `39ea557dd470af516c5bbdd8460d5fec985ae7ea`, ACK `00f9b6a1b84045fab14e6e52f02a70c5d488c725`.
 
 El fallo se reproduce desde los botones reales de Settings. No es solo un interruptor sin repintar: la sesión mantiene el modo anterior porque la recarga solicitada se cancela con el retroceso que limpia la entrada del diálogo.
 
@@ -100,7 +100,7 @@ El primer caso dejó visibles los efectos de arranque de la fixture: cambió la 
 
 INC0410/clave de copia de conflictos NO está integrado en 503: la búsqueda de fuente no encuentra esa persistencia y la fixture no tiene claves de conflicto. La comparación vacía de claves de conflicto no acredita un oráculo con conflictos poblados; habrá que añadirlo si la futura base incorpora esa implementación.
 
-Comparación estática contra producción 134 (`2751c866c`): son idénticos los fragmentos de sandbox, persistencia partida, controles de Settings, resolución/registro de AskHost y consumo/flush de History. Por tanto no se atribuye la introducción a PR248, a la limpieza129 ni al velo140. El código del controlador que consume History se remonta a `eea7366ba4` del 8/10; PR248 modifica la decisión de IME en otras ramas. No se ejecutó un navegador sobre134 y no se afirma que134 falle o pase. El cambio del velo actúa sobre `.v4-sheet-back`; este diálogo es `.askback`/`.tabsheet`.
+Comparación estática contra producción 134 (`af5af0472`): son idénticos los fragmentos de sandbox, persistencia partida, controles de Settings, resolución/registro de AskHost y consumo/flush de History. Por tanto no se atribuye la introducción a PR248, a la limpieza129 ni al velo140. El código del controlador que consume History se remonta a `05853413d8` del 8/10; PR248 modifica la decisión de IME en otras ramas. No se ejecutó un navegador sobre134 y no se afirma que134 falle o pase. El cambio del velo actúa sobre `.v4-sheet-back`; este diálogo es `.askback`/`.tabsheet`.
 
 Propuesta para la siguiente fase de PRODUCTO, todavía sin implementar:
 

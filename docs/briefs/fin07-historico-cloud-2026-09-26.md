@@ -2,8 +2,8 @@
 
 Objetivo único: recuperar todas las filas accesibles de `expenses` sin pérdidas por paginación,
 conservar lo local y publicar únicamente en beta tras review Claude y pruebas. Base remota
-beta `d237478ef9545e2018b025d42ac8a534503b4356`, producción main
-`e9ba4558803e45bb30682368bba3d04428e76d38`. Rama `codex/fin07-historico-cloud`, worktree
+beta `dd005bfbda465983dae1ce1d9bde30ac8120d2ac`, producción main
+`6d3394a5d7bcac78085d38ca4340da992941ced2`. Rama `codex/fin07-historico-cloud`, worktree
 administrado exclusivo `fin07-historico-cloud`. Checkout raíz y worktree FIN-06 se conservan.
 No hay despliegue backend, migración, modificación retrospectiva de datos ni APK nueva.
 
@@ -69,10 +69,10 @@ excluye bankTx del snapshot app_state. La ausencia en ese feed tampoco autoriza 
   reescritura y fallo/recuperación sin pérdida local. Respuesta inválida avisa en es/en/ca sin mezclar. Ninguna cartera ni banco real usados.
 - Regresión `sync-pull-refresco`: 3/3 verdes. Global local: 440 funcionales + 7 rendimiento verdes y 1 omitido; CI final verde: 443 funcionales + 7 rendimiento aprobados y 1 omitido.
 - Claude real aportó riesgos en `20260926T1620Z-claude-fin07-riesgos`: conservar orden previo,
-  rechazo sin ACK, progreso estricto, coste/RLS y arbitraje. Review PASS del SHA final `94bca134670692a55725d915551194c17315771c`, mensaje `20260926T1710Z-claude-fin07-94bca134`.
+  rechazo sin ACK, progreso estricto, coste/RLS y arbitraje. Review PASS del SHA final `66417aff2ed9ee35779797aa2f6475698e3da652`, mensaje `20260926T1710Z-claude-fin07-66417aff`.
 
 Estado de esta nota: FIN-07 publicado solo en beta **4.26.52.1**, código final
-`94bca134670692a55725d915551194c17315771c`. Review Claude PASS y CI completo verde;
+`66417aff2ed9ee35779797aa2f6475698e3da652`. Review Claude PASS y CI completo verde;
 beta aprobada por el usuario y producción exclusiva 4.26.52 verificada; ver cierre al final.
 FIN-05 y selector del widget conservan checklists/veredictos pendientes de beta. FIN-06 ya está
 aprobado en producción 4.26.51; conservar su código. APK beta 4.26.49/code 50, estable
@@ -94,31 +94,31 @@ El usuario aprobó esta prueba y la producción exclusiva. El siguiente objetivo
 
 ## Verificación local y corte antes de publicar
 
-Claude PASS eaf3a88e y revalidación PASS c3e54b9116914e41880907673183a27cb3cecddc por canal real (mensajes 20260926T1650Z-claude-fin07-eaf3a88e y 20260926T1700Z-claude-fin07-c3e54b91). Global local eaf3a88e: 440 funcionales + 7 rendimiento verdes, 1 omitido. Sobre c3e54b91: 20 pruebas de cloud/refresco/persistencia/widget y 7 rendimiento aisladas verdes; 12 unitarios, sintaxis y presupuesto verdes. npm test ejecutó todos los unitarios, solo falló memoria-espejo por dos memorias externas conocidas; Deno omitido por no estar instalado. No se modifican esas memorias.
+Claude PASS 4aa92e46 y revalidación PASS c15012deb4039eabfc75baca3c2936c637efa9cf por canal real (mensajes 20260926T1650Z-claude-fin07-4aa92e46 y 20260926T1700Z-claude-fin07-c15012de). Global local 4aa92e46: 440 funcionales + 7 rendimiento verdes, 1 omitido. Sobre c15012de: 20 pruebas de cloud/refresco/persistencia/widget y 7 rendimiento aisladas verdes; 12 unitarios, sintaxis y presupuesto verdes. npm test ejecutó todos los unitarios, solo falló memoria-espejo por dos memorias externas conocidas; Deno omitido por no estar instalado. No se modifican esas memorias.
 
-Action 36255068235 sobre c3e54b91 detenido durante Tests antes de publicar: se descubrió que el nuevo error de respuesta inválida podía verse en inglés al arrancar. Se localiza en es/en/ca y se añaden tres E2E del aviso real; foco cloud/refresco 8/8 verde. Mantener VERSION 4.26.52: no se consumió una beta pública ni se alteraron assets 4.26.51.1. Claude PASS del ajuste final en `94bca134`; CI 36255600639 completado verde y publicación comprobada por HTTP.
+Action 36255068235 sobre c15012de detenido durante Tests antes de publicar: se descubrió que el nuevo error de respuesta inválida podía verse en inglés al arrancar. Se localiza en es/en/ca y se añaden tres E2E del aviso real; foco cloud/refresco 8/8 verde. Mantener VERSION 4.26.52: no se consumió una beta pública ni se alteraron assets 4.26.51.1. Claude PASS del ajuste final en `66417aff`; CI 36255600639 completado verde y publicación comprobada por HTTP.
 
 ## Publicación comprobada
 
-- [Action 36255600639](https://github.com/JuanjoAvila/Aely/actions/runs/36255600639), SHA exacto `94bca134670692a55725d915551194c17315771c`: todos los pasos unitarios verdes (incluidos memoria-espejo, docs-frescura, sintaxis, i18n, presupuesto y mapa), cuatro ficheros Deno ejecutados y verdes; 443 E2E funcionales + 7 de rendimiento aislados, una prueba omitida.
+- [Action 36255600639](https://github.com/JuanjoAvila/Aely/actions/runs/36255600639), SHA exacto `66417aff2ed9ee35779797aa2f6475698e3da652`: todos los pasos unitarios verdes (incluidos memoria-espejo, docs-frescura, sintaxis, i18n, presupuesto y mapa), cuatro ficheros Deno ejecutados y verdes; 443 E2E funcionales + 7 de rendimiento aislados, una prueba omitida.
 - Release `Beta 4.26.52.1`; `version.json` HTTP anuncia channel beta y huella `8a6a9b83a255cc0e`. ZIP real descargado: 863167 bytes, SHA-256 `b5135c78f806d19e1d73fbdbc7fdb0b16f623e5a899ebf37dd1522b0ae83198f`, coincidente con digest del asset GitHub. Huella recalculada sobre el ZIP coincide con manifest.
-- `APP_VERSION` real 4.26.52.1; Service Worker `4.26.52.1-2026-09-26-94bca13`. Paginador, aviso traducido, widgetBankOf y coveredEvents presentes; marcador antiguo de límite ausente. Notas/checklists del ZIP idénticas al JSON fuente y entradas previas conservadas.
+- `APP_VERSION` real 4.26.52.1; Service Worker `4.26.52.1-2026-09-26-66417af`. Paginador, aviso traducido, widgetBankOf y coveredEvents presentes; marcador antiguo de límite ausente. Notas/checklists del ZIP idénticas al JSON fuente y entradas previas conservadas.
 - APK anunciada sigue 4.26.49/code 50, URL HTTP 200; digest de apk.json idéntico al anterior `12fa66d06f0b62ec3411cd27696b4f1b8b1dbeae68f239610c1fe55a73fce2d6`. No se necesita APK nueva para FIN-07.
-- `npm run salud`: producción HTTP 4.26.51, bundle y APK HTTP 200; beta 4.26.52.1. Main remoto permanece `e9ba4558803e45bb30682368bba3d04428e76d38`; último Action Supabase permanece 36196554737/be59e27c. No hay promoción, cambios de datos reales ni nuevo despliegue backend.
+- `npm run salud`: producción HTTP 4.26.51, bundle y APK HTTP 200; beta 4.26.52.1. Main remoto permanece `6d3394a5d7bcac78085d38ca4340da992941ced2`; último Action Supabase permanece 36196554737/581c34e0. No hay promoción, cambios de datos reales ni nuevo despliegue backend.
 - Límite de evidencia: navegador con fixtures sintéticos, no acceso a cuentas ni bancos reales; veredicto móvil pendiente. Sin garantía de snapshot global ni ampliación de límites del proveedor bancario.
 
 ## Aprobación y candidato exclusivo a producción
 
-El usuario aprobó FIN-07 el 26/9: «ya lo aprobe, listo para subir». Se prepara solo el delta FIN-07 sobre main e9ba4558. FIN-05, selector, APK estable 4.26.32/code48 y backend no se promueven. No se copia el árbol beta: hay cambios pendientes ajenos. Se resuelve el call site de App conservando el sync previo de producción, sin incorporar el árbitro FIN-05. El test de arbitraje FIN-05 permanece solo en beta; producción conserva pruebas de fallo, mezcla y guardado del histórico, junto a los cinco E2E FIN-07. Notas familiares idénticas, sin checklist aprobada pendiente en producción. Candidato exacto `126b8e8443a790d7ad07839920f4312020e3d701`: Claude PASS por mensaje real `20260926T1740Z-claude-fin07-prod-126b8e84`; 435 E2E funcionales + 7 rendimiento aislados verdes, uno omitido. 11 unitarios del histórico, sintaxis, docs-frescura y presupuesto verdes. Resto unitarios verdes salvo memoria-espejo por dos memorias externas ya desfasadas (no se modifican); Deno no instalado localmente. El E2E recibe sus propias filas y no depende del hook de FIN-05. Promote y Pages completados SUCCESS; evidencia real de producción al final.
+El usuario aprobó FIN-07 el 26/9: «ya lo aprobe, listo para subir». Se prepara solo el delta FIN-07 sobre main 6d3394a5. FIN-05, selector, APK estable 4.26.32/code48 y backend no se promueven. No se copia el árbol beta: hay cambios pendientes ajenos. Se resuelve el call site de App conservando el sync previo de producción, sin incorporar el árbitro FIN-05. El test de arbitraje FIN-05 permanece solo en beta; producción conserva pruebas de fallo, mezcla y guardado del histórico, junto a los cinco E2E FIN-07. Notas familiares idénticas, sin checklist aprobada pendiente en producción. Candidato exacto `77ca230bb4e913d984cba6f0f466a0febdf76e1f`: Claude PASS por mensaje real `20260926T1740Z-claude-fin07-prod-77ca230b`; 435 E2E funcionales + 7 rendimiento aislados verdes, uno omitido. 11 unitarios del histórico, sintaxis, docs-frescura y presupuesto verdes. Resto unitarios verdes salvo memoria-espejo por dos memorias externas ya desfasadas (no se modifican); Deno no instalado localmente. El E2E recibe sus propias filas y no depende del hook de FIN-05. Promote y Pages completados SUCCESS; evidencia real de producción al final.
 
 ## Producción exclusiva verificada · 26/9/2026
 
-El usuario aprobó FIN-07 y ordenó subirlo. Código exclusivo `126b8e8443a790d7ad07839920f4312020e3d701`, Claude PASS `20260926T1740Z-claude-fin07-prod-126b8e84`; docs de revisión `39d97c74`. Promote [36257644323](https://github.com/JuanjoAvila/Aely/actions/runs/36257644323) SUCCESS, tanda fin07-produccion. Merge real `8cd41f093f6f718f39aeb1a41755993d40889aef`: árbol idéntico a 39d97c74, sintaxis comprobada sobre el merge.
+El usuario aprobó FIN-07 y ordenó subirlo. Código exclusivo `77ca230bb4e913d984cba6f0f466a0febdf76e1f`, Claude PASS `20260926T1740Z-claude-fin07-prod-77ca230b`; docs de revisión `77fce636`. Promote [36257644323](https://github.com/JuanjoAvila/Aely/actions/runs/36257644323) SUCCESS, tanda fin07-produccion. Merge real `97f19cd3615346ee3b9a34b09f722734ba0848ee`: árbol idéntico a 77fce636, sintaxis comprobada sobre el merge.
 
 Pages [36258292782](https://github.com/JuanjoAvila/Aely/actions/runs/36258292782) SUCCESS: unitarios y privacidad verdes, 435 funcionales + 7 rendimiento, uno omitido. Promote ejecutó 443 + 7 sobre beta antes de fusionar solo la tanda. Deno omitido en ambos workflows por no estar instalado; el CI beta FIN-07 anterior sí ejecutó los cuatro ficheros Deno verdes. No afirmar Deno ejecutado en Pages.
 
-HTTP 200: version.json y APP_VERSION 4.26.52, Service Worker `4.26.52-2026-09-26-8cd41f0`; ZIP 860819 bytes, SHA-256 `ad52c418f455f179f465b31670ccb481a8142d2f6b9769db4d4109483be4a75b`, huella reconstruida `c883cfeb5ac6e38d`. HTML/SW públicos idénticos a los del ZIP; notas del ZIP idénticas a fuente de la tanda exclusiva. Paginador y aviso localizado presentes, antiguo límite ausente; selector y árbitro FIN-05 ausentes de la app de producción. APK estable 4.26.32/code 48, URL HTTP 200.
+HTTP 200: version.json y APP_VERSION 4.26.52, Service Worker `4.26.52-2026-09-26-97f19cd`; ZIP 860819 bytes, SHA-256 `ad52c418f455f179f465b31670ccb481a8142d2f6b9769db4d4109483be4a75b`, huella reconstruida `c883cfeb5ac6e38d`. HTML/SW públicos idénticos a los del ZIP; notas del ZIP idénticas a fuente de la tanda exclusiva. Paginador y aviso localizado presentes, antiguo límite ausente; selector y árbitro FIN-05 ausentes de la app de producción. APK estable 4.26.32/code 48, URL HTTP 200.
 
-Beta permanece 4.26.52.1 con FIN-05, selector y APK 4.26.49/code 50 pendientes; no borrar sus checklists ni interpretar la aprobación FIN-07 como aprobación de toda beta. Último Supabase permanece Action 36196554737/be59e27c: sin backend nuevo, migraciones ni reparación de movimientos reales. FIN-06 cliente conserva su aprobación.
+Beta permanece 4.26.52.1 con FIN-05, selector y APK 4.26.49/code 50 pendientes; no borrar sus checklists ni interpretar la aprobación FIN-07 como aprobación de toda beta. Último Supabase permanece Action 36196554737/581c34e0: sin backend nuevo, migraciones ni reparación de movimientos reales. FIN-06 cliente conserva su aprobación.
 
 FIN-07 cerrado y publicado. Siguiente conversación autorizada: FIN-08, investigación y propuesta revisable de daños históricos; cualquier reparación real requiere otra aprobación. Identidad FIN-03 y restauración OPS-02 siguen siendo dependencias. No se inicia esa investigación en el chat de publicación.

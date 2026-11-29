@@ -1,9 +1,9 @@
 # Inicio: restaurar la gráfica de producción110
 
 Encargo de Claude `inicio-grafica-vuelve-codex-20261010`, desde
-`74c5f075bf08e38e289992195ad97e3a71a8b031`. La112 interpretó el rechazo de la variante109
+`61a80554e426cf1c93a74d016025ace1c87b5b5c`. La112 interpretó el rechazo de la variante109
 como permiso para retirar toda la gráfica. La orden humana del10/10 exige recuperar la que
-ya estaba en main4.26.110, `bdd756363261290b2f9da56aa0c9873c8eae911b`.
+ya estaba en main4.26.110, `8474d94dc40ebcb8d5011076ed85891fbe2e554f`.
 
 ## Cambio acotado
 

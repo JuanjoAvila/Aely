@@ -37,7 +37,7 @@ try {
   assert.equal(override.RELEASE_NOTES.length, 0);
   assert.equal(reads, 1, "un fixture propio no calcula un histórico que va a sustituir");
   // La promoción vacía tandas; una ronda publicada sigue exigiendo la auditoría real del loader.
-  fixture=execFileSync("git",["show","c5f62d6603d016150afd9d0e20547b608b323045:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6});
+  fixture=execFileSync("git",["show","e5304f49b97041b430989856894ea0a80aca669c:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6});
   const historical=loadPureLogicFromFile();
   assert.equal(reads,1,"el segundo loader tampoco lee hasta consultar");
   assert.ok(historical.RELEASE_NOTES.flatMap(n=>n.tandas||[]).some(g=>g.codigo),"la revisión histórica materializa identidades completas");

@@ -1,7 +1,7 @@
 # Candidata selectiva99/100/101/102/106 · 8/10/2026
 
-Preparación sobre `main 56c7e328ce801f0e2e2fe5ec1ebd36169f0ac89b`, versión candidata4.26.106.
-Beta congelada `8dcc5ed39b6e212ba1e34a90b550685794ce0bd5` sirve4.26.106.1.
+Preparación sobre `main 5c8126fff35630cad826b23f1022d68241de6d8a`, versión candidata4.26.106.
+Beta congelada `d89937ab33fc8997a56133edd027dc66eaef7d81` sirve4.26.106.1.
 No acredita merge ni producción. El coordinador serializa revisión, integración y entrega.
 
 ## Autorización e identidad
@@ -15,11 +15,11 @@ en esta acta; los errores ajenos al alcance siguen separados y el lag móvil con
 
 | Unidad | Fuente publicada | Identidad aprobada vigente |
 |---|---|---|
-| Gastos99, `inc-0710-gastos-mes-madrid` |8e103e90 /4.26.99.1|129f411e:5fc9d11500312761610d07b9e945f5225a04ecdf6610b4ceb79f58cfb443baf6|
-| Reentrada100, `inc-0710-appstate-listener-cleanup` |eabf8200 /4.26.100.2|4c00cdc5:5f759191a838c9b71fd8e4569e59d3515b17a44ea466adbd9e8d60b65953e876|
-| Avisos101, `inc-0710-banknotif-cleanup` |77b7d5e4 /4.26.101.1|c64f5cf6:44c999c85629a89ed2b21ab1a1b7e78079b7a6658d266ccb2a8c91676970327e|
-| Sesión102, `inc-0710-auth-disposal` |6b812796; aprobada en4.26.106.1|d0a9f5dd:443f7eca97d8340fa614ad89d8cc4ba9886b2a362a6268c6816fbcd76f61e57f|
-| Recientes106, `inc-0810-dashboard-recents-memo` |8dcc5ed3 /4.26.106.1|732d5518:0ea35f8daf07ce767c88d3ddc3f732a7e6ca4af5ded38dd330f3ea61b45f66aa|
+| Gastos99, `inc-0710-gastos-mes-madrid` |7b4a2f79 /4.26.99.1|129f411e:5fc9d11500312761610d07b9e945f5225a04ecdf6610b4ceb79f58cfb443baf6|
+| Reentrada100, `inc-0710-appstate-listener-cleanup` |bb52c921 /4.26.100.2|4c00cdc5:5f759191a838c9b71fd8e4569e59d3515b17a44ea466adbd9e8d60b65953e876|
+| Avisos101, `inc-0710-banknotif-cleanup` |7b95b72c /4.26.101.1|c64f5cf6:44c999c85629a89ed2b21ab1a1b7e78079b7a6658d266ccb2a8c91676970327e|
+| Sesión102, `inc-0710-auth-disposal` |1feaa29d; aprobada en4.26.106.1|d0a9f5dd:443f7eca97d8340fa614ad89d8cc4ba9886b2a362a6268c6816fbcd76f61e57f|
+| Recientes106, `inc-0810-dashboard-recents-memo` |d89937ab /4.26.106.1|732d5518:0ea35f8daf07ce767c88d3ddc3f732a7e6ca4af5ded38dd330f3ea61b45f66aa|
 
 El código102 vigente incluye las dependencias compartidas con106. La identidad histórica
 anterior102 no es la aprobada más reciente y no se hereda por número de versión.
@@ -62,7 +62,7 @@ Verificación local de preparación: build y siete bloques vm.Script PASS; las s
 focales PASS. Cierre de diez etapas (auth/fit, panel, sintaxis, docs, privacidad, presupuesto,
 mapa y notas duplicadas) exit0 en53,8s. Artefacto temporal sellado por los scripts oficiales:
 1317787bytes minificados,358972gzip9, siete bloques vm.Script y APP_VERSION4.26.106; bajo
-1317888/359424bytes. DOM local sobre a500ffd1/HTMLdf37:116funcionales PASS y4perfiles
+1317888/359424bytes. DOM local sobre f41fa8bb/HTMLdf37:116funcionales PASS y4perfiles
 A/B CPU6 seriales PASS, sin fallos, omisiones ni flaky. Ocho renders del presupuesto:
 baseline8cálculos frente memo0cálculos/8hits con3.000/5.200gastos sintéticos; edición,
 alta, borrado, undo, sync y reloj conservan los controles DOM y no sincronizan bancos.
@@ -79,17 +79,17 @@ compatibilidades y mutantes de identidad sin recortes. Verificador completo exit
 con candidate=beta8dcc falla en conservación del historial main, como debe hacerlo una mezcla
 entera. Los tests del transporte/auth/fit conservan sus controles rojos anteriores.
 
-CI37820790471 sobre checkout e63c44f2 (treec1c8af1b, exacto a a500ffd1) terminó exit1:
+CI37820790471 sobre checkout e63c44f2 (treec1c8af1b, exacto a f41fa8bb) terminó exit1:
 el runner todavía llamaba al instrumento virtual borrado al sustituirlo por memo106.
 Su nueva etapa ya pasaba; todas las otras etapas Node y los cuatro ficheros Deno pasaron.
 DOM/perf remotos no arrancaron y el paso final de privacidad quedó omitido por ese fallo,
 aunque guard-privacy Node pasó. Se retira únicamente el registro obsoleto; el runtime,
 las cinco identidades y el HTML local probado se conservan. CI completa nueva obligatoria.
 
-Producción leída4.26.98, recibo fuente56c7e328 y APK4.26.80/code52. Beta publicador37718742824
+Producción leída4.26.98, recibo fuente5c8126ff y APK4.26.80/code52. Beta publicador37718742824
 SUCCESS; ZIPsha256 `7c15e9c9cc5db641053293c22defe1215187232c829248cee5216a37c8febd0a`,
 fingerprint `fe89bb7c152a10e8`; catálogo106, cinco códigos y recibo fuente8dcc coinciden.
-HTMLAPP_VERSION4.26.106.1 y SW4.26.106.1-2026-10-08-8dcc5ed3 cotejados en el ZIP.
+HTMLAPP_VERSION4.26.106.1 y SW4.26.106.1-2026-10-08-d89937ab cotejados en el ZIP.
 Estos artefactos prueban la beta, no la entrega de esta candidata en producción.
 
 ## Retirada beta diferida

@@ -621,7 +621,7 @@
      La pestaña activa se comporta como `.settings-push`: `position:fixed` a pantalla
      (`inset:0` + `height:100%`), `touch-action:pan-y` (ver abajo), sin contain ni ancestro con
      `transform`. Sin caja a pantalla completa Android no pinta la ola (bisección
-     prod/beta + commit 37694684: el `top:safe-top+4` + `height:auto` del UX-01
+     prod/beta + commit d08b49bc: el `top:safe-top+4` + `height:auto` del UX-01
      mató el overscroll nativo).
 
      UX-01 (10/9): el tirón de ~44 px al cambiar de pestaña. El safe-top va en el
@@ -14820,7 +14820,7 @@ function netWorthSeries(state, options){
       plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
-    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 99014642).
+    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 6460a3a4).
     if(!plan&&transfer&&matches.some(p=>owned[p.ent])) return;
     const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
@@ -16858,7 +16858,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
     state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
   /* El anillo cuenta SIEMPRE lo USADO del límite: de 0 % a 100 % según se gasta y, pasado el límite,
-     sigue subiendo (127 %). Entre 2798bfda9 y la 4.26.186 pintaba lo que QUEDA por debajo
+     sigue subiendo (127 %). Entre ba53ca571 y la 4.26.186 pintaba lo que QUEDA por debajo
      del límite y saltaba de 0 % a 100 % al agotarlo; el dueño lo rechazó (26/10/2026: con 1.436,47
      de 1.500 debe marcar 96 %). Hacia abajo en el exceso, para que 100,4 % no parezca justo el
      límite; si redondea a 100 o el límite está todo reservado, «>100 %». Por debajo, nunca «100 %»
@@ -37257,7 +37257,7 @@ function betaScopedMarks(pack,values,indexed,kind,byIndex){
 function betaHistoricalDetails(g){
   var ref=g.referenciaHistorica, scopedId=String(g.id), id=scopedId.split("/").pop(), title=g.t;
   if(!ref||id!=="inc-0810-inicio-grafica-significado"||typeof title!=="string"||!Array.isArray(g.items)
-    ||ref.sha!=="f4ffb9340adfd0a13b631271e8158d2c630613c0"||ref.version!=="4.26.109"||ref.estado!=="ausente"
+    ||ref.sha!=="68fb379aa0c810dc1c26630265ec02f589d9963a"||ref.version!=="4.26.109"||ref.estado!=="ausente"
     ||ref.codigo!=="b90e6223cd45ef64e8689d4c772560c31c7db47939694211a892316030a283f0"
     ||ref.web!=="d05bb0d4d86dce14c5ba4794a0be2a265e52f3a167cf8eadce87aa198e5cd38d"
     ||g.codigo!==ref.codigo||g.web!==ref.web)return [];
@@ -38105,7 +38105,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="9acd16edf5234e3f042647a852d82faf29e8cfd1d0a267835cf558d659d17671";
+var _rnSha="ef80f893ff9afba5a87d8d47126694f666be6500f14ee983cd2cf356c4bb4107";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -40973,7 +40973,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     React.createElement("section",{className:"pr6-sec","data-testid":"plan-due","data-vista":vista,"aria-label":sig?pr6EnMes(sigM):t("pr6_por_pagar")},
       React.createElement("div",{className:"pr6-sec-h v4-section-h"},
         /* «Por pagar», como la SPEC (§2.4) y el prototipo. El «Pendiente» del 26/10 fue cosa nuestra al
-           quitar la línea de ayuda de la pantalla vieja, no una petición suya (b4621988f). */
+           quitar la línea de ayuda de la pantalla vieja, no una petición suya (61e563758). */
         React.createElement("span",null, sig?pr6Cap(pr6EnMes(sigM)):t("pr6_por_pagar")),
         React.createElement("button",{type:"button",className:"link pr6-todos","data-testid":"plan-todos",onClick:openManage}, t("pr6_todos"),
           React.createElement("svg",{width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round","aria-hidden":"true"},

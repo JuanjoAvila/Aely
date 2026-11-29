@@ -15,7 +15,7 @@ bloqueo de [identidad y decisiones de duplicado](arquitectura-identidad-gastos.m
 Claude dirige diagnóstico servidor/contrato; Cursor reproduce la secuencia app→widget→notificación
 y comprueba el puente. Mantener separados los dos rechazos del panel beta ya registrados.
 
-## Hechos comprobados en c37be5ee
+## Hechos comprobados en e8fe6adc
 
 - Inicio (`03-tab-dash.js`) y envío al widget (`11-app-main.js:budW`) usan `monthBudgetStats`.
   Con el mismo estado y momento, deben enviar el mismo `shown`; no son dos presupuestos distintos.

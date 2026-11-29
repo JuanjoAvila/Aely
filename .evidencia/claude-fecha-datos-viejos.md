@@ -15,12 +15,12 @@ Ningún sync de bróker lo toca (TR sella `brokerAt`; `applyBrokerPositions` sel
 ## Antes / después (salidas reales)
 
 Unitario `tests/datos-inversion-frescura.test.mjs` (registrado en `steps`):
-- ANTES (src de 1e62d7fc9, copia con `git archive`): `✗ existe una única función de frescura`, EXIT=1.
+- ANTES (src de 8ff3c730b, copia con `git archive`): `✗ existe una única función de frescura`, EXIT=1.
   Sonda en la base: `preciosViejos con brokerAt de hace 2 h = true`.
 - DESPUÉS: 7/7 ✓, EXIT=0.
 
 e2e (nuevos: 2 en `metas-basico`, 1 en `cartera-inversiones`; `00-core` → ambos en `E2E_MAP`):
-- ANTES (bundle de 1e62d7fc9 con los specs nuevos): `2 failed` (Metas sin aviso; Cartera: recibido
+- ANTES (bundle de 8ff3c730b con los specs nuevos): `2 failed` (Metas sin aviso; Cartera: recibido
   «…500,00 €€$£datos del jueves…»), `2 passed` (los controles que SÍ deben avisar). EXIT=1.
 - DESPUÉS: `metas-basico` 7 passed EXIT=0; `cartera-inversiones` 25 passed EXIT=0.
 
@@ -53,7 +53,7 @@ Salidas reales tras `npm run build`:
 
 El `npm test` completo cayó en `auth-disposal` y `auth-disposal-fit`: fijan el sha256 de
 `scripts/beta-sources.json` y los siete `invDatosAtMs` añadidos lo cambian. Comprobado que el hash
-de 639f514db era el fijado (bb3c15b3…) y que el diff hasta ad1b8340f solo AÑADE esas siete
+de 071eeb870 era el fijado (bb3c15b3…) y que el diff hasta 1651834bd solo AÑADE esas siete
 entradas; se repinea a 221c3807… con la línea «La 268» en el histórico, como las 264-267.
 Único otro rojo del log: `memoria-espejo` (conocido).
 

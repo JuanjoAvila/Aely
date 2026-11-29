@@ -14,7 +14,7 @@ const parts=read('src/shell.html').split('<!--MC_APP_SCRIPT-->');
 if(parts.length!==2)throw Error('Marcador de shell ausente o ambiguo');
 // El contenido es literal: un replacement string expandía dollar-comilla y cortaba ErrorBoundary.
 // Es el orden del ensamblador en memoria; el extractor no cambia. El fixture ejecuta el writer real.
-// Sucesora autorizada por ccf8861e: original fallido SHA256 31d09ebd56c48b8d3cc8ebd5274aa62808c8e3e8e939af9fff3848e475768170.
+// Sucesora autorizada por 52cdb8a2: original fallido SHA256 31d09ebd56c48b8d3cc8ebd5274aa62808c8e3e8e939af9fff3848e475768170.
 // Se conserva íntegro junto al snapshot/cierre R118; no se reinterpreta aquel fallo como pérdida remota real.
 const html=parts[0]+script.trimEnd()+parts[1];
 const callback=section(html,'  const saveEdit=function(orig, extra){','  const todayKey=');

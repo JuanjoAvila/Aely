@@ -1,15 +1,15 @@
 # Port privado FIN10 sobre beta503
 
-Estado: candidata privada desde `503d23267091eb5aa0b0e37dd94fac20ea37bd08`,
+Estado: candidata privada desde `652fd8d1e7e4d62ef93d0d733d43aadf1c6215ac`,
 rama `codex/fin10-beta503-port-20261017`. Sin push, PR nueva ni result de esta
 sucesora. El SHA final queda sellado en el manifiesto privado del titular.
 
-Se porta SOLO el delta revisado `a9c9e45d` → `f872a24c`, con la regresión final
+Se porta SOLO el delta revisado `0e25d230` → `1531602a`, con la regresión final
 del comodín sin cuenta incluida. Aplicación de tres vías limpia, sin resolver conflictos
 ni cambiar semántica financiera. Las adiciones/borrados de los ocho paths de fuente,
 tests y registro coinciden exactamente con el delta aprobado; los cambios de beta140
 se conservan. El lector servidor y los cuatro paths de tests/spec coinciden con f872.
-PR259, GO anterior, fuente f872 y result eff27854 quedan congelados e inmutables.
+PR259, GO anterior, fuente f872 y result cefeba82 quedan congelados e inmutables.
 
 Evidencia NUEVA de este port, sin trasladar verdes de la base anterior:
 
@@ -47,17 +47,17 @@ Esta candidata no es ProductREADY.
 
 ## Corte anterior conservado como histórico: candidata sobre a9
 
-# FIN10 / FIN15: candidata privada sobre beta a9c9e45d
+# FIN10 / FIN15: candidata privada sobre beta 0e25d230
 
 Estado: port completo preparado para revisión y entrega serial posterior. Sin push,
-PR nueva, result, integración ni publicación. PR250 y su fuente 8ebf9c37 quedan congeladas.
+PR nueva, result, integración ni publicación. PR250 y su fuente 2c93d918 quedan congeladas.
 El SHA final de esta candidata consta en el manifiesto privado, fuera del repositorio.
 
 ## Base y contrato
 
-- Padre exacto: `a9c9e45d76d0d92c2c529b0652c24496dea75300`.
-- Fuente FIN10 completa: `8ebf9c375577500c5e0ab305e2fbd574b14e1e65`, comparada con su
-  base original `a9916c3cdb21c93f9d3a47653c0608e630ce50ab`; no solo el último commit.
+- Padre exacto: `0e25d2309c9039eb05cff9ec2046366299ae6a7c`.
+- Fuente FIN10 completa: `2c93d91866f1179ed9c3b14b22ee59fad7741bcb`, comparada con su
+  base original `75e80a974d38da1ddede3ad8e260369b1afa24e6`; no solo el último commit.
 - Rama aislada: `codex/fin10-fin15-beta-coexistence-20261017`.
 - Escritor y lectores nuevos: `ob-absorbed2|banco|referencia|ordinal|cuenta|dia`.
   El día es el literal almacenado. Las claves v1 conservan su conducta histórica.
@@ -86,7 +86,7 @@ Logs y comandos con EXIT real en `outputs/fin10-beta140-private/` del chat dueñ
 - FIN10 conserva sus diez mutantes de identidad, transporte, simetría y coste.
   FIN15 mata 11/11: la mutación de absorción antigua apunta ahora al lector v1;
   otra independiente elimina el lector v2. No se cambia ningún oráculo de céntimos.
-- Compatibilidad FIN15 legacy: 676 comparaciones exactas contra `9370565`, sin `#ref`.
+- Compatibilidad FIN15 legacy: 676 comparaciones exactas contra `d1ba2eb`, sin `#ref`.
   Caso conjunto nuevo: una retirada de 99 € no consume la referencia antes de una
   BOOK de 3,20 € del día siguiente; ambos órdenes conservan exactamente 320 céntimos.
 - E2E reales `compras-identicas-ids` y `fin15-pendiente-contabilizada`: 8/8,

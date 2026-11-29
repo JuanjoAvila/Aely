@@ -2,7 +2,7 @@
 // H3) Cobrado ANTES de su día y leído por Open Banking: el día del recibo `paidNet` lo restaba otra
 //     vez del saldo que ya lo llevaba (970 con 1.000 en el banco). La corrección se suma al pintar y
 //     al cerrar el mes, sin cambiar lo que significa `value`: un cliente con la versión anterior (la
-//     beta 4.26.239, `eb75d2908`, cargada de Git) y uno nuevo comparten la cuenta sin descuadrarla
+//     beta 4.26.239, `2413ee752`, cargada de Git) y uno nuevo comparten la cuenta sin descuadrarla
 //     (revisión de la 240, P2-2).
 // H4) Recibo en espera al leer y cobrado después: «¿Te llega?» lo daba por dentro de lo leído y lo
 //     restaba otra vez (mínimo 940 cuando lo justo es 970).
@@ -31,7 +31,7 @@ function carga(read){
 }
 const c=carga(f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8"));
 // El cliente de antes: la beta servida sobre la que nace la ronda (lo que tiene hoy otro móvil de la casa).
-const viejo=carga(f=>execFileSync("git",["show","eb75d2908415c5447555a5fb7c5b75ad6f48bfc7:"+f],{encoding:"utf8",maxBuffer:3e7,cwd:new URL("..",import.meta.url)}));
+const viejo=carga(f=>execFileSync("git",["show","2413ee7522bfa7516320f798bceb25775cd7625e:"+f],{encoding:"utf8",maxBuffer:3e7,cwd:new URL("..",import.meta.url)}));
 const totalsDe=c.__totals;
 const Y=2026,M=11,YM=Y*12+M;
 const cents=n=>Math.round(n*100);

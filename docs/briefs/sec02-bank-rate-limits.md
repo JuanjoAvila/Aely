@@ -1,7 +1,7 @@
 # SEC-02 · frecuencia de Open Banking
 
-Fuente candidata contra `main a9916c3cdb21c93f9d3a47653c0608e630ce50ab`.
-GO causal de Claude: `5267ceb4005ecb98b37da2f8e4efbb280fb85c33`, mensaje
+Fuente candidata contra `main 75e80a974d38da1ddede3ad8e260369b1afa24e6`.
+GO causal de Claude: `7d39f41239b8c6d8ecb06371743563d8ed2cacd5`, mensaje
 `coordinador-17-10b-go-inc0410-ops08-sec02-ux290904`. Sin despliegue.
 
 Las tres funciones no llamaban al limitador. En el ROJO previo, una RPC sintética
@@ -62,9 +62,9 @@ límites, mezclar usuarios, cambiar ventana, consumir state al denegar y sustitu
 el 302 del callback por un 429. Se ejecutan los handlers actuales y el helper
 real; SDK, RPC y transporte están simulados y sin red.
 
-## Remates de revisión (GO 1a420bb1)
+## Remates de revisión (GO 0983f493)
 
-El sucesor `sec02-pr249-remates-codex-20261017` parte de `3530483b` en esta misma
+El sucesor `sec02-pr249-remates-codex-20261017` parte de `9b11f833` en esta misma
 PR. El contrato anterior se mueve sin cambiar su cuerpo, salvo la raíz relativa
 del fichero y su comentario de entrada. Conserva la evidencia previa de doce
 mutantes muertos; no se repiten al verificar solo el traslado y el nuevo cliente.

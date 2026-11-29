@@ -1,6 +1,6 @@
 # OPS-0110 · actor autorizado en listo
 
-Candidata de tooling en `codex/cli-beta-actor`, sobre beta80.1 / `955765a9ec0ad96d20140a8f12da00c9fa04985c`. Sin publicación ni promoción. El arreglo de continuidad del Panel81 mantiene su implementación independiente.
+Candidata de tooling en `codex/cli-beta-actor`, sobre beta80.1 / `f5288e838e2ccc738344bf7d9363fa4d01dda8ce`. Sin publicación ni promoción. El arreglo de continuidad del Panel81 mantiene su implementación independiente.
 
 ## Problema y fuente de autorización
 
@@ -14,6 +14,6 @@ La consulta de eventos selecciona y filtra `user_id` antes del límite; el parse
 
 `tests/listo-actor.test.mjs` ejecuta el CLI real con transporte simulado que bloquea toda red no prevista. Está registrado en `scripts/run-tests.mjs`. Protege las dos direcciones de contaminación, retirada propia, partes sin autor y configuración vacía/ambigua/recortada/inválida/denegada/offline. La fixture previa de `beta-veredictos` declara ahora su perfil y actor sintéticos.
 
-- Contraste inicial: los 14 casos del guardián de actor fallan contra el script de `955765a9`; 14/14 pasan con el cambio. Tras la revisión temprana, los tres contratos añadidos sobre `null` propio/ajeno y decisiones ausentes/inválidas también pasan: 17/17 en el corte final. Las dos direcciones de contaminación y la retirada se ejecutan contra el CLI real, con filas ajenas devueltas pese al filtro remoto para comprobar también la defensa local.
+- Contraste inicial: los 14 casos del guardián de actor fallan contra el script de `f5288e83`; 14/14 pasan con el cambio. Tras la revisión temprana, los tres contratos añadidos sobre `null` propio/ajeno y decisiones ausentes/inválidas también pasan: 17/17 en el corte final. Las dos direcciones de contaminación y la retirada se ejecutan contra el CLI real, con filas ajenas devueltas pese al filtro remoto para comprobar también la defensa local.
 - `npm run build` PASS y ningún artefacto `public/` cambia. Runner con plan de Node afectado PASS: `listo-actor` (17 contratos), `beta-veredictos` (26 contratos), `relevant-tests`, `docs-frescura` y `guard-privacy`, 11,6 s. Sintaxis de los dos scripts y `git diff --check` PASS. No se ha ejecutado la suite completa, Deno ni Chromium.
 - No se han consultado perfiles ni partes reales. No se modifican `src/`, `public/`, Android, Edge, SQL, versiones ni el comparador del panel. PR y CI pendientes en este corte; el SHA final se identifica en la PR. La integración contra beta se hará después del freeze del Panel si el delta sigue siendo separable.

@@ -1,11 +1,11 @@
 # UX14 · bordes de pestañas · remate de la PR284, 19/10/2026
 
-Base de este remate: `e2a00f24f6b0e18b3020efab456b28eec0766d94`, R1 de la misma PR284.
+Base de este remate: `cd5556a842f945f8cf47c9aae90bd2de28b243b0`, R1 de la misma PR284.
 El [acta de R1](ux14-swipes-encadenados.md) conserva su comparación contra beta146.
 La fuente y los archivos privados sellados de R1 siguen intactos. Este remate aún requiere
 revisión, integración sobre beta vigente, CI general y aceptación móvil.
 
-La revisión de Claude (`1ab889a5f24efabae297dd9716ed3dd1305a7065`) señaló dos ramas
+La revisión de Claude (`bc28e71205c7bf667e8d048b9da9b2ccab2fbac2`) señaló dos ramas
 que aún calculaban la banda desde `-tab*ancho`: la última pestaña al seguir a la izquierda
 y la primera cuando se invierte un arrastre horizontal ya reclamado. Ahora ambas conservan
 `arrastreDesde`; la última mantiene el factor de goma 0,28 y la primera conserva su tope.
@@ -30,7 +30,7 @@ La llegada al extremo se comprueba con el asiento a más de 10 px de terminar. L
 incluye dedo y asentamiento. Dos rAF a dedo quieto delimitan los puntos de comparación.
 
 Orden real por cada borde: A1, B1, A2, B2. A es R1; B tiene las dos ramas corregidas.
-La carga ajena conocida sigue expresamente permitida por `4ff63f89` y el nuevo alcance;
+La carga ajena conocida sigue expresamente permitida por `d0b975c8` y el nuevo alcance;
 el censo fresco registró `beta-sources`, un navegador Edge y tests Playwright dirigidos con
 un worker. No se reclama exclusividad ni se modifica ningún proceso ajeno.
 
@@ -74,8 +74,8 @@ pedidos para el remate. Chromium de escritorio no acredita Android/WebView, 120 
 overscroll nativo, entrega servida ni aceptación móvil.
 
 Sintaxis y presupuesto de tamaño: EXIT 0, sin ampliar topes. **`docs-frescura`: EXIT 1**:
-detecta `src/modules/11-app-main.js` cambiado después del ancla versionada `e67fed9`.
-Ese cambio ya existe en el commit base R1 `e2a00f24`; el verde documental anterior de R1
+detecta `src/modules/11-app-main.js` cambiado después del ancla versionada `9ac1d4e`.
+Ese cambio ya existe en el commit base R1 `cd5556a8`; el verde documental anterior de R1
 se ejecutó antes de su commit y no acreditaba el SHA publicado. Se conservan ambos resultados
 fechados. No se cambia VERSION, el nombre de la rama ni el guardián para obtener un verde;
 queda bloqueado para la reconciliación de versión/notas por la integración de Claude.

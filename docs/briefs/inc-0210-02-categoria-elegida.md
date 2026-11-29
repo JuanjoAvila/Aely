@@ -1,6 +1,6 @@
 # INC-0210-02 · La categoría elegida a mano no se deshace
 
-Candidata **4.26.86**. Desarrollada sobre Validaciones82 `3467bbd4fddcd213f862bedddac971c827099f3d` (`9a232f1f`) e integrada el 3/10 sobre la beta 85 `cdfb2f2c9d3edf90b8f6299cdbb11d26feafe8c3`. Solo cliente.
+Candidata **4.26.86**. Desarrollada sobre Validaciones82 `683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0` (`2a107d11`) e integrada el 3/10 sobre la beta 85 `a56ebf83ee479698fb416ad968a89e1ee523d5ab`. Solo cliente.
 Sin servidor, migraciones, APK ni publicación propia. Datos de prueba ficticios.
 
 ## Síntoma
@@ -86,7 +86,7 @@ Un seguro con otro nombre seguía en Recibos antes y después: es el comportamie
 - Los generados de `public/` salen de `build-app`, no del merge.
 - Tamaño, mismo host y minificador, sellos 85.99→86.99: 1.297.925/353.252 B → 1.301.888/354.552 B (+3.963/+1.300). Topes 1272/347 KiB autorizados por el coordinador; márgenes 640/776 B.
 - Cierre de alcances: la tanda de Gastos por periodo lee ahora `catRuleKey`, `catStaleAfter`, `ackCategoryWrite` y `USER_CAT_RULES`, y los vigila. Las otras dieciocho y esta ya cerraban.
-- Los GO separados a `9a232f1f` y a `96c8e349` no acreditan la unión; lo que sigue se ejecutó sobre ella.
+- Los GO separados a `2a107d11` y a `1181dd88` no acreditan la unión; lo que sigue se ejecutó sobre ella.
 - Node completo en UTC: único rojo `memoria-espejo`, que depende de la memoria local de la máquina. Guardián de alcances: 1.254 dependencias y 409 datos mutados. Deno no está instalado en esa máquina: sin acreditar.
 - Mutantes sobre bundle reconstruido que mueren: guarda de saldo de la cuota, protección de la categoría, frontera de fecha de la regla, confirmación fija, ventana de categorías, Uber Eats y los nombres «Benzina» y «Fuel». Quitar «Taxi» del catalán no se nota (se escribe igual en el idioma de respaldo) y no cuenta. `i18n-keys` y `categories` no detectan un `cat_<id>` ausente porque la clave es dinámica: hueco anterior a esta tanda.
 - DOM conjunto con lease 51: 116 de 116 (Plan 39, Gastos por periodo 5, Gasolina/Taxi 6, categoría elegida 3, panel 63) en es/en/ca, sin reintentos, HTML `bcd6e54187c2e88d…`.

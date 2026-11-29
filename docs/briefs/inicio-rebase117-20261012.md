@@ -1,7 +1,7 @@
 # Inicio v4.2 sobre beta117: preparación de fuente
 
 Encargo `inicio-v42-desbloqueo-codex-20261011`, mismo titular y claim, rama y PR204.
-Base anunciada y verificada: `c5f62d6603d016150afd9d0e20547b608b323045`.
+Base anunciada y verificada: `e5304f49b97041b430989856894ea0a80aca669c`.
 La revisión anterior `b183f3fc` queda preservada en el historial y en una referencia
 local previa al rebase. Los cinco archivos públicos derivados se han ensamblado
 desde la fuente nueva y se congelan para validar el SHA exacto. Esta acta distingue
@@ -39,7 +39,7 @@ antigua exigiría quitar esa dependencia o deshacer el historial partido: no se
 hace para heredar una identidad. La web nueva requiere su propia revisión;
 este guardián no sustituye una revisión independiente ni acredita el OK anterior
 para la web nueva. Los dos contratos históricos comparten el bloque léxico
-`const read=sourceAt("c5f62d6603d016150afd9d0e20547b608b323045")`, con sus cuerpos
+`const read=sourceAt("e5304f49b97041b430989856894ea0a80aca669c")`, con sus cuerpos
 intactos: es la misma forma que la entrega final de Recibos DBC. Al rebasar sobre
 su integración se conserva ese patrón, sin cambiar aserciones, oráculos ni mutantes.
 Las tandas que se retiren no se reintroducen.
@@ -74,11 +74,11 @@ El resultado bloqueado anterior pertenece a otra tarea y no cierra este claim.
 
 ## Ensamblado y admisión tras los retornos del12/10
 
-Recibos cerró su result2422015b y devolvió su último lease da0f62dc a11:44:43 UTC.
-El retorno definitivo de la APK55 está en71c90feb; el ensayo anterior no autoriza
+Recibos cerró su result4a4896de y devolvió su último lease da0f62dc a11:44:43 UTC.
+El retorno definitivo de la APK55 está en61a247a4; el ensayo anterior no autoriza
 esta admisión. El grant propio permite fases nuevas con lock y censo propios,
 sin adoptar recursos ajenos ni interpretar la ausencia de lock como cesión.
-El ensamblador y los Node sueltos son libres según2a8e037.
+El ensamblador y los Node sueltos son libres segúnafcbb91.
 
 Build genera la fuente v4.2 sobre117 y sus cinco derivados públicos. Con el
 minificador oficial, reserva sintética95 B y117.99999 mide **1.342.988 B crudos /
@@ -97,7 +97,7 @@ Veredictos pasa después de esa corrección; las salidas anteriores se conservan
 
 Deno2.9.0 está disponible por su ejecutable real. La primera comprobación lo
 invocó erróneamente a través de Node y no ejecutó tests; ese intento no acredita
-Deno. GameAssist solo se excluye si se verifica su host y árbol, según f4ff217b,
+Deno. GameAssist solo se excluye si se verifica su host y árbol, según 56ddc63b,
 y se registra como posible ruido.
 
 ## Suite completa de172a9fa0 y corrección de tests obsoletos
@@ -117,7 +117,7 @@ el npm anterior conserva salida1 y ambos rojos.
 La fase funcional completa, con un worker y cero reintentos, terminó con salida1
 en52,8 minutos:1021 aprobadas, cinco fallos, una omisión preexistente y cero
 inestables. El hash del HTML servido permanece idéntico antes y después. La fase
-devolvió explícitamente su lease en7e24844c, con censo limpio; el claim continúa.
+devolvió explícitamente su lease enb2ff8df2, con censo limpio; el claim continúa.
 
 Dos fallos de `inicio-v42` proceden del marcador de instrumentación que aún
 incluía `budgetStreak`, retirado en el diseño3b. Se adapta exclusivamente la firma
@@ -137,7 +137,7 @@ secuencia expresa por prioridad de Producción.
 
 ## Focal de los dos specs corregidos, fuente cd856175
 
-Tras el retorno expreso de Claude25debdf6 y el de Recibos revisión3 en44c78c6b,
+Tras el retorno expreso de Claude8d506aea y el de Recibos revisión3 ened071c7a,
 coordinador28 concedió un grant nuevo, exclusivamente para los dos specs completos
 de Inicio y widget. La fuente congelada fue `cd85617523b38904a94c3033b71a3a052b4f7d56`;
 no se adoptó el grant ni el nonce anterior. La fase tomó su lock atómico propio
@@ -158,7 +158,7 @@ caso, pero no identifica qué dejó indisponible el servidor en la suite anterio
 El HTML servido conserva SHA-256
 `c0dfd08cdd909df23845bebb7aede1a9337bdb88039a167e68dbdf6b64565ed0`
 antes y después. La devolución expresa propia está en
-`ba4068c66b5b450fa62e44fee7a7d9daba2daba2`, nonce
+`c0e886089c05b4e3ea972fb6bd7ffff6c4dae5a0`, nonce
 `90cc2d95-ee1f-4438-bc6c-09220e8226d2`, con censo final limpio. La corrección
 cd856175 se empujó a la misma rama de PR204 tras ese resultado focal.
 

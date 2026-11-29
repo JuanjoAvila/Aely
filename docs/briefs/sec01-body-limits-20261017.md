@@ -1,12 +1,12 @@
 # SEC-01: port de entradas de once funciones, PR256 y remates privados
 
-GO causal `d0c6134774cacfaa8c0dfc1fb5503d06ea821111`. Rama propia desde
-PR249 `536882888eacc70921e462ab98e27620f613a29b`, cuya rama se conserva congelada.
-PR256 draft entregada en `0cd215b0cf6ab30a38bf2324e5b99618a9d34c28` y result original
-`f49adc1fce258a920081d0838c887907336b17ac` cerrado e inmutable. No desplegado.
+GO causal `70623b30ef4947231e67c5791205d22ca1a44728`. Rama propia desde
+PR249 `74d31ef3a70bace3d476f2410329bb53b44c264b`, cuya rama se conserva congelada.
+PR256 draft entregada en `9e4b38a11ea58a4379415b36a679bf40f0542c2d` y result original
+`27ae9cf1d499a880d3f1dbab4899e3efe2215630` cerrado e inmutable. No desplegado.
 La sucesora `sec01-pr256-callback-redirect-docs-remates-codex-20261017` mantiene al
-mismo titular y PR; claim nuevo `4fb5a77c549cabd3aafd65f8a491087686659e41`,
-ACK `317eef820d570b2d7b603893774b4bfb73d09d5b`, abierto durante estos remates privados.
+mismo titular y PR; claim nuevo `a51604925e0c9c366c9ba16a13310549c87717ad`,
+ACK `34d36c1105620fa6eeeecc442c5ff0d78ced4c8c`, abierto durante estos remates privados.
 
 Se incorporan únicamente entradas de bank-aspsps/connect/disconnect/sync/callback,
 categorize, delete-account y las cuatro MyInvestor. El lector cuenta bytes mientras llegan, cancela al exceder
@@ -46,10 +46,10 @@ instalar dependencias ni utilizar node_modules de otro checkout.
 
 ## Fuente MyInvestor incorporada sin sustituir sus guards
 
-Result finalPR252 `ba68ab652ad7ce1f3da7a46b5e73ba6541299a3e`, fuente final
-`3544dd35ffcf4b6cc81342eace87770ff2e83a3b`, recibidos completos bajo instrucción
-del coordinador. Merge normal `59d1b59255f4564c4c3b24d434285beb2d8ce83b`, padres
-`7b7b0f9d3f9242a71fa6c539a3b1dee8c8453072` y `3544dd35ffcf4b6cc81342eace87770ff2e83a3b`.
+Result finalPR252 `1d311277c898a14792185aa7ffc7453f044b3a3a`, fuente final
+`e808800e9b90ab2235ac202eac34579a5d1a0ba8`, recibidos completos bajo instrucción
+del coordinador. Merge normal `8abb0341b52363a34295b90b5c30145ee4b0e128`, padres
+`4604619b0b7cc55a8bfd71d82272701f43ae863b` y `e808800e9b90ab2235ac202eac34579a5d1a0ba8`.
 Único conflicto en permisos/selección de argumentos Deno del runner, resuelto conservando
 las dos entradas de tests SEC01 y los permisos/argumentos de carreras OPS08. Las siete
 fuentes bancarias y el lector de bytes quedaron intactos: no se repitieron52+4+16 ni los11
@@ -70,7 +70,7 @@ Los Node focales de keepalive/sync/emisor pasan con el adaptador nativo privado;
 cuatro handlers MyInvestor pasan la comprobación de tipos Deno cached-only/no-run.
 Los arneses de carreras/contadores cargan ahora el lector real, conservando sus oráculos.
 `myinvestor-refresh-save.ts`, `token_store.ts` y `myinvestor.ts` conservan exactamente la
-fuente aprobada3544dd35. Solo se añaden los imports/guardas y se cambia la lectura del
+fuente aprobadae808800e. Solo se añaden los imports/guardas y se cambia la lectura del
 body en connect/sync. No cambian CAS, contadores, cuotas, timeout ni telemetría.
 
 Se conservan los rojos originales de main y la incompatibilidad de PR211 por separado.
@@ -82,16 +82,16 @@ posterior permanecen preservados. Esta fase no repite ni publica esa entrega.
 Ingest/help/prices,09/hoja,VERSION,catálogo,caps y oráculos ajenos están intactos. No suite,
 CPU6,Gradle,SQLvivo,bancos reales,deploy ni móvil. Este brief no acredita servicio vivo.
 
-## Remates de la revisión independiente sobre 0cd215b0
+## Remates de la revisión independiente sobre 9e4b38a1
 
-GO `cb8c56a979b663a3b167618af8a1f9bb4c5d4603`: solo cuerpo inválido de callback y
+GO `4d9b8f2458d5a58fe90cdd83c137bed1055a826c`: solo cuerpo inválido de callback y
 tabla de límites existentes por función en `docs/SETUP-SUPABASE.md`. La salida inválida
 reutiliza el302 de error cerrado ya existente: web `?bank=error&msg=error`, APK
 `back.html?msg=error`. No expone JSON, cuerpo ni query OAuth; no añade diagnóstico.
 Se conserva cuota IP → lectura acotada → lookup/state válido → cuota usuario → canje.
 Ningún cambio al lector, topes, otros handlers, CAS/contadores de PR252 o guards de PR249.
 
-ROJO causal contra handler/lector exactos de `0cd215b0`, con las nuevas aserciones:
+ROJO causal contra handler/lector exactos de `9e4b38a1`, con las nuevas aserciones:
 5PASS/12FAIL, EXIT1. Tras sustituir solo la respuesta inválida:17PASS/0FAIL, EXIT0.
 Comando focal: `deno test --no-config --no-lock
 --allow-read=supabase/functions,supabase/config.toml

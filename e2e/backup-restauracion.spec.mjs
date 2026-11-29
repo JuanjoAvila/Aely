@@ -12,7 +12,7 @@ async function withCopy(page,server,make,overrides={}){
 }
 
 // Sustituye la caracterización del reemplazo inseguro por su contrato aprobado de solo lectura.
-// El ensayo anterior permanece reproducible en bc2fa093; no se omiten estos guardianes.
+// El ensayo anterior permanece reproducible en 66638a45; no se omiten estos guardianes.
 test("ver/cerrar no cambia mitades, decisiones, lápidas ni cloud; B conserva su cartera",async({page,browser})=>{
   const server=backupCloud();server.db.expenses=[row(expense(0)),row(expense(2))];
   const {copy}=await withCopy(page,server,s=>({...s,budget:333,deleted:["OPS02 lápida antigua"],

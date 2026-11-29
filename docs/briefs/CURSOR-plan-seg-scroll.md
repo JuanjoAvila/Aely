@@ -102,11 +102,11 @@ Plan › ir a la primera deuda ya no sube el scroll si la tarjeta cabe con la ca
 
 ## Entrega posterior: fundido del velo (1/11/2026)
 
-Rama `cursor/plan-seg-parpadeo`, partida de `e04778e0` (4.26.209). Sin bump de versión. El cambio está en esa rama, no en `origin/beta`.
+Rama `cursor/plan-seg-parpadeo`, partida de `2d1e50e8` (4.26.209). Sin bump de versión. El cambio está en esa rama, no en `origin/beta`.
 
 ### Qué se midió
 
-Chromium de escritorio, viewport Pixel 5, CPU a 4×, opacidad del `.v4-sheet-back` fotograma a fotograma con `requestAnimationFrame` y clic crudo (el de Playwright se come los frames). Bundle de `e04778e0`, antes del arreglo.
+Chromium de escritorio, viewport Pixel 5, CPU a 4×, opacidad del `.v4-sheet-back` fotograma a fotograma con `requestAnimationFrame` y clic crudo (el de Playwright se come los frames). Bundle de `2d1e50e8`, antes del arreglo.
 
 Al abrir «¿Te llega?», «Te deben» y la ficha de un pendiente, el primer fotograma vivo ya traía alfa **0,28** con la hoja todavía abajo (top ≈ 727). La animación del velo era `none`; la de la hoja, `sheetup` 0,42 s. Alfas distintas: solo `null` y `0.280`. Ese salto es el que apaga de golpe la pastilla verde de Recibos.
 
@@ -134,13 +134,13 @@ En el WebView del móvil, interpolar `background-color` puede ir peor que en est
 
 | Comando | EXIT |
 |---|---|
-| `npx playwright test e2e/plan-velo-fundido.spec.mjs --workers=1 --retries=0 -g "Te llega"` contra el bundle de `e04778e0` | 1 (primer fotograma 0,28) |
+| `npx playwright test e2e/plan-velo-fundido.spec.mjs --workers=1 --retries=0 -g "Te llega"` contra el bundle de `2d1e50e8` | 1 (primer fotograma 0,28) |
 | `npm run build` | 0 |
 | `npm run test:syntax` | 0 |
 | `node tests/relevant-tests.test.mjs` | 0 |
 | `npx playwright test e2e/plan-velo-fundido.spec.mjs --workers=1 --retries=0` tras el build | 0 (5 passed) |
 | `npx playwright test` de los 18 `e2e/plan-*.spec.mjs` `--workers=1 --retries=0` | 1 (260 passed, 2 failed) |
-| Los mismos 2 de `e2e/plan-gestionar.spec.mjs` (`cuatro grupos…`, `sin nada apuntado…`) contra `public/index.html` de `e04778e0` | 1, el mismo fallo (5 grupos por Personas; «Todos» no aparece con la lista vacía). No lo introduce este cambio |
+| Los mismos 2 de `e2e/plan-gestionar.spec.mjs` (`cuatro grupos…`, `sin nada apuntado…`) contra `public/index.html` de `2d1e50e8` | 1, el mismo fallo (5 grupos por Personas; «Todos» no aparece con la lista vacía). No lo introduce este cambio |
 | `npx playwright test e2e/deudas-metas-edicion-v4.spec.mjs --workers=1 --retries=0 -g "cierre\|cierra\|apertura de la hoja"` | 0 (22 passed) |
 
 ### Nota para la familia (propuesta, sin entrar en `RELEASE_NOTES`)
@@ -159,11 +159,11 @@ Animar `background-color` de `.v4-sheet-back` repinta la pantalla en cada fotogr
 
 Cerrar a mitad de la entrada: se lee la opacity computada del `::before`, se congela con `.v4-sheet-hold` (animación fuera, sin transición) y al frame siguiente `.v4-sheet-out` la lleva a 0. Sin esa congelación la animación de entrada sigue mandando y la opacity sube. La misma congelación, sobre el transform de la hoja: `sheetup` si no, devolvía la hoja hacia arriba y luego saltaba abajo.
 
-`prefers-reduced-motion` anula animación y transición también de `.v4-sheet-back::before`. `mcReduced()` sigue desmontando el cierre en el acto. El e2e mide la opacity del `::before` (en el bundle de `e04778e0`, que no lo tiene, cae al alfa del `background` del padre).
+`prefers-reduced-motion` anula animación y transición también de `.v4-sheet-back::before`. `mcReduced()` sigue desmontando el cierre en el acto. El e2e mide la opacity del `::before` (en el bundle de `2d1e50e8`, que no lo tiene, cae al alfa del `background` del padre).
 
 ### Que cae sin el arreglo (EXIT 1, mensajes reales)
 
-Contra `public/index.html` de `e04778e0`, con el e2e nuevo:
+Contra `public/index.html` de `2d1e50e8`, con el e2e nuevo:
 
 `npx playwright test e2e/plan-velo-fundido.spec.mjs --workers=1 --retries=0 -g "Te llega|mitad"`
 

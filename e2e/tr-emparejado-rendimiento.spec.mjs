@@ -4,8 +4,8 @@ import {execFileSync} from "node:child_process";
 import {seedLoggedInDashboard,dismissNews,installFixtureClock} from "./fixtures.mjs";
 test.use({serviceWorkers:"block"});
 const sources=[
- ["beta126",execFileSync("git",["show","33d39cb80764aaf22998f69ac8bbaeffeadf4013:public/index.html"],{encoding:"utf8",maxBuffer:16e6})],
- ["nogo228",execFileSync("git",["show","2ff4c59ed6cd0a3c436efda2f2c0a7fc40925fdb:public/index.html"],{encoding:"utf8",maxBuffer:16e6})],
+ ["beta126",execFileSync("git",["show","f76b55b119240b3756a318396db2369171ee2a53:public/index.html"],{encoding:"utf8",maxBuffer:16e6})],
+ ["nogo228",execFileSync("git",["show","ff9ba45712b26bdd74ee887ffa42a6c5ba3ac31c:public/index.html"],{encoding:"utf8",maxBuffer:16e6})],
  ["candidate",fs.readFileSync(new URL("../public/index.html",import.meta.url),"utf8")]
 ];
 for(const pairs of [380,5708])test("CPU6: 20000 filas y "+pairs+" pares, categoria y sync vacio",async({page},info)=>{

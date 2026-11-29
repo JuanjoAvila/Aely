@@ -14,7 +14,7 @@ Continúa [TRASPASO-2026-09-12-MADRUGADA.md](TRASPASO-2026-09-12-MADRUGADA.md), 
 |---|---|
 | producción (`main`) | **4.18.25** · sin tocar |
 | beta publicada | **4.19.76.1** — verificado con `version.json` del canal, no con Actions |
-| `beta` remota | `3f3cd79e` |
+| `beta` remota | `6c6cc157` |
 | panel de beta | **22 tandas**, ninguna con veredicto suyo ya dado |
 | en local sin pushear | nada |
 

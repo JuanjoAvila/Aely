@@ -256,7 +256,7 @@ await t("los handlers se ejecutan en modo estricto, como en Deno: el bank-callba
   // estricto eso no hace nada y el handler seguía hasta borrar cuentas y cursor; en estricto
   // lanza y sale por el `catch` general. Si este arnés dejara de ser estricto, la vieja
   // acabaría en `nolink` aquí y no en `error`.
-  const BASE = "f695a299";
+  const BASE = "2f35fecf";
   const vieja = handlerSrc(execFileSync("git", ["show", BASE + ":supabase/functions/bank-callback/index.ts"], { encoding: "utf8", maxBuffer: 5e6 }));
   const { tabla, link } = await conectado(60);
   const cursor = link.last_sync;
@@ -379,7 +379,7 @@ await t("compat: reconexión con 60 días de hueco y cliente de producción (sin
 });
 
 await t("compat: bank-callback nuevo con el bank-sync que hay desplegado · cliente beta 116 · 60 días", async () => {
-  const DESPLEGADA = "9a728812";
+  const DESPLEGADA = "1e53c760";
   const gitShow = (p) => execFileSync("git", ["show", DESPLEGADA + ":" + p], { encoding: "utf8", maxBuffer: 5e6 });
   const VIEJA = handlerSrc(gitShow("supabase/functions/bank-sync/index.ts"), gitShow("supabase/functions/bank-sync/demand-window.ts"));
   const bank = banco();

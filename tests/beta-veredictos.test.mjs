@@ -109,8 +109,8 @@ const changedIds=["tr-descripcion-clasificacion","fin05-widget-reentrada","fin05
 const soloWebIds=["inc-2809-02-ayuda-ciclo"];
 const readSource=f => fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
 // Cerrar una entrega no debe borrar la regresión de su identidad y sus rechazos históricos.
-const historicalNotes=JSON.parse(execFileSync("git",["show","4403b252933410741a877eea59b85d812b2fe543:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
-const baselineCache=new Map(),baselineSource=f=>{if(!baselineCache.has(f))baselineCache.set(f,execFileSync("git",["show","684a839d286f68d66c8855cf6e1a626b7220fd64:"+f],{encoding:"utf8",maxBuffer:10e6}));return baselineCache.get(f);};
+const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f9f97a7ecb9113d2aed9de:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:5e6}));
+const baselineCache=new Map(),baselineSource=f=>{if(!baselineCache.has(f))baselineCache.set(f,execFileSync("git",["show","fde8d2d1911ef97cf887920912cb604d6bb54df2:"+f],{encoding:"utf8",maxBuffer:10e6}));return baselineCache.get(f);};
 const baselineScopes=JSON.parse(baselineSource("scripts/beta-sources.json"));
 const registered=JSON.parse(readSource("scripts/beta-sources.json"));
 const approvedIds=["fin05-widget-reentrada", "fin05-pago-cerrada", "tr-descripcion-clasificacion", "widget-banco", "widget-app-cerrada", "inc-2709-01-arranque-red", "inc-2809-02-ayuda-ciclo"];
@@ -185,7 +185,7 @@ t("CLI real: revocación remota, rechazo histórico exacto y entrega desconocida
     import fixtureFs from 'node:fs';
     import {execFileSync as fixtureGit} from 'node:child_process';
     const fixtureRead=fixtureFs.readFileSync;
-    const fixtureNotes=fixtureGit('git',['show','4403b252933410741a877eea59b85d812b2fe543:src/data/release-notes.json'],{encoding:'utf8',maxBuffer:5e6});
+    const fixtureNotes=fixtureGit('git',['show','2c185104ef7b537e97f9f97a7ecb9113d2aed9de:src/data/release-notes.json'],{encoding:'utf8',maxBuffer:5e6});
     fixtureFs.readFileSync=function(file,...args){return String(file).replaceAll(String.fromCharCode(92),'/').endsWith('/src/data/release-notes.json')?fixtureNotes:fixtureRead.call(this,file,...args);};
     process.argv=[process.execPath,'fixture','--json'];
     globalThis.fetch=async url => {

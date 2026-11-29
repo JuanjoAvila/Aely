@@ -1,9 +1,9 @@
 # Descarga incompleta: revisión de reservas del13/10/2026
 
 Task vigente: `bancos-descarga-incompleta-revision-reservas-codex-20261013`.
-Claim/base canónica124: `f5904735b514751ee926d25c22c92195b6ce3653`, inmutable.
+Claim/base canónica124: `f209eba4588e7b0085fb46d06392517657384155`, inmutable.
 Rebase de los tres commits propios de PR223 sobre la dependencia REMOTA expresamente ordenada:
-`origin/claude/brokers-falsa-caducidad`, `2d53ab24dc32a83faf17ce08c3b2d50b304d8e55`.
+`origin/claude/brokers-falsa-caducidad`, `9205c9efa248dae03854e310c13066fb8538698f`.
 Esa dependencia contiene VERSION4.26.122; no es un rollback publicado de beta124.
 La rama ajena se conserva. La ejecución propia se revisa contra2d53, no contra una integración nueva.
 El result histórico9798 y su enmienda terminala7b1 permanecen cerrados; esta revisión tiene claim/result nuevos.
@@ -61,8 +61,8 @@ FIN01 ajeno sigue retenido. B no se reclama hasta verificar el result/release de
 ### Descarga bancaria incompleta — candidato13/10/2026
 
 Encargo `bancos-descarga-incompleta-codex-20261013`. Base histórica122
-`e6e211a5d94e50b03597d5c91230c974d3e72232`; ejecución rebasada sobre123
-`3625fa7ed5134cfbc5e364adc4f588bfdaf670c0`. Fuente para revisión; no despliegue ni publicación.
+`35ea1d3957d351977dadbad40da6b4e2daeeb63c`; ejecución rebasada sobre123
+`191f73e68a37d0fa8cd31248dcb47d4b057c70f4`. Fuente para revisión; no despliegue ni publicación.
 
 ## Por qué aparecía el mismo aviso
 

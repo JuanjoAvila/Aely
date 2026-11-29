@@ -3,8 +3,8 @@
 ## Producción exclusiva verificada
 
 El dueño aprobó el visor y autorizó producción el 27/9: «aprobado, súbelo».
-Candidata exclusiva **e91debd81a69003cc0c1319f15ef8c1d5ec1e9c1** sobre main
-f5e6b514, revisada GO por Claude en checkout propio: 23 validador y **18/18** visor/persistencia
+Candidata exclusiva **a9d42d6e619ec11df304b4dfee9a47c084ef6f1b** sobre main
+8e393f9f, revisada GO por Claude en checkout propio: 23 validador y **18/18** visor/persistencia
 de main (11+7; los dos casos FIN-05 de beta quedan fuera). Hunks OPS-02 idénticos a beta;
 fuentes de widget/App/cloud/motor, Android, Supabase y workflows de main sin cambios.
 Historial conservado: notas 4.26.56 seguidas de 4.26.52, sin anunciar tandas no aprobadas.
@@ -12,8 +12,8 @@ Historial conservado: notas 4.26.56 seguidas de 4.26.52, sin anunciar tandas no 
 Codex ejecutó **446 funcionales directos**, cero fallos/flakies, una captura opcional omitida;
 **7/7 rendimiento**, **23/23 validador**. Runner Node completo: solo falla memoria-espejo
 por memoria local ajena; no se regenera para fabricar verde. Deno ausente localmente.
-Merge **426131959a75e5af8923009646caf20fd5b8e430**: árbol Git
-**1ec31778c6ec2a22306da412ac71dd9d1de9217e**, idéntico a e91debd8; sintaxis PASS.
+Merge **426617e09b88df246b76f2dfbe21d21630d72579**: árbol Git
+**1ec31778c6ec2a22306da412ac71dd9d1de9217e**, idéntico a a9d42d6e; sintaxis PASS.
 [Promote exclusivo 36343752892](https://github.com/JuanjoAvila/Aely/actions/runs/36343752892)
 y [Pages workflow_dispatch 36344438830](https://github.com/JuanjoAvila/Aely/actions/runs/36344438830)
 corresponden a esta entrega: Promote espera el deploy de su SHA antes de dar éxito.
@@ -25,7 +25,7 @@ Cotejo público **2026-09-27T19:41:12.228Z**:
 | Manifiesto/bundle/HTML/SW | HTTP 200; producción **4.26.56**. |
 | ZIP | 866369 bytes; SHA256 `e918c44d6c238a3a04a77ea0cbbdc8ed7a811e1cfe0239c6bd774cb6a7f0d6b3`. |
 | HTML del ZIP y HTTP | Idénticos, SHA256 `bcf06c67e8e6dd2cf72510f30711c9ddcf841af50821d7455ef09c054973ab55`; APP_VERSION 4.26.56 y seis scripts vm.Script PASS. |
-| SW del ZIP y HTTP | Idénticos; `4.26.56-2026-09-27-4261319`. |
+| SW del ZIP y HTTP | Idénticos; `4.26.56-2026-09-27-426617e`. |
 | Validador/comparador | Idéntico al minificado del bundle completo revisado; SHA256 `fe4b6fa3bc1b7fb578661739a667cd20f444c4442731cff1463997e93b74de08`. |
 | Panel/visor | Idéntico al revisado; SHA256 `11ddb018f483eeae08ac775236e8cd97df5963b097b6a311e9b8263df6fb9f76`. |
 | APK estable del ZIP y HTTP | Idénticos, **4.26.32 / 48**. No APK ni backend nuevos. |
@@ -42,10 +42,10 @@ Las menciones siguientes a móvil/producción pendientes describen el cierre bet
 y quedan superadas por la autorización y publicación exclusivas documentadas arriba.
 
 **Visor aprobado e implementado; publicado exclusivamente en beta 4.26.56.1.** Rama aislada
-`codex/ops02-restauracion`, base beta `f7b66aef5fc35b8e3b3b17327c46309a421f22a7`.
-**Código revisado:** `978420fcd8c909582ec6de409e23a83aa8cbc012`. Claude GO sobre ese SHA,
+`codex/ops02-restauracion`, base beta `857441d757a831a8c5482dbc10a60529f142fcb8`.
+**Código revisado:** `76038eb20e51d4bbf375a581174979621266bd95`. Claude GO sobre ese SHA,
 build limpio, 23/23 unitarios y 20/20 visor/persistencia en checkout propio; sintaxis, idiomas y
-frescura PASS. Mensaje local privado `20260927T1839Z-claude-ops02-go-978420fc`.
+frescura PASS. Mensaje local privado `20260927T1839Z-claude-ops02-go-76038eb2`.
 [CI beta 36341481895](https://github.com/JuanjoAvila/Aely/actions/runs/36341481895) **SUCCESS**
 sobre el SHA revisado: suite completa Node, cuatro archivos Deno, 456 E2E funcionales directos
 y siete de rendimiento; cero flakies, un omitido de capturas opcionales (`MC_TIROS`).
@@ -66,12 +66,12 @@ No hay autorización de producción, restauración real, backend ni reparación 
 | Manifiesto beta / bundle anunciado | HTTP 200 ambos; versión `4.26.56.1`, canal `beta`, huella `5a1c27fbf9e68e34`. |
 | ZIP descargado | 870.903 bytes; SHA256 `2eb189866858dc5bcc71b8b1f5668ffad4a6dca6dc35664e62d9525cb89fbfc3`. |
 | HTML activo | `APP_VERSION:4.26.56.1`; seis scripts inline pasan `vm.Script`. |
-| SW activo | `4.26.56.1-2026-09-27-978420f`. |
+| SW activo | `4.26.56.1-2026-09-27-76038eb`. |
 | Validador/comparador activos | Bloque minificado idéntico al local, SHA256 `fe4b6fa3bc1b7fb578661739a667cd20f444c4442731cff1463997e93b74de08`. |
 | Panel/visor activos | Bloque minificado dentro del bundle completo idéntico al local, SHA256 `11ddb018f483eeae08ac775236e8cd97df5963b097b6a311e9b8263df6fb9f76`. |
 | Notas publicadas | Primera entrada `4.26.56`, es/en/ca y guion beta propio. |
 | APK | Manifiesto del ZIP `4.26.55 / 51`, sin cambios nativos; entrega web/OTA. |
-| Producción | Manifiesto HTTP 200 sigue `4.26.52`; main sigue `f5e6b514a00b767a07e7ef8d58cf158fe75e93b9`. |
+| Producción | Manifiesto HTTP 200 sigue `4.26.52`; main sigue `8e393f9f59f3fb688c5f05aeae8e5a70e32d1b31`. |
 
 La comparación usa la transformación del bundle completo con esbuild 0.25.5 y
 `minifyIdentifiers:false`, igual que CI. No se confunde el cambio de alias local de un parámetro
@@ -116,7 +116,7 @@ no reintroducir el reemplazo conectado inseguro. No hay datos ni migración que 
 
 ## Caracterización histórica, anterior al visor
 
-El commit `bc2fa093bc1ce3dee7c3e215d2d318ea87376f65` conserva los diez ensayos originales;
+El commit `66638a45308edf2c072ea7e716f9aebd896e7ecc` conserva los diez ensayos originales;
 Claude dio GO sobre ese SHA y repitió 19/19 con persistencia. Lo que sigue documenta **la base
 anterior** y explica por qué se sustituyó el reemplazo conectado. Su propuesta fue aprobada;
 el diff histórico no es el código final. Los resultados de restauración no describen el visor.
@@ -145,7 +145,7 @@ Fuentes ejecutadas sin extraer/reimplementar lógica de App:
 
 ## Cómo repetir
 
-Para repetir la caracterización histórica, usar otro checkout aislado del SHA `bc2fa093`;
+Para repetir la caracterización histórica, usar otro checkout aislado del SHA `66638a45`;
 el spec vigente prueba el visor. Con las dependencias existentes y Chromium instalado:
 
 ```text
@@ -285,7 +285,7 @@ su único fallo fue `memoria-espejo`, por documentos locales ajenos ya desfasado
 el espejo ni se incorporó trabajo ajeno para fabricar un verde. Ese fallo impide al runner lanzar
 E2E; los 19 casos se ejecutan por CLI directo. Deno omitido expresamente; no hay cambios Edge.
 Sintaxis, privacidad, frescura de documentación, mapa, identidad y mezcla PASS.
-Caracterización revisada GO al SHA `bc2fa093` por Claude (19/19 con persistencia en su checkout).
+Caracterización revisada GO al SHA `66638a45` por Claude (19/19 con persistencia en su checkout).
 No afirmar suite completa, CI remoto, beta ni prueba móvil por un ensayo local.
 
 OTA/APK: no necesarias para estos tests/docs; comportamiento publicado sin cambios.

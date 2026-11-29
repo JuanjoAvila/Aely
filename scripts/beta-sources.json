@@ -4135,7 +4135,7 @@
       "android/app/src/main/java/com/micartera/app/WidgetPeriod.java"
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "d27d622918f5ad197d56b51bd6cd2bd14f2659698ee60e8df732f3ff170a4282",
@@ -5993,7 +5993,7 @@
       "supabase/functions/_shared/wallet.ts"
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "d27d622918f5ad197d56b51bd6cd2bd14f2659698ee60e8df732f3ff170a4282",
@@ -7036,7 +7036,7 @@
       "supabase/functions/_shared/enablebanking.ts"
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "e26f0b5f1b03a6bf8480a9b7a25d91b69401001056c01ab2fe77e08cc3a14df7",
@@ -7044,7 +7044,7 @@
         "edge": "487b4776e900de6766e78b54109af4053b3b172d3428f45252cf7ff4591d3015"
       },
       "ampliada": {
-        "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+        "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
         "huella": "05c57324",
         "codigo": "900092316d5df0b190fb66b8f04490063a6f817519046ecfad61393e492e0cde",
         "revisiones": {
@@ -8841,7 +8841,7 @@
       "android/app/src/main/java/com/micartera/app/WidgetPeriod.java"
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "2137193d58dcb1ec2d6fe0a3c943d3252a86b6fe72204fac4b89e7506d8671f0",
@@ -10699,7 +10699,7 @@
       "supabase/functions/_shared/wallet.ts"
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "d27d622918f5ad197d56b51bd6cd2bd14f2659698ee60e8df732f3ff170a4282",
@@ -10732,13 +10732,13 @@
       }
     ],
     "auditoria": {
-      "sha": "26972970d216f272b0d555d7d8548bb99afd6ba5",
+      "sha": "ac1176f340c1d68cc20dab11b9ed9f162d3d20c5",
       "version": "4.26.69.1",
       "revisiones": {
         "web": "4e9d7540e4550fb07fa1fab49e271d0f7a096799994a39f7a9e7ff833c116749"
       },
       "ampliada": {
-        "sha": "26972970d216f272b0d555d7d8548bb99afd6ba5",
+        "sha": "ac1176f340c1d68cc20dab11b9ed9f162d3d20c5",
         "huella": "73559744",
         "codigo": "0ff7d998ea1e1084c074447210b3f4c568f896c8516a74c8640da7197bb2600c",
         "revisiones": {
@@ -11347,13 +11347,13 @@
       }
     ],
     "auditoria": {
-      "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+      "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
       "version": "4.26.68.1",
       "revisiones": {
         "web": "7332880ccdad86a6fa2302c07769fe7f542b157c7ceec1a82276b3bace9ca9a9"
       },
       "ampliada": {
-        "sha": "17aeacc03f595412c044d276c900707cbbd008c8",
+        "sha": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
         "huella": "c10490c6",
         "codigo": "3e97e637144a7f84fce4846d2eb13c3836d54deb1d27a3e4aadbb8bd10723e11",
         "revisiones": {

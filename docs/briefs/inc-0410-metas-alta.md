@@ -1,6 +1,6 @@
 # INC-0410 · Alta de reglas de Metas
 
-Borrador web 4.26.94 sobre beta 4.26.93.2 (`4e65fa11`), entrega de Claude en `codex/inc-0410-metas-mensual` y cierre de Codex en `codex/0410-metas94-history-e2e`. Sin publicar y sin aceptación móvil. Responde al rechazo vigente de la 4.26.87 (tanda `inc-0310-01-meta-regla`) **sin cerrarlo**. Lo que sigue describe la primera parte (alta de reglas y guardado del estado), preparada como 4.26.91 sobre `be3081ab` y nunca publicada; el contrato mensual decidido después por el dueño tiene su [acta](inc-0410-metas-mensual.md).
+Borrador web 4.26.94 sobre beta 4.26.93.2 (`bc432fdb`), entrega de Claude en `codex/inc-0410-metas-mensual` y cierre de Codex en `codex/0410-metas94-history-e2e`. Sin publicar y sin aceptación móvil. Responde al rechazo vigente de la 4.26.87 (tanda `inc-0310-01-meta-regla`) **sin cerrarlo**. Lo que sigue describe la primera parte (alta de reglas y guardado del estado), preparada como 4.26.91 sobre `ccec98b4` y nunca publicada; el contrato mensual decidido después por el dueño tiene su [acta](inc-0410-metas-mensual.md).
 
 ## Qué se rechazó
 

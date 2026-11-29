@@ -9,16 +9,16 @@ por EXIT real o parseando el resultado, nunca por el mensaje de un commit.
 
 ### 1. Terminar el PROMOTE de la ronda 4.24 a producción — **está a un push**
 
-Rama `promote/4.24.5`, tip **`e82e43c2`**, encima de `641c1244` (= `origin/beta`).
+Rama `promote/4.24.5`, tip **`0e119cc3`**, encima de `95ab13fd` (= `origin/beta`).
 Worktree: `.claude/worktrees/claude-rev-4244` (con `npm ci` hecho).
 
 **DOBLE VERDE ya pasado sobre ese tip exacto:** `npm test` → **277 passed, EXIT 0** ·
 `TZ=UTC npm test` → **277 passed, EXIT 0**. Una sola suite a la vez en la máquina.
 
 Tres commits sobre beta:
-- `9445307c` — las CINCO entradas 4.24.x del JSON colapsadas en UNA nota (4.24.5) con `tandas: []`.
-- `f41dbd32` — espejo de memoria (`panel-beta-reabre-ajustes`).
-- `e82e43c2` — el test `inicio-offline` que estaba verde por la razón equivocada (ver §2).
+- `77907697` — las CINCO entradas 4.24.x del JSON colapsadas en UNA nota (4.24.5) con `tandas: []`.
+- `77907697` — espejo de memoria (`panel-beta-reabre-ajustes`).
+- `0e119cc3` — el test `inicio-offline` que estaba verde por la razón equivocada (ver §2).
 
 Lo que queda, en este orden (receta de `promote-4-19-106-como-se-hizo`):
 
@@ -46,17 +46,17 @@ Verificado que la cadena está bien encajada hoy:
 
 | tanda | rama | tip | estado |
 |---|---|---|---|
-| 4.25 bancos + tooling | `codex/bancos-historico-caixa` | `f9e11263` | **revisada entera por Claude** |
-| 4.26 categorías | `codex/categorias-personales` | `8c70d897` | cuelga de 4.25 ✔ |
-| 4.27 ayuda (IA APAGADA) | `codex/asistente-hibrido` | `73bb3ca5` | cuelga de 4.26 ✔ |
+| 4.25 bancos + tooling | `codex/bancos-historico-caixa` | `ccb27228` | **revisada entera por Claude** |
+| 4.26 categorías | `codex/categorias-personales` | `5707ce59` | cuelga de 4.25 ✔ |
+| 4.27 ayuda (IA APAGADA) | `codex/asistente-hibrido` | `8dad7648` | cuelga de 4.26 ✔ |
 
 ⚠ Son una CADENA: empujar el tip de 4.27 a beta le mete las tres a la vez, y él pidió por
 bloques. Uno, su veredicto, y el siguiente:
 
-1. beta ← `f9e11263` + desplegar `bank-sync` (**OK suyo ya dado**). Comprobar **en vivo** que su
+1. beta ← `ccb27228` + desplegar `bank-sync` (**OK suyo ya dado**). Comprobar **en vivo** que su
    CaixaBank trae movimientos (campos `truncated`/`transactionError`, sin 5xx).
-2. Con su veredicto → beta ← `8c70d897`.
-3. Con su veredicto → beta ← `73bb3ca5`. La IA remota sigue apagada hasta que él vea el coste.
+2. Con su veredicto → beta ← `5707ce59`.
+3. Con su veredicto → beta ← `8dad7648`. La IA remota sigue apagada hasta que él vea el coste.
 
 Si algo se rechaza, se arregla en ESE eslabón y se recoloca lo de arriba. Las tandas que él
 aprueba se BORRAN del array de notas; las que no, se quedan.
@@ -67,10 +67,10 @@ aprueba se BORRAN del array de notas; las que no, se quedan.
 
 | | |
 |---|---|
-| producción (`main`) | **4.23.1** `c34fe81c` — sin tocar todavía |
-| beta | **4.24.4** `641c1244`, publicada y **APROBADA** |
+| producción (`main`) | **4.23.1** `bfc042df` — sin tocar todavía |
+| beta | **4.24.4** `95ab13fd`, publicada y **APROBADA** |
 | veredictos 16/9 06:50Z | ✅ `4.24.4/ajustes-no-bucle` 2 ok/0 fallos · ✅ `4.24.2/inicio-offline-2` 2 ok/0 fallos |
-| promote listo | `promote/4.24.5` `e82e43c2` — doble verde, sin empujar |
+| promote listo | `promote/4.24.5` `0e119cc3` — doble verde, sin empujar |
 | APK | 46 (4.20.4). 4.24.x es solo cliente: viaja por OTA, no toca el nativo |
 | Edge | nada desplegado hoy. Pendientes: `ingest` (tras el promote) y `bank-sync` (con 4.25) |
 
@@ -91,7 +91,7 @@ aprueba se BORRAN del array de notas; las que no, se quedan.
   `release-notes.json`, pero **el SW la tiene precacheada, así que `page.route` no corta nada**; y
   sembraba `_rnHead_4.24.2` cuando en e2e `CONFIG.APP_VERSION` es **«dev»**. Lo que lo ponía verde
   era el texto de la tanda REAL en el JSON del repo. Al colapsar la ronda para producción ese
-  texto desapareció y saltó el rojo. Arreglado en `e82e43c2`: SW bloqueado en ese caso, clave
+  texto desapareció y saltó el rojo. Arreglado en `0e119cc3`: SW bloqueado en ese caso, clave
   derivada en caliente, texto que solo existe en localStorage, y se comprueba que
   `RELEASE_NOTES` se quedó en UNA entrada. **Moraleja para revisar tests de red: si hay SW por
   delante, `page.route` miente.**

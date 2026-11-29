@@ -96,7 +96,7 @@ test("edicion de categoria con 20000 filas conserva parejas y evita recalcular f
  console.log(JSON.stringify({nodeDiagnostic:{rows:20000,pairs:5708,categoryMs:elapsed,dateRecalculations:calls,cpuThrottle:"none; CPU6 pending remote"}}));
 });
 test("12 estados de 90 dias: legado sin vinculos, distintos y medianoche conservan cada mes",()=>{
- const old=loadPureLogic(execFileSync("git",["show","6342459b0eeecd65eb1817db8e01bc179787c549:public/index.html"],{encoding:"utf8",maxBuffer:16e6}));
+ const old=loadPureLogic(execFileSync("git",["show","e9d73b9df8cd9549b41f0a23951a1d8953289cf8:public/index.html"],{encoding:"utf8",maxBuffer:16e6}));
  old.Date=c.Date;const tables=[];
  for(let seed=0;seed<12;seed++){
   let s=state(),all=[];

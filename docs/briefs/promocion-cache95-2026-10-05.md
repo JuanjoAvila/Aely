@@ -1,6 +1,6 @@
 # Promoción selectiva · Volver con mucho historial
 
-Candidata local4.26.95 desde main `8bb0398f9d16a848b984c989a6515e87937c815c`. Aprobación directa exclusiva del dueño: [instrucción pública](https://github.com/JuanjoAvila/Aely/issues/130#issuecomment-6002761941). Fuente aprobada PR133 `7596245af491d5e0ce689307c2d7494238f28da9`, integrada en beta `dd59064e1edb6bd0e14a0d9682a9b61f47dc212e` y manifiesto observado4.26.95.1/897ff1d2d7c7bd32. Este documento no acredita por sí solo ninguna entrega posterior.
+Candidata local4.26.95 desde main `302b906a61991e350c9544dab1fe15d554337ef8`. Aprobación directa exclusiva del dueño: [instrucción pública](https://github.com/JuanjoAvila/Aely/issues/130#issuecomment-6002761941). Fuente aprobada PR133 `c2a018b0879c1edce061f6e72c7ed6c56a865ca8`, integrada en beta `b3349a7b74ca3205853cb2be01ec3b1eab0a3803` y manifiesto observado4.26.95.1/897ff1d2d7c7bd32. Este documento no acredita por sí solo ninguna entrega posterior.
 
 Solo se porta `_pdMs` y su comentario exacto aprobado, junto al guardián de caché registrado. Los demás módulos de producto permanecen en main. Notas es/en/ca conservadas, nota95 sin tandas en producción; no se borra el histórico ni se incorporan otras notas beta. No APK/Android/Edge/SQL ni operaciones financieras.
 

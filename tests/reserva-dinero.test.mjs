@@ -722,7 +722,7 @@ t("la tanda de edición actual conserva sus guardas sin congelar el historial fu
   const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
   const reg=JSON.parse(read("scripts/beta-sources.json")),id="inc-0810-metas-editar-regla",scope=reg[id];
   const localNote=JSON.parse(read("src/data/release-notes.json")).find(n=>n.v==="4.26.108");
-  const note=JSON.parse(execFileSync("git",["show","c7593e86f6665d69fa20bd3f5f8f20c4710a5d9c:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:8e6})).find(n=>n.v==="4.26.108");
+  const note=JSON.parse(execFileSync("git",["show","6ff7ea2e3abcf1501e355cfcca13a16c14752755:src/data/release-notes.json"],{encoding:"utf8",maxBuffer:8e6})).find(n=>n.v==="4.26.108");
   assert.deepEqual(localNote.tandas,[],"la nota de producción conserva el historial sin una revisión activa");
   assert.ok(note&&note.tandas.some(g=>g.id===id),"la edición tiene su propia comprobación vigente");
   const unit=note.tandas.find(g=>g.id===id);
@@ -735,7 +735,7 @@ t("la tanda de edición actual conserva sus guardas sin congelar el historial fu
   for(const key of ["historial","auditoria","codigosCompatibles","compatibilidadGit","codigoDesde","revisionesDesde","verdict"]){
     assert.equal(scope[key],undefined,"sin equivalencias heredadas: "+key);assert.equal(unit[key],undefined,key);
   }
-  const previous=JSON.parse(execFileSync("git",["show","8dcc5ed39b6e212ba1e34a90b550685794ce0bd5:scripts/beta-sources.json"],{encoding:"utf8",maxBuffer:8e6}))["inc-0310-01-meta-regla"];
+  const previous=JSON.parse(execFileSync("git",["show","d89937ab33fc8997a56133edd027dc66eaef7d81:scripts/beta-sources.json"],{encoding:"utf8",maxBuffer:8e6}))["inc-0310-01-meta-regla"];
   const current=reg["inc-0310-01-meta-regla"];
   // Integración 4.26.129: la limpieza borró el comentario que cerraba el bloque de pinNavVisible (hoy cierra en endTopClearNow)
   // y la función freqLabel; la alta anterior se compara con la ancla de hoy, sin exigir que sobreviva un texto borrado a propósito.

@@ -9,7 +9,7 @@
    Aquí viaja el contrato entero, con el Java de producción de TRES APK a la vez:
      payload que construye la web (código real de 11-app-main.js) → texto JSON → lectura con los
      getters REALES de Capacitor (node_modules) → `updateWidget` → `MiCarteraWidget` → lo pintado.
-   APK 52 = 22396f9a · APK 53 = dfc02866 · APK 54 = el árbol de trabajo.
+   APK 52 = 87494f8d · APK 53 = 04ac10e2 · APK 54 = el árbol de trabajo.
    Solo preferencias, RemoteViews y org.json son dobles. El doble de org.json tipa los números con
    la regla de `JSONTokener.readLiteral` de Android: entero que cabe en int → Integer, entero mayor
    → Long, con punto → Double. */
@@ -21,7 +21,7 @@ import {spawnSync} from 'node:child_process';
 import {loadPureLogicFromFile} from '../scripts/load-pure-logic.mjs';
 const root=path.resolve(import.meta.dirname,'..');
 const nativeDir='android/app/src/main/java/com/micartera/app/';
-const REFS={52:'22396f9a',53:'dfc02866',54:null};
+const REFS={52:'87494f8d',53:'04ac10e2',54:null};
 const show=(ref,file)=>{
   if(!ref) return fs.readFileSync(path.join(root,file),'utf8');
   const r=spawnSync('git',['show',ref+':'+file],{cwd:root,encoding:'utf8',maxBuffer:64*1024*1024});
@@ -36,7 +36,7 @@ const photoOf=src=>{
     'widgetCash','trAccW','entOf','widgetBudgetLeft','widgetSafeLiq',src.slice(a,b+end.length)+'\nreturn data;');
 };
 const mainNow=show(null,'src/modules/11-app-main.js');
-const WEB={w111:photoOf(show("b2dfd2c01d7ec6a9a30b74ae71d473054932c42f","src/modules/11-app-main.js")),nueva:photoOf(mainNow),w115:photoOf(show(REFS[53],'src/modules/11-app-main.js'))};
+const WEB={w111:photoOf(show("4935a3051d54a726670aa0ec4eea00d5486fd1bb","src/modules/11-app-main.js")),nueva:photoOf(mainNow),w115:photoOf(show(REFS[53],'src/modules/11-app-main.js'))};
 const cli=loadPureLogicFromFile(), nowMs=Date.now(), RealDate=cli.Date;
 cli.Date=class extends RealDate {static now(){return nowMs;}};
 const iso=ms=>new Date(ms).toISOString();

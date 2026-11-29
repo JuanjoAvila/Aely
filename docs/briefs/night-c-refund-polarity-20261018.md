@@ -1,7 +1,7 @@
 # Compra y devolución con la misma referencia
 
-Base de implementación: beta 141, `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13`.
-Contrato: `6c965ff8649568ededca6ae765c4e3cbd0f8dacf`.
+Base de implementación: beta 141, `70d28588f7dde612b44751ab7e50cd8f47f13abf`.
+Contrato: `2d7ffac22a9d0fa46c57baa94a75a1298ec2c3d3`.
 
 Una compra de 12,34 euros y su devolución con la misma referencia bancaria
 se reducían a una sola fila. La investigación reprodujo el fallo en mezcla
@@ -27,7 +27,7 @@ Los vínculos nuevos de borrado conservan `bankRefV: 2` y `bankRefSign` al
 pasar por `pushGemelos`; los vínculos antiguos sin versión siguen sin signo.
 
 FIN17 (PR267) ya incorpora FIN11 (PR266), según la revisión de Claude
-`181d74fd`. Su registro de confirmados deberá conservar la polaridad al
+`01f0c032`. Su registro de confirmados deberá conservar la polaridad al
 integrarse; Claude coordina esa composición. Esta candidata no modifica
 esas ramas ni acredita su integración.
 
@@ -79,10 +79,10 @@ La validación focal no acredita CI general, integración, artefacto publicado,
 despliegue Edge, aceptación móvil ni ProductREADY. No se ejecutan bancos,
 SQL, escrituras de nube reales, suite completa, CPU6, Gradle o APK.
 
-## Primera ronda de remates de PR272 (histórico sobre 7c582a98)
+## Primera ronda de remates de PR272 (histórico sobre a1acb0f6)
 
 Sucesor `night-c-pr272-independent-review-remates-codex-20261018`, sobre
-`07b080d915b142e3216c97aa3807d38951603bf9`, autorizado por `ce0bdf91`.
+`ac43627b275b49fcc43dd78a42e71bd07ed97db8`, autorizado por `3241bb24`.
 Cliente y servidor construyen una sola clave de absorción por fila y derivan
 de ella las versiones antiguas y sus comodines. El filtro descarta ceros
 antes de reservar una identidad; la fusión elimina también ceros locales y
@@ -124,7 +124,7 @@ con el OK del dueño. Entrega bloqueada para integración; no ProductREADY.
 ## Segunda ronda: ciclo del cero y conservación de filas locales
 
 Sucesor `night-c-pr272-zero-cycle-remates-codex-20261018`, base
-`7c582a98025a3f97ec99f4f6c786a7de97289c09`, grant `080ffba9`.
+`a1acb0f602d88c08071617d54e1c42cc2168f1bf`, grant `fa3ff192`.
 La primera corrección quitaba la fila cero al bajar nube, pero la importación
 bancaria volvía a crearla en cada sincronización. Ahora `prepara` retorna
 `null` si `tx.amount === 0`, antes de crear la fila. Las guardas locales

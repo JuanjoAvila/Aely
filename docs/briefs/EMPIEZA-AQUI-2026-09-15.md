@@ -34,7 +34,7 @@ Buzón con Cursor: `.claude/canal-equipo/messages/cursor` (gitignored; los JSON 
 
 | | |
 |---|---|
-| producción (`main`) | **4.21.2** (`571a85e5`): cuotas de deudas en Gastos. `/Aely/` y `/Mi-Cartera/` sirven 4.21.2 |
+| producción (`main`) | **4.21.2** (`e28cc766`): cuotas de deudas en Gastos. `/Aely/` y `/Mi-Cartera/` sirven 4.21.2 |
 | APK | **46** en la calle (release `v4.20.4`, `Aely-4.20.4.apk`): sin token de ingest + sin copia de Android. Los dos `apk.json` = 46 |
 | Edge | `ingest` redesplegada el 14/9 (`CAT_NEUTRAS.deudas` + `esCuotaDeDeuda`) |
 | beta | **4.22.2** — tanda `hist-cuotas` (ver §3), pendiente de su prueba |

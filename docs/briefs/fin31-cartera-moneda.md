@@ -1,8 +1,8 @@
 # FIN31: moneda, totales parciales y proyección en Cartera
 
-R2 es hijo directo de R1 `84617cc289e40bd5760794c5b0c3d43d68696024`,
+R2 es hijo directo de R1 `ee9fed9a7f895321d051c8f736854b682e7c4066`,
 en la misma PR290. La referencia funcional EUR es beta160
-`66c13084257fd576444a01cb529c5e6e815c6ec6`. No se persigue otra beta.
+`b69c3f12bbbed2049f201eafd5ab13341003e04e`. No se persigue otra beta.
 
 ## Comportamiento
 

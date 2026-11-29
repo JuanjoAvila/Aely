@@ -1,6 +1,6 @@
 # Deudas: alargar el plazo al bajar la cuota
 
-Candidata sin integrar sobre `656194916c61e8fd6d3ca50450d072d2980784e1` (beta 4.26.145). La reproducción inicial procede de `7090802099ac0c7956c0d3597a9936a82c52a95f`; el módulo de edición no cambió entre esas bases. Revisión, CI, publicación y aceptación móvil pendientes.
+Candidata sin integrar sobre `267a985ea850e88f62071ea6b3c673df02f7bda2` (beta 4.26.145). La reproducción inicial procede de `515c339311ff68d27623bacb018c32a1b325fe22`; el módulo de edición no cambió entre esas bases. Revisión, CI, publicación y aceptación móvil pendientes.
 
 En Plan → Deudas → Editar, una bajada de cuota que FIN16 rechaza ofrece «Alargar el plazo a N meses». El cálculo usa los mismos céntimos, amortización y redondeo hacia arriba del recálculo existente. El botón solo cambia el plazo del borrador; Guardar sigue pasando por FIN16 y por la comprobación de estado fresco. No se alarga nada automáticamente. El número es el plazo total, incluidas las cuotas ya pagadas, como indica el campo.
 
@@ -8,7 +8,7 @@ El saldo pendiente, cuotas pagadas, `paidYm`, identidades, enlaces y pruebas de 
 
 ## Límite acordado
 
-La consulta `ef260103` constató que FIN16 no calcula cobertura de intereses: usa amortización lineal y no incluye la TAE en su fórmula. La aclaración `62d20aa2` autoriza la propuesta lineal y deja **fuera de alcance** detectar cuotas que no cubren intereses. Para deudas antiguas sin amortización conocida y con TAE positiva, el rechazo muestra una explicación es/en/ca y no ofrece un plazo. No se introduce una fórmula de intereses ni se cambia la validación al subir la cuota.
+La consulta `e0512921` constató que FIN16 no calcula cobertura de intereses: usa amortización lineal y no incluye la TAE en su fórmula. La aclaración `3b35ce93` autoriza la propuesta lineal y deja **fuera de alcance** detectar cuotas que no cubren intereses. Para deudas antiguas sin amortización conocida y con TAE positiva, el rechazo muestra una explicación es/en/ca y no ofrece un plazo. No se introduce una fórmula de intereses ni se cambia la validación al subir la cuota.
 
 ## Verificación
 

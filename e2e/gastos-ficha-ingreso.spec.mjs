@@ -6,7 +6,7 @@ test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
 /* DIS-11 (15/11/2026): la ficha Modificar tenía dos mandos para lo mismo, el Gasto/Ingreso de
    arriba y la fila «Es un ingreso, no un gasto». Se queda el de arriba. TOCA DINERO (el signo del
    importe), así que lo que se guarda tiene que ser IDÉNTICO al de la fila vieja: el objeto
-   esperado de abajo se sacó en la base 0184ef82c pulsando la fila, y salía igual por el mando. */
+   esperado de abajo se sacó en la base fee8bfdab pulsando la fila, y salía igual por el mando. */
 
 const hoy = new Date(FIXTURE_NOW);
 const iso = (d) => new Date(hoy.getFullYear(), hoy.getMonth(), d, 12).toISOString();
@@ -14,7 +14,7 @@ const accounts = [{ id: "tr", ent: "trade_republic", name: "Efectivo", value: 63
 const settings = { autoPrices: false, theme: "green", expenseBanks: ["trade_republic"] };
 const otro = { id: "e3", date: iso(hoy.getDate()), amount: 30, merchant: "Mercadona", category: "super", source: "macrodroid", ent: "trade_republic" };
 const manual = { id: "e4", date: iso(hoy.getDate()), amount: 12.5, merchant: "Panadería", category: "super", source: "manual", ent: "trade_republic" };
-// Lo que dejaba la fila vieja en la base 0184ef82c (volcado real del localStorage).
+// Lo que dejaba la fila vieja en la base fee8bfdab (volcado real del localStorage).
 const ESPERADO_INGRESO = { id: "e4", date: manual.date, amount: -12.5, merchant: "Panadería", category: "ingreso", source: "manual", ent: "trade_republic", noCard: true };
 
 const gastos = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "null") || JSON.parse(localStorage.getItem("micartera_v3")).expenses);

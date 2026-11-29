@@ -7,7 +7,7 @@ const read=f=>fs.readFileSync(new URL('../'+f,import.meta.url),'utf8');
 // React/ReactDOM exactos y autohospedados del shell; solo se monta el efecto bajo estudio.
 const reactScripts=[...read('src/shell.html').matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(m=>m[1]).filter(s=>/react.production.min.js|react-dom.production.min.js/.test(s));
 assert.equal(reactScripts.length,2,'React y ReactDOM reales deben estar presentes');
-const old=f=>execFileSync('git',['show','77b7d5e4d6188ec08c7aea0a598c741bb3025d13:'+f],{encoding:'utf8',maxBuffer:8e6});
+const old=f=>execFileSync('git',['show','7b95b72cc2719f755f4d1c2cb9ee903132766eaa:'+f],{encoding:'utf8',maxBuffer:8e6});
 for(const baseline of [false,true])test('React real: disposición de auth '+(baseline?'control rojo anterior':'sin callbacks retirados'),async({page})=>{
   await page.route('**/*',route=>route.abort());
   await page.setContent('<div id="mount"></div>');

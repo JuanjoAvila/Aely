@@ -1,7 +1,7 @@
 // ============================================================
-// Fixture de comparación SEC-02 — handler de prices en origin/main@8bb0398f.
+// Fixture de comparación SEC-02 — handler de prices en origin/main@302b906a.
 // NO es el entrypoint de deploy. Solo para rojo/verde base vs candidato.
-// Fuente: `git show 8bb0398f:supabase/functions/prices/index.ts` (lógica del serve).
+// Fuente: `git show 302b906a:supabase/functions/prices/index.ts` (lógica del serve).
 // ============================================================
 
 const DEFAULT_SYMS = ["NVDA", "GOOG", "TSM", "AVGO", "MU", "AMD", "VWCE", "GOLD"];
@@ -25,7 +25,7 @@ export type BasePricesDeps = {
 };
 
 /**
- * Comportamiento de `8bb0398f`: sin getUser, sin tope de cuerpo, sin rateLimit.
+ * Comportamiento de `302b906a`: sin getUser, sin tope de cuerpo, sin rateLimit.
  * Sleep solo tras Finnhub OK (si fetch lanza, no duerme).
  */
 export async function handlePricesBase(
@@ -95,4 +95,4 @@ export async function handlePricesBase(
   return json(out, 200);
 }
 
-export const BASE_HANDLER_SHA = "8bb0398f9d16a848b984c989a6515e87937c815c";
+export const BASE_HANDLER_SHA = "302b906a61991e350c9544dab1fe15d554337ef8";

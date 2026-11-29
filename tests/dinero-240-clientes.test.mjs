@@ -4,7 +4,7 @@
 // Desde la 240 el ancla con la lectura del banco deja el posible repetido FUERA del `value`; antes lo
 // dejaba dentro y el cierre lo restaba. La marca `anclaReglas` (de 240-recibos) dice con qué regla se
 // ancló, y `cierreReglas` con qué regla se cerró cada mes. El «cliente viejo» es el código de la beta
-// 4.26.239 (`eb75d2908`, el mismo mecanismo de commit inmutable que `recibo-invariante`).
+// 4.26.239 (`2413ee752`, el mismo mecanismo de commit inmutable que `recibo-invariante`).
 // Dos bancos siempre (BBVA de gasto y una cuenta de recibos en ING). Datos inventados. Corre con TZ=UTC.
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -13,7 +13,7 @@ import {execFileSync} from "node:child_process";
 import { test } from "node:test";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
-const BASE="eb75d2908415c5447555a5fb7c5b75ad6f48bfc7";
+const BASE="2413ee7522bfa7516320f798bceb25775cd7625e";
 const disco=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
 const deGit=f=>execFileSync("git",["show",BASE+":"+f],{encoding:"utf8",maxBuffer:3e7,cwd:new URL("..",import.meta.url)});
 const reloj={t:0};

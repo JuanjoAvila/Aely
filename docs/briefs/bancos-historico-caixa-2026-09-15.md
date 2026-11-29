@@ -2,7 +2,7 @@
 
 ## Estado
 
-16/9/2026. Rama `codex/bancos-historico-caixa`, rebasada sobre `641c1244` (4.24.4).
+16/9/2026. Rama `codex/bancos-historico-caixa`, rebasada sobre `95ab13fd` (4.24.4).
 Versión preparada **4.25.0**, con tooling en commits separados. Sin publicar ni desplegar.
 Claude y Cursor han revisado el diff; Cursor también ha ejecutado los afectados. El dueño ya
 autorizó desplegar solo `bank-sync` junto a esta beta. Quedan el verde del SHA rebasado, publicar,
@@ -81,7 +81,7 @@ Madrid y 27/27 en UTC**, incluidos histórico, refresco, Novedades, persistencia
   Los fallos están en `indicador-arco` (ráfaga sin arco observado) y `tour-tutorial`
   (foco inicial más estrecho que el target). Los 9 casos bancarios pasan también dentro de esta batería.
 - Repetición aislada, máquina libre: tutorial pasa; arco vuelve a fallar. El mismo test del
-  arco falla también sobre el bundle **exacto de `c34fe81c`**, archivado y servido en otro puerto
+  arco falla también sobre el bundle **exacto de `bfc042df`**, archivado y servido en otro puerto
   (contenido HTTP contrastado por SHA256). Es un fallo previo reproducible en este entorno,
   no una regresión introducida por el cambio bancario. No se oculta ni se llama «verde» al conjunto.
 - En aquella fase no se había ejecutado el navegador UTC; ver validación integrada arriba.

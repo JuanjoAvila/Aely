@@ -1,10 +1,10 @@
-Preparación de promoción completa117 (12/10/2026): rama reconciliada desde beta `c5f62d66` con main `b2dfd2c0`, inventario y tratamiento de109/115/servidor aceptados por el coordinador. Sin publicación todavía. CI exacta y revisión pendientes; APK estable52 anunciada, fuente nativa117/code55 pendiente de compilación y asset por el coordinador. Los cortes fechados de abajo conservan la historia, no son instrucciones de coordinación vigentes. [Contrato de esta reconciliación](docs/briefs/prod-completa-117.md).
+Preparación de promoción completa117 (12/10/2026): rama reconciliada desde beta `e5304f49` con main `4935a305`, inventario y tratamiento de109/115/servidor aceptados por el coordinador. Sin publicación todavía. CI exacta y revisión pendientes; APK estable52 anunciada, fuente nativa117/code55 pendiente de compilación y asset por el coordinador. Los cortes fechados de abajo conservan la historia, no son instrucciones de coordinación vigentes. [Contrato de esta reconciliación](docs/briefs/prod-completa-117.md).
 
 Edición de reglas de Metas108 integrada en fuente109: no borrar/recrear para editar. Preservar ID, `mensual`/legado y campos desconocidos, comparar estado fresco y conservar los asientos anteriores. El coordinador local26 serializa integración y concede Chromium; reportes propios mediante `MC_E2E_OUTPUT_DIR` para no borrar otras evidencias. [Acta](docs/briefs/inc-0810-metas-editar-regla.md).
 
 # Corte verificado · 9/10/2026
 
-Selección web4.26.110 sobre base798226ce, comparada con betac7593e86: las tres CODE/WEB oficiales107/108/110 coinciden con la aprobación móvil;109 queda rechazada y fuera. La cualificación local del9/10 reúne196 casos originales distintos en tres tramos, no una suite única:18+161+17. Conserva los fallos anteriores, el diagnóstico de salida a about:blank en Chrome completo y el bloqueo CSP previo con DSN real. El estado de integración, CI exacta y publicación se consulta en el registro privado de coordinación; esta evidencia local no acredita esos gates. [Alcance, historial y límites](docs/briefs/promocion-107-108-110-local26.md).
+Selección web4.26.110 sobre base2b8d5e3d, comparada con beta6ff7ea2e: las tres CODE/WEB oficiales107/108/110 coinciden con la aprobación móvil;109 queda rechazada y fuera. La cualificación local del9/10 reúne196 casos originales distintos en tres tramos, no una suite única:18+161+17. Conserva los fallos anteriores, el diagnóstico de salida a about:blank en Chrome completo y el bloqueo CSP previo con DSN real. El estado de integración, CI exacta y publicación se consulta en el registro privado de coordinación; esta evidencia local no acredita esos gates. [Alcance, historial y límites](docs/briefs/promocion-107-108-110-local26.md).
 
 Este corte reúne la evidencia confirmada por el coordinador local al escribirlo;
 **no garantiza que estas fuentes sigan siendo HEAD**. Revalidar ramas, publicación
@@ -14,7 +14,7 @@ debajo como histórico; sus estados de preparación no sustituyen este corte.
 ## Corte histórico de coordinación anterior a la selección
 
 - **Beta 4.26.110.1 entregada en este corte histórico:** fuente
-  `c7593e86f6665d69fa20bd3f5f8f20c4710a5d9c`, árbol
+  `6ff7ea2e3abcf1501e355cfcca13a16c14752755`, árbol
   `69447c060d8530effc72447f0ae313b7321e6ed2`;
   [publisher 37859699536](https://github.com/JuanjoAvila/Aely/actions/runs/37859699536)
   terminal SUCCESS. Evidencia: 958 casos funcionales, 13 de rendimiento, una captura
@@ -24,12 +24,12 @@ debajo como histórico; sus estados de preparación no sustituyen este corte.
   cotejado en 19 rutas primarias y legacy. Navegación, edición de Metas, gráfico y Back
   están entregados **solo en beta**, pendientes de aprobación móvil y producción.
 - **Histórico de promoción web 4.26.106:** entregada desde la fuente
-  `b1ad23f34f2a94933e57246dfdf12c451f5360a1`, con promoción selectiva de **99, 100, 101,
+  `42970af6b6c1c1fe6a90f8e9caf60a787087425a`, con promoción selectiva de **99, 100, 101,
   102 y 106** exclusivamente. Se retiraron del panel solo esas cinco entregas;
   historial y pendientes se conservaron. La APK sigue en 4.26.80/code52, sin binario
   nuevo: la entrega web no acredita una instalación ni una entrega nativa.
 - **Producción web 4.26.106, reseal PR193 entregado:** merge
-  `a8f258deb641264561dd34f284be12b099ee72b8`, árbol
+  `05c60f0a6b08a1f5a0ae928029e7b25beb0b87be`, árbol
   `5f6c990ac384481316632ec52e3afbd58bea6330`, idéntico al de su fuente revisada.
   Solo cuatro paths de tooling/documentación; runtime, public, versiones, Android,
   Supabase, workflows y catálogo conservados.
@@ -59,17 +59,17 @@ debajo como histórico; sus estados de preparación no sustituyen este corte.
 
 Promoción selectiva98 preparada7/10: el dueño aprobó ocultar juntos barra y botón en beta4.26.98.1/sourceb7ab. Base main85b8, sólo CSS aprobada, scope y guardianes correspondientes. Producción96 ya servida; candidata98 local pendiente de revisión independiente, CI exacta y entrega. No99/100/APK/Edge/SQL; INC-2709-09 continúa abierto. [Acta](docs/briefs/promocion-fab98-2026-10-07.md).
 
-Promoción selectiva96 local6/10: sólo el límite de tres metas activas en Inicio aprobado directamente para ca6f5e85; rama aislada desde main537. No promover beta completa ni confundir este límite visual con el cierre de INC-2709-09. Revisión independiente, CI exacta y entrega servida pendientes. [Acta](docs/briefs/promocion-inicio96-2026-10-06.md).
+Promoción selectiva96 local6/10: sólo el límite de tres metas activas en Inicio aprobado directamente para 473e5742; rama aislada desde main537. No promover beta completa ni confundir este límite visual con el cierre de INC-2709-09. Revisión independiente, CI exacta y entrega servida pendientes. [Acta](docs/briefs/promocion-inicio96-2026-10-06.md).
 
 Borrador 4.26.94 local (4/10), sin terminar ni publicar: en Metas, una regla nueva descuenta del presupuesto del mes y aporta a la meta al guardarla (contrato decidido por el dueño tras su rechazo de la 4.26.87), además del importe leído como se escribe y el aviso si el alta no vale. Las reglas anteriores siguen repartiendo por ingreso. El rechazo sigue abierto hasta que él lo pruebe; la pasada de pantalla, la suite completa y la revisión del commit final están pendientes: no inferir aprobación. Actas: [contrato mensual](docs/briefs/inc-0410-metas-mensual.md) · [alta de reglas](docs/briefs/inc-0410-metas-alta.md).
 
 Historial Perfil → Ajustes110: checkpoint aisladoedf1f3e3 sobre8dcc preservado; port exclusivo sobre109dded + reparación test-onlyf4ff. VERSION/package110, notas es/en/ca y unidad propia; conserva las36 unidades109 y las cinco retiradas. Port104:30 guardianes exit0 con1782func/701datos,21 contratos/47mutantes UI y18 DOM sin retries/skips/flaky con servidor congelado sin cleanUrls. Revisión externa9/10 comunicada por root:16PASS/2FAIL por URL privacy.html→privacy;21 contratos/27mutantes cloud, sin revisión manual. Corrección test-only registra/valida documento previo y exige su URL real tras UN atrás; turno107 oficial2PASS/base109f4ff2RED por salida prematura,1worker/0retry/skip/flaky. Runtime4blobs y HTML5a11/41a7 exactos antes/servido/después. PR192 draft/CI37849872932 pertenecen al spec6b3e anterior; nueva CI requerida para testfix. Causal8rojos sobre8dcc preservado aparte. Presupuesto oficial gzip9:1.325.236/361.308 B, delta3.413/1.134; topes1295/353/3, margen844/164 B. Sólo Brókers cambia entre36 identidades antiguas. Integración/publicación110 y móvil pendientes. [Acta](docs/briefs/inc-0810-backclose-handover.md).
 
-Auth102 candidata local sobre101/77b7d5e4: cleanup de suscripción y callbacks tras desmontar; no cambia orden inicial ni acredita causa del lag. Nueva identidad propia, sin repin. [Acta](docs/briefs/inc-0710-auth-disposal.md).
+Auth102 candidata local sobre101/7b95b72c: cleanup de suscripción y callbacks tras desmontar; no cambia orden inicial ni acredita causa del lag. Nueva identidad propia, sin repin. [Acta](docs/briefs/inc-0710-auth-disposal.md).
 
 Candidata101: `bankNotif` tiene la misma carrera de handle tardío que el listener de reentrada100. Cleanup de Promise y callback inerte; no alterar opción expresa, cupo ni sync. Cambiar uid antes de resolver el alta es necesario para reproducir la fuga: scroll por sí solo no lo acredita. INC-2709-09 sigue abierto. [Acta](docs/briefs/inc-0710-banknotif-cleanup.md).
 
-Promoción96 consta fusionada en main85b8b540: preservar su [acta](docs/briefs/promocion-inicio96-2026-10-06.md) y comprobar publicador/artefactos exactos antes de limpiar el catálogo. El merge no acredita entrega ni aprueba99.
+Promoción96 consta fusionada en maincc35a9fa: preservar su [acta](docs/briefs/promocion-inicio96-2026-10-06.md) y comprobar publicador/artefactos exactos antes de limpiar el catálogo. El merge no acredita entrega ni aprueba99.
 
 Gastos99 candidata local: ambos extremos y etiquetas de mes/mes pasado/3m usan Madrid; ciclo y rango siguen locales. No heredar aprobaciones de scopes afectados. [Acta](docs/briefs/inc-0710-gastos-mes-madrid.md).
 
@@ -77,9 +77,9 @@ Candidata98 local6/10 para el feedback de beta97.1: el FAB conserva contorno per
 
 Snapshot de preparación4/10, superado por la aprobación de beta94.1 y la integraciónmain descritas arriba: borrador4.26.94 local, entonces sin terminar ni publicar. en Metas, una regla nueva descuenta del presupuesto del mes y aporta a la meta al guardarla (contrato decidido por el dueño tras su rechazo de la 4.26.87), además del importe leído como se escribe y el aviso si el alta no vale. Las reglas anteriores siguen repartiendo por ingreso. El rechazo sigue abierto hasta que él lo pruebe; la pasada de pantalla, la suite completa y la revisión del commit final están pendientes: no inferir aprobación. Actas: [contrato mensual](docs/briefs/inc-0410-metas-mensual.md) · [alta de reglas](docs/briefs/inc-0410-metas-alta.md).
 
-Promoción4/10: las once tandas de beta4.26.94.1 tienen aprobación vigente. Producción4.26.94/source8bb0398f servida y cotejada; APK52 estable y las tres funciones Edge entregadas. La limpieza conserva notas y decisiones; solo retira las once entregadas, sin producto nuevo. Prioridad permanente: producción de lo aprobado antes de otra implementación. [Acta](docs/briefs/promocion-aprobadas-2026-10-04.md).
+Promoción4/10: las once tandas de beta4.26.94.1 tienen aprobación vigente. Producción4.26.94/source302b906a servida y cotejada; APK52 estable y las tres funciones Edge entregadas. La limpieza conserva notas y decisiones; solo retira las once entregadas, sin producto nuevo. Prioridad permanente: producción de lo aprobado antes de otra implementación. [Acta](docs/briefs/promocion-aprobadas-2026-10-04.md).
 
-Corte 4/10, 02:35 UTC: el canal beta sirve 4.26.90.2 desde la fuente `7f3da23b` ([PR117](https://github.com/JuanjoAvila/Aely/pull/117), que solo añade una guardia de tests; publicación [37168006229](https://github.com/JuanjoAvila/Aely/actions/runs/37168006229) cerrada y cotejada). Lo que se usa es lo de 4.26.90.1 (merge `4a2e3c54`, [PR116](https://github.com/JuanjoAvila/Aely/pull/116)): Gastos oculta presupuesto fuera de mes/ciclo y usa todo el ancho, sin cambiar dinero, sobre Brókers89 ya entregada como 4.26.89.1 (merge `0f825c45`, [PR115](https://github.com/JuanjoAvila/Aely/pull/115)). Producción sigue en 4.26.86 (`d366215a`), sin promoción. Este corte describe lo acreditado al escribirlo: si `beta` ha avanzado, coteja el manifiesto antes de dar nada por servido. Nadie ha aceptado 89 ni 90 en el móvil; APK beta 4.26.80/code52 sin binario nuevo; Edge/SQL sin entregas. Entrega en beta, CI verde y aprobación son tres cosas distintas. [Gastos](docs/briefs/inc-0310-gastos-sin-limite.md) · [Brókers](docs/briefs/inc-0310-broker-resultados.md).
+Corte 4/10, 02:35 UTC: el canal beta sirve 4.26.90.2 desde la fuente `924cecc7` ([PR117](https://github.com/JuanjoAvila/Aely/pull/117), que solo añade una guardia de tests; publicación [37168006229](https://github.com/JuanjoAvila/Aely/actions/runs/37168006229) cerrada y cotejada). Lo que se usa es lo de 4.26.90.1 (merge `c5b16083`, [PR116](https://github.com/JuanjoAvila/Aely/pull/116)): Gastos oculta presupuesto fuera de mes/ciclo y usa todo el ancho, sin cambiar dinero, sobre Brókers89 ya entregada como 4.26.89.1 (merge `154ce8d5`, [PR115](https://github.com/JuanjoAvila/Aely/pull/115)). Producción sigue en 4.26.86 (`5bb31c0e`), sin promoción. Este corte describe lo acreditado al escribirlo: si `beta` ha avanzado, coteja el manifiesto antes de dar nada por servido. Nadie ha aceptado 89 ni 90 en el móvil; APK beta 4.26.80/code52 sin binario nuevo; Edge/SQL sin entregas. Entrega en beta, CI verde y aprobación son tres cosas distintas. [Gastos](docs/briefs/inc-0310-gastos-sin-limite.md) · [Brókers](docs/briefs/inc-0310-broker-resultados.md).
 
 Histórico 3/10 (superado por el corte de arriba): Candidata90 local, con CI/publicación89 y DOM/revisión/CI90 pendientes; beta88.1 y producción86 eran las últimas acreditadas.
 
@@ -99,11 +99,11 @@ FEATURE-0210-01 candidata aislada85: no mover keywords nuevas a autoCategory, po
 
 INC-0210-01 candidata83: cuota vinculada contabilizada antes del vencimiento retirada del pendiente de Plan/Inicio y eventos futuros; saldo/anclas intactos. Base3467/candidata82, sin publicar. Pruebas sintéticas; revisión, CI, beta y móvil pendientes. [Acta](docs/briefs/inc-0210-01-plan-cuota.md).
 
-Candidata Validaciones82 tras NO-GO450: conservar aprobación/progreso y la checklist actual junto a las rondas modernas si producción no responde. Sobre beta80/source955765a9;81 no publicada. APK80/52 intacta; DOM mixto70/70, contratos Node y A/B acreditados; revisión independiente y CI exacta pendientes. No integrar/publicar una solución parcial. [Acta](docs/briefs/ops-0110-validaciones-persistentes.md).
+Candidata Validaciones82 tras NO-GO450: conservar aprobación/progreso y la checklist actual junto a las rondas modernas si producción no responde. Sobre beta80/sourcef5288e83;81 no publicada. APK80/52 intacta; DOM mixto70/70, contratos Node y A/B acreditados; revisión independiente y CI exacta pendientes. No integrar/publicar una solución parcial. [Acta](docs/briefs/ops-0110-validaciones-persistentes.md).
 
-Snapshot previo de preparación80 (no estado de la candidata81): Widget80 sobre79/d45fb8b1; runtime821/ACK/guiones intactos. Prebuild52/name80 y descarga de assetbeta602841368 verificados; manifiesto52 local real. CI/build final/reemplazo APK/entrega80 pendientes; no main/Edge/SQL/install. [Acta](docs/briefs/inc-2909-01-widget.md).
+Snapshot previo de preparación80 (no estado de la candidata81): Widget80 sobre79/7be8cb83; runtime821/ACK/guiones intactos. Prebuild52/name80 y descarga de assetbeta602841368 verificados; manifiesto52 local real. CI/build final/reemplazo APK/entrega80 pendientes; no main/Edge/SQL/install. [Acta](docs/briefs/inc-2909-01-widget.md).
 
-Nómina78 candidata en rama aislada sobre UI77 finalca7734fd. Runtime5c2146c3 conservado, cuatro fixtures DOM4/4 y guardianes afectados verdes; CI exacta y publicación retenidas por el coordinador. PR96/número76 antiguos retenidos. Lease27 liberado tras su prueba focal. [Acta y rebase](docs/briefs/inc-3009-nomina-anticipada.md).
+Nómina78 candidata en rama aislada sobre UI77 final4eb7bec0. Runtime5c2146c3 conservado, cuatro fixtures DOM4/4 y guardianes afectados verdes; CI exacta y publicación retenidas por el coordinador. PR96/número76 antiguos retenidos. Lease27 liberado tras su prueba focal. [Acta y rebase](docs/briefs/inc-3009-nomina-anticipada.md).
 
 Integración UI en una sola candidata 4.26.77 con tres tandas (Cyberpunk, Preguntar, Perfil): los números 79/80/81 que aparecen en sus actas de origen eran reservas provisionales y no son entregas. Las tres fuentes conservan su runtime exacto, van montadas sobre la fuente del panel76 y esperan CI exacta y gate. Node, scopes, tamaño y DOM propios se registran en [acta](docs/briefs/ui-77-integracion.md). No lanzar Chromium sin lease canónico.
 
@@ -118,17 +118,17 @@ sesión del móvil se gastó la mitad trabajando sobre una rama equivocada.
 
 ## 1. Lo primero, siempre
 
-Panel76 se prepara sobre beta75/ca7b97d4 por la reclamación de siete tandas: ninguna tiene entrega completa acreditada. El recibo ausente no prueba por sí solo un bug ni autoriza ocultarlas. [Auditoría y límites](docs/briefs/ops-0110-panel-entrega.md); no confundir aprobaciones sintéticas de tests con últimos veredictos remotos.
+Panel76 se prepara sobre beta75/04f83c07 por la reclamación de siete tandas: ninguna tiene entrega completa acreditada. El recibo ausente no prueba por sí solo un bug ni autoriza ocultarlas. [Auditoría y límites](docs/briefs/ops-0110-panel-entrega.md); no confundir aprobaciones sintéticas de tests con últimos veredictos remotos.
 
-INC-2909-02: beta4.26.73.1 publicada y cotejada30/9a20:55UTC, PR82/mergea03a2a06/CI36774395712SUCCESS. Candidata separable PR80/3912aa11GOClaude yCI36773669265SUCCESS; integración71b6e552GOClaude,529E2Epass/1skip local y522funcionales+7rendimiento enCI. [Acta](docs/briefs/inc-2909-02-inicio-natural.md). FaltaOKmóvil; producción4.26.67/APK48intacta. Recibos fue rechazado: reparar en chat propio; Claude implementa panelPR83. Hay un coordinador nocturno activo autorizado por eldueño, no duplicarlo.
+INC-2909-02: beta4.26.73.1 publicada y cotejada30/9a20:55UTC, PR82/merge9f3186e9/CI36774395712SUCCESS. Candidata separable PR80/61c96881GOClaude yCI36773669265SUCCESS; integración80b6e7dcGOClaude,529E2Epass/1skip local y522funcionales+7rendimiento enCI. [Acta](docs/briefs/inc-2909-02-inicio-natural.md). FaltaOKmóvil; producción4.26.67/APK48intacta. Recibos fue rechazado: reparar en chat propio; Claude implementa panelPR83. Hay un coordinador nocturno activo autorizado por eldueño, no duplicarlo.
 
 Corte 30/9: producción web 4.26.67 [publicada y cotejada](docs/briefs/inc-2709-02-prod.md) tras el OK exclusivo de `inc-2709-02-deudas-archivo`; beta 4.26.71.1 conserva las siete pruebas anteriores y añade la del gas. APK estable 48 y beta 51, sin promoción nativa. El usuario notificó además tres fallos independientes: widget sin «Mi ciclo», gas del 25/9 todavía en «Próximos cargos» el día 30 y nómina de Sabadell visible antes de cobrarla. Revalidar ramas, manifiestos, ZIP, SW, Actions y el estado de cada fallo; no dar por correcto un ingreso ni un cargo por la fecha prevista. El [backlog](docs/BACKLOG.md) conserva las prioridades y el límite de cada tanda.
 
-INC-3009-01: beta 4.26.71.1 publicada y cotejada, CI 36764259812 SUCCESS sobre 79b981ad; pendiente de prueba y aprobación móvil. PR76 permanece en borrador. Siguiente objetivo recomendado: INC-2909-02, 0 % al salir de Mi ciclo, tras volver a comprobar aprobaciones. [Acta](docs/briefs/inc-3009-01-cargos.md).
+INC-3009-01: beta 4.26.71.1 publicada y cotejada, CI 36764259812 SUCCESS sobre 24cc4a57; pendiente de prueba y aprobación móvil. PR76 permanece en borrador. Siguiente objetivo recomendado: INC-2909-02, 0 % al salir de Mi ciclo, tras volver a comprobar aprobaciones. [Acta](docs/briefs/inc-3009-01-cargos.md).
 
 El corte operativo está en [BACKLOG](docs/BACKLOG.md), [ROADMAP](docs/ROADMAP.md) y el acta más reciente de `docs/briefs/`. Al entrar, actualiza `origin/beta` y `origin/main`, ejecuta `npm run listo` sobre fuente beta efectiva y coteja PR, Actions, manifiestos, ZIP, HTML, SW y APK servidos. Una CI verde o una release publicada no acreditan el veredicto móvil. Si falta `SUPABASE_SERVICE_ROLE_KEY`, `listo` no puede leer aprobaciones y ninguna tanda nueva se presume aprobada.
 
-Corte 29/9, 20:19 UTC: beta `4.26.70.1`/merge `9b0cc935`/huella `4495e50005bdc9eb` y producción web `4.26.66`/`c2b02ed8`; APK estable 4.26.32/code 48 y beta 4.26.55/code 51. Después, el dueño comunicó en chat que aprobó INC-2709-02; su promoción selectiva queda pendiente al cerrar la jornada. INC-2709-01, INC-2809-02 y las cinco tandas nativas conservan sus veredictos propios. [Acta de deudas](docs/briefs/inc-2709-02-deudas-archivo.md) con CI, ZIP, HTML, SW y límite financiero. Hay además un [encargo de auditar «Pruebas» beta](docs/BACKLOG.md#pruebas-beta--auditar-acumulación-antes-de-limpiar--29-de-septiembre-de-2026). El estado público puede haber cambiado desde este corte.
+Corte 29/9, 20:19 UTC: beta `4.26.70.1`/merge `bda0d80a`/huella `4495e50005bdc9eb` y producción web `4.26.66`/`9633872e`; APK estable 4.26.32/code 48 y beta 4.26.55/code 51. Después, el dueño comunicó en chat que aprobó INC-2709-02; su promoción selectiva queda pendiente al cerrar la jornada. INC-2709-01, INC-2809-02 y las cinco tandas nativas conservan sus veredictos propios. [Acta de deudas](docs/briefs/inc-2709-02-deudas-archivo.md) con CI, ZIP, HTML, SW y límite financiero. Hay además un [encargo de auditar «Pruebas» beta](docs/BACKLOG.md#pruebas-beta--auditar-acumulación-antes-de-limpiar--29-de-septiembre-de-2026). El estado público puede haber cambiado desde este corte.
 
 ```bash
 git fetch --all --prune && git log --oneline -5 refs/heads/beta && cat VERSION
@@ -269,7 +269,7 @@ son actuales. El header del ROADMAP puede ir por detrás del último veredicto.
 
 ## Integración aislada del panel75 (1/10/2026)
 
-Base real Recibos74 9ecd6a172e1c451016e6b4e102fa7b8e8bdc5359. No reutilizar GO483e8874 como aprobación del nuevo SHA integrado. Mantener siete referencias históricas: tres códigos idénticos conservan OK, cuatro cambios web de Inicio73 necesitan revisión nueva. No repinar ni recortar dependencias financieras para conservar aprobaciones.75 sigue local; el coordinador autoriza publicación tras verificar74 servida y concede Chromium por lease canónico. Bootstrap main PR92/2f045a1e conserva gate propio; ninguna entrega exacta puede inventarse. [Brief](docs/briefs/ops-3009-03-panel-beta.md).
+Base real Recibos74 d818154d17adfaaffd8178e0a9be87b00bfe4fc6. No reutilizar GO483e8874 como aprobación del nuevo SHA integrado. Mantener siete referencias históricas: tres códigos idénticos conservan OK, cuatro cambios web de Inicio73 necesitan revisión nueva. No repinar ni recortar dependencias financieras para conservar aprobaciones.75 sigue local; el coordinador autoriza publicación tras verificar74 servida y concede Chromium por lease canónico. Bootstrap main PR92/fcb15221 conserva gate propio; ninguna entrega exacta puede inventarse. [Brief](docs/briefs/ops-3009-03-panel-beta.md).
 
 
 Integración88 actual: fuente mínima PR108/2205 sobrebeta039d, preservando21alcances/notas208anteriores. Fuente enverificación, sinpublicación. Producciónwebaprobada86 se prepara independientemente, no promover88 por asociación.

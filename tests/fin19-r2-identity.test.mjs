@@ -5,7 +5,7 @@ import vm from 'node:vm';
 import {execFileSync} from 'node:child_process';
 import {loadPureLogic} from '../scripts/load-pure-logic.mjs';
 
-const root=new URL('../',import.meta.url),baseSHA='dca4c71c640e3ebbc26256f9e79572fdda94e39e';
+const root=new URL('../',import.meta.url),baseSHA='44a8d9da008035989acc226fcca13e0f22ad1d01';
 const html=fs.readFileSync(process.env.FIN19_HTML||new URL('public/index.html',root),'utf8');
 const baseHtml=execFileSync('git',['show',baseSHA+':public/index.html'],{cwd:root,encoding:'utf8',maxBuffer:8e6});
 const base=loadPureLogic(baseHtml),c=loadPureLogic(html),plain=x=>JSON.parse(JSON.stringify(x));

@@ -70,7 +70,7 @@ eliminar cada guarda debe romper el oráculo de dinero, metadatos, ACK o cola co
 R3 añade errores permanentes, edición independiente posterior, contador tras recarga,
 aviso único, reintento explícito y fallo tardío. Los mutantes vuelven a introducir serialización,
 cola bloqueada, avisos repetidos, contador reiniciado o una respuesta vieja sobre intención nueva.
-La cualificación de rendimiento compara la beta `408d8d348` sin PR286 y la candidata en navegador
+La cualificación de rendimiento compara la beta `a321ffcb3` sin PR286 y la candidata en navegador
 real, 20.000 filas sintéticas idénticas, CPU6 y orden ABAB. Retiene calentamientos y todas las
 muestras; la mediana de B debe ser como máximo 1,10 veces la de A en ambos modos: filas nuevas
 iguales y mismos objetos. El objetivo inicial de 100 ms procedía de Node sin limitación y fue

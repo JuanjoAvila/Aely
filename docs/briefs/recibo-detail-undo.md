@@ -1,6 +1,6 @@
 # Deshacer al quitar desde la ficha del recibo
 
-Candidato sobre `41c34fc9830f6c87304d364edd271bb2014dfb9d`. Pendiente de revisión final,
+Candidato sobre `18b1ae851014cf9c69fa5180c77ceac28d36af03`. Pendiente de revisión final,
 integración y publicación. No acredita aceptación en un móvil real.
 
 La ficha de un recibo que ha subido o ha dejado de llegar permite «Ya no lo tengo».

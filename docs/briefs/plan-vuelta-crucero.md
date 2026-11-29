@@ -11,7 +11,7 @@ Cualquiera (Cursor, Claude, él desde el móvil) puede retomar desde aquí sin p
 | Tanda | Estado | Notas |
 |---|---|---|
 | **1d · Contención falsos duplicados** | ⏳ **4.18.6 en PR/repo** | Sin DELETE/lápida automática por similitud. Canal: `npm run salud`. No cierra identidad ni recovery. |
-| 0 · Pages / familia | ✅ **Prod 4.18.3** · APK **42** publicada | Pages `version.json` = 4.18.3. Código alineado en `8ca8f55f`. La familia instala la 42 si aún lleva la 41. |
+| 0 · Pages / familia | ✅ **Prod 4.18.3** · APK **42** publicada | Pages `version.json` = 4.18.3. Código alineado en `d4866655`. La familia instala la 42 si aún lleva la 41. |
 | 1a · Widget coherente | ⏳ **código en 4.18.3** · APK **42** publicada | Ingest en prod. Pendiente **su** prueba: pago con la app cerrada, «Puedes gastar» = Gastos. Con la APK 41 esa línea no puede cuadrar. |
 | 1b · Revolut −204 del padre | ⏳ **4.18.3** OTA en prod | `pickBankBalance` ya no pinta un negativo inventado. Capturas 18/8: −204,54 → 22,06 al sync. Pendiente que no vuelva. |
 | 2 · Gastos: qué cuenta / «Movimiento» / banco | ✅ **EN PRODUCCIÓN 4.17.1** | Aprobada 17/8 |
@@ -36,7 +36,7 @@ Cualquiera (Cursor, Claude, él desde el móvil) puede retomar desde aquí sin p
 
 **Play Store no se mueve de última.** Pedido 17/8 noche. Sideload / APK de GitHub sigue valiendo.
 
-**Estado del repo:** `main` / Pages = **4.18.3**. APK **42** publicada (`apk.json` live apunta al asset real). El 18/8 `beta` y `main` se alinearon en `8ca8f55f`; los briefs de esta noche van a `beta` encima, **sin bump de VERSION**. El canal beta **sigue sin** probar el widget con la app cerrada: hay un proyecto Supabase y la noti habla con `ingest`, no con el bundle OTA — por eso el ingest de 4.18.2 ya está en producción.
+**Estado del repo:** `main` / Pages = **4.18.3**. APK **42** publicada (`apk.json` live apunta al asset real). El 18/8 `beta` y `main` se alinearon en `d4866655`; los briefs de esta noche van a `beta` encima, **sin bump de VERSION**. El canal beta **sigue sin** probar el widget con la app cerrada: hay un proyecto Supabase y la noti habla con `ingest`, no con el bundle OTA — por eso el ingest de 4.18.2 ya está en producción.
 
 ### ⚠ NO PULSAR «Promocionar beta» VACÍO
 

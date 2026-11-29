@@ -421,7 +421,7 @@ test("borrado REAL y Deshacer: una lectura parcial nueva no cae en la ranura bor
 });
 
 test("tres estados sin colisión conservan el total mensual al céntimo contra 132",()=>{
- const old=loadPureLogic(execFileSync("git",["show","7865111be8e2e1f8994bccba4b515bf4c6193074:public/index.html"],{encoding:"utf8",maxBuffer:8e6}));
+ const old=loadPureLogic(execFileSync("git",["show","40dac290afe1323421e143dedfb869b22bed8409:public/index.html"],{encoding:"utf8",maxBuffer:8e6}));
  const cases=[
    {name:"compras",seed:state(),feed:[tx("a"),{...tx("b"),transaction_amount:{amount:"14.57"}}]},
    {name:"ingreso y devolución",seed:state(),feed:[{...tx("income"),transaction_amount:{amount:"1800.03"},credit_debit_indicator:"CRDT"},{...tx("refund"),transaction_amount:{amount:"7.17"},credit_debit_indicator:"CRDT"},tx("a")]},

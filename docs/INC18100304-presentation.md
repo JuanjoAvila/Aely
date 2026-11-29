@@ -1,6 +1,6 @@
 # Plan y ficha del gasto: evidencia de pago
 
-Corrección de presentación sobre `7090802099ac0c7956c0d3597a9936a82c52a95f`.
+Corrección de presentación sobre `515c339311ff68d27623bacb018c32a1b325fe22`.
 
 Una cuota vencida puede estar descontada de la previsión sin tener un cargo vinculado.
 Ahora aparece en «Por confirmar», sin marca de pago. Un `paidYm` sin prueba
@@ -30,7 +30,7 @@ de Claude, integración, CI general, despliegue ni aceptación en móvil real.
 
 ## Remates R1–R3 sobre la primera propuesta
 
-Base de esta ronda: `c10df468e6780dfc15b27ef688daa2d38ba8e2b6`, en la misma PR281.
+Base de esta ronda: `7867cbd8b49cdb18873090e72f31019d43b38ae8`, en la misma PR281.
 La ficha conserva el nombre de una marca explícita no acreditada con «sin confirmar»;
 si su destino falta o es ambiguo, muestra «—». Una marca inexistente sigue mostrando
 «No». Esto no valida la relación ni modifica IDs, pruebas o importes.
@@ -54,7 +54,7 @@ VERSION, catálogo ni presupuestos para franquear esos controles.
 
 ## Regresiones de portada y recibos vencidos
 
-Ronda 3 sobre `564efba46b31464a3a0f2dbf1b13c83878f8266e`, en la misma PR281.
+Ronda 3 sobre `d6dba9825d11b0a3c1b1f7fa0ed09db3d03797b6`, en la misma PR281.
 Un recibo vencido sin pago observado conserva «Sin pago acreditado» junto al banco.
 Una cuota descontada por calendario sigue en el grupo separado «Por confirmar».
 La portada sencilla prioriza el saldo conocido negativo: con −80 € y un cargo por

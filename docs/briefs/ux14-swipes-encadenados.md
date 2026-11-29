@@ -1,6 +1,6 @@
 # UX14 · continuidad al encadenar pestañas · candidata local, 19/10/2026
 
-Base exacta: `48d5ef8106ecb8ac119a3af0e7b79ca10878359b` (4.26.146). La noticia de
+Base exacta: `72c2e038ffafc2b4b31c2693540bbbb6ed10571c` (4.26.146). La noticia de
 la integración 147 no cambia la base de este experimento. Pendiente de integración,
 CI general y aceptación móvil; esta evidencia local no acredita una entrega.
 
@@ -24,7 +24,7 @@ navegar; splash ausente; rAF sin lecturas de layout por frame. Los inicios se co
 fuera de `data-noswipe`, scrollers horizontales y EDGE52; aterrizaje por cambio real de
 tab. Sin Profiler ni Tracing durante las mediciones ni sondeo de locators en sus ventanas.
 
-Concurrencia expresamente autorizada por `4ff63f8940fc2277a647aa807bc985c325dc8ba6`:
+Concurrencia expresamente autorizada por `d0b975c85bafc62c7a7939a6f41f0bb4b250350a`:
 los censos privados registran procesos ajenos de `beta-sources` y un navegador Edge.
 No se presenta como máquina exclusiva ni se modifica un proceso ajeno. Orden real por
 histórico: **A1, B1, A2, B2**. A es la base; B la candidata, con build y hash servido distintos.

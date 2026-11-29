@@ -1,6 +1,6 @@
 # PR271: remates de revisión independiente
 
-Base de esta revisión: `ce373d0ab4bc0980dc82fee6f8b2422c09bcbdb7`.
+Base de esta revisión: `faa81ec359cd4407ee62e64d7931d3cc0e2c4524`.
 Contrato original: [preferencia BOOK](night-d-book-preference.md).
 La candidata sigue sin acreditar integración, despliegue Edge ni aceptación móvil.
 

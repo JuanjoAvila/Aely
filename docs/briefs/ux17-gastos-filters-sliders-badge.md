@@ -1,6 +1,6 @@
 # UX17 · Filtros de Gastos: deslizadores y contador
 
-Candidato local sobre `9ef9f19b49938d207271289176f2314b858152a1`, sin push ni PR.
+Candidato local sobre `2a40110d141c3a9b0d8d38f35ff1534bcca0a908`, sin push ni PR.
 La ejecución de pruebas, build y navegador está pendiente del circuito de recursos autorizado.
 No acredita entrega en beta ni aceptación móvil.
 

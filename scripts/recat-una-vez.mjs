@@ -24,7 +24,7 @@
  *   node scripts/recat-una-vez.mjs <commit-anterior-al-arreglo>            (ENSAYO: no escribe)
  *   node scripts/recat-una-vez.mjs <commit-anterior-al-arreglo> --aplica   (escribe)
  *
- *   p.ej.  node scripts/recat-una-vez.mjs 183dabef^
+ *   p.ej.  node scripts/recat-una-vez.mjs ce681550^
  *
  * ⚠ LA SALIDA LLEVA DATOS SUYOS (comercios e importes). Para mirarla y ya: no pegarla en el repo,
  * ni en un commit, ni en un issue. El repo es PÚBLICO.

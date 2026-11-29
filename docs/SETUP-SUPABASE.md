@@ -550,11 +550,11 @@ errores de persistencia/telemetría, límite horario, códigos, reintento acotad
 de cabeceras/cuerpo. La fuente no toca sync, token_store
 ni cliente. Claude decide el despliegue de esta función **después de producción MyInvestor**;
 CI, integración, despliegue y aceptación real mantienen sus gates propios. Rollback:
-restaurar solo esta función desde la base93705650, sin borrar ni restaurar datos.
+restaurar solo esta función desde la based1ba2ebd, sin borrar ni restaurar datos.
 
 ## Integración 4.26.127 (14/10): bancos, cuatro funciones Edge SIN desplegar
 
-Reúne tres ramas (falsa caducidad `2d53ab24`, PR 226 `e677099f`, PR 223 `c71129e1`) sobre la 4.26.126. Funciones que cambian respecto a la producción 4.26.126: `bank-sync`, `bank-disconnect`, `myinvestor-sync` y `myinvestor-keepalive`, más los compartidos `_shared/enablebanking.ts` y `_shared/myinvestor.ts` (los importan, así que se despliegan una a una con sus dependencias). No hay migración (el limitador de MyInvestor reutiliza el de la 0019) ni secreto nuevo. Orden recomendado: `myinvestor-sync` y `myinvestor-keepalive` comparten la regla de caducidad, así que van juntas; `bank-sync` y `bank-disconnect` comparten el guard de sesión y `state_issued_at`. Un cliente anterior ignora los campos nuevos de `bank-sync`; el cliente nuevo con la Edge anterior conserva el aviso genérico de descarga incompleta. Rollback: volver a la fuente de `33d39cb8`; no borra ni restaura datos. Los detalles de cada rama siguen en las secciones de debajo.
+Reúne tres ramas (falsa caducidad `9205c9ef`, PR 226 `27c32063`, PR 223 `485a3f9f`) sobre la 4.26.126. Funciones que cambian respecto a la producción 4.26.126: `bank-sync`, `bank-disconnect`, `myinvestor-sync` y `myinvestor-keepalive`, más los compartidos `_shared/enablebanking.ts` y `_shared/myinvestor.ts` (los importan, así que se despliegan una a una con sus dependencias). No hay migración (el limitador de MyInvestor reutiliza el de la 0019) ni secreto nuevo. Orden recomendado: `myinvestor-sync` y `myinvestor-keepalive` comparten la regla de caducidad, así que van juntas; `bank-sync` y `bank-disconnect` comparten el guard de sesión y `state_issued_at`. Un cliente anterior ignora los campos nuevos de `bank-sync`; el cliente nuevo con la Edge anterior conserva el aviso genérico de descarga incompleta. Rollback: volver a la fuente de `f76b55b1`; no borra ni restaura datos. Los detalles de cada rama siguen en las secciones de debajo.
 
 ## Desconexión y carrera con callback (13/10): candidato, SIN desplegar
 
@@ -567,10 +567,10 @@ con `IS NULL` para filas antiguas. No cambia cifrado, clave, schema, RLS, callba
 el resto de escrituras de cursor. No requiere migración ni secreto nuevo.
 
 Dependencia de ejecución autorizada: `claude/brokers-falsa-caducidad`,
-`2d53ab24dc32a83faf17ce08c3b2d50b304d8e55`, reaplicada sobre beta124 (`f5904735b`).
+`9205c9efa248dae03854e310c13066fb8538698f`, reaplicada sobre beta124 (`f209eba45`).
 No acredita despliegue de esa dependencia.
 Las superficies candidatas son `bank-disconnect` y `bank-sync`; cualquier despliegue lo decide
-el coordinador tras revisión. Rollback de estas dos modificaciones: su fuente en2d53ab24,
+el coordinador tras revisión. Rollback de estas dos modificaciones: su fuente en9205c9ef,
 sin borrar o restaurar datos. [Pruebas y solapes](briefs/bancos-revoca-callback-20261013.md).
 
 ## Avisos de descarga incompleta (13/10): candidato en fuente, SIN desplegar
@@ -613,7 +613,7 @@ móviles se ignoran y un `hash` de más en `accounts` no molesta.
 
 ## bank-sync desplegado para beta 4.26.53.1: concepto y MCC opcionales
 
-El cambio en `_shared/enablebanking.ts` añade concept separado de la descripción bancaria y MCC opcional normalizado; mantiene signo, identidad, merchant, note y contrato anterior. Lo consume bank-sync en diario e histórico. No exige migraciones, secretos, nuevas llamadas al proveedor ni cambios en ingest. Desplegado con autorización explícita el 26/9/2026: únicamente bank-sync, migraciones=no, [Action 36271682736](https://github.com/JuanjoAvila/Aely/actions/runs/36271682736), SHA 7839acb769fb9175434a1b652be3917faab02261. La etapa de migraciones fue omitida; el log confirma solo bank-sync. Servicio compartido con producción, cliente publicado solo en beta. El despliegue previo comprobado fue Action 35978144828, SHA f53e865277f676998d76844fd047357f4adc1569. Comparados bank-sync, enablebanking y cors (sus imports locales) contra ese SHA, solo cambia la adición de estos campos. Rollback por ese SHA. No usar despliegue general. Cliente antiguo ignora los campos; cliente nuevo conserva la clasificación previa sin ellos. No se promete que TR real entregue datos útiles.
+El cambio en `_shared/enablebanking.ts` añade concept separado de la descripción bancaria y MCC opcional normalizado; mantiene signo, identidad, merchant, note y contrato anterior. Lo consume bank-sync en diario e histórico. No exige migraciones, secretos, nuevas llamadas al proveedor ni cambios en ingest. Desplegado con autorización explícita el 26/9/2026: únicamente bank-sync, migraciones=no, [Action 36271682736](https://github.com/JuanjoAvila/Aely/actions/runs/36271682736), SHA 6408c2fadd40d5b4e6faa53565ad713028e64cf6. La etapa de migraciones fue omitida; el log confirma solo bank-sync. Servicio compartido con producción, cliente publicado solo en beta. El despliegue previo comprobado fue Action 35978144828, SHA 85e762afa7ac802dc42af66ea517309e516b009a. Comparados bank-sync, enablebanking y cors (sus imports locales) contra ese SHA, solo cambia la adición de estos campos. Rollback por ese SHA. No usar despliegue general. Cliente antiguo ignora los campos; cliente nuevo conserva la clasificación previa sin ellos. No se promete que TR real entregue datos útiles.
 
 ## Bank-sync 4.25.0: desplegado y comprobado
 
@@ -810,7 +810,7 @@ Europe/Madrid), `readAt` (instante anterior al SELECT), `eventKey` (identidad pe
 `counts` (presupuesto) y `cashCounts`
 (efectivo de TR). Si el SELECT falla, `month` es `null`: una compra confirmada no autoriza
 fabricar un total cero. El 26/9 se desplegó expresamente solo `ingest` desde `beta` en
-`be59e27c` ([Action 36196554737](https://github.com/JuanjoAvila/Aely/actions/runs/36196554737));
+`581c34e0` ([Action 36196554737](https://github.com/JuanjoAvila/Aely/actions/runs/36196554737));
 no se ejecutaron migraciones nuevas. Aún falta verificar por separado la revisión activa que
 responde y probar el circuito completo con la APK nueva en el móvil.
 

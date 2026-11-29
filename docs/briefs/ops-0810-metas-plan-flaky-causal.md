@@ -1,7 +1,7 @@
 # Metas mensual: aislar avisos y escritura del doble · 8/10/2026
 
 Estado: parche de test preparado; requiere CI del SHA exacto. Sin cambio de producto,
-publicación, versión ni permisos. Base `a4d0128199e496bba181edd4cfc661ed5b8407c3`.
+publicación, versión ni permisos. Base `cb24c51c4b0420117ea760827c9e612bccb2846f`.
 
 La [CI 37719554158](https://github.com/JuanjoAvila/Aely/actions/runs/37719554158),
 job `113123820848`, terminó correctamente tras recuperar tres casos al reintento.

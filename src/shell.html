@@ -621,7 +621,7 @@
      La pestaña activa se comporta como `.settings-push`: `position:fixed` a pantalla
      (`inset:0` + `height:100%`), `touch-action:pan-y` (ver abajo), sin contain ni ancestro con
      `transform`. Sin caja a pantalla completa Android no pinta la ola (bisección
-     prod/beta + commit 37694684: el `top:safe-top+4` + `height:auto` del UX-01
+     prod/beta + commit d08b49bc: el `top:safe-top+4` + `height:auto` del UX-01
      mató el overscroll nativo).
 
      UX-01 (10/9): el tirón de ~44 px al cambiar de pestaña. El safe-top va en el

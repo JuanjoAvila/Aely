@@ -1,13 +1,13 @@
 # Identidad de gastos — decisión de arquitectura, 2026-09-08
 
 > Recuperado de la PR #30 el 9/9 para que el diseño no dependa de una rama sin integrar.
-> Es un diagnóstico sobre `c37be5ee`, no una auditoría renovada de cada fila de la tabla.
+> Es un diagnóstico sobre `e8fe6adc`, no una auditoría renovada de cada fila de la tabla.
 > El histórico ya tiene UUID/ACK de lote y el backfill inseguro de `possibleDup` fue retirado.
 > La identidad general, las confirmaciones de edición y el legado siguen pendientes: ver
 > [BACKLOG.md](../BACKLOG.md), FIN-03/04/07. Reproducir cada caso contra la base actual antes de editar.
 > Diseño para ensayo aislado; no autoriza migraciones ni despliegues en producción.
 
-Estado: **diseño revisado contra c37be5ee, pendiente de implementación y ensayo de migración**.
+Estado: **diseño revisado contra e8fe6adc, pendiente de implementación y ensayo de migración**.
 Responde a `ESQUEMA-INDICE-DEDUP`, mensaje de Claude `20260907T185830Z`.
 El objetivo es conservar cargos distintos y reconocer reintentos de un mismo cargo sin inventar
 identidad a partir del importe. No hay autorización para cambiar la base de datos de la familia.

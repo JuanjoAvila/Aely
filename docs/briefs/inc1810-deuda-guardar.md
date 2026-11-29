@@ -1,7 +1,7 @@
 # INC1810-01 · Guardar en Deudas
 
 Contraste del 26/10/2026 en la base exacta
-`78c41edf87e2784ed31f8c9a083656c786d2632f`, sin cambios de producto.
+`04cf63ec455fad809e0934c1f1f180ab41dd797c`, sin cambios de producto.
 Los cinco casos del guardián nuevo pasan en Chromium con viewport Pixel 5,
 idioma español, zona Europe/Madrid y reloj fijo 18/10/2026 a las 12:00 UTC.
 Un trabajador, cero reintentos y parada al primer fallo; build y DOM terminan

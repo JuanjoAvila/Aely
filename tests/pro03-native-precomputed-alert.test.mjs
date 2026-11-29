@@ -20,7 +20,7 @@ for (const arg of process.argv.slice(2)) {
 const phase = options.phase || "candidate";
 assert.ok(["baseline", "candidate", "causal"].includes(phase), "fase desconocida");
 assert.equal(!!options["source-ref"], phase === "baseline", "solo baseline lee la base exacta");
-if (options["source-ref"]) assert.equal(options["source-ref"], "656f17a69acdb59a4bfd14ea51a50196157b5807");
+if (options["source-ref"]) assert.equal(options["source-ref"], "1e53c319307a403b5e09d9c5cda19b34558c7fed");
 const javaName = process.platform === "win32" ? "java.exe" : "java";
 const javacName = process.platform === "win32" ? "javac.exe" : "javac";
 function jdkAt(bin) {

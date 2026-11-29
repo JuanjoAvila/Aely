@@ -5,7 +5,7 @@ import {loadPureLogic,loadPureLogicFromFile} from '../scripts/load-pure-logic.mj
 import {sync,link,handlerSource} from './helpers/h2-sync.mjs';
 
 // La base se carga ENTERA desde Git: una copia de applyBankBalances ocultaba regresiones.
-const baseSHA='ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13';
+const baseSHA='70d28588f7dde612b44751ab7e50cd8f47f13abf';
 const baseHTML=execFileSync('git',['show',baseSHA+':public/index.html'],{encoding:'utf8',maxBuffer:8*1024*1024});
 const old=loadPureLogic(baseHTML), L=process.env.H2_CLIENT_FILE?loadPureLogic(fs.readFileSync(process.env.H2_CLIENT_FILE,'utf8')):loadPureLogicFromFile();
 const baseServer=handlerSource(execFileSync('git',['show',baseSHA+':supabase/functions/bank-sync/index.ts'],{encoding:'utf8'}));

@@ -155,8 +155,8 @@ test("FIN15 comodin sin cuenta: fila oculta no consume referencia superviviente"
  assert.equal(result.status,"killed");
 });
 
-test("FIN15 clientes antiguos sin #ref: igualdad exacta contra base 9370565",()=>{
- const old=serverModule(execFileSync("git",["show","9370565008aa2c4df9fb0588b2bf4f97e2cdc726:supabase/functions/_shared/presupuesto.ts"],{encoding:"utf8"}));
+test("FIN15 clientes antiguos sin #ref: igualdad exacta contra base d1ba2eb",()=>{
+ const old=serverModule(execFileSync("git",["show","d1ba2ebdfe3388b5e361844903f350309a28346c:supabase/functions/_shared/presupuesto.ts"],{encoding:"utf8"}));
  const sources=[null,"","manual","manual:caixabank","supabase","wallet","macrodroid","ob:caixabank","ob:caixabank#n2","ob:caixabank#pdng","ob-hist:caixabank#n3","ob:caixabank#dup","ob:caixabank~recibo.synthetic"];
  let cases=0;
  for(const a of sources)for(const b of sources)for(const reverse of [false,true])for(const deleted of [false,true]){

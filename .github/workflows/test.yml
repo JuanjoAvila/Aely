@@ -190,7 +190,7 @@ jobs:
       - name: Fuente exacta y build
         run: |
           git rev-parse HEAD
-          git fetch origin 2ff4c59ed6cd0a3c436efda2f2c0a7fc40925fdb
+          git fetch origin ff9ba45712b26bdd74ee887ffa42a6c5ba3ac31c
           npm run build
           npm run test:syntax
       - name: Contratos y migracion

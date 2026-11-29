@@ -105,7 +105,7 @@ test("nube sin possibleDupOf ni autoGemelo reconstruye el par",()=>{
   assert.equal(visible(b).length,1);assert.equal(cents(c,b),1200);assert.ok(c.gemeloAutomaticoDe(b,b.expenses.find(e=>e.id==="a")));
 });
 test("90 días generados por beta123: 180 preguntas menos y gastado mensual idéntico",async()=>{
-  const old=clock(loadPureLogic(execFileSync("git",["show","3625fa7ed5134cfbc5e364adc4f588bfdaf670c0:public/index.html"],{encoding:"utf8",maxBuffer:16*1024*1024})));
+  const old=clock(loadPureLogic(execFileSync("git",["show","191f73e68a37d0fa8cd31248dcb47d4b057c70f4:public/index.html"],{encoding:"utf8",maxBuffer:16*1024*1024})));
   let s=state(),expected=0;
   for(let d=89;d>=0;d--){
     const day=new Date(NOW-d*DAY).toISOString().slice(0,10),amount=(1000+d)/100;

@@ -121,7 +121,7 @@ const warnings=(s,f=s.fixed[1])=>c.fixedPaymentManualLinkWarnings(s,s.expenses[0
 check('FIN28: aviso de BOOK que paga otro recibo, sin mutar ni vetar',()=>{
  const s=warningState(),before=JSON.stringify(s),money=moneyOf(s);
  assert.equal(warnings(s).length,1);assert.equal(warnings(s)[0].receiptId,'yt');assert.equal(warnings(s)[0].name,'YouTube Premium');assert.equal(warnings(s)[0].date,'2026-10-05');
- assert.equal(warnings(s,s.fixed[0]).length,0,'precision fec8c2cd: mismo recibo pagado conserva su guarda');
+ assert.equal(warnings(s,s.fixed[0]).length,0,'precision 7f4cc0cf: mismo recibo pagado conserva su guarda');
  assert.equal(c.fixedExpenseEligible(s,s.expenses[0],s.fixed[1],2026,10,18),true);
  assert.notEqual(c.linkFixedPayment(s,'cargo','sp',2026,10,18),s,'confirmar sigue permitido');
  assert.equal(JSON.stringify(s),before);assert.equal(moneyOf(s),money);

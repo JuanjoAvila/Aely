@@ -1,6 +1,6 @@
 # Reentrada por sesión · candidata100
 
-Preparación local desde beta99/3aeed496, sin publicación. Portado exclusivamente el cleanup Promise del listener appStateChange del efecto dependiente de uid. La versión anterior buscaba remove sobre la Promise y no liberaba el handle nativo: cada cambio de sesión podía dejar otro callback vivo. Se libera el handle inmediato o tardío y se bloquea el callback retirado. Errores de alta/retirada no producen rechazos sin tratar.
+Preparación local desde beta99/5c6ac22c, sin publicación. Portado exclusivamente el cleanup Promise del listener appStateChange del efecto dependiente de uid. La versión anterior buscaba remove sobre la Promise y no liberaba el handle nativo: cada cambio de sesión podía dejar otro callback vivo. Se libera el handle inmediato o tardío y se bloquea el callback retirado. Errores de alta/retirada no producen rechazos sin tratar.
 
 Alcance acotado a cambios de uid; INC-2709-09 acumulativo sigue abierto. No se acredita que este defecto sea su causa general ni que afecte al uso continuado sin cambiar de sesión. OnVis y sus operaciones se conservan; sin APK, Edge, SQL, datos reales ni sincronización bancaria automática.
 

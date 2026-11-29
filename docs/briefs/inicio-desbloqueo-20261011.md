@@ -54,7 +54,7 @@ de1.326.080 y362.496 B. Siguen tres recursos bloqueantes. Los topes no se cambia
 ## Rebase sobre beta114
 
 La orden canónica `maquina-liberada-beta114-codex-20261011` anuncia la base
-`8adba5202a0444b386e3957a3c5ba499cf88e622`. La rama rebasa sobre ella conservando
+`e738789ae353dedd20f47cd66f3f7ee87b593308`. La rama rebasa sobre ella conservando
 PR207, PR203 y PR205. Los únicos conflictos fueron tres revisiones del HTML
 generado, reconstruido después desde las fuentes. El commit del descriptor sigue
 separado; los demás descriptores coinciden con beta114.
@@ -82,7 +82,7 @@ produjo la omisión prevista del espejo privado, sin alterar su filtro.
 
 Se corrige la firma exacta que el instrumento busca en Dashboard, conservando sus
 controles de ancla ausente/duplicada, parser y callback real. La entrega histórica114
-se contrasta con su SHA8adba520; en la fuente actual se exige que todos los demás
+se contrasta con su SHAe738789a; en la fuente actual se exige que todos los demás
 descriptores sigan idénticos y el guardián propio vigila el descriptor de Inicio.
 La prueba focal de Inicio incluye ahora esa comparación histórica relacionada.
 No se aflojan asserts de identidad, umbrales de rendimiento ni límites de tamaño.

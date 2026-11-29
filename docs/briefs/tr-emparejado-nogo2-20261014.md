@@ -1,6 +1,6 @@
 # TR: segunda corrección del NO-GO
 
-Candidata desde `2439ec641f88e5d1f01548a62d6e38ada058bf76`, para el encargo
+Candidata desde `51074c2c90622684a4ac29de8d106ffbc278da16`, para el encargo
 `tr-emparejado-revision-nogo-2-codex-20261014`. La entrega previa y su revisión
 se conservan; esta corrección necesita revisión e integración propias.
 
@@ -37,7 +37,7 @@ reunión explícita y tabla todavía separada se reprodujo también en rojo.
 La simulación independiente recorre 90 días con 12 semillas, avisos de
 medianoche, uno a tres cargos iguales, sincronizaciones y filas de nube.
 Compara el total con la verdad entera en céntimos. El importador real de
-producción126 (`33d39cb80764aaf22998f69ac8bbaeffeadf4013`) crea otra cartera;
+producción126 (`f76b55b119240b3756a318396db2369171ee2a53`) crea otra cartera;
 abrirla y sincronizarla dos veces con la candidata conserva cada mes.
 UTC y Europe/Madrid dan diferencias de cero céntimos en las 12 semillas.
 

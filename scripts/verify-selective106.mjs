@@ -5,7 +5,7 @@ import {betaRevision} from "./beta-revisions.mjs";
 import {scopeText} from "./beta-source-code.mjs";
 
 // Gate específico de esta preparación: una beta entera o un scope recortado no acreditan las cinco unidades.
-const base="56c7e328ce801f0e2e2fe5ec1ebd36169f0ac89b", beta="8dcc5ed39b6e212ba1e34a90b550685794ce0bd5";
+const base="5c8126fff35630cad826b23f1022d68241de6d8a", beta="d89937ab33fc8997a56133edd027dc66eaef7d81";
 const at=process.argv.find(a=>a.startsWith("--candidate="))?.slice(12);
 const gitFiles=new Map();
 const git=(ref,file)=>{const key=ref+":"+file;if(!gitFiles.has(key))gitFiles.set(key,execFileSync("git",["show",key],{encoding:"utf8",maxBuffer:8e6}));return gitFiles.get(key);};

@@ -1,18 +1,18 @@
 # Integración local26 — Navegación, Metas e Inicio
 
-Estado: candidata local sin publicar. Fuente beta común 8dcc5ed39b6e212ba1e34a90b550685794ce0bd5. Las pruebas de cada unidad y las comprobaciones conjuntas se distinguen de CI, entrega servida y aceptación móvil.
+Estado: candidata local sin publicar. Fuente beta común d89937ab33fc8997a56133edd027dc66eaef7d81. Las pruebas de cada unidad y las comprobaciones conjuntas se distinguen de CI, entrega servida y aceptación móvil.
 
 | Unidad | Fuente revisada | PR |
 |---|---|---|
-| Indicador oculto | 70ffea58b515c333d76a33a34426f76d5476a6d9 | #190 |
-| Editar reglas de Metas | 088229a9b8f96868ca774e98fa7343f986cb5056 | #188 |
-| Significado de la gráfica | 24593dd252b02656f7fc0c2c4c70a54784114379 | #191 |
+| Indicador oculto | 8f602047a002158016d93b0d60185f43bbfaa473 | #190 |
+| Editar reglas de Metas | 784a813946678bf56b77d32d565e517b622afb96 | #188 |
+| Significado de la gráfica | d3fadcc47cdfd7d8cda349c3d2f4963359b7a59d | #191 |
 
 ## Alcance y conservación
 
 La unión conserva las tres identidades web exactas de las fuentes anteriores. Hay36 unidades: las33 previas y tres nuevas independientes. No se añaden alias, equivalencias ni referencias al HEAD. Los únicos códigos antiguos que cambian son el alta de reglas de Metas, que incorpora sus dos lectores reales de edición, y el contorno, cuya regla de movimiento reducido cambia realmente con el indicador. Las cinco tandas aprobadas99/100/101/102/106 conservan sus códigos.
 
-Se conservan las223 entradas de notas anteriores y se añaden las tres candidatas en es/en/ca. Retiro candidato de cinco aprobadas99/100/101/102/106, sólo después de entrega real verificada el8/10 a20:11:50UTC: producción4.26.106, fuente b1ad23f34f2a94933e57246dfdf12c451f5360a1, publisher37830672506SUCCESS, ZIP62f1a481be263fe0f88d2387445b2b3940335d8bd7e34eba1bcbc3b78067521c. HTTP/ZIP/HTML/SW/catálogo/idiomas/recibos coinciden;33 códigos web y222 notas de producción. APK52/4.26.80 idéntica al blobGit y URL200, sin generar binario. Artefacto servido:1.317.882/359.047B min/gzip Node oficial,3 bloqueantes yDSN95B. El guardián de retiro compara las cinco huellas publicadas y todas las226 notas de la candidata: sólo cinco guiones retirados, pendientes y rechazadas intactas. La beta servida sigue106.1 hasta publicar esta candidata; aprobar y fusionar no equivale a entregar. Sin cambios Android, SQL, Edge, dependencias ni saldo/historial financieros ajenos a la edición prevista.
+Se conservan las223 entradas de notas anteriores y se añaden las tres candidatas en es/en/ca. Retiro candidato de cinco aprobadas99/100/101/102/106, sólo después de entrega real verificada el8/10 a20:11:50UTC: producción4.26.106, fuente 42970af6b6c1c1fe6a90f8e9caf60a787087425a, publisher37830672506SUCCESS, ZIP62f1a481be263fe0f88d2387445b2b3940335d8bd7e34eba1bcbc3b78067521c. HTTP/ZIP/HTML/SW/catálogo/idiomas/recibos coinciden;33 códigos web y222 notas de producción. APK52/4.26.80 idéntica al blobGit y URL200, sin generar binario. Artefacto servido:1.317.882/359.047B min/gzip Node oficial,3 bloqueantes yDSN95B. El guardián de retiro compara las cinco huellas publicadas y todas las226 notas de la candidata: sólo cinco guiones retirados, pendientes y rechazadas intactas. La beta servida sigue106.1 hasta publicar esta candidata; aprobar y fusionar no equivale a entregar. Sin cambios Android, SQL, Edge, dependencias ni saldo/historial financieros ajenos a la edición prevista.
 
 ## Empaquetado conjunto
 
@@ -30,5 +30,5 @@ El fallo ancestral Perfil→Ajustes→cerrar tiene una tarea independiente110; n
 
 Después del retiro, el HTML sólo cambia el hash del catálogo: al restaurar el hash anterior se recupera exactamente el DOM comprobado SHA256bfad75b7b9176a3694c49c04f3919138acb944411f62bf12371fd0b5091cdda4. No cambian los cálculos ni renderizadores ya comprobados. Las cuatro puertas legacy se repararon y verificaron: puente5cfb20ced0a6b5cb70d7da9efbb930215291f83a, estable106/b1ad y espejo beta106.1/8dcc con ZIP/manifiestos exactos.
 
-El primer publicador109 (37842275807, fuente dded70935ee341f5adaf0c45a9d212c5f402f2c6) terminó FAILURE antes de DOM y empaquetado: beta-veredictos falló en el fixture de99 con tandas vacías. El test mezclaba catálogo real109 con llamadas99: tras retirar99, el fallback offline incluye la cabeza109 y la ronda online<=99 la excluye. Se sustituye sólo ese escenario por catálogo sintético cerrado99vacía/98pendiente y oráculo literal; se conserva la exigencia de no resucitar todo ni borrar la pendiente. Runtime, códigos web y226 notas intactos. No se reintenta el SHA fallido.
+El primer publicador109 (37842275807, fuente 6b25a86f96eead054aafd16afbfd778986ff8053) terminó FAILURE antes de DOM y empaquetado: beta-veredictos falló en el fixture de99 con tandas vacías. El test mezclaba catálogo real109 con llamadas99: tras retirar99, el fallback offline incluye la cabeza109 y la ronda online<=99 la excluye. Se sustituye sólo ese escenario por catálogo sintético cerrado99vacía/98pendiente y oráculo literal; se conserva la exigencia de no resucitar todo ni borrar la pendiente. Runtime, códigos web y226 notas intactos. No se reintenta el SHA fallido.
 El guardián completo y beta-tandas-vacias pasan; mutar en memoria la decisión real de betaTandas para resucitar el array vacío hace fallar este mismo escenario. Se retira el fichero temporal sin tocar public. Se clasifica beta-veredictos como CORE y se verifica el plan literal full/Node/Deno/Playwright: el push de esta reparación no puede empaquetar la unión con un recorte sólo Node después del fallo anterior.

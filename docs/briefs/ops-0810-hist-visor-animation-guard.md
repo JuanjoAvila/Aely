@@ -1,6 +1,6 @@
 # Visor del histórico · espera conjunta de clases y opacidad · 8/10/2026
 
-Unidad de pruebas sobre main `70c5d4032f67cb26c07b81fc17f5b8a26f8f10e5`.
+Unidad de pruebas sobre main `7b7c07e485fd4b43d7203d067321e6f3dc8d2bc6`.
 Solo se modifica el primer guard de `e2e/hist-visor.spec.mjs`; sin producto ni publicación.
 
 El guard esperaba 60 clases `dentro` y después inspeccionaba inmediatamente la fila 30.
@@ -15,7 +15,7 @@ aserciones: fila 30 lleva `dentro` y su opacidad supera 0.9. El segundo guard de
 permanece idéntico. No se amplía ningún timeout, no se forza click ni se omite el test.
 
 Verificación independiente de fuente: las reglas `.hist-fila.dentro` y `@keyframes hojaentra`
-son exactas en main 70c5 y beta `6b81279676d66337d7b34b7badc6d1ff2c66bc24` (ref beta confirmado
+son exactas en main 70c5 y beta `1feaa29dcd5a50ac278fa48e154b30203fdce6ca` (ref beta confirmado
 por el conector). SHA256 conjunto `93137f0964ae51f28afd827f0f459b7e84e55b4585d6a36f4f5a5ccd7a72007d`.
 La regla sigue `animation:hojaentra .34s cubic-bezier(.32,.72,0,1) both`; from opacity 0,
 to opacity 1. No se modifica CSS, la lógica ni los datos financieros.

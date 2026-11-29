@@ -1,7 +1,7 @@
 # PR248: carrera de foco en las pruebas predictivas
 
-Sucesora de la fuente `307362aaaee380a3933ce709496abd7b9828f20a`, bajo la
-revisión `a89fb4a338e62d649a249aaf1db2d8e3b376471d`. La entrega previa y su
+Sucesora de la fuente `cd1addac8419245a40160f87623d91a3da17a691`, bajo la
+revisión `e8a31d6b339e55e2076fd9188e8a0f20864e83f2`. La entrega previa y su
 result permanecen inmutables. Preparación privada para la misma PR248; publicación
 y result requieren otro turno serial.
 

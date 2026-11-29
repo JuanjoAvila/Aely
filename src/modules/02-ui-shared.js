@@ -1693,7 +1693,7 @@ function netWorthSeries(state, options){
       plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
-    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 99014642).
+    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 6460a3a4).
     if(!plan&&transfer&&matches.some(p=>owned[p.ent])) return;
     const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();

@@ -1,6 +1,6 @@
 # Rojos de beta 4.26.248 — veredicto
 
-Corte: `e1e95c6f40eb479e3e739b4cddf7fda57dae49a6` (`origin/beta`, 4.26.248).
+Corte: `94f4db0f7b3244f7bc665566e0ebaeaa4ce50b27` (`origin/beta`, 4.26.248).
 Rama de este informe: `cursor/rojos-beta-248`. No está en `beta` ni en `main`.
 No se ha tocado producto, `VERSION`, catálogos ni notas de versión.
 
@@ -8,9 +8,9 @@ Los ocho rojos son tests atrasados respecto a la 4.26.247 (DIN-05, `subirGastosE
 
 ## Evidencia de CI (antes de este arreglo)
 
-- Unit, SHA `e1e95c6f40eb479e3e739b4cddf7fda57dae49a6`: run [44823860531](https://github.com/JuanjoAvila/Aely/actions/runs/44823860531), job `unit` 136591477685, Node 20.20.2, exit 1. Fallan fin36, fin11 (test 19), refund-polarity (not ok 147, 186 y 187), debts, recibos-bajas-y-union (test 13), ob-iguales-ordinal y expense-note.
+- Unit, SHA `94f4db0f7b3244f7bc665566e0ebaeaa4ce50b27`: run [44823860531](https://github.com/JuanjoAvila/Aely/actions/runs/44823860531), job `unit` 136591477685, Node 20.20.2, exit 1. Fallan fin36, fin11 (test 19), refund-polarity (not ok 147, 186 y 187), debts, recibos-bajas-y-union (test 13), ob-iguales-ordinal y expense-note.
 - `e2e-perf` de ese mismo run no ejecutó `rendimiento-sostenido` (el plan era «specs e2e tocados»).
-- El último perf que sí lo corrió: run [44529720400](https://github.com/JuanjoAvila/Aely/actions/runs/44529720400), job 135579732109, commit `02a58340` (19/11/2026). Tamaños 3000 y 5200, los dos: `expect(report.warmup.valid).toBe(true)` en `e2e/rendimiento-sostenido.spec.mjs`.
+- El último perf que sí lo corrió: run [44529720400](https://github.com/JuanjoAvila/Aely/actions/runs/44529720400), job 135579732109, commit `5b0c84f0` (19/11/2026). Tamaños 3000 y 5200, los dos: `expect(report.warmup.valid).toBe(true)` en `e2e/rendimiento-sostenido.spec.mjs`.
 
 ## Evidencia local
 
@@ -59,6 +59,6 @@ exitCode 0 (2,2 min). La pasada anterior, con 400 ms de espera al cerrar la fich
 
 ## Entrega
 
-- Tests: `233f7de399dd75a474dab10f471d3c5c94214a73` en `cursor/rojos-beta-248`.
+- Tests: `5c52b9527bfc9f78f9a22817d3a09d785f3cea49` en `cursor/rojos-beta-248`.
 - PR borrador contra `beta`: https://github.com/JuanjoAvila/Aely/pull/362
 - Este párrafo solo anota esa PR. La pasada de Actions de #362 no está en este corte: aquí está lo ejecutado en local.

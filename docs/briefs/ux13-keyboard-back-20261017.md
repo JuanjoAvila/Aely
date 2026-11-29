@@ -1,6 +1,6 @@
 # UX13: atrás con teclado abierto
 
-Candidata sobre `a9c9e45d76d0d92c2c529b0652c24496dea75300`, rama
+Candidata sobre `0e25d2309c9039eb05cff9ec2046366299ae6a7c`, rama
 `codex/ux13-pr248-beta139-private-20261017`. Pendiente de revisión e integración de Claude,
 CI del SHA final, beta servida y aceptación física. Sin VERSION ni catálogo.
 

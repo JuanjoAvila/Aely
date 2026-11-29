@@ -1,8 +1,8 @@
 # UX2909-04 · Antigüedad bancaria y revisión de ingresos
 
-Propuesta de diseño, 26/10/2026. Fuente inspeccionada: **`78c41edf87e2784ed31f8c9a083656c786d2632f`**. Este documento no implementa pantallas, conciliación ni cambios de dinero. No acredita despliegue, datos bancarios actuales, pruebas ejecutadas o aceptación móvil.
+Propuesta de diseño, 26/10/2026. Fuente inspeccionada: **`04cf63ec455fad809e0934c1f1f180ab41dd797c`**. Este documento no implementa pantallas, conciliación ni cambios de dinero. No acredita despliegue, datos bancarios actuales, pruebas ejecutadas o aceptación móvil.
 
-Encargo: `ux2909-04-bank-freshness-income-design-codex-20261026`, definición `828ca75ee7c28d1c34dc409f43508adf632bfa4b`. Abarca el diseño de ambos problemas: saber qué datos pueden faltar y revisar un ingreso manual que se parece a uno bancario. Una cifra negativa no demuestra por sí sola un error ni un duplicado; tampoco actualizar los bancos garantiza que deje de ser negativa.
+Encargo: `ux2909-04-bank-freshness-income-design-codex-20261026`, definición `ddabb6ae0b0fb7e22d555be982971c66dd054741`. Abarca el diseño de ambos problemas: saber qué datos pueden faltar y revisar un ingreso manual que se parece a uno bancario. Una cifra negativa no demuestra por sí sola un error ni un duplicado; tampoco actualizar los bancos garantiza que deje de ser negativa.
 
 ## 1. Frontera y estado observado
 

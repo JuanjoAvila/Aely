@@ -1,6 +1,6 @@
 # FEATURE-0310-01 · Multas, Zona azul y Peajes
 
-Petición humana del 3/10/2026. Candidata aislada 4.26.88 reservada por el coordinador, rama `codex/feature-0310-01-movilidad`, base b51b095d (Gasolina/Taxi85 implementadas). No incorpora Plan/Gastos ni Claude86/widget por asociación. Sin publicación beta/producción, APK, Edge, SQL ni pagos reales.
+Petición humana del 3/10/2026. Candidata aislada 4.26.88 reservada por el coordinador, rama `codex/feature-0310-01-movilidad`, base 6d2e7b1a (Gasolina/Taxi85 implementadas). No incorpora Plan/Gastos ni Claude86/widget por asociación. Sin publicación beta/producción, APK, Edge, SQL ni pagos reales.
 
 ## Contrato
 
@@ -16,18 +16,18 @@ El alcance nuevo incluye catálogo, tres traducciones, clasificador, MCC, altas,
 
 ## Verificación
 
-- RED contra b51b095d: `movilidad-categorias --source-ref` falla Multa DGT, tasas ≠ multas. Primero faltaba esbuild local; se reutilizó node_modules existente sin instalar dependencias y se obtuvo el rojo financiero real.
+- RED contra 6d2e7b1a: `movilidad-categorias --source-ref` falla Multa DGT, tasas ≠ multas. Primero faltaba esbuild local; se reutilizó node_modules existente sin instalar dependencias y se obtuvo el rojo financiero real.
 - Motor focal: 45 contratos PASS cliente/TS, negativos, manual/MCC, histórico/límites, suma diaria, presupuesto baseline, alta cloud/lectura, edición cloud conservando los otros campos y huella de nueve etiquetas.
 - ingest-handler completo: 14 casos PASS; tres categorías adicionales probadas en retry y conflicto.
 - DOM final completo: 78 PASS / CLI0 / fail0 / skip0 / retry0 / flaky0, 278.536 ms, un worker bajo FEATURE47/puerto4488. Incluye nueve casos nuevos es/en/ca (altas/manual, filtros/límites/edición/offline, pull/reentrada), seis de Gasolina/Taxi y 63 de revisar-beta. El panel mantiene el catálogo mixto: 18 modernas/19 con checklist implícita; entrega selectiva antigua deja once posteriores, sin ocultar tandas. El primer pase dio 76 PASS y dos fallos del selector del test: la ficha usa «Las/Les 33», no «Todas/Totes». Se corrigió el selector dentro de la ficha y se repitieron los 78, sin cambiar runtime ni debilitar aserciones.
 - Fullguard final completo PASS (CLI0): 1.134 dependencias de funciones y 372 de datos mutadas; cierre transitivo de 105 funciones/36 datos/13 miembros cloud. El primer intento detectó tres dependencias ausentes: se amplió solo el alcance nuevo y se repitió entero, sin reducir guardias ni cambiar los 17 alcances anteriores.
-- A/B contra b51b095d, misma herramienta y sellado comparable: +926 bytes fuente, +621 minificados y +237 gzip. Candidata: 1.295.023 minificados / 352.660 gzip, bajo los topes existentes (márgenes 337/620 bytes). Los tres scripts bloqueantes se conservan; no se aumentan presupuestos.
+- A/B contra 6d2e7b1a, misma herramienta y sellado comparable: +926 bytes fuente, +621 minificados y +237 gzip. Candidata: 1.295.023 minificados / 352.660 gzip, bajo los topes existentes (márgenes 337/620 bytes). Los tres scripts bloqueantes se conservan; no se aumentan presupuestos.
 - Suite Node general: 112 etapas / 1.840.965 ms, CLI1 por el primer beta-sources (corregido y repetido entero, CLI0) y memoria-espejo local desfasado. Deno no instalado: etapa omitida; no se acredita suite Deno local. Motor focal final repetido tras ampliar la edición cloud: 45 PASS; Gasolina/Taxi: 40 PASS. Sintaxis (siete scripts), privacidad, docs-frescura y relevant-tests finales CLI0. La CI exacta se solicita sobre el SHA del PR; estas comprobaciones locales no se presentan como suite global verde.
-- Fuente de implementación: c35a92a9, sobre b51b095d. HTML ensamblado comprobado por HTTP y disco: SHA-256 `1c3debb8f41bdd4d46580ad0f09b23ff35ad37b10aad564181875d21de46d284`. Resultado final JSON y cierre de procesos conservados en test-results; listener4488=0/Chromium propio=0 y liberación expresa al coordinador tras terminar. Sin nuevo arranque tras liberar.
+- Fuente de implementación: b105fb00, sobre 6d2e7b1a. HTML ensamblado comprobado por HTTP y disco: SHA-256 `1c3debb8f41bdd4d46580ad0f09b23ff35ad37b10aad564181875d21de46d284`. Resultado final JSON y cierre de procesos conservados en test-results; listener4488=0/Chromium propio=0 y liberación expresa al coordinador tras terminar. Sin nuevo arranque tras liberar.
 
 ## CI y corrección del fixture de entrega
 
-PR borrador108 a beta. CI37113688343 sobre 7c25bc6f terminó FAILURE: únicamente dos positivos de beta-tandas-vacias. El fixture entregasHasta ligaba Edge a `apk>=g.apk`; la tanda web/Edge nueva carece de requisito APK y no recibía Edge en «todo entregado». Reproducción local exacta: dos rojos; corregido solo el fixture para simular recibos independientes. Se añade negativo con TODO el catálogo real: quitar los recibos Edge conserva pendientes todas sus tandas, aunque web/APK estén acreditadas; restaurarlos deja cero. Focal completo beta-tandas-vacias CLI0, sin estrechar catálogo, repinar historia ni tocar el runtime para ocultar pendientes.
+PR borrador108 a beta. CI37113688343 sobre 2deaf541 terminó FAILURE: únicamente dos positivos de beta-tandas-vacias. El fixture entregasHasta ligaba Edge a `apk>=g.apk`; la tanda web/Edge nueva carece de requisito APK y no recibía Edge en «todo entregado». Reproducción local exacta: dos rojos; corregido solo el fixture para simular recibos independientes. Se añade negativo con TODO el catálogo real: quitar los recibos Edge conserva pendientes todas sus tandas, aunque web/APK estén acreditadas; restaurarlos deja cero. Focal completo beta-tandas-vacias CLI0, sin estrechar catálogo, repinar historia ni tocar el runtime para ocultar pendientes.
 
 La CI inicial sí ejecutó el fullguard completo PASS (1.134/372), motor45/Gasolina40/ingest-handler y los cuatro ficheros Deno PASS. No llegó a DOM general ni a privacidad final por el fallo Node. La corrección de fixture/docs conserva exactamente fuentes, alcances, huellas, HTML y tamaño de la candidata ya probada en los 78 DOM. Requiere nuevo SHA, docs-frescura POSTCOMMIT y CI nueva; al guardar esta acta esa CI todavía no tiene veredicto.
 
@@ -40,7 +40,7 @@ Integrar solo después de SHA/revisión/pruebas finales, con Plan/Gastos85 prepa
 
 ## Integración sobre Metas87 ·3/10
 
-Base039d30364dd874c822e3532e1ba329fed3ef3131, worktreepropio. Seaplica solo diff b51b095d→2205d963: catálogo/clasificador/idiomas/espejo/tests/scopenuevo, sin reemplazar motor BOOK85 o categoríaelegida86. Notas208anteriores y21alcances conservados; nueva cabeza88, notas209 y22scopes. El catálogo mixto DOM incluye Metas87 yMovilidad88 y mantiene15anteriores tras entrega7. Cierrelocal/CI/revisión/publicación deestaintegración pendientes; evidencia anterior esdePR108, no seatribuye alnuevoSHA.
+Basebb23fbaa848238c63836286b0d280b5af87de9d6, worktreepropio. Seaplica solo diff 6d2e7b1a→a4a7eb33: catálogo/clasificador/idiomas/espejo/tests/scopenuevo, sin reemplazar motor BOOK85 o categoríaelegida86. Notas208anteriores y21alcances conservados; nueva cabeza88, notas209 y22scopes. El catálogo mixto DOM incluye Metas87 yMovilidad88 y mantiene15anteriores tras entrega7. Cierrelocal/CI/revisión/publicación deestaintegración pendientes; evidencia anterior esdePR108, no seatribuye alnuevoSHA.
 
 
 Primera batería de la integración: Node completo1269.3s, único fallo de producto beta-sources por cierre del alcance nuevo sobre los helpers de categoría elegida86; memoria-espejo externo y Deno local omitido. DOM137PASS es/en/ca, CLI0 y cero fallo/skip/flaky/retry/errors,437138ms, HTTP y snapshot iguales antes/después. Corregido SOLO el alcance nuevo con catRuleKey/catStaleAfter/ackCategoryWrite/keepCategoryChoices y USER_CAT_RULES; los21alcances previos permanecen idénticos. Se repite el fullguard y el panel final; no se atribuye la primera pasada al código de revisión ampliado ni se oculta su fallo. Fuente financiera idéntica a los137DOM. CI y revisión final de esta unión pendientes.

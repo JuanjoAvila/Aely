@@ -1,9 +1,9 @@
 # SEC03 · consumo único del callback bancario
 
-Remates privados sobre `7ce911a2bbd19e1d710cba1284bf0a7ff8a637c7`, misma PR257,
-por GO de revisión `9751cc0391055f6eb66ac79b243db5ab729b9e03`. El predecesor queda
-inmutable. La primera entrega partió de la fuente aprobada PR249 `53688288`
-con GO causal `68d79894adb2b7a67448c062c36b0a09d65d93b7` y consulta `c9be87b4`.
+Remates privados sobre `0369f806aceeaa7201816732c08e9bfcdb16dd08`, misma PR257,
+por GO de revisión `a47adbd454041a7b37895fc04e80c67b4330e80e`. El predecesor queda
+inmutable. La primera entrega partió de la fuente aprobada PR249 `74d31ef3`
+con GO causal `90aec9a0705103d668c8be99b99298a0bcd5762b` y consulta `b609c45f`.
 Sin despliegue, migración ni SQL vivo. Este SEC03 de callback es distinto del
 histórico SEC-03 de privacidad de logs.
 
@@ -31,7 +31,7 @@ cerrado en la autorización y no cambia el fail-open del rate limiter.
 Se conserva el orden IP hash60/60 → lookup → caducidad30min → usuario10/600 →
 consumo → OAuth → guardado, así como compatibilidad legacy, cuentas y cursor.
 
-## Primera entrega `7ce911a2` · evidencia conservada
+## Primera entrega `0369f806` · evidencia conservada
 
 `tests/bank-callback-state.test.mjs`, registrado en steps y recorte servidor,
 ejecuta el handler y helpers reales con BD stateful, barrera de snapshots y
@@ -71,7 +71,7 @@ sin cambiar producto; no son ROJO causal.
 El ROJO anterior7 FAIL/7 controles y modelo11 PASS se conservan como evidencia
 de investigación; no se repiten ni se presentan como validación de este fix.
 
-## Remates de revisión `9751cc03` · validación privada actual
+## Remates de revisión `a47adbd4` · validación privada actual
 
 El doble distingue `.eq(col, null)` de `.is(col, null)` tanto al leer como al
 actualizar. El primero no casa con SQL null; el segundo conserva el enlace legacy.
@@ -81,7 +81,7 @@ final encadena `.select("id")` y comprueba error, array, cardinalidad e id; pedi
 filas se corresponde con [select tras UPDATE](https://supabase.com/docs/reference/javascript/using-modifiers-select).
 No añade predicados de generación ni reintentos.
 
-El nuevo ROJO ejecutó el handler original `7ce911a2`, con tests nuevos y doble
+El nuevo ROJO ejecutó el handler original `0369f806`, con tests nuevos y doble
 corregido:21 casos,11 PASS/10 FAIL, EXIT1. Dos fallos son borrado real entre
 consumo y guardado final (web/APK); ocho son respuestas sin confirmación válida.
 El verde focal del handler corregido ejecutó31 casos, EXIT0: esos21 y los diez
@@ -112,7 +112,7 @@ Deno2.9.0 instalado, SDK real y REST/OAuth sintéticos:16/16, EXIT0. Args:
 Sin allow-net/run/write, descargas ni instalación; el fixture REST existente ya
 devuelve representación y no necesitó edición. Sus avisos de cuota son fail-open
 del doble sin RPC, no evidencia de contadores vivos. Los16/16 del revisor sobre
-`7ce911a2` siguen siendo evidencia distinta de esta nueva ejecución.
+`0369f806` siguen siendo evidencia distinta de esta nueva ejecución.
 
 Solo callback, test y este brief cambian. La ausencia de esbuild/Sentry y los
 EXIT1 de la primera fase se conservan; no se repiten ni se presentan como verdes.

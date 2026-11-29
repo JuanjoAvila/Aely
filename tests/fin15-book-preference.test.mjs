@@ -5,7 +5,7 @@ import {execFileSync} from 'node:child_process';
 import {transformSync} from 'esbuild';
 import {loadPureLogic} from '../scripts/load-pure-logic.mjs';
 
-const base='ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13';
+const base='70d28588f7dde612b44751ab7e50cd8f47f13abf';
 const root=new URL('../',import.meta.url);
 const read=p=>fs.readFileSync(new URL(p,root),'utf8');
 const old=p=>execFileSync('git',['show',base+':'+p],{cwd:root,encoding:'utf8',maxBuffer:8e6});

@@ -5,7 +5,7 @@ en Chromium sintético; la base falla12/12 por la rayita visible. Build, presupu
 sintaxis pasan. La CI del SHA exacto del PR es un gate independiente de integración. Sin
 publicación ni aceptación móvil; el historial de Perfil a Ajustes conserva un hallazgo OPEN.
 
-Base `8dcc5ed3`. Diagnóstico previo: `inc-0710-nav-hidden-marker-motion-diagnosis` (rama `codex/nav-hidden-diagnosis-relay21`).
+Base `d89937ab`. Diagnóstico previo: `inc-0710-nav-hidden-marker-motion-diagnosis` (rama `codex/nav-hidden-diagnosis-relay21`).
 
 ## Causa y cambio
 
@@ -25,8 +25,8 @@ gzip nivel 9. Se mide aparte del HTML legible que ejecutará Chromium.
 
 | Variante | Minificado B | Gzip B | Delta frente a base |
 |---|---:|---:|---|
-| Base `8dcc5ed3` canónica LF | 1317888 | 359021 | — |
-| Claude `9cd4aa9c` canónica LF | 1317941 | 359034 | +53 / +13 |
+| Base `d89937ab` canónica LF | 1317888 | 359021 | — |
+| Claude `bbae6232` canónica LF | 1317941 | 359034 | +53 / +13 |
 | Local26 final107 canónica LF | 1317857 | 359030 | -31 / +9 |
 
 Las tres entradas se normalizan CRLF→LF ANTES del minificador original. El ahorro del selector
@@ -71,7 +71,7 @@ y datos; se corrigió el alcance nuevo, sin debilitar aserciones ni cambiar scop
 
 ## Pruebas
 
-Evidencia anterior declarada por Claude sobre `9cd4aa9c`: 6 casos de estilo calculado y un
+Evidencia anterior declarada por Claude sobre `bbae6232`: 6 casos de estilo calculado y un
 arrastre, rojo 6/6 contra la base, verde en su candidata; FAB 12/12. No se atribuye a local26.
 
 La spec local26 está registrada en `CROSSCUTTING`: 12 combinaciones de green/cyber × safe0/34
@@ -88,7 +88,7 @@ comparación byte a byte acredita que solo cambia `_rnSha` tras completar alcanc
 El catálogo final tiene SHA-256 `a8cacec274db3fd23bd0b9ab3157de3c2851a963aee714a2cf49707995fe5b56`.
 
 Los guardianes Auth conservan runtime y mutantes actuales. Sus auditorías de notas/registro106
-leen el corte histórico fijo `8dcc5ed3`, con caché; no pueden exigir que106 siga siendo la
+leen el corte histórico fijo `d89937ab`, con caché; no pueden exigir que106 siga siendo la
 primera nota de107. Ambos focales pasan, manteniendo7 funciones/9 datos y8 mutantes causales.
 El guardián actual de107 comprueba las33 definiciones previas y32 códigos idénticos, además
 del cambio real de contorno y los15 mutantes nuevos. La suite completa de `beta-sources`
@@ -101,7 +101,7 @@ la CI Linux completa del SHA exacto del PR es el gate de esa suite.
 ### Hallazgo de historial previo, OPEN
 
 El flujo Perfil → «Ir a Ajustes» → «‹» navega a `about:blank`, con documento vacío. Se
-reprodujo en la base exacta `8dcc5ed39b6e212ba1e34a90b550685794ce0bd5`, HTML SHA-256
+reprodujo en la base exacta `d89937ab33fc8997a56133edd027dc66eaef7d81`, HTML SHA-256
 `e8878d31d48c0a374a192f633a82524d514dc68c408726196c7be574334f990b`, y en la candidata107
 con HTML `a1dcdaa33eee9089f2dadc45909343f84f0b6be33d395f954a25f0ad2d03a874`. La
 pasada inicial tuvo27 PASS y12 FAIL al comprobar la barra después del cierre; todas las

@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
    y la fecha límite usa el calendario de la app. Desde el 24/11 la hoja es la de Añadir recibo (importe grande, celdas
    que se teclean con el teclado propio, «Más datos» plegado): se teclea con `pad`, el resultado guardado es el mismo. CREAN DINERO, así que lo guardado
    tiene que ser campo a campo lo que guardaba el formulario viejo: los objetos de abajo se volcaron
-   del localStorage en la base 0184ef82c rellenando los mismos valores (solo cambian id y createdAt). */
+   del localStorage en la base fee8bfdab rellenando los mismos valores (solo cambian id y createdAt). */
 
 const accounts = [
   { id: "tr", ent: "trade_republic", name: "Efectivo", value: 6300, role: "diario", spendFrom: true },

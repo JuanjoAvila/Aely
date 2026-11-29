@@ -1,6 +1,6 @@
 # INC-0210-01 · Cuota contabilizada antes del vencimiento
 
-Encargo humano del 2/10/2026. Propietario: agente Plan/cuota coordinado por el chat de entregas del 2/10. Rama `codex/inc-0210-01-plan-cuota`, base exacta `3467bbd4fddcd213f862bedddac971c827099f3d` (candidata82). Versión reservada83, candidata sin publicar. Revisión independiente, CI exacta, integración y aceptación móvil siguen pendientes. APK/Edge/SQL intactos.
+Encargo humano del 2/10/2026. Propietario: agente Plan/cuota coordinado por el chat de entregas del 2/10. Rama `codex/inc-0210-01-plan-cuota`, base exacta `683ff037697aaf0cfe28c4e9d46b07f75dd3ffe0` (candidata82). Versión reservada83, candidata sin publicar. Revisión independiente, CI exacta, integración y aceptación móvil siguen pendientes. APK/Edge/SQL intactos.
 
 ## Síntoma y causa
 

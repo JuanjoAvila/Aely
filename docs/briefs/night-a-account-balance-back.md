@@ -1,10 +1,10 @@
 # Saldo de cuenta al cerrar por atrás
 
-18/10/2026. Adaptación a beta141 `ff53b0e7243fe79f9164bbc1bcf2313fb2e28d13` por orden
-`2893f0d351f3876a3270e4e8ece8c4c113394565`. La candidata inicial
-`e90b3b1bbcd311c54142f9c7494f40cbfec25da7` sobre `503d23267091eb5aa0b0e37dd94fac20ea37bd08`
+18/10/2026. Adaptación a beta141 `70d28588f7dde612b44751ab7e50cd8f47f13abf` por orden
+`cd06751b4836e7213aa5af2f25bc62dadbefbb3c`. La candidata inicial
+`b6ecc751d66b620ee96369fad8b7bf045e352c51` sobre `652fd8d1e7e4d62ef93d0d733d43aadf1c6215ac`
 y toda su evidencia quedan preservadas. GO de Claude
-`6ab6606c6c153f06eecc1ae6ff60e39753a9f7dc`. Verificación local dirigida; integración, CI,
+`2bb20735784c61ca9bb86f2bc949999b2feabf44`. Verificación local dirigida; integración, CI,
 publicación y aceptación móvil pendientes. No es ProductREADY.
 
 ## Causa y cambio
@@ -69,7 +69,7 @@ conserva la ascendencia de la candidata pública mediante un enlace de historia 
 
 Antes de la sonda causal hubo dos fallos del arnés: import ESM Windows inválido (EXIT1, cero
 casos) y lectura de disco antes del debounce de 400 ms (sonda EXIT2, wrapper EXIT1). Ninguno
-se presenta como ROJO financiero. La regla `bc1c5e1d` permitió corregir esos problemas propios
+se presenta como ROJO financiero. La regla `fc62e6e5` permitió corregir esos problemas propios
 sin cambiar producto ni oráculos. Los fallos, ejecuciones, hashes y censos quedan en el
 manifiesto privado del titular.
 

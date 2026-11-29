@@ -2,11 +2,11 @@
 
 ## Port privado sobre FIN-10 beta503 y dos remates
 
-Fuente actual exacta `af387031feab76caf4ace026fa5f22d21ca90f90` (PR264), admitida
-por `288885aeeabd382f54ebb8fc9f8297d75ccef89a`. Task nuevo
-`fin11-beta503-port-remates-codex-20261017`, claim `558e4000`, ACK `bacf3f78`.
-Se porta el delta completo revisado f872→d68 en sus 22 rutas, bajo `d1c35333`
-y corrección `3b601b99`; los dos remates nuevos son exclusivamente `323df048`.
+Fuente actual exacta `a384f2a15bfa28d12b52ee7cfa3d6fa8ea24664c` (PR264), admitida
+por `7565142c056fb463fd5dd2fd24a92de0b04c6f7a`. Task nuevo
+`fin11-beta503-port-remates-codex-20261017`, claim `2caae6d2`, ACK `3b731669`.
+Se porta el delta completo revisado f872→d68 en sus 22 rutas, bajo `df417400`
+y corrección `897ebc09`; los dos remates nuevos son exclusivamente `dca0084e`.
 La PR262/d68 anterior permanece congelada. No se heredan sus pruebas como verdes
 de esta fuente. Sin push, nueva PR, result ni cierre de PR262 en esta fase privada.
 
@@ -48,10 +48,10 @@ Sin suite general/CPU6, beta-sources, CI general, publicación ni móvil físico
 ## Adaptación anterior congelada sobre f872 (histórico)
 
 Candidata **privada**, sin push, PR ni result. Fuente exacta
-`f872a24cf180ee0817ccf1139ab3e01721e091eb` (PR259), admitida por Claude en
-`6c8bb5538c12c4629e470ff2a62e85d9719de20d`. Mismo GO A con contención B
-`fa83f1c681750095c017f8448e2353040cb91456`; el ACK de fuente separado es
-`da6dff8aa32b8a6d2eeea779e2af47cb18970768`. Task, claim y base históricos
+`1531602aec6a6a29d8e14426a14de4fd16cb7e58` (PR259), admitida por Claude en
+`52cdbcd1954cd380d6b86c109132098614f4ef6e`. Mismo GO A con contención B
+`262e4aa847de6b56044733e3c76f74f7ae4e02c6`; el ACK de fuente separado es
+`e94fcd2f02ca4a8afe43da4bbbaa2f712b121d3b`. Task, claim y base históricos
 permanecen inmutables. La candidata previa sobre otra fuente se conserva privada;
 sus verdes no acreditan esta adaptación. No hay SQL, migración ni cambio de SDK.
 

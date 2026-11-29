@@ -1469,7 +1469,7 @@ function betaScopedMarks(pack,values,indexed,kind,byIndex){
 function betaHistoricalDetails(g){
   var ref=g.referenciaHistorica, scopedId=String(g.id), id=scopedId.split("/").pop(), title=g.t;
   if(!ref||id!=="inc-0810-inicio-grafica-significado"||typeof title!=="string"||!Array.isArray(g.items)
-    ||ref.sha!=="f4ffb9340adfd0a13b631271e8158d2c630613c0"||ref.version!=="4.26.109"||ref.estado!=="ausente"
+    ||ref.sha!=="68fb379aa0c810dc1c26630265ec02f589d9963a"||ref.version!=="4.26.109"||ref.estado!=="ausente"
     ||ref.codigo!=="b90e6223cd45ef64e8689d4c772560c31c7db47939694211a892316030a283f0"
     ||ref.web!=="d05bb0d4d86dce14c5ba4794a0be2a265e52f3a167cf8eadce87aa198e5cd38d"
     ||g.codigo!==ref.codigo||g.web!==ref.web)return [];

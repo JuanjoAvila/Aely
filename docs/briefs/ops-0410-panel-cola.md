@@ -4,7 +4,7 @@ Prioridad humana del 4 de octubre: mostrar únicamente lo que queda por probar e
 
 ## Evidencia y cambio
 
-Base aislada `be3081abab18aef6c3e17dacaba6bfe7fb3fd3b7`, beta servida4.26.90.5; producción4.26.86, recibo `sourceSha=d366215ad4f49be5630d2380292391f6d191277d`. Artefactos públicos consultados el4/10. Reproducción de lógica:16 tandas/40 puntos. El cambio conserva10 tandas/22 puntos sobre ese catálogo: cuatro novedades y seis entregas APK/Edge pendientes. La nueva candidata92 añade su propia prueba; no incluye la candidata local91 de Metas.
+Base aislada `ccec98b4a15a13ce6356feff415cb81962e9768a`, beta servida4.26.90.5; producción4.26.86, recibo `sourceSha=5bb31c0edd85f15f8b7c0795836bbec0b2f592fd`. Artefactos públicos consultados el4/10. Reproducción de lógica:16 tandas/40 puntos. El cambio conserva10 tandas/22 puntos sobre ese catálogo: cuatro novedades y seis entregas APK/Edge pendientes. La nueva candidata92 añade su propia prueba; no incluye la candidata local91 de Metas.
 
 La cola y la auditoría tienen propósitos distintos: un cambio compartido invalida el alcance de código, pero no vuelve a estrenar por sí solo todas las funciones que lo usan. El recibo incorpora `pruebas` con versión y guion por ID. Un guion antiguo entregado, con recibo web, sale de la cola; una corrección nueva conserva su nota y su prueba. Nativo y Edge siguen exigiendo su entrega real. Los recibos anteriores se completan desde las notas servidas solo cuando la cabecera coincide con la versión de producción. Sin evidencia se conserva la incertidumbre. El primer arranque sin entrega comprobada mantiene la entrada desde Ajustes, oculta el contador histórico y ofrece reintento. El último recibo público comprobado conserva la lista offline; repetir el mismo SHA reutiliza su guion sin descargar de nuevo todo el histórico.
 
@@ -30,13 +30,13 @@ Las dos optimizaciones del tooling forman parte de esta tanda y tienen guardiane
 
 ## Cierre de revisión independiente · candidata93
 
-Claude revisó cc3402be por lectura de código el4/10 a11:35UTC, sin tests nuevos ni DOM propios: sin bloqueo, dos ajustes. Se limita el refresh por visibilidad a beta, se evita reescribir el recibo idéntico y un error de procesamiento libera la consulta para reintentar. Se conserva la tanda92 sin pasos nuevos;93 no incluye Metas. Verificación/publicación final pendientes.
+Claude revisó a4e52bff por lectura de código el4/10 a11:35UTC, sin tests nuevos ni DOM propios: sin bloqueo, dos ajustes. Se limita el refresh por visibilidad a beta, se evita reescribir el recibo idéntico y un error de procesamiento libera la consulta para reintentar. Se conserva la tanda92 sin pasos nuevos;93 no incluye Metas. Verificación/publicación final pendientes.
 
 Cierre93 comprobado: Node17checks afectados en345,9s PASS (build previo congelado, Deno y resto financiero sin repetir); DOM3specs80PASS/1fixtureFAIL, corregido el arranque del canal antes del montaje de App: siete casos afectados finalesPASS, sin fallo/skip/flaky. Presupuesto oficial93.99999:1.308.073B min/356.205B gzip, margen599/147B respecto1278/348KiB. El HTML de producto no cambió al corregir el fixture. CI exacta/publicación93 y aceptación humana aún pendientes.
 
 ## Entrega comprobada · 4/10 a12:30UTC
 
-PR121 entregó92.1 y PR122 cerró los dos hallazgos de Claude. Fuente final77a3c36a770542f47d8f34ce3510554ea767fac3, merge beta1d5dd7824104b07c04d269f40b6f4cca02f09784 con árbol idéntico; CI37200314653SUCCESS. Primera entrega93.1: huella7df4d0ac892fb4b7, HTML/SW con el mismo sello, catálogo SHA256508d9e3b6600f12f30499935c138761435500da20bd8caa86f3f59646e95b5ce concordante con el bundle, recibo de esa fuente. ZIP minificado1.308.097B/gzip9 356.240B, dentro de1278/348KiB. El lector del bundle minificado da11 tandas/24 puntos,13 de ellos para APK/backend aún pendientes; producción86/d366, APK estable48 y beta52 intactos.
+PR121 entregó92.1 y PR122 cerró los dos hallazgos de Claude. Fuente final637181c87e9565cfcc7a350a914050d18a3f69c8, merge beta9891ce8c61d2cc5bc78683c520e075d3a64afbff con árbol idéntico; CI37200314653SUCCESS. Primera entrega93.1: huella7df4d0ac892fb4b7, HTML/SW con el mismo sello, catálogo SHA256508d9e3b6600f12f30499935c138761435500da20bd8caa86f3f59646e95b5ce concordante con el bundle, recibo de esa fuente. ZIP minificado1.308.097B/gzip9 356.240B, dentro de1278/348KiB. El lector del bundle minificado da11 tandas/24 puntos,13 de ellos para APK/backend aún pendientes; producción86/d366, APK estable48 y beta52 intactos.
 
 CI ejecutó Node/Deno, funcional752PASS/1flaky/1visualSKIP y rendimiento7PASS. Flaky: Inversiones v4 vacío accionable pasó en el reintento; no se oculta ni se atribuye0flaky. La primera CI92 tuvo otro reintento en Recibos, también registrado. Estos resultados no sustituyen aprobación móvil ni acreditan dinero, nativo o backend reales.
 

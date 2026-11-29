@@ -120,7 +120,7 @@ const PRESUPUESTO = {
   // las identidades por superficie; el gzip sigue bajo 340 KiB sin ampliación.
   // Panel76: motivos por superficie y filtrado selectivo, 1.279.382 / 348.250 B antes del sello.
   // Excede por406/90 B: +1 KiB mínimo en ambos topes, sin recortar los contratos.
-  // Retirada79 sobre Nómina78 eaf55e4a: +8.519 B minificados y +1.997 B gzip;
+  // Retirada79 sobre Nómina78 ebbc5d3e: +8.519 B minificados y +1.997 B gzip;
   // sello79.99 mide 1.288.387 / 350.399 B. +9/+2 KiB mínimos conservan ACK,
   // identidad y conciliación del recibo; quedan 829/833 B sin recortar idiomas.
   // Widget80 sobre Retirada79: +1.699 B minificados en A/B sin sello (1.290.012 B),
@@ -143,12 +143,12 @@ const PRESUPUESTO = {
   // 353.265 B gzip; frente84.99 suma1.569/541 B. Catálogo85+84+83 e idiomas intactos.
   // Mínimo1268 deja543 B; gzip345 dejaría solo15 B, insuficientes para el sello real de
   // Actions con run más largo. Se decide346 para dejar1.039 B, sin recortar historia.
-  // Integración Categoría86 sobre la beta 85 (cdfb2f2c), mismo host y minificador, sellos
+  // Integración Categoría86 sobre la beta 85 (a56ebf83), mismo host y minificador, sellos
   // 85.99→86.99: 1.297.925/353.252 B → 1.301.888/354.552 B (+3.963/+1.300). Es el código de la protección
   // de la categoría elegida (confirmación de escritura y reglas por comercio+banco+tarjeta) y
   // su nota en tres idiomas; no se recorta historia ni idiomas. Mínimos 1272/347 KiB autorizados
   // por el coordinador: márgenes 640/776 B con sello; 3 bloqueantes iguales.
-  // Unión Metas87 sobre beta86 (49a219a7), mismo host/minificador y sellos86.99→87.99:
+  // Unión Metas87 sobre beta86 (a7895a42), mismo host/minificador y sellos86.99→87.99:
   // 1.301.821/354.536→1.303.649/355.027 B (+1.828/+491), con3 bloqueantes iguales.
   // Mínimo1274 KiB crudo deja927 B; gzip347 conserva301 B sin ampliar descarga,
   // manteniendo identidad de liberación, diálogo es/en/ca y todo el catálogo anterior.
@@ -157,7 +157,7 @@ const PRESUPUESTO = {
   // El primer arranque sin entrega comprobada añade un estado explícito con reintento,
   // en vez de ofrecerle el histórico como pruebas nuevas. Crudo1278; gzip348; tres bloqueantes.
   // No se recortan pasos, idiomas ni historial para ocultar las entregas pendientes.
-  // INC-0410, alta de reglas de Metas, sobre beta be3081ab; mismo host y minificador, SIN
+  // INC-0410, alta de reglas de Metas, sobre beta ccec98b4; mismo host y minificador, SIN
   // sello: 1.304.309/355.207 → 1.308.234/356.481 B min/gzip (+3.925/+1.274). La base solo
   // dejaba 267/121 B. Es el lector estricto de importes con céntimos exactos, la comprobación
   // de la meta al guardar y su confirmación, el estado del reparto, ocho textos en castellano
@@ -194,7 +194,7 @@ const PRESUPUESTO = {
   // No sumar topes individuales ni recortar textos/datos financieros para esconder el coste.
   // Tras acotar performance en el fallback del token, artefacto final1.325.236/361.308 B:
   // delta3.413/1.134 sobre109, márgenes844/164 B; mantiene los topes autorizados.
-  // Widget115 sobre beta 8adba520: la lectura acreditada con sesión y el corte acotado
+  // Widget115 sobre beta e738789a: la lectura acreditada con sesión y el corte acotado
   // (00-core y 11-app-main, +52 líneas) más el sello miden 1.326.516/362.362 B,
   // 436 B sobre 1295 KiB. +1 KiB mínimo solo al crudo (quedan 588 B); el gzip cabe
   // en 354 KiB con 134 B y no se amplía. No se recortan las guardas del pago con la
@@ -204,7 +204,7 @@ const PRESUPUESTO = {
   // 1.327.458 B crudo, 354 B sobre 1296 KiB. Con el arreglo del widget (puente y +0.5 de la 53, y
   // su tanda en tres idiomas) son 1.327.610 B. +1 KiB mínimo al crudo (quedan 518 B). No se
   // recortan textos ni guardas.
-  // Entrada animada (11/10) sobre beta f695a299, mismo host y minificador, sin sello:
+  // Entrada animada (11/10) sobre beta 2f35fecf, mismo host y minificador, sin sello:
   // 1.327.610/362.808 → 1.329.128/363.132 B (+1.518/+324). Es CSS del splash (halo, tarjeta en
   // capas, velo del color nativo en la APK, salida del logo), el montaje de las pestañas detrás
   // de la cortina y dos lecturas en el script del <head>; sin dependencias ni peticiones nuevas.
@@ -214,14 +214,14 @@ const PRESUPUESTO = {
   // a beta1171.329.128/363.130 B (+4.434/+1.219). Se DECLARA aumento desde1298/355
   // a1303/356 KiB, mínimos medidos; margen710/195 B. Índice mensual y sin tokens,
   // vínculo bancario al mover día y categoría ausente, sin recortar guardas ni idiomas.
-  // Integración 4.26.118 sobre producción117 (0a623768), medida de nuevo tras el build con
+  // Integración 4.26.118 sobre producción117 (309fc9b0), medida de nuevo tras el build con
   // el sello 118.99999 y la misma reserva de 95 B: 1.333.562 B crudo / 364.346 B gzip,
   // 3 bloqueantes. La nota y la tanda viven en release-notes.json, no en el index, así que
   // el crudo no se mueve. 1302 KiB (1.333.248) y 355 KiB (363.520) se quedan cortos por
   // 314 y 826 B: 1303/356 son los mínimos y dejan 710/198 B. El tope avisa; no se recorta
   // producto ni idiomas para caber (mandato del dueño, 11/10).
   // Bancos119, acuse del cursor (12/10): medido tras el build de la integración sobre la
-  // beta118 (7e706174), sello 119.99999 y reserva de 95 B: 1.334.526 B crudo / 364.664 B gzip,
+  // beta118 (ad2f71c7), sello 119.99999 y reserva de 95 B: 1.334.526 B crudo / 364.664 B gzip,
   // +964 / +318 B. Es el acuse local (`obAckLoad`, `obAckSave`, `obAckDrop`), su envío y el
   // efecto que lo guarda detrás de las filas. 1303 KiB (1.334.272) se queda corto por 254 B:
   // +1 KiB mínimo, quedan 770 B.
@@ -231,17 +231,17 @@ const PRESUPUESTO = {
   // no ambiguos, banco limpio en `ob-hist`), sellado 119.99999 y reserva de 95 B: 1.340.528 B
   // crudo / 366.830 B gzip. Es la regla del ordinal y sus comentarios del porqué en el motor; sin
   // texto nuevo de idiomas. Mínimos medidos: 1310 KiB (quedan 912 B) y 359 KiB (quedan 786 B).
-  // Integración 4.26.120 (13/10): remedido tras el build sobre la beta119 (788432f4), sello
+  // Integración 4.26.120 (13/10): remedido tras el build sobre la beta119 (753f5e0f), sello
   // 120.99999 y reserva de 95 B: 1.340.552 B crudo / 366.827 B gzip, +6.026 / +2.163 B sobre la
   // 119. 1309 KiB (1.340.416) se queda corto por 136 B: 1310 sigue siendo el mínimo, quedan 888 B.
-  // Integración 4.26.121 (13/10), Inicio v4.2 encima de la 120 (4e927e33): medida la UNIÓN tras
+  // Integración 4.26.121 (13/10), Inicio v4.2 encima de la 120 (9bdd1adf): medida la UNIÓN tras
   // el build, sello 121.99999 y reserva de 95 B: 1.367.867 B crudo / 375.111 B gzip, +27.315 /
   // +8.284 B sobre la 120. Es la serie de patrimonio por flujos, los escalones de bienes, la
   // deuda por cuadro de amortización, el historial partido con su unión local/nube, la tarjeta
   // del mes y sus textos en tres idiomas (la rama sola medía 1.361.243 / 372.777 B sobre la 119,
   // con 1330 / 365 KiB). 1335 KiB (1.367.040) se queda corto por 827 B: 1336 es el mínimo,
   // quedan 197 B. No se recorta producto ni idiomas para caber (mandato del dueño, 11/10).
-  // Todo cargo del banco sale en Gastos (12-13/10), sola sobre la beta119 (788432f4), mismo
+  // Todo cargo del banco sale en Gastos (12-13/10), sola sobre la beta119 (753f5e0f), mismo
   // minificador, sello y reserva: 1.334.526/364.664 → 1.348.175/368.865 B (+13.649/+4.201). Es
   // la fila marcada en el sync y en el histórico, su etiqueta firme o con pregunta, «No es este
   // recibo» con su veto entre móviles y su vuelta atrás, la escritura acotada en la nube y siete
@@ -254,23 +254,23 @@ const PRESUPUESTO = {
   // con ordinal y la fila que conserva lo puesto a mano cuando gana el aviso: 1.354.895 /
   // 371.208 B (+845/+307). 1323 KiB se queda corto por 143 B: 1324, quedan 881 B. El gzip cabe
   // en 363 KiB (quedan 504 B) y no se amplía. Esas tres medidas son de la rama sin Inicio v4.2.
-  // Integración 4.26.122 (13/10), el cargo de recibo encima de la 121 (2de328d6): medida la
+  // Integración 4.26.122 (13/10), el cargo de recibo encima de la 121 (b1c957f6): medida la
   // UNIÓN de las tres entregas tras el build, sello 4.26.122.99999 y reserva de 95 B:
   // 1.382.186 B crudo / 379.492 B gzip, +14.319 / +4.381 B sobre la 121. 1349 KiB (1.381.376)
   // se queda corto por 810 B: 1350 es el mínimo, quedan 214 B. No se recorta producto ni
   // idiomas para caber (mandato del dueño, 11/10).
   // Integración 4.26.123 (13/10), la gráfica de Inicio con deudas y cuentas heredadas, encima de
-  // la 122 (e6e211a5): medida tras el build, sello 4.26.123.99999 y reserva de 95 B: 1.383.708 B
+  // la 122 (35ea1d39): medida tras el build, sello 4.26.123.99999 y reserva de 95 B: 1.383.708 B
   // crudo / 379.934 B gzip, +1.522 / +442 B sobre la 122. Es el cuadro de cuotas hacia atrás, el
   // primer cierre manual mantenido, la «i» con el detalle y seis textos en tres idiomas. 1351 KiB
   // (1.383.424) se queda corto por 284 B: 1352 es el mínimo, quedan 740 B.
-  // Integración 4.26.124 (13/10), el scroll lento de Plan, encima de la beta 123 (3625fa7e):
+  // Integración 4.26.124 (13/10), el scroll lento de Plan, encima de la beta 123 (191f73e6):
   // medida tras el build, sello 4.26.124.99999 y reserva de 95 B: 1.383.216 B crudo / 379.773 B
   // gzip, -492 / -161 B sobre la 123 (se va el empujón manual de `scrollTop` y `mc-touch-own` en
   // Plan). El tope BAJA con la medida para que el hueco no lo ocupe otra entrega sin declararlo:
   // 1351 KiB es el mínimo, quedan 208 B.
   // Integración 4.26.125 (13/10), la gráfica del patrimonio de Inicio, encima de la beta 124
-  // (f5904735): medida tras el build, sello 4.26.125.99999 y reserva de 95 B: 1.385.524 B crudo /
+  // (f209eba4): medida tras el build, sello 4.26.125.99999 y reserva de 95 B: 1.385.524 B crudo /
   // 380.616 B gzip, +2.308 / +843 B sobre la 124. Es la comparación por mínimos de 45 días, la
   // serie que ya no recorta, la hoja «Cómo se calcula» y sus textos en tres idiomas. 1353 KiB
   // (1.385.472) se queda corto por 52 B: 1354 es el mínimo, quedan 972 B. No se recorta producto
@@ -593,7 +593,7 @@ const PRESUPUESTO = {
   // Integración 4.26.130: 363.055 B gzip, 6.465 B más que la 129. Mínimo medido: 355 KiB (quedan 465 B).
   // Integración 4.26.131: 365.878 B gzip, 2.823 B más que la 130. Mínimo medido: 358 KiB (quedan 714 B).
   // Integración 4.26.135: 368.967 B gzip, 2.375 B sobre 358 KiB. Mínimo medido: 361 KiB (quedan 697 B).
-  // «Tus cuentas» sin tirones (20/10, `claude/perf-cuentas`, sobre 80752dff0): Inicio depende solo de
+  // «Tus cuentas» sin tirones (20/10, `claude/perf-cuentas`, sobre dd744c0b8): Inicio depende solo de
   // los ajustes que lee, el cierre de hoy no recalcula la serie, las pestañas no dependen del cajón y
   // la cifra de Cartera se anima sola. Mismo host y minificador, sello .99999 y reserva de 95 B:
   // 1.445.348/401.213 → 1.446.618/401.660 B (+1.270/+447). Es código, sin textos. 392 KiB se queda

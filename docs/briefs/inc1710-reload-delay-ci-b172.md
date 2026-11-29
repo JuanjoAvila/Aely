@@ -3,14 +3,14 @@
 El job `tests` de beta172 (run `40198407993`) falló en
 `e2e/inc1710-reload-fallback-delay.spec.mjs`: el caso de recarga cancelada esperaba
 33 escritores y recibía 34. La reproducción sobre
-`d30dc4016726fa1818449039debf4bd8148e3021` falla en esa misma aserción;
+`2be90fcd13dd5c4fc88c52f977f9d7850cafc9d9` falla en esa misma aserción;
 los 34 resultados recibidos tienen `blocked: true`.
 
 La causa es el recuento fijo del test: el commit
-`be82acb491f44ed9ca99447a1352f6cae6468b9a` añadió `setExpenseMeta` y lo incluyó
+`f943174e186ee5b0c8036ff04c83ca5f407e48fa` añadió `setExpenseMeta` y lo incluyó
 correctamente en `CLOUD_WRITES`. Las bases beta171
-(`ede7c3c4e879c3e712d0dece53099422331b4155`) y beta170
-(`c670f7ddd5f5fd6351f506741e20f296654659eb`) conservan 33 escritores y pasan
+(`761565a1faa63435864e31febef9f507ee969910`) y beta170
+(`f4820de8b30eb840048da45373bf01d87140ef13`) conservan 33 escritores y pasan
 los dos casos originales de recarga cancelada. El fallo de cardinalidad se
 produce antes de comprobar el fallback: no acredita una fuga de escritura ni
 atribuye una regresión a `metaPend`, `cloudEffectState` o Gastos.

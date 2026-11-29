@@ -1,8 +1,8 @@
 # Promoción selectiva96 · Tres metas en Inicio · 6/10/2026
 
-Candidata local, sin publicación. Autorización humana directa del dueño6/10 para `inc-0410-inicio-tres-metas`; encargo root `ops-0610-inicio96-production-exact-20261006`, claim confirmado en5fa84adc y precisión autoritativa para la nota96 y sus artefactos generados. Base main `537edc1c33433fe122266e21f0d158c7b943b625`, rama aislada `aely-prod96-prep`. No se incorpora beta completa.
+Candidata local, sin publicación. Autorización humana directa del dueño6/10 para `inc-0410-inicio-tres-metas`; encargo root `ops-0610-inicio96-production-exact-20261006`, claim confirmado enf89b7605 y precisión autoritativa para la nota96 y sus artefactos generados. Base main `451fb146e3da9704236aaa383b7f54336c5c32d8`, rama aislada `aely-prod96-prep`. No se incorpora beta completa.
 
-Fuente aprobada beta4.26.96.1 `ca6f5e854c58ae7d73f24b604f20c8058b4b50a3`, huella `f74ec4d9155e1557`. El registro y su bloque exacto producen revisión web `06180d02b24123caf20a1ca188f1f5f63c12d2d20974a3917b8d3377dd6084d9` y revisión agregada `644e53e3d72722ee5503797dc3727bbacd0797d9b253d279c5479189ea231e0f`, idénticas al leer esa fuente por Git. No confundir la revisión web con el digest agregado.
+Fuente aprobada beta4.26.96.1 `473e5742dbe11cc4e1dea465d202376c9107c4c1`, huella `f74ec4d9155e1557`. El registro y su bloque exacto producen revisión web `06180d02b24123caf20a1ca188f1f5f63c12d2d20974a3917b8d3377dd6084d9` y revisión agregada `644e53e3d72722ee5503797dc3727bbacd0797d9b253d279c5479189ea231e0f`, idénticas al leer esa fuente por Git. No confundir la revisión web con el digest agregado.
 
 ## Alcance
 

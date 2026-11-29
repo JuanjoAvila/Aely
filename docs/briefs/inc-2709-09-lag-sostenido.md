@@ -6,7 +6,7 @@ reproducido en síntesis. Lo que sí se midió es un escalón por tamaño del hi
 
 ## Qué se midió y cómo
 
-Fuente `main` 8bb0398f, Chromium headless con perfil Pixel 5, CPU frenada x6 (y x12 de contraste),
+Fuente `main` 302b906a, Chromium headless con perfil Pixel 5, CPU frenada x6 (y x12 de contraste),
 estado sintético: 3.000 gastos, 6 deudas, 6 metas, 10 recibos, 8 inversiones, nube simulada vacía.
 
 Un ciclo = scroll táctil en Inicio, deslizar a Gastos, scroll, abrir y cerrar Apuntar, deslizar a
@@ -50,7 +50,7 @@ en el `CHANGELOG` de la 4.26.95 y en `tests/fechas-cache.test.mjs`.
 
 ## A/B del arreglo
 
-A = base de beta `819e9312`. B = candidata 4.26.95 (mismos módulos que la entrega). Seis
+A = base de beta `e9c6f6bc`. B = candidata 4.26.95 (mismos módulos que la entrega). Seis
 ejecuciones intercaladas, 8 vueltas a primer plano cada una (48 ventanas), CPU x6, un Chromium por
 ejecución, traza sin perfilador y sin otra carga en la máquina.
 
@@ -67,7 +67,7 @@ Un 38 % menos de trabajo por vuelta en el caso que fallaba, y la caché deja de 
 esta tabla no permite afirmar:
 
 - Que los dos controles no empeoren: no tienen una A equivalente. La referencia más cercana
-  (45,4 y 39,9 ms) se midió sobre otra fuente, `main` 8bb0398f.
+  (45,4 y 39,9 ms) se midió sobre otra fuente, `main` 302b906a.
 - Qué fue la vuelta de 128 ms de tarea larga de la primera B: sin vaciado, no se repitió, sin atribuir.
 - Que B llegue al caso bueno: se queda en ~50 ms porque las 200 fechas que no caben se parsean siempre.
 

@@ -1,9 +1,9 @@
 # PR255: runtime existente y pruebas Deno reales
 
 Candidata privada bajo `deno-pr255-runtime-real-tests-remates-codex-20261017`,
-grant Claude `2f4ca4701141736aa098902cbeaac5905c4b2d0e`, sucesora5397e1b9.
-Base de producto `f7bba04d983c55cf97043594b6e13d9f5b652a84`, misma PR255.
-El result anterior77423905 y su fuente se conservan inmutables. Sin push de estos
+grant Claude `8a325ab443103c8ff8836359f325024ad7b6434a`, sucesora4867dea0.
+Base de producto `c137b194a4eadbe7c55bd0eee49cbeb15628e6a6`, misma PR255.
+El result anteriorb05ac7d0 y su fuente se conservan inmutables. Sin push de estos
 remates, actualización de PR ni nuevo result durante la fase privada.
 
 ## Runtime y selección
@@ -30,7 +30,7 @@ permisos de acceso. Ningún archivo recibe allow-net/run/write.
 ## Main exacto y ejecuciones
 
 Una única lectura de fuente main, expresamente admitida y contada en OWN12,
-confirmó `a9916c3cdb21c93f9d3a47653c0608e630ce50ab`. Se creó un checkout
+confirmó `75e80a974d38da1ddede3ad8e260369b1afa24e6`. Se creó un checkout
 aislado de ese SHA. Se inventariaron sus diez Deno con blob Git, SHA256 y argv.
 No se incorporó producto de otra rama. No existe myinvestor-token-race en esa
 fuente: PR252 no se fusionó ni se inventó cobertura para ella.

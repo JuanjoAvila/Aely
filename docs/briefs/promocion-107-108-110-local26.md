@@ -1,6 +1,6 @@
 # Preparación selectiva 107/108/110 · 9/10/2026
 
-Selección web4.26.110 desde base `798226ce2ddcc506c3f0768a5daf9619eff97e15`, comparada con beta `c7593e86f6665d69fa20bd3f5f8f20c4710a5d9c`. Las tres CODE/WEB oficiales coinciden con las identidades aprobadas en el móvil; la gráfica109 rechazada conserva main y queda fuera. La cualificación local del9/10 acredita196casos originales distintos en tres tramos18+161+17, sin cambiar fixtures u oráculos. Esta acta conserva también las paradas anteriores y sus causas. El estado cambiante de integración, CI exacta, publicación y retirada se conserva en el registro privado de coordinación.
+Selección web4.26.110 desde base `2b8d5e3d86eed3271bff82244fb065673f3ccf95`, comparada con beta `6ff7ea2e3abcf1501e355cfcca13a16c14752755`. Las tres CODE/WEB oficiales coinciden con las identidades aprobadas en el móvil; la gráfica109 rechazada conserva main y queda fuera. La cualificación local del9/10 acredita196casos originales distintos en tres tramos18+161+17, sin cambiar fixtures u oráculos. Esta acta conserva también las paradas anteriores y sus causas. El estado cambiante de integración, CI exacta, publicación y retirada se conserva en el registro privado de coordinación.
 
 | Unidad | CODE autorizado | WEB autorizado |
 |---|---|---|

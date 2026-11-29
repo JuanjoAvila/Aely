@@ -1,14 +1,14 @@
 # Integración UI · candidata 4.26.77 (Cyberpunk, Preguntar, Perfil)
 
-Estado a 2026-10-01: implementación en `claude/ui-77-integracion` (propietario: Claude, por encargo del coordinador `20261001T071201Z`), una sola versión **4.26.77** con tres tandas separadas. Montada sobre la fuente del panel76 `2a0f2737` (PR97, todavía sin publicar: si esa fuente cambia, hay que revisar el delta). Sin push a beta, sin publicación y sin prueba móvil. Los números 79/80/81 de más abajo y de las actas de origen eran reservas provisionales: no existen como entrega.
+Estado a 2026-10-01: implementación en `claude/ui-77-integracion` (propietario: Claude, por encargo del coordinador `20261001T071201Z`), una sola versión **4.26.77** con tres tandas separadas. Montada sobre la fuente del panel76 `8e661dbc` (PR97, todavía sin publicar: si esa fuente cambia, hay que revisar el delta). Sin push a beta, sin publicación y sin prueba móvil. Los números 79/80/81 de más abajo y de las actas de origen eran reservas provisionales: no existen como entrega.
 
 Qué cambia respecto a la preparación de Codex (`7f7010d0` + `8906a9f5`, injertados tal cual): las notas provisionales de `ui-79-81-notas.json` pasan a una entrada real 4.26.77 de `src/data/release-notes.json` con sus tres guiones (el fichero provisional se borra); VERSION/package/lock, CHANGELOG, README, ROADMAP, TESTING y EMPIEZA-AQUI alineados; y se absorbe la corrección de fixture cromática de `e2e/cyber-fab.spec.mjs` que quedó sin commit en el worktree 53d9, junto con su acta del lease21. Runtime idéntico a `31e1a4c3` en `src/shell.html`, `14-v4-screens.js` y `16-help-assistant.js` (diff vacío).
 
 ## Preparación previa (Codex, histórico)
 
-Estado entonces: preparación local en `codex/ui-79-81-integracion`, sobre panel75 `e975c4a2` y fixture `569d7922`. Sin bump final, push, CI ni publicación. Base definitiva pendiente del coordinador después de78. No se altera runtime financiero, Android, Edge, SQL ni APK.
+Estado entonces: preparación local en `codex/ui-79-81-integracion`, sobre panel75 `4db07ad6` y fixture `60f0ab6e`. Sin bump final, push, CI ni publicación. Base definitiva pendiente del coordinador después de78. No se altera runtime financiero, Android, Edge, SQL ni APK.
 
-Fuentes: Cyberpunk PR89/runtime1c6793f3/docs c76e1f94; Preguntar PR91/runtime7122afe2/docs6d823e9b; Perfil PR93/8236a769. Cadena Claude local36b6e54b/315560b8/f9bbe115/acta31e1a4c3 sobre74. Se injerta exclusivamente el diff fuente/specs/mapa contra9ecd6a17, conservando CORE de panel75. No se importan versiones ni artefactos generados ajenos.
+Fuentes: Cyberpunk PR89/runtime6457415c/docs 9db4fe0e; Preguntar PR91/runtimee605249e/docs474e7fd1; Perfil PR93/385ff185. Cadena Claude local36b6e54b/315560b8/f9bbe115/acta31e1a4c3 sobre74. Se injerta exclusivamente el diff fuente/specs/mapa contrad818154d, conservando CORE de panel75. No se importan versiones ni artefactos generados ajenos.
 
 Runtime conservado: `.botnav-fab` Cyberpunk con z-index1; `.v4-sheet.aely-help-sheet` con padding-bottom0, zona segura en composer sin teclado y10px con teclado; `.pr-val-empty` propia del perfil, todas las filas/acciones intactas. No consultas reales ni estado financiero real en pruebas.
 
@@ -42,11 +42,11 @@ Lease19 liberado explícitamente en comentario al concluir la sesión; Chromium/
 
 Una pasada de los cuatro Cyberpunk, UTC/unworker con PNG con/sin corriente, rects y diferencias por píxel:3/4PASS. El único rojo cambia al ancho393, en Plan; los tres escenarios rojos de19 pasan ahora. Geometría fab/nav idéntica antes/después de ambas capturas; aro con opacidad0.57de576píxeles difieren, máximo1nivel RGB, repartidos por las8filas físicas del recorte (DPR2,75), sin desplazamiento ni trazo concentrado. La igualdad binaria detecta ruido de rasterizado del degradado al cambiar las operaciones de pintura; el contraste correctivo debe comprobar esa hipótesis sin aumentar tolerancia.
 
-Lease21 liberado explícitamente tras terminar los cuatro casos. Banco preparado: color opaco `var(--cyber-mag)` y aro quieto, manteniendo forma/z-index/geometría; corriente congelada antes de medir. Comparación PNG sigue exacta. `origin/main`12884f48 conserva el CSS del FAB sin z-index, por tanto valorauto; se prepara override temporal únicamente para contrastar ese estado RED contra candidatoz1GREEN. A/B pendiente delease23. PNG/sondas temporales se recogerán tras extraer evidencia al acta; no se ha cambiado runtime.
+Lease21 liberado explícitamente tras terminar los cuatro casos. Banco preparado: color opaco `var(--cyber-mag)` y aro quieto, manteniendo forma/z-index/geometría; corriente congelada antes de medir. Comparación PNG sigue exacta. `origin/main`5ce3c846 conserva el CSS del FAB sin z-index, por tanto valorauto; se prepara override temporal únicamente para contrastar ese estado RED contra candidatoz1GREEN. A/B pendiente delease23. PNG/sondas temporales se recogerán tras extraer evidencia al acta; no se ha cambiado runtime.
 
 ## Implementación 4.26.77 · Claude · 2026-10-01
 
-Rama `claude/ui-77-integracion` sobre `351053b9` (fuente del panel76). Primero se preparó sobre beta 75 `ca7b97d4` (injerto de `7f7010d0` y `8906a9f5`, corrección de fixture de `cyber-fab` leída del worktree 53d9 sin modificarlo, bump y documentación; queda en la rama local `claude/ui-77-sobre75`); al dar el coordinador la base 76, el resultado se reaplicó como un único cambio a tres bandas, tomando de la 76 los ficheros de versión y rehaciendo encima nota, CHANGELOG, README y ROADMAP. Los generados de `public/` se reconstruyen, no se arrastran.
+Rama `claude/ui-77-integracion` sobre `0097e072` (fuente del panel76). Primero se preparó sobre beta 75 `04f83c07` (injerto de `7f7010d0` y `8906a9f5`, corrección de fixture de `cyber-fab` leída del worktree 53d9 sin modificarlo, bump y documentación; queda en la rama local `claude/ui-77-sobre75`); al dar el coordinador la base 76, el resultado se reaplicó como un único cambio a tres bandas, tomando de la 76 los ficheros de versión y rehaciendo encima nota, CHANGELOG, README y ROADMAP. Los generados de `public/` se reconstruyen, no se arrastran.
 
 Las cifras de Node, alcances y tamaño de esta lista se midieron sobre la base 75; las de la base 76 están en la sección siguiente.
 
@@ -59,7 +59,7 @@ Teclado Android e inercia reales solo se acreditan en móvil.
 
 ## Sobre la fuente del panel76 · Claude · 2026-10-01
 
-Base `351053b9` (PR97). Su CI terminó en rojo por un único caso de fixture de `revisar-beta` (esperaba 2 tandas y recibió 12) que repara su autor; no es de esta integración y aquí no se toca. El padre publicado de la 76 todavía no existe: esta candidata no lo afirma.
+Base `0097e072` (PR97). Su CI terminó en rojo por un único caso de fixture de `revisar-beta` (esperaba 2 tandas y recibió 12) que repara su autor; no es de esta integración y aquí no se toca. El padre publicado de la 76 todavía no existe: esta candidata no lo afirma.
 
 - Frente a la preparación sobre la 75, `src`, `e2e`, `scripts` y `tests` solo difieren en lo que trae el propio panel76.
 - Node completo en UTC sin etapa de navegador: todo verde salvo `memoria-espejo` (memoria local de la máquina).
@@ -74,6 +74,6 @@ Huellas web: Cyberpunk `0f112133480508f63ebc5946b48143afb55192091176fb02e87bed8e
 
 Límites: escritorio con Chromium y teclado simulado por `visualViewport`. No acredita teclado Android real ni la inercia que esconde la barra; eso solo se ve en el móvil.
 
-### Rebase sobre `2a0f2737`
+### Rebase sobre `8e661dbc`
 
-El panel76 reparó su fixture (`2a0f2737`, hijo de `351053b9`: solo `e2e/revisar-beta.spec.mjs` y su acta). Los dos commits de esta integración se rebasaron encima sin conflictos; frente a `890b261a`, que es el SHA con GO del revisor, el árbol solo difiere en esos dos ficheros del panel. Runtime, alcances, huellas y tamaño no cambian, así que no se repiten el DOM ni los mutantes; sí la suite Node y la CI sobre el SHA nuevo. La 76 sigue sin publicar.
+El panel76 reparó su fixture (`8e661dbc`, hijo de `0097e072`: solo `e2e/revisar-beta.spec.mjs` y su acta). Los dos commits de esta integración se rebasaron encima sin conflictos; frente a `890b261a`, que es el SHA con GO del revisor, el árbol solo difiere en esos dos ficheros del panel. Runtime, alcances, huellas y tamaño no cambian, así que no se repiten el DOM ni los mutantes; sí la suite Node y la CI sobre el SHA nuevo. La 76 sigue sin publicar.

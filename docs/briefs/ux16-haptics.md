@@ -4,9 +4,9 @@ Acta histórica de la primera ronda, cerrada. Su contrato de rearme y reserva fu
 sustituido en la [segunda ronda](ux16-round2-soft-haptics.md); las pruebas de abajo
 pertenecen a sus fuentes originales y no acreditan la candidata nueva.
 
-Candidata privada sobre beta `a9c9e45d`, sin publicación ni APK. El claim conserva su
+Candidata privada sobre beta `0e25d230`, sin publicación ni APK. El claim conserva su
 base original; la implementación usa una rama nueva para revisión contra `beta`.
-Decisión de coordinación `6a7b12f4` del 17/10/2026: señal web permitida, diagnóstico
+Decisión de coordinación `a521acfb` del 17/10/2026: señal web permitida, diagnóstico
 con subclase de WebView descartado; el objetivo de Inicio es el anillo de Mi ciclo.
 
 El observador pasivo detecta un empuje vertical de 10 px hacia fuera de un borde de

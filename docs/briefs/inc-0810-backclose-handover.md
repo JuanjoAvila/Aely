@@ -1,6 +1,6 @@
 # Historial Perfil → Ajustes · fuente local110 para revisión · 8/10/2026
 
-Origen exacto `8dcc5ed39b6e212ba1e34a90b550685794ce0bd5`, preservado en checkpoint local
+Origen exacto `d89937ab33fc8997a56133edd027dc66eaef7d81`, preservado en checkpoint local
 edf1f3e3 antes del port. Runtime aislado, Node/build/18 DOM comprobados y presupuesto
 aislado aprobado con caps asignados. Candidata actual110 portada sobre109dded con reparación
 test-onlyf4ff incorporada; gates conjuntos en curso. Sin publicación ni aceptación móvil.
@@ -260,8 +260,8 @@ Hashes de HTML/runtime permanecen los congelados; no se hizo build/minificación
 ## Port109 y cierre de candidata110
 
 Tras release101, el WIP se preservó en commit localedf1f3e3. Rebase exclusivo sobre
-dded70935ee341f5adaf0c45a9d212c5f402f2c6 y cherry-pick de la reparación test-only
-f4ffb9340adfd0a13b631271e8158d2c630613c0; ningún cambio de runtime109 en ese commit.
+6b25a86f96eead054aafd16afbfd778986ff8053 y cherry-pick de la reparación test-only
+68fb379aa0c810dc1c26630265ec02f589d9963a; ningún cambio de runtime109 en ese commit.
 Las tres unidades109, las cinco retiradas y las226 notas quedan exactas detrás de110.
 Nueva unidad `inc-0810-backclose-handover` con11 funciones,10 datos del controlador y
 seis entradas de App/Ask/Wizard. Brókers conserva todas sus dependencias previas en el
@@ -286,7 +286,7 @@ ese fallback con typeof, preservando UUID del navegador. Dos oráculos nuevos se
 dependencias Brókers intercaladas conservadas por subsecuencia exacta, y BackClose como
 unidad ajena a `set()` de App, contrastada por el lector independiente. El guard de versión
 detectó correctamente el checkpoint sin ancla110 commiteada; la candidata se preservó
-con VERSION/notas en4126b61e. No se salta ni reduce ninguno de los mutantes financieros.
+con VERSION/notas en50bcc228. No se salta ni reduce ninguno de los mutantes financieros.
 
 Después del fallback,21 contratos y47 mutantes UI pasan. Minificador oficial0.25.5, DSN95
 sintético idéntico y sello110.99999: base1.321.823/360.174 B; candidato1.325.236/361.308 B
@@ -299,7 +299,7 @@ Estos hashes se informan antes del DOM104; no reutilizan los18 verdes del aislad
 
 Segunda pasada de30 guardianes actuales, sesión60579: exit0 en368.3s, incluidas1782 funciones/
 701 datos mutados,21 contratos/47 mutantes UI, finanzas/persistencia/auth/panel/idiomas/sintaxis/
-registro y presupuesto. El guard de versión pasa con el checkpoint110 real4126b61e. Deno y
+registro y presupuesto. El guard de versión pasa con el checkpoint110 real50bcc228. Deno y
 suite completa local no ejecutadas; no se presenta npm test completo ni CI propia como verdes.
 
 DOM104 candidato final, sesión2605: exit0,18PASS,0retry/skip/flaky, workers1, sobreHTML5a11.
@@ -318,7 +318,7 @@ preflight de0 procesos propios/Chromium/runner y0 listeners4432 antes de liberac
 
 ## Revisión externa y precondición de rutas (9/10, preparación test-only)
 
-La PR192 draft y la CI37849872932 se abrieron sobre6b3e0c920359611b7585356639eb265f73e2444a,
+La PR192 draft y la CI37849872932 se abrieron sobre11754ce1500cad2827a9ac8682eddd504ffbee50,
 treeb5e8db039a479861de96388c3c4deae587a3e3f2. Son evidencia del spec anterior, no de esta
 corrección pendiente. El coordinador comunicó la revisión externa identificada5c6cabeb:
 21 contratos pasan con27 mutantes del subconjunto cloud, DOM16PASS/2FAIL en los retornos

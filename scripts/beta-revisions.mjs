@@ -38,9 +38,9 @@ export function betaModern(v) {
 }
 
 const historicalShas={
-  "tr-descripcion-clasificacion":"17aeacc03f595412c044d276c900707cbbd008c8",
-  "inc-2809-02-ayuda-ciclo":"17aeacc03f595412c044d276c900707cbbd008c8",
-  "inc-2709-01-arranque-red":"26972970d216f272b0d555d7d8548bb99afd6ba5"
+  "tr-descripcion-clasificacion":"03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
+  "inc-2809-02-ayuda-ciclo":"03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
+  "inc-2709-01-arranque-red":"ac1176f340c1d68cc20dab11b9ed9f162d3d20c5"
 };
 const historicalFiles=new Map();
 function historicalSource(sha,file){
@@ -73,7 +73,7 @@ export function betaHistorical(g,scope,history=historicalSource){
 // Sólo109 puede dejar de describir HEAD: su dibujo fue rechazado y ya no existe.
 // La referencia fija conserva aquel juicio; jamás acredita código entregado hoy.
 const archived109={
-  id:"inc-0810-inicio-grafica-significado",sha:"f4ffb9340adfd0a13b631271e8158d2c630613c0",version:"4.26.109",
+  id:"inc-0810-inicio-grafica-significado",sha:"68fb379aa0c810dc1c26630265ec02f589d9963a",version:"4.26.109",
   codigo:"b90e6223cd45ef64e8689d4c772560c31c7db47939694211a892316030a283f0",
   web:"d05bb0d4d86dce14c5ba4794a0be2a265e52f3a167cf8eadce87aa198e5cd38d"
 };
@@ -126,12 +126,12 @@ function assertCurrentOnly(g){
 }
 
 const compatibilityShas=[
-  "955765a9ec0ad96d20140a8f12da00c9fa04985c",
-  "d45fb8b17cda1a1d628d34bbe9ea660ec7f38a18",
-  "eaf55e4af38d2277a50baa5e736a93cd09b3a627",
-  "6468ac051c1020151c40e90145dcc9f514790b60",
-  "1624fd19f11b18a1675c2255e8ffd6fde5ea3dc2",
-  "ca7b97d438e01f60091a3818fdca734740ec8a9e"
+  "f5288e838e2ccc738344bf7d9363fa4d01dda8ce",
+  "7be8cb83ef0fef3d8ef08917abe00c56d604a1d8",
+  "ebbc5d3e7dfa200c15adb4ca5ab72e133a1484f3",
+  "796130e4555ed47e636431206f1990d53938173c",
+  "5986cfecafe97a86958e44d6b9a558099f18cb2b",
+  "04f83c07b5e0272c8fda1d84dc86b7259aae825c"
 ];
 const compatibleCache=new Map();
 export function betaCompatible(g,current,scope,history=historicalSource){

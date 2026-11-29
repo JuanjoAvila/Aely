@@ -15,7 +15,7 @@ import {
 
 // La función que hay desplegada mientras el cliente nuevo llega a los móviles: no conoce
 // `acks` ni devuelve `ack`. Se lee del commit del que salió, no de una copia.
-const DESPLEGADA = "9a728812";
+const DESPLEGADA = "1e53c760";
 const gitShow = (p) => execFileSync("git", ["show", DESPLEGADA + ":" + p], { encoding: "utf8", maxBuffer: 5e6 });
 const VIEJA = handlerSrc(gitShow("supabase/functions/bank-sync/index.ts"), gitShow("supabase/functions/bank-sync/demand-window.ts"));
 

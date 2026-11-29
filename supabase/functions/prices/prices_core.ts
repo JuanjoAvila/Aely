@@ -2,7 +2,7 @@
 // Edge Function: prices — núcleo testeable.
 // Cotizaciones server-side (key oculta). Finnhub + Yahoo.
 //
-// SEC-02 (2026-10-04, NO-GO Codex sobre d6c2940e / 6bac1827):
+// SEC-02 (2026-10-04, NO-GO Codex sobre 6b4ec0bb / 3434eb61):
 // - ACTIVO en esta PR (sin inventar cuota Finnhub): tope de cuerpo, getUser,
 //   sleep del tier en `finally`, tope 25 símbolos (ya existía).
 // - PROPUESTA explícita 30/600 (misma cifra del primer draft): NO se activa por
@@ -221,7 +221,7 @@ export async function handlePrices(req: Request, deps: PricesDeps): Promise<Resp
       if (p) prices[sym] = p;
       else errors.push({ sym, via: key ? "finnhub+yahoo" : "yahoo (sin FINNHUB_KEY)" });
     } catch (_e) {
-      // Cerrado a propósito (NO-GO Codex 932267aa): String(e) puede llevar la URL de
+      // Cerrado a propósito (NO-GO Codex 22c7a72d): String(e) puede llevar la URL de
       // Finnhub con ?token=… si el fetch re-lanza el input. Solo código permitido.
       errors.push({ sym, status: "exception", code: "provider" });
     }

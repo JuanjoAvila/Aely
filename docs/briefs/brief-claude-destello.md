@@ -125,14 +125,14 @@
 >
 > | Lo que dice el brief | Lo que hay de verdad hoy |
 > |---|---|
-> | «Tip remoto (roto): `3f9d6572` → 4.15.0.12» | Producción y `beta` van por **4.18.3**. Ese commit es de hace 13 días. |
+> | «Tip remoto (roto): `e0f89b20` → 4.15.0.12» | Producción y `beta` van por **4.18.3**. Ese commit es de hace 13 días. |
 > | «Hay cambios **sin commit** de un intento .13 — NO descartar a ciegas» | **No existen.** El árbol está limpio. No busques ese WIP. |
 > | «Cómo empezar: `git diff src/shell.html src/modules/11-app-main.js`» | Devolverá vacío. |
 > | «Done criteria 7: CI stamp **4.15.0.13+**» | Sería un bump hacia atrás. Parte de `VERSION` real. |
 > | El .12 dejó al usuario furioso, sin arreglar | **Se arregló y él lo aprobó.** El 6/8 a las 00:14, en 4.15.0.19, cinco tandas de season con **0 fallos**: `fix-season-portal` («Destello y barra — arreglo definitivo», 3 ok), `fix-season-glow-steady` («Destello que no cambia nunca», 9 ok), `fix-season-glow`, `fix-season-glow-soft`, `fix-season-tabs` («Pestañas sin mezclarse», 4 ok). Compruébalo tú: `node scripts/errores.mjs --kind=beta`. |
 >
 > **Entonces, ¿qué es la tanda 8?** Una queja **posterior y distinta**, de la vuelta del crucero
-> (commits `2babedb2` y `aeec4ad9`, 6/8 por la noche, en
+> (commits `ed43c37f` y `207e9664`, 6/8 por la noche, en
 > [`brief-crucero-verificar-pages.md`](brief-crucero-verificar-pages.md)):
 >
 > 1. **Parpadeo al cambiar de pestaña** en 4.15+ — se nota MÁS con temporada, **pero también sin**.
@@ -159,9 +159,9 @@ No uses Sonnet para esto: ya hubo varios “fixes” que pasaron tests/CSS y fal
 
 **Repo:** `E:/Mi cartera`  
 **Rama:** `beta`  
-**Tip remoto (roto en el móvil):** `3f9d6572` → stamp **4.15.0.12**  
-**Referencia buena parcial:** `7c40d2fa` → **4.15.0.11** (barra OK + destello siempre visible; flash al scroll)  
-**Anterior insuficiente:** `f589f89c` → **4.15.0.9** (solo subió opacidad + `nav-sin-blur` sólido; usuario dijo «sigue pasando ambos»)
+**Tip remoto (roto en el móvil):** `e0f89b20` → stamp **4.15.0.12**  
+**Referencia buena parcial:** `6db3d943` → **4.15.0.11** (barra OK + destello siempre visible; flash al scroll)  
+**Anterior insuficiente:** `d024a0e0` → **4.15.0.9** (solo subió opacidad + `nav-sin-blur` sólido; usuario dijo «sigue pasando ambos»)
 
 Lee `AGENTS.md` entero. Edita `src/modules/*` + `src/shell.html`, luego `npm run build`. No edites `public/index.html` a mano como fuente. Push solo a **`beta`**. Textos en es/en/ca cristiano. Diálogos propios, no `alert`.
 
@@ -209,9 +209,9 @@ Regla nueva (dejar): `.cursor/rules/claude-personal.mdc` (flujo Cursor↔Claude 
 
 | Stamp / commit | Qué hizo | Resultado real en Oppo |
 |---|---|---|
-| `.9` `f589f89c` | `nav-sin-blur` + `background:var(--bg-2)`; subió alfas glow `.3–.42` | Usuario: **siguen ambos** problemas |
-| `.11` `7c40d2fa` | Portal a `body` fuera de `#root`; `.botnav` siempre opaco; glow 38vh z-36 encima | **Barra OK.** Glow siempre visible (bien). Al scroll **flash** (~+23–33 RGB): contenido mint bajo overlay translúcido |
-| `.12` `3f9d6572` | Cinta opaca `height:calc(safe-top+8)`; gradient horneado en host; sin animación opacity | **Notch otro tono.** Más glow pasivo. Al scroll glow **desaparece** (cards tapan fondo del host). Usuario furioso |
+| `.9` `d024a0e0` | `nav-sin-blur` + `background:var(--bg-2)`; subió alfas glow `.3–.42` | Usuario: **siguen ambos** problemas |
+| `.11` `6db3d943` | Portal a `body` fuera de `#root`; `.botnav` siempre opaco; glow 38vh z-36 encima | **Barra OK.** Glow siempre visible (bien). Al scroll **flash** (~+23–33 RGB): contenido mint bajo overlay translúcido |
+| `.12` `e0f89b20` | Cinta opaca `height:calc(safe-top+8)`; gradient horneado en host; sin animación opacity | **Notch otro tono.** Más glow pasivo. Al scroll glow **desaparece** (cards tapan fondo del host). Usuario furioso |
 
 ### Descartado con evidencia (no volver a probar como “fix”)
 

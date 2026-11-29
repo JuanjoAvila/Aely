@@ -2,7 +2,7 @@
 
 # INC-2709-10 · Casillas vacías gigantes en el perfil
 
-**Versión provisional:** 4.26.81 · rama `tanda/inc-2709-10-perfil` desde `main` 12884f48 · sin publicar.
+**Versión provisional:** 4.26.81 · rama `tanda/inc-2709-10-perfil` desde `main` 5ce3c846 · sin publicar.
 
 ## Qué notó el dueño (27/9)
 
@@ -44,6 +44,6 @@ Las filas se distinguen por contenido (el único campo relleno), no por clase, p
 falle por la altura. Se mide `offsetHeight`, porque el panel se abre escalando y a mitad de
 animación el rect mide la miniatura.
 
-- **Rojo** (lease 13, 1/10 00:26–00:27 UTC), spec sobre main 12884f48: 9/9 fallan por la altura —
+- **Rojo** (lease 13, 1/10 00:26–00:27 UTC), spec sobre main 5ce3c846: 9/9 fallan por la altura —
   fila vacía 127–128 px contra rellena 59–61 (+4 de margen).
 - **Verde** sobre la rama: 9/9, más `profile-anim` y `listas-render` como vecinos → 23/23.

@@ -100,7 +100,7 @@ jobs:
           npx playwright install chromium --with-deps
           node scripts/run-tests.mjs
 
-      # 2026-08-17: `d7fac794` (APK 41) se hizo en `main` y no volvió a `beta`. Un promote vacío
+      # 2026-08-17: `6644d4fa` (APK 41) se hizo en `main` y no volvió a `beta`. Un promote vacío
       # hace `merge -X theirs origin/beta` y habría pintado apk.json 40 / 4.16.2 encima de la 41
       # que ya tiene la familia (el «apk.json fantasma» de 4.9.2, al revés: bajar en vez de
       # publicar un APK que no existe). Esto PARA antes de tocar `main`.

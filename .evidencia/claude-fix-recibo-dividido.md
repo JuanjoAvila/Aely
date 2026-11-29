@@ -4,7 +4,7 @@
 «Tus recibos» y en la cabecera de «Editar el recibo».
 
 **Prod vs beta**: `proximo`/`fila` y la cabecera `sum-amt` son idénticos en origin/main y beta
-(fad97db56). La diferencia entre los dos recibos del dueño son los DATOS, no el código.
+(e138126cf). La diferencia entre los dos recibos del dueño son los DATOS, no el código.
 
 **Causa**
 1. Fila: el mes en curso ya estaba pagado ENTERO antes de compartir; «Desde ahora» lo congeló en
