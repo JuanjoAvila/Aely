@@ -16341,15 +16341,29 @@ test("el recibo cambia con la fuente, nunca con un número de versión",()=>{
 test("cada llamada de lógica, incluidas flechas y dependencias transitivas, mueve el digest",()=>{
   const scopes=JSON.parse(read("scripts/beta-sources.json")),functions=logicFunctions(read);let total=0,mutated=0;
   let scopeIx=-1;
+  // Mismas 42k revisiones y mismos asserts, pero agrupadas por mutante: 795 funciones se mutan ~53 veces cada
+  // una (una por alcance). Recorrer alcance a alcance re-analizaba el monolito mutado en cada revisión (la caché
+  // de 96 textos no llega a la siguiente pasada): ~45-60 min mudos. Por mutante, cada texto mutado se analiza
+  // una vez y las revisiones de todos sus alcances lo encuentran en caché.
+  const groups=new Map();
   for(const [id,scope] of Object.entries(scopes)){
     const mine=mineScope(++scopeIx);
     const ctx=auditedScope(id,read),source=ctx.read,currentFunctions=ctx.archived?logicFunctions(source):functions;
     const deps=scopeDependencies(ctx.scope,source,currentFunctions);total+=deps.length;
     if(!mine)continue;
     const before=betaRevision(id,source,undefined,ctx.scope);
+    if(!groups.has(source))groups.set(source,new Map());
+    const byFn=groups.get(source);
     for(const fn of deps){
       mutated++;
-      const changed=betaRevision(id,f=>f===fn.file?mutateLogic(source(f),fn):source(f),undefined,ctx.scope);
+      if(!byFn.has(fn))byFn.set(fn,[]);
+      byFn.get(fn).push({id,scope:ctx.scope,before});
+    }
+  }
+  for(const [source,byFn] of groups)for(const [fn,uses] of byFn){
+    const text=mutateLogic(source(fn.file),fn),mutatedRead=f=>f===fn.file?text:source(f);
+    for(const {id,scope,before} of uses){
+      const changed=betaRevision(id,mutatedRead,undefined,scope);
       assert.notEqual(changed.web,before.web,id+": dependencia sin vigilar "+fn.name);
     }
   }
