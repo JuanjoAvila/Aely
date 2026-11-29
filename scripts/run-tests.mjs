@@ -223,6 +223,8 @@ const steps = [
   ["ahorro-bolsas", ["node", "tests/ahorro-bolsas.test.mjs"]],
   ["gasto-real-medio", ["node", "tests/gasto-real-medio.test.mjs"]],
   ["meta-objetivo", ["node", "tests/meta-objetivo.test.mjs"]],
+  ["meta-libertad-cartera", ["node", "tests/meta-libertad-cartera.test.mjs"]],
+  ["meta-libertad-aportacion", ["node", "tests/meta-libertad-aportacion.test.mjs"]],
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],
   ["goals-three-way", ["node", "--test", "tests/goals-three-way.test.mjs"]],
   ["goals-review-remates", ["node", "--test", "tests/goals-review-remates.test.mjs"]],

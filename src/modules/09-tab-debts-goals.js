@@ -1478,3 +1478,96 @@ function metaKindCrear(state, kind, opts, idFn){
   const foto=metaConFoto(g, state);
   return {state:Object.assign({}, state, {goals:((state&&state.goals)||[]).concat([foto])}), id:g.id, existe:false};
 }
+
+/* LIBERTAD CON LA CARTERA ENTERA A MERCADO (diseño de Metas, trozo 6). Lo ahorrado para vivir de
+   ello es lo que vale HOY todo lo invertido: la misma cifra que Cartera (`totals.invested`), para que
+   la meta y la pestaña no se contradigan nunca. Fondos, ETF, acciones, oro y cripto; lo que el
+   fichero del bróker ya no trae (`fileGone`) pesa 0, como en todos los totales (18/11).
+   Sin precio nuevo, el último valor conocido de la posición; sin CAMBIO a euros, la fila no suma y se
+   avisa (cifra aproximada). Nunca se usa el coste como precio: una fila sin valor vale 0 aunque
+   costara mil. Precios de más de 48 h, el mismo aviso que Cartera.
+   Se parte en «puesto por ti» (coste de las posiciones + redondeo y plan del mes en camino, que
+   salen de tu bolsillo) y «el mercado» (valor − coste de las mismas posiciones). El Saveback y las
+   recompensas van aparte (`regalo`): no los pusiste tú ni los ganó el mercado. Una fila con valor
+   pero sin coste en euros suma a lo ahorrado y no se reparte (`sinCoste`): no se inventa su coste. */
+const PRECIOS_VIEJOS_MS=48*60*60*1000;
+// La suma de `totals.invested` (11-app-main), para quien no tiene `totals` a mano. El test
+// meta-libertad-cartera vigila que las dos fórmulas no se separen.
+function carteraInvertidaEur(state, ins){
+  const base=((state&&state.investments)||[]).reduce(function(a,i){ return a+(invValueEur(i,state)||0); },0);
+  return base+(ins.roundup||0)+(ins.saveback||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+}
+function metaLibertadProgreso(state, totals, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const ins=totals?{roundup:totals.roundupThisMonth, saveback:totals.savebackThisMonth, monthlyInvest:totals.monthlyInvestThisMonth, rewardsPending:totals.rewardsPending}:insumosSaldoGasto(state);
+  const ahorrado=totals&&Number.isFinite(totals.invested)?totals.invested:carteraInvertidaEur(state, ins);
+  let costeC=0, mercadoC=0, sinCosteC=0, faltaCambio=0, faltaPrecio=0, sinCoste=0;
+  ((state&&state.investments)||[]).forEach(function(i){
+    if(!i||i.fileGone) return;
+    // Sin ningún valor conocido no se reparte: su coste no es lo que vale (suma 0, como en Cartera).
+    if(i.value==null||i.value===""){ faltaPrecio++; return; }
+    const v=invValueEur(i,state), c=invCostEur(i,state);
+    if(v==null){ faltaCambio++; return; }
+    if(c==null){ faltaCambio++; sinCoste++; sinCosteC+=Math.round(v*100); return; }
+    costeC+=Math.round(c*100); mercadoC+=Math.round(v*100)-Math.round(c*100);
+  });
+  const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
+  const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100);
+  const lp=new Date((state&&state.lastPriceSync)||0).getTime();
+  return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
+    faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
+    preciosViejos:isFinite(lp)&&lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
+}
+/* LO QUE APORTAS AL MES A LA CARTERA (trozo 6): media de los mismos meses cerrados que el gasto
+   real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe
+   positivo, sin posibles repetidos ni lápidas— más el plan de TR del mes y el redondeo (estimado solo
+   si TR no lo avisó ya en filas, `recompensasEstimadas`), menos lo que VUELVE del bróker (Inversión en
+   negativo). El Saveback y las recompensas no cuentan: no salen de tu bolsillo.
+   Sin ningún movimiento de inversión, el plan de Cartera (`aportaciones` que se invierten) marcado
+   «previsto»: una intención, no un hecho. → {mes €, n, previsto} */
+function metaAportacionMes(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
+  const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  let totalC=0, hay=false;
+  meses.forEach(function(w){
+    const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    delMes.forEach(function(e){
+      if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
+      const k=recompensaDe(e);
+      if(k&&k!=="roundup") return;
+      const c=Math.round((Number(e.amount)||0)*100);
+      if(!c) return;
+      hay=true; totalC+=c;
+    });
+    if(trAcc){
+      const plan=Math.round((trAcc.monthlyInvest||0)*100);
+      const ru=Math.round((recompensasEstimadas(state, trAcc, delMes.filter(function(e){ return expenseCountsCash(e,state); }), w.startMs, false).ru||0)*100);
+      if(plan||ru) hay=true;
+      totalC+=plan+ru;
+    }
+  });
+  if(!hay){
+    const plan=((state&&state.aportaciones)||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);
+    return {mes:plan/100, n:0, previsto:true};
+  }
+  return {mes:Math.round(totalC/meses.length)/100, n:meses.length, previsto:false};
+}
+/* La meta tal como se PINTA (barra, «X de Y», previsión con `goalEta`): objetivo calculado y, en
+   Libertad, lo ahorrado = la cartera y el ritmo = lo que aportas (si él no fijó uno). El colchón no
+   mira la cartera: lo de siempre, `saved` + lo marcado desde Gastos. Solo para pintar, como
+   `metaConAportes`: no se le pasa a una hoja que edite. */
+function metaVista(g, state, totals, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return metaConAportes(g, state);
+  const obj=metaObjetivo(g, state, nowMs);
+  // Sin gasto de meses cerrados no hay objetivo: `sinObjetivo` y nunca cumplida. Quien pinta enseña
+  // «—» y no pide previsión (`goalEta` con objetivo 0 diría «conseguida»).
+  const base=Object.assign({}, k==="libertad"?g:metaConAportes(g, state), {target:obj==null?(Number(g.target)||0):obj, sinObjetivo:obj==null});
+  if(obj==null){ base.done=false; base.doneAt=null; }
+  if(k!=="libertad") return base;
+  const p=metaLibertadProgreso(state, totals, nowMs), a=metaAportacionMes(state, nowMs);
+  return Object.assign(base, {saved:+p.ahorrado.toFixed(2), cartera:p, aportacion:a,
+    monthly:g.monthly>0?g.monthly:(a.mes>0?a.mes:null), done:obj!=null&&obj>0&&p.ahorrado>=obj});
+}
