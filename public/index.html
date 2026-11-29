@@ -20545,7 +20545,14 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
   const [foco,setFoco]=useState(null);       // campo de importe con foco: se escribe sin punto de millar
   const [filasDe,setFilasDe]=useState(null); // apartado con varias aportaciones, desplegado
   // Un cambio de presupuesto que llega por sync no borra lo escrito en los apartados.
-  useEffect(function(){ if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); } },[open]);
+  /* Al abrir, todo vuelve a su estado inicial ANTES del primer pintado. La hoja no se desmonta al cerrarse, así que
+     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (Ahorro desplegado, cifras
+     escritas) y luego saltaba a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
+  const [vistaAbierta,setVistaAbierta]=useState(!!open);
+  if(!!open!==vistaAbierta){
+    setVistaAbierta(!!open);
+    if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); setB(Math.max(100, Math.round(budget||700))); }
+  }
   useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
@@ -24717,6 +24724,13 @@ function debtActiveIn(d, y, m){
   const ym=y*12+(m-1);
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
+/* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
+   desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
+   `debtPaidCount` la cuenta, el saldo queda a 0 y `debtActive` da false: la cuota se iba del mes. La deuda
+   que acaba ESTE mes sigue contando en él (pendiente hasta que case el cargo real, `debtPaymentState`) y
+   se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
+function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
+function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -26041,7 +26055,9 @@ function debtPaymentState(s,d,y,m,today){
   // La fila de Plan rotula el mes de vencimiento: un cargo del mes anterior no puede
   // aparecer allí con una fecha futura ficticia (por ejemplo, «31 de octubre»).
   var sameMonth=x&&String(x.date).slice(0,7)===y+"-"+String(m).padStart(2,"0");
-  return {paid:!!x||day!=null&&day<=today,day:sameMonth?recDay(x.date):day,
+  // La ÚLTIMA cuota solo la paga un cargo real (`debtUltimaViva`, 07): su día pasado sin cobro es una
+  // cuota vencida, no una deuda terminada (feedback 29/11/2026, el gimnasio).
+  return {paid:!!x||day!=null&&day<=today&&!debtUltimaViva(d,y,m),day:sameMonth?recDay(x.date):day,
     paidBank:x?expenseBankOf(x):null,paidAmount:x?Number(x.amount):null,expense:x};
 }
 /* Lectura de presentación: el calendario financiero sigue descontando vencimientos,
@@ -26228,18 +26244,20 @@ function planChargesMonth(s,m,y,today){
       teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null});
   });
   (s.debts||[]).forEach(function(d){
-    if(!debtActiveIn(d,y,m)) return;
+    // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
+    if(!debtCuentaEnMes(d,y,m)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
     var status=debtPaymentState(s,d,y,m,today),dy=status.day,p=status.paid;
+    var vencida=!p&&dy!=null&&dy<today;
     var a=debtCuotaIn(d,y,m), desc=a>0?deudaDescuentoMes(s,d,y,m,today):null;
     // Lo cobrado de verdad frente a la cuota (y su pago final, si lo hay): la fila lo dice como un recibo.
     var plan=a+debtBalloonIn(d,y,m);
     // Con «Lo descuento», la fila cuenta la cuota entera (tu parte); del banco sale solo `monthly`.
-    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:desc.amt>0?Math.round((a+desc.amt)*100)/100:a,bankAmt:a,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt"});
+    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:desc.amt>0?Math.round((a+desc.amt)*100)/100:a,bankAmt:a,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt"});
     var bl=debtBalloonIn(d,y,m);
-    if(bl>0) r.push({id:"balloon_"+d.id,name:d.name+" "+t("db_balloon_tag"),amount:bl,day:dy,bank:b,paid:p,paidBank:status.paidBank,kind:"balloon"});
+    if(bl>0) r.push({id:"balloon_"+d.id,name:d.name+" "+t("db_balloon_tag"),amount:bl,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,kind:"balloon"});
   });
   (s.oneoffs||[]).forEach(function(o){
     if(!oneoffOccurs(o,y,m)) return;
@@ -27557,7 +27575,7 @@ function pendingWalkEvents(state, y, m, today){
     if((diaRec==null||diaRec<=today)&&fixedEnSaldoMostrado(state,e,y,m,today,leido[b],bp)) evs.push({bank:b, day:-1, amt:a, yaRestado:true});
   });
   (state.debts||[]).forEach(function(d){
-    if(!debtActive(d)) return;
+    if(!debtActive(d)&&!debtUltimaViva(d,y,m)) return;
     const st=debtPaymentState(state,d,y,m,today);
     if(st.paid||st.day==null||!(Number(st.day)>0)) return;
     const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m);
@@ -33472,7 +33490,7 @@ function reservaDeudasPeriodo(state, P){
     if(!d||d.restarPres!==true) return;
     let c=0;
     P.meses.forEach(function(mm){
-      if(!debtActiveIn(d,mm.y,mm.m)) return;
+      if(!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       c+=repCuotaPropia(state,d,mm.y,mm.m,repHoyDe(P,mm.y,mm.m)).propia;
@@ -33589,7 +33607,7 @@ function planReparto(state, o){
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
   P.meses.forEach(function(mm){
     (state.debts||[]).forEach(function(d){
-      if(!d||!debtActiveIn(d,mm.y,mm.m)) return;
+      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
@@ -34069,7 +34087,9 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
   const porId={}; r.deudas.forEach(function(x){ porId[x.id]=x; });
-  const vivas=visibles.filter(function(d){ return debtBalance(d)>0.005; }), cero=visibles.filter(function(d){ return debtBalance(d)<=0.005; });
+  // La que acaba este mes (saldo 0 tras su última cuota) sigue en el mes mientras el reparto la cuente (`debtCuentaEnMes`, 07).
+  const enMes=function(d){ return debtBalance(d)>0.005||!!porId[d.id]; };
+  const vivas=visibles.filter(enMes), cero=visibles.filter(function(d){ return !enMes(d); });
   const enPeriodo=vivas.filter(function(d){ return porId[d.id]; }), otras=vivas.filter(function(d){ return !porId[d.id]; });
   const tot=r.deudas.reduce(function(a,x){ return a+x.c+x.finalC; },0), pag=r.deudas.reduce(function(a,x){ return a+(x.pagada?x.c+x.finalC:0); },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });
@@ -37337,7 +37357,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="32f8dcedb6bdce6db24b4986f893220cae0ca380be3b24a67ef7463a61bb254a";
+var _rnSha="dbebb3c5780a39c9a5cab159478e38aa211d71b19ca85e2aed749ce25d509499";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
