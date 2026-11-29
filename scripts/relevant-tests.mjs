@@ -85,6 +85,8 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
+  // La hoja del presupuesto nace con el Ahorro ya plegado: sin parpadeo al reabrirla (29/11).
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ahorro-sin-parpadeo.spec.mjs"] },
   // Alta de deuda/meta: subir tras bajar no la cierra; la cifra de Deudas y Metas abre el desglose (29/11).
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
