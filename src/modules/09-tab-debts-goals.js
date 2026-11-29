@@ -1317,3 +1317,91 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
     ), document.body);
 }
 
+
+/* GASTO REAL MEDIO (diseño de Metas, 29/11/2026): lo que de verdad cuesta un mes tuyo, para el
+   colchón y para la meta de Libertad. Se mira el pasado y no el presupuesto: el presupuesto es lo
+   que querrías gastar, y un colchón calculado con un deseo se queda corto el mes que hace falta.
+   Meses: los 6 últimos CERRADOS (el actual va a medias y bajaría la media), sin los anteriores al
+   primer movimiento y sin el primero si empezó con menos de 20 días de datos (un mes a medias no es
+   un mes). Con 3 o más se da por buena; con 1-2 sale «provisional»; con 0 no hay cifra (null).
+   Cada mes = día a día bruto (`closedMonthBudgetStats().spent`, que ya saca neutras, traspasos
+   propios, posibles repetidos, lápidas, aportaciones a metas y cargos de recibo) + recibos
+   (`fixedMonthlyOf`, la cifra de la cabecera de Recibos) + cuotas de las deudas vivas ese mes.
+   Bruto y no neto: un ingreso no hace que te haga falta menos colchón.
+   Un mes que pasa de 2× la mediana de los otros entra como esa mediana: la mudanza de agosto no
+   tiene que inflar el colchón para siempre. Todo en céntimos. → {mes, meses, n, provisional, finMes}
+   `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
+const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
+const _gastoRealMemo=new WeakMap();
+function grmPrimerMovimiento(state){
+  const del=expenseDeletedSet(state);
+  let min=Infinity;
+  ((state&&state.expenses)||[]).forEach(function(e){
+    if(!e||!e.date||expenseIsTombstoned(e,del)) return;
+    const ms=_pdMs(String(e.date).trim());
+    if(!isNaN(ms)&&ms<min) min=ms;
+  });
+  return min===Infinity?null:min;
+}
+// Meses cerrados que cuentan, del más reciente al más viejo: [{startMs,endMs,y,m}] (m 1-12).
+function mesesCerradosConDatos(state, nowMs, cuantos){
+  const first=grmPrimerMovimiento(state);
+  if(first==null) return [];
+  const fp=madridYmdParts(first), firstYm=fp.y*12+fp.m-1;
+  const out=[];
+  let end=inicioDeMesMs(nowMs!=null?nowMs:Date.now());
+  for(let i=0;i<(cuantos||GRM_MESES);i++){
+    const start=inicioDeMesMs(end-1), p=madridYmdParts(start+5*864e5), ym=p.y*12+p.m-1;
+    if(ym<firstYm) break;
+    if(ym===firstYm){
+      const diasMes=new Date(Date.UTC(p.y,p.m,0)).getUTCDate();
+      if(diasMes-fp.d+1<GRM_DIAS_MIN) break;
+    }
+    out.push({startMs:start,endMs:end,y:p.y,m:p.m});
+    end=start;
+  }
+  return out;
+}
+// Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
+// sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`).
+function grmCuotaEn(d, y, m){
+  if(!d||!(Number(d.monthly)>0)) return 0;
+  const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
+  if(anchor!=null&&ym<anchor) return 0;
+  if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
+  return debtActive(d)?debtCuotaIn(d,y,m):0;
+}
+function grmMediana(xs){
+  const a=xs.slice().sort(function(p,q){ return p-q; }), h=a.length>>1;
+  return a.length%2?a[h]:Math.round((a[h-1]+a[h])/2);
+}
+function gastoRealMedio(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
+  // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
+  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
+  if(hit&&hit.mesKey===mesKey) return hit.val;
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
+  const filas=meses.map(function(w){
+    const diario=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+    let cuotas=0, fin=0;
+    ((state&&state.debts)||[]).forEach(function(d){
+      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      cuotas+=c; if(d.months!=null) fin+=c;
+    });
+    return {y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false};
+  });
+  if(filas.length>=GRM_MIN){
+    filas.forEach(function(f,i){
+      const med=grmMediana(filas.filter(function(_,j){ return j!==i; }).map(function(x){ return x.c; }));
+      if(med>0&&f.c>2*med){ f.atipico=true; f.cuenta=med; }
+    });
+  }
+  const n=filas.length;
+  const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
+  const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
+  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN};
+  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  return val;
+}
