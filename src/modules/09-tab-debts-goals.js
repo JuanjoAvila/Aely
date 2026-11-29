@@ -1556,10 +1556,10 @@ function metaLibertadProgreso(state, totals, nowMs){
   });
   const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
   const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
-  const lp=new Date((state&&state.lastPriceSync)||0).getTime();
+  const lp=invDatosAtMs(state);
   return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
     faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
-    preciosViejos:isFinite(lp)&&lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
+    preciosViejos:lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
 }
 /* LO QUE APORTAS AL MES A LA CARTERA (trozo 6): media de los mismos meses cerrados que el gasto
    real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe

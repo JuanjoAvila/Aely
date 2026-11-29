@@ -464,6 +464,20 @@ test("Inversiones v4: datos viejos siguen visibles y un fallo conserva los datos
   await expect(page.locator("[data-inv-hero]")).toContainText("500");
 });
 
+// 29/11: el chip «datos del …» salía con las cotizaciones viejas aunque TR hubiera leído la cartera después.
+test("Inversiones v4: un bróker sincronizado después de las cotizaciones quita el aviso de datos viejos", async ({ page }) => {
+  await seedLoggedInDashboard(page, {
+    investments: [{ id: "fresh", ent: "trade_republic", name: "ETF", ticker: "ETF", shares: 2, value: 500, cost: 400, cur: "EUR", brokerAt: Date.now() - 2 * 60 * 60 * 1000 }],
+    lastPriceSync: Date.now() - 72 * 60 * 60 * 1000,
+  });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await openInvestments(page);
+  await expect(page.locator("[data-inv-hero]")).toContainText("500");
+  await expect(page.locator("[data-inv-hero]")).not.toContainText(/datos del|data from|dades del/i);
+});
+
 test("Inversiones v4: reducir movimiento evita animaciones y el total no espera un count-up", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "El gesto táctil real usa CDP");
   await page.emulateMedia({ reducedMotion: "reduce" });

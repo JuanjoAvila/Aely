@@ -7094,15 +7094,42 @@ test("Catálogo253 histórico abre la nota 4.26.253 sin tanda nueva, deja intact
 // Nota sin tanda nueva; las nueve vivas intactas. Registro: sin cambios (se comprueba). Sin APK nueva: sigue la 64.
 // La 266 servida (cabeza de beta antes de la 267): ab24ecb0a. Catálogo266 pasa a histórico con la 267.
 const sourceBeta266=sourceAt("ab24ecb0a1ef1182f02d23ee70f852414e494443");
+// La 267 servida (cabeza de beta antes de la 268): 1e62d7fc9. Catálogo267 pasa a histórico con la 268.
+const sourceBeta267=sourceAt("1e62d7fc9abce5a96ac7dda6b0ed50463d179b58");
+// 4.26.268 (29/11/2026): sobre la 4.26.267 (1e62d7fc9), en `claude/fecha-datos-viejos`: el aviso «datos del …» de Metas y
+// Cartera mira `invDatosAtMs` (lo más reciente entre las cotizaciones y la sincronización de los brókers), no solo
+// `lastPriceSync`. Nota sin tanda nueva; las trece vivas intactas. Registro: sin cambios (se comprueba). Sin APK nueva.
+test("Catálogo268 abre la nota 4.26.268 sin tanda nueva, deja intactas las trece vivas, no toca el registro ni la APK",()=>{
+  const before=JSON.parse(sourceBeta267("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta267("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.267");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|lastPriceSync|brokerAt|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,1,lang+": un punto familiar");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  assert.deepEqual(JSON.parse(source("scripts/beta-sources.json")),integrated,"registro intacto");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
+  const built=betaNotes(notes,source,integrated);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+
 // 4.26.267 (29/11/2026): sobre la 4.26.266 (ab24ecb0a), en `claude/tr-sync-http`: cada fallo de sync de Trade Republic
 // registra en qué tramo murió (`stage`: refresh|ws|other) y su HTTP, solo enums. Los 47 auth_expired de 30 días llegaban sin
 // `http` y no se distinguía un refresco caducado de un WebSocket que dice AUTHENTICATION. UNA tanda nueva, beta-267, de un
 // paso; las doce vivas intactas. Registro: entra el descriptor beta-267, el último, y lo demás no cambia (el cierre sigue
 // 00/01/08 y `trSyncStage` vive en 06). TRSync escribe estado: lleva el bloque del guardado. Sin APK nueva.
-test("Catálogo267 abre la nota 4.26.267 con la tanda beta-267, deja intactas las doce vivas, añade su descriptor sin tocar el resto del registro y no toca la APK",()=>{
+test("Catálogo267 histórico abre la nota 4.26.267 con la tanda beta-267, deja intactas las doce vivas, añade su descriptor sin tocar el resto del registro y no toca la APK",()=>{
   const nueva="beta-267",previas=["beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"];
   const before=JSON.parse(sourceBeta266("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta266("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta267(f));
   assert.equal(before[0].v,"4.26.266");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");assert.equal(notes.length,before.length+1);

@@ -485,9 +485,9 @@ function mbAvisos(p){
   return out;
 }
 function mbViejoDia(state){
-  const ms=new Date((state&&state.lastPriceSync)||0).getTime();
-  // El mismo día que enseña Cartera en su aviso («datos del lunes»).
-  return isFinite(ms)&&ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
+  const ms=invDatosAtMs(state);
+  // El mismo día que enseña Cartera en su aviso («datos del lunes»), con la misma regla.
+  return ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
 }
 function MbTarjeta({kind,g,state,totals,h,orden}){
   const listo=useMbListo();

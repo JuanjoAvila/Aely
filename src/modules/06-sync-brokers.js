@@ -1268,7 +1268,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
   const shownTotal=useCountUp(total,!!fullMode);
   const gainTotal=total-costTotal;
-  const lastPriceMs=(function(){ const n=new Date(state.lastPriceSync||0).getTime(); return isFinite(n)&&n>0?n:0; })();
+  // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
+  const lastPriceMs=invDatosAtMs(state);
   const stale=!!lastPriceMs && Date.now()-lastPriceMs>48*60*60*1000;
   useEffect(function(){
     const next=state.lastPriceSync||null;

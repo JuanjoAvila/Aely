@@ -1053,6 +1053,28 @@ function invValueEur(i, s){
   if(i&&i.fileGone) return 0;
   return toEurAmt(i&&i.value||0, i&&i.cur||"EUR", s);
 }
+/* DE CUÁNDO SON LOS DATOS DE INVERSIÓN (29/11/2026). El aviso «datos del miércoles» de Cartera y
+   Metas miraba solo `lastPriceSync`, que escribe la consulta manual de cotizaciones: si los brókers
+   sincronizaban después, las cifras eran de hoy y el aviso seguía diciendo que eran viejas. Vale lo
+   más reciente entre esa consulta, el `brokerAt` de cada posición (puente de TR) y el sello de la
+   última lectura buena del bróker de cada posición (TR, MyInvestor, conexiones por API). Solo cuentan
+   las posiciones que suman: lo vendido (`fileGone`) pesa 0 y su fecha no refresca nada. Una sola regla
+   para todos los avisos (misma-regla-en-dos-sitios). → ms, 0 si no hay ninguna fecha. */
+function invDatosAtMs(state){
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const api=(state&&state.brokerApi)||{};
+  let best=ms(state&&state.lastPriceSync);
+  ((state&&state.investments)||[]).forEach(function(i){
+    if(!i||i.fileGone) return;
+    let n=ms(i.brokerAt);
+    const src=String(i.src||"");
+    if(src.indexOf("api:")===0){ const m=api[src.slice(4)]; if(m) n=Math.max(n,ms(m.at)); }
+    else if(i.ent==="trade_republic") n=Math.max(n,ms(state.lastTrSync));
+    else if(i.ent==="myinvestor") n=Math.max(n,ms(state.lastMiSync));
+    if(n>best) best=n;
+  });
+  return best;
+}
 
 /* ---------- Storage (localStorage con fallback) ---------- */
 const _mem = {};

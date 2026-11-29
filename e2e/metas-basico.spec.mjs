@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, FIXTURE_NOW } from "./fixtures.mjs";
 
 /* METAS › «LO BÁSICO» (diseño de Metas, e2e 9): el colchón y la Libertad con objetivo calculado del gasto real.
    Reloj 26/09/2026: seis meses cerrados (marzo-agosto) de 905 € de súper + 95 € de comunidad = 1.000 €/mes.
@@ -91,6 +91,21 @@ test("libertad: la cartera entera a mercado (fondos y acciones), tasa 4 → 3 % 
   await f.getByRole("radio", { name: "4 %" }).click();
   await expect(f).toContainText("de 300.000 €");
   await foto(page, f, "metas-ficha-libertad");
+});
+
+// 29/11: el aviso «datos del …» solo miraba la consulta de cotizaciones; si los brókers habían
+// sincronizado después, avisaba de datos viejos que no lo eran. Manda la fecha más reciente.
+test("libertad: brókers sincronizados hace 2 h y cotizaciones de hace 5 días → sin aviso de datos viejos", async ({ page }) => {
+  const viejo = FIXTURE_NOW - 5 * 864e5, reciente = FIXTURE_NOW - 2 * 3600e3;
+  await abre(page, { lastPriceSync: viejo, investments: inversiones.map((i) => Object.assign({}, i, { brokerAt: reciente })) });
+  const l = page.getByTestId("mb-libertad");
+  await expect(l.getByTestId("mb-cifra-libertad")).toHaveText("12.000 €");
+  await expect(page.getByTestId("mb-precios-viejos")).toHaveCount(0);
+});
+
+test("libertad: sin sincronización posterior, las cotizaciones de hace 5 días sí avisan", async ({ page }) => {
+  await abre(page, { lastPriceSync: FIXTURE_NOW - 5 * 864e5 });
+  await expect(page.getByTestId("mb-libertad").getByTestId("mb-precios-viejos")).toBeVisible();
 });
 
 test("la ficha del colchón dice qué mes no tenía datos y qué banco no cuenta (rev-metas-dinero H3/H4)", async ({ page }) => {

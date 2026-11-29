@@ -5255,6 +5255,28 @@ function invValueEur(i, s){
   if(i&&i.fileGone) return 0;
   return toEurAmt(i&&i.value||0, i&&i.cur||"EUR", s);
 }
+/* DE CUÁNDO SON LOS DATOS DE INVERSIÓN (29/11/2026). El aviso «datos del miércoles» de Cartera y
+   Metas miraba solo `lastPriceSync`, que escribe la consulta manual de cotizaciones: si los brókers
+   sincronizaban después, las cifras eran de hoy y el aviso seguía diciendo que eran viejas. Vale lo
+   más reciente entre esa consulta, el `brokerAt` de cada posición (puente de TR) y el sello de la
+   última lectura buena del bróker de cada posición (TR, MyInvestor, conexiones por API). Solo cuentan
+   las posiciones que suman: lo vendido (`fileGone`) pesa 0 y su fecha no refresca nada. Una sola regla
+   para todos los avisos (misma-regla-en-dos-sitios). → ms, 0 si no hay ninguna fecha. */
+function invDatosAtMs(state){
+  const ms=function(v){ const n=typeof v==="number"?v:Date.parse(v||""); return isFinite(n)&&n>0?n:0; };
+  const api=(state&&state.brokerApi)||{};
+  let best=ms(state&&state.lastPriceSync);
+  ((state&&state.investments)||[]).forEach(function(i){
+    if(!i||i.fileGone) return;
+    let n=ms(i.brokerAt);
+    const src=String(i.src||"");
+    if(src.indexOf("api:")===0){ const m=api[src.slice(4)]; if(m) n=Math.max(n,ms(m.at)); }
+    else if(i.ent==="trade_republic") n=Math.max(n,ms(state.lastTrSync));
+    else if(i.ent==="myinvestor") n=Math.max(n,ms(state.lastMiSync));
+    if(n>best) best=n;
+  });
+  return best;
+}
 
 /* ---------- Storage (localStorage con fallback) ---------- */
 const _mem = {};
@@ -23435,7 +23457,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
   const shownTotal=useCountUp(total,!!fullMode);
   const gainTotal=total-costTotal;
-  const lastPriceMs=(function(){ const n=new Date(state.lastPriceSync||0).getTime(); return isFinite(n)&&n>0?n:0; })();
+  // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
+  const lastPriceMs=invDatosAtMs(state);
   const stale=!!lastPriceMs && Date.now()-lastPriceMs>48*60*60*1000;
   useEffect(function(){
     const next=state.lastPriceSync||null;
@@ -33841,10 +33864,10 @@ function metaLibertadProgreso(state, totals, nowMs){
   });
   const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
   const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
-  const lp=new Date((state&&state.lastPriceSync)||0).getTime();
+  const lp=invDatosAtMs(state);
   return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
     faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
-    preciosViejos:isFinite(lp)&&lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
+    preciosViejos:lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
 }
 /* LO QUE APORTAS AL MES A LA CARTERA (trozo 6): media de los mismos meses cerrados que el gasto
    real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe
@@ -34760,9 +34783,9 @@ function mbAvisos(p){
   return out;
 }
 function mbViejoDia(state){
-  const ms=new Date((state&&state.lastPriceSync)||0).getTime();
-  // El mismo día que enseña Cartera en su aviso («datos del lunes»).
-  return isFinite(ms)&&ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
+  const ms=invDatosAtMs(state);
+  // El mismo día que enseña Cartera en su aviso («datos del lunes»), con la misma regla.
+  return ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
 }
 function MbTarjeta({kind,g,state,totals,h,orden}){
   const listo=useMbListo();
@@ -38082,7 +38105,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="386f063391bde3ae69782e01aad782dbbf114f97afdbad075bce76d46f0b1332";
+var _rnSha="9638bf2315fbb46bb5f776c14571173ad87a9c6a8e79b39edec27e09547faa38";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

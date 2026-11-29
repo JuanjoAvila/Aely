@@ -1,5 +1,26 @@
 [
   {
+    "v": "4.26.268",
+    "d": "2026-11-29",
+    "t": {
+      "es": "Datos de tus inversiones",
+      "en": "Your investment data",
+      "ca": "Dades de les teves inversions"
+    },
+    "items": {
+      "es": [
+        "El aviso de datos antiguos en Metas y Cartera ya tiene en cuenta la última sincronización con tus brókers."
+      ],
+      "en": [
+        "The old-data notice in Goals and Portfolio now takes your latest broker sync into account."
+      ],
+      "ca": [
+        "L’avís de dades antigues a Metes i Cartera ja té en compte l’última sincronització amb els teus bròkers."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.267",
     "d": "2026-11-29",
     "t": {

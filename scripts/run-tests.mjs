@@ -227,6 +227,7 @@ const steps = [
   ["gasto-real-medio", ["node", "tests/gasto-real-medio.test.mjs"]],
   ["meta-objetivo", ["node", "tests/meta-objetivo.test.mjs"]],
   ["meta-libertad-cartera", ["node", "tests/meta-libertad-cartera.test.mjs"]],
+  ["datos-inversion-frescura", ["node", "tests/datos-inversion-frescura.test.mjs"]],
   ["meta-libertad-aportacion", ["node", "tests/meta-libertad-aportacion.test.mjs"]],
   ["metas-dinero-revision", ["node", "tests/metas-dinero-revision.test.mjs"]],
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],

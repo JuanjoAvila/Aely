@@ -135,6 +135,9 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/broker-api.spec.mjs"] },
+  // Aviso de datos viejos de inversión (29/11): la fecha sale de `invDatosAtMs` (00) y la pintan
+  // Metas (18, con el cálculo en 09) y Cartera (06). Los casos viven en metas-basico y cartera-inversiones.
+  { file: "src/modules/00-core.js", specs: ["e2e/metas-basico.spec.mjs", "e2e/cartera-inversiones.spec.mjs"] },
   // Ronda D (18/11/2026): «Para revisar» tocable, deslizar desde el buscador de Gastos, nombres de
   // «Últimos movimientos» sin cortar, dianas de 44 px de pantalla y cifras de Categorías.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
