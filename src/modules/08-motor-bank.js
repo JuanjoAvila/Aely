@@ -5102,12 +5102,43 @@ function budgetRowSigned(e, state, period, delSet){
    traspaso propio sin reconocer, no el reembolso de un gasto. UNA sola regla para Gastos
    (`monthBudgetStats`) y el Plan: si cada uno decide por su cuenta, el Plan netea lo que Gastos ya no
    devuelve y los dos «gastado» dejan de coincidir (feedback 2026-11-28). */
-function esIngresoGrandeDeCiclo(e){ return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup; }
+/* Regla B (4.26.265, decidida por el jefe): en la 264 el alquiler cobrado dejó de devolver margen. Un
+   ingreso grande RECURRENTE vuelve a devolverlo (siempre con el tope del límite, que pone
+   `budgetStatsFromAmounts`) si (a) Plan tiene un flujo de ingreso periódico de ese pagador, o (b) el
+   mismo concepto con el mismo importe (±5 %) entró en ≥2 meses anteriores. Lo demás sigue en E3: un
+   traspaso CaixaBank→TR o un Bizum grande no devuelven nada. En (b) no vale un concepto genérico
+   («Movimiento», «Transferencia recibida»…: no dice quién paga) ni el importe de la nómina que abre el
+   ciclo (es la nómina pasada a otro banco, el caso real del 28/11). El widget no cambia: sigue la
+   lista `grandes` que le manda la app. */
+const INGRESO_GENERICO=/^(movimiento|transferencia|transf|traspaso|ingreso|abono|recibid[oa]|recibo|bizum|de|a|en|por|del|la|el|cuenta|banco|n|nº|\d+|\s)*$/;
+function ingresoRecurrenteDeCiclo(e, state, cicloInc){
+  const quien=[e.merchant,e.obName].filter(Boolean).join(" ");
+  const a=Math.abs(e.amount);
+  // (a) Un flujo de ingreso periódico de Plan con ese pagador.
+  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&f.name&&recNameMatch(f.name,quien); })) return true;
+  // (b) El mismo concepto e importe (±5 %) en al menos dos meses anteriores distintos.
+  const nombre=recNorm(e.merchant||e.obName);
+  if(!nombre || INGRESO_GENERICO.test(nombre)) return false;
+  if(cicloInc && cicloInc!==e && Math.abs(Math.abs(cicloInc.amount)-a)<=0.05*Math.abs(cicloInc.amount)) return false;
+  const d=parseDate(e.date), mesE=d.getFullYear()*12+d.getMonth();
+  const meses={}; let n=0;
+  (state&&state.expenses||[]).forEach(function(x){
+    if(n>=2 || x===e || !(x.amount<0) || x.possibleDup) return;
+    if(Math.abs(Math.abs(x.amount)-a)>0.05*a) return;
+    if(recNorm(x.merchant||x.obName)!==nombre) return;
+    const dx=parseDate(x.date), mx=dx.getFullYear()*12+dx.getMonth();
+    if(mx<mesE && !meses[mx]){ meses[mx]=1; n++; }
+  });
+  return n>=2;
+}
+function esIngresoGrandeDeCiclo(e, state, cicloInc){
+  return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!ingresoRecurrenteDeCiclo(e,state,cicloInc);
+}
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
   // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
   // y los grandes genéricos, que no devuelven margen).
-  if(ciclo) return e!==cicloInc&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e);
+  if(ciclo) return e!==cicloInc&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc);
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
 }
@@ -5155,7 +5186,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
          2026-11-28). Va con la nómina y no devuelve margen. Una devolución que queda en la
          categoría del gasto («super», «ropa»…) sí lo devuelve aunque pase de 200 €. Sus claves
          viajan al widget para que ingest decida lo mismo sin adivinar. */
-      else if(period.cycle && esIngresoGrandeDeCiclo(e)){ nomina-=v; grandes.push(keyOfExpense(e)); }
+      else if(period.cycle && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ nomina-=v; grandes.push(keyOfExpense(e)); }
     }
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;
