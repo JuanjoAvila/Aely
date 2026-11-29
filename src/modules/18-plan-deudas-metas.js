@@ -303,8 +303,11 @@ function RptHero({testid,titulo,cifra,tono,sub,celdas,accion,t0,onInfo}){
     React.createElement("div",{className:"rpt-hh"},
       React.createElement("div",{className:"plan-tit"},React.createElement("div",{className:"rpt-ht"},titulo),onInfo&&RptInfo({onClick:onInfo,testid:"plan-reparto-info-"+(testid==="debts-summary"?"deudas":"metas")})),
       accion||null),
-    React.createElement("div",{className:"rpt-big plan-summary-amount"+(tono?" "+tono:""),"data-testid":t0||undefined},cifra),
-    React.createElement("div",{className:"rpt-hs"},sub),
+    // Como en Recibos (`PlanMesTap`): tocar cifra y línea abre la misma hoja que la «i». Solo con la «i» se le escapaba (dueño, 29/11).
+    React.createElement(onInfo?"button":React.Fragment,onInfo?{type:"button",className:"pr6-sum-tap","data-testid":"plan-cifras-"+(testid==="debts-summary"?"deudas":"metas"),
+      "aria-haspopup":"dialog","aria-label":t("rpt_ver_reparto"),onClick:onInfo}:null,
+      React.createElement("div",{className:"rpt-big plan-summary-amount"+(tono?" "+tono:""),"data-testid":t0||undefined},cifra),
+      React.createElement("div",{className:"rpt-hs"},sub)),
     React.createElement("div",{className:"rpt-facts m"},celdas.map(function(c,i){
       return React.createElement(c.onClick?"button":"div",{key:i,type:c.onClick?"button":undefined,className:"rpt-fact"+(c.cls?" "+c.cls:""),"data-testid":c.testid||undefined,
         "aria-label":c.aria||undefined,onClick:c.onClick||undefined},

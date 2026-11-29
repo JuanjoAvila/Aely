@@ -85,6 +85,11 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
+  // Alta de deuda/meta: subir tras bajar no la cierra; la cifra de Deudas y Metas abre el desglose (29/11).
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-reparto.spec.mjs", "e2e/hojas-restar-presupuesto.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-reparto.spec.mjs"] },
