@@ -4,8 +4,8 @@
     "d": "2026-11-29",
     "t": {
       "es": "Trade Republic",
-      "en": "Trade Republic",
-      "ca": "Trade Republic"
+      "en": "Trade Republic sessions",
+      "ca": "Sessions de Trade Republic"
     },
     "items": {
       "es": [
@@ -23,8 +23,8 @@
         "id": "beta-267",
         "t": {
           "es": "Trade Republic",
-          "en": "Trade Republic",
-          "ca": "Trade Republic"
+          "en": "Trade Republic sessions",
+          "ca": "Sessions de Trade Republic"
         },
         "items": {
           "es": [
