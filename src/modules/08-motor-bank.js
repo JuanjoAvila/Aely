@@ -1295,7 +1295,9 @@ function debtPaymentState(s,d,y,m,today){
   // La fila de Plan rotula el mes de vencimiento: un cargo del mes anterior no puede
   // aparecer allí con una fecha futura ficticia (por ejemplo, «31 de octubre»).
   var sameMonth=x&&String(x.date).slice(0,7)===y+"-"+String(m).padStart(2,"0");
-  return {paid:!!x||day!=null&&day<=today,day:sameMonth?recDay(x.date):day,
+  // La ÚLTIMA cuota solo la paga un cargo real (`debtUltimaViva`, 07): su día pasado sin cobro es una
+  // cuota vencida, no una deuda terminada (feedback 29/11/2026, el gimnasio).
+  return {paid:!!x||day!=null&&day<=today&&!debtUltimaViva(d,y,m),day:sameMonth?recDay(x.date):day,
     paidBank:x?expenseBankOf(x):null,paidAmount:x?Number(x.amount):null,expense:x};
 }
 /* Lectura de presentación: el calendario financiero sigue descontando vencimientos,
@@ -1482,18 +1484,20 @@ function planChargesMonth(s,m,y,today){
       teDeben:deben.length?{n:deben.length,pagados:deben.filter(function(x){ return debenMes.some(function(p){ return p.id===x.id&&p.pagado; }); }).length}:null});
   });
   (s.debts||[]).forEach(function(d){
-    if(!debtActiveIn(d,y,m)) return;
+    // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
+    if(!debtCuentaEnMes(d,y,m)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
     var status=debtPaymentState(s,d,y,m,today),dy=status.day,p=status.paid;
+    var vencida=!p&&dy!=null&&dy<today;
     var a=debtCuotaIn(d,y,m), desc=a>0?deudaDescuentoMes(s,d,y,m,today):null;
     // Lo cobrado de verdad frente a la cuota (y su pago final, si lo hay): la fila lo dice como un recibo.
     var plan=a+debtBalloonIn(d,y,m);
     // Con «Lo descuento», la fila cuenta la cuota entera (tu parte); del banco sale solo `monthly`.
-    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:desc.amt>0?Math.round((a+desc.amt)*100)/100:a,bankAmt:a,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt"});
+    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:desc.amt>0?Math.round((a+desc.amt)*100)/100:a,bankAmt:a,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt"});
     var bl=debtBalloonIn(d,y,m);
-    if(bl>0) r.push({id:"balloon_"+d.id,name:d.name+" "+t("db_balloon_tag"),amount:bl,day:dy,bank:b,paid:p,paidBank:status.paidBank,kind:"balloon"});
+    if(bl>0) r.push({id:"balloon_"+d.id,name:d.name+" "+t("db_balloon_tag"),amount:bl,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,kind:"balloon"});
   });
   (s.oneoffs||[]).forEach(function(o){
     if(!oneoffOccurs(o,y,m)) return;
@@ -2811,7 +2815,7 @@ function pendingWalkEvents(state, y, m, today){
     if((diaRec==null||diaRec<=today)&&fixedEnSaldoMostrado(state,e,y,m,today,leido[b],bp)) evs.push({bank:b, day:-1, amt:a, yaRestado:true});
   });
   (state.debts||[]).forEach(function(d){
-    if(!debtActive(d)) return;
+    if(!debtActive(d)&&!debtUltimaViva(d,y,m)) return;
     const st=debtPaymentState(state,d,y,m,today);
     if(st.paid||st.day==null||!(Number(st.day)>0)) return;
     const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m);

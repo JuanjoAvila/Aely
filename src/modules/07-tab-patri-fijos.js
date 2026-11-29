@@ -1122,6 +1122,13 @@ function debtActiveIn(d, y, m){
   const ym=y*12+(m-1);
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
+/* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
+   desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
+   `debtPaidCount` la cuenta, el saldo queda a 0 y `debtActive` da false: la cuota se iba del mes. La deuda
+   que acaba ESTE mes sigue contando en él (pendiente hasta que case el cargo real, `debtPaymentState`) y
+   se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
+function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
+function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
