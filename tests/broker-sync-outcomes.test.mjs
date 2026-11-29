@@ -36,7 +36,10 @@ await check("sin proveedor activo no inventa un éxito",async()=>{const r=await 
 await check("automático no sincroniza TR ni rompe el throttle de MyInvestor",async()=>{const r=await run("ok","ok",{});assert.deepEqual(r.calls,["tr-status"]);assert.deepEqual(r.messages,[]);assert.deepEqual(r.applied,[]);});
 await check("ocupado conserva contrato compacto y no consulta",async()=>{const r=await run("ok","ok",{manual:true},true);assert.deepEqual(r.result,{b:1,n:0});assert.deepEqual(r.calls,[]);});
 for(const [result,code,origin]of [["expired","auth_expired","broker_manual_sync"],["soft","soft_fail","broker_manual_sync"],["sync-error","sync_rejected","broker_manual_sync"],["sync-throw","sync_rejected","broker_manual_sync"],["status-error","status_rejected","status_check"],[{ok:false},"sync_invalid","broker_manual_sync"],[null,"sync_invalid","broker_manual_sync"],[{authExpired:true,wafBlocked:true},"soft_fail","broker_manual_sync"],[{authExpired:true,softFail:true},"soft_fail","broker_manual_sync"]])await check("telemetría TR general "+code+" sin precisión nativa",async()=>{
- const r=await run(result,"ok");assert.deepEqual(r.events,[{message:"tr_sync",detail:JSON.stringify({schema:1,code,origin,snapshotAge:"unknown"})}]);assert.ok(r.messages.includes(ok("MyInvestor")));assert.equal(r.locked,false);
+ // Con respuesta del puente pero sin texto conocido, el tramo es «other» (ver trSyncStage); si
+ // no hubo respuesta (rechazo, excepción, status) no hay tramo que contar.
+ const withRes=(result&&typeof result==="object")||result==="expired"||result==="soft";
+ const r=await run(result,"ok");assert.deepEqual(r.events,[{message:"tr_sync",detail:JSON.stringify(Object.assign({schema:1,code,origin,snapshotAge:"unknown"},withRes?{stage:"other"}:{}))}]);assert.ok(r.messages.includes(ok("MyInvestor")));assert.equal(r.locked,false);
  if(code!=="auth_expired")assert.ok(!r.signals.includes("dead"));
 });
 await check("status desconectado con sync bueno no inventa caída",async()=>{const r=await run("disconnected-ok","none");assert.deepEqual(r.events,[]);assert.ok(r.messages.includes(ok("Trade Republic")));assert.ok(!r.signals.includes("dead"));});

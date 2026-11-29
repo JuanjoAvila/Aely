@@ -219,6 +219,10 @@ function mcLogEvent(kind,message,detail){
     opt("http",function(v){ return ["400","401","403","404","405","410","426","429","5xx","other"].indexOf(v)>=0; });
     opt("trCode",function(v){ return /^[A-Z][A-Z_]{2,39}$/.test(v); });
     opt("restore",function(v){ return ["not_yet","no_snapshot","hot_jar","yes"].indexOf(v)>=0; });
+    // Tramo del sync (refresh | ws | other); http null = «no hubo respuesta HTTP» (WS o red), que
+    // no es lo mismo que un evento viejo sin el campo (ver trSyncStage).
+    opt("stage",function(v){ return v==="refresh"||v==="ws"||v==="other"; });
+    if(out.stage&&out.http===undefined&&p.http===null) out.http=null;
     return {message:"tr_sync",detail:JSON.stringify(out)};
   }
   const routes=[[/^addExpense\b/,"addExpense"],[/^deleteExpense\b/,"deleteExpense"],[/^setExpenseDup\b/,"setExpenseDup"],[/^setExpenseDeuda\b/,"setExpenseDeuda"],[/^MI:/,"myinvestor"],[/^bankConnect\b/,"bank_connect"],[/^OB /,"ob_balance"],[/^bankSync sin pull/,"bank_sync_pull"],[/^CRASH:/,"render_crash"],[/^TOAST:/,"toast"],[/^Promise:/,"unhandled_promise"],[/^canal /,"channel_update"],[/^OTA /,"ota_update"],[/^APK /,"apk_update"],[/^import hoja:/,"import_sheet"]];

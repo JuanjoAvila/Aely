@@ -78,7 +78,7 @@ await t("TR: ruta antigua no analiza el texto de error ni infiere HTTP401",async
 });
 for(const [result,expected,dead]of [[{authExpired:true},"auth_expired",true],[{authExpired:true,wafBlocked:true},"soft_fail",false],[{authExpired:true,softFail:true},"soft_fail",false],[{ok:false},"sync_invalid",false],[null,"sync_invalid",false]])await t("TR tarjeta: "+expected+" conserva observación y APK antigua unknown",async()=>{
  const x=client(),bridge={sync:async()=>result&&({...result,error:sensitive,snapshotAge:"lt_5m",code:"refresh_401"})};const {card,marks}=trCard(x,bridge);await card.doSync();await new Promise(setImmediate);
- clean(x.rows);assert.equal(x.rows.length,1);assert.deepEqual(JSON.parse(x.rows[0].detail),trDetail(expected,"tr_card_sync"));assert.equal(marks.includes("dead"),dead);
+ clean(x.rows);assert.equal(x.rows.length,1);assert.deepEqual(JSON.parse(x.rows[0].detail),Object.assign(trDetail(expected,"tr_card_sync"),result?{stage:"other"}:{}));assert.equal(marks.includes("dead"),dead);
 });
 for(const method of ["doLogin","doVerify"])for(const reject of [false,true])await t("TR tarjeta: "+method+(reject?" rechaza":" falla")+" con origen propio",async()=>{
  const x=client(),bridge={login:async()=>{if(reject)throw error();return {ok:false,error:sensitive};},verify:async()=>{if(reject)throw error();return {ok:false,error:sensitive};}};

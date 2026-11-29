@@ -391,8 +391,8 @@ function markTrConnected(opts){ try{ localStorage.removeItem("_trAuthExpired"); 
 // Edad y causa salen SOLO del `diag` estructurado del puente (APK con login v2, 31/10/2026); la
 // APK 62 no lo trae y queda unknown. Nunca deducirlas del error libre ni de lastTrSync, que fecha
 // la cartera y no las cookies. El sanitizador de 00-core vuelve a filtrar cada campo.
-function trLogFailure(origin, code, diag){
-  try{ const sent=cloud.logEvent("error","tr_sync",JSON.stringify(Object.assign({schema:1,code:code,origin:origin},trDiagFields(diag)))); if(sent&&typeof sent.catch==="function") sent.catch(function(){}); }catch(e){}
+function trLogFailure(origin, code, diag, res){
+  try{ const sent=cloud.logEvent("error","tr_sync",JSON.stringify(Object.assign({schema:1,code:code,origin:origin},trDiagFields(diag),trSyncStage(res,diag)))); if(sent&&typeof sent.catch==="function") sent.catch(function(){}); }catch(e){}
 }
 function trDiagFields(diag){
   const out={snapshotAge:"unknown"};
@@ -406,6 +406,27 @@ function trDiagFields(diag){
   if(typeof diag.trCode==="string"&&/^[A-Z][A-Z_]{2,39}$/.test(diag.trCode)) out.trCode=diag.trCode;
   if(["not_yet","no_snapshot","hot_jar","yes"].indexOf(diag.restore)>=0) out.restore=diag.restore;
   return out;
+}
+// En qué tramo murió un sync: el GET /session del refresco (`refresh`, con su HTTP) o el
+// WebSocket (`ws`, http null porque no hubo respuesta HTTP). Los 47 auth_expired de nov/2026
+// llegaban sin `http` y así no se distingue un tr_refresh caducado (401) de un WS que dice
+// AUTHENTICATION con el refresco en 200 — que es lo que decide la pieza T2. El puente actual
+// no lo manda en `diag`, pero sus textos de error del sync son FIJOS (TradeRepublicPlugin
+// sync()): se casan contra ellos y solo sale el enum, nunca el texto. `diag.stage` gana si una
+// APK futura lo trae estructurado.
+function trSyncStage(res, diag){
+  // Solo respuestas del puente: una excepción (sync_rejected, client_error) no llegó a ningún tramo.
+  if(!res||typeof res!=="object"||!(res.ok===false||res.authExpired||res.wafBlocked||res.softFail)) return {};
+  const d=diag&&typeof diag==="object"?diag:{};
+  if(d.stage==="refresh"||d.stage==="ws") return d.stage==="ws"&&typeof d.http!=="number"?{stage:"ws",http:null}:{stage:d.stage};
+  const e=typeof res.error==="string"?res.error:"";
+  if(/^Tu sesión de TR caducó\. Vuelve a conectar/.test(e)) return typeof d.http==="number"?{stage:"refresh"}:{stage:"refresh",http:"401"};
+  if(/\(refresh: ok\)/.test(e)||/^error de conexión con TR$/.test(e)||/^TR cerró la conexión \(/.test(e)) return {stage:"ws",http:null};
+  const waf=/control anti-bot · HTTP (\d{3})\b/.exec(e);
+  if(waf){ const h=Number(waf[1]); return typeof d.http==="number"?{stage:"refresh"}:{stage:"refresh",http:h>=500?"5xx":[400,401,403,404,405,410,426,429].indexOf(h)>=0?String(h):"other"}; }
+  // Refresco sin respuesta (Failed to fetch del WAF): tampoco hubo HTTP.
+  if(/control anti-bot · /.test(e)) return {stage:"refresh",http:null};
+  return {stage:"other"};
 }
 /* Versión y plataforma que manda el login v2 de TR (ver TradeRepublicPlugin.login). Las fija
    la web de TR en cada despliegue y, si se quedan viejas, TR responde 426: viven AQUÍ para
@@ -465,7 +486,7 @@ function TRSync({state, set, totals}){
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
-    trLogFailure(origin,code,e&&e.diag); };
+    trLogFailure(origin,code,e&&e.diag,origin==="tr_card_sync"?e:undefined); };
   // Normaliza el teléfono a formato internacional (TR exige +CC…). Sin prefijo → asume España (+34).
   const normPhone=function(p){
     let s=(p||"").replace(/[\s().-]/g,"");
@@ -483,7 +504,7 @@ function TRSync({state, set, totals}){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
         setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
-        trLogFailure("tr_card_sync","auth_expired",r.diag);
+        trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
       if(r&&(r.softFail||r.wafBlocked)){ fail(r,"tr_card_sync","soft_fail"); return; }   // anti-bot: sesión sigue, no pedir 2FA
