@@ -1,5 +1,46 @@
 [
   {
+    "v": "4.26.267",
+    "d": "2026-11-29",
+    "t": {
+      "es": "Trade Republic",
+      "en": "Trade Republic",
+      "ca": "Trade Republic"
+    },
+    "items": {
+      "es": [
+        "Cuando Trade Republic cierra la sesión, ahora sabemos mejor por qué, para que deje de pasar tan a menudo."
+      ],
+      "en": [
+        "When Trade Republic closes your session, we now know better why, so it can stop happening so often."
+      ],
+      "ca": [
+        "Quan Trade Republic tanca la sessió, ara sabem millor per què, perquè deixi de passar tan sovint."
+      ]
+    },
+    "tandas": [
+      {
+        "id": "beta-267",
+        "t": {
+          "es": "Trade Republic",
+          "en": "Trade Republic",
+          "ca": "Trade Republic"
+        },
+        "items": {
+          "es": [
+            "1. Cartera, con Trade Republic conectado: actualiza sus datos. BIEN: se actualiza como siempre y, si la sesión caducó, su fila dice «Sesión caducada» con «Reconectar». MAL: falla donde antes iba bien o sale un aviso nuevo que no se entiende."
+          ],
+          "en": [
+            "1. Portfolio, with Trade Republic connected: refresh its data. RIGHT: it refreshes as usual and, if the session expired, its row says «Session expired» with «Reconnect». WRONG: it fails where it used to work or a new warning shows up that makes no sense."
+          ],
+          "ca": [
+            "1. Cartera, amb Trade Republic connectat: actualitza les seves dades. BÉ: s’actualitza com sempre i, si la sessió ha caducat, la seva fila diu «Sessió caducada» amb «Reconnecta». MALAMENT: falla on abans anava bé o surt un avís nou que no s’entén."
+          ]
+        }
+      }
+    ]
+  },
+  {
     "v": "4.26.266",
     "d": "2026-11-29",
     "t": {
