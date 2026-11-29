@@ -132,3 +132,25 @@ test("un importe largo no se corta en móvil estrecho", async ({ page }) => {
   expect(medidas.amtCortado, "el importe de la fila se corta").toBe(false);
   expect(medidas.paginaAncha).toBe(false);
 });
+
+/* Diseño de Metas, trozo 9 (29/11/2026): la tarjeta pierde el selector de apartado (Emergencia / Inversión / Propia /
+   Otros). Antes la fila «Emergencia» puesta por la app escondía el campo del nombre detrás del selector; ahora ningún
+   borrador tiene <select> de apartado, el nombre siempre se ve, y guardar conserva la `bolsa` que la fila ya tenía
+   (los datos viejos no se tocan: se ofrecen como metas en Plan › Metas, no se convierten aquí). */
+test("sin selector de apartado: el nombre siempre editable y la bolsa vieja se conserva al guardar", async ({ page }) => {
+  const card = await abrirAportaciones(page, {
+    aportaciones: [{ id: "e1", ent: "myinvestor", name: "Emergencia", amount: 100, bolsa: "emergencia" },
+      { id: "ap1", ent: "myinvestor", name: "MSCI World", amount: 200 }],
+  });
+  await card.locator("[data-savings-edit]").click();
+  const e1 = card.locator('[data-savings-draft="e1"]');
+  await expect(e1).toBeVisible();
+  await expect(card.locator("[data-savings-draft] select[aria-label='Apartado']")).toHaveCount(0);
+  await expect(e1.getByLabel("Concepto de la aportación")).toHaveValue("Emergencia");
+  await e1.getByLabel("Importe al mes").fill("120");
+  await card.locator("[data-savings-save]").click();
+  await expect.poll(() => page.evaluate(() => {
+    const k = localStorage.getItem("_mcSandbox") === "1" ? "micartera_sandbox" : "micartera_v3";
+    return JSON.parse(localStorage.getItem(k)).aportaciones.map((a) => [a.id, a.amount, a.bolsa || null]);
+  }), { timeout: 5_000 }).toEqual([["e1", 120, "emergencia"], ["ap1", 200, null]]);
+});

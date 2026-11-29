@@ -3472,18 +3472,8 @@
   .v4-bud-aho-uno .v4-bol-step input{width:7em;}
   .v4-bud-metas{display:block;min-height:44px;margin:0 0 4px auto;padding:0;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;}
   .v4-bud-metas:focus-visible{outline:2px solid var(--mint);outline-offset:2px;border-radius:6px;}
-  .v4-bol-tot{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;}
-  .v4-bol-tot span{flex:1;min-width:0;font-weight:700;font-size:14px;color:var(--muted);}
-  .v4-bol-tot b{font-size:24px;font-weight:550;white-space:nowrap;}
-  .v4-bol-tot .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
   .v4-bol-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-bottom:1px solid var(--line-soft);}
-  .v4-bol-nm small,.v4-bol-falta small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
-  .v4-bol-falta{flex:1 0 100%;text-align:right;}
-  .v4-bol-falta small{color:var(--coral);}
-  /* Sin hueco entre líneas: el aviso plegado no ocupa nada. */
-  .v4-bol-row[data-bolsa="nueva"]{row-gap:0;padding:4px 0;}
-  .v4-bol-row[data-bolsa="nueva"]>.v4-bol-nm,.v4-bol-row[data-bolsa="nueva"]>.v4-bol-step{margin-top:3px;margin-bottom:3px;}
-  .v4-bol-quita{display:inline-flex;align-items:center;justify-content:center;width:30px;height:44px;margin:-12px 0;padding:0;vertical-align:middle;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
+  .v4-bol-nm small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
   .v4-bol-campo{display:flex;align-items:center;gap:3px;height:44px;padding:0 9px;border:1px solid var(--line-soft);border-radius:12px;background:var(--sur);}
   .v4-bol-campo:focus-within{border-color:var(--mint);}
   .v4-bol-campo i{font-style:normal;color:var(--muted);font-size:14px;}
@@ -3494,7 +3484,7 @@
   /* Filas que entran y salen, y el aviso: la hoja crece y encoge con ellas, sin saltos. Anidadas en otro pliegue,
      heredan su visibilidad. El margen del recorte deja ver el foco de los campos. */
   .v4-bol-fold.aely-fila-fold{grid-template-columns:minmax(0,1fr);}
-  .v4-bol-fold.aely-fila-fold.open,.v4-bol-fold.v4-bol-falta.open{visibility:inherit;}
+  .v4-bol-fold.aely-fila-fold.open{visibility:inherit;}
   .aely-fila-fold>div{overflow:clip;overflow-clip-margin:3px;}
   .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
   @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
@@ -3504,7 +3494,6 @@
   /* Lo que sigue por debajo se funde en vez de quedar rebanado contra el botón. */
   .v4-budget-sheet>.v4-sheet-body{padding-bottom:40px;scroll-padding:28px 0 40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent);}
   .v4-budget-sheet>.v4-sheet-body.bajado{-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);}
-  select.af-in.aely-sv-apartado{width:100%;min-width:0;}
   /* El campo nunca más estrecho que «12500,75 €»: con letra grande el «€» se comía el último dígito (26/11).
      Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
   .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
@@ -3519,21 +3508,10 @@
   .aely-savings-edit-line .ex-del{opacity:.9;}
   .v4-bol-nm{flex:1 1 110px;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere;}
   .v4-bol-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;}
-  .v4-bol-nm:has(>.v4-bol-quita){display:flex;align-items:center;gap:2px;}
-  .v4-bol-nm:has(>.v4-bol-quita) .v4-bol-t{min-width:0;}
-  .v4-bol-row>b,.v4-bol-sub b,.cas-bolsa b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
-  .v4-bol-multi{width:100%;flex-wrap:nowrap;min-height:52px;border-width:0 0 1px;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
-  .v4-bol-multi .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
-  .v4-bol-sub{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 28px 8px 14px;border-bottom:1px solid var(--line-soft);font-size:15px;font-weight:700;}
-  .v4-bol-sub span{min-width:0;overflow-wrap:anywhere;}
+  .v4-bol-row>b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
   .v4-bol-step{display:flex;align-items:center;gap:4px;margin-left:auto;}
   .v4-bol-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font:inherit;font-size:22px;font-weight:700;cursor:pointer;}
   .v4-bol-step input{width:4.6em;height:40px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right;}
-  .v4-bol-add,.cas-bolsas-edit{min-height:44px;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:0;}
-  .cas-bolsas{padding:0 0 4px 17px;}
-  .cas-bolsa{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:6px 0;font-size:15px;font-weight:700;}
-  .cas-bolsa span{min-width:0;overflow-wrap:anywhere;}
-  html.hugetext .cas-bolsa{flex-wrap:wrap;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`
@@ -33241,14 +33219,8 @@ function SavingsPlanCard({state, set, totals, showToast}){
   // El nombre que pone la app («Emergencia», «Inversión») no se repite junto al selector y lo sigue si se cambia.
   // En cualquier idioma: la fila creada en castellano sigue siendo «la de la app» al pasar a catalán.
   const esNombreDeApp=function(bolsa,name){ return (bolsa==="emergencia"||bolsa==="inversion")&&LANGS.some(function(l){ return LANG[l[0]]["bolsa_"+bolsa]===name; }); };
-  const nombreDeApartado=function(d){ return esNombreDeApp(d.bolsa,d.name); };
-  const setApartado=function(id,k){
-    setDrafts(function(ds){ return ds.map(function(d){
-      if(d.id!==id) return d;
-      const name=nombreDeApartado(d)?(k==="emergencia"||k==="inversion"?t("bolsa_"+k):""):d.name;
-      return Object.assign({},d,{bolsa:k,name:name});
-    }); });
-  };
+  /* Sin selector de apartado (diseño de Metas, trozo 9): el ahorro es un número y se reparte en Metas. La fila
+     guarda la `bolsa` que ya tenía (datos viejos intactos) y una nueva nace sin ella; el nombre siempre se ve y se edita. */
   const add=function(){ setDrafts(function(ds){ return ds.concat([{id:uid(),name:"",amount:"",ent:"myinvestor",nuevo:true}]); }); };
   // Quitar solo la marca: la fila se pliega suave y desde ese instante Guardar ya no la cuenta.
   const del=function(id){ setD(id,"fuera",true); };
@@ -33298,14 +33270,10 @@ function SavingsPlanCard({state, set, totals, showToast}){
         React.createElement("span",{className:"num aely-savings-amt"}, tf("fj_permonth",{x:eur(Number(ap.amount)||0)})));
     }),
     editing && drafts.map(function(d){
-      const auto=nombreDeApartado(d);
-      // El apartado va siempre primero, también con nombre propio: todas las filas se leen igual.
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("select",{className:"af-in aely-sv-apartado","aria-label":t("bolsa_sel"),value:d.bolsa||"otros",onChange:function(e){ setApartado(d.id,e.target.value); }},
-          ["emergencia","inversion","propia","otros"].map(function(k){ return React.createElement("option",{key:k,value:k},t("bolsa_"+k)); })),
-        !auto&&React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
           onChange:function(e){ setD(d.id,"name",e.target.value); }}),
         React.createElement("div",{className:"aely-savings-edit-line"},
           React.createElement("span",{className:"aely-sv-eur"},
@@ -37858,7 +37826,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="149474830a3afde3850748a8a70b2a680e46c04e54d50c959df2cc4adb4793dc";
+var _rnSha="3d8bd3ad7c524e80de87d4eb43ad5ebb200519cb62f45745a603f74dcb6700bf";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

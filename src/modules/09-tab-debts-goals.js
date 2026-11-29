@@ -1128,14 +1128,8 @@ function SavingsPlanCard({state, set, totals, showToast}){
   // El nombre que pone la app («Emergencia», «Inversión») no se repite junto al selector y lo sigue si se cambia.
   // En cualquier idioma: la fila creada en castellano sigue siendo «la de la app» al pasar a catalán.
   const esNombreDeApp=function(bolsa,name){ return (bolsa==="emergencia"||bolsa==="inversion")&&LANGS.some(function(l){ return LANG[l[0]]["bolsa_"+bolsa]===name; }); };
-  const nombreDeApartado=function(d){ return esNombreDeApp(d.bolsa,d.name); };
-  const setApartado=function(id,k){
-    setDrafts(function(ds){ return ds.map(function(d){
-      if(d.id!==id) return d;
-      const name=nombreDeApartado(d)?(k==="emergencia"||k==="inversion"?t("bolsa_"+k):""):d.name;
-      return Object.assign({},d,{bolsa:k,name:name});
-    }); });
-  };
+  /* Sin selector de apartado (diseño de Metas, trozo 9): el ahorro es un número y se reparte en Metas. La fila
+     guarda la `bolsa` que ya tenía (datos viejos intactos) y una nueva nace sin ella; el nombre siempre se ve y se edita. */
   const add=function(){ setDrafts(function(ds){ return ds.concat([{id:uid(),name:"",amount:"",ent:"myinvestor",nuevo:true}]); }); };
   // Quitar solo la marca: la fila se pliega suave y desde ese instante Guardar ya no la cuenta.
   const del=function(id){ setD(id,"fuera",true); };
@@ -1185,14 +1179,10 @@ function SavingsPlanCard({state, set, totals, showToast}){
         React.createElement("span",{className:"num aely-savings-amt"}, tf("fj_permonth",{x:eur(Number(ap.amount)||0)})));
     }),
     editing && drafts.map(function(d){
-      const auto=nombreDeApartado(d);
-      // El apartado va siempre primero, también con nombre propio: todas las filas se leen igual.
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("select",{className:"af-in aely-sv-apartado","aria-label":t("bolsa_sel"),value:d.bolsa||"otros",onChange:function(e){ setApartado(d.id,e.target.value); }},
-          ["emergencia","inversion","propia","otros"].map(function(k){ return React.createElement("option",{key:k,value:k},t("bolsa_"+k)); })),
-        !auto&&React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
           onChange:function(e){ setD(d.id,"name",e.target.value); }}),
         React.createElement("div",{className:"aely-savings-edit-line"},
           React.createElement("span",{className:"aely-sv-eur"},

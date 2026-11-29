@@ -225620,11 +225620,6 @@
       },
       {
         "file": "src/shell.html",
-        "from": "  .v4-bol-tot{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
         "from": "  .v4-bol-row{",
         "to": "}"
       },
@@ -225636,11 +225631,6 @@
       {
         "file": "src/shell.html",
         "from": "  .v4-bol-step button{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  .cas-bolsa{",
         "to": "}"
       },
       {
