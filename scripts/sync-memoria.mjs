@@ -46,6 +46,48 @@ function cifraFinancieraResidual(txt) {
   const financiero = new RegExp("\\b" + ETIQUETA + "\\b|\\bcapital\\b|" + MONEDA + "|<importe>", "i");
   const tecnico = new RegExp("(?<![\\w.,])\\d+(?:[.,]\\d+)?[ \\t]*" + TECNICO, "gi");
   const referencias = /\b(?:versi[oó]n[ \t]+v?\d+(?:\.\d+)+|SHA[ \t]+[a-f\d]{7,64})\b/gi;
+  // Con sólo versión/SHA rotulados abortaban 74 de los ficheros de memoria (29/11/2026) por
+  // números que no pueden ser dinero. Cada forma de aquí es imposible como importe; lo que
+  // no encaje EXACTO sigue abortando (el filtro es de privacidad: ante la duda, no sale).
+  const formasNoImporte = new RegExp([
+    // Versión de tres o más tramos (4.26.269) o con «v»; no un millar «1.234.567».
+    "(?<![\\w.,])v?\\d+\\.(?!\\d{3}\\.\\d{3}(?!\\d))\\d{1,3}\\.\\d+(?:\\.\\d+)*(?![\\w]|[.,]\\d)",
+    "(?<![\\w.,])v\\d+(?:\\.\\d+)+(?![\\w]|[.,]\\d)",
+    // SHA suelto: hexadecimal de 7 a 40 con al menos una letra (un importe no lleva letras).
+    "\\b(?=[a-f\\d]{7,40}\\b)(?=[a-f\\d]*[a-f])[a-f\\d]*\\d[a-f\\d]*\\b",
+    // Fechas ISO y d/m(/aa), y horas hh:mm(:ss) con rangos válidos.
+    // (con hora del frontmatter: 2026-09-24T19:19:19.530Z).
+    "(?<![\\w.,/-])\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])(?:T\\d{2}:\\d{2}(?::\\d{2}(?:\\.\\d+)?)?Z?)?(?![\\w]|[.,]\\d)",
+    "(?<![\\w.,/])(?:0?[1-9]|[12]\\d|3[01])\\/(?:0?[1-9]|1[0-2])(?:\\/(?:\\d{4}|\\d{2}))?(?![\\w/]|[.,]\\d)",
+    "(?<![\\w.,:])(?:[01]?\\d|2[0-3]):[0-5]\\d(?::[0-5]\\d)?(?![\\w:]|[.,]\\d)",
+    // Contadores con unidad que nunca es dinero («174 de 185 gestos» no: sólo número+unidad).
+    "(?<![\\w.,])\\d+(?:[.,]\\d+)?[ \\t]*(?:fps|frames?|fotogramas?|gestos?|filas?|veces|min|minutos?|h|horas?|s|d[ií]as?|semanas?|años?|intentos?|tandas?|betas?|commits?|l[ií]neas?|hojas?|chats?|subagentes?|agentes?|pares|pruebas|specs?|mutaciones|zonas|pasos|letras|errores|×)(?![\\p{L}\\d])",
+    // Ordinales de lista y de título Markdown al principio de línea («1. », «## 💡 4.»).
+    "^[ \\t]*(?:>[ \\t]*)*(?:#+[ \\t]+|[-*+][ \\t]+)?(?:[^\\p{L}\\p{Nd}\\s€$£]+[ \\t]*)?\\d{1,2}(?:\\.\\d{1,2})*[.)](?=[ \\t]+\\D)",
+    // Ficheros con línea (`11-app-main.js:1453`) y enlaces de wiki ([[traspaso-2026-10-21]]).
+    "(?<=\\.(?:js|mjs|ts|html|json|md|java|kt|gradle|ya?ml|sql))(?::\\d+)+",
+    "\\[\\[[^\\]\\r\\n]+\\]\\]",
+    // Módulos de src/ («00-core.js», «11-app-main:1453») y sellos del canal (20260907T170128Z).
+    "(?<![\\w.,])\\d{2}-[a-z][\\w-]*(?:\\.m?js)?(?::\\d+)*(?![\\w])",
+    "(?<![\\w.,])\\d{8}T\\d{6}Z",
+    // Porcentajes y migraciones de la BD («91 %», «migración 0027», «migraciones 0028-0030»).
+    "(?<![\\w.,])\\d+(?:[.,]\\d+)?[ \\t]?%",
+    "\\bmigraci(?:ón|on|ones)[ \\t]+\\d{4}(?:[ \\t]*[-–][ \\t]*\\d{4})?(?![\\w])",
+  ].join("|"), "gimu");
+  // Rótulos de seguimiento: PR 202, #61, APK 40, versionCode 28, beta .42, INC-0210-02, FIN-25,
+  // §5.3. Distingue mayúsculas a propósito: con «i», «saldo-500» pasaría por un INC-0210.
+  const rotulos = /(?:\b(?:PRs?|APK|versionCode|alpha|beta|tanda|ronda|commit|issue)[ \t]*#?[ \t]*\.?|\b[A-Z]{2,5}-|#|§[ \t]*)\d+(?:[.-]\d+)*(?![\w]|[.,]\d)/gu;
+  // Identificador de código (e2e, registro131, beta-4-12-0-23-rechazo, relevo-2026-09-16):
+  // empieza por letra y la cifra va pegada a una letra, seguida de más letras o es una fecha.
+  // «saldo500», «saldo-500» o «EUR1500» no cuentan.
+  const identificador = /(?<![\p{L}\p{Nd}_.,])[\p{L}_][\p{L}\p{Nd}_-]*\p{Nd}[\p{L}\p{Nd}_-]*/gu;
+  const pegadoAImporte = new RegExp("(?:^|[-_])(?:" + ETIQUETA + "|eur|usd|gbp|chf|jpy|cad|aud|euros?)[-_]?\\d", "i");
+  function sinFormasNoImporte(s) {
+    return s.replace(formasNoImporte, "").replace(rotulos, "").replace(identificador, function(m) {
+      const codigo = /[\p{L}_]\p{Nd}/u.test(m) || /\p{Nd}[\p{Nd}_-]*\p{L}/u.test(m) || /-(?:19|20)\d{2}-\d{2}(?:-\d{2})?$/.test(m);
+      return codigo && !pegadoAImporte.test(m) ? "" : m;
+    });
+  }
   const parrafos = txt.split(/\r?\n(?:[ \t]*(?:>[ \t]*)?\r?\n)+/);
   let pendiente = false;
   return parrafos.some(function(parrafo) {
@@ -57,7 +99,7 @@ function cifraFinancieraResidual(txt) {
       .replace(/[`*_~]/g, "").replace(/[\[\]()]/g, " ")
       .replace(/[\p{White_Space}\uFEFF]+/gu, " ");
     // El prefijo del teléfono ya tachado es constante, no una cifra que pueda reconstruirse.
-    const residual = parrafo.replace(tecnico, "").replace(referencias, "").replace(/\+34 ··· ··· ···/g, "");
+    const residual = sinFormasNoImporte(parrafo.replace(tecnico, "").replace(referencias, "").replace(/\+34 ··· ··· ···/g, ""));
     // Una etiqueta sin valor puede continuar tras una línea vacía (revisión 6/10).
     // Solo el párrafo inmediatamente siguiente hereda esa deuda, y solo si empieza con
     // una cifra: títulos, prosa nueva y rótulos técnicos no arrastran contexto financiero.

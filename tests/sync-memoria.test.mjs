@@ -239,6 +239,42 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     assert.deepEqual(snapshot(), previo);
     assert.equal(ejecutar("--check").status, 0);
   });
+  // Formas que el detector deja pasar desde el 29/11/2026 (versiones, horas, contadores,
+  // código): cada una con su mutante de dinero al lado, que tiene que seguir sin salir.
+  caso("formas técnicas en párrafo financiero pasan; el dinero no sale nunca", function() {
+    fs.rmSync(path.join(origen, "z-synthetic.md"), { force: true });
+    const tecnico = "# synthetic\nEn Gastos la versión 4.26.269 (y la 4.26.95) entró a las 20:29, tardó 55 ms y hubo tres arrastres.\nModified 2026-09-24T19:19:19.530Z; PR 202, APK 40, INC-0210-02, §5.3, #61; `00-core.js:1453`, `11-app-main:12`, e2e, registro131, [[traspaso-2026-10-21]], 20260907T170128Z, 91 %, migración 0027, 4 intentos y 30 h.\n1. Primer paso del saldo.\n";
+    guardar("e-synthetic.md", tecnico);
+    r = ejecutar();
+    assert.equal(r.status, 0, r.stderr);
+    const salida = fs.readFileSync(path.join(destino, "e-synthetic.md"), "utf8");
+    assert.equal(salida.slice(salida.indexOf("# synthetic")), tecnico, "conserva literal lo técnico");
+    fs.unlinkSync(path.join(origen, "e-synthetic.md"));
+    fs.rmSync(path.join(destino, "e-synthetic.md"), { force: true });
+    // Los cuatro del coordinador: hoy los tacha el filtro de importes antes de llegar al detector
+    // (ver «Saldo: <importe>» arriba). Lo que se exige aquí es que la cifra no salga jamás.
+    for (const [texto, cifra] of [["gastos 1.234 €", "1.234"], ["deuda: 5.000", "5.000"], ["movimientos de 320 euros", "320"], ["saldo 812,40", "812,40"]]) {
+      guardar("e-synthetic.md", "# synthetic\n" + texto + ".\n");
+      r = ejecutar();
+      const fuera = fs.existsSync(path.join(destino, "e-synthetic.md")) ? fs.readFileSync(path.join(destino, "e-synthetic.md"), "utf8") : "";
+      assert.ok(r.status === 1 || !fuera.includes(cifra), "no exportar " + texto);
+      fs.unlinkSync(path.join(origen, "e-synthetic.md"));
+      fs.rmSync(path.join(destino, "e-synthetic.md"), { force: true });
+    }
+    // Mutantes que rozan las formas nuevas y deben seguir ABORTANDO.
+    for (const texto of [
+      "Los gastos quedaron en 1.234.567.", "Los gastos quedaron en saldo_500.", "Los gastos quedaron en saldo500.",
+      "Los gastos quedaron en EUR1500.", "La deuda tardó 3 días y quedó en 1.500.", "El saldo de la versión quedó en 4.26.",
+      "Los gastos de 15k.", "El saldo de 7/2026 quedó en 13/14 y 812.",
+    ]) {
+      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
+      r = ejecutar("--check");
+      assert.equal(r.status, 1, "debe abortar: " + texto);
+      assert.match(r.stderr, /en z-synthetic\.md sigue/, texto);
+      fs.unlinkSync(path.join(origen, "z-synthetic.md"));
+    }
+    assert.equal(ejecutar().status, 0);
+  });
   caso("matriz Markdown conserva referencias técnicas y payload", function() {
     const nuevosTecnicos = [
       "Saldo quedó en\n\n310 KB.",
