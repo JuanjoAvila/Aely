@@ -186,8 +186,16 @@ function debtEditExtension(d,form){
   if(!Number.isSafeInteger(n)||n<=months||debtEditResult(d,Object.assign({},form,{months:String(n)})).error) return null;
   return {months:n};
 }
-function goalEditDraft(g){ return {name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)}; }
-function goalEditResult(g,form){
+function goalEditDraft(g){
+  const d={name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)};
+  if(metaKindDe(g)==="emergencia") d.meses=metaMesesDe(g);
+  if(metaKindDe(g)==="libertad") d.tasa=metaTasaDe(g);
+  return d;
+}
+/* `state` solo hace falta para las metas con tipo: su objetivo no viene del formulario (lo que
+   traiga `form.target` se ignora), se recalcula con los meses o la tasa elegidos y se guarda la foto. */
+function goalEditResult(g,form,state){
+  if(metaKindDe(g)) return goalKindEditResult(g,form,state);
   const target=planEditNumber(form.target),saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
   if(!form.name.trim()||!(target>0)||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
   const next=Object.assign({},g);
@@ -198,6 +206,23 @@ function goalEditResult(g,form){
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(next.target!==g.target||next.saved!==g.saved){ next.done=(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
+  return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
+}
+function goalKindEditResult(g,form,state){
+  const saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
+  if(!form.name.trim()||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
+  let next=Object.assign({},g);
+  if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
+  if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
+  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
+  if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
+  if(g.kind==="emergencia"&&form.meses!=null&&metaMesesDe({meses:form.meses})!==metaMesesDe(g)) next.meses=metaMesesDe({meses:form.meses});
+  if(g.kind==="libertad"&&form.tasa!=null&&metaTasaDe({tasa:form.tasa})!==metaTasaDe(g)) next.tasa=metaTasaDe({tasa:form.tasa});
+  if(state) next=metaConFoto(next,state);
+  // El colchón se cumple con lo apartado, como cualquier meta. La Libertad se mide con la cartera
+  // (`metaLibertadProgreso`), no con `saved`: aquí no se da por cumplida.
+  if(g.kind==="emergencia"&&(next.target!==g.target||next.saved!==g.saved)){ next.done=next.target>0&&(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
   return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
 }
 function planEditSame(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
@@ -533,7 +558,7 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
   return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,
-    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form)); },
+    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
       // Lo marcado desde Gastos NO está en este campo (se suma al vuelo): se dice para que no lo apunte otra vez.
@@ -1404,4 +1429,52 @@ function gastoRealMedio(state, nowMs){
   const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN};
   if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
   return val;
+}
+
+/* METAS CON TIPO (diseño de Metas, trozo 5): el colchón (`kind:"emergencia"`, `meses` 3|6) y la
+   independencia (`kind:"libertad"`, `tasa` 4|3,5|3 %). Su objetivo NO lo escribe él: sale de su
+   gasto real (`gastoRealMedio`), porque un colchón tecleado una vez se queda viejo en cuanto la vida
+   sube. `target` se guarda solo como FOTO, para la versión anterior (que la ve como meta normal) y
+   para el sync; lo que se pinta es `metaObjetivo`. Una sola de cada tipo.
+   Libertad = gasto anual / tasa: al 4 % (lo de siempre) son 25 años de gasto; 3,5 % y 3 % son más
+   prudentes. Sin las cuotas de deudas CON plazo: esas se acaban antes de vivir de la cartera. */
+const META_KINDS={emergencia:1, libertad:1};
+const META_MESES=[3,6], META_TASAS=[4,3.5,3];
+function metaKindDe(g){ return g&&META_KINDS[g.kind]?g.kind:null; }
+// Seis meses por defecto: es el colchón prudente; tres se elige a propósito.
+function metaMesesDe(g){ return g&&Number(g.meses)===3?3:6; }
+function metaTasaDe(g){ const n=Number(g&&g.tasa); return META_TASAS.indexOf(n)>=0?n:4; }
+// Objetivo de la meta en € (2 dec.). Normal: su `target`. Con tipo: calculado; null si aún no hay
+// gasto de meses cerrados que mirar (se enseña «—», no un cero que parezca cumplido).
+function metaObjetivo(g, state, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return g?(Number(g.target)||0):0;
+  const gm=gastoRealMedio(state, nowMs);
+  if(gm.mes==null) return null;
+  const mesC=Math.round(gm.mes*100);
+  if(k==="emergencia") return mesC*metaMesesDe(g)/100;
+  const vivir=Math.max(0, mesC-Math.round(gm.finMes*100));
+  return Math.round(vivir*12*100/metaTasaDe(g))/100;
+}
+// La meta con su foto de objetivo al día. Sin cifra que calcular, la foto de antes no se toca.
+function metaConFoto(g, state, nowMs){
+  if(!metaKindDe(g)) return g;
+  const obj=metaObjetivo(g, state, nowMs);
+  return obj==null||obj===g.target?g:Object.assign({}, g, {target:obj});
+}
+function metaDeKind(state, kind){ return ((state&&state.goals)||[]).find(function(g){ return metaKindDe(g)===kind; })||null; }
+/* Crear el colchón o la Libertad. Si ya hay una de ese tipo NO se crea otra: se devuelve la que hay
+   para abrirla (dos colchones repartirían el mismo dinero y ninguno diría la verdad). PURA.
+   opts: {meses, tasa, monthly, name, emoji}. → {state, id, existe} */
+function metaKindCrear(state, kind, opts, idFn){
+  if(!META_KINDS[kind]) return {state:state, id:null, existe:false};
+  const ya=metaDeKind(state, kind);
+  if(ya) return {state:state, id:ya.id, existe:true};
+  const o=opts||{}, mo=Number(o.monthly);
+  const g={id:(idFn||uid)(), kind:kind, name:o.name||t(kind==="emergencia"?"gl_kind_emergencia":"gl_kind_libertad"),
+    emoji:o.emoji||(kind==="emergencia"?"🛟":"🌅"), target:0, saved:0, deadline:null,
+    monthly:mo>0?+mo.toFixed(2):null, color:"#5FD08A", createdAt:new Date().toISOString(), done:false, doneAt:null};
+  if(kind==="emergencia") g.meses=metaMesesDe(o); else g.tasa=metaTasaDe(o);
+  const foto=metaConFoto(g, state);
+  return {state:Object.assign({}, state, {goals:((state&&state.goals)||[]).concat([foto])}), id:g.id, existe:false};
 }
