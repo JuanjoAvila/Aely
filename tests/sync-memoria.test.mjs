@@ -275,6 +275,46 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     }
     assert.equal(ejecutar().status, 0);
   });
+  // El criterio de privacidad (29/11/2026): junto a gastos/deuda/movimientos/saldo/cuota, una
+  // cantidad con o sin moneda sale TACHADA o no sale nada. Matriz literal, no derivada del filtro,
+  // para que afinar un falso positivo no abra un hueco sin que lo vea nadie.
+  caso("dinero junto a gastos/deuda/movimientos/saldo/cuota nunca llega a la salida", function() {
+    fs.rmSync(path.join(origen, "z-synthetic.md"), { force: true });
+    const etiquetas = ["gastos", "Gastos", "deuda", "Deuda", "movimientos", "Movimientos", "saldo", "Saldo", "cuota", "Cuota"];
+    const cifras = ["1.234", "1.234,56", "812,40", "5.000", "320", "47", "-75,10", "+640"];
+    const formas = [
+      (e, c) => e + " " + c, (e, c) => e + ": " + c, (e, c) => e + " **" + c + "**", (e, c) => e + " `" + c + "`",
+      (e, c) => e + " " + c + " €", (e, c) => e + " " + c + " euros", (e, c) => e + " EUR " + c, (e, c) => e + " €" + c,
+      (e, c) => "los " + e + " del mes: " + c + " €",
+    ];
+    const vistos = [];
+    for (const e of etiquetas) for (const c of cifras) for (const forma of formas) {
+      const texto = forma(e, c);
+      guardar("m-synthetic.md", "# synthetic\n" + texto + ".\n");
+      r = ejecutar();
+      const fuera = fs.existsSync(path.join(destino, "m-synthetic.md")) ? fs.readFileSync(path.join(destino, "m-synthetic.md"), "utf8") : "";
+      // El cuerpo sintético solo lleva la cantidad: cualquier dígito que salga es la fuga.
+      if (r.status !== 1 && /\p{Nd}/u.test(fuera.slice(fuera.indexOf("# synthetic")))) vistos.push(texto);
+      fs.unlinkSync(path.join(origen, "m-synthetic.md"));
+      fs.rmSync(path.join(destino, "m-synthetic.md"), { force: true });
+    }
+    assert.deepEqual(vistos, [], "cifras de dinero que llegaron a la salida");
+    // Lo que el filtro NO sabe tachar (la cifra no va pegada a la etiqueta) tiene que ABORTAR.
+    for (const texto of [
+      "Movimientos: el de ayer fue de 320.", "La cuota, que antes era 89, sube.", "El saldo bajó; quedan 1.234 al final.",
+      "Gastos del mes → unos 640 en total.", "Deuda pendiente (unos 5.000).", "El saldo tras el cargo: quedó en 812,40.",
+      "Los movimientos de ayer sumaron 47 y pico.", "Cuota de la hipoteca, ahora 512.",
+    ]) {
+      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
+      for (const args of [[], ["--check"]]) {
+        r = ejecutar(...args);
+        assert.equal(r.status, 1, "debe abortar: " + texto);
+        assert.match(r.stderr, /en z-synthetic\.md sigue/, texto);
+      }
+      fs.unlinkSync(path.join(origen, "z-synthetic.md"));
+    }
+    assert.equal(ejecutar().status, 0);
+  });
   caso("matriz Markdown conserva referencias técnicas y payload", function() {
     const nuevosTecnicos = [
       "Saldo quedó en\n\n310 KB.",
