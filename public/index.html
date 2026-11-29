@@ -991,6 +991,27 @@
   .v4-bank-issue-sub > div{min-height:0;overflow:hidden;}
   .v4-bank-issue-sub p{margin:0;padding:0 0 12px 38px;font-size:12.5px;color:var(--muted);line-height:1.45;}
   html.reduce-motion .v4-bank-issue-sub{transition:none;}
+  /* Sesión de bróker caducada (29/11): una píldora de una línea pegada a lo que deja de
+     actualizarse, no una tarjeta encima. 28 px de dibujo y 44 de dedo con el `::after`. */
+  .v4-bs-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+  .v4-bs-list.on{margin:2px 0 10px;}
+  .v4-bs-chip{position:relative;display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:28px;
+    padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
+    background:color-mix(in srgb,var(--coral) 7%,transparent);color:var(--text);font:inherit;font-size:12.5px;
+    font-weight:650;line-height:1.2;white-space:nowrap;cursor:pointer;animation:bsIn .16s ease-out both;}
+  .v4-bs-chip::after{content:"";position:absolute;inset:-8px -2px;}
+  .v4-bs-chip > i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+  .v4-bs-logo{flex:0 0 auto;display:inline-flex;margin-left:-2px;}
+  .v4-bs-t{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .v4-bs-cta{flex:0 0 auto;margin-left:3px;color:var(--coral);font-weight:800;}
+  .v4-bs-chip:active{transform:scale(.97);}
+  /* Dentro de la fila de la cuenta solo el estado: la fila ya abre su ficha al tocarla. */
+  .v4-bs-chip.estado{min-height:0;margin-top:3px;padding:0;border:none;background:none;font-size:12px;
+    color:var(--coral);cursor:inherit;}
+  .v4-bs-chip.estado::after{content:none;}
+  @keyframes bsIn{from{opacity:0}to{opacity:1}}
+  html.reduce-motion .v4-bs-chip{animation:none;}
+  @media (prefers-reduced-motion:reduce){ .v4-bs-chip{animation:none;} }
   .v4-bank-strip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
     border-radius:12px;background:color-mix(in srgb,var(--tan) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--tan) 40%,transparent);color:var(--text);
@@ -3239,6 +3260,73 @@
   .rpt-own{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12.5px;color:var(--muted);}
   /* La cifra no se parte: en 360 px la previsión dejaba el «€» solo en la línea de abajo (26/11). Salta el texto. */
   .rpt-own>b,.rpt-own>s{white-space:nowrap;}
+  /* Metas › «Lo básico» (diseño de Metas, trozo 7): dos tarjetas con el dibujo de Recibos (borde, fondo propio, cifra en
+     serif). Suben con `rise` escalonado, la barra crece desde 0 con la curva del diseño (600 ms), el número que cambia con
+     un chip entra con un fundido de 180 ms en un renglón de alto fijo (sin saltos) y el marcado del chip se desliza. */
+  .mb-grid{display:flex;flex-direction:column;gap:12px;}
+  .mb-card{container-type:inline-size;padding:14px 16px 16px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);animation:rise .5s cubic-bezier(.2,.8,.2,1) both;}
+  .mb-card.on{background:linear-gradient(180deg,var(--sur),var(--bg-2));box-shadow:var(--shadow);}
+  .mb-head{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;}
+  button.mb-head{cursor:pointer;border-radius:14px;transition:transform .14s var(--ease);}
+  button.mb-head:active{transform:scale(.99);}
+  button.mb-head:focus-visible{outline:2px solid var(--mint);outline-offset:4px;}
+  .mb-ico{width:44px;height:44px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:22px;line-height:1;}
+  .mb-tt{min-width:0;display:flex;flex-direction:column;}
+  .mb-nm{font-size:15px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;}
+  .mb-prov{display:inline-block;padding:0 8px;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);vertical-align:2px;}
+  html[data-theme="light"] .mb-prov{color:#82600A;}
+  /* La etiqueta «provisional» va al lado del subtítulo y, si no cabe, salta entera a su renglón sin sangría. */
+  .mb-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12.5px;font-weight:500;color:var(--muted);line-height:1.5;min-height:1.5em;}
+  .mb-go{color:var(--muted-2);display:grid;place-items:center;}
+  .mb-cifras{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin-top:12px;}
+  .mb-big{font-family:'Fraunces',Georgia,serif;font-size:min(32px,10cqi);font-weight:550;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mint-ink,var(--mint));}
+  .mb-big.q{color:var(--text);}
+  .mb-de{font-size:13px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .mb-fade{animation:mbfade .18s ease-out both;}
+  @keyframes mbfade{from{opacity:0;}to{opacity:1;}}
+  .mb-bar{height:6px;border-radius:3px;background:var(--track);margin-top:12px;overflow:hidden;}
+  .mb-bar>i{display:flex;height:100%;border-radius:3px;background:var(--mint);overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .mb-bar.dos>i{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-bar>i>b{display:block;height:100%;background:var(--mint);}
+  .mb-ley{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12.5px;color:var(--muted);}
+  .mb-ley i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px;background:var(--mint);}
+  .mb-ley i.b{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-ley b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .mb-ley b.neg,.mb-kv2 .neg{color:var(--coral);}
+  .mb-kv2 .pos{color:var(--mint-ink,var(--mint));}
+  .mb-nota{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+  .mb-aviso{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--tan);}
+  html[data-theme="light"] .mb-aviso{color:#82600A;}
+  .mb-aviso::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;}
+  .mb-empieza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin-top:4px;font-size:13px;color:var(--muted);}
+  .mb-empieza .rpt-link{padding:12px 0 12px 8px;}
+  .mb-chips{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:14px;padding:3px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-soft);}
+  .mb-chip-on{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:11px;background:var(--mint);transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+  .mb-chip{position:relative;min-height:40px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:color .2s;}
+  .mb-chip.on{color:var(--on-mint);}
+  .mb-chip:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .mb-ayuda{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
+  .mb-crear{width:100%;margin-top:14px;}
+  .mb-of{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line-soft);}
+  .rpt-list>.mb-of:first-child{border-top:0;}
+  .mb-of-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:left;cursor:pointer;}
+  .mb-of-b>span:last-child{min-width:0;overflow-wrap:anywhere;}
+  .mb-of-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer;}
+  .mb-kv2>span{display:flex;flex-direction:column;}
+  .mb-kv2 small{font-size:11.5px;color:var(--muted-2);margin-top:2px;}
+  .mb-sgt{font-size:13px;font-weight:800;color:var(--text);padding:14px 0 4px;}
+  .mb-proy{display:block;margin:6px auto 0;}
+  html.hugetext .mb-chip{font-size:12.5px;white-space:normal;line-height:1.15;}
+  html.hugetext .mb-cifras{flex-direction:column;}
+  /* Enorme a 360 px: el icono de 44 se come el título («Libertad / financiera» en dos renglones); a 36 respira. */
+  html.hugetext .mb-head{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;}
+  html.hugetext .mb-ico{width:36px;height:36px;border-radius:10px;font-size:18px;}
+  html.reduce-motion .mb-card,html.reduce-motion .mb-fade{animation:none;}
+  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on{transition:none;}
+  @media (prefers-reduced-motion:reduce){
+    .mb-card,.mb-fade{animation:none;}
+    .mb-bar>i,.mb-chip-on{transition:none;}
+  }
   /* Cascada de «A dónde va tu sueldo»: lo que entra, menos cada destino, y el resultado en grande. */
   .cas-entra{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0 10px;font-size:14px;font-weight:700;}
   .cas-entra b{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;}
@@ -3400,18 +3488,13 @@
   .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
   /* Ahorro por bolsas: una fila que se despliega; cada bolsa, nombre e importe con −/+. */
   .v4-bud-aho{margin-top:14px;}
-  .v4-bol-tot{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;}
-  .v4-bol-tot span{flex:1;min-width:0;font-weight:700;font-size:14px;color:var(--muted);}
-  .v4-bol-tot b{font-size:24px;font-weight:550;white-space:nowrap;}
-  .v4-bol-tot .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
+  /* Ahorro al mes de un campo (diseño de Metas, 29/11/2026): la fila con su raya arriba y el enlace a Metas, pequeño, debajo. */
+  .v4-bud-aho-uno{border-top:1px solid var(--line-soft);}
+  .v4-bud-aho-uno .v4-bol-step input{width:7em;}
+  .v4-bud-metas{display:block;min-height:44px;margin:0 0 4px auto;padding:0;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;}
+  .v4-bud-metas:focus-visible{outline:2px solid var(--mint);outline-offset:2px;border-radius:6px;}
   .v4-bol-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-bottom:1px solid var(--line-soft);}
-  .v4-bol-nm small,.v4-bol-falta small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
-  .v4-bol-falta{flex:1 0 100%;text-align:right;}
-  .v4-bol-falta small{color:var(--coral);}
-  /* Sin hueco entre líneas: el aviso plegado no ocupa nada. */
-  .v4-bol-row[data-bolsa="nueva"]{row-gap:0;padding:4px 0;}
-  .v4-bol-row[data-bolsa="nueva"]>.v4-bol-nm,.v4-bol-row[data-bolsa="nueva"]>.v4-bol-step{margin-top:3px;margin-bottom:3px;}
-  .v4-bol-quita{display:inline-flex;align-items:center;justify-content:center;width:30px;height:44px;margin:-12px 0;padding:0;vertical-align:middle;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
+  .v4-bol-nm small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
   .v4-bol-campo{display:flex;align-items:center;gap:3px;height:44px;padding:0 9px;border:1px solid var(--line-soft);border-radius:12px;background:var(--sur);}
   .v4-bol-campo:focus-within{border-color:var(--mint);}
   .v4-bol-campo i{font-style:normal;color:var(--muted);font-size:14px;}
@@ -3422,7 +3505,7 @@
   /* Filas que entran y salen, y el aviso: la hoja crece y encoge con ellas, sin saltos. Anidadas en otro pliegue,
      heredan su visibilidad. El margen del recorte deja ver el foco de los campos. */
   .v4-bol-fold.aely-fila-fold{grid-template-columns:minmax(0,1fr);}
-  .v4-bol-fold.aely-fila-fold.open,.v4-bol-fold.v4-bol-falta.open{visibility:inherit;}
+  .v4-bol-fold.aely-fila-fold.open{visibility:inherit;}
   .aely-fila-fold>div{overflow:clip;overflow-clip-margin:3px;}
   .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
   @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
@@ -3432,7 +3515,6 @@
   /* Lo que sigue por debajo se funde en vez de quedar rebanado contra el botón. */
   .v4-budget-sheet>.v4-sheet-body{padding-bottom:40px;scroll-padding:28px 0 40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent);}
   .v4-budget-sheet>.v4-sheet-body.bajado{-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);}
-  select.af-in.aely-sv-apartado{width:100%;min-width:0;}
   /* El campo nunca más estrecho que «12500,75 €»: con letra grande el «€» se comía el último dígito (26/11).
      Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
   .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
@@ -3447,21 +3529,10 @@
   .aely-savings-edit-line .ex-del{opacity:.9;}
   .v4-bol-nm{flex:1 1 110px;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere;}
   .v4-bol-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;}
-  .v4-bol-nm:has(>.v4-bol-quita){display:flex;align-items:center;gap:2px;}
-  .v4-bol-nm:has(>.v4-bol-quita) .v4-bol-t{min-width:0;}
-  .v4-bol-row>b,.v4-bol-sub b,.cas-bolsa b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
-  .v4-bol-multi{width:100%;flex-wrap:nowrap;min-height:52px;border-width:0 0 1px;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
-  .v4-bol-multi .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
-  .v4-bol-sub{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 28px 8px 14px;border-bottom:1px solid var(--line-soft);font-size:15px;font-weight:700;}
-  .v4-bol-sub span{min-width:0;overflow-wrap:anywhere;}
+  .v4-bol-row>b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
   .v4-bol-step{display:flex;align-items:center;gap:4px;margin-left:auto;}
   .v4-bol-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font:inherit;font-size:22px;font-weight:700;cursor:pointer;}
   .v4-bol-step input{width:4.6em;height:40px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right;}
-  .v4-bol-add,.cas-bolsas-edit{min-height:44px;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:0;}
-  .cas-bolsas{padding:0 0 4px 17px;}
-  .cas-bolsa{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:6px 0;font-size:15px;font-weight:700;}
-  .cas-bolsa span{min-width:0;overflow-wrap:anywhere;}
-  html.hugetext .cas-bolsa{flex-wrap:wrap;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`
@@ -4944,6 +5015,21 @@ function bolsasDeAhorro(aps){
   return fijas.slice(0,2).concat(propias,fijas.slice(2));
 }
 function bolsaNombre(b){ return b.kind==="propia"?(b.name||t("d_saving")):t("bolsa_"+b.kind); }
+/* AHORRO AL MES, UN NÚMERO (diseño de Metas, 29/11/2026): `state.ahorroMes` en € (null = sin fijar). El reparto pasa a
+   Metas y `aportaciones` se queda como el plan por bróker de Cartera, así que el ahorro deja de ser su suma. Sin fijar,
+   la suma de siempre: un estado sin migrar (o la nube de una versión anterior) da la misma cifra. Devuelve céntimos. */
+function ahorroMesFijado(s){ const v=s&&s.ahorroMes; return typeof v==="number"&&isFinite(v)&&v>=0; }
+function ahorroMesCts(s){
+  if(ahorroMesFijado(s)) return bolsaCts(s.ahorroMes);
+  return ((s&&s.aportaciones)||[]).reduce(function(n,a){ return n+(a?Math.round((Number(a.amount)||0)*100):0); },0);
+}
+/* La migración, una vez y al cargar: `ahorroMes` = la suma de las aportaciones, al céntimo (sin filas, null). Solo si el
+   campo no existe —`null` es «sin fijar» y se respeta— y sin tocar las filas: ni `bolsa`, ni `viene`, ni `previo`. */
+function ahorroMesMigrado(s){
+  if(!s||typeof s!=="object"||s.ahorroMes!==undefined) return s;
+  const aps=(Array.isArray(s.aportaciones)?s.aportaciones:[]).filter(Boolean);
+  return Object.assign({},s,{ahorroMes:aps.length?ahorroMesCts({aportaciones:aps})/100:null});
+}
 /* Lo cambiado en la hoja de Inicio, sobre la lista del momento de escribir. `cambios` = {clave: euros} SOLO de las bolsas
    tocadas (null = quitar una propia); `nuevas` = [{name,amount}]. Una bolsa con una fila cambia su importe (conserva id,
    banco y nombre); sin filas, nace una; con VARIAS filas no se toca (se editan una a una en Cartera): repartir un total
@@ -9208,6 +9294,8 @@ function validateBackupSnapshot(s){
     if(!Array.isArray(s[key]) || s[key].some(function(v){ return !object(v); })) return bad("rows");
   }
   if(s.settings!=null && !object(s.settings)) return bad("settings");
+  // `ahorroMes` es un número de euros o null (sin fijar); otra cosa es una copia dañada, no un ahorro.
+  if(s.ahorroMes!=null && (typeof s.ahorroMes!=="number" || !Number.isFinite(s.ahorroMes) || s.ahorroMes<0)) return bad("ahorro");
   if(s.deleted!=null && (!Array.isArray(s.deleted) || s.deleted.some(function(k){ return typeof k!=="string"; }))) return bad("deleted");
   const seen=Object.create(null);
   for(const e of s.expenses){
@@ -10159,7 +10247,7 @@ const LANG = {
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
     bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
-    bk_issue_cta:"Reconectar {bank}", bk_tr_dead:"⚠ Trade Republic (inversiones): sesión caducada",
+    bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
     // verdad y al tocarla lleva a Cartera → Mis bancos, que era lo que no se encontraba.
     bk_notif_title:"Un banco necesita que lo reconectes",
@@ -10170,8 +10258,8 @@ const LANG = {
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
     bk_issue_noacct:"{bank} está conectado a medias", bk_issue_noacct_sub:"El enlace existe pero el banco no da ninguna cuenta. Vuelve a conectarlo y elige las cuentas que quieres ver.",
-    bk_tr_sub:"Su sesión caducó: las posiciones y el efectivo no se actualizan. Se reconecta aquí, en la app (PIN + código SMS) — no en la app de Trade Republic.",
-    bk_tr_cta:"Reconectar Trade Republic",
+    bs_dead:"Sesión caducada", bs_cta:"Reconectar", bs_aria:"{broker}: sesión caducada, último dato {x}. Reconectar",
+    bs_aria_0:"{broker}: sesión caducada. Reconectar", bk_mi_notif_title:"MyInvestor está desconectado",
     bk_tr_ob:"Trade Republic (banco): permiso caducado",
     bk_tr_ob_noacct:"Trade Republic (banco): no devuelve ninguna cuenta",
     bk_tr_ob_sub:"Conexión de banco: trae tus compras con tarjeta. No afecta a tus posiciones ni al efectivo.",
@@ -10858,7 +10946,7 @@ Object.assign(LANG.es,{
   
   gl_create:"Crear meta", gl_cancel:"Cancelar",
   gl_name_ph:"Ej.: vacaciones", gl_deadline_none:"Sin fecha",
-  gl_newdefault:"Mi meta",
+  gl_newdefault:"Mi meta", gl_kind_emergencia:"Colchón", gl_kind_libertad:"Libertad",
   ah_mas:"Más datos", ah_debes:"Lo que debes", ah_cuota:"Cuota al mes", ah_dia_cobro:"Día de cobro", ah_plazo:"Plazo", ah_meses:"meses", ah_entrada:"Entrada", ah_pago_final:"Pago final", ah_pagadas:"Ya pagadas", ah_objetivo:"Objetivo", ah_ya_ahorrado:"Ya ahorrado", ah_al_mes:"Al mes", ah_fecha:"Fecha límite", ah_icono:"Elegir icono",
   gl_contribute:"Aportar",
   gl_save:"Guardar cambios", gl_delete:"Eliminar meta", gl_of:"de",
@@ -12700,7 +12788,8 @@ function loadState(){
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
-    const now=new Date(), s=accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))));
+    // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
+    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -12744,6 +12833,7 @@ Object.assign(LANG.es,{
   "bk_invalid_arrays": "faltan listas de datos o su formato es incorrecto",
   "bk_invalid_rows": "hay registros con formato incorrecto",
   "bk_invalid_settings": "los ajustes tienen un formato incorrecto",
+  "bk_invalid_ahorro": "el ahorro al mes tiene un formato incorrecto",
   "bk_invalid_deleted": "la lista de borrados tiene un formato incorrecto",
   "bk_invalid_duplicate_id": "hay identificadores repetidos",
   "bk_invalid_amount": "hay importes inválidos",
@@ -12920,10 +13010,9 @@ Object.assign(LANG.es,{
   rpt_n_cuotas_1:"1 cuota",
   rpt_n_ritmo:"{n} con ritmo",
   rpt_plan_mensual:"Plan mensual",
-  bud_ahorro_mes:"Ahorro al mes",
+  bud_ahorro_mes:"Ahorro al mes", bud_repartir_metas:"Repártelo en Metas",
   bolsa_emergencia:"Emergencia", bolsa_inversion:"Inversión", bolsa_otros:"Otros", bolsa_propia:"Propio",
-  bolsa_add:"Añadir apartado", bolsa_nombre:"Nombre", bolsa_sel:"Apartado", bolsa_extra:"Invertido de más",
-  bolsa_falta:"Falta el importe", bolsa_varias:"{n} aportaciones", sv_sin_banco:"Sin banco",
+  bolsa_sel:"Apartado", sv_sin_banco:"Sin banco",
   rpt_gastado_hasta_hoy:"Gastado hasta hoy",
   rpt_sobre_pres:"{x} sobre presupuesto",
   rpt_de_x:"{a} de {b}",
@@ -12995,6 +13084,22 @@ Object.assign(LANG.es,{
   rpt_m_todas:"Todas",
   rpt_m_en_marcha:"En marcha",
   rpt_m_conseguidas:"Conseguidas"
+});
+
+
+/* Metas › «Lo básico»: el colchón y la Libertad con objetivo calculado (diseño de Metas, trozo 7). */
+Object.assign(LANG.es,{
+  mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
+  mb_meses_sub:"{n} meses de tu gasto", mb_veces_sub:"{n} veces tu gasto anual", mb_n_meses:"{n} meses",
+  mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_ya_apartas:"Ya apartas {x}/mes para emergencias", mb_empezar:"Empezar", mb_empieza:"Empieza cuando quieras",
+  mb_ir_inversiones:"Ir a Inversiones ›", mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
+  mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
+  mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
+  mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar"
 });
 
 
@@ -13215,6 +13320,86 @@ function AvisosBanco({issues, onReconnect}){
         // Plegado con alto animado (grid 0fr → 1fr): abrir no da saltos (feedback 28/10).
         React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!open},
           React.createElement("div",null,React.createElement("p",null,x.sub))));
+    }));
+}
+/* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
+   ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
+   Cartera dijera nada. El estado lo da `brokerSesionDead()` y lo mantiene vivo `mc-broker-status`;
+   aquí solo se relee: el refresco de las sesiones no se toca desde la pantalla. */
+function useBrokerSesion(conMi){
+  const [dead,setDead]=useState(function(){
+    return typeof brokerSesionDead==="function" ? brokerSesionDead() : {trade_republic:false, myinvestor:false};
+  });
+  useEffect(function(){
+    const put=function(ent,v){ setDead(function(d){ return d[ent]===!!v ? d : Object.assign({},d,{[ent]:!!v}); }); };
+    const check=function(){
+      const b=(typeof trBridge==="function")?trBridge():null;
+      /* Un `connected=false` del puente no demuestra que la cookie haya muerto: solo el resultado
+         firme de un sync (`_trAuthExpired`) o el `authExpired` del propio puente lo encienden. */
+      if(!b||!b.status||!(typeof trPhoneSaved==="function"&&trPhoneSaved())) put("trade_republic",false);
+      else Promise.resolve(b.status()).then(function(r){ put("trade_republic", !!(r&&r.authExpired) || trAuthExpiredSaved()); }).catch(function(){});
+      // MyInvestor lo decide la BD (cron o sync). Sin sesión de la nube se queda lo guardado.
+      if(conMi && cloud.enabled() && cloud.myinvestorStatus) Promise.resolve(cloud.myinvestorStatus()).then(function(r){
+        if(r&&r.status==="expired") miSignalStatus(true);
+        else if(!r||r.status==="active") miSignalStatus(false);
+      }).catch(function(){});
+    };
+    check();
+    const onVis=function(){ if(document.visibilityState==="visible") check(); };
+    const onBrk=function(e){ const d=(e&&e.detail)||{}; if(d.ent) put(d.ent, d.dead); };
+    const onTr=function(e){
+      if(e&&e.detail&&typeof e.detail.connected==="boolean"){ put("trade_republic", !!e.detail.authExpired || trAuthExpiredSaved()); return; }
+      check();
+    };
+    document.addEventListener("visibilitychange",onVis);
+    window.addEventListener("mc-broker-status",onBrk);
+    window.addEventListener("mc-tr-status",onTr);
+    return function(){
+      document.removeEventListener("visibilitychange",onVis);
+      window.removeEventListener("mc-broker-status",onBrk);
+      window.removeEventListener("mc-tr-status",onTr);
+    };
+  },[conMi]);
+  return dead;
+}
+/* Una píldora de una línea, la misma para TR y MyInvestor: «Sesión caducada · hace 3 h» y
+   «Reconectar». Va pegada al dato afectado y nunca encima. `soloEstado` es la versión sin botón
+   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro;
+   allí va sin «hace X», que a 360 px no cabía junto al saldo. El bróker va con su logo y no con
+   su nombre: con el nombre escrito, «hace X» se cortaba a 360 px. El nombre sigue en el aria-label.
+   «hace X» se repinta cada minuto, pero solo con la pantalla a la vista. */
+function BrokerSesionChip({ent, at, logo, soloEstado, onReconnect}){
+  const [,setTick]=useState(0);
+  useEffect(function(){
+    if(!at) return undefined;
+    const tic=function(){ if(document.visibilityState==="visible") setTick(function(n){ return n+1; }); };
+    const id=setInterval(tic,60000);
+    document.addEventListener("visibilitychange",tic);
+    return function(){ clearInterval(id); document.removeEventListener("visibilitychange",tic); };
+  },[at]);
+  const hace=at&&typeof bkHace==="function" ? bkHace(at) : "";
+  const brk=entOf(ent).label;
+  if(soloEstado) return React.createElement("span",{className:"v4-bs-chip estado","data-bs-chip":ent},
+    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},t("bs_dead")));
+  return React.createElement("button",{type:"button",className:"v4-bs-chip","data-bs-chip":ent,
+      "aria-label":hace?tf("bs_aria",{broker:brk,x:hace}):tf("bs_aria_0",{broker:brk}),
+      onClick:function(){
+        if(onReconnect){ onReconnect(ent); return; }
+        // TR y MyInvestor no son Open Banking: se abre su ficha en Mis bancos, nunca un OAuth.
+        try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:ent}})); }catch(e){}
+      }},
+    React.createElement("i",{"aria-hidden":true}),
+    logo && React.createElement("span",{className:"v4-bs-logo","aria-hidden":true}, React.createElement(Mono,{ent:ent,size:18})),
+    React.createElement("span",{className:"v4-bs-t"}, t("bs_dead")+(hace?" · "+hace:"")),
+    React.createElement("span",{className:"v4-bs-cta","aria-hidden":true}, t("bs_cta")));
+}
+// Una línea por bróker caído; el contenedor está siempre montado para que `aria-live` avise al caer.
+function BrokerSesionAvisos({dead, state}){
+  const ents=["trade_republic","myinvestor"].filter(function(k){ return dead&&dead[k]; });
+  return React.createElement("div",{className:"v4-bs-list"+(ents.length?" on":""),"aria-live":"polite"},
+    ents.map(function(k){
+      return React.createElement(BrokerSesionChip,{key:k,ent:k,logo:true,
+        at:k==="trade_republic"?state.lastTrSync:state.lastMiSync});
     }));
 }
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
@@ -16778,10 +16963,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         )
       )
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,aportaciones:state.aportaciones,onSaveAhorro:function(cambios,nuevas){
-        // La misma lista de Inversiones (`state.aportaciones`), por bolsas.
-        set(function(s){ return Object.assign({},s,{aportaciones:bolsasAplica(s.aportaciones,cambios,nuevas,uid,repPeriodo(s).startMs)}); });
-      },onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,ahorroCts:ahorroMesCts(state),onSaveAhorro:function(v){
+        // Un número (`state.ahorroMes`); las aportaciones de Cartera no se tocan. El reparto, en Metas.
+        set(function(s){ return Object.assign({},s,{ahorroMes:v}); });
+      },onMetas:onGoPlan&&function(){ onGoPlan("metas"); },onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
@@ -20537,26 +20722,23 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
     React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
 }
 
-/* «Ahorro al mes» = la suma de las bolsas (`state.aportaciones`, la misma lista que Cartera). La fila se despliega en las
-   bolsas; solo se escribe lo que se toca (`bolsasAplica`). Sin `onSaveAhorro` no sale. */
-function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}){
+/* «Ahorro al mes» es UN número (`state.ahorroMes`, diseño de Metas 29/11/2026): un campo, y el reparto se hace en Metas
+   (el enlace de debajo guarda, cierra la hoja con su bajada de siempre y abre Plan › Metas). `ahorroCts` = lo que vale
+   ahora (sin fijar, la suma de las aportaciones); solo se escribe si se toca. Sin `onSaveAhorro` no sale. */
+function BudgetSheet({open, budget, ahorroCts, onClose, onSave, onSaveAhorro, onMetas}){
   const [b,setB]=useState(budget||700);
-  const [abierto,setAbierto]=useState(false);
-  const [tocado,setTocado]=useState({});    // {clave de bolsa: texto escrito; null = quitarla}
-  const [nuevas,setNuevas]=useState([]);
-  const [falta,setFalta]=useState(false);    // «Añadir apartado» con nombre y sin importe: no se pierde en silencio
+  const [aho,setAho]=useState(null);         // texto escrito en «Ahorro al mes»; null = sin tocar
   const [kb,setKb]=useState(null);           // teclado superpuesto: {pad,alto}
-  const [foco,setFoco]=useState(null);       // campo de importe con foco: se escribe sin punto de millar
-  const [filasDe,setFilasDe]=useState(null); // apartado con varias aportaciones, desplegado
-  // Un cambio de presupuesto que llega por sync no borra lo escrito en los apartados.
+  const [foco,setFoco]=useState(false);      // con foco se escribe sin punto de millar
   /* Al abrir, todo vuelve a su estado inicial ANTES del primer pintado. La hoja no se desmonta al cerrarse, así que
-     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (Ahorro desplegado, cifras
-     escritas) y luego saltaba a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
+     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (la cifra escrita) y luego saltaba
+     a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); setB(Math.max(100, Math.round(budget||700))); }
+    if(open){ setAho(null); setFoco(false); setB(Math.max(100, Math.round(budget||700))); }
   }
+  // Un cambio de presupuesto que llega por sync no borra lo escrito en el ahorro.
   useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
@@ -20579,42 +20761,14 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
     vv.addEventListener("resize",mira); vv.addEventListener("scroll",mira);
     return function(){ clearTimeout(tm); setKb(null); vv.removeEventListener("resize",mira); vv.removeEventListener("scroll",mira); };
   },[open]);
-  // La fila recién añadida, a la vista cuando ha terminado de aparecer.
-  useEffect(function(){
-    if(!open||!nuevas.length) return undefined;
-    const tm=setTimeout(function(){
-      const filas=swipe.sheetRef.current&&swipe.sheetRef.current.querySelectorAll('[data-bolsa="nueva"]');
-      if(filas&&filas.length) filas[filas.length-1].scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"});
-    },320);
-    return function(){ clearTimeout(tm); };
-  },[open,nuevas.length]);
   if(!open) return null;
-  const bolsas=bolsasDeAhorro(aportaciones);
-  const valor=function(x){ return tocado[x.key]===null?0:tocado[x.key]!=null?ahorroImporteDe(tocado[x.key]):x.c/100; };
-  const sinImporte=function(x){ return !!x.name.trim()&&!(ahorroImporteDe(x.amount)>0); };
-  const totalAhorro=bolsas.reduce(function(n,x){ return n+Math.round(valor(x)*100); },0)+nuevas.reduce(function(n,x){ return n+Math.round(ahorroImporteDe(x.amount)*100); },0);
-  const euros=function(c){ return c%100?eur(c/100):eur0(c/100); };
-  const paso=function(id,nombre,raw,cambia){
-    const visto=foco!==id&&/\d/.test(raw)?ahorroTexto(ahorroImporteDe(raw)):raw;
-    return React.createElement("span",{className:"v4-bol-step"},
-      React.createElement("button",{type:"button","aria-label":"− "+nombre,onClick:function(){ cambia(ahorroEditable(Math.max(0,ahorroImporteDe(raw)-50))); }},"−"),
-      React.createElement("span",{className:"v4-bol-campo"},
-        React.createElement("input",{className:"num","aria-label":nombre,inputMode:"decimal",value:visto,placeholder:"0",
-          // El valor sin formato se pone antes de seleccionar: si lo pintara React después, se perdería la selección.
-          onFocus:function(e){ e.target.value=raw; e.target.select(); setFoco(id); },onBlur:function(){ setFoco(null); },onChange:function(e){ cambia(e.target.value); }}),
-        React.createElement("i",{"aria-hidden":"true"},"€")),
-      React.createElement("button",{type:"button","aria-label":"+ "+nombre,onClick:function(){ cambia(ahorroEditable(ahorroImporteDe(raw)+50)); }},"+"));
-  };
-  const ponNueva=function(i,k,v){ setNuevas(function(n){ return n.map(function(x,j){ return j===i?Object.assign({},x,{[k]:v}):x; }); }); };
-  const guardaAhorro=function(){
-    const cambios={};
-    bolsas.forEach(function(x){
-      if(x.filas.length>1||tocado[x.key]===undefined) return;
-      if(tocado[x.key]===null) cambios[x.key]=null;
-      else if(Math.round(valor(x)*100)!==x.c) cambios[x.key]=valor(x);
-    });
-    const altas=nuevas.map(function(x){ return {name:x.name,amount:ahorroImporteDe(x.amount)}; }).filter(function(x){ return x.amount>0; });
-    if(Object.keys(cambios).length||altas.length) onSaveAhorro(cambios,altas);
+  const actual=Math.max(0,ahorroCts||0)/100;
+  const raw=aho!=null?aho:ahorroEditable(actual);
+  const visto=!foco&&/\d/.test(raw)?ahorroTexto(ahorroImporteDe(raw)):raw;
+  const nombre=t("bud_ahorro_mes");
+  const guarda=function(){
+    onSave(b);
+    if(onSaveAhorro&&aho!=null){ const c=Math.round(Math.max(0,ahorroImporteDe(aho))*100); if(c!==Math.round(actual*100)) onSaveAhorro(c/100); }
   };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
@@ -20632,61 +20786,21 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
         // Habla del presupuesto: va pegado a él, no encima del ahorro.
         React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"10px 0 0",textAlign:"center"}}, t("v4_budget_sheet_h")),
         onSaveAhorro&&React.createElement("div",{className:"v4-bud-aho","data-testid":"budget-ahorro"},
-          React.createElement("button",{type:"button",className:"v4-bol-tot","data-testid":"budget-ahorro-toggle","aria-expanded":abierto,onClick:function(){ setAbierto(function(v){ return !v; }); }},
-            React.createElement("span",null,t("bud_ahorro_mes")),
-            React.createElement("b",{className:"serif num","data-testid":"budget-ahorro-val"}, euros(totalAhorro)),
-            React.createElement(I.chev,{className:"chev"+(abierto?" open":"")})),
-          React.createElement("div",{className:"v4-bol-fold"+(abierto?" open":"")},React.createElement("div",{inert:abierto?undefined:""},
-          React.createElement("div",{className:"v4-bol-list","data-testid":"budget-bolsas"},
-            bolsas.map(function(x){
-              const nombre=bolsaNombre(x);
-              const pon=function(v){ setTocado(function(o){ return Object.assign({},o,{[x.key]:v}); }); };
-              // Varias aportaciones en un apartado: la fila las despliega (se editan una a una en Cartera).
-              if(x.filas.length>1){
-                const ver=filasDe===x.key;
-                return React.createElement(React.Fragment,{key:x.key},
-                  React.createElement("button",{type:"button",className:"v4-bol-row v4-bol-multi","data-bolsa":x.key,"aria-expanded":ver,onClick:function(){ setFilasDe(ver?null:x.key); }},
-                    React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre),
-                      React.createElement("small",null,tf("bolsa_varias",{n:x.filas.length}))),
-                    React.createElement("b",{className:"num"},euros(x.c)),
-                    React.createElement(I.chev,{className:"chev"+(ver?" open":"")})),
-                  React.createElement("div",{className:"v4-bol-fold"+(ver?" open":"")},React.createElement("div",{inert:ver?undefined:""},
-                    x.filas.map(function(a){
-                      return React.createElement("div",{key:a.id,className:"v4-bol-sub"},
-                        React.createElement("span",null,a.name||t("d_saving")),
-                        React.createElement("b",{className:"num"},euros(Math.round((Number(a.amount)||0)*100))));
-                    }))));
-              }
-              const fila=React.createElement("div",{key:x.key,className:"v4-bol-row","data-bolsa":x.key},
-                React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre),
-                  x.kind==="propia"&&valor(x)===0&&React.createElement("button",{type:"button",className:"v4-bol-quita","aria-label":t("sv_del_aria")+": "+nombre,onClick:function(){ pon(null); }},"✕")),
-                paso(x.key,nombre,tocado[x.key]!=null?tocado[x.key]:ahorroEditable(x.c/100),pon));
-              if(x.kind!=="propia") return fila;
-              // Solo las propias se quitan: se pliegan en vez de desaparecer de golpe.
-              const fuera=tocado[x.key]===null;
-              return React.createElement("div",{key:x.key,className:"v4-bol-fold aely-fila-fold"+(fuera?"":" open")},
-                React.createElement("div",{inert:fuera?"":undefined},fila));
-            }),
-            nuevas.map(function(x,i){
-              const sinCifra=falta&&sinImporte(x);
-              return React.createElement("div",{key:"n"+i,className:"v4-bol-fold aely-fila-fold open aely-entra"},React.createElement("div",null,
-              React.createElement("div",{className:"v4-bol-row","data-bolsa":"nueva"},
-                React.createElement("input",{className:"af-in v4-bol-nm","aria-label":t("bolsa_nombre"),placeholder:t("bolsa_nombre"),maxLength:40,value:x.name,onChange:function(e){ ponNueva(i,"name",e.target.value); }}),
-                paso("n"+i,x.name.trim()||t("sv_amount_aria"),x.amount,function(v){ ponNueva(i,"amount",v); }),
-                React.createElement("div",{className:"v4-bol-fold v4-bol-falta"+(sinCifra?" open":"")},React.createElement("div",null,
-                  React.createElement("small",{role:sinCifra?"alert":undefined},t("bolsa_falta")))))));
-            }),
-            React.createElement("button",{type:"button",className:"v4-bol-add","data-testid":"budget-bolsa-add",onClick:function(){ setNuevas(function(n){ return n.concat([{name:"",amount:""}]); }); }},"+ "+t("bolsa_add"))))))
+          React.createElement("div",{className:"v4-bol-row v4-bud-aho-uno"},
+            React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre)),
+            React.createElement("span",{className:"v4-bol-step"},
+              React.createElement("button",{type:"button","aria-label":"− "+nombre,onClick:function(){ setAho(ahorroEditable(Math.max(0,ahorroImporteDe(raw)-50))); }},"−"),
+              React.createElement("span",{className:"v4-bol-campo"},
+                React.createElement("input",{className:"num","aria-label":nombre,"data-testid":"budget-ahorro-campo",inputMode:"decimal",value:visto,placeholder:"0",
+                  // El valor sin formato se pone antes de seleccionar: si lo pintara React después, se perdería la selección.
+                  onFocus:function(e){ e.target.value=raw; e.target.select(); setFoco(true); },onBlur:function(){ setFoco(false); },onChange:function(e){ setAho(e.target.value); }}),
+                React.createElement("i",{"aria-hidden":"true"},"€")),
+              React.createElement("button",{type:"button","aria-label":"+ "+nombre,onClick:function(){ setAho(ahorroEditable(ahorroImporteDe(raw)+50)); }},"+"))),
+          onMetas&&React.createElement("button",{type:"button",className:"v4-bud-metas","data-testid":"budget-ahorro-metas",
+            onClick:function(){ guarda(); swipe.close(function(){ onClose(); onMetas(); }); }},
+            t("bud_repartir_metas"),React.createElement("span",{"aria-hidden":"true"}," ›")))
         ),
-        React.createElement("button",{className:"v4-cta",style:{marginTop:0},onClick:function(){
-          const i=nuevas.findIndex(sinImporte);
-          if(i>=0){
-            setAbierto(true); setFalta(true);
-            const campo=swipe.sheetRef.current.querySelectorAll('[data-bolsa="nueva"] .v4-bol-campo input')[i];
-            setTimeout(function(){ if(campo) campo.focus(); },0);
-            return;
-          }
-          onSave(b); if(onSaveAhorro) guardaAhorro(); swipe.close(); }}, t("save"))
+        React.createElement("button",{className:"v4-cta",style:{marginTop:0},onClick:function(){ guarda(); swipe.close(); }}, t("save"))
       )
     ), document.body);
 }
@@ -22208,6 +22322,11 @@ function MyInvestorSync({state, set, onConn}){
   // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
   // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
   useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
+  // El aviso de Cartera se apaga al reconectar aquí y se enciende si esta ficha ve la caducidad.
+  useEffect(function(){
+    if(step==="connected") miSignalStatus(false);
+    else if(expired) miSignalStatus(true);
+  },[step,expired]);
   const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
@@ -22331,7 +22450,7 @@ function MyInvestorSync({state, set, onConn}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -22439,8 +22558,24 @@ function markTrAuthExpired(){
 function trSignalStatus(connected, opts){
   opts=opts||{};
   try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:!!connected, ack:!!opts.ack, authExpired:!!opts.authExpired}})); }catch(e){}
+  brokerSignalStatus("trade_republic", !connected && (!!opts.authExpired || trAuthExpiredSaved()));
 }
 function markTrConnected(opts){ try{ localStorage.removeItem("_trAuthExpired"); }catch(e){} trSignalStatus(true, opts||{}); }
+/* SESIÓN DE BRÓKER CADUCADA, una sola verdad para TR y MyInvestor (29/11). Cartera solo
+   escuchaba `mc-tr-status`, así que un MyInvestor caído no se veía en ningún sitio salvo en
+   Mis bancos. `_miExpired` guarda el último `expired` de la BD para pintarlo al abrir sin red;
+   solo lo escriben el estado de la nube o un sync, nunca una suposición de la app. */
+function miExpiredSaved(){ try{ return localStorage.getItem("_miExpired")==="1"; }catch(e){ return false; } }
+function brokerSesionDead(){
+  return { trade_republic: !!trPhoneSaved() && trAuthExpiredSaved(), myinvestor: miExpiredSaved() };
+}
+function brokerSignalStatus(ent, dead){
+  try{ window.dispatchEvent(new CustomEvent("mc-broker-status",{detail:{ent:ent, dead:!!dead}})); }catch(e){}
+}
+function miSignalStatus(dead){
+  try{ if(dead) localStorage.setItem("_miExpired","1"); else localStorage.removeItem("_miExpired"); }catch(e){}
+  brokerSignalStatus("myinvestor", dead);
+}
 // Edad y causa salen SOLO del `diag` estructurado del puente (APK con login v2, 31/10/2026); la
 // APK 62 no lo trae y queda unknown. Nunca deducirlas del error libre ni de lastTrSync, que fecha
 // la cartera y no las cookies. El sanitizador de 00-core vuelve a filtrar cada campo.
@@ -23164,6 +23299,11 @@ function InvestmentRewards({state,set}){
   );
 }
 
+/* Tipo de una posición para los desgloses (Cartera y la meta Libertad): por id conocido y, si no, por
+   nombre. Fuera de Investments para que la ficha de Libertad cuente con la MISMA regla y no diga
+   «solo fondos» donde Cartera ve acciones. */
+const INV_TIPO_POR_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
+function invTipoDe(it){ if(INV_TIPO_POR_ID[it.id]) return INV_TIPO_POR_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; }
 function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMode, showToast}){
   const fx=fxRateOf("USD",state);   // USD→EUR (legacy + display toggle); GBP/CHF van en state.fxRates
   const [editing,setEditing]=useState(false);
@@ -23285,8 +23425,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   state.investments.forEach(function(i){ const v=invValueEur(i, state); const c=invCostEur(i, state); const o=byBroker[i.ent]||(byBroker[i.ent]={c:0,v:0}); o.c=c==null||o.c==null?null:o.c+c; o.v=v==null||o.v==null?null:o.v+v; });
   // rendimiento por posición (en €), ordenado de mejor a peor
   // Desglose por tipo de activo (clasificación por id conocido, con respaldo por nombre)
-  const TYPE_BY_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
-  const invType=function(it){ if(TYPE_BY_ID[it.id]) return TYPE_BY_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; };
+  const invType=invTipoDe;
   const byType={acciones:0,etf:0,fondo:0,materias:0};
   state.investments.forEach(function(i){ byType[invType(i)]+=invValueEur(i, state)||0; });
   const typeMeta=[["acciones","var(--mint)"],["etf","var(--blue)"],["fondo","#C9A0E0"],["materias","#E6C36A"]];
@@ -23973,6 +24112,8 @@ function mcTrozos(partes, cls){
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
   const [sheetAsset,setSheetAsset]=useState(null);
+  // La cuenta de efectivo de TR deja de actualizarse si su sesión cae: se dice en su propia fila.
+  const brkDead=useBrokerSesion(false);
   const [balanceReady,setBalanceReady]=React.useState(function(){ return !!window.__mcBootReady; });
   React.useEffect(function(){
     if(balanceReady) return;
@@ -24121,7 +24262,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       const rowDragging=!!(dragAcc&&dragAcc.from===rowKey);
       const rowOver=!!(dragAcc&&dragAcc.to===rowKey&&dragAcc.from!==rowKey);
       return React.createElement("button",{className:"v4-mov"+(rowDragging?" dragging":"")+(rowOver?" drag-over":""),key:rowKey,type:"button",
-        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a)),
+        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a))+(a.ent==="trade_republic"&&brkDead.trade_republic?" · "+t("bs_dead"):""),
         title:t("drag_hint"),
         onClick:function(){ if(Date.now()<suppressSheetRef.current) return; setSheetAcc(rowKey); }},
         React.createElement("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},React.createElement(Mono,{ent:a.ent,size:44})),
@@ -24137,7 +24278,8 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             React.createElement("div",{className:"v4-meta-row"},React.createElement("span",{className:"v4-meta-1l"},tit), isSynced(a)&&badge(t("pt_ob_badge"),"#7FB5E8")),
             /* Sin elipsis (auditoría de diseño 237, P1-5: «CaixaBank · 🛒 Gasto diario…»): trozos
                enteros que bajan de renglón entre ellos si no caben, como las subfilas de Recibos. */
-            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"));
+            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"),
+            a.ent==="trade_republic" && brkDead.trade_republic && React.createElement(BrokerSesionChip,{ent:"trade_republic",at:state.lastTrSync,soloEstado:true}));
         })(),
         React.createElement("div",{className:"am num"},eur(shownAcc(a)))
       );
@@ -32329,8 +32471,16 @@ function debtEditExtension(d,form){
   if(!Number.isSafeInteger(n)||n<=months||debtEditResult(d,Object.assign({},form,{months:String(n)})).error) return null;
   return {months:n};
 }
-function goalEditDraft(g){ return {name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)}; }
-function goalEditResult(g,form){
+function goalEditDraft(g){
+  const d={name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)};
+  if(metaKindDe(g)==="emergencia") d.meses=metaMesesDe(g);
+  if(metaKindDe(g)==="libertad") d.tasa=metaTasaDe(g);
+  return d;
+}
+/* `state` solo hace falta para las metas con tipo: su objetivo no viene del formulario (lo que
+   traiga `form.target` se ignora), se recalcula con los meses o la tasa elegidos y se guarda la foto. */
+function goalEditResult(g,form,state){
+  if(metaKindDe(g)) return goalKindEditResult(g,form,state);
   const target=planEditNumber(form.target),saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
   if(!form.name.trim()||!(target>0)||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
   const next=Object.assign({},g);
@@ -32341,6 +32491,23 @@ function goalEditResult(g,form){
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(next.target!==g.target||next.saved!==g.saved){ next.done=(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
+  return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
+}
+function goalKindEditResult(g,form,state){
+  const saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
+  if(!form.name.trim()||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
+  let next=Object.assign({},g);
+  if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
+  if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
+  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
+  if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
+  if(g.kind==="emergencia"&&form.meses!=null&&metaMesesDe({meses:form.meses})!==metaMesesDe(g)) next.meses=metaMesesDe({meses:form.meses});
+  if(g.kind==="libertad"&&form.tasa!=null&&metaTasaDe({tasa:form.tasa})!==metaTasaDe(g)) next.tasa=metaTasaDe({tasa:form.tasa});
+  if(state) next=metaConFoto(next,state);
+  // El colchón se cumple con lo apartado, como cualquier meta. La Libertad se mide con la cartera
+  // (`metaLibertadProgreso`), no con `saved`: aquí no se da por cumplida.
+  if(g.kind==="emergencia"&&(next.target!==g.target||next.saved!==g.saved)){ next.done=next.target>0&&(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
   return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
 }
 function planEditSame(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
@@ -32622,7 +32789,7 @@ function metaFormCumplida(form){
   const tg=parseFloat(String(form.target).replace(',','.'))||0, sv=parseFloat(String(form.saved).replace(',','.'))||0;
   return tg>0&&sv>=tg;
 }
-function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state}){
+function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind}){
   const [dlCal,setDlCal]=useState(false), [emoOpen,setEmoOpen]=useState(false);
   const set1=function(patch){ setForm(function(o){ return Object.assign({},o,patch); }); };
   // Un emoji que no está en la lista (el de una meta antigua) se suma al principio: si no, ninguno salía marcado (filtro 253b).
@@ -32630,10 +32797,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
   return React.createElement(AddHoja,{keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
     name:form.name,setName:function(v){ set1({name:v}); },namePh:t("gl_name_ph"),
     nameLead:React.createElement("button",{type:"button",className:"rpa-emo","aria-label":t("ah_icono"),"aria-expanded":emoOpen,[attr]:"emoji",onClick:function(){ setEmoOpen(!emoOpen); }},form.emoji||"🎯"),
-    amtKey:"target",amtLabel:t("ah_objetivo"),vals:form,setVals:setForm,
-    cells:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"},
-      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}],
-    more:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
+    // Colchón y Libertad no tienen objetivo que teclear (sale del gasto real): el campo grande es lo ahorrado en el
+    // colchón y el «Al mes» en la Libertad, cuyo ahorrado es la cartera y no se escribe.
+    amtKey:kind==="emergencia"?"saved":kind==="libertad"?"monthly":"target",amtLabel:t(kind==="emergencia"?"ah_ya_ahorrado":kind==="libertad"?"ah_al_mes":"ah_objetivo"),vals:form,setVals:setForm,
+    cells:(kind?[]:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"}]).concat([
+      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}]),
+    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
     ctaOn:ctaOn,ctaLabel:ctaLabel,onSave:onSave,notes:notes,del:del},
     // «Restar del presupuesto»: lo que antes era la tarjeta «Ahorro mensual» (una regla de reserva por meta), ahora dentro de la hoja
     // y con el mismo interruptor que las deudas. Aparta el «Al mes» de la meta de tu presupuesto.
@@ -32675,8 +32844,8 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     set(function(s){ return metaReservaSync(s,goal.id,on,m,ruleId); });
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
-  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,
-    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form)); },
+  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),
+    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
       // Lo marcado desde Gastos NO está en este campo (se suma al vuelo): se dice para que no lo apunte otra vez.
@@ -33244,14 +33413,8 @@ function SavingsPlanCard({state, set, totals, showToast}){
   // El nombre que pone la app («Emergencia», «Inversión») no se repite junto al selector y lo sigue si se cambia.
   // En cualquier idioma: la fila creada en castellano sigue siendo «la de la app» al pasar a catalán.
   const esNombreDeApp=function(bolsa,name){ return (bolsa==="emergencia"||bolsa==="inversion")&&LANGS.some(function(l){ return LANG[l[0]]["bolsa_"+bolsa]===name; }); };
-  const nombreDeApartado=function(d){ return esNombreDeApp(d.bolsa,d.name); };
-  const setApartado=function(id,k){
-    setDrafts(function(ds){ return ds.map(function(d){
-      if(d.id!==id) return d;
-      const name=nombreDeApartado(d)?(k==="emergencia"||k==="inversion"?t("bolsa_"+k):""):d.name;
-      return Object.assign({},d,{bolsa:k,name:name});
-    }); });
-  };
+  /* Sin selector de apartado (diseño de Metas, trozo 9): el ahorro es un número y se reparte en Metas. La fila
+     guarda la `bolsa` que ya tenía (datos viejos intactos) y una nueva nace sin ella; el nombre siempre se ve y se edita. */
   const add=function(){ setDrafts(function(ds){ return ds.concat([{id:uid(),name:"",amount:"",ent:"myinvestor",nuevo:true}]); }); };
   // Quitar solo la marca: la fila se pliega suave y desde ese instante Guardar ya no la cuenta.
   const del=function(id){ setD(id,"fuera",true); };
@@ -33301,14 +33464,10 @@ function SavingsPlanCard({state, set, totals, showToast}){
         React.createElement("span",{className:"num aely-savings-amt"}, tf("fj_permonth",{x:eur(Number(ap.amount)||0)})));
     }),
     editing && drafts.map(function(d){
-      const auto=nombreDeApartado(d);
-      // El apartado va siempre primero, también con nombre propio: todas las filas se leen igual.
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("select",{className:"af-in aely-sv-apartado","aria-label":t("bolsa_sel"),value:d.bolsa||"otros",onChange:function(e){ setApartado(d.id,e.target.value); }},
-          ["emergencia","inversion","propia","otros"].map(function(k){ return React.createElement("option",{key:k,value:k},t("bolsa_"+k)); })),
-        !auto&&React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
           onChange:function(e){ setD(d.id,"name",e.target.value); }}),
         React.createElement("div",{className:"aely-savings-edit-line"},
           React.createElement("span",{className:"aely-sv-eur"},
@@ -33384,10 +33543,18 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     });
   };
 
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); }};
+  // Colchón y Libertad (trozo 7): crear es un toque en su tarjeta (una de cada tipo, `metaKindCrear`) y los chips
+  // cambian meses o tasa con la foto del objetivo al día, en la misma escritura.
+  const crearKind=function(kind,opts){ set(function(s){ return metaKindCrear(s,kind,opts).state; }); };
+  const cambiarKind=function(g,patch){
+    set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){ return x.id===g.id?metaConFoto(Object.assign({},x,patch),s):x; })}); });
+  };
+  // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
+  const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   return React.createElement("div",null,
-    goals.length>0 ? React.createElement(RptMetasVista,{state:state,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setAdding(true); }}) : tabs,
+    React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"},t("gl_empty_t")), t("gl_empty_d")),
@@ -33403,7 +33570,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
 
     React.createElement(ContributeGoalSheet,{goal:contribGoal,state:state,onClose:function(){ setContribGoal(null); },
       onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); setContribGoal(null); }}),
-    fichaMeta&&React.createElement(RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
+    fichaMeta&&React.createElement(metaKindDe(fichaMeta)?MbFicha:RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,totals:totals,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
     editingGoal&&React.createElement(GoalEditSheet,{key:editingGoal.id,goal:editingGoal,state:state,set:set,onClose:function(){setEditingGoal(null);},onDelete:delGoal,showToast:showToast})
   );
 }
@@ -33460,6 +33627,288 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
     ), document.body);
 }
 
+
+/* GASTO REAL MEDIO (diseño de Metas, 29/11/2026): lo que de verdad cuesta un mes tuyo, para el
+   colchón y para la meta de Libertad. Se mira el pasado y no el presupuesto: el presupuesto es lo
+   que querrías gastar, y un colchón calculado con un deseo se queda corto el mes que hace falta.
+   Meses: los 6 últimos CERRADOS (el actual va a medias y bajaría la media), sin los anteriores al
+   primer movimiento y sin el primero si empezó con menos de 20 días de datos (un mes a medias no es
+   un mes). Con 3 o más se da por buena; con 1-2 sale «provisional»; con 0 no hay cifra (null).
+   Cada mes = día a día bruto (`closedMonthBudgetStats().spent`, que ya saca neutras, traspasos
+   propios, posibles repetidos, lápidas, aportaciones a metas y cargos de recibo; y aquí, el cargo de
+   cuota aún sin enlazar) + recibos (`fixedMonthlyOf`, la cifra de la cabecera de Recibos) + cuotas
+   de las deudas vivas ese mes. Un mes sin día a día no cuenta (`vacios`); el gasto de bancos que no
+   son de gasto diario tampoco, como en Gastos, pero se apunta cuáles (`bancosFuera`).
+   Bruto y no neto: un ingreso no hace que te haga falta menos colchón.
+   Un mes que pasa de 2× la mediana de los otros entra como esa mediana: la mudanza de agosto no
+   tiene que inflar el colchón para siempre. Todo en céntimos. → {mes, meses, n, provisional, finMes, vacios, bancosFuera}
+   `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
+const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
+const _gastoRealMemo=new WeakMap();
+function grmPrimerMovimiento(state){
+  const del=expenseDeletedSet(state);
+  let min=Infinity;
+  ((state&&state.expenses)||[]).forEach(function(e){
+    if(!e||!e.date||expenseIsTombstoned(e,del)) return;
+    const ms=_pdMs(String(e.date).trim());
+    if(!isNaN(ms)&&ms<min) min=ms;
+  });
+  return min===Infinity?null:min;
+}
+// Meses cerrados que cuentan, del más reciente al más viejo: [{startMs,endMs,y,m}] (m 1-12).
+function mesesCerradosConDatos(state, nowMs, cuantos){
+  const first=grmPrimerMovimiento(state);
+  if(first==null) return [];
+  const fp=madridYmdParts(first), firstYm=fp.y*12+fp.m-1;
+  const out=[];
+  let end=inicioDeMesMs(nowMs!=null?nowMs:Date.now());
+  for(let i=0;i<(cuantos||GRM_MESES);i++){
+    const start=inicioDeMesMs(end-1), p=madridYmdParts(start+5*864e5), ym=p.y*12+p.m-1;
+    if(ym<firstYm) break;
+    if(ym===firstYm){
+      const diasMes=new Date(Date.UTC(p.y,p.m,0)).getUTCDate();
+      if(diasMes-fp.d+1<GRM_DIAS_MIN) break;
+    }
+    out.push({startMs:start,endMs:end,y:p.y,m:p.m});
+    end=start;
+  }
+  return out;
+}
+// Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
+// sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`).
+function grmCuotaEn(d, y, m){
+  if(!d||!(Number(d.monthly)>0)) return 0;
+  const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
+  if(anchor!=null&&ym<anchor) return 0;
+  if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
+  return debtActive(d)?debtCuotaIn(d,y,m):0;
+}
+function grmMediana(xs){
+  const a=xs.slice().sort(function(p,q){ return p-q; }), h=a.length>>1;
+  return a.length%2?a[h]:Math.round((a[h-1]+a[h])/2);
+}
+function gastoRealMedio(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
+  // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
+  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
+  if(hit&&hit.mesKey===mesKey) return hit.val;
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
+  const debts=(state&&state.debts)||[];
+  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») ya está en el día a día, y
+     la cuota se suma aparte: contaba dos veces (1.520 en vez de 1.260, rev-metas-dinero H2). Se
+     saca del día a día lo que el motor de cuotas ya casa con una deuda, solo el mes en que esa deuda
+     tiene cuota (si no, no hay nada que se repita). */
+  const porMarcar=new Map();
+  cuotasDeDeudaPorMarcar(state).forEach(function(a){ porMarcar.set(a.e, debts.find(function(d){ return d.id===a.debtId; })); });
+  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
+  const vacios=[];
+  const filas=[];
+  meses.forEach(function(w){
+    const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+    let diario=bruto;
+    ((state&&state.expenses)||[]).forEach(function(e){
+      const ms=e&&e.date?dateMs(e.date):NaN;
+      if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      const d=porMarcar.get(e);
+      if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
+      /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
+         cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
+         «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
+         sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
+         se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
+      const ent=expenseBankOf(e);
+      if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
+        &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
+    });
+    /* Un mes sin ningún gasto del día a día es un mes SIN DATOS (banco caído o desconectado), no un
+       mes en que no se gastó: con él dentro, 1.000 €/mes salían 833 y el colchón se quedaba corto
+       (rev-metas-dinero H3). No cuenta en el divisor y la ficha lo dice. */
+    if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
+    let cuotas=0, fin=0;
+    debts.forEach(function(d){
+      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      cuotas+=c; if(d.months!=null) fin+=c;
+    });
+    filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});
+  });
+  if(filas.length>=GRM_MIN){
+    filas.forEach(function(f,i){
+      const med=grmMediana(filas.filter(function(_,j){ return j!==i; }).map(function(x){ return x.c; }));
+      if(med>0&&f.c>2*med){ f.atipico=true; f.cuenta=med; }
+    });
+  }
+  const n=filas.length;
+  const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
+  const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
+  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
+    vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
+  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  return val;
+}
+
+/* METAS CON TIPO (diseño de Metas, trozo 5): el colchón (`kind:"emergencia"`, `meses` 3|6) y la
+   independencia (`kind:"libertad"`, `tasa` 4|3,5|3 %). Su objetivo NO lo escribe él: sale de su
+   gasto real (`gastoRealMedio`), porque un colchón tecleado una vez se queda viejo en cuanto la vida
+   sube. `target` se guarda solo como FOTO, para la versión anterior (que la ve como meta normal) y
+   para el sync; lo que se pinta es `metaObjetivo`. Una sola de cada tipo.
+   Libertad = gasto anual / tasa: al 4 % (lo de siempre) son 25 años de gasto; 3,5 % y 3 % son más
+   prudentes. Sin las cuotas de deudas CON plazo: esas se acaban antes de vivir de la cartera. */
+const META_KINDS={emergencia:1, libertad:1};
+const META_MESES=[3,6], META_TASAS=[4,3.5,3];
+function metaKindDe(g){ return g&&META_KINDS[g.kind]?g.kind:null; }
+// Seis meses por defecto: es el colchón prudente; tres se elige a propósito.
+function metaMesesDe(g){ return g&&Number(g.meses)===3?3:6; }
+function metaTasaDe(g){ const n=Number(g&&g.tasa); return META_TASAS.indexOf(n)>=0?n:4; }
+// Objetivo de la meta en € (2 dec.). Normal: su `target`. Con tipo: calculado; null si aún no hay
+// gasto de meses cerrados que mirar (se enseña «—», no un cero que parezca cumplido).
+function metaObjetivo(g, state, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return g?(Number(g.target)||0):0;
+  const gm=gastoRealMedio(state, nowMs);
+  if(gm.mes==null) return null;
+  const mesC=Math.round(gm.mes*100);
+  if(k==="emergencia") return mesC*metaMesesDe(g)/100;
+  const vivir=Math.max(0, mesC-Math.round(gm.finMes*100));
+  return Math.round(vivir*12*100/metaTasaDe(g))/100;
+}
+// La meta con su foto de objetivo al día. Sin cifra que calcular, la foto de antes no se toca.
+function metaConFoto(g, state, nowMs){
+  if(!metaKindDe(g)) return g;
+  const obj=metaObjetivo(g, state, nowMs);
+  return obj==null||obj===g.target?g:Object.assign({}, g, {target:obj});
+}
+function metaDeKind(state, kind){ return ((state&&state.goals)||[]).find(function(g){ return metaKindDe(g)===kind; })||null; }
+/* Crear el colchón o la Libertad. Si ya hay una de ese tipo NO se crea otra: se devuelve la que hay
+   para abrirla (dos colchones repartirían el mismo dinero y ninguno diría la verdad). PURA.
+   opts: {meses, tasa, monthly, name, emoji}. → {state, id, existe} */
+function metaKindCrear(state, kind, opts, idFn){
+  if(!META_KINDS[kind]) return {state:state, id:null, existe:false};
+  const ya=metaDeKind(state, kind);
+  if(ya) return {state:state, id:ya.id, existe:true};
+  const o=opts||{}, mo=Number(o.monthly);
+  const g={id:(idFn||uid)(), kind:kind, name:o.name||t(kind==="emergencia"?"gl_kind_emergencia":"gl_kind_libertad"),
+    emoji:o.emoji||(kind==="emergencia"?"🛟":"🌅"), target:0, saved:0, deadline:null,
+    monthly:mo>0?+mo.toFixed(2):null, color:"#5FD08A", createdAt:new Date().toISOString(), done:false, doneAt:null};
+  if(kind==="emergencia") g.meses=metaMesesDe(o); else g.tasa=metaTasaDe(o);
+  const foto=metaConFoto(g, state);
+  return {state:Object.assign({}, state, {goals:((state&&state.goals)||[]).concat([foto])}), id:g.id, existe:false};
+}
+
+/* LIBERTAD CON LA CARTERA ENTERA A MERCADO (diseño de Metas, trozo 6). Lo ahorrado para vivir de
+   ello es lo que vale HOY todo lo invertido: la misma cifra que Cartera (`totals.invested`), para que
+   la meta y la pestaña no se contradigan nunca. Fondos, ETF, acciones, oro y cripto; lo que el
+   fichero del bróker ya no trae (`fileGone`) pesa 0, como en todos los totales (18/11).
+   Sin precio nuevo, el último valor conocido de la posición; sin CAMBIO a euros, la fila no suma y se
+   avisa (cifra aproximada). Nunca se usa el coste como precio: una fila sin valor vale 0 aunque
+   costara mil. Precios de más de 48 h, el mismo aviso que Cartera.
+   Se parte en «puesto por ti» (coste de las posiciones + redondeo y plan del mes en camino, que
+   salen de tu bolsillo) y «el mercado» (valor − coste de las mismas posiciones). El Saveback y las
+   recompensas van aparte (`regalo`): no los pusiste tú ni los ganó el mercado. Una fila con valor
+   pero sin coste en euros suma a lo ahorrado y no se reparte (`sinCoste`): no se inventa su coste. */
+const PRECIOS_VIEJOS_MS=48*60*60*1000;
+// La suma de `totals.invested` (11-app-main), para quien no tiene `totals` a mano. El test
+// meta-libertad-cartera vigila que las dos fórmulas no se separen.
+function carteraInvertidaEur(state, ins){
+  const base=((state&&state.investments)||[]).reduce(function(a,i){ return a+(invValueEur(i,state)||0); },0);
+  return base+(ins.roundup||0)+(ins.saveback||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+}
+function metaLibertadProgreso(state, totals, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const ins=totals?{roundup:totals.roundupThisMonth, saveback:totals.savebackThisMonth, monthlyInvest:totals.monthlyInvestThisMonth, rewardsPending:totals.rewardsPending}:insumosSaldoGasto(state);
+  const ahorrado=totals&&Number.isFinite(totals.invested)?totals.invested:carteraInvertidaEur(state, ins);
+  let costeC=0, mercadoC=0, sinCosteC=0, faltaCambio=0, faltaPrecio=0, sinCoste=0, sbC=0;
+  /* El Saveback que `aplicarRecompensasTR` ya sumó a su posición le subió el coste, así que pasaba de
+     «regalo» a «puesto por ti» (rev-metas-dinero H6): es dinero de TR, no tuyo. Se aparta del coste
+     lo que dice el libro (`trRecompensas`, también lo que ya traía el puente). Lo compactado tras un
+     año ya no lleva importe y se queda en el coste: no se puede apartar lo que no se sabe. */
+  const sbPorInv={};
+  const led=(state&&state.trRecompensas)||{};
+  Object.keys(led).forEach(function(id){
+    const f=led[id];
+    if(f&&f.k==="saveback"&&f.inv&&Number(f.eur)>0) sbPorInv[f.inv]=(sbPorInv[f.inv]||0)+Math.round(Number(f.eur)*100);
+  });
+  ((state&&state.investments)||[]).forEach(function(i){
+    if(!i||i.fileGone) return;
+    // Sin ningún valor conocido no se reparte: su coste no es lo que vale (suma 0, como en Cartera).
+    if(i.value==null||i.value===""){ faltaPrecio++; return; }
+    const v=invValueEur(i,state), c=invCostEur(i,state);
+    if(v==null){ faltaCambio++; return; }
+    if(c==null){ faltaCambio++; sinCoste++; sinCosteC+=Math.round(v*100); return; }
+    const cC=Math.round(c*100), sb=Math.min(Math.max(0,cC), sbPorInv[i.id]||0);
+    costeC+=cC-sb; sbC+=sb; mercadoC+=Math.round(v*100)-cC;
+  });
+  const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
+  const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
+  const lp=new Date((state&&state.lastPriceSync)||0).getTime();
+  return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
+    faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
+    preciosViejos:isFinite(lp)&&lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
+}
+/* LO QUE APORTAS AL MES A LA CARTERA (trozo 6): media de los mismos meses cerrados que el gasto
+   real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe
+   positivo, sin posibles repetidos ni lápidas— más el plan de TR del mes y el redondeo (estimado solo
+   si TR no lo avisó ya en filas, `recompensasEstimadas`), menos lo que VUELVE del bróker (Inversión en
+   negativo), con cada mes en cero como mínimo. El plan, solo si el banco no trajo ya su ejecución. El Saveback y las recompensas no cuentan: no salen de tu bolsillo.
+   Sin ningún movimiento de inversión, el plan de Cartera (`aportaciones` que se invierten) marcado
+   «previsto»: una intención, no un hecho. → {mes €, n, previsto} */
+function metaAportacionMes(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
+  const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const planC=trAcc?Math.round((trAcc.monthlyInvest||0)*100):0;
+  let totalC=0, hay=false;
+  meses.forEach(function(w){
+    const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    let mesC=0, planVisto=false;
+    delMes.forEach(function(e){
+      if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
+      const k=recompensaDe(e);
+      if(k&&k!=="roundup") return;
+      const c=Math.round((Number(e.amount)||0)*100);
+      if(!c) return;
+      // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco
+      // y mismo céntimo): sumar además `monthlyInvest` contaba el plan dos veces (50 € → 100 €/mes,
+      // rev-metas-dinero H1). El plan solo se añade el mes en que el banco no lo trajo.
+      if(planC>0&&!planVisto&&expenseBankOf(e)===trAcc.ent&&c===planC) planVisto=true;
+      hay=true; mesC+=c;
+    });
+    if(trAcc){
+      const ru=Math.round((recompensasEstimadas(state, trAcc, delMes.filter(function(e){ return expenseCountsCash(e,state); }), w.startMs, false).ru||0)*100);
+      const plan=planVisto?0:planC;
+      if(plan||ru) hay=true;
+      mesC+=plan+ru;
+    }
+    /* Una venta vuelve con su plusvalía: restada entera dejaba la aportación en negativo (500 €/mes
+       y una venta de 6.000 → −500 €/mes, rev-metas-dinero H5), revalorización colada como si fuera
+       dinero que sacaste. Un mes resta como mucho hasta cero: lo que aportas no baja de no aportar. */
+    totalC+=Math.max(0, mesC);
+  });
+  if(!hay){
+    const plan=((state&&state.aportaciones)||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);
+    return {mes:plan/100, n:0, previsto:true};
+  }
+  return {mes:Math.round(totalC/meses.length)/100, n:meses.length, previsto:false};
+}
+/* La meta tal como se PINTA (barra, «X de Y», previsión con `goalEta`): objetivo calculado y, en
+   Libertad, lo ahorrado = la cartera y el ritmo = lo que aportas (si él no fijó uno). El colchón no
+   mira la cartera: lo de siempre, `saved` + lo marcado desde Gastos. Solo para pintar, como
+   `metaConAportes`: no se le pasa a una hoja que edite. */
+function metaVista(g, state, totals, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return metaConAportes(g, state);
+  const obj=metaObjetivo(g, state, nowMs);
+  // Sin gasto de meses cerrados no hay objetivo: `sinObjetivo` y nunca cumplida. Quien pinta enseña
+  // «—» y no pide previsión (`goalEta` con objetivo 0 diría «conseguida»).
+  const base=Object.assign({}, k==="libertad"?g:metaConAportes(g, state), {target:obj==null?(Number(g.target)||0):obj, sinObjetivo:obj==null});
+  if(obj==null){ base.done=false; base.doneAt=null; }
+  if(k!=="libertad") return base;
+  const p=metaLibertadProgreso(state, totals, nowMs), a=metaAportacionMes(state, nowMs);
+  return Object.assign(base, {saved:+p.ahorrado.toFixed(2), cartera:p, aportacion:a,
+    monthly:g.monthly>0?g.monthly:(a.mes>0?a.mes:null), done:obj!=null&&obj>0&&p.ahorrado>=obj});
+}
 /* ============================================================
    PLAN › REPARTO DEL PERIODO (A dónde va tu sueldo) — motor puro
    Prototipo aprobado por el dueño: coord-notas/diseno-deudas-metas/prototipo.html.
@@ -33697,20 +34146,24 @@ function planReparto(state, o){
   });
   Object.keys(hecho).forEach(function(id){ if(!abiertas[id]) metC+=Math.max(0,hecho[id]); });
   /* ---- Ahorro: aportaciones planificadas o inversión real, sin lo que ya va a una meta ---- */
-  const ahoPlan=(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
+  // Lo planificado es `ahorroMes` (diseño de Metas, 29/11/2026); sin fijar, la suma de las aportaciones de siempre.
+  const ahoPlan=ahorroMesFijado(state)?repCts(state.ahorroMes):(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
   /* Lo invertido este mes cubre «Inversión» y «Otros»; lo que sobre, las filas de emergencia o propias cuyo banco es un
      bróker (es el mismo dinero: no cuenta dos veces), y lo que a otra fila le llegó de un bróker al repartir en este
      periodo (`vieneVigente`).
      Las demás van aparte. Sin bolsas marcadas, la cuenta es la de siempre: max(plan, invertido). `bolsas` + `ahoExtra`
      suman la fila al céntimo. */
-  const ahoInv=(state.aportaciones||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
+  /* Con `ahorroMes`, lo que una inversión puede cubrir es el ahorro entero menos lo apartado en filas de emergencia y
+     propias (nunca menos de cero). Sin fijar, ahoPlan es la suma de las filas y sale lo de siempre: las de «Inversión» y «Otros». */
+  const ahoNoInv=Math.min(ahoPlan,(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){ return a+repCts(x.amount); },0));
+  const ahoInv=ahoPlan-ahoNoInv;
   const ahoBroker=(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){
     let propio=repCts(x.amount), enBroker=0;
     // Con la nómina siguiente aún sin entrar, el ciclo en curso pasa de su fin nominal: sin tope.
     vieneVigente(x,state.aportaciones,P.startMs,P.cycle&&now>=P.endMs?null:P.endMs).forEach(function(v){ const c=Math.min(propio,repCts(v.amount)); propio-=c; if(bolsaEnBroker(v)) enBroker+=c; });
     return a+enBroker+(bolsaEnBroker(x)?propio:0);
-  },0);
-  const sobra=Math.max(0,inversion-ahoInv), cubre=Math.min(sobra,ahoBroker), ahoExtra=sobra-cubre;
+  },0), ahoBrokerC=Math.min(ahoBroker,ahoNoInv);
+  const sobra=Math.max(0,inversion-ahoInv), cubre=Math.min(sobra,ahoBrokerC), ahoExtra=sobra-cubre;
   const ahoC=ahoPlan+ahoExtra, ahoQ=ahoPlan-Math.min(ahoInv,inversion)-cubre;
   const bolsas=bolsasDeAhorro(state.aportaciones).filter(function(b){ return b.c>0; });
   /* ---- Gastos: lo gastado DE VERDAD (26/11, lo vio el dueño en su móvil) ----
@@ -33789,9 +34242,12 @@ function deudasEscalera(state, nowMs){
 function metasResumen(state){
   let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
   (state&&state.goals||[]).forEach(function(g){
-    if(!g) return;
-    const gv=metaConAportes(g,state);
-    ahorrado+=repCts(gv.saved); objetivo+=repCts(g.target);
+    // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
+    // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
+    if(!g||metaKindDe(g)==="libertad") return;
+    const gv=metaKindDe(g)?metaVista(g,state):metaConAportes(g,state);
+    ahorrado+=repCts(gv.saved); objetivo+=repCts(gv.sinObjetivo?0:gv.target);
+    if(gv.sinObjetivo) return;
     if(g.done||goalRemaining(gv)<=0) return;
     const r=repCts(metaRitmoReglas(state,g));
     ritmo+=r;
@@ -33845,7 +34301,7 @@ function rptMesCorto(abs){
   return (CURLANG==="en"?s:s.toLowerCase())+" "+String(Math.floor(abs/12)).slice(2);
 }
 const RPT_DEPS_REPARTO=function(s){
-  return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
+  return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
     s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado];
 };
 function useReparto(state,totals){
@@ -33900,7 +34356,6 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
-  const [verBolsas,setVerBolsas]=useState(false);
   const subDe=function(k){
     if(k==="rec") return rptPl(r.nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:r.nRec}));
     if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
@@ -33916,11 +34371,12 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
   }
   if(vista==="aho"){
-    /* El ahorro mensual planificado se edita donde ya se edita (`SavingsPlanCard`, `state.aportaciones`): UNA sola fuente de verdad. */
+    /* El ahorro al mes es `ahorroMes` (se fija en la hoja de Presupuesto de Inicio); debajo, el plan por bróker de siempre
+       (`SavingsPlanCard`, `state.aportaciones`), que ya no es el ahorro sino de dónde sale lo invertido. */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
-      React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_invertido"),rptC(r.inversion)),
+      React.createElement("div",{className:"rpt-sg"},rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),rptKv(t("rpt_invertido"),rptC(r.inversion)),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
   /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
@@ -33929,24 +34385,13 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   // Gastos sale aunque aún no se haya gastado nada si hay presupuesto: su línea dice «0 de 1.200» y la previsión va debajo.
   const pasos=r.trozos.filter(function(x){ return x.k!=="lib"&&(x.c>0||x.k==="gas"&&r.presupuesto!=null); });
   const res=r.entra==null?null:r.falta>0?{l:t("rpt_faltan"),a:rptC(r.falta),c:"rojo"}:r.libre>0?{l:r.st==="nobud"?t("rpt_libre_hasta"):t("rpt_sobran"),a:rptC(r.libre),c:"verde"}:{l:t("rpt_todo"),a:"",c:"verde"};
-  // Ahorro se despliega en sus bolsas, euro por euro (suman la línea); la edición sigue a un toque.
-  const bolsaFila=function(key,nombreB,c){
-    return React.createElement("div",{key:key,className:"cas-bolsa","data-bolsa":key,"data-cts":c},React.createElement("span",null,nombreB),React.createElement("b",{className:"num"},rptC(c)));
-  };
-  const bolsas=function(){
-    return React.createElement("div",{key:"bolsas",className:"v4-bol-fold"+(verBolsas?" open":"")},React.createElement("div",{inert:verBolsas?undefined:""},
-      React.createElement("div",{className:"cas-bolsas","data-testid":"plan-bolsas"},
-        r.bolsas.map(function(b){ return bolsaFila(b.key,bolsaNombre(b),b.c); }),
-        r.ahoExtra>0&&bolsaFila("extra",t("bolsa_extra"),r.ahoExtra),
-        React.createElement("button",{type:"button",className:"cas-bolsas-edit","data-testid":"plan-bolsas-editar",onClick:function(){ setVista("aho"); }},t("fj_edit")))));
-  };
+  // Ahorro ya no se despliega en bolsas (el reparto vive en Metas, diseño 29/11/2026): un toque abre su hoja, como Gastos.
   const paso=function(x){
-    const fila=React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,"aria-expanded":x.k==="aho"?verBolsas:undefined,
-      onClick:function(){ if(x.k==="aho") setVerBolsas(function(v){ return !v; }); else if(x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
+    return React.createElement("button",{key:x.k,type:"button",className:"cas-row","data-k":x.k,"data-c":x.c,
+      onClick:function(){ if(x.k==="aho"||x.k==="gas") setVista(x.k); else onJump(x.k==="rec"?"recibos":x.k==="deu"?"deudas":"metas"); }},
       React.createElement("span",{className:"cas-nm"},React.createElement("i",{className:"rpt-sw",style:{background:"var("+RPT_COLS[x.k]+")"}}),nombre[x.k]),
       React.createElement("span",{className:"cas-sub"},subDe(x.k)),
-      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px",transform:x.k==="aho"&&verBolsas?"rotate(90deg)":undefined})));
-    return x.k==="aho"?React.createElement(React.Fragment,{key:x.k},fila,bolsas()):fila;
+      React.createElement("span",{className:"cas-am"},"− "+rptC(x.c),rptIcon("chevr",13,{marginLeft:6,opacity:.5,verticalAlign:"-1px"})));
   };
   return React.createElement(RptHoja,{title:t("rpt_sheet_title"),onClose:onClose,testid:"plan-reparto-hoja"},
     React.createElement("div",{className:"cas-entra"},React.createElement("span",null,t("rpt_entran")),
@@ -34214,9 +34659,15 @@ function RptMetaFicha({g,state,h,onClose}){
       gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null,
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
-function RptMetasVista({state,goals,h,tabs,onAdd,onInfo}){
-  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog]);
-  const abiertas=goals.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=goals.filter(function(g){ return abiertas.indexOf(g)<0; });
+function RptMetasVista({state,set,totals,goals,h,tabs,onAdd,onInfo,onOferta}){
+  const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts]);
+  // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
+  const normales=goals.filter(function(g){ return !metaKindDe(g); });
+  const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
+  const ofertas=React.createElement(MbOfertas,{state:state,set:set,onCrear:onOferta});
+  // Sin ninguna meta todavía no hay cabecera que sumar: el selector, «Lo básico» y las ofertas; el vacío lo pone Goals.
+  if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas);
+  const abiertas=normales.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=normales.filter(function(g){ return abiertas.indexOf(g)<0; });
   const fila=function(g){
     const gv=metaConAportes(g,state), eta=goalEta(gv,metaRitmoMensual(state,g));
     const dot=eta.cls==="warn"?React.createElement("i",{className:"rpt-dot",key:"p"}):eta.cls==="ok"?React.createElement("i",{className:"rpt-dot ok",key:"p"}):null;
@@ -34230,8 +34681,225 @@ function RptMetasVista({state,goals,h,tabs,onAdd,onInfo}){
       accion:onAdd&&React.createElement(RptAnadir,{act:"goal-new",label:t("v4_goal_new"),onClick:onAdd}),
       celdas:[{l:t("rpt_m_apartas"),v:rptC0(res.ritmo)+t("rpt_m_mes")},{l:f2[0],v:f2[1],cls:res.hueco>0||res.vencidas>0?"warn":res.conFecha>0?"ok":""}]}),
     tabs,
+    basico,
+    ofertas,
     abiertas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_en_marcha"))),React.createElement("div",{className:"rpt-list"},abiertas.map(fila))),
     hechas.length>0&&React.createElement("section",{className:"rpt-sec"},React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("rpt_m_conseguidas"))),React.createElement("div",{className:"rpt-list"},hechas.map(fila))));
+}
+/* ---------------- Metas › «Lo básico»: el colchón y la Libertad (diseño de Metas, trozo 7) ----------------
+   Dos tarjetas fijas encima de «En marcha». Su objetivo no lo escribe nadie: sale del gasto real (`metaVista`), y
+   lo que se elige son los meses o la tasa con chips. Antes de crearlas ya enseñan su cifra (para que se entienda qué
+   se va a crear); crear es un toque y nunca sucede solo. La Libertad mira la cartera ENTERA a mercado (fondos,
+   ETF, acciones, oro…): la misma cifra que Cartera, partida en lo que pusiste tú y lo que hizo el mercado. */
+// Una cifra grande se cuenta desde 0 solo la primera vez en la sesión (500 ms); después aparece quieta. La clave
+// recuerda cuál ya se contó: volver a la pestaña no repite el número de feria.
+const _mbContadas={};
+function useMbCuenta(valor, clave){
+  const anima=!_mbContadas[clave]&&valor>0&&!mcReduced();
+  const [v,setV]=useState(anima?0:valor);
+  useEffect(function(){
+    if(!anima){ setV(valor); return undefined; }
+    _mbContadas[clave]=1;
+    let raf=0, fuera=false;
+    const t0=performance.now();
+    const paso=function(now){
+      if(fuera) return;
+      const p=Math.min(1,Math.max(0,(now-t0)/500));
+      setV(p>=1?valor:valor*(1-Math.pow(1-p,3)));
+      if(p<1) raf=requestAnimationFrame(paso);
+    };
+    raf=requestAnimationFrame(paso);
+    return function(){ fuera=true; cancelAnimationFrame(raf); };
+  },[valor]);
+  return v;
+}
+// Las barras salen de 0 al montar: el primer pintado va a 0 y el siguiente a su sitio, así la transición del CSS
+// tiene un «antes». Con movimiento reducido ya nacen en su sitio.
+function useMbListo(){
+  const [listo,setListo]=useState(mcReduced());
+  useEffect(function(){
+    if(listo) return undefined;
+    let r2=0;
+    const r1=requestAnimationFrame(function(){ r2=requestAnimationFrame(function(){ setListo(true); }); });
+    return function(){ cancelAnimationFrame(r1); cancelAnimationFrame(r2); };
+  },[]);
+  return listo;
+}
+// Objetivo en pantalla redondeado a 100 €: es una cifra de orientación, los céntimos viven dentro.
+function mbObj(x){ return eur0(Math.round((x||0)/100)*100); }
+function mbPct(n){ return String(n).replace(".",numDecSep())+" %"; }
+function mbVeces(tasa){ return String(Math.round(1000/tasa)/10).replace(".",numDecSep()); }
+// Lo que ya aparta en el presupuesto viejo para emergencias (bolsas de `aportaciones`): se ofrece como «Al mes».
+function mbBolsaEmergencia(state){
+  return ((state&&state.aportaciones)||[]).reduce(function(a,x){ return a+(x&&x.bolsa==="emergencia"?Math.round((Number(x.amount)||0)*100):0); },0)/100;
+}
+function mbIrInversiones(){ try{ window.dispatchEvent(new CustomEvent("mc-go-inversiones")); }catch(e){} }
+// Chips de meses (3 | 6) o de tasa (4 % | 3,5 % | 3 %). Segmentado, con el marcado que se desliza.
+function MbChips({kind,sel,onPick}){
+  const ops=kind==="emergencia"?META_MESES:META_TASAS;
+  const i=Math.max(0,ops.indexOf(sel));
+  return React.createElement("div",{className:"mb-chips",role:"radiogroup","aria-label":kind==="emergencia"?t("gl_kind_emergencia"):t("mb_libertad_t"),
+      "data-testid":"mb-chips-"+kind,style:{"--n":ops.length,"--i":i},onClick:function(e){ e.stopPropagation(); }},
+    React.createElement("i",{className:"mb-chip-on","aria-hidden":"true"}),
+    ops.map(function(n){
+      return React.createElement("button",{key:n,type:"button",role:"radio","aria-checked":n===sel,className:"mb-chip"+(n===sel?" on":""),"data-v":n,
+        onClick:function(){ if(n!==sel){ mcTickHaptic(); onPick(n); } }},kind==="emergencia"?tf("mb_n_meses",{n:n}):mbPct(n));
+    }));
+}
+// Barra de la Libertad partida en dos tonos: lo que pusiste tú y lo que añadió el mercado (si restó, solo lo tuyo).
+function MbBarra({pct,parte,listo}){
+  const w=listo?Math.max(0,Math.min(100,pct)):0;
+  return React.createElement("div",{className:"mb-bar"+(parte!=null?" dos":"")},
+    React.createElement("i",{style:{width:w+"%"}},parte!=null&&React.createElement("b",{style:{width:Math.max(0,Math.min(100,parte))+"%"}})));
+}
+function mbAvisos(p){
+  if(!p) return [];
+  const out=[];
+  if(p.faltaCambio>0) out.push(p.faltaCambio===1?t("mb_falta_cambio_1"):tf("mb_falta_cambio",{n:p.faltaCambio}));
+  if(p.faltaPrecio>0) out.push(p.faltaPrecio===1?t("mb_falta_precio_1"):tf("mb_falta_precio",{n:p.faltaPrecio}));
+  return out;
+}
+function mbViejoDia(state){
+  const ms=new Date((state&&state.lastPriceSync)||0).getTime();
+  // El mismo día que enseña Cartera en su aviso («datos del lunes»).
+  return isFinite(ms)&&ms>0?new Date(ms).toLocaleDateString(loc(),{weekday:"long"}):"—";
+}
+function MbTarjeta({kind,g,state,totals,h,orden}){
+  const listo=useMbListo();
+  const [selLocal,setSelLocal]=useState(kind==="emergencia"?6:4);
+  const sel=g?(kind==="emergencia"?metaMesesDe(g):metaTasaDe(g)):selLocal;
+  const gm=gastoRealMedio(state);
+  const probe=g||(kind==="emergencia"?{id:"__mb_c",kind:kind,meses:sel,saved:0}:{id:"__mb_l",kind:kind,tasa:sel,saved:0});
+  const gv=metaVista(probe,state,totals);
+  const lib=kind==="libertad", p=lib?gv.cartera:null;
+  const sinGasto=gm.mes==null;
+  const obj=gv.sinObjetivo?null:gv.target;
+  const saved=gv.saved||0;
+  const pct=obj>0?Math.min(100,saved/obj*100):0;
+  const sinInv=lib&&!(saved>0)&&!((state.investments||[]).some(function(i){ return i&&!i.fileGone; }));
+  const bolsa=!lib&&!g?mbBolsaEmergencia(state):0;
+  const titulo=lib?t("mb_libertad_t"):t("gl_kind_emergencia");
+  const sub=sinGasto?null:lib?tf("mb_veces_sub",{n:mbVeces(sel)}):tf("mb_meses_sub",{n:sel});
+  // La cifra grande: lo ahorrado; sin crear el colchón todavía no hay nada ahorrado, así que es lo que haría falta.
+  const grande=!g&&!lib?(obj||0):saved;
+  const cuenta=useMbCuenta(grande,kind+(g?":g":":p"));
+  const parte=lib&&saved>0&&p&&p.puesto>0?Math.min(100,p.puesto/saved*100):null;
+  const avisos=lib?mbAvisos(p):[];
+  const cabeza=[
+    React.createElement("span",{className:"mb-ico",key:"i","aria-hidden":"true"},g&&g.emoji?g.emoji:(lib?"🌅":"🛟")),
+    React.createElement("span",{className:"mb-tt",key:"t"},
+      React.createElement("span",{className:"mb-nm"},titulo),
+      sub&&React.createElement("span",{className:"mb-sub mb-fade",key:"s"+sel},sub,gm.provisional&&React.createElement("em",{className:"mb-prov","data-testid":"mb-provisional"},t("mb_provisional")))),
+    g&&React.createElement("span",{className:"mb-go",key:"c","aria-hidden":"true"},rptIcon("chevr",18))];
+  // Sin gasto medido no hay objetivo: la Libertad solo enseña su cifra si ya hay cartera (un «0 €» suelto no dice nada).
+  const cifras=!(sinGasto&&!(lib&&saved>0))&&React.createElement("div",{className:"mb-cifras"},
+    React.createElement("span",{className:"mb-big"+(!g&&!lib||!(grande>0)?" q":""),"data-testid":"mb-cifra-"+kind},eur0(cuenta)),
+    !(!g&&!lib)&&React.createElement("span",{className:"mb-de mb-fade",key:"d"+sel,"data-testid":"mb-objetivo-"+kind},obj!=null?tf("mb_de",{x:mbObj(obj)}):""));
+  return React.createElement("article",{className:"mb-card"+(g?" on":""),"data-testid":"mb-"+kind,"data-kind":kind,style:{animationDelay:(orden||0)*70+"ms"}},
+    g?React.createElement("button",{type:"button",className:"mb-head","data-act":"mb-open","aria-label":titulo,onClick:function(){ h.abrir(g); }},cabeza)
+      :React.createElement("div",{className:"mb-head"},cabeza),
+    sinGasto&&!lib?React.createElement("p",{className:"mb-nota","data-testid":"mb-sin-gasto"},t("mb_sin_gasto_c")):null,
+    cifras,
+    sinGasto&&lib?React.createElement("p",{className:"mb-nota","data-testid":"mb-sin-gasto"},t("mb_sin_gasto_l")):null,
+    (g||lib)&&!sinGasto&&React.createElement(MbBarra,{pct:pct,parte:parte,listo:listo}),
+    lib&&saved>0&&p&&React.createElement("div",{className:"mb-ley","data-testid":"mb-ley"},
+      React.createElement("span",null,React.createElement("i",{className:"a"}),t("mb_puesto")," ",React.createElement("b",null,eur0(p.puesto))),
+      React.createElement("span",null,React.createElement("i",{className:"b"+(p.mercado<0?" neg":"")}),t("mb_mercado")," ",React.createElement("b",{className:p.mercado<0?"neg":""},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))))),
+    avisos.map(function(a){ return React.createElement("p",{className:"mb-aviso",key:a,"data-testid":"mb-aviso"},a); }),
+    lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso",key:"v","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
+    sinInv&&React.createElement("div",{className:"mb-empieza"},React.createElement("span",null,t("mb_empieza")),
+      React.createElement("button",{type:"button",className:"rpt-link","data-act":"mb-ir-inversiones",onClick:mbIrInversiones},t("mb_ir_inversiones"))),
+    bolsa>0&&!sinGasto&&React.createElement("p",{className:"mb-nota","data-testid":"mb-ya-apartas"},tf("mb_ya_apartas",{x:eur0(bolsa)})),
+    !sinGasto&&React.createElement(MbChips,{kind:kind,sel:sel,onPick:function(n){
+      if(!g){ setSelLocal(n); return; }
+      h.cambiar(g,kind==="emergencia"?{meses:n}:{tasa:n});
+    }}),
+    lib&&!sinGasto&&React.createElement("p",{className:"mb-ayuda"},t("mb_tasa_ayuda")),
+    !g&&!sinGasto&&React.createElement("button",{type:"button",className:"rpt-btn mb-crear","data-act":"mb-crear-"+kind,
+      onClick:function(){ h.crear(kind,kind==="emergencia"?{meses:sel,monthly:bolsa>0?bolsa:null}:{tasa:sel}); }},t("mb_empezar")));
+}
+function MbBasico({state,totals,h}){
+  const col=metaDeKind(state,"emergencia"), lib=metaDeKind(state,"libertad");
+  return React.createElement("section",{className:"rpt-sec mb-sec","data-sec":"basico","data-testid":"metas-basico"},
+    React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("mb_basico"))),
+    React.createElement("div",{className:"mb-grid"},
+      React.createElement(MbTarjeta,{kind:"emergencia",g:col,state:state,totals:totals,h:h,orden:0,key:"c"}),
+      React.createElement(MbTarjeta,{kind:"libertad",g:lib,state:state,totals:totals,h:h,orden:1,key:"l"})));
+}
+/* Bolsas propias del presupuesto viejo («Viaje», 80 €/mes) que aún no son meta: una línea cada una que abre la hoja
+   de meta nueva ya rellena (nombre y «Al mes»; el objetivo lo pone él). Nunca se convierten solas; la × la descarta
+   para siempre (`settings.bolsasOfrecidas`). Una meta con el mismo nombre ya la cubre. */
+function mbOfertas(state){
+  const vistas=(state.settings&&state.settings.bolsasOfrecidas)||[];
+  const nombres={}; (state.goals||[]).forEach(function(g){ if(g&&g.name) nombres[String(g.name).trim().toLowerCase()]=1; });
+  return (state.aportaciones||[]).filter(function(x){
+    return x&&x.bolsa==="propia"&&Number(x.amount)>0&&x.name&&vistas.indexOf(x.id)<0&&!nombres[String(x.name).trim().toLowerCase()];
+  });
+}
+function MbOfertas({state,set,onCrear}){
+  const lista=mbOfertas(state);
+  if(!lista.length) return null;
+  const descartar=function(x){
+    set(function(s){ const st=s.settings||{}, ya=st.bolsasOfrecidas||[]; return ya.indexOf(x.id)>=0?s:Object.assign({},s,{settings:Object.assign({},st,{bolsasOfrecidas:ya.concat([x.id])})}); });
+  };
+  return React.createElement("section",{className:"rpt-sec","data-sec":"ofertas","data-testid":"metas-ofertas"},
+    React.createElement("div",{className:"rpt-sech"},React.createElement("span",null,t("mb_oferta_t"))),
+    React.createElement("div",{className:"rpt-list rpt-card"},lista.map(function(x){
+      return React.createElement("div",{className:"mb-of",key:x.id,"data-bolsa":x.id},
+        React.createElement("button",{type:"button",className:"mb-of-b","data-act":"mb-oferta",onClick:function(){ onCrear(x); }},
+          React.createElement("span",{className:"rpt-lvl empty","aria-hidden":"true"},rptIcon("plus",18)),
+          React.createElement("span",null,tf("mb_oferta",{name:x.name,x:eur0(x.amount)}))),
+        React.createElement("button",{type:"button",className:"mb-of-x","aria-label":t("mb_descartar"),"data-act":"mb-oferta-x",onClick:function(){ descartar(x); }},rptIcon("x",16)));
+    })));
+}
+/* La ficha del colchón y de la Libertad: en vez de «Editar objetivo», los chips; y las filas que explican la cifra
+   (tu gasto medio, y en Libertad lo puesto por ti, el mercado, lo que aportas al mes y qué hay en la cartera). */
+function MbFicha({g,state,totals,h,onClose}){
+  const kind=metaKindDe(g), lib=kind==="libertad";
+  const gv=metaVista(g,state,totals), gm=gastoRealMedio(state), p=gv.cartera, a=gv.aportacion;
+  const listo=useMbListo();
+  const cierra=useRef(null);
+  const obj=gv.sinObjetivo?null:gv.target, saved=gv.saved||0, pct=obj>0?Math.min(100,saved/obj*100):0;
+  // En Libertad `gv.monthly` ya es lo que aportas al bróker (o el «Al mes» que él fijó): `metaRitmoMensual` lo devuelve tal cual.
+  const ritmo=metaRitmoMensual(state,lib?gv:g);
+  const eta=obj>0?goalEta(gv,metaRitmoMensual(state,lib?gv:g)):null;
+  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
+  const raro=(gm.meses||[]).filter(function(f){ return f.atipico; }).map(function(f){ return monthLong(f.m-1); });
+  // Lo que se quedó fuera de la media se dice: un mes sin datos y el banco cuyo gasto no cuenta (rev-metas-dinero H3/H4).
+  const vacio=(gm.vacios||[]).map(function(f){ return monthLong(f.m-1); });
+  const fueraB=(gm.bancosFuera||[]).map(function(e){ return ENT[e]?ENT[e].label:e; });
+  const rem=obj>0?Math.max(0,obj-saved):0;
+  const pie=rptPie(!lib&&!g.done&&rem>0&&React.createElement("button",{key:"a",type:"button",className:"rpt-btn","data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute")),
+    function(){ onClose(); h.editar(g); },function(){ onClose(); h.eliminar(g); });
+  const porTipo={};
+  if(lib) (state.investments||[]).forEach(function(i){ if(!i||i.fileGone) return; const v=invValueEur(i,state); if(v==null) return; const k=invTipoDe(i); porTipo[k]=(porTipo[k]||0)+v; });
+  const tipos=["fondo","etf","acciones","materias"].filter(function(k){ return porTipo[k]>0; });
+  const kvSub=function(k,v,s,test){ return React.createElement("div",{className:"rpt-kv mb-kv2",key:k,"data-testid":test||undefined},
+    React.createElement("span",null,k,s&&React.createElement("small",null,s)),React.createElement("b",null,v)); };
+  return React.createElement(RptHoja,{title:(g.emoji||(lib?"🌅":"🛟"))+" "+(lib?t("mb_libertad_t"):g.name),onClose:onClose,closer:cierra,foot:pie,testid:"plan-meta-ficha"},
+    React.createElement("div",{className:"rpt-big","data-testid":"goal-saved",style:{marginTop:8}},eur0(saved)),
+    React.createElement("div",{className:"rpt-hs mb-fade",key:"o"+(lib?metaTasaDe(g):metaMesesDe(g))},obj!=null?tf("rpt_m_de",{x:mbObj(obj),p:Math.round(pct)}):"—"),
+    React.createElement(MbBarra,{pct:pct,parte:lib&&saved>0&&p&&p.puesto>0?Math.min(100,p.puesto/saved*100):null,listo:listo}),
+    React.createElement(MbChips,{kind:kind,sel:lib?metaTasaDe(g):metaMesesDe(g),onPick:function(n){ h.cambiar(g,lib?{tasa:n}:{meses:n}); }}),
+    lib&&React.createElement("p",{className:"mb-ayuda"},t("mb_tasa_ayuda")),
+    mbAvisos(p).map(function(x){ return React.createElement("p",{className:"mb-aviso",key:x,"data-testid":"mb-aviso"},x); }),
+    lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
+    React.createElement("div",{className:"rpt-sg"},
+      // Libertad sin ritmo: «Sin previsión» repetía el «Sin ritmo» de «Al mes» dos filas más abajo (filtro de diseño).
+      (lib&&!gv.sinObjetivo&&!(ritmo>0))?null:rptKv(t("rpt_m_estado"),estado),
+      gm.mes!=null&&kvSub(t("mb_gasto_medio"),eur0(gm.mes)+t("rpt_m_mes"),
+        [tf("mb_n_meses",{n:gm.n}),gm.provisional?t("mb_provisional"):null,raro.length?tf("mb_mes_raro",{m:raro.join(", ")}):null,vacio.length?tf("mb_mes_vacio",{m:vacio.join(", ")}):null,fueraB.length?tf("mb_banco_fuera",{b:fueraB.join(", ")}):null].filter(Boolean).join(" · "),"mb-gasto-medio"),
+      lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
+      lib&&p&&kvSub(t("mb_mercado"),React.createElement("span",{className:p.mercado<0?"neg":"pos"},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))),null,"mb-mercado"),
+      lib&&p&&p.regalo>0?kvSub(t("mb_regalo"),eur0(p.regalo),null,"mb-regalo"):null,
+      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.previsto&&a.mes>0?t("mb_previsto"):null,"mb-al-mes"):null,
+      !lib?rptKv(t("rpt_m_al_mes"),ritmo>0?eur0(ritmo):t("rpt_m_sin_ritmo")):null,
+      !lib&&rem>0?rptKv(t("rpt_m_faltan"),mbObj(rem)):null,
+      !lib&&gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null),
+    lib&&tipos.length>0&&React.createElement("div",{className:"rpt-sg mb-tipos","data-testid":"mb-en-cartera"},
+      React.createElement("div",{className:"mb-sgt"},t("mb_en_cartera")),
+      tipos.map(function(k){ return React.createElement("div",{className:"rpt-kv",key:k,"data-tipo":k},React.createElement("span",null,t("type_"+k)),React.createElement("b",null,eur0(porTipo[k]))); })),
+    lib&&React.createElement("button",{type:"button",className:"rpt-link mb-proy","data-act":"mb-ver-proyeccion",onClick:function(){ onClose(); mbIrInversiones(); }},t("mb_ver_proy")));
 }
 /* ============================================================
    IMPORTAR UNA HOJA DE CÁLCULO CON GASTOS (Excel o CSV)
@@ -35843,19 +36511,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   // Banco a resaltar al entrar (viene del sync o del banner de Cartera): lo centramos en
   // pantalla, que con tres o cuatro bancos enlazados el bueno se pierde en la lista (2026-07-24).
-  // TR llega como focus «trade_republic» → abre su ficha de bróker, no una fila OB.
+  // TR y MyInvestor llegan como focus con su clave de bróker → abre su ficha, no una fila OB.
   const focusRef=useRef(null);
   useEffect(function(){
     if(!focusAspsp) return;
-    if(focusAspsp==="trade_republic" || focusAspsp==="tr"){
+    const brFocus=focusAspsp==="tr"?"trade_republic":focusAspsp;
+    if(brFocus==="trade_republic" || brFocus==="myinvestor"){
       // Si venías a reconectar y TR no estaba en `brokersOn`, su fila ni existía: el deep-link
       // aterrizaba en una lista sin TR, sin fallo visible (2026-07-31). Reconectar SIEMPRE implica
       // que la quieres ver. Y se abre su ficha directamente: antes había que bajar a buscarla
       // («le doy y no me lleva a Trade Republic», 2026-07-31).
-      if(brokersOn.indexOf("trade_republic")<0){
-        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat(["trade_republic"])})}); });
+      if(brokersOn.indexOf(brFocus)<0){
+        set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{brokersOn:brokersOn.concat([brFocus])})}); });
       }
-      setFicha("br:trade_republic");
+      setFicha("br:"+brFocus);
       return;
     }
     if(!links || !links.length) return;
@@ -35918,7 +36587,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     if(b&&b.status) Promise.resolve(b.status()).then(function(r){ setTrSt(r&&r.connected?"ok":(trAuthExpiredSaved()?"dead":"off")); }).catch(function(){ setTrSt("off"); });
     else setTrSt(trAuthExpiredSaved()?"dead":"off");
     if(!cloud.enabled()){ setMiSt("off"); return; }
-    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); }).catch(function(){ setMiSt("off"); });
+    Promise.resolve(cloud.myinvestorStatus()).then(function(r){ setMiSt(r&&r.status==="active"?"ok":(r&&r.status==="expired"?"dead":"off")); if(r&&r.status==="expired") miSignalStatus(true); }).catch(function(){ setMiSt("off"); });
   },[uid]);
   const loadLinks=function(){ if(!cloud.enabled()){ setLinks([]); return; } cloud.bankLinks().then(function(rows){ setLinks(rows||[]);
     // El resumen de la fila de Ajustes se entera al momento, esté o no montado debajo.
@@ -37413,7 +38082,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e183287753d8a7295f41374d3fb84d99657323632412703849a6d970df6c481e";
+var _rnSha="99000c9734b86b222b30dcd7454a33edd22a2223a907f58e8c17ac72dbc53170";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -43811,38 +44480,10 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Atrás el lector de pantalla se queda apuntando a un nodo que ya no existe.
     requestAnimationFrame(function(){ if(invLinkRef.current) invLinkRef.current.focus(); });
   };
-  // TR desconectado (y el usuario SÍ lo tuvo conectado alguna vez → mc_tr_phone guardado):
-  // banner con botón que abre Mis bancos directamente. UX padre 2026-07-18: al ver el saldo
-  // descuadrado se fue a la app de Trade Republic — el arreglo debe estar donde está el problema.
-  // Se reconsulta al volver a primer plano y cuando App avisa por `mc-tr-status` (antes solo
-  // miraba al montar y el banner se quedaba mudo tras un sync que caducaba la sesión).
-  const [trDead,setTrDead]=useState(false);
-  useEffect(function(){
-    const check=function(){
-      const b=(typeof trBridge==="function")?trBridge():null;
-      if(!b||!b.status) return;
-      if(!(typeof trPhoneSaved==="function"&&trPhoneSaved())){ setTrDead(false); return; }
-      /* Un flag `connected=false` del puente no demuestra que la cookie haya muerto. Solo el
-         resultado firme de un sync manual (`_trAuthExpired`) enciende este banner. */
-      Promise.resolve(b.status()).then(function(r){
-        setTrDead(!!(r&&r.authExpired) || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved()));
-      }).catch(function(){});
-    };
-    check();
-    const onVis=function(){ if(document.visibilityState==="visible") check(); };
-    const onEvt=function(e){
-      if(e&&e.detail&&typeof e.detail.connected==="boolean"){
-        setTrDead(!!e.detail.authExpired || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())); return;
-      }
-      check();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("mc-tr-status", onEvt);
-    return function(){
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("mc-tr-status", onEvt);
-    };
-  },[]);
+  /* Bróker con la sesión caducada (TR o MyInvestor): una píldora bajo la cabecera de Inversiones,
+     junto a los datos que se quedan sin actualizar. UX padre 2026-07-18: el arreglo debe estar
+     donde está el problema; y sin tapar ni empujar el resto (29/11). */
+  const brkDead=useBrokerSesion(true);
   // Qué compone el gráfico del hero: liquidez / inversiones / bienes, multiseleccionables
   // (petición 2026-07-18: «quiero ver inversiones + líquido, por ejemplo»). Todo ON por defecto.
   // Se PERSISTE en settings.carteraParts (petición 2026-07-18: «que se guarde tu elección aunque
@@ -43909,13 +44550,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
-    trDead && React.createElement("div",{className:"v4-card v4-tr-issue",style:{marginTop:10,padding:"14px 16px",border:"1px solid rgba(226,112,95,.45)",background:"rgba(226,112,95,.08)"}},
-      React.createElement("div",{style:{fontWeight:800,fontSize:14.5,lineHeight:1.4}}, t("bk_tr_dead")),
-      React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:3,lineHeight:1.45}}, t("bk_tr_sub")),
-      // TR no es Open Banking: el CTA abre Mis bancos con la tarjeta de TR desplegada (PIN+SMS),
-      // nunca un OAuth de Enable Banking.
-      React.createElement("button",{type:"button",className:"v4-cta",style:{marginTop:10,height:46},onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); }catch(e){} }}, t("bk_tr_cta"))
-    ),
+    // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
+    simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
        un botón más al pie que no usaba), pero el orden que ya tuviera en settings.secOrder.cartera
        se respeta: quitar el botón no debe recolocarle la pantalla. */
@@ -43963,6 +44599,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           // El nombre largo se queda en el aria-label: «Ver todo» a secas no dice de qué.
           React.createElement("button",{type:"button",className:"link",ref:invLinkRef,"aria-label":t("iv_see_all"),
             onClick:function(){ setInvTools(true); }}, t("v4_all"))),
+        React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
         React.createElement(Investments,{state:state,set:set,fetchPrices:fetchPrices,pricing:pricing,syncInv:syncInv,showToast:showToast})
       ) }
     ].filter(function(i){ return i && i.el; });
@@ -46036,6 +46673,9 @@ function App(){
                desaparecían de la cartera (CI de beta 240, recompensas-tr con la máquina lenta). Sin libro,
                `aplicarRecompensasTR` lo suma una vez sobre lo bajado. */
             if(cloudState.trRecompensas) baseObj.trRecompensas=cloudState.trRecompensas; else delete baseObj.trRecompensas;
+            /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
+               cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
+            if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
@@ -46497,6 +47137,7 @@ function App(){
   const signalTrDead=function(){
     try{ localStorage.setItem("_trAuthExpired","1"); }catch(e){}
     try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:false}})); }catch(e){}
+    if(typeof brokerSignalStatus==="function") brokerSignalStatus("trade_republic", true);
     try{
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
@@ -46504,6 +47145,20 @@ function App(){
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
+    }
+  };
+  /* MyInvestor caído: el mismo aviso que TR (chip en Cartera y UNA noti), también en automático,
+     que es cuando el cron lo deja en `expired` sin que él haya tocado nada (29/11). */
+  const signalMiStatus=function(dead){
+    if(typeof miSignalStatus==="function") miSignalStatus(dead);
+    if(!dead){ try{ localStorage.removeItem("_miDeadNotif"); }catch(e){} return; }
+    try{
+      if(localStorage.getItem("_miDeadNotif")==="1") return;
+      localStorage.setItem("_miDeadNotif","1");
+    }catch(e){}
+    const nat=natPlugin();
+    if(nat&&nat.showNotification){
+      try{ nat.showNotification({title:t("bk_mi_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"banks|myinvestor", tag:"mi"}).catch(function(){}); }catch(e){}
     }
   };
   /* «Sale conectado pero no te avisa ni nada que se ha conectado bien» — su rechazo de
@@ -46570,14 +47225,16 @@ function App(){
     if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
+          signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
           return;
         }
-        if(!(r && r.status==="active")) return;
+        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         tried++;
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
+          signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");
         });
       }).catch(function(){ if(opts.manual) soft.push("MyInvestor"); }));
@@ -49331,6 +49988,13 @@ function App(){
     };
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
+  });
+  // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
+  // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
+  useEffect(function(){
+    const h=function(){ goInversiones(); };
+    window.addEventListener("mc-go-inversiones",h);
+    return function(){ window.removeEventListener("mc-go-inversiones",h); };
   });
   // Tras el primer pintado: NO montar vecinas en auto. Montar ±1 al toque/swipe (prepMountTab)
   // evitaba un segundo hitch a ~900 ms junto con WhatsNew (feedback 2026-07-16).

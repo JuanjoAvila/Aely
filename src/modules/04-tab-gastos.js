@@ -3606,26 +3606,23 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
     React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
 }
 
-/* «Ahorro al mes» = la suma de las bolsas (`state.aportaciones`, la misma lista que Cartera). La fila se despliega en las
-   bolsas; solo se escribe lo que se toca (`bolsasAplica`). Sin `onSaveAhorro` no sale. */
-function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}){
+/* «Ahorro al mes» es UN número (`state.ahorroMes`, diseño de Metas 29/11/2026): un campo, y el reparto se hace en Metas
+   (el enlace de debajo guarda, cierra la hoja con su bajada de siempre y abre Plan › Metas). `ahorroCts` = lo que vale
+   ahora (sin fijar, la suma de las aportaciones); solo se escribe si se toca. Sin `onSaveAhorro` no sale. */
+function BudgetSheet({open, budget, ahorroCts, onClose, onSave, onSaveAhorro, onMetas}){
   const [b,setB]=useState(budget||700);
-  const [abierto,setAbierto]=useState(false);
-  const [tocado,setTocado]=useState({});    // {clave de bolsa: texto escrito; null = quitarla}
-  const [nuevas,setNuevas]=useState([]);
-  const [falta,setFalta]=useState(false);    // «Añadir apartado» con nombre y sin importe: no se pierde en silencio
+  const [aho,setAho]=useState(null);         // texto escrito en «Ahorro al mes»; null = sin tocar
   const [kb,setKb]=useState(null);           // teclado superpuesto: {pad,alto}
-  const [foco,setFoco]=useState(null);       // campo de importe con foco: se escribe sin punto de millar
-  const [filasDe,setFilasDe]=useState(null); // apartado con varias aportaciones, desplegado
-  // Un cambio de presupuesto que llega por sync no borra lo escrito en los apartados.
+  const [foco,setFoco]=useState(false);      // con foco se escribe sin punto de millar
   /* Al abrir, todo vuelve a su estado inicial ANTES del primer pintado. La hoja no se desmonta al cerrarse, así que
-     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (Ahorro desplegado, cifras
-     escritas) y luego saltaba a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
+     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (la cifra escrita) y luego saltaba
+     a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open){ setAbierto(false); setTocado({}); setNuevas([]); setFalta(false); setFoco(null); setFilasDe(null); setB(Math.max(100, Math.round(budget||700))); }
+    if(open){ setAho(null); setFoco(false); setB(Math.max(100, Math.round(budget||700))); }
   }
+  // Un cambio de presupuesto que llega por sync no borra lo escrito en el ahorro.
   useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
@@ -3648,42 +3645,14 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
     vv.addEventListener("resize",mira); vv.addEventListener("scroll",mira);
     return function(){ clearTimeout(tm); setKb(null); vv.removeEventListener("resize",mira); vv.removeEventListener("scroll",mira); };
   },[open]);
-  // La fila recién añadida, a la vista cuando ha terminado de aparecer.
-  useEffect(function(){
-    if(!open||!nuevas.length) return undefined;
-    const tm=setTimeout(function(){
-      const filas=swipe.sheetRef.current&&swipe.sheetRef.current.querySelectorAll('[data-bolsa="nueva"]');
-      if(filas&&filas.length) filas[filas.length-1].scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"});
-    },320);
-    return function(){ clearTimeout(tm); };
-  },[open,nuevas.length]);
   if(!open) return null;
-  const bolsas=bolsasDeAhorro(aportaciones);
-  const valor=function(x){ return tocado[x.key]===null?0:tocado[x.key]!=null?ahorroImporteDe(tocado[x.key]):x.c/100; };
-  const sinImporte=function(x){ return !!x.name.trim()&&!(ahorroImporteDe(x.amount)>0); };
-  const totalAhorro=bolsas.reduce(function(n,x){ return n+Math.round(valor(x)*100); },0)+nuevas.reduce(function(n,x){ return n+Math.round(ahorroImporteDe(x.amount)*100); },0);
-  const euros=function(c){ return c%100?eur(c/100):eur0(c/100); };
-  const paso=function(id,nombre,raw,cambia){
-    const visto=foco!==id&&/\d/.test(raw)?ahorroTexto(ahorroImporteDe(raw)):raw;
-    return React.createElement("span",{className:"v4-bol-step"},
-      React.createElement("button",{type:"button","aria-label":"− "+nombre,onClick:function(){ cambia(ahorroEditable(Math.max(0,ahorroImporteDe(raw)-50))); }},"−"),
-      React.createElement("span",{className:"v4-bol-campo"},
-        React.createElement("input",{className:"num","aria-label":nombre,inputMode:"decimal",value:visto,placeholder:"0",
-          // El valor sin formato se pone antes de seleccionar: si lo pintara React después, se perdería la selección.
-          onFocus:function(e){ e.target.value=raw; e.target.select(); setFoco(id); },onBlur:function(){ setFoco(null); },onChange:function(e){ cambia(e.target.value); }}),
-        React.createElement("i",{"aria-hidden":"true"},"€")),
-      React.createElement("button",{type:"button","aria-label":"+ "+nombre,onClick:function(){ cambia(ahorroEditable(ahorroImporteDe(raw)+50)); }},"+"));
-  };
-  const ponNueva=function(i,k,v){ setNuevas(function(n){ return n.map(function(x,j){ return j===i?Object.assign({},x,{[k]:v}):x; }); }); };
-  const guardaAhorro=function(){
-    const cambios={};
-    bolsas.forEach(function(x){
-      if(x.filas.length>1||tocado[x.key]===undefined) return;
-      if(tocado[x.key]===null) cambios[x.key]=null;
-      else if(Math.round(valor(x)*100)!==x.c) cambios[x.key]=valor(x);
-    });
-    const altas=nuevas.map(function(x){ return {name:x.name,amount:ahorroImporteDe(x.amount)}; }).filter(function(x){ return x.amount>0; });
-    if(Object.keys(cambios).length||altas.length) onSaveAhorro(cambios,altas);
+  const actual=Math.max(0,ahorroCts||0)/100;
+  const raw=aho!=null?aho:ahorroEditable(actual);
+  const visto=!foco&&/\d/.test(raw)?ahorroTexto(ahorroImporteDe(raw)):raw;
+  const nombre=t("bud_ahorro_mes");
+  const guarda=function(){
+    onSave(b);
+    if(onSaveAhorro&&aho!=null){ const c=Math.round(Math.max(0,ahorroImporteDe(aho))*100); if(c!==Math.round(actual*100)) onSaveAhorro(c/100); }
   };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
@@ -3701,61 +3670,21 @@ function BudgetSheet({open, budget, aportaciones, onClose, onSave, onSaveAhorro}
         // Habla del presupuesto: va pegado a él, no encima del ahorro.
         React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"10px 0 0",textAlign:"center"}}, t("v4_budget_sheet_h")),
         onSaveAhorro&&React.createElement("div",{className:"v4-bud-aho","data-testid":"budget-ahorro"},
-          React.createElement("button",{type:"button",className:"v4-bol-tot","data-testid":"budget-ahorro-toggle","aria-expanded":abierto,onClick:function(){ setAbierto(function(v){ return !v; }); }},
-            React.createElement("span",null,t("bud_ahorro_mes")),
-            React.createElement("b",{className:"serif num","data-testid":"budget-ahorro-val"}, euros(totalAhorro)),
-            React.createElement(I.chev,{className:"chev"+(abierto?" open":"")})),
-          React.createElement("div",{className:"v4-bol-fold"+(abierto?" open":"")},React.createElement("div",{inert:abierto?undefined:""},
-          React.createElement("div",{className:"v4-bol-list","data-testid":"budget-bolsas"},
-            bolsas.map(function(x){
-              const nombre=bolsaNombre(x);
-              const pon=function(v){ setTocado(function(o){ return Object.assign({},o,{[x.key]:v}); }); };
-              // Varias aportaciones en un apartado: la fila las despliega (se editan una a una en Cartera).
-              if(x.filas.length>1){
-                const ver=filasDe===x.key;
-                return React.createElement(React.Fragment,{key:x.key},
-                  React.createElement("button",{type:"button",className:"v4-bol-row v4-bol-multi","data-bolsa":x.key,"aria-expanded":ver,onClick:function(){ setFilasDe(ver?null:x.key); }},
-                    React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre),
-                      React.createElement("small",null,tf("bolsa_varias",{n:x.filas.length}))),
-                    React.createElement("b",{className:"num"},euros(x.c)),
-                    React.createElement(I.chev,{className:"chev"+(ver?" open":"")})),
-                  React.createElement("div",{className:"v4-bol-fold"+(ver?" open":"")},React.createElement("div",{inert:ver?undefined:""},
-                    x.filas.map(function(a){
-                      return React.createElement("div",{key:a.id,className:"v4-bol-sub"},
-                        React.createElement("span",null,a.name||t("d_saving")),
-                        React.createElement("b",{className:"num"},euros(Math.round((Number(a.amount)||0)*100))));
-                    }))));
-              }
-              const fila=React.createElement("div",{key:x.key,className:"v4-bol-row","data-bolsa":x.key},
-                React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre),
-                  x.kind==="propia"&&valor(x)===0&&React.createElement("button",{type:"button",className:"v4-bol-quita","aria-label":t("sv_del_aria")+": "+nombre,onClick:function(){ pon(null); }},"✕")),
-                paso(x.key,nombre,tocado[x.key]!=null?tocado[x.key]:ahorroEditable(x.c/100),pon));
-              if(x.kind!=="propia") return fila;
-              // Solo las propias se quitan: se pliegan en vez de desaparecer de golpe.
-              const fuera=tocado[x.key]===null;
-              return React.createElement("div",{key:x.key,className:"v4-bol-fold aely-fila-fold"+(fuera?"":" open")},
-                React.createElement("div",{inert:fuera?"":undefined},fila));
-            }),
-            nuevas.map(function(x,i){
-              const sinCifra=falta&&sinImporte(x);
-              return React.createElement("div",{key:"n"+i,className:"v4-bol-fold aely-fila-fold open aely-entra"},React.createElement("div",null,
-              React.createElement("div",{className:"v4-bol-row","data-bolsa":"nueva"},
-                React.createElement("input",{className:"af-in v4-bol-nm","aria-label":t("bolsa_nombre"),placeholder:t("bolsa_nombre"),maxLength:40,value:x.name,onChange:function(e){ ponNueva(i,"name",e.target.value); }}),
-                paso("n"+i,x.name.trim()||t("sv_amount_aria"),x.amount,function(v){ ponNueva(i,"amount",v); }),
-                React.createElement("div",{className:"v4-bol-fold v4-bol-falta"+(sinCifra?" open":"")},React.createElement("div",null,
-                  React.createElement("small",{role:sinCifra?"alert":undefined},t("bolsa_falta")))))));
-            }),
-            React.createElement("button",{type:"button",className:"v4-bol-add","data-testid":"budget-bolsa-add",onClick:function(){ setNuevas(function(n){ return n.concat([{name:"",amount:""}]); }); }},"+ "+t("bolsa_add"))))))
+          React.createElement("div",{className:"v4-bol-row v4-bud-aho-uno"},
+            React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre)),
+            React.createElement("span",{className:"v4-bol-step"},
+              React.createElement("button",{type:"button","aria-label":"− "+nombre,onClick:function(){ setAho(ahorroEditable(Math.max(0,ahorroImporteDe(raw)-50))); }},"−"),
+              React.createElement("span",{className:"v4-bol-campo"},
+                React.createElement("input",{className:"num","aria-label":nombre,"data-testid":"budget-ahorro-campo",inputMode:"decimal",value:visto,placeholder:"0",
+                  // El valor sin formato se pone antes de seleccionar: si lo pintara React después, se perdería la selección.
+                  onFocus:function(e){ e.target.value=raw; e.target.select(); setFoco(true); },onBlur:function(){ setFoco(false); },onChange:function(e){ setAho(e.target.value); }}),
+                React.createElement("i",{"aria-hidden":"true"},"€")),
+              React.createElement("button",{type:"button","aria-label":"+ "+nombre,onClick:function(){ setAho(ahorroEditable(ahorroImporteDe(raw)+50)); }},"+"))),
+          onMetas&&React.createElement("button",{type:"button",className:"v4-bud-metas","data-testid":"budget-ahorro-metas",
+            onClick:function(){ guarda(); swipe.close(function(){ onClose(); onMetas(); }); }},
+            t("bud_repartir_metas"),React.createElement("span",{"aria-hidden":"true"}," ›")))
         ),
-        React.createElement("button",{className:"v4-cta",style:{marginTop:0},onClick:function(){
-          const i=nuevas.findIndex(sinImporte);
-          if(i>=0){
-            setAbierto(true); setFalta(true);
-            const campo=swipe.sheetRef.current.querySelectorAll('[data-bolsa="nueva"] .v4-bol-campo input')[i];
-            setTimeout(function(){ if(campo) campo.focus(); },0);
-            return;
-          }
-          onSave(b); if(onSaveAhorro) guardaAhorro(); swipe.close(); }}, t("save"))
+        React.createElement("button",{className:"v4-cta",style:{marginTop:0},onClick:function(){ guarda(); swipe.close(); }}, t("save"))
       )
     ), document.body);
 }

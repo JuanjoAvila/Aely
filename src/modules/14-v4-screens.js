@@ -4780,38 +4780,10 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Atrás el lector de pantalla se queda apuntando a un nodo que ya no existe.
     requestAnimationFrame(function(){ if(invLinkRef.current) invLinkRef.current.focus(); });
   };
-  // TR desconectado (y el usuario SÍ lo tuvo conectado alguna vez → mc_tr_phone guardado):
-  // banner con botón que abre Mis bancos directamente. UX padre 2026-07-18: al ver el saldo
-  // descuadrado se fue a la app de Trade Republic — el arreglo debe estar donde está el problema.
-  // Se reconsulta al volver a primer plano y cuando App avisa por `mc-tr-status` (antes solo
-  // miraba al montar y el banner se quedaba mudo tras un sync que caducaba la sesión).
-  const [trDead,setTrDead]=useState(false);
-  useEffect(function(){
-    const check=function(){
-      const b=(typeof trBridge==="function")?trBridge():null;
-      if(!b||!b.status) return;
-      if(!(typeof trPhoneSaved==="function"&&trPhoneSaved())){ setTrDead(false); return; }
-      /* Un flag `connected=false` del puente no demuestra que la cookie haya muerto. Solo el
-         resultado firme de un sync manual (`_trAuthExpired`) enciende este banner. */
-      Promise.resolve(b.status()).then(function(r){
-        setTrDead(!!(r&&r.authExpired) || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved()));
-      }).catch(function(){});
-    };
-    check();
-    const onVis=function(){ if(document.visibilityState==="visible") check(); };
-    const onEvt=function(e){
-      if(e&&e.detail&&typeof e.detail.connected==="boolean"){
-        setTrDead(!!e.detail.authExpired || (typeof trAuthExpiredSaved==="function"&&trAuthExpiredSaved())); return;
-      }
-      check();
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("mc-tr-status", onEvt);
-    return function(){
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("mc-tr-status", onEvt);
-    };
-  },[]);
+  /* Bróker con la sesión caducada (TR o MyInvestor): una píldora bajo la cabecera de Inversiones,
+     junto a los datos que se quedan sin actualizar. UX padre 2026-07-18: el arreglo debe estar
+     donde está el problema; y sin tapar ni empujar el resto (29/11). */
+  const brkDead=useBrokerSesion(true);
   // Qué compone el gráfico del hero: liquidez / inversiones / bienes, multiseleccionables
   // (petición 2026-07-18: «quiero ver inversiones + líquido, por ejemplo»). Todo ON por defecto.
   // Se PERSISTE en settings.carteraParts (petición 2026-07-18: «que se guarde tu elección aunque
@@ -4878,13 +4850,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
-    trDead && React.createElement("div",{className:"v4-card v4-tr-issue",style:{marginTop:10,padding:"14px 16px",border:"1px solid rgba(226,112,95,.45)",background:"rgba(226,112,95,.08)"}},
-      React.createElement("div",{style:{fontWeight:800,fontSize:14.5,lineHeight:1.4}}, t("bk_tr_dead")),
-      React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:3,lineHeight:1.45}}, t("bk_tr_sub")),
-      // TR no es Open Banking: el CTA abre Mis bancos con la tarjeta de TR desplegada (PIN+SMS),
-      // nunca un OAuth de Enable Banking.
-      React.createElement("button",{type:"button",className:"v4-cta",style:{marginTop:10,height:46},onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:"trade_republic"}})); }catch(e){} }}, t("bk_tr_cta"))
-    ),
+    // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
+    simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
        un botón más al pie que no usaba), pero el orden que ya tuviera en settings.secOrder.cartera
        se respeta: quitar el botón no debe recolocarle la pantalla. */
@@ -4932,6 +4899,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           // El nombre largo se queda en el aria-label: «Ver todo» a secas no dice de qué.
           React.createElement("button",{type:"button",className:"link",ref:invLinkRef,"aria-label":t("iv_see_all"),
             onClick:function(){ setInvTools(true); }}, t("v4_all"))),
+        React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
         React.createElement(Investments,{state:state,set:set,fetchPrices:fetchPrices,pricing:pricing,syncInv:syncInv,showToast:showToast})
       ) }
     ].filter(function(i){ return i && i.el; });

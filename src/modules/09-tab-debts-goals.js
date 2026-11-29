@@ -186,8 +186,16 @@ function debtEditExtension(d,form){
   if(!Number.isSafeInteger(n)||n<=months||debtEditResult(d,Object.assign({},form,{months:String(n)})).error) return null;
   return {months:n};
 }
-function goalEditDraft(g){ return {name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)}; }
-function goalEditResult(g,form){
+function goalEditDraft(g){
+  const d={name:g.name||"",emoji:g.emoji||"🎯",target:String(g.target||0),saved:String(g.saved||0),deadline:g.deadline||"",monthly:g.monthly==null?"":String(g.monthly)};
+  if(metaKindDe(g)==="emergencia") d.meses=metaMesesDe(g);
+  if(metaKindDe(g)==="libertad") d.tasa=metaTasaDe(g);
+  return d;
+}
+/* `state` solo hace falta para las metas con tipo: su objetivo no viene del formulario (lo que
+   traiga `form.target` se ignora), se recalcula con los meses o la tasa elegidos y se guarda la foto. */
+function goalEditResult(g,form,state){
+  if(metaKindDe(g)) return goalKindEditResult(g,form,state);
   const target=planEditNumber(form.target),saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
   if(!form.name.trim()||!(target>0)||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
   const next=Object.assign({},g);
@@ -198,6 +206,23 @@ function goalEditResult(g,form){
   if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
   if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
   if(next.target!==g.target||next.saved!==g.saved){ next.done=(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
+  return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
+}
+function goalKindEditResult(g,form,state){
+  const saved=planEditNumber(form.saved),monthly=planEditNumber(form.monthly,true);
+  if(!form.name.trim()||Number.isNaN(saved)||Number.isNaN(monthly)) return {error:"plan_edit_invalid"};
+  let next=Object.assign({},g);
+  if(form.name.trim()!==(g.name||"")) next.name=form.name.trim();
+  if(form.emoji!==(g.emoji||"🎯")) next.emoji=form.emoji;
+  if(saved!==(g.saved||0)) next.saved=+saved.toFixed(2);
+  if((monthly||null)!==(g.monthly||null)) next.monthly=monthly>0?+monthly.toFixed(2):null;
+  if(form.deadline!==(g.deadline||"")) next.deadline=form.deadline||null;
+  if(g.kind==="emergencia"&&form.meses!=null&&metaMesesDe({meses:form.meses})!==metaMesesDe(g)) next.meses=metaMesesDe({meses:form.meses});
+  if(g.kind==="libertad"&&form.tasa!=null&&metaTasaDe({tasa:form.tasa})!==metaTasaDe(g)) next.tasa=metaTasaDe({tasa:form.tasa});
+  if(state) next=metaConFoto(next,state);
+  // El colchón se cumple con lo apartado, como cualquier meta. La Libertad se mide con la cartera
+  // (`metaLibertadProgreso`), no con `saved`: aquí no se da por cumplida.
+  if(g.kind==="emergencia"&&(next.target!==g.target||next.saved!==g.saved)){ next.done=next.target>0&&(next.saved||0)>=next.target; next.doneAt=next.done?(g.doneAt||new Date().toISOString()):null; }
   return {item:JSON.stringify(next)===JSON.stringify(g)?g:next};
 }
 function planEditSame(a,b){ return JSON.stringify(a)===JSON.stringify(b); }
@@ -479,7 +504,7 @@ function metaFormCumplida(form){
   const tg=parseFloat(String(form.target).replace(',','.'))||0, sv=parseFloat(String(form.saved).replace(',','.'))||0;
   return tg>0&&sv>=tg;
 }
-function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state}){
+function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind}){
   const [dlCal,setDlCal]=useState(false), [emoOpen,setEmoOpen]=useState(false);
   const set1=function(patch){ setForm(function(o){ return Object.assign({},o,patch); }); };
   // Un emoji que no está en la lista (el de una meta antigua) se suma al principio: si no, ninguno salía marcado (filtro 253b).
@@ -487,10 +512,12 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
   return React.createElement(AddHoja,{keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
     name:form.name,setName:function(v){ set1({name:v}); },namePh:t("gl_name_ph"),
     nameLead:React.createElement("button",{type:"button",className:"rpa-emo","aria-label":t("ah_icono"),"aria-expanded":emoOpen,[attr]:"emoji",onClick:function(){ setEmoOpen(!emoOpen); }},form.emoji||"🎯"),
-    amtKey:"target",amtLabel:t("ah_objetivo"),vals:form,setVals:setForm,
-    cells:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"},
-      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}],
-    more:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
+    // Colchón y Libertad no tienen objetivo que teclear (sale del gasto real): el campo grande es lo ahorrado en el
+    // colchón y el «Al mes» en la Libertad, cuyo ahorrado es la cartera y no se escribe.
+    amtKey:kind==="emergencia"?"saved":kind==="libertad"?"monthly":"target",amtLabel:t(kind==="emergencia"?"ah_ya_ahorrado":kind==="libertad"?"ah_al_mes":"ah_objetivo"),vals:form,setVals:setForm,
+    cells:(kind?[]:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"}]).concat([
+      {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}]),
+    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
     ctaOn:ctaOn,ctaLabel:ctaLabel,onSave:onSave,notes:notes,del:del},
     // «Restar del presupuesto»: lo que antes era la tarjeta «Ahorro mensual» (una regla de reserva por meta), ahora dentro de la hoja
     // y con el mismo interruptor que las deudas. Aparta el «Al mes» de la meta de tu presupuesto.
@@ -532,8 +559,8 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     set(function(s){ return metaReservaSync(s,goal.id,on,m,ruleId); });
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
-  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,
-    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form)); },
+  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),
+    ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
       // Lo marcado desde Gastos NO está en este campo (se suma al vuelo): se dice para que no lo apunte otra vez.
@@ -1101,14 +1128,8 @@ function SavingsPlanCard({state, set, totals, showToast}){
   // El nombre que pone la app («Emergencia», «Inversión») no se repite junto al selector y lo sigue si se cambia.
   // En cualquier idioma: la fila creada en castellano sigue siendo «la de la app» al pasar a catalán.
   const esNombreDeApp=function(bolsa,name){ return (bolsa==="emergencia"||bolsa==="inversion")&&LANGS.some(function(l){ return LANG[l[0]]["bolsa_"+bolsa]===name; }); };
-  const nombreDeApartado=function(d){ return esNombreDeApp(d.bolsa,d.name); };
-  const setApartado=function(id,k){
-    setDrafts(function(ds){ return ds.map(function(d){
-      if(d.id!==id) return d;
-      const name=nombreDeApartado(d)?(k==="emergencia"||k==="inversion"?t("bolsa_"+k):""):d.name;
-      return Object.assign({},d,{bolsa:k,name:name});
-    }); });
-  };
+  /* Sin selector de apartado (diseño de Metas, trozo 9): el ahorro es un número y se reparte en Metas. La fila
+     guarda la `bolsa` que ya tenía (datos viejos intactos) y una nueva nace sin ella; el nombre siempre se ve y se edita. */
   const add=function(){ setDrafts(function(ds){ return ds.concat([{id:uid(),name:"",amount:"",ent:"myinvestor",nuevo:true}]); }); };
   // Quitar solo la marca: la fila se pliega suave y desde ese instante Guardar ya no la cuenta.
   const del=function(id){ setD(id,"fuera",true); };
@@ -1158,14 +1179,10 @@ function SavingsPlanCard({state, set, totals, showToast}){
         React.createElement("span",{className:"num aely-savings-amt"}, tf("fj_permonth",{x:eur(Number(ap.amount)||0)})));
     }),
     editing && drafts.map(function(d){
-      const auto=nombreDeApartado(d);
-      // El apartado va siempre primero, también con nombre propio: todas las filas se leen igual.
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("select",{className:"af-in aely-sv-apartado","aria-label":t("bolsa_sel"),value:d.bolsa||"otros",onChange:function(e){ setApartado(d.id,e.target.value); }},
-          ["emergencia","inversion","propia","otros"].map(function(k){ return React.createElement("option",{key:k,value:k},t("bolsa_"+k)); })),
-        !auto&&React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
           onChange:function(e){ setD(d.id,"name",e.target.value); }}),
         React.createElement("div",{className:"aely-savings-edit-line"},
           React.createElement("span",{className:"aely-sv-eur"},
@@ -1241,10 +1258,18 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     });
   };
 
-  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); }};
+  // Colchón y Libertad (trozo 7): crear es un toque en su tarjeta (una de cada tipo, `metaKindCrear`) y los chips
+  // cambian meses o tasa con la foto del objetivo al día, en la misma escritura.
+  const crearKind=function(kind,opts){ set(function(s){ return metaKindCrear(s,kind,opts).state; }); };
+  const cambiarKind=function(g,patch){
+    set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){ return x.id===g.id?metaConFoto(Object.assign({},x,patch),s):x; })}); });
+  };
+  // Una bolsa vieja del presupuesto abre la meta nueva ya rellena; el objetivo lo escribe él.
+  const desdeBolsa=function(x){ setForm(Object.assign({},blank,{name:x.name,monthly:String(x.amount).replace(".",numDecSep())})); setAdding(true); };
+  const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   return React.createElement("div",null,
-    goals.length>0 ? React.createElement(RptMetasVista,{state:state,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setAdding(true); }}) : tabs,
+    React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
     goals.length===0 && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"},t("gl_empty_t")), t("gl_empty_d")),
@@ -1260,7 +1285,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
 
     React.createElement(ContributeGoalSheet,{goal:contribGoal,state:state,onClose:function(){ setContribGoal(null); },
       onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); setContribGoal(null); }}),
-    fichaMeta&&React.createElement(RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
+    fichaMeta&&React.createElement(metaKindDe(fichaMeta)?MbFicha:RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,totals:totals,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
     editingGoal&&React.createElement(GoalEditSheet,{key:editingGoal.id,goal:editingGoal,state:state,set:set,onClose:function(){setEditingGoal(null);},onDelete:delGoal,showToast:showToast})
   );
 }
@@ -1317,3 +1342,285 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
     ), document.body);
 }
 
+
+/* GASTO REAL MEDIO (diseño de Metas, 29/11/2026): lo que de verdad cuesta un mes tuyo, para el
+   colchón y para la meta de Libertad. Se mira el pasado y no el presupuesto: el presupuesto es lo
+   que querrías gastar, y un colchón calculado con un deseo se queda corto el mes que hace falta.
+   Meses: los 6 últimos CERRADOS (el actual va a medias y bajaría la media), sin los anteriores al
+   primer movimiento y sin el primero si empezó con menos de 20 días de datos (un mes a medias no es
+   un mes). Con 3 o más se da por buena; con 1-2 sale «provisional»; con 0 no hay cifra (null).
+   Cada mes = día a día bruto (`closedMonthBudgetStats().spent`, que ya saca neutras, traspasos
+   propios, posibles repetidos, lápidas, aportaciones a metas y cargos de recibo; y aquí, el cargo de
+   cuota aún sin enlazar) + recibos (`fixedMonthlyOf`, la cifra de la cabecera de Recibos) + cuotas
+   de las deudas vivas ese mes. Un mes sin día a día no cuenta (`vacios`); el gasto de bancos que no
+   son de gasto diario tampoco, como en Gastos, pero se apunta cuáles (`bancosFuera`).
+   Bruto y no neto: un ingreso no hace que te haga falta menos colchón.
+   Un mes que pasa de 2× la mediana de los otros entra como esa mediana: la mudanza de agosto no
+   tiene que inflar el colchón para siempre. Todo en céntimos. → {mes, meses, n, provisional, finMes, vacios, bancosFuera}
+   `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
+const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
+const _gastoRealMemo=new WeakMap();
+function grmPrimerMovimiento(state){
+  const del=expenseDeletedSet(state);
+  let min=Infinity;
+  ((state&&state.expenses)||[]).forEach(function(e){
+    if(!e||!e.date||expenseIsTombstoned(e,del)) return;
+    const ms=_pdMs(String(e.date).trim());
+    if(!isNaN(ms)&&ms<min) min=ms;
+  });
+  return min===Infinity?null:min;
+}
+// Meses cerrados que cuentan, del más reciente al más viejo: [{startMs,endMs,y,m}] (m 1-12).
+function mesesCerradosConDatos(state, nowMs, cuantos){
+  const first=grmPrimerMovimiento(state);
+  if(first==null) return [];
+  const fp=madridYmdParts(first), firstYm=fp.y*12+fp.m-1;
+  const out=[];
+  let end=inicioDeMesMs(nowMs!=null?nowMs:Date.now());
+  for(let i=0;i<(cuantos||GRM_MESES);i++){
+    const start=inicioDeMesMs(end-1), p=madridYmdParts(start+5*864e5), ym=p.y*12+p.m-1;
+    if(ym<firstYm) break;
+    if(ym===firstYm){
+      const diasMes=new Date(Date.UTC(p.y,p.m,0)).getUTCDate();
+      if(diasMes-fp.d+1<GRM_DIAS_MIN) break;
+    }
+    out.push({startMs:start,endMs:end,y:p.y,m:p.m});
+    end=start;
+  }
+  return out;
+}
+// Cuota de una deuda en un mes PASADO o actual (m 1-12). Con plazo: dentro de él. Sin plazo no se
+// sabe cuándo se acabó, así que cuenta mientras siga viva hoy (`debtActive`).
+function grmCuotaEn(d, y, m){
+  if(!d||!(Number(d.monthly)>0)) return 0;
+  const ym=y*12+(m-1), anchor=(typeof d.asOf==="number")?d.asOf:null;
+  if(anchor!=null&&ym<anchor) return 0;
+  if(d.months!=null) return anchor!=null&&ym<anchor+d.months?debtCuotaIn(d,y,m):0;
+  return debtActive(d)?debtCuotaIn(d,y,m):0;
+}
+function grmMediana(xs){
+  const a=xs.slice().sort(function(p,q){ return p-q; }), h=a.length>>1;
+  return a.length%2?a[h]:Math.round((a[h-1]+a[h])/2);
+}
+function gastoRealMedio(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  // Memo por el propio estado (cada cambio es una copia): el día a día depende de lápidas, recibos,
+  // bancos de gasto y traspasos, y una clave por campos se quedaría vieja con el primero que faltara.
+  const mesKey=inicioDeMesMs(nowMs), hit=state&&_gastoRealMemo.get(state);
+  if(hit&&hit.mesKey===mesKey) return hit.val;
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
+  const debts=(state&&state.debts)||[];
+  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») ya está en el día a día, y
+     la cuota se suma aparte: contaba dos veces (1.520 en vez de 1.260, rev-metas-dinero H2). Se
+     saca del día a día lo que el motor de cuotas ya casa con una deuda, solo el mes en que esa deuda
+     tiene cuota (si no, no hay nada que se repita). */
+  const porMarcar=new Map();
+  cuotasDeDeudaPorMarcar(state).forEach(function(a){ porMarcar.set(a.e, debts.find(function(d){ return d.id===a.debtId; })); });
+  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
+  const vacios=[];
+  const filas=[];
+  meses.forEach(function(w){
+    const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+    let diario=bruto;
+    ((state&&state.expenses)||[]).forEach(function(e){
+      const ms=e&&e.date?dateMs(e.date):NaN;
+      if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      const d=porMarcar.get(e);
+      if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
+      /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
+         cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
+         «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
+         sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
+         se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
+      const ent=expenseBankOf(e);
+      if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
+        &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
+    });
+    /* Un mes sin ningún gasto del día a día es un mes SIN DATOS (banco caído o desconectado), no un
+       mes en que no se gastó: con él dentro, 1.000 €/mes salían 833 y el colchón se quedaba corto
+       (rev-metas-dinero H3). No cuenta en el divisor y la ficha lo dice. */
+    if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
+    let cuotas=0, fin=0;
+    debts.forEach(function(d){
+      const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
+      cuotas+=c; if(d.months!=null) fin+=c;
+    });
+    filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});
+  });
+  if(filas.length>=GRM_MIN){
+    filas.forEach(function(f,i){
+      const med=grmMediana(filas.filter(function(_,j){ return j!==i; }).map(function(x){ return x.c; }));
+      if(med>0&&f.c>2*med){ f.atipico=true; f.cuenta=med; }
+    });
+  }
+  const n=filas.length;
+  const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
+  const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
+  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
+    vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
+  if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
+  return val;
+}
+
+/* METAS CON TIPO (diseño de Metas, trozo 5): el colchón (`kind:"emergencia"`, `meses` 3|6) y la
+   independencia (`kind:"libertad"`, `tasa` 4|3,5|3 %). Su objetivo NO lo escribe él: sale de su
+   gasto real (`gastoRealMedio`), porque un colchón tecleado una vez se queda viejo en cuanto la vida
+   sube. `target` se guarda solo como FOTO, para la versión anterior (que la ve como meta normal) y
+   para el sync; lo que se pinta es `metaObjetivo`. Una sola de cada tipo.
+   Libertad = gasto anual / tasa: al 4 % (lo de siempre) son 25 años de gasto; 3,5 % y 3 % son más
+   prudentes. Sin las cuotas de deudas CON plazo: esas se acaban antes de vivir de la cartera. */
+const META_KINDS={emergencia:1, libertad:1};
+const META_MESES=[3,6], META_TASAS=[4,3.5,3];
+function metaKindDe(g){ return g&&META_KINDS[g.kind]?g.kind:null; }
+// Seis meses por defecto: es el colchón prudente; tres se elige a propósito.
+function metaMesesDe(g){ return g&&Number(g.meses)===3?3:6; }
+function metaTasaDe(g){ const n=Number(g&&g.tasa); return META_TASAS.indexOf(n)>=0?n:4; }
+// Objetivo de la meta en € (2 dec.). Normal: su `target`. Con tipo: calculado; null si aún no hay
+// gasto de meses cerrados que mirar (se enseña «—», no un cero que parezca cumplido).
+function metaObjetivo(g, state, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return g?(Number(g.target)||0):0;
+  const gm=gastoRealMedio(state, nowMs);
+  if(gm.mes==null) return null;
+  const mesC=Math.round(gm.mes*100);
+  if(k==="emergencia") return mesC*metaMesesDe(g)/100;
+  const vivir=Math.max(0, mesC-Math.round(gm.finMes*100));
+  return Math.round(vivir*12*100/metaTasaDe(g))/100;
+}
+// La meta con su foto de objetivo al día. Sin cifra que calcular, la foto de antes no se toca.
+function metaConFoto(g, state, nowMs){
+  if(!metaKindDe(g)) return g;
+  const obj=metaObjetivo(g, state, nowMs);
+  return obj==null||obj===g.target?g:Object.assign({}, g, {target:obj});
+}
+function metaDeKind(state, kind){ return ((state&&state.goals)||[]).find(function(g){ return metaKindDe(g)===kind; })||null; }
+/* Crear el colchón o la Libertad. Si ya hay una de ese tipo NO se crea otra: se devuelve la que hay
+   para abrirla (dos colchones repartirían el mismo dinero y ninguno diría la verdad). PURA.
+   opts: {meses, tasa, monthly, name, emoji}. → {state, id, existe} */
+function metaKindCrear(state, kind, opts, idFn){
+  if(!META_KINDS[kind]) return {state:state, id:null, existe:false};
+  const ya=metaDeKind(state, kind);
+  if(ya) return {state:state, id:ya.id, existe:true};
+  const o=opts||{}, mo=Number(o.monthly);
+  const g={id:(idFn||uid)(), kind:kind, name:o.name||t(kind==="emergencia"?"gl_kind_emergencia":"gl_kind_libertad"),
+    emoji:o.emoji||(kind==="emergencia"?"🛟":"🌅"), target:0, saved:0, deadline:null,
+    monthly:mo>0?+mo.toFixed(2):null, color:"#5FD08A", createdAt:new Date().toISOString(), done:false, doneAt:null};
+  if(kind==="emergencia") g.meses=metaMesesDe(o); else g.tasa=metaTasaDe(o);
+  const foto=metaConFoto(g, state);
+  return {state:Object.assign({}, state, {goals:((state&&state.goals)||[]).concat([foto])}), id:g.id, existe:false};
+}
+
+/* LIBERTAD CON LA CARTERA ENTERA A MERCADO (diseño de Metas, trozo 6). Lo ahorrado para vivir de
+   ello es lo que vale HOY todo lo invertido: la misma cifra que Cartera (`totals.invested`), para que
+   la meta y la pestaña no se contradigan nunca. Fondos, ETF, acciones, oro y cripto; lo que el
+   fichero del bróker ya no trae (`fileGone`) pesa 0, como en todos los totales (18/11).
+   Sin precio nuevo, el último valor conocido de la posición; sin CAMBIO a euros, la fila no suma y se
+   avisa (cifra aproximada). Nunca se usa el coste como precio: una fila sin valor vale 0 aunque
+   costara mil. Precios de más de 48 h, el mismo aviso que Cartera.
+   Se parte en «puesto por ti» (coste de las posiciones + redondeo y plan del mes en camino, que
+   salen de tu bolsillo) y «el mercado» (valor − coste de las mismas posiciones). El Saveback y las
+   recompensas van aparte (`regalo`): no los pusiste tú ni los ganó el mercado. Una fila con valor
+   pero sin coste en euros suma a lo ahorrado y no se reparte (`sinCoste`): no se inventa su coste. */
+const PRECIOS_VIEJOS_MS=48*60*60*1000;
+// La suma de `totals.invested` (11-app-main), para quien no tiene `totals` a mano. El test
+// meta-libertad-cartera vigila que las dos fórmulas no se separen.
+function carteraInvertidaEur(state, ins){
+  const base=((state&&state.investments)||[]).reduce(function(a,i){ return a+(invValueEur(i,state)||0); },0);
+  return base+(ins.roundup||0)+(ins.saveback||0)+(ins.monthlyInvest||0)+(ins.rewardsPending||0);
+}
+function metaLibertadProgreso(state, totals, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const ins=totals?{roundup:totals.roundupThisMonth, saveback:totals.savebackThisMonth, monthlyInvest:totals.monthlyInvestThisMonth, rewardsPending:totals.rewardsPending}:insumosSaldoGasto(state);
+  const ahorrado=totals&&Number.isFinite(totals.invested)?totals.invested:carteraInvertidaEur(state, ins);
+  let costeC=0, mercadoC=0, sinCosteC=0, faltaCambio=0, faltaPrecio=0, sinCoste=0, sbC=0;
+  /* El Saveback que `aplicarRecompensasTR` ya sumó a su posición le subió el coste, así que pasaba de
+     «regalo» a «puesto por ti» (rev-metas-dinero H6): es dinero de TR, no tuyo. Se aparta del coste
+     lo que dice el libro (`trRecompensas`, también lo que ya traía el puente). Lo compactado tras un
+     año ya no lleva importe y se queda en el coste: no se puede apartar lo que no se sabe. */
+  const sbPorInv={};
+  const led=(state&&state.trRecompensas)||{};
+  Object.keys(led).forEach(function(id){
+    const f=led[id];
+    if(f&&f.k==="saveback"&&f.inv&&Number(f.eur)>0) sbPorInv[f.inv]=(sbPorInv[f.inv]||0)+Math.round(Number(f.eur)*100);
+  });
+  ((state&&state.investments)||[]).forEach(function(i){
+    if(!i||i.fileGone) return;
+    // Sin ningún valor conocido no se reparte: su coste no es lo que vale (suma 0, como en Cartera).
+    if(i.value==null||i.value===""){ faltaPrecio++; return; }
+    const v=invValueEur(i,state), c=invCostEur(i,state);
+    if(v==null){ faltaCambio++; return; }
+    if(c==null){ faltaCambio++; sinCoste++; sinCosteC+=Math.round(v*100); return; }
+    const cC=Math.round(c*100), sb=Math.min(Math.max(0,cC), sbPorInv[i.id]||0);
+    costeC+=cC-sb; sbC+=sb; mercadoC+=Math.round(v*100)-cC;
+  });
+  const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
+  const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
+  const lp=new Date((state&&state.lastPriceSync)||0).getTime();
+  return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
+    faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
+    preciosViejos:isFinite(lp)&&lp>0&&nowMs-lp>PRECIOS_VIEJOS_MS};
+}
+/* LO QUE APORTAS AL MES A LA CARTERA (trozo 6): media de los mismos meses cerrados que el gasto
+   real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe
+   positivo, sin posibles repetidos ni lápidas— más el plan de TR del mes y el redondeo (estimado solo
+   si TR no lo avisó ya en filas, `recompensasEstimadas`), menos lo que VUELVE del bróker (Inversión en
+   negativo), con cada mes en cero como mínimo. El plan, solo si el banco no trajo ya su ejecución. El Saveback y las recompensas no cuentan: no salen de tu bolsillo.
+   Sin ningún movimiento de inversión, el plan de Cartera (`aportaciones` que se invierten) marcado
+   «previsto»: una intención, no un hecho. → {mes €, n, previsto} */
+function metaAportacionMes(state, nowMs){
+  nowMs=nowMs!=null?nowMs:Date.now();
+  const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
+  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
+  const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const planC=trAcc?Math.round((trAcc.monthlyInvest||0)*100):0;
+  let totalC=0, hay=false;
+  meses.forEach(function(w){
+    const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    let mesC=0, planVisto=false;
+    delMes.forEach(function(e){
+      if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
+      const k=recompensaDe(e);
+      if(k&&k!=="roundup") return;
+      const c=Math.round((Number(e.amount)||0)*100);
+      if(!c) return;
+      // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco
+      // y mismo céntimo): sumar además `monthlyInvest` contaba el plan dos veces (50 € → 100 €/mes,
+      // rev-metas-dinero H1). El plan solo se añade el mes en que el banco no lo trajo.
+      if(planC>0&&!planVisto&&expenseBankOf(e)===trAcc.ent&&c===planC) planVisto=true;
+      hay=true; mesC+=c;
+    });
+    if(trAcc){
+      const ru=Math.round((recompensasEstimadas(state, trAcc, delMes.filter(function(e){ return expenseCountsCash(e,state); }), w.startMs, false).ru||0)*100);
+      const plan=planVisto?0:planC;
+      if(plan||ru) hay=true;
+      mesC+=plan+ru;
+    }
+    /* Una venta vuelve con su plusvalía: restada entera dejaba la aportación en negativo (500 €/mes
+       y una venta de 6.000 → −500 €/mes, rev-metas-dinero H5), revalorización colada como si fuera
+       dinero que sacaste. Un mes resta como mucho hasta cero: lo que aportas no baja de no aportar. */
+    totalC+=Math.max(0, mesC);
+  });
+  if(!hay){
+    const plan=((state&&state.aportaciones)||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);
+    return {mes:plan/100, n:0, previsto:true};
+  }
+  return {mes:Math.round(totalC/meses.length)/100, n:meses.length, previsto:false};
+}
+/* La meta tal como se PINTA (barra, «X de Y», previsión con `goalEta`): objetivo calculado y, en
+   Libertad, lo ahorrado = la cartera y el ritmo = lo que aportas (si él no fijó uno). El colchón no
+   mira la cartera: lo de siempre, `saved` + lo marcado desde Gastos. Solo para pintar, como
+   `metaConAportes`: no se le pasa a una hoja que edite. */
+function metaVista(g, state, totals, nowMs){
+  const k=metaKindDe(g);
+  if(!k) return metaConAportes(g, state);
+  const obj=metaObjetivo(g, state, nowMs);
+  // Sin gasto de meses cerrados no hay objetivo: `sinObjetivo` y nunca cumplida. Quien pinta enseña
+  // «—» y no pide previsión (`goalEta` con objetivo 0 diría «conseguida»).
+  const base=Object.assign({}, k==="libertad"?g:metaConAportes(g, state), {target:obj==null?(Number(g.target)||0):obj, sinObjetivo:obj==null});
+  if(obj==null){ base.done=false; base.doneAt=null; }
+  if(k!=="libertad") return base;
+  const p=metaLibertadProgreso(state, totals, nowMs), a=metaAportacionMes(state, nowMs);
+  return Object.assign(base, {saved:+p.ahorrado.toFixed(2), cartera:p, aportacion:a,
+    monthly:g.monthly>0?g.monthly:(a.mes>0?a.mes:null), done:obj!=null&&obj>0&&p.ahorrado>=obj});
+}

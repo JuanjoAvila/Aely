@@ -943,6 +943,9 @@ function App(){
                desaparecían de la cartera (CI de beta 240, recompensas-tr con la máquina lenta). Sin libro,
                `aplicarRecompensasTR` lo suma una vez sobre lo bajado. */
             if(cloudState.trRecompensas) baseObj.trRecompensas=cloudState.trRecompensas; else delete baseObj.trRecompensas;
+            /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
+               cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
+            if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
@@ -1404,6 +1407,7 @@ function App(){
   const signalTrDead=function(){
     try{ localStorage.setItem("_trAuthExpired","1"); }catch(e){}
     try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:false}})); }catch(e){}
+    if(typeof brokerSignalStatus==="function") brokerSignalStatus("trade_republic", true);
     try{
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
@@ -1411,6 +1415,20 @@ function App(){
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
+    }
+  };
+  /* MyInvestor caído: el mismo aviso que TR (chip en Cartera y UNA noti), también en automático,
+     que es cuando el cron lo deja en `expired` sin que él haya tocado nada (29/11). */
+  const signalMiStatus=function(dead){
+    if(typeof miSignalStatus==="function") miSignalStatus(dead);
+    if(!dead){ try{ localStorage.removeItem("_miDeadNotif"); }catch(e){} return; }
+    try{
+      if(localStorage.getItem("_miDeadNotif")==="1") return;
+      localStorage.setItem("_miDeadNotif","1");
+    }catch(e){}
+    const nat=natPlugin();
+    if(nat&&nat.showNotification){
+      try{ nat.showNotification({title:t("bk_mi_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"banks|myinvestor", tag:"mi"}).catch(function(){}); }catch(e){}
     }
   };
   /* «Sale conectado pero no te avisa ni nada que se ha conectado bien» — su rechazo de
@@ -1477,14 +1495,16 @@ function App(){
     if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
+          signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
           return;
         }
-        if(!(r && r.status==="active")) return;
+        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         tried++;
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
+          signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");
         });
       }).catch(function(){ if(opts.manual) soft.push("MyInvestor"); }));
@@ -4238,6 +4258,13 @@ function App(){
     };
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
+  });
+  // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
+  // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
+  useEffect(function(){
+    const h=function(){ goInversiones(); };
+    window.addEventListener("mc-go-inversiones",h);
+    return function(){ window.removeEventListener("mc-go-inversiones",h); };
   });
   // Tras el primer pintado: NO montar vecinas en auto. Montar ±1 al toque/swipe (prepMountTab)
   // evitaba un segundo hitch a ~900 ms junto con WhatsNew (feedback 2026-07-16).

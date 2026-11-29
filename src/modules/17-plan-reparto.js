@@ -235,20 +235,24 @@ function planReparto(state, o){
   });
   Object.keys(hecho).forEach(function(id){ if(!abiertas[id]) metC+=Math.max(0,hecho[id]); });
   /* ---- Ahorro: aportaciones planificadas o inversión real, sin lo que ya va a una meta ---- */
-  const ahoPlan=(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
+  // Lo planificado es `ahorroMes` (diseño de Metas, 29/11/2026); sin fijar, la suma de las aportaciones de siempre.
+  const ahoPlan=ahorroMesFijado(state)?repCts(state.ahorroMes):(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
   /* Lo invertido este mes cubre «Inversión» y «Otros»; lo que sobre, las filas de emergencia o propias cuyo banco es un
      bróker (es el mismo dinero: no cuenta dos veces), y lo que a otra fila le llegó de un bróker al repartir en este
      periodo (`vieneVigente`).
      Las demás van aparte. Sin bolsas marcadas, la cuenta es la de siempre: max(plan, invertido). `bolsas` + `ahoExtra`
      suman la fila al céntimo. */
-  const ahoInv=(state.aportaciones||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
+  /* Con `ahorroMes`, lo que una inversión puede cubrir es el ahorro entero menos lo apartado en filas de emergencia y
+     propias (nunca menos de cero). Sin fijar, ahoPlan es la suma de las filas y sale lo de siempre: las de «Inversión» y «Otros». */
+  const ahoNoInv=Math.min(ahoPlan,(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){ return a+repCts(x.amount); },0));
+  const ahoInv=ahoPlan-ahoNoInv;
   const ahoBroker=(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){
     let propio=repCts(x.amount), enBroker=0;
     // Con la nómina siguiente aún sin entrar, el ciclo en curso pasa de su fin nominal: sin tope.
     vieneVigente(x,state.aportaciones,P.startMs,P.cycle&&now>=P.endMs?null:P.endMs).forEach(function(v){ const c=Math.min(propio,repCts(v.amount)); propio-=c; if(bolsaEnBroker(v)) enBroker+=c; });
     return a+enBroker+(bolsaEnBroker(x)?propio:0);
-  },0);
-  const sobra=Math.max(0,inversion-ahoInv), cubre=Math.min(sobra,ahoBroker), ahoExtra=sobra-cubre;
+  },0), ahoBrokerC=Math.min(ahoBroker,ahoNoInv);
+  const sobra=Math.max(0,inversion-ahoInv), cubre=Math.min(sobra,ahoBrokerC), ahoExtra=sobra-cubre;
   const ahoC=ahoPlan+ahoExtra, ahoQ=ahoPlan-Math.min(ahoInv,inversion)-cubre;
   const bolsas=bolsasDeAhorro(state.aportaciones).filter(function(b){ return b.c>0; });
   /* ---- Gastos: lo gastado DE VERDAD (26/11, lo vio el dueño en su móvil) ----
@@ -327,9 +331,12 @@ function deudasEscalera(state, nowMs){
 function metasResumen(state){
   let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
   (state&&state.goals||[]).forEach(function(g){
-    if(!g) return;
-    const gv=metaConAportes(g,state);
-    ahorrado+=repCts(gv.saved); objetivo+=repCts(g.target);
+    // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
+    // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
+    if(!g||metaKindDe(g)==="libertad") return;
+    const gv=metaKindDe(g)?metaVista(g,state):metaConAportes(g,state);
+    ahorrado+=repCts(gv.saved); objetivo+=repCts(gv.sinObjetivo?0:gv.target);
+    if(gv.sinObjetivo) return;
     if(g.done||goalRemaining(gv)<=0) return;
     const r=repCts(metaRitmoReglas(state,g));
     ritmo+=r;

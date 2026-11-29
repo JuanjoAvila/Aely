@@ -191,7 +191,7 @@ const LANG = {
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
     bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
-    bk_issue_cta:"Reconectar {bank}", bk_tr_dead:"⚠ Trade Republic (inversiones): sesión caducada",
+    bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
     // verdad y al tocarla lleva a Cartera → Mis bancos, que era lo que no se encontraba.
     bk_notif_title:"Un banco necesita que lo reconectes",
@@ -202,8 +202,8 @@ const LANG = {
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
     bk_issue_noacct:"{bank} está conectado a medias", bk_issue_noacct_sub:"El enlace existe pero el banco no da ninguna cuenta. Vuelve a conectarlo y elige las cuentas que quieres ver.",
-    bk_tr_sub:"Su sesión caducó: las posiciones y el efectivo no se actualizan. Se reconecta aquí, en la app (PIN + código SMS) — no en la app de Trade Republic.",
-    bk_tr_cta:"Reconectar Trade Republic",
+    bs_dead:"Sesión caducada", bs_cta:"Reconectar", bs_aria:"{broker}: sesión caducada, último dato {x}. Reconectar",
+    bs_aria_0:"{broker}: sesión caducada. Reconectar", bk_mi_notif_title:"MyInvestor está desconectado",
     bk_tr_ob:"Trade Republic (banco): permiso caducado",
     bk_tr_ob_noacct:"Trade Republic (banco): no devuelve ninguna cuenta",
     bk_tr_ob_sub:"Conexión de banco: trae tus compras con tarjeta. No afecta a tus posiciones ni al efectivo.",
@@ -527,7 +527,7 @@ const LANG = {
     ap_bank:"Bank", ap_bank_none:"No bank", ap_date:"Date",
     cal_today:"Today", cal_prev:"Previous month", cal_next:"Next month",
     bk_issue:"{bank} needs your permission", bk_issue_sub:"The read consent expired (required every ~3 months): the balance may be stale. One tap fixes it.",
-    bk_issue_cta:"Reconnect {bank}", bk_tr_dead:"⚠ Trade Republic (investments): session expired",
+    bk_issue_cta:"Reconnect {bank}",
     bk_notif_title:"A bank needs reconnecting",
     bk_notif_one:"{bank} is asking for permission again · tap to see the warning",
     bk_notif_noacct:"{bank} is linked but has no accounts · tap to see the warning",
@@ -536,8 +536,8 @@ const LANG = {
     bk_tr_notif_body:"The session expired · tap to see the warning in Portfolio",
     bk_issue_pending:"{bank} was left half-connected", bk_issue_pending_sub:"You started connecting it but the bank never granted permission, so it brings no balance and no transactions. Try again from here.", bk_notif_pending:"{bank} never finished connecting · tap to finish",
     bk_issue_noacct:"{bank} is only half connected", bk_issue_noacct_sub:"The link exists but the bank returns no account. Connect it again and pick the accounts you want to see.",
-    bk_tr_sub:"Its session expired: positions and cash aren't updating. Reconnect HERE in the app (PIN + SMS code) — not in the Trade Republic app.",
-    bk_tr_cta:"Reconnect Trade Republic",
+    bs_dead:"Session expired", bs_cta:"Reconnect", bs_aria:"{broker}: session expired, last data {x}. Reconnect",
+    bs_aria_0:"{broker}: session expired. Reconnect", bk_mi_notif_title:"MyInvestor is disconnected",
     bk_tr_ob:"Trade Republic (bank): permission expired",
     bk_tr_ob_noacct:"Trade Republic (bank): returns no account",
     bk_tr_ob_sub:"Bank connection: brings your card purchases. Your positions and cash aren't affected.",
@@ -850,7 +850,7 @@ const LANG = {
     ap_bank:"Banc", ap_bank_none:"Sense banc", ap_date:"Data",
     cal_today:"Avui", cal_prev:"Mes anterior", cal_next:"Mes següent",
     bk_issue:"{bank} necessita el teu permís", bk_issue_sub:"El permís de lectura ha caducat (obligatori cada ~3 mesos): el saldo pot estar desfasat. Un toc i llest.",
-    bk_issue_cta:"Reconnecta {bank}", bk_tr_dead:"⚠ Trade Republic (inversions): sessió caducada",
+    bk_issue_cta:"Reconnecta {bank}",
     bk_notif_title:"Un banc necessita que el reconnectis",
     bk_notif_one:"{bank} demana permís altra vegada · toca per veure l'avís",
     bk_notif_noacct:"{bank} està enllaçat però sense comptes · toca per veure l'avís",
@@ -859,8 +859,8 @@ const LANG = {
     bk_tr_notif_body:"La sessió ha caducat · toca per veure l'avís a Cartera",
     bk_issue_pending:"{bank} es va quedar a mig connectar", bk_issue_pending_sub:"Vas començar a connectar-lo però el banc no va arribar a donar el permís, així que no porta ni saldo ni moviments. Torna-ho a provar des d'aquí.", bk_notif_pending:"{bank} no va arribar a connectar-se · toca per acabar",
     bk_issue_noacct:"{bank} està connectat a mitges", bk_issue_noacct_sub:"L'enllaç existeix però el banc no dóna cap compte. Torna a connectar-lo i tria els comptes que vulguis veure.",
-    bk_tr_sub:"La sessió ha caducat: posicions i efectiu no s'actualitzen. Es reconnecta AQUÍ, a l'app (PIN + codi SMS) — no a l'app de Trade Republic.",
-    bk_tr_cta:"Reconnecta Trade Republic",
+    bs_dead:"Sessió caducada", bs_cta:"Reconnecta", bs_aria:"{broker}: sessió caducada, darrera dada {x}. Reconnecta",
+    bs_aria_0:"{broker}: sessió caducada. Reconnecta", bk_mi_notif_title:"MyInvestor està desconnectat",
     bk_tr_ob:"Trade Republic (banc): permís caducat",
     bk_tr_ob_noacct:"Trade Republic (banc): no retorna cap compte",
     bk_tr_ob_sub:"Connexió de banc: porta les compres amb targeta. No afecta les posicions ni l'efectiu.",
@@ -2300,7 +2300,7 @@ Object.assign(LANG.es,{
   
   gl_create:"Crear meta", gl_cancel:"Cancelar",
   gl_name_ph:"Ej.: vacaciones", gl_deadline_none:"Sin fecha",
-  gl_newdefault:"Mi meta",
+  gl_newdefault:"Mi meta", gl_kind_emergencia:"Colchón", gl_kind_libertad:"Libertad",
   ah_mas:"Más datos", ah_debes:"Lo que debes", ah_cuota:"Cuota al mes", ah_dia_cobro:"Día de cobro", ah_plazo:"Plazo", ah_meses:"meses", ah_entrada:"Entrada", ah_pago_final:"Pago final", ah_pagadas:"Ya pagadas", ah_objetivo:"Objetivo", ah_ya_ahorrado:"Ya ahorrado", ah_al_mes:"Al mes", ah_fecha:"Fecha límite", ah_icono:"Elegir icono",
   gl_contribute:"Aportar",
   gl_save:"Guardar cambios", gl_delete:"Eliminar meta", gl_of:"de",
@@ -2359,7 +2359,7 @@ Object.assign(LANG.en,{
   
   gl_create:"Create goal", gl_cancel:"Cancel",
   gl_name_ph:"E.g. holidays", gl_deadline_none:"No date",
-  gl_newdefault:"My goal",
+  gl_newdefault:"My goal", gl_kind_emergencia:"Safety net", gl_kind_libertad:"Freedom",
   ah_mas:"More details", ah_debes:"What you owe", ah_cuota:"Monthly payment", ah_dia_cobro:"Payment day", ah_plazo:"Term", ah_meses:"months", ah_entrada:"Down payment", ah_pago_final:"Final payment", ah_pagadas:"Already paid", ah_objetivo:"Goal", ah_ya_ahorrado:"Already saved", ah_al_mes:"Per month", ah_fecha:"Deadline", ah_icono:"Choose icon",
   gl_contribute:"Add",
   gl_save:"Save changes", gl_delete:"Delete goal", gl_of:"of",
@@ -2418,7 +2418,7 @@ Object.assign(LANG.ca,{
   
   gl_create:"Crea una meta", gl_cancel:"Cancel·la",
   gl_name_ph:"Ex.: vacances", gl_deadline_none:"Sense data",
-  gl_newdefault:"La meva meta",
+  gl_newdefault:"La meva meta", gl_kind_emergencia:"Coixí", gl_kind_libertad:"Llibertat",
   ah_mas:"Més dades", ah_debes:"El que deus", ah_cuota:"Quota al mes", ah_dia_cobro:"Dia de cobrament", ah_plazo:"Termini", ah_meses:"mesos", ah_entrada:"Entrada", ah_pago_final:"Pagament final", ah_pagadas:"Ja pagades", ah_objetivo:"Objectiu", ah_ya_ahorrado:"Ja estalviat", ah_al_mes:"Al mes", ah_fecha:"Data límit", ah_icono:"Triar icona",
   gl_contribute:"Aporta",
   gl_save:"Desa els canvis", gl_delete:"Elimina la meta", gl_of:"de",
@@ -4512,7 +4512,8 @@ function loadState(){
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
-    const now=new Date(), s=accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))));
+    // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
+    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -4556,6 +4557,7 @@ Object.assign(LANG.es,{
   "bk_invalid_arrays": "faltan listas de datos o su formato es incorrecto",
   "bk_invalid_rows": "hay registros con formato incorrecto",
   "bk_invalid_settings": "los ajustes tienen un formato incorrecto",
+  "bk_invalid_ahorro": "el ahorro al mes tiene un formato incorrecto",
   "bk_invalid_deleted": "la lista de borrados tiene un formato incorrecto",
   "bk_invalid_duplicate_id": "hay identificadores repetidos",
   "bk_invalid_amount": "hay importes inválidos",
@@ -4619,6 +4621,7 @@ Object.assign(LANG.en,{
   "bk_invalid_arrays": "data lists are missing or malformed",
   "bk_invalid_rows": "some records are malformed",
   "bk_invalid_settings": "settings are malformed",
+  "bk_invalid_ahorro": "monthly savings are malformed",
   "bk_invalid_deleted": "the list of deletions is malformed",
   "bk_invalid_duplicate_id": "identifiers are repeated",
   "bk_invalid_amount": "some amounts are invalid",
@@ -4682,6 +4685,7 @@ Object.assign(LANG.ca,{
   "bk_invalid_arrays": "falten llistes de dades o el format és incorrecte",
   "bk_invalid_rows": "hi ha registres amb format incorrecte",
   "bk_invalid_settings": "els ajustos tenen un format incorrecte",
+  "bk_invalid_ahorro": "l'estalvi al mes té un format incorrecte",
   "bk_invalid_deleted": "la llista de baixes té un format incorrecte",
   "bk_invalid_duplicate_id": "hi ha identificadors repetits",
   "bk_invalid_amount": "hi ha imports invàlids",
@@ -5020,10 +5024,9 @@ Object.assign(LANG.es,{
   rpt_n_cuotas_1:"1 cuota",
   rpt_n_ritmo:"{n} con ritmo",
   rpt_plan_mensual:"Plan mensual",
-  bud_ahorro_mes:"Ahorro al mes",
+  bud_ahorro_mes:"Ahorro al mes", bud_repartir_metas:"Repártelo en Metas",
   bolsa_emergencia:"Emergencia", bolsa_inversion:"Inversión", bolsa_otros:"Otros", bolsa_propia:"Propio",
-  bolsa_add:"Añadir apartado", bolsa_nombre:"Nombre", bolsa_sel:"Apartado", bolsa_extra:"Invertido de más",
-  bolsa_falta:"Falta el importe", bolsa_varias:"{n} aportaciones", sv_sin_banco:"Sin banco",
+  bolsa_sel:"Apartado", sv_sin_banco:"Sin banco",
   rpt_gastado_hasta_hoy:"Gastado hasta hoy",
   rpt_sobre_pres:"{x} sobre presupuesto",
   rpt_de_x:"{a} de {b}",
@@ -5118,10 +5121,9 @@ Object.assign(LANG.en,{
   rpt_n_cuotas_1:"1 instalment",
   rpt_n_ritmo:"{n} with a pace",
   rpt_plan_mensual:"Monthly plan",
-  bud_ahorro_mes:"Savings per month",
+  bud_ahorro_mes:"Savings per month", bud_repartir_metas:"Split it in Goals",
   bolsa_emergencia:"Emergency", bolsa_inversion:"Investing", bolsa_otros:"Other", bolsa_propia:"Own",
-  bolsa_add:"Add pot", bolsa_nombre:"Name", bolsa_sel:"Pot", bolsa_extra:"Invested on top",
-  bolsa_falta:"Enter an amount", bolsa_varias:"{n} contributions", sv_sin_banco:"No bank",
+  bolsa_sel:"Pot", sv_sin_banco:"No bank",
   rpt_gastado_hasta_hoy:"Spent so far",
   rpt_sobre_pres:"{x} over budget",
   rpt_de_x:"{a} of {b}",
@@ -5216,10 +5218,9 @@ Object.assign(LANG.ca,{
   rpt_n_cuotas_1:"1 quota",
   rpt_n_ritmo:"{n} amb ritme",
   rpt_plan_mensual:"Pla mensual",
-  bud_ahorro_mes:"Estalvi al mes",
+  bud_ahorro_mes:"Estalvi al mes", bud_repartir_metas:"Reparteix-lo a Metes",
   bolsa_emergencia:"Emergència", bolsa_inversion:"Inversió", bolsa_otros:"Altres", bolsa_propia:"Pròpia",
-  bolsa_add:"Afegir guardiola", bolsa_nombre:"Nom", bolsa_sel:"Guardiola", bolsa_extra:"Invertit de més",
-  bolsa_falta:"Falta l’import", bolsa_varias:"{n} aportacions", sv_sin_banco:"Sense banc",
+  bolsa_sel:"Guardiola", sv_sin_banco:"Sense banc",
   rpt_gastado_hasta_hoy:"Gastat fins avui",
   rpt_sobre_pres:"{x} sobre el pressupost",
   rpt_de_x:"{a} de {b}",
@@ -5291,4 +5292,44 @@ Object.assign(LANG.ca,{
   rpt_m_todas:"Totes",
   rpt_m_en_marcha:"En marxa",
   rpt_m_conseguidas:"Aconseguides"
+});
+/* Metas › «Lo básico»: el colchón y la Libertad con objetivo calculado (diseño de Metas, trozo 7). */
+Object.assign(LANG.es,{
+  mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
+  mb_meses_sub:"{n} meses de tu gasto", mb_veces_sub:"{n} veces tu gasto anual", mb_n_meses:"{n} meses",
+  mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_ya_apartas:"Ya apartas {x}/mes para emergencias", mb_empezar:"Empezar", mb_empieza:"Empieza cuando quieras",
+  mb_ir_inversiones:"Ir a Inversiones ›", mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
+  mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
+  mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
+  mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar"
+});
+Object.assign(LANG.en,{
+  mb_basico:"The basics", mb_libertad_t:"Financial freedom",
+  mb_meses_sub:"{n} months of your spending", mb_veces_sub:"{n} times your yearly spending", mb_n_meses:"{n} months",
+  mb_tasa_ayuda:"What you could withdraw each year without running out", mb_provisional:"provisional",
+  mb_sin_gasto_c:"We'll work it out after a month of spending", mb_sin_gasto_l:"We'll work it out after a month of spending",
+  mb_ya_apartas:"You already set aside {x}/month for emergencies", mb_empezar:"Start", mb_empieza:"Start whenever you like",
+  mb_ir_inversiones:"Go to Investments ›", mb_ver_proy:"See projection ›", mb_de:"of {x}",
+  mb_puesto:"Put in by you", mb_mercado:"The market", mb_regalo:"Saveback and rewards", mb_en_cartera:"In your portfolio",
+  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_mes_vacio:"No data for {m}", mb_banco_fuera:"{b} not counted: not a daily spending bank", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
+  mb_falta_cambio_1:"Missing the exchange rate for 1 position · approximate", mb_falta_cambio:"Missing the exchange rate for {n} positions · approximate",
+  mb_falta_precio_1:"1 position without a price · not counted", mb_falta_precio:"{n} positions without a price · not counted",
+  mb_oferta_t:"From your budget", mb_oferta:"Create goal “{name}” with {x}/month", mb_descartar:"Dismiss"
+});
+Object.assign(LANG.ca,{
+  mb_basico:"El bàsic", mb_libertad_t:"Llibertat financera",
+  mb_meses_sub:"{n} mesos de la teva despesa", mb_veces_sub:"{n} vegades la teva despesa anual", mb_n_meses:"{n} mesos",
+  mb_tasa_ayuda:"El que podries retirar cada any sense esgotar-lo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"El calcularem quan tinguis un mes de despeses", mb_sin_gasto_l:"La calcularem quan tinguis un mes de despeses",
+  mb_ya_apartas:"Ja apartes {x}/mes per a emergències", mb_empezar:"Començar", mb_empieza:"Comença quan vulguis",
+  mb_ir_inversiones:"Ves a Inversions ›", mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
+  mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
+  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
+  mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
+  mb_falta_precio_1:"1 posició sense preu · no suma", mb_falta_precio:"{n} posicions sense preu · no sumen",
+  mb_oferta_t:"Del teu pressupost", mb_oferta:"Crea la meta «{name}» amb {x}/mes", mb_descartar:"Descarta"
 });

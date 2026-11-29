@@ -991,6 +991,27 @@
   .v4-bank-issue-sub > div{min-height:0;overflow:hidden;}
   .v4-bank-issue-sub p{margin:0;padding:0 0 12px 38px;font-size:12.5px;color:var(--muted);line-height:1.45;}
   html.reduce-motion .v4-bank-issue-sub{transition:none;}
+  /* Sesión de bróker caducada (29/11): una píldora de una línea pegada a lo que deja de
+     actualizarse, no una tarjeta encima. 28 px de dibujo y 44 de dedo con el `::after`. */
+  .v4-bs-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+  .v4-bs-list.on{margin:2px 0 10px;}
+  .v4-bs-chip{position:relative;display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:28px;
+    padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
+    background:color-mix(in srgb,var(--coral) 7%,transparent);color:var(--text);font:inherit;font-size:12.5px;
+    font-weight:650;line-height:1.2;white-space:nowrap;cursor:pointer;animation:bsIn .16s ease-out both;}
+  .v4-bs-chip::after{content:"";position:absolute;inset:-8px -2px;}
+  .v4-bs-chip > i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+  .v4-bs-logo{flex:0 0 auto;display:inline-flex;margin-left:-2px;}
+  .v4-bs-t{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .v4-bs-cta{flex:0 0 auto;margin-left:3px;color:var(--coral);font-weight:800;}
+  .v4-bs-chip:active{transform:scale(.97);}
+  /* Dentro de la fila de la cuenta solo el estado: la fila ya abre su ficha al tocarla. */
+  .v4-bs-chip.estado{min-height:0;margin-top:3px;padding:0;border:none;background:none;font-size:12px;
+    color:var(--coral);cursor:inherit;}
+  .v4-bs-chip.estado::after{content:none;}
+  @keyframes bsIn{from{opacity:0}to{opacity:1}}
+  html.reduce-motion .v4-bs-chip{animation:none;}
+  @media (prefers-reduced-motion:reduce){ .v4-bs-chip{animation:none;} }
   .v4-bank-strip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
     border-radius:12px;background:color-mix(in srgb,var(--tan) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--tan) 40%,transparent);color:var(--text);
@@ -3239,6 +3260,73 @@
   .rpt-own{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12.5px;color:var(--muted);}
   /* La cifra no se parte: en 360 px la previsión dejaba el «€» solo en la línea de abajo (26/11). Salta el texto. */
   .rpt-own>b,.rpt-own>s{white-space:nowrap;}
+  /* Metas › «Lo básico» (diseño de Metas, trozo 7): dos tarjetas con el dibujo de Recibos (borde, fondo propio, cifra en
+     serif). Suben con `rise` escalonado, la barra crece desde 0 con la curva del diseño (600 ms), el número que cambia con
+     un chip entra con un fundido de 180 ms en un renglón de alto fijo (sin saltos) y el marcado del chip se desliza. */
+  .mb-grid{display:flex;flex-direction:column;gap:12px;}
+  .mb-card{container-type:inline-size;padding:14px 16px 16px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);animation:rise .5s cubic-bezier(.2,.8,.2,1) both;}
+  .mb-card.on{background:linear-gradient(180deg,var(--sur),var(--bg-2));box-shadow:var(--shadow);}
+  .mb-head{width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;column-gap:12px;align-items:center;padding:0;border:0;background:none;color:inherit;text-align:left;font:inherit;}
+  button.mb-head{cursor:pointer;border-radius:14px;transition:transform .14s var(--ease);}
+  button.mb-head:active{transform:scale(.99);}
+  button.mb-head:focus-visible{outline:2px solid var(--mint);outline-offset:4px;}
+  .mb-ico{width:44px;height:44px;border-radius:12px;background:var(--surface-2);display:grid;place-items:center;font-size:22px;line-height:1;}
+  .mb-tt{min-width:0;display:flex;flex-direction:column;}
+  .mb-nm{font-size:15px;font-weight:800;line-height:1.4;overflow-wrap:anywhere;}
+  .mb-prov{display:inline-block;padding:0 8px;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);vertical-align:2px;}
+  html[data-theme="light"] .mb-prov{color:#82600A;}
+  /* La etiqueta «provisional» va al lado del subtítulo y, si no cabe, salta entera a su renglón sin sangría. */
+  .mb-sub{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;font-size:12.5px;font-weight:500;color:var(--muted);line-height:1.5;min-height:1.5em;}
+  .mb-go{color:var(--muted-2);display:grid;place-items:center;}
+  .mb-cifras{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px;margin-top:12px;}
+  .mb-big{font-family:'Fraunces',Georgia,serif;font-size:min(32px,10cqi);font-weight:550;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--mint-ink,var(--mint));}
+  .mb-big.q{color:var(--text);}
+  .mb-de{font-size:13px;font-weight:600;line-height:1.5;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .mb-fade{animation:mbfade .18s ease-out both;}
+  @keyframes mbfade{from{opacity:0;}to{opacity:1;}}
+  .mb-bar{height:6px;border-radius:3px;background:var(--track);margin-top:12px;overflow:hidden;}
+  .mb-bar>i{display:flex;height:100%;border-radius:3px;background:var(--mint);overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .mb-bar.dos>i{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-bar>i>b{display:block;height:100%;background:var(--mint);}
+  .mb-ley{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:10px;font-size:12.5px;color:var(--muted);}
+  .mb-ley i{display:inline-block;width:8px;height:8px;border-radius:3px;margin-right:6px;background:var(--mint);}
+  .mb-ley i.b{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-ley b{color:var(--text);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .mb-ley b.neg,.mb-kv2 .neg{color:var(--coral);}
+  .mb-kv2 .pos{color:var(--mint-ink,var(--mint));}
+  .mb-nota{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+  .mb-aviso{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--tan);}
+  html[data-theme="light"] .mb-aviso{color:#82600A;}
+  .mb-aviso::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;}
+  .mb-empieza{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 8px;margin-top:4px;font-size:13px;color:var(--muted);}
+  .mb-empieza .rpt-link{padding:12px 0 12px 8px;}
+  .mb-chips{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:14px;padding:3px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-soft);}
+  .mb-chip-on{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:11px;background:var(--mint);transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+  .mb-chip{position:relative;min-height:40px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:color .2s;}
+  .mb-chip.on{color:var(--on-mint);}
+  .mb-chip:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .mb-ayuda{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
+  .mb-crear{width:100%;margin-top:14px;}
+  .mb-of{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line-soft);}
+  .rpt-list>.mb-of:first-child{border-top:0;}
+  .mb-of-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:left;cursor:pointer;}
+  .mb-of-b>span:last-child{min-width:0;overflow-wrap:anywhere;}
+  .mb-of-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer;}
+  .mb-kv2>span{display:flex;flex-direction:column;}
+  .mb-kv2 small{font-size:11.5px;color:var(--muted-2);margin-top:2px;}
+  .mb-sgt{font-size:13px;font-weight:800;color:var(--text);padding:14px 0 4px;}
+  .mb-proy{display:block;margin:6px auto 0;}
+  html.hugetext .mb-chip{font-size:12.5px;white-space:normal;line-height:1.15;}
+  html.hugetext .mb-cifras{flex-direction:column;}
+  /* Enorme a 360 px: el icono de 44 se come el título («Libertad / financiera» en dos renglones); a 36 respira. */
+  html.hugetext .mb-head{grid-template-columns:36px minmax(0,1fr) auto;column-gap:10px;}
+  html.hugetext .mb-ico{width:36px;height:36px;border-radius:10px;font-size:18px;}
+  html.reduce-motion .mb-card,html.reduce-motion .mb-fade{animation:none;}
+  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on{transition:none;}
+  @media (prefers-reduced-motion:reduce){
+    .mb-card,.mb-fade{animation:none;}
+    .mb-bar>i,.mb-chip-on{transition:none;}
+  }
   /* Cascada de «A dónde va tu sueldo»: lo que entra, menos cada destino, y el resultado en grande. */
   .cas-entra{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0 10px;font-size:14px;font-weight:700;}
   .cas-entra b{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;}
@@ -3400,18 +3488,13 @@
   .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
   /* Ahorro por bolsas: una fila que se despliega; cada bolsa, nombre e importe con −/+. */
   .v4-bud-aho{margin-top:14px;}
-  .v4-bol-tot{width:100%;min-height:48px;display:flex;align-items:center;gap:10px;padding:6px 0;border:0;border-top:1px solid var(--line-soft);border-bottom:1px solid var(--line-soft);background:none;color:inherit;font:inherit;cursor:pointer;text-align:left;}
-  .v4-bol-tot span{flex:1;min-width:0;font-weight:700;font-size:14px;color:var(--muted);}
-  .v4-bol-tot b{font-size:24px;font-weight:550;white-space:nowrap;}
-  .v4-bol-tot .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
+  /* Ahorro al mes de un campo (diseño de Metas, 29/11/2026): la fila con su raya arriba y el enlace a Metas, pequeño, debajo. */
+  .v4-bud-aho-uno{border-top:1px solid var(--line-soft);}
+  .v4-bud-aho-uno .v4-bol-step input{width:7em;}
+  .v4-bud-metas{display:block;min-height:44px;margin:0 0 4px auto;padding:0;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;}
+  .v4-bud-metas:focus-visible{outline:2px solid var(--mint);outline-offset:2px;border-radius:6px;}
   .v4-bol-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-bottom:1px solid var(--line-soft);}
-  .v4-bol-nm small,.v4-bol-falta small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
-  .v4-bol-falta{flex:1 0 100%;text-align:right;}
-  .v4-bol-falta small{color:var(--coral);}
-  /* Sin hueco entre líneas: el aviso plegado no ocupa nada. */
-  .v4-bol-row[data-bolsa="nueva"]{row-gap:0;padding:4px 0;}
-  .v4-bol-row[data-bolsa="nueva"]>.v4-bol-nm,.v4-bol-row[data-bolsa="nueva"]>.v4-bol-step{margin-top:3px;margin-bottom:3px;}
-  .v4-bol-quita{display:inline-flex;align-items:center;justify-content:center;width:30px;height:44px;margin:-12px 0;padding:0;vertical-align:middle;border:0;background:none;color:var(--muted);font:inherit;font-size:13px;cursor:pointer;}
+  .v4-bol-nm small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
   .v4-bol-campo{display:flex;align-items:center;gap:3px;height:44px;padding:0 9px;border:1px solid var(--line-soft);border-radius:12px;background:var(--sur);}
   .v4-bol-campo:focus-within{border-color:var(--mint);}
   .v4-bol-campo i{font-style:normal;color:var(--muted);font-size:14px;}
@@ -3422,7 +3505,7 @@
   /* Filas que entran y salen, y el aviso: la hoja crece y encoge con ellas, sin saltos. Anidadas en otro pliegue,
      heredan su visibilidad. El margen del recorte deja ver el foco de los campos. */
   .v4-bol-fold.aely-fila-fold{grid-template-columns:minmax(0,1fr);}
-  .v4-bol-fold.aely-fila-fold.open,.v4-bol-fold.v4-bol-falta.open{visibility:inherit;}
+  .v4-bol-fold.aely-fila-fold.open{visibility:inherit;}
   .aely-fila-fold>div{overflow:clip;overflow-clip-margin:3px;}
   .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
   @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
@@ -3432,7 +3515,6 @@
   /* Lo que sigue por debajo se funde en vez de quedar rebanado contra el botón. */
   .v4-budget-sheet>.v4-sheet-body{padding-bottom:40px;scroll-padding:28px 0 40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent);}
   .v4-budget-sheet>.v4-sheet-body.bajado{-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);}
-  select.af-in.aely-sv-apartado{width:100%;min-width:0;}
   /* El campo nunca más estrecho que «12500,75 €»: con letra grande el «€» se comía el último dígito (26/11).
      Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
   .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
@@ -3447,21 +3529,10 @@
   .aely-savings-edit-line .ex-del{opacity:.9;}
   .v4-bol-nm{flex:1 1 110px;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere;}
   .v4-bol-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;}
-  .v4-bol-nm:has(>.v4-bol-quita){display:flex;align-items:center;gap:2px;}
-  .v4-bol-nm:has(>.v4-bol-quita) .v4-bol-t{min-width:0;}
-  .v4-bol-row>b,.v4-bol-sub b,.cas-bolsa b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
-  .v4-bol-multi{width:100%;flex-wrap:nowrap;min-height:52px;border-width:0 0 1px;background:none;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
-  .v4-bol-multi .chev{width:18px;height:18px;flex:0 0 auto;opacity:.6;}
-  .v4-bol-sub{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:8px 28px 8px 14px;border-bottom:1px solid var(--line-soft);font-size:15px;font-weight:700;}
-  .v4-bol-sub span{min-width:0;overflow-wrap:anywhere;}
+  .v4-bol-row>b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
   .v4-bol-step{display:flex;align-items:center;gap:4px;margin-left:auto;}
   .v4-bol-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font:inherit;font-size:22px;font-weight:700;cursor:pointer;}
   .v4-bol-step input{width:4.6em;height:40px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right;}
-  .v4-bol-add,.cas-bolsas-edit{min-height:44px;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:14px;cursor:pointer;padding:0;}
-  .cas-bolsas{padding:0 0 4px 17px;}
-  .cas-bolsa{display:flex;justify-content:space-between;align-items:baseline;gap:4px 12px;padding:6px 0;font-size:15px;font-weight:700;}
-  .cas-bolsa span{min-width:0;overflow-wrap:anywhere;}
-  html.hugetext .cas-bolsa{flex-wrap:wrap;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`
