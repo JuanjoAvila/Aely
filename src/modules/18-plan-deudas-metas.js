@@ -292,8 +292,11 @@ function RptHero({testid,titulo,cifra,tono,sub,celdas,accion,t0,onInfo}){
     React.createElement("div",{className:"rpt-hh"},
       React.createElement("div",{className:"plan-tit"},React.createElement("div",{className:"rpt-ht"},titulo),onInfo&&RptInfo({onClick:onInfo,testid:"plan-reparto-info-"+(testid==="debts-summary"?"deudas":"metas")})),
       accion||null),
-    React.createElement("div",{className:"rpt-big plan-summary-amount"+(tono?" "+tono:""),"data-testid":t0||undefined},cifra),
-    React.createElement("div",{className:"rpt-hs"},sub),
+    // Como en Recibos (`PlanMesTap`): tocar cifra y línea abre la misma hoja que la «i». Solo con la «i» se le escapaba (dueño, 29/11).
+    React.createElement(onInfo?"button":React.Fragment,onInfo?{type:"button",className:"pr6-sum-tap","data-testid":"plan-cifras-"+(testid==="debts-summary"?"deudas":"metas"),
+      "aria-haspopup":"dialog","aria-label":t("rpt_ver_reparto"),onClick:onInfo}:null,
+      React.createElement("div",{className:"rpt-big plan-summary-amount"+(tono?" "+tono:""),"data-testid":t0||undefined},cifra),
+      React.createElement("div",{className:"rpt-hs"},sub)),
     React.createElement("div",{className:"rpt-facts m"},celdas.map(function(c,i){
       return React.createElement(c.onClick?"button":"div",{key:i,type:c.onClick?"button":undefined,className:"rpt-fact"+(c.cls?" "+c.cls:""),"data-testid":c.testid||undefined,
         "aria-label":c.aria||undefined,onClick:c.onClick||undefined},
@@ -310,7 +313,9 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
   const porId={}; r.deudas.forEach(function(x){ porId[x.id]=x; });
-  const vivas=visibles.filter(function(d){ return debtBalance(d)>0.005; }), cero=visibles.filter(function(d){ return debtBalance(d)<=0.005; });
+  // La que acaba este mes (saldo 0 tras su última cuota) sigue en el mes mientras el reparto la cuente (`debtCuentaEnMes`, 07).
+  const enMes=function(d){ return debtBalance(d)>0.005||!!porId[d.id]; };
+  const vivas=visibles.filter(enMes), cero=visibles.filter(function(d){ return !enMes(d); });
   const enPeriodo=vivas.filter(function(d){ return porId[d.id]; }), otras=vivas.filter(function(d){ return !porId[d.id]; });
   const tot=r.deudas.reduce(function(a,x){ return a+x.c+x.finalC; },0), pag=r.deudas.reduce(function(a,x){ return a+(x.pagada?x.c+x.finalC:0); },0);
   const pend=enPeriodo.filter(function(d){ return !porId[d.id].pagada; }).sort(function(a,b){ const x=cleanDay(dayOf(a)),y=cleanDay(dayOf(b)); return (x==null?99:x)-(y==null?99:y); });

@@ -1,5 +1,64 @@
 [
   {
+    "v": "4.26.265",
+    "d": "2026-11-29",
+    "t": {
+      "es": "Deudas, ahorro y ciclo",
+      "en": "Debts, savings and cycle",
+      "ca": "Deutes, estalvi i cicle"
+    },
+    "items": {
+      "es": [
+        "Una deuda que acaba este mes sigue contando en el mes hasta que el banco cobre su última cuota.",
+        "Al volver a abrir tu presupuesto del mes, el Ahorro ya no parpadea.",
+        "En Deudas y Metas, tocar la cifra de arriba abre el desglose, como en Recibos, y el alta ya no se cierra si bajas y vuelves a subir.",
+        "Con «Mi ciclo», un ingreso que te llega cada mes, como un alquiler, vuelve a dejarte margen, sin pasar nunca del límite."
+      ],
+      "en": [
+        "A debt that ends this month keeps counting in the month until the bank charges its last payment.",
+        "When you open your month budget again, Savings no longer flickers.",
+        "In Debts and Goals, tapping the figure at the top opens the breakdown, like in Bills, and adding one no longer closes if you scroll down and back up.",
+        "With «My cycle», income you get every month, like a rent, gives you room again, never above the limit."
+      ],
+      "ca": [
+        "Un deute que acaba aquest mes continua comptant en el mes fins que el banc cobri la seva última quota.",
+        "En tornar a obrir el teu pressupost del mes, l’Estalvi ja no parpelleja.",
+        "A Deutes i Metes, tocar la xifra de dalt obre el desglossament, com a Rebuts, i l’alta ja no es tanca si baixes i tornes a pujar.",
+        "Amb «El meu cicle», un ingrés que t’arriba cada mes, com un lloguer, et torna a deixar marge, sense passar mai del límit."
+      ]
+    },
+    "tandas": [
+      {
+        "id": "beta-265",
+        "t": {
+          "es": "Deudas, ahorro y ciclo",
+          "en": "Debts, savings and cycle",
+          "ca": "Deutes, estalvi i cicle"
+        },
+        "items": {
+          "es": [
+            "1. Plan › Deudas, con una deuda cuya última cuota es este mes y su día ya pasó sin cargo del banco. BIEN: sigue en el mes como pendiente. MAL: desaparece del mes, sale como pagada o en «Terminadas».",
+            "2. Inicio: abre «Tu presupuesto del mes», ciérralo y vuelve a abrirlo. BIEN: el Ahorro sale una vez, ya plegado. MAL: parpadea o enseña un instante lo de antes.",
+            "3. Plan › Deudas y Plan › Metas: toca la cifra de arriba; luego empieza un alta, baja y vuelve a subir con el dedo. BIEN: se abre el desglose y el alta sigue abierta. MAL: no pasa nada o el alta se cierra.",
+            "4. Inicio con «Mi ciclo» y un límite, en un ciclo con un ingreso que te llega cada mes (un alquiler). BIEN: te deja margen y lo libre no pasa del límite. MAL: no cuenta, o lo libre pasa del límite."
+          ],
+          "en": [
+            "1. Plan › Debts, with a debt whose last payment is this month and its day has passed without a bank charge. RIGHT: it stays in the month as pending. WRONG: it leaves the month, shows as paid or under «Finished».",
+            "2. Home: open «Your monthly budget», close it and open it again. RIGHT: Savings shows once, already folded. WRONG: it flickers or briefly shows what was there before.",
+            "3. Plan › Debts and Plan › Goals: tap the figure at the top; then start adding one, scroll down and back up with your finger. RIGHT: the breakdown opens and the form stays open. WRONG: nothing happens or the form closes.",
+            "4. Home with «My cycle» and a limit, in a cycle with income you get every month (a rent). RIGHT: it gives you room and what is left never exceeds the limit. WRONG: it does not count, or what is left exceeds the limit."
+          ],
+          "ca": [
+            "1. Pla › Deutes, amb un deute que té l’última quota aquest mes i el seu dia ja ha passat sense càrrec del banc. BÉ: continua en el mes com a pendent. MALAMENT: desapareix del mes, surt com a pagat o a «Acabades».",
+            "2. Inici: obre «El teu pressupost del mes», tanca’l i torna’l a obrir. BÉ: l’Estalvi surt una vegada, ja plegat. MALAMENT: parpelleja o ensenya un instant el d’abans.",
+            "3. Pla › Deutes i Pla › Metes: toca la xifra de dalt; després comença una alta, baixa i torna a pujar amb el dit. BÉ: s’obre el desglossament i l’alta continua oberta. MALAMENT: no passa res o l’alta es tanca.",
+            "4. Inici amb «El meu cicle» i un límit, en un cicle amb un ingrés que t’arriba cada mes (un lloguer). BÉ: et deixa marge i el que queda lliure no passa del límit. MALAMENT: no compta, o el lliure passa del límit."
+          ]
+        }
+      }
+    ]
+  },
+  {
     "v": "4.26.264",
     "d": "2026-11-28",
     "t": {

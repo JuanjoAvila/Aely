@@ -2757,7 +2757,9 @@ function AddHoja(p){
   const amtKey=p.amtKey, vals=p.vals, attr=p.attr||"data-rpa";
   const [act,setAct]=useState(p.actKey||amtKey), [mas,setMas]=useState(!!p.masOpen);
   const freshRef=useRef(!!vals[p.actKey||amtKey]);
-  const swipe=useSheetSwipe(true,p.onClose); useBackClose(true,swipe.close);
+  /* Scrollea `.rp4-body`, no la hoja: sin `nativeScroll` el gesto miraba el scrollTop de la hoja (siempre 0) y subir tras bajar
+     era un tirón de cierre. Al dueño se le cerró el alta de una deuda al volver arriba a por el nombre (29/11). Como las de Recibos. */
+  const swipe=useSheetSwipe(true,p.onClose,{nativeScroll:true}); useBackClose(true,swipe.close);
   if(p.closer) p.closer.current=swipe.close;
   const sep=numDecSep();
   const todas=p.cells.concat(p.more?p.more.cells:[]);

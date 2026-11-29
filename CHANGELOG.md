@@ -1,3 +1,12 @@
+## [4.26.265] — 2026-11-29 · Candidata de beta con tanda beta-265: deuda del último mes, Ahorro sin parpadeo, Deudas y Metas, ingreso recurrente en el ciclo
+
+- **Qué lleva (sobre la 4.26.264, fbf6c5eb9; rama `claude/integra-265`).** Tres arreglos web y la regla B del ciclo; una tanda nueva `beta-265` de cuatro pasos. Las tandas vivas siguen. Sin APK nueva; sin SQL; **sin cambio en `ingest/widget.ts`** (sigue la lista `grandes` que manda la app).
+- **Deuda que acaba este mes (`claude/fix-deuda-ultima-cuota`, 80267536d).** La financiación del gimnasio (una cuota, día 29): pasado su día, `debtPaidCount` la daba por pagada y salía del Plan. `debtUltimaViva`/`debtCuentaEnMes` (07): la última cuota solo queda pagada con un cargo real casado; Plan, reparto, «Restar del presupuesto», ¿Te llega? y la lista de Deudas la cuentan en su mes.
+- **Ahorro sin parpadeo (`claude/fix-parpadeo-ahorro`, b14497705).** La hoja del presupuesto reinicia su estado antes del primer pintado.
+- **Deudas y Metas (`claude/fix-deudas-metas-hojas`, b3e6f5881).** La cifra abre el desglose como en Recibos y el alta no se cierra al subir tras bajar. Su `public/index.html` se regeneró (no se resolvió a mano).
+- **Regla B en Mi ciclo.** En la 264 el alquiler dejó de devolver margen (E3: todo ingreso genérico ≥200 € fuera); la 265 lo devuelve si es recurrente: hay un flujo de ingreso de ese pagador en Plan, o el mismo concepto e importe (±5 %) entró en ≥2 meses anteriores (`ingresoRecurrenteDeCiclo`). Siempre con el tope del límite. Siguen en E3 lo puntual, los conceptos genéricos («Movimiento», «Transferencia recibida») y el importe de la nómina que abre el ciclo (la nómina pasada a otro banco). Ojo: un flujo de Plan con el mismo importe y banco ya lo toma `esNomina` por la nómina y abre el ciclo con él (anterior, sin tocar).
+- **Tests.** `ciclo-ingreso-recurrente` (rojo 4 ✗ antes, verde después); Catálogo265 nuevo; Catálogo264 pasa a histórico (lee fbf6c5eb9).
+
 ## [4.26.264] — 2026-11-28 · Candidata de beta con tanda beta-264: pospuesto, recibo compartido, ciclo con tope y cuota con céntimos
 
 - **Qué lleva (sobre la 4.26.263, fad97db56; rama `claude/integra-264`).** Cuatro arreglos web, una tanda nueva `beta-264` de cuatro pasos (E1-E4). Las nueve tandas vivas siguen; sus huellas cambian porque su alcance toca `08-motor-bank` y `14-v4-screens`. Sin APK nueva; sin SQL. **Al promocionar, desplegar también `ingest`** (`widget.ts` aplica la misma regla del ciclo).
