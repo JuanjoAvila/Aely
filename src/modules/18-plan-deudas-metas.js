@@ -602,7 +602,8 @@ function MbFicha({g,state,totals,h,onClose}){
     mbAvisos(p).map(function(x){ return React.createElement("p",{className:"mb-aviso",key:x,"data-testid":"mb-aviso"},x); }),
     lib&&p&&p.preciosViejos&&React.createElement("p",{className:"mb-aviso","data-testid":"mb-precios-viejos"},tf("st_stale",{day:mbViejoDia(state)})),
     React.createElement("div",{className:"rpt-sg"},
-      rptKv(t("rpt_m_estado"),estado),
+      // Libertad sin ritmo: «Sin previsión» repetía el «Sin ritmo» de «Al mes» dos filas más abajo (filtro de diseño).
+      (lib&&!gv.sinObjetivo&&!(ritmo>0))?null:rptKv(t("rpt_m_estado"),estado),
       gm.mes!=null&&kvSub(t("mb_gasto_medio"),eur0(gm.mes)+t("rpt_m_mes"),
         [tf("mb_n_meses",{n:gm.n}),gm.provisional?t("mb_provisional"):null,raro.length?tf("mb_mes_raro",{m:raro.join(", ")}):null].filter(Boolean).join(" · "),"mb-gasto-medio"),
       lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
