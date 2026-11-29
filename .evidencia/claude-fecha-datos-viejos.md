@@ -48,3 +48,14 @@ Salidas reales tras `npm run build`:
   `12271 de 12271 datos mutados` ✓ (el de datos también contiene el filtro), código real 0.
 - `BETA_SOURCES_ONLY="Catálogo268"`: ✓, EXIT=0.
 - `docs-frescura` EXIT=0 · `i18n-keys` EXIT=0 · `datos-inversion-frescura` EXIT=0 · `test:syntax` EXIT=0 (7 bloques).
+
+## registro131 en auth-disposal(-fit)
+
+El `npm test` completo cayó en `auth-disposal` y `auth-disposal-fit`: fijan el sha256 de
+`scripts/beta-sources.json` y los siete `invDatosAtMs` añadidos lo cambian. Comprobado que el hash
+de 639f514db era el fijado (bb3c15b3…) y que el diff hasta ad1b8340f solo AÑADE esas siete
+entradas; se repinea a 221c3807… con la línea «La 268» en el histórico, como las 264-267.
+Único otro rojo del log: `memoria-espejo` (conocido).
+
+Salidas reales: `auth-disposal` EXIT=0 · `auth-disposal-fit` EXIT=0 ·
+`BETA_SOURCES_ONLY="Catálogo268"` EXIT=0 · `docs-frescura` EXIT=0 · `test:syntax` EXIT=0.
