@@ -98,7 +98,9 @@ for (const [ancho, letra] of [[360, "big"], [360, "huge"], [412, "huge"]]) {
     const campo = bs.getByTestId("budget-ahorro-campo");
     await expect(campo).toHaveValue("12.500,75");
     await foto(page, "ahorro-uno-" + ancho + "-" + letra);
-    expect(await campo.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    // +1: con letra big el ancho sale fraccionario (112,x) y scrollWidth redondea arriba y clientWidth abajo.
+    expect(await campo.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
+    await quieta(page); // sin CAPTURAS no hay espera: la hoja aún sube y Guardar sale por debajo.
     const cta = await bs.locator(".v4-cta").boundingBox();
     expect(cta.y + cta.height).toBeLessThanOrEqual(801);
   });
