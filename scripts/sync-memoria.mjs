@@ -156,7 +156,16 @@ if (!fs.existsSync(ORIGEN)) {
   process.exit(0);
 }
 
-const ficheros = fs.readdirSync(ORIGEN).filter((f) => f.endsWith(".md")).sort();
+const todos = fs.readdirSync(ORIGEN).filter((f) => f.endsWith(".md")).sort();
+/* Los relevos superados (`traspaso-*.md`) NO se espejan, salvo el último de
+   `traspaso-coordinacion-*` (el vigente, el que «manda» según MEMORY.md). Son historia llena de
+   contadores y cifras de una ronda ya cerrada: el espejo público es para lo que una sesión
+   necesita saber HOY, y reescribir cientos de cifras técnicas los dejaba ilegibles sin que el
+   filtro tuviera por qué relajarse (2026-11-29). El nombre ordena por fecha, así que el último
+   del sort es el más reciente. */
+const ultimoCoord = todos.filter((f) => f.startsWith("traspaso-coordinacion-")).pop();
+const excluidos = todos.filter((f) => f.startsWith("traspaso-") && f !== ultimoCoord);
+const ficheros = todos.filter((f) => !excluidos.includes(f));
 let tachados = 0, escritos = 0, deriva = [];
 const preparados = [];
 
@@ -172,6 +181,8 @@ for (const f of ficheros) {
     txt = filtro(txt);
     if (txt !== antes) { tachados++; if (!CHECK) console.log(`  · ${f}: tachado ${que}`); }
   }
+  // MEMORY.md enlaza a los relevos excluidos: se avisa en vez de dejar enlaces rotos.
+  if (f === "MEMORY.md" && excluidos.length) txt += "\n\n> Nota del espejo: los relevos `traspaso-*` superados (" + excluidos.length + ") no se espejan; solo el vigente. Los enlaces a ellos no existen aquí.\n";
   const nuevo = CABECERA(f) + txt;
   for (const [detector, que, soloCuerpo] of PROHIBIDO) {
     // El nombre y el aviso generados no dan contexto financiero al cuerpo, pero también se

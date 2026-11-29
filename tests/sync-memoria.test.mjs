@@ -379,6 +379,18 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     }
   });
   assert.deepEqual(fallos, [], "regresiones del exportador");
+  // Relevos superados: un traspaso viejo no se exporta; el último traspaso-coordinacion-* sí.
+  // Es historia con contadores; el espejo público es para lo que hace falta saber hoy.
+  const limpio = fs.mkdtempSync(path.join(temporal, "relevos-"));
+  for (const f of fs.readdirSync(origen)) fs.rmSync(path.join(origen, f), { recursive: true, force: true });
+  for (const n of ["traspaso-2026-01-01.md", "traspaso-coordinacion-2026-01-01.md", "traspaso-coordinacion-2026-02-02.md", "otro-synthetic.md"]) guardar(n, "# synthetic " + n + "\n");
+  const relevos = spawnSync(process.execPath, [script], { cwd: limpio, encoding: "utf8", env: { ...process.env, AELY_MEMORY_SOURCE: origen } });
+  assert.equal(relevos.status, 0, relevos.stderr);
+  assert.deepEqual(fs.readdirSync(path.join(limpio, "docs", "memoria")).sort(), ["otro-synthetic.md", "traspaso-coordinacion-2026-02-02.md"]);
+  fs.writeFileSync(path.join(limpio, "docs", "memoria", "traspaso-2026-01-01.md"), "viejo");
+  const sobra = spawnSync(process.execPath, [script, "--check"], { cwd: limpio, encoding: "utf8", env: { ...process.env, AELY_MEMORY_SOURCE: origen } });
+  assert.equal(sobra.status, 1, "un relevo excluido que sigue en el espejo es deriva");
+  assert.match(sobra.stderr, /traspaso-2026-01-01\.md \(sobra\)/);
   console.log("✓ sync-memoria: fixtures sintéticos, matriz Markdown de 414 variantes, filtros, referencias técnicas, vigencia Cloud, idempotencia y rechazo sin escrituras/borrados");
 } finally {
   const seguro = path.resolve(temporal);
