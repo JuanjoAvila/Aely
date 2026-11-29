@@ -1350,11 +1350,13 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
    primer movimiento y sin el primero si empezó con menos de 20 días de datos (un mes a medias no es
    un mes). Con 3 o más se da por buena; con 1-2 sale «provisional»; con 0 no hay cifra (null).
    Cada mes = día a día bruto (`closedMonthBudgetStats().spent`, que ya saca neutras, traspasos
-   propios, posibles repetidos, lápidas, aportaciones a metas y cargos de recibo) + recibos
-   (`fixedMonthlyOf`, la cifra de la cabecera de Recibos) + cuotas de las deudas vivas ese mes.
+   propios, posibles repetidos, lápidas, aportaciones a metas y cargos de recibo; y aquí, el cargo de
+   cuota aún sin enlazar) + recibos (`fixedMonthlyOf`, la cifra de la cabecera de Recibos) + cuotas
+   de las deudas vivas ese mes. Un mes sin día a día no cuenta (`vacios`); el gasto de bancos que no
+   son de gasto diario tampoco, como en Gastos, pero se apunta cuáles (`bancosFuera`).
    Bruto y no neto: un ingreso no hace que te haga falta menos colchón.
    Un mes que pasa de 2× la mediana de los otros entra como esa mediana: la mudanza de agosto no
-   tiene que inflar el colchón para siempre. Todo en céntimos. → {mes, meses, n, provisional, finMes}
+   tiene que inflar el colchón para siempre. Todo en céntimos. → {mes, meses, n, provisional, finMes, vacios, bancosFuera}
    `mes` en €, `finMes` = media de las cuotas de deudas CON plazo (Libertad las descuenta: se acaban). */
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
@@ -1408,14 +1410,43 @@ function gastoRealMedio(state, nowMs){
   if(hit&&hit.mesKey===mesKey) return hit.val;
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
-  const filas=meses.map(function(w){
-    const diario=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+  const debts=(state&&state.debts)||[];
+  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») ya está en el día a día, y
+     la cuota se suma aparte: contaba dos veces (1.520 en vez de 1.260, rev-metas-dinero H2). Se
+     saca del día a día lo que el motor de cuotas ya casa con una deuda, solo el mes en que esa deuda
+     tiene cuota (si no, no hay nada que se repita). */
+  const porMarcar=new Map();
+  cuotasDeDeudaPorMarcar(state).forEach(function(a){ porMarcar.set(a.e, debts.find(function(d){ return d.id===a.debtId; })); });
+  const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
+  const vacios=[];
+  const filas=[];
+  meses.forEach(function(w){
+    const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
+    let diario=bruto;
+    ((state&&state.expenses)||[]).forEach(function(e){
+      const ms=e&&e.date?dateMs(e.date):NaN;
+      if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
+      const d=porMarcar.get(e);
+      if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
+      /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
+         cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
+         «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y
+         sumarlo daría un gasto medio que no cuadra con ningún mes que él vea en Gastos. Lo que sí
+         se hace es decirlo en la ficha (rev-metas-dinero H4): se apunta qué banco gastó y no cuenta. */
+      const ent=expenseBankOf(e);
+      if(ent&&bankEnts.indexOf(ent)<0&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)
+        &&!expenseIsTombstoned(e,del)&&!metaDeGasto(e)&&!e.debtId&&expenseSaleDelSaldo(e,state)) fuera[ent]=1;
+    });
+    /* Un mes sin ningún gasto del día a día es un mes SIN DATOS (banco caído o desconectado), no un
+       mes en que no se gastó: con él dentro, 1.000 €/mes salían 833 y el colchón se quedaba corto
+       (rev-metas-dinero H3). No cuenta en el divisor y la ficha lo dice. */
+    if(bruto<=0){ vacios.push({y:w.y,m:w.m}); return; }
     let cuotas=0, fin=0;
-    ((state&&state.debts)||[]).forEach(function(d){
+    debts.forEach(function(d){
       const c=Math.round(grmCuotaEn(d,w.y,w.m)*100);
       cuotas+=c; if(d.months!=null) fin+=c;
     });
-    return {y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false};
+    filas.push({y:w.y,m:w.m,diario:diario,recibos:recibos,cuotas:cuotas,fin:fin,c:diario+recibos+cuotas,atipico:false});
   });
   if(filas.length>=GRM_MIN){
     filas.forEach(function(f,i){
@@ -1426,7 +1457,8 @@ function gastoRealMedio(state, nowMs){
   const n=filas.length;
   const suma=filas.reduce(function(a,f){ return a+(f.atipico?f.cuenta:f.c); },0);
   const sumFin=filas.reduce(function(a,f){ return a+f.fin; },0);
-  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN};
+  const val={mes:n?Math.round(suma/n)/100:null, finMes:n?Math.round(sumFin/n)/100:0, meses:filas, n:n, provisional:n>0&&n<GRM_MIN,
+    vacios:vacios, bancosFuera:Object.keys(fuera).sort()};
   if(state) _gastoRealMemo.set(state,{mesKey:mesKey,val:val});
   return val;
 }
@@ -1501,7 +1533,17 @@ function metaLibertadProgreso(state, totals, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   const ins=totals?{roundup:totals.roundupThisMonth, saveback:totals.savebackThisMonth, monthlyInvest:totals.monthlyInvestThisMonth, rewardsPending:totals.rewardsPending}:insumosSaldoGasto(state);
   const ahorrado=totals&&Number.isFinite(totals.invested)?totals.invested:carteraInvertidaEur(state, ins);
-  let costeC=0, mercadoC=0, sinCosteC=0, faltaCambio=0, faltaPrecio=0, sinCoste=0;
+  let costeC=0, mercadoC=0, sinCosteC=0, faltaCambio=0, faltaPrecio=0, sinCoste=0, sbC=0;
+  /* El Saveback que `aplicarRecompensasTR` ya sumó a su posición le subió el coste, así que pasaba de
+     «regalo» a «puesto por ti» (rev-metas-dinero H6): es dinero de TR, no tuyo. Se aparta del coste
+     lo que dice el libro (`trRecompensas`, también lo que ya traía el puente). Lo compactado tras un
+     año ya no lleva importe y se queda en el coste: no se puede apartar lo que no se sabe. */
+  const sbPorInv={};
+  const led=(state&&state.trRecompensas)||{};
+  Object.keys(led).forEach(function(id){
+    const f=led[id];
+    if(f&&f.k==="saveback"&&f.inv&&Number(f.eur)>0) sbPorInv[f.inv]=(sbPorInv[f.inv]||0)+Math.round(Number(f.eur)*100);
+  });
   ((state&&state.investments)||[]).forEach(function(i){
     if(!i||i.fileGone) return;
     // Sin ningún valor conocido no se reparte: su coste no es lo que vale (suma 0, como en Cartera).
@@ -1509,10 +1551,11 @@ function metaLibertadProgreso(state, totals, nowMs){
     const v=invValueEur(i,state), c=invCostEur(i,state);
     if(v==null){ faltaCambio++; return; }
     if(c==null){ faltaCambio++; sinCoste++; sinCosteC+=Math.round(v*100); return; }
-    costeC+=Math.round(c*100); mercadoC+=Math.round(v*100)-Math.round(c*100);
+    const cC=Math.round(c*100), sb=Math.min(Math.max(0,cC), sbPorInv[i.id]||0);
+    costeC+=cC-sb; sbC+=sb; mercadoC+=Math.round(v*100)-cC;
   });
   const caminoC=Math.round(((ins.roundup||0)+(ins.monthlyInvest||0))*100);
-  const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100);
+  const regaloC=Math.round(((ins.saveback||0)+(ins.rewardsPending||0))*100)+sbC;
   const lp=new Date((state&&state.lastPriceSync)||0).getTime();
   return {ahorrado:ahorrado, puesto:(costeC+caminoC)/100, mercado:mercadoC/100, regalo:regaloC/100, sinCosteEur:sinCosteC/100,
     faltaCambio:faltaCambio, faltaPrecio:faltaPrecio, sinCoste:sinCoste, aprox:faltaCambio>0||faltaPrecio>0,
@@ -1522,7 +1565,7 @@ function metaLibertadProgreso(state, totals, nowMs){
    real (`mesesCerradosConDatos`) de lo que SALE hacia el bróker —filas de Inversión con importe
    positivo, sin posibles repetidos ni lápidas— más el plan de TR del mes y el redondeo (estimado solo
    si TR no lo avisó ya en filas, `recompensasEstimadas`), menos lo que VUELVE del bróker (Inversión en
-   negativo). El Saveback y las recompensas no cuentan: no salen de tu bolsillo.
+   negativo), con cada mes en cero como mínimo. El plan, solo si el banco no trajo ya su ejecución. El Saveback y las recompensas no cuentan: no salen de tu bolsillo.
    Sin ningún movimiento de inversión, el plan de Cartera (`aportaciones` que se invierten) marcado
    «previsto»: una intención, no un hecho. → {mes €, n, previsto} */
 function metaAportacionMes(state, nowMs){
@@ -1530,23 +1573,33 @@ function metaAportacionMes(state, nowMs){
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
   const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
+  const planC=trAcc?Math.round((trAcc.monthlyInvest||0)*100):0;
   let totalC=0, hay=false;
   meses.forEach(function(w){
     const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    let mesC=0, planVisto=false;
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
       const k=recompensaDe(e);
       if(k&&k!=="roundup") return;
       const c=Math.round((Number(e.amount)||0)*100);
       if(!c) return;
-      hay=true; totalC+=c;
+      // La ejecución del plan que trae el banco de TR ya es esta fila (`esAporteInv`, 08: mismo banco
+      // y mismo céntimo): sumar además `monthlyInvest` contaba el plan dos veces (50 € → 100 €/mes,
+      // rev-metas-dinero H1). El plan solo se añade el mes en que el banco no lo trajo.
+      if(planC>0&&!planVisto&&expenseBankOf(e)===trAcc.ent&&c===planC) planVisto=true;
+      hay=true; mesC+=c;
     });
     if(trAcc){
-      const plan=Math.round((trAcc.monthlyInvest||0)*100);
       const ru=Math.round((recompensasEstimadas(state, trAcc, delMes.filter(function(e){ return expenseCountsCash(e,state); }), w.startMs, false).ru||0)*100);
+      const plan=planVisto?0:planC;
       if(plan||ru) hay=true;
-      totalC+=plan+ru;
+      mesC+=plan+ru;
     }
+    /* Una venta vuelve con su plusvalía: restada entera dejaba la aportación en negativo (500 €/mes
+       y una venta de 6.000 → −500 €/mes, rev-metas-dinero H5), revalorización colada como si fuera
+       dinero que sacaste. Un mes resta como mucho hasta cero: lo que aportas no baja de no aportar. */
+    totalC+=Math.max(0, mesC);
   });
   if(!hay){
     const plan=((state&&state.aportaciones)||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);

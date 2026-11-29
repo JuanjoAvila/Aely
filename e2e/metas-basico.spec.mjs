@@ -93,6 +93,22 @@ test("libertad: la cartera entera a mercado (fondos y acciones), tasa 4 → 3 % 
   await foto(page, f, "metas-ficha-libertad");
 });
 
+test("la ficha del colchón dice qué mes no tenía datos y qué banco no cuenta (rev-metas-dinero H3/H4)", async ({ page }) => {
+  // Junio sin súper (banco caído) y 400 € de ocio en Revolut, que no es de gasto diario.
+  const revo = [3, 4, 5, 6, 7, 8].map((m) => ({ id: "o" + m, date: "2026-0" + m + "-12T10:00:00.000Z", amount: 400, category: "ocio", merchant: "Cine " + m, ent: "revolut", source: "ob:revolut" }));
+  await abre(page, { expenses: gastos.filter((e) => e.id !== "s6").concat(revo) });
+  const c = page.getByTestId("mb-emergencia");
+  await expect(c.getByTestId("mb-cifra-emergencia")).toHaveText("6.000 €");
+  await c.locator('[data-act="mb-crear-emergencia"]').click();
+  await expect.poll(async () => (await metas(page)).filter((g) => g.kind === "emergencia").length).toBe(1);
+  await c.locator('[data-act="mb-open"]').click();
+  const f = page.getByTestId("plan-meta-ficha");
+  await expect(f.getByTestId("mb-gasto-medio")).toContainText("1.000 €/mes");
+  await expect(f.getByTestId("mb-gasto-medio")).toContainText("5 meses");
+  await expect(f.getByTestId("mb-gasto-medio")).toContainText("junio sin datos");
+  await expect(f.getByTestId("mb-gasto-medio")).toContainText("No cuenta Revolut: no es de gasto diario");
+});
+
 test("libertad avisa si falta el cambio de una posición y no inventa su valor", async ({ page }) => {
   await abre(page, { investments: inversiones.concat([{ id: "j1", name: "Toyota", value: 100000, cost: 90000, cur: "JPY", ent: "myinvestor" }]) });
   const l = page.getByTestId("mb-libertad");

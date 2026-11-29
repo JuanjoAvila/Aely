@@ -5302,7 +5302,7 @@ Object.assign(LANG.es,{
   mb_ya_apartas:"Ya apartas {x}/mes para emergencias", mb_empezar:"Empezar", mb_empieza:"Empieza cuando quieras",
   mb_ir_inversiones:"Ir a Inversiones ›", mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
   mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
-  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
   mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
   mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
   mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar"
@@ -5315,7 +5315,7 @@ Object.assign(LANG.en,{
   mb_ya_apartas:"You already set aside {x}/month for emergencies", mb_empezar:"Start", mb_empieza:"Start whenever you like",
   mb_ir_inversiones:"Go to Investments ›", mb_ver_proy:"See projection ›", mb_de:"of {x}",
   mb_puesto:"Put in by you", mb_mercado:"The market", mb_regalo:"Saveback and rewards", mb_en_cartera:"In your portfolio",
-  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
+  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_mes_vacio:"No data for {m}", mb_banco_fuera:"{b} not counted: not a daily spending bank", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
   mb_falta_cambio_1:"Missing the exchange rate for 1 position · approximate", mb_falta_cambio:"Missing the exchange rate for {n} positions · approximate",
   mb_falta_precio_1:"1 position without a price · not counted", mb_falta_precio:"{n} positions without a price · not counted",
   mb_oferta_t:"From your budget", mb_oferta:"Create goal “{name}” with {x}/month", mb_descartar:"Dismiss"
@@ -5328,7 +5328,7 @@ Object.assign(LANG.ca,{
   mb_ya_apartas:"Ja apartes {x}/mes per a emergències", mb_empezar:"Començar", mb_empieza:"Comença quan vulguis",
   mb_ir_inversiones:"Ves a Inversions ›", mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
   mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
-  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
+  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
   mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
   mb_falta_precio_1:"1 posició sense preu · no suma", mb_falta_precio:"{n} posicions sense preu · no sumen",
   mb_oferta_t:"Del teu pressupost", mb_oferta:"Crea la meta «{name}» amb {x}/mes", mb_descartar:"Descarta"

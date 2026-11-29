@@ -585,6 +585,9 @@ function MbFicha({g,state,totals,h,onClose}){
   const eta=obj>0?goalEta(gv,metaRitmoMensual(state,lib?gv:g)):null;
   const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
   const raro=(gm.meses||[]).filter(function(f){ return f.atipico; }).map(function(f){ return monthLong(f.m-1); });
+  // Lo que se quedó fuera de la media se dice: un mes sin datos y el banco cuyo gasto no cuenta (rev-metas-dinero H3/H4).
+  const vacio=(gm.vacios||[]).map(function(f){ return monthLong(f.m-1); });
+  const fueraB=(gm.bancosFuera||[]).map(function(e){ return ENT[e]?ENT[e].label:e; });
   const rem=obj>0?Math.max(0,obj-saved):0;
   const pie=rptPie(!lib&&!g.done&&rem>0&&React.createElement("button",{key:"a",type:"button",className:"rpt-btn","data-act":"ficha-aportar",onClick:function(){ onClose(); h.aportar(g); }},t("gl_contribute")),
     function(){ onClose(); h.editar(g); },function(){ onClose(); h.eliminar(g); });
@@ -605,7 +608,7 @@ function MbFicha({g,state,totals,h,onClose}){
       // Libertad sin ritmo: «Sin previsión» repetía el «Sin ritmo» de «Al mes» dos filas más abajo (filtro de diseño).
       (lib&&!gv.sinObjetivo&&!(ritmo>0))?null:rptKv(t("rpt_m_estado"),estado),
       gm.mes!=null&&kvSub(t("mb_gasto_medio"),eur0(gm.mes)+t("rpt_m_mes"),
-        [tf("mb_n_meses",{n:gm.n}),gm.provisional?t("mb_provisional"):null,raro.length?tf("mb_mes_raro",{m:raro.join(", ")}):null].filter(Boolean).join(" · "),"mb-gasto-medio"),
+        [tf("mb_n_meses",{n:gm.n}),gm.provisional?t("mb_provisional"):null,raro.length?tf("mb_mes_raro",{m:raro.join(", ")}):null,vacio.length?tf("mb_mes_vacio",{m:vacio.join(", ")}):null,fueraB.length?tf("mb_banco_fuera",{b:fueraB.join(", ")}):null].filter(Boolean).join(" · "),"mb-gasto-medio"),
       lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
       lib&&p&&kvSub(t("mb_mercado"),React.createElement("span",{className:p.mercado<0?"neg":"pos"},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))),null,"mb-mercado"),
       lib&&p&&p.regalo>0?kvSub(t("mb_regalo"),eur0(p.regalo),null,"mb-regalo"):null,
