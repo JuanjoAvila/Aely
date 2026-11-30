@@ -1,9 +1,10 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
-/* METAS › «LO BÁSICO» VACÍO (diseño de Metas, e2e 10): sin gasto medido no hay cifra que inventar (texto, sin chips ni
-   botón); con 1-2 meses cerrados la cifra sale «provisional»; sin inversiones la Libertad dice 0 € y lleva a Cartera.
-   Con movimiento reducido nada se anima (ni la subida de las tarjetas, ni la barra, ni el chip). Reloj 26/09/2026;
+/* METAS › «LO BÁSICO» VACÍO (diseño de Metas, e2e 10; filas desde la maqueta 29/11): sin gasto medido no hay objetivo
+   que inventar (la fila lo dice y la Libertad pinta «—»); con 1-2 meses cerrados el objetivo sale «provisional»; sin
+   inversiones la Libertad cubre 0 meses y su ficha lleva a Cartera. Con movimiento reducido nada se anima (ni el anillo,
+   ni la barra, ni el chip). Reloj 26/09/2026;
    cifras inventadas. Con CAPTURAS=<dir> guarda las fotos a 360 px. */
 test.use({ viewport: { width: 360, height: 800 } });
 const settings = { autoPrices: false, theme: "green", lang: "es", simpleMode: false, expenseBanks: ["sabadell"] };
@@ -25,52 +26,54 @@ async function abre(page, extra) {
   await expect(page.getByTestId("metas-basico")).toBeVisible();
 }
 
-test("sin gastos ni inversiones: texto de espera, sin chips ni botón, y la pantalla vacía de siempre debajo", async ({ page }) => {
+test("sin gastos ni inversiones: la fila dice que espera, sin ajustes ni cifra inventada, y la pantalla vacía de siempre debajo", async ({ page }) => {
   await abre(page);
   const b = page.getByTestId("metas-basico");
-  await expect(b.getByTestId("mb-emergencia").getByTestId("mb-sin-gasto")).toHaveText("Calcularemos tu colchón cuando tengas un mes de gastos");
-  await expect(b.getByTestId("mb-libertad").getByTestId("mb-sin-gasto")).toHaveText("La calcularemos cuando tengas un mes de gastos");
+  await expect(b.getByTestId("mb-sub-emergencia")).toHaveText("Calcularemos tu colchón cuando tengas un mes de gastos");
+  await expect(b.getByTestId("mb-sub-libertad")).toHaveText("La calcularemos cuando tengas un mes de gastos");
   await expect(b.locator(".mb-chips")).toHaveCount(0);
-  await expect(b.locator(".mb-crear")).toHaveCount(0);
-  await expect(b.getByTestId("mb-cifra-emergencia")).toHaveCount(0);
-  await expect(b.getByTestId("mb-cifra-libertad")).toHaveCount(0);
-  await expect(b.locator('[data-act="mb-ir-inversiones"]')).toBeVisible();
+  await expect(b.getByTestId("mb-cifra-libertad")).toHaveText("—");
+  await expect(b.getByTestId("mb-lib-anillo")).toHaveText("—");
   await expect(page.locator(".v4-goal-first")).toBeVisible();
   await expect(page.getByTestId("metas-ofertas")).toHaveCount(0);
   await foto(page, b, "metas-vacio");
 });
 
-test("con dos meses cerrados la cifra sale provisional; sin inversiones, «Empieza cuando quieras» lleva a Cartera", async ({ page }) => {
+test("con dos meses cerrados el objetivo sale provisional; sin inversiones, la ficha de la Libertad lleva a Cartera", async ({ page }) => {
   await abre(page, { expenses: [mes(7, 800), mes(8, 1000)] });
   const c = page.getByTestId("mb-emergencia");
   await expect(c.getByTestId("mb-provisional")).toHaveText("provisional");
-  await expect(c.getByTestId("mb-cifra-emergencia")).toHaveText("5.400 €");
+  await expect(c.getByTestId("mb-sub-emergencia")).toContainText("de 5.400 € · 6 meses");
   const l = page.getByTestId("mb-libertad");
   await expect(l.getByTestId("mb-cifra-libertad")).toHaveText("0 €");
-  await expect(l.getByTestId("mb-objetivo-libertad")).toHaveText("de 270.000 €");
-  await expect(l).toContainText("Empieza cuando quieras");
+  await expect(l.getByTestId("mb-lib-anillo")).toHaveText("0 m");
   await foto(page, page.getByTestId("metas-basico"), "metas-provisional");
-  await l.locator('[data-act="mb-ir-inversiones"]').click();
+  await l.click();
+  const f = page.getByTestId("plan-meta-ficha");
+  await expect(f.getByTestId("mb-lib-camino")).toContainText("de 270.000 €");
+  await f.locator('[data-act="mb-ver-proyeccion"]').click();
   await expect(page.locator('.botnav-tab[data-tour="cartera"]')).toHaveClass(/active/);
 });
 
-test("movimiento reducido: ni subida, ni barra, ni chip animados; la cifra aparece ya entera", async ({ page }) => {
+test("movimiento reducido: ni anillo, ni barra, ni chip animados; la cifra aparece ya entera", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abre(page, { expenses: [3, 4, 5, 6, 7, 8].map((m) => mes(m, 1000)),
+    accounts: estado.accounts.concat([{ id: "ah", ent: "openbank", name: "Cuenta ahorro", value: 600, role: "fijos" }]),
     investments: [{ id: "f1", name: "Fondo indexado", value: 30000, cost: 25000, cur: "EUR", ent: "myinvestor" }] });
   const b = page.getByTestId("metas-basico");
   // Sin animación, el primer fotograma ya trae la cifra real (sin conteo desde 0).
   await expect(b.getByTestId("mb-cifra-libertad")).toHaveText("30.000 €", { timeout: 1 });
-  const m = await b.evaluate((el) => {
+  expect(await b.locator(".mb-ring-v").evaluate((e) => getComputedStyle(e).transitionDuration)).toBe("0s");
+  await b.getByTestId("mb-emergencia").click();
+  const f = page.getByTestId("plan-meta-ficha");
+  // 600 € de la cuenta de ahorro sobre 6.000 €: la barra al 10 %, ya puesta.
+  await expect(f.locator(".mb-bar>i")).toHaveAttribute("style", /width: 10%/);
+  const m = await f.evaluate((el) => {
     const cs = (sel) => getComputedStyle(el.querySelector(sel));
-    return { card: cs(".mb-card").animationName, barra: cs(".mb-bar>i").transitionDuration, chip: cs(".mb-chip-on").transitionDuration,
-      ancho: el.querySelector(".mb-bar>i").style.width };
+    return { barra: cs(".mb-bar>i").transitionDuration, chip: cs(".mb-chip-on").transitionDuration, casilla: cs(".mb-chk>i").transitionDuration };
   });
-  expect(m.card).toBe("none");
-  expect(m.barra).toBe("0s");
-  expect(m.chip).toBe("0s");
-  expect(m.ancho).toBe("10%");
-  await b.getByTestId("mb-libertad").getByRole("radio", { name: "3 %" }).click();
-  await expect(b.getByTestId("mb-objetivo-libertad")).toHaveText("de 400.000 €");
-  expect(await b.locator(".mb-fade").first().evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
+  expect(m).toEqual({ barra: "0s", chip: "0s", casilla: "0s" });
+  await f.getByRole("radio", { name: "3 meses" }).click();
+  await expect(f.locator(".rpt-hs")).toContainText("de 3.000 €");
+  expect(await f.locator(".mb-fade").first().evaluate((e) => getComputedStyle(e).animationName)).toBe("none");
 });

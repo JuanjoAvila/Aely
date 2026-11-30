@@ -1258,9 +1258,14 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     });
   };
 
-  // Colchón y Libertad (trozo 7): crear es un toque en su tarjeta (una de cada tipo, `metaKindCrear`) y los chips
-  // cambian meses o tasa con la foto del objetivo al día, en la misma escritura.
-  const crearKind=function(kind,opts){ set(function(s){ return metaKindCrear(s,kind,opts).state; }); };
+  // Colchón y Libertad (trozo 7): crear es un toque en su fila (una de cada tipo, `metaKindCrear`) y los chips de la
+  // ficha cambian meses, tasa o cuentas con la foto del objetivo al día, en la misma escritura.
+  // Desde la fila de «Lo básico» crear abre su ficha a la vez: es donde están los ajustes (maqueta 29/11).
+  const crearKind=function(kind,opts){
+    const nid=uid();
+    set(function(s){ return metaKindCrear(s,kind,opts,function(){ return nid; }).state; });
+    setFichaMetaId(nid);
+  };
   const cambiarKind=function(g,patch){
     set(function(s){ return Object.assign({},s,{goals:(s.goals||[]).map(function(x){ return x.id===g.id?metaConFoto(Object.assign({},x,patch),s):x; })}); });
   };
@@ -1607,10 +1612,65 @@ function metaAportacionMes(state, nowMs){
   }
   return {mes:Math.round(totalC/meses.length)/100, n:meses.length, previsto:false};
 }
+/* EL COLCHÓN CON EL EFECTIVO DE TUS CUENTAS (maqueta 29/11, opción A que eligió el dueño). Antes el
+   colchón solo sumaba lo tecleado y lo marcado desde Gastos: con las cuentas llenas salía 0 €,
+   porque el dinero de verdad está en las cuentas y nadie lo teclea dos veces. Ahora él marca qué
+   cuentas son colchón (`g.cuentas`, ids «a:<id>» de `accounts` y «ob:<key>» de `obAccounts`) y cuenta
+   su saldo, el MISMO que pinta Cartera (`saldoCuentaMostrada` y solo su parte de una conjunta), con
+   el objetivo como tope: lo que sobra no es colchón y no se deja que lo parezca.
+   Sin `g.cuentas` (nunca eligió) vienen marcadas las que se llaman de ahorro; sin ninguna marcada,
+   lo de siempre. Con cuentas, lo apartado a mano NO se suma: ese dinero vive en alguna de ellas y
+   contaría dos veces. Un saldo en otra moneda sin cambio no suma y se dice (`desconocidas`). PURA. */
+const COLCHON_AHORRO_RE=/saving|ahorro|estalvi/i;
+function colchonCuentas(state){
+  const ins=insumosSaldoGasto(state);
+  const o={injTR:ins.injTR, spentByBank:ins.spentByBank, paidNetByBank:ins.paidNetByBank, roundup:ins.roundup, monthlyInvest:ins.monthlyInvest};
+  const out=[];
+  ((state&&state.accounts)||[]).forEach(function(a){
+    if(!a||a.id==null) return;
+    out.push({id:"a:"+a.id, crudo:a.name||"", nombre:a.name||entOf(a.ent).label, eur:Math.round(saldoCuentaMostrada(a,o)*accountShareOf(state,a,"account")*100)/100});
+  });
+  ((state&&state.obAccounts)||[]).forEach(function(x){
+    if(!x||x.key==null) return;
+    const v=toEurAmt(x.value||0, x.cur||"EUR", state);
+    out.push({id:"ob:"+x.key, crudo:x.name||"", nombre:(state.obLabels&&state.obLabels[x.key])||niceObName(x),
+      eur:v==null||!isFinite(v)?null:Math.round(v*accountShareOf(state,x,"ob")*100)/100});
+  });
+  return out;
+}
+function colchonMarcadas(g, lista){
+  if(Array.isArray(g&&g.cuentas)) return g.cuentas.filter(function(id){ return lista.some(function(c){ return c.id===id; }); });
+  return lista.filter(function(c){ return COLCHON_AHORRO_RE.test(c.crudo); }).map(function(c){ return c.id; });
+}
+// → {lista, marcadas, activo, suma, cuenta, sobra, desconocidas}; `tope` en € o null (sin objetivo, sin tope).
+function colchonEfectivo(g, state, tope){
+  const lista=colchonCuentas(state), marcadas=colchonMarcadas(g, lista);
+  let sumaC=0, desconocidas=0;
+  lista.forEach(function(c){ if(marcadas.indexOf(c.id)<0) return; if(c.eur==null) desconocidas++; else sumaC+=Math.round(c.eur*100); });
+  sumaC=Math.max(0,sumaC);
+  const topeC=tope!=null&&tope>0?Math.round(tope*100):null;
+  const cuentaC=topeC==null?sumaC:Math.min(sumaC,topeC);
+  return {lista:lista, marcadas:marcadas, activo:marcadas.length>0, suma:sumaC/100, cuenta:cuentaC/100, sobra:(sumaC-cuentaC)/100, desconocidas:desconocidas};
+}
+/* LIBERTAD QUE SE MUEVE (maqueta 29/11, punto 5): una barra al 1 % no se mueve nunca. Se cuenta cuántos
+   meses de tu gasto cubre ya la cartera, con el MISMO gasto que su objetivo (sin las cuotas que se
+   acaban), y el siguiente hito corto. A la baja, con un decimal: nunca dice que cubre más de lo que
+   cubre. → {meses, siguiente, faltan} o null sin gasto medido. */
+const LIB_HITOS=[3,6,12,24,36,60,120,180,240,300,360];
+function libertadMeses(saved, state, nowMs){
+  const gm=gastoRealMedio(state, nowMs);
+  if(gm.mes==null) return null;
+  const vivirC=Math.max(0, Math.round(gm.mes*100)-Math.round(gm.finMes*100));
+  if(!(vivirC>0)) return null;
+  const sC=Math.max(0, Math.round((saved||0)*100)), meses=Math.floor(sC*10/vivirC)/10;
+  const sig=LIB_HITOS.find(function(h){ return h>meses; })||null;
+  return {meses:meses, siguiente:sig, faltan:sig==null?0:Math.max(0, sig*vivirC-sC)/100};
+}
 /* La meta tal como se PINTA (barra, «X de Y», previsión con `goalEta`): objetivo calculado y, en
    Libertad, lo ahorrado = la cartera y el ritmo = lo que aportas (si él no fijó uno). El colchón no
-   mira la cartera: lo de siempre, `saved` + lo marcado desde Gastos. Solo para pintar, como
-   `metaConAportes`: no se le pasa a una hoja que edite. */
+   mira la cartera: con cuentas marcadas, su efectivo con tope (`colchonEfectivo`); sin ellas, lo de
+   siempre, `saved` + lo marcado desde Gastos. Solo para pintar, como `metaConAportes`: no se le pasa
+   a una hoja que edite. */
 function metaVista(g, state, totals, nowMs){
   const k=metaKindDe(g);
   if(!k) return metaConAportes(g, state);
@@ -1619,7 +1679,11 @@ function metaVista(g, state, totals, nowMs){
   // «—» y no pide previsión (`goalEta` con objetivo 0 diría «conseguida»).
   const base=Object.assign({}, k==="libertad"?g:metaConAportes(g, state), {target:obj==null?(Number(g.target)||0):obj, sinObjetivo:obj==null});
   if(obj==null){ base.done=false; base.doneAt=null; }
-  if(k!=="libertad") return base;
+  if(k!=="libertad"){
+    const ef=colchonEfectivo(g, state, obj);
+    if(!ef.activo) return base;
+    return Object.assign(base, {saved:ef.cuenta, aportado:0, efectivo:ef, done:obj!=null&&obj>0&&ef.cuenta>=obj});
+  }
   const p=metaLibertadProgreso(state, totals, nowMs), a=metaAportacionMes(state, nowMs);
   return Object.assign(base, {saved:+p.ahorrado.toFixed(2), cartera:p, aportacion:a,
     monthly:g.monthly>0?g.monthly:(a.mes>0?a.mes:null), done:obj!=null&&obj>0&&p.ahorrado>=obj});

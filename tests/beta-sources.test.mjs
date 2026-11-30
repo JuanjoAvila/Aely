@@ -7100,14 +7100,63 @@ test("Catálogo253 histórico abre la nota 4.26.253 sin tanda nueva, deja intact
 const sourceBeta266=sourceAt("a84af1e4b8ab6ce0eb3ea5732e7b82c3a65060ee");
 // La 267 servida (cabeza de beta antes de la 268): 8ff3c730b. Catálogo267 pasa a histórico con la 268.
 const sourceBeta267=sourceAt("8ff3c730b688e7d1597617ad766466e839f8d85b");
+// La 268 servida (cabeza de beta antes de la 269): 6a9ac041b. Catálogo268 pasa a histórico con la 269.
+const sourceBeta268=sourceAt("6a9ac041b11f39b3db602749044de195659713dd");
+// 4.26.269 (29/11/2026): sobre la 4.26.268 (6a9ac041b), en `claude/metas-maqueta`: la maqueta de Metas del 29/11 (puntos
+// 2, 3 y 5; el 1, el presupuesto con un solo mando, NO va): «Lo básico» en filas con los ajustes en la ficha, el colchón con
+// el efectivo de las cuentas marcadas y el objetivo de tope (opción A) y la Libertad en meses de gasto cubiertos. Nota sin
+// tanda nueva; las trece vivas intactas. Registro: solo beta-266, que vigila Metas, cambia: deja de citar lo retirado
+// (`mbVeces`, `useMbCuenta`, `MbTarjeta`) y suma al final lo nuevo de 09/18 y su cierre en 00/01; lo demás intacto (se
+// comprueba). Sin APK nueva.
+test("Catálogo269 abre la nota 4.26.269 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia beta-266 y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta268("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta268("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.268");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|maqueta|tope|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,3,lang+": tres puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // El presupuesto con un solo mando no va en esta versión: la nota no lo promete.
+  for(const text of [notes[0].t.es,...notes[0].items.es])assert.equal(/presupuesto|ahorro al mes/i.test(text),false,"no promete el presupuesto: "+text);
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const f9="src/modules/09-tab-debts-goals.js",f18="src/modules/18-plan-deudas-metas.js";
+  const fuera=["mbVeces","useMbCuenta","MbTarjeta"].map(n=>({file:f18,function:n}));
+  const antes=integrated["beta-266"].web,sin=antes.filter(u=>!fuera.some(x=>JSON.stringify(x)===JSON.stringify(u)));
+  assert.equal(antes.length-sin.length,3,"beta-266: lo retirado estaba");
+  const ahora=registro["beta-266"].web;
+  assert.deepEqual(ahora.slice(0,sin.length),sin,"beta-266: lo de antes, intacto y delante");
+  assert.deepEqual(ahora.slice(sin.length),[{file:f9,data:"COLCHON_AHORRO_RE"},{file:f9,function:"colchonCuentas"},{file:f9,function:"colchonMarcadas"},
+    {file:f9,function:"colchonEfectivo"},{file:f9,data:"LIB_HITOS"},{file:f9,function:"libertadMeses"},{file:f18,function:"mbMeses"},{file:f18,function:"MbAnillo"},
+    {file:f18,function:"MbFila"},{file:f18,function:"MbCuentas"},
+    ...["saldoCuentaMostrada","accountShareOf","niceObName","paidNetDeCuenta","saldoCuentaGasto","isEfectivoEnt","accountSharePct","accountShareKey","accountIbanKey","accountOrderKeyOf"]
+      .map(n=>({file:n==="niceObName"?"src/modules/08-motor-bank.js":"src/modules/00-core.js",function:n}))],"beta-266: lo nuevo de Metas y su cierre, detrás");
+  registro["beta-266"].web=antes;
+  assert.deepEqual(registro,integrated,"lo demás del registro, intacto");
+  const fns=logicFunctions(source),dat=logicData(source),propio={web:ahora};
+  for(const f of scopeDependencies(propio,source,fns))assert.ok(ahora.some(u=>u.file===f.file&&u.function===f.name),"beta-266: dependencia vigilada: "+f.name);
+  for(const d of scopeDataDependencies(propio,source,fns,dat))assert.ok(ahora.some(u=>u.file===d.file&&u.data===d.name),"beta-266: dato vigilado: "+d.name);
+  for(const css of ["  /* Metas › «Lo básico» (diseño de Metas, trozo 7)"])assert.ok(ahora.some(u=>u.file==="src/shell.html"&&u.from&&u.from.startsWith(css)),"beta-266 sigue llevando el CSS de Metas: "+css);
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
+  const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.268 (29/11/2026): sobre la 4.26.267 (8ff3c730b), en `claude/fecha-datos-viejos`: el aviso «datos del …» de Metas y
 // Cartera mira `invDatosAtMs` (lo más reciente entre las cotizaciones y la sincronización de los brókers), no solo
 // `lastPriceSync`. Nota sin tanda nueva; las trece vivas intactas. Registro: los siete alcances que ya llegaban a los avisos
 // de datos viejos (Cartera → Inversiones y Metas) suman al final `invDatosAtMs` (00), que no llama ni lee nada más; lo demás
 // intacto (se comprueba). Sin APK nueva.
-test("Catálogo268 abre la nota 4.26.268 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y no toca la APK",()=>{
+test("Catálogo268 histórico abre la nota 4.26.268 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta267("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta267("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta268(f));
   assert.equal(before[0].v,"4.26.267");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

@@ -1,5 +1,32 @@
 [
   {
+    "v": "4.26.269",
+    "d": "2026-11-29",
+    "t": {
+      "es": "Metas más claras",
+      "en": "Clearer goals",
+      "ca": "Metes més clares"
+    },
+    "items": {
+      "es": [
+        "El colchón y la libertad financiera son ahora dos filas como el resto de metas; tocando una se abren sus ajustes.",
+        "El colchón puede contar el saldo de las cuentas que elijas, hasta el objetivo: lo que pase de ahí no cuenta.",
+        "La libertad financiera dice cuántos meses de tus gastos cubre ya tu cartera y cuánto falta para el siguiente paso."
+      ],
+      "en": [
+        "Your safety net and financial freedom are now two rows like the rest of your goals; tap one to open its settings.",
+        "Your safety net can count the balance of the accounts you choose, up to the target: anything above it doesn't count.",
+        "Financial freedom shows how many months of your spending your portfolio already covers and how far the next step is."
+      ],
+      "ca": [
+        "El coixí i la llibertat financera ara són dues files com la resta de metes; tocant-ne una s’obren els seus ajustos.",
+        "El coixí pot comptar el saldo dels comptes que triïs, fins a l’objectiu: el que en passi no compta.",
+        "La llibertat financera diu quants mesos de les teves despeses ja cobreix la teva cartera i quant falta per al pas següent."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.268",
     "d": "2026-11-29",
     "t": {

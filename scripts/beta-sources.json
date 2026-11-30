@@ -231779,10 +231779,6 @@
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",
-        "function": "mbVeces"
-      },
-      {
-        "file": "src/modules/18-plan-deudas-metas.js",
         "function": "mbViejoDia"
       },
       {
@@ -231807,19 +231803,11 @@
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",
-        "function": "useMbCuenta"
-      },
-      {
-        "file": "src/modules/18-plan-deudas-metas.js",
         "function": "MbBarra"
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",
         "function": "MbChips"
-      },
-      {
-        "file": "src/modules/18-plan-deudas-metas.js",
-        "function": "MbTarjeta"
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",
@@ -233723,6 +233711,86 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "data": "COLCHON_AHORRO_RE"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "function": "colchonCuentas"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "function": "colchonMarcadas"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "function": "colchonEfectivo"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "data": "LIB_HITOS"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "function": "libertadMeses"
+      },
+      {
+        "file": "src/modules/18-plan-deudas-metas.js",
+        "function": "mbMeses"
+      },
+      {
+        "file": "src/modules/18-plan-deudas-metas.js",
+        "function": "MbAnillo"
+      },
+      {
+        "file": "src/modules/18-plan-deudas-metas.js",
+        "function": "MbFila"
+      },
+      {
+        "file": "src/modules/18-plan-deudas-metas.js",
+        "function": "MbCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountShareOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "niceObName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "paidNetDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountSharePct"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountShareKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountIbanKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "accountOrderKeyOf"
       }
     ],
     "unidades": true

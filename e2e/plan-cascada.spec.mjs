@@ -250,7 +250,10 @@ test("espejo 26/11: con una cuota en «Restar del presupuesto», Gastos es lo ga
   await expect(page.getByTestId("plan-reparto-prevision")).toContainText("659,10");
   expect(on.prev).toBe(on.cifra - 65910);
   // Sin el interruptor lo que sobra hoy es lo mismo: la cuota solo está en Deudas.
-  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s.debts = s.debts.map((d) => d.id === "d2" ? { ...d, restarPres: false } : d); localStorage.setItem("micartera_v3", JSON.stringify(s)); });
+  // Se escribe a espaldas de la app, así que el volcado pendiente (400 ms) que `pagehide` fuerza al recargar pisaba
+  // el cambio con el estado de React: la sincronización de Plan/Metas sella su revisión ~1,6 s tras arrancar y en CI
+  // lento caía justo ahí (rojo dos veces en la 4.26.268, sin tocar nada del Plan). `mcMarcarNoVolcar` descarta ese volcado.
+  await page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s.debts = s.debts.map((d) => d.id === "d2" ? { ...d, restarPres: false } : d); localStorage.setItem("micartera_v3", JSON.stringify(s)); mcMarcarNoVolcar(); });
   await page.reload();
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"));
