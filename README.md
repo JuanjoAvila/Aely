@@ -150,6 +150,7 @@ mi-cartera/
 ├── supabase/functions/_shared/imports-fijos.test.ts # Deno: todo import remoto de las Edge con versión exacta (P2-03)
 ├── e2e/backclose-handover.spec.mjs · botnav-indicador.spec.mjs · metas-editar-regla.spec.mjs # Pantallas reales de110/107/108
 ├── tests/sync-memoria.test.mjs # Exportación sintética: cantidades, aviso Cloud e idempotencia; rechazo sin escrituras/borrados
+├── tests/pre-push-historial.test.mjs # Guarda pre-push: un push real de una rama del historial viejo (o de docs/memoria viejo) sale rechazado
 ├── tests/prod117-edge-compat.test.mjs # Fuentes desplegadas ingest50/prices13 y cliente actual, sin red
 ├── tests/categorize-handler.test.mjs # Handler y helpers actuales, movilidad/SQLSTATE con SDK/DB/LLM simulados; sin red
 ├── tests/bank-revoke-callback-race.test.mjs # Revocación cifrada y callback frente al sync antiguo; handlers reales con transporte sintético

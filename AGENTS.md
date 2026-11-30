@@ -239,6 +239,21 @@ otra IA, eso **no existe**.
 - Y lo de siempre: el **porqué** de cada cambio al `CHANGELOG`, el **estado** a `docs/ROADMAP.md`,
   las **reglas** aquí. `npm test` vigila que no se queden atrás.
 
+## 6 quater. El historial se reescribió el 30/11/2026: nada del viejo vuelve a GitHub
+
+Se reescribió todo el historial para sacar `docs/memoria` (llevaba cifras reales en un repo
+público) y se forzó en GitHub. Las copias locales aún guardan ramas y worktrees del historial
+VIEJO: **un solo push de una de ellas vuelve a subir esos datos.**
+
+- La guarda es `scripts/hooks/pre-push`: rechaza el push si lleva un commit viejo o un fichero
+  viejo de `docs/memoria`. Se instala en el `.git` común (vale para todos los worktrees):
+  `cp scripts/hooks/pre-push "$(git rev-parse --git-common-dir)/hooks/pre-push"`, junto a
+  las listas `aely-shas-viejos.txt` y `aely-blobs-memoria-viejos.txt` (solo hashes, nunca en el repo).
+- **Prohibido `--no-verify`** y prohibido «arreglar» un rechazo forzando. Si la guarda salta, rehaz
+  el trabajo sobre la rama nueva (`cherry-pick` o diff neto sobre `origin/beta`).
+- Rama local sin ver desde el 30/11: antes de trabajar en ella, `git merge-base --is-ancestor`
+  contra `origin/beta`. Si no es ancestro, es historial viejo.
+
 ## 7. Verificar de verdad (no «debería funcionar»)
 
 - **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 11/10/2026 el publicador de `beta` **no espera a la suite** (orden suya: de 55 min a ~5): publica tras `test:syntax` y la suite corre en paralelo en el job `tests`; un rojo ahí ya está en su móvil, así que se mira siempre. En la rama `beta`, `relevant-tests` recorta por carpetas (docs sin Chromium, ingest sin e2e, Gastos solo sus specs + transversales). Si se toca el núcleo o un workflow, corre todo igual. El mapa vive en `scripts/relevant-tests.mjs`: **un e2e nuevo sin línea ahí no corre al tocar la pantalla**, y el test `relevant-tests` aborta si el spec está huérfano. **No caza un spec mal colgado** (gastos-cajones bajo Hogar → `beta` verde sin abrir Gastos). Un verde en `beta` no pesa lo mismo que en `main`. Módulo nuevo de `src/` igual: o `CORE` o `E2E_MAP`, si no, suite entera + el test falla.

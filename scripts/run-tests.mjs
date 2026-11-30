@@ -133,6 +133,7 @@ const steps = [
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
   ["help-assistant", ["node", "tests/help-assistant.test.mjs"]],
   ["guard-privacy", ["node", "scripts/guard-privacy.mjs"]],
+  ["pre-push-historial", ["node", "--test", "--test-concurrency=1", "tests/pre-push-historial.test.mjs"]],
   ["check-syntax", ["node", "scripts/check-syntax.mjs"]],
   ["pure-logic-notes", ["node", "tests/pure-logic-notes.test.mjs"]],
   ["beta-source-parse", ["node", "tests/beta-source-parse.test.mjs"]],

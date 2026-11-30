@@ -1,0 +1,2 @@
+# La guarda pre-push la ejecuta sh: con CRLF falla en Linux y en Git Bash.
+scripts/hooks/pre-push text eol=lf
