@@ -1247,6 +1247,14 @@ function fixedPaymentState(s,e,y,m,today){
     overdue:!paid&&day!=null&&day<today,bankTx:tx,paidBank:paid?(proof?proof.bank:tx?tx.ent:expense?expenseBankOf(expense):bank):null,
     paidAmount:proof?Number(proof.amount):tx?Number(tx.amount):expense?Number(expense.amount):null,proof:proof,expense:expense};
 }
+// El cargo del banco que el emparejado automático escondió como gemelo de este aviso: mismo
+// banco e importe y contabilizado. Solo vale el par automático vivo, no uno separado a mano.
+function gemeloBancoDeCuota(s,x){
+  return (s.expenses||[]).find(function(b){
+    return b&&b.autoGemelo===x.id&&b.possibleDup&&!b.gemeloSeparado&&b.source==="ob"&&!b.obPending&&(!b.status||String(b.status).toUpperCase()==="BOOK")&&
+      expenseBankOf(b)===expenseBankOf(x)&&Math.round(Number(b.amount)*100)===Math.round(Number(x.amount)*100);
+  })||null;
+}
 /* Una cuota vinculada ya contabilizada puede adelantarse al vencimiento. El vínculo identifica
    la deuda; el cargo cercano identifica SU mes, también al cruzar el día 1. No reanclamos el
    saldo ni el principal: el banco ya incluye el pago (feedback 2/10/2026). */
@@ -1283,8 +1291,13 @@ function debtPaymentState(s,d,y,m,today){
     // cobrada a 158,60 con cuota de 158,53 llegaba así y ni confirmándola dejaba de salir pendiente
     // (feedback 2026-11-28). El cobro lo avisó el banco y la persona dijo que es la cuota. Un apunte
     // tecleado a mano sigue sin probar nada: ahí no hay banco detrás.
-    if(x.source!=="ob"&&!(x.debtManual&&x.source==="macrodroid")&&(s.bankTx||[]).filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===identity; }).length!==1) return false;
-    return fixedPaymentFeedClear(s,identity)&&(s.expenses||[]).filter(function(other){
+    // Una notificación ya casada a la cuota cuyo cargo del banco llegó después y quedó escondido
+    // como su gemelo SÍ tiene banco detrás: la prueba es ese cargo, no el texto del aviso. Sin
+    // esto el gemelo dejaba la cuota «pendiente» o, sin emparejar, contada dos veces (feedback 2026-11-30).
+    var gem=x.source!=="ob"&&!(x.debtManual&&x.source==="macrodroid")?gemeloBancoDeCuota(s,x):null;
+    var prueba=gem?fixedPaymentIdentity(expenseBankOf(gem),gem):identity;
+    if(x.source!=="ob"&&!(x.debtManual&&x.source==="macrodroid")&&(s.bankTx||[]).filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===prueba; }).length!==1) return false;
+    return fixedPaymentFeedClear(s,prueba)&&(s.expenses||[]).filter(function(other){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
   });
@@ -3161,7 +3174,11 @@ function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extI
 // retirada) que se neutralizan entre ellos (`reconcileObDupes`). Esconder solo la retirada dejaría el
 // abono subiendo el saldo (16/11/2026). Se mira en línea —su `obName` fijo, que solo pone `ingest`— y
 // no con `recompensaDe`: esta función la vigilan entregas de beta ya cerradas que no pueden crecer.
-function gemeloAvisoAutomatico(e){ return !!(e&&e.id)&&!esFilaDeBanco(e)&&!isManualExpenseSource(e.source)&&!e.possibleDup&&!e.pending&&!e.reciboId&&!e.debtId&&!(e.category==="inversion"&&e.obName==="Saveback"); }
+// Un aviso ya casado a una cuota (`debtId`) SÍ empareja: excluirlo dejaba visible el «Movimiento»
+// genérico del banco junto a él y el gimnasio contaba dos veces (feedback 2026-11-30). El aviso se
+// queda con la cuota y el cargo del banco se esconde como cualquier gemelo; `debtPaymentState`
+// toma ese cargo como prueba de pago (`gemeloBancoDeCuota`).
+function gemeloAvisoAutomatico(e){ return !!(e&&e.id)&&!esFilaDeBanco(e)&&!isManualExpenseSource(e.source)&&!e.possibleDup&&!e.pending&&!e.reciboId&&!(e.category==="inversion"&&e.obName==="Saveback"); }
 function gemeloDatos(e){
   if(!e) return {grupo:"",dia:NaN};
   let d=gemeloDatosCache.get(e); if(d) return d;

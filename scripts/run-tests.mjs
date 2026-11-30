@@ -377,6 +377,7 @@ const steps = [
   ["tr-open-banking", ["node", "tests/tr-open-banking.test.mjs"]],
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
   ["tr-emparejado-automatico", ["node", "tests/tr-emparejado-automatico.test.mjs"]],
+  ["gemelo-deuda", ["node", "--test", "tests/gemelo-deuda.test.mjs"]],
   ["tr-emparejado-revision", ["node", "tests/tr-emparejado-revision.test.mjs"]],
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
   ["ob-iguales-ordinal", ["node", "tests/ob-iguales-ordinal.test.mjs"]],
