@@ -12,7 +12,11 @@ export const SHAS_REESCRITOS = Object.freeze({
   "26972970d216f272b0d555d7d8548bb99afd6ba5": "ac1176f340c1d68cc20dab11b9ed9f162d3d20c5",
   "17aeacc03f595412c044d276c900707cbbd008c8": "03569d63056abf0e8c7cfb471b6ce7e7b43aa182",
   "f4ffb9340adfd0a13b631271e8158d2c630613c0": "68fb379aa0c810dc1c26630265ec02f589d9963a",
-  "b2e5e052255fedf73356cba1666ea7f920bbfa1f": "7523f83f53e0c3639df685bdbca51aa0a0dd415b"
+  "b2e5e052255fedf73356cba1666ea7f920bbfa1f": "7523f83f53e0c3639df685bdbca51aa0a0dd415b",
+  // Los dos que cita .github/ en la beta241 (Promoción241 compara workflows enteros con ella):
+  // el commit de la APK 41 en promote-beta.yml y el fetch fijado de test.yml.
+  "d7fac794495cd3daf61871e1ed42c476ac068744": "6644d4fa875bae5385b8d2ce75b475adfa569d7e",
+  "2ff4c59ed6cd0a3c436efda2f2c0a7fc40925fdb": "ff9ba45712b26bdd74ee887ffa42a6c5ba3ac31c"
 });
 
 // Un hash corto (7+) del viejo se traduce al corto del nuevo con la misma longitud: así lo
