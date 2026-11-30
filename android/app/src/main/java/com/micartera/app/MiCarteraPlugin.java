@@ -39,7 +39,7 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   - updateWidget({...})     -> guarda los datos del mes y refresca el widget de pantalla de inicio
  *   - showNotification({...}) -> notificación local (título + cuerpo)   [ojo: "notify" es final en Object]
  *   - ensureNotifPerm()       -> pide el permiso POST_NOTIFICATIONS (Android 13+) si falta
- *   - notifAccess()           -> { granted } ¿el lector de notis TR tiene acceso a notificaciones?
+ *   - notifAccess()           -> { granted, connected, lastTrNotifAt… } acceso y salud del lector de notis TR
  *                                (se PIERDE al desinstalar/reinstalar — bug Consum 2026-07-06)
  *   - openNotifAccess()       -> abre Ajustes → Acceso a notificaciones para reactivarlo
  *   - consumeGoto()           -> { goto? } deep-link pendiente al tocar la noti de un gasto (punto 5);
@@ -95,6 +95,14 @@ public class MiCarteraPlugin extends Plugin {
         } else {
             getContext().registerReceiver(bankNotifReceiver, f);
         }
+    }
+
+    // Al volver a primer plano: si ColorOS dejó sordo al lector, que Android lo re-enlace ya y
+    // no a la siguiente vez que la web pregunte (feedback 2026-11-30, gasto de TR perdido).
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        TrExpenseListener.rebindSiSordo(getContext());
     }
 
     @Override
@@ -266,13 +274,27 @@ public class MiCarteraPlugin extends Plugin {
         call.resolve();   // conceda o no, la app sigue (sin permiso simplemente no hay notis)
     }
 
+    /**
+     * Además del permiso, cuenta si el lector está ENLAZADO y cuándo oyó a TR por última vez
+     * (feedback 2026-11-30): con el permiso concedido ColorOS puede dejarlo sordo, y «granted»
+     * solo no lo distingue. Si está sordo pide el re-enlace aquí mismo; la web lo llama al abrir
+     * y al volver a primer plano. Los tiempos van en ms (0 = nunca); `health` dice a la web que
+     * esta APK ya sabe contarlo (una APK vieja no lo manda y la web no avisa de nada).
+     */
     @PluginMethod
     public void notifAccess(PluginCall call) {
         boolean granted = androidx.core.app.NotificationManagerCompat
                 .getEnabledListenerPackages(getContext())
                 .contains(getContext().getPackageName());
+        if (granted) TrExpenseListener.rebindSiSordo(getContext());
+        SharedPreferences p = getContext().getSharedPreferences(TrExpenseListener.SALUD_PREFS, Context.MODE_PRIVATE);
         JSObject r = new JSObject();
         r.put("granted", granted);
+        r.put("health", true);
+        r.put("connected", TrExpenseListener.conectado);
+        r.put("lastTrNotifAt", p.getLong("lastTr", 0L));
+        r.put("lastConnectedAt", p.getLong("lastOn", 0L));
+        r.put("lastDisconnectedAt", p.getLong("lastOff", 0L));
         call.resolve(r);
     }
 

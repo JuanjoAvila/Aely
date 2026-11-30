@@ -1,5 +1,7 @@
 package com.micartera.app;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.service.notification.NotificationListenerService;
@@ -83,10 +85,60 @@ public class TrExpenseListener extends NotificationListenerService {
        ESTA es la línea que hay que mirar (no habrá falsos positivos, solo silencio). */
     private static final String WALLET_CHANNEL = "tapandpay";
 
+    /*
+     * SALUD DEL LECTOR (feedback 2026-11-30: un gasto de TR no entró en el OnePlus 13). ColorOS y
+     * otras capas «ahorradoras» matan este servicio y Android no siempre lo vuelve a enlazar: el
+     * permiso sigue concedido, Ajustes dice «Activo» y aun así no llega nada hasta reiniciar el
+     * móvil. Se apunta cuándo conectó, cuándo se cayó y cuándo oyó a TR por última vez para que
+     * la web pueda avisar con datos, y no con una suposición.
+     */
+    static final String SALUD_PREFS = "micartera_trlistener";
+    // Vive en el proceso: si el sistema mató el proceso, al reabrir la app arranca en false y
+    // solo vuelve a true cuando Android enlaza el servicio de verdad. Las prefs no valen para
+    // esto, porque al matar el proceso no llega `onListenerDisconnected` y dirían «conectado».
+    static volatile boolean conectado = false;
+
+    private void marca(String clave) {
+        try {
+            getSharedPreferences(SALUD_PREFS, MODE_PRIVATE).edit()
+                    .putLong(clave, System.currentTimeMillis()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Pide a Android que vuelva a enlazar el lector si hay permiso y no está conectado. Es
+     * inocuo si ya lo estaba. `requestRebind` existe desde API 24; en 23 (minSdk) no hay nada que
+     * hacer salvo el aviso de la web.
+     */
+    static void rebindSiSordo(Context ctx) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || conectado || ctx == null) return;
+        try {
+            boolean permiso = androidx.core.app.NotificationManagerCompat
+                    .getEnabledListenerPackages(ctx).contains(ctx.getPackageName());
+            if (!permiso) return;
+            requestRebind(new ComponentName(ctx, TrExpenseListener.class));
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        conectado = false;
+        marca("lastOff");
+        // Sin esto el servicio se queda sordo hasta reiniciar: Android no lo re-enlaza solo
+        // después de una desconexión, y ColorOS lo desconecta a menudo (2026-11-30).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try { requestRebind(new ComponentName(this, TrExpenseListener.class)); } catch (Exception ignored) {}
+        }
+        super.onListenerDisconnected();
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         String pkg = sbn.getPackageName();
         if (TR_PACKAGE.equals(pkg)) {
+            // Cualquier noti de TR prueba que el lector la oye, sea gasto o no: es lo que mira el
+            // aviso de «no recibo tus notificaciones de TR».
+            marca("lastTr");
             handleNotiGasto(sbn, "tr");
             return;
         }
@@ -401,6 +453,8 @@ public class TrExpenseListener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         super.onListenerConnected();
+        conectado = true;
+        marca("lastOn");
         new Thread(this::vaciarCola).start();
     }
 

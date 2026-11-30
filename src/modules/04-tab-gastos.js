@@ -2182,6 +2182,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           React.createElement("button",{type:"button",className:"v4-chip gx-fil-lim"+(filManda&&filLim>0&&filQueda<0?" sobre":""),"data-testid":"gastos-filtro-limite",
             onClick:function(){ editCatBudget(catFil.id); }},filLimTxt))
       ),
+      // Encima de la lista porque es justo lo que falta en ella: gastos de TR que no entraron
+      // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
+      React.createElement(AvisoTrSordo,{expenses:state.expenses}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
         q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0,
         openDetail:openDetail, reordenRefCb:reordenRefCb,

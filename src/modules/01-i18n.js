@@ -1633,6 +1633,9 @@ Object.assign(LANG.ca,{
 Object.assign(LANG.es,{
   tr_hint:"Solo lectura · conexión no oficial.",
   tr_web_only:"Esta conexión funciona dentro de la app de Android (necesita un navegador real para el acceso seguro de TR). Ábrelo desde la app del móvil.",
+  trs_title:"No estoy recibiendo tus notificaciones de Trade Republic", trs_cta:"Revisar", trs_close:"Cerrar aviso",
+  trs_sub_lost:"{n} compras de Trade Republic han llegado por el banco y no por su aviso.", trs_sub_quiet:"Hace {n} días que no llega ningún aviso de Trade Republic, y antes llegaban casi a diario.",
+  trs_fix:"Android puede haber apagado el lector: desactiva y vuelve a activar Aely en Acceso a notificaciones, y quítale la optimización de batería.",
   na_toast:"⚠ El apunte automático de gastos está desactivado — actívalo en Ajustes",
   nt_access:"Acceso a notificaciones", nt_fix:"Activar", nt_on:"Activo", nt_off:"Sin permiso", nt_restricted_q:"¿Android no te deja?", nt_sec_read:"Lo que lee", nt_sec_tell:"Al apuntar un gasto",
   na_restricted:"Ajustes de Android › Aplicaciones › Aely › ⋮ › «Permitir ajustes restringidos», y vuelve a probar.",
@@ -1704,6 +1707,9 @@ Object.assign(LANG.es,{
 Object.assign(LANG.en,{
   tr_hint:"Read-only · unofficial connection.",
   tr_web_only:"This connection runs inside the Android app (it needs a real browser for TR's secure login). Open it from the mobile app.",
+  trs_title:"I’m not getting your Trade Republic notifications", trs_cta:"Check", trs_close:"Dismiss",
+  trs_sub_lost:"{n} Trade Republic purchases came in through the bank instead of their notification.", trs_sub_quiet:"No Trade Republic notification for {n} days, and they used to arrive almost daily.",
+  trs_fix:"Android may have switched the reader off: turn Aely off and on again in Notification access, and remove its battery optimization.",
   na_toast:"⚠ Automatic expense capture is off — enable it in Settings",
   nt_access:"Notification access", nt_fix:"Turn on", nt_on:"On", nt_off:"No access", nt_restricted_q:"Android won’t let you?", nt_sec_read:"What it reads", nt_sec_tell:"When an expense is logged",
   na_restricted:"Android Settings › Apps › Aely › ⋮ › “Allow restricted settings”, then try again.",
@@ -1775,6 +1781,9 @@ Object.assign(LANG.en,{
 Object.assign(LANG.ca,{
   tr_hint:"Només lectura · connexió no oficial.",
   tr_web_only:"Aquesta connexió funciona dins l'app d'Android (necessita un navegador real per a l'accés segur de TR). Obre-ho des de l'app del mòbil.",
+  trs_title:"No estic rebent les teves notificacions de Trade Republic", trs_cta:"Revisar", trs_close:"Tancar avís",
+  trs_sub_lost:"{n} compres de Trade Republic han arribat pel banc i no pel seu avís.", trs_sub_quiet:"Fa {n} dies que no arriba cap avís de Trade Republic, i abans arribaven gairebé cada dia.",
+  trs_fix:"Android pot haver apagat el lector: desactiva i torna a activar Aely a Accés a notificacions, i treu-li l'optimització de bateria.",
   na_toast:"⚠ L'apunt automàtic de despeses està desactivat — activa'l a Configuració",
   nt_access:"Accés a notificacions", nt_fix:"Activar", nt_on:"Actiu", nt_off:"Sense permís", nt_restricted_q:"Android no et deixa?", nt_sec_read:"El que llegeix", nt_sec_tell:"En apuntar una despesa",
   na_restricted:"Configuració d'Android › Aplicacions › Aely › ⋮ › «Permet configuracions restringides», i torna-ho a provar.",

@@ -311,6 +311,94 @@ function AvisoBancoFranja({issues}){
     React.createElement("span",{className:"v4-bank-strip-cta"}, t("ini_bank_issue_cta")+" ›"));
 }
 
+/* ---------- ¿El lector de avisos de Trade Republic se ha quedado sordo? ----------
+   Feedback 2026-11-30: un gasto de TR no entró en un OnePlus con ColorOS. Esa capa mata el lector
+   de notificaciones y Android no siempre lo vuelve a enlazar: el permiso sigue concedido, Ajustes
+   dice «Activo» y no llega nada. La APK ya pide el re-enlace sola; esto avisa si aun así no oye.
+   La regla es CONSERVADORA a propósito: un aviso en falso enseña a ignorarlo, y callar solo
+   deja las cosas como estaban antes. Hace falta TODO esto:
+   · La APK sabe contarlo (`health`) y el permiso está dado. Sin permiso ya avisa `na_toast`.
+   · Quien usa los avisos de TR: al menos 3 gastos apuntados por aviso en 60 días.
+   · Y una prueba de que se ha perdido algo:
+     a) «perdidos»: 2+ compras con tarjeta de TR que trajo el banco más de 36 h después del último
+        aviso oído y sin un aviso gemelo (mismo importe, ±5 días). El margen y el gemelo existen
+        porque el banco apunta con fecha de cargo, a veces días después de la compra.
+     b) «silencio»: avisos casi a diario (15+ días distintos en los 30 previos) y luego 5 días sin
+        ninguno. Solo si este móvil ha oído a TR alguna vez: recién instalada la APK no se sabe.
+   «Último aviso oído» es lo más nuevo entre lo que dice el lector nativo (cualquier noti de TR,
+   sea gasto o no) y el último gasto apuntado por aviso: si dudamos, se toma lo que cala. */
+const TR_SORDO_MARGEN=36*3600000, TR_SORDO_DIA=86400000;
+function trNotisSordo(acc, expenses, now){
+  if(!acc||acc.health!==true||acc.granted!==true) return null;
+  const notis=[], banco=[];
+  (expenses||[]).forEach(function(e){
+    if(!e||!e.date||!(Number(e.amount)>0)||expenseBankOf(e)!=="trade_republic") return;
+    const ms=dateMs(e.date); if(!(ms>0)||ms>now) return;
+    if(e.source==="macrodroid") notis.push({ms:ms, amt:Number(e.amount)});
+    // Bizum/traspaso (`noCard`) no traen aviso de compra; un posible repetido aún no es una compra.
+    else if((e.source==="ob"||e.source==="ob-hist")&&!e.noCard&&!e.possibleDup) banco.push({ms:ms, amt:Number(e.amount)});
+  });
+  if(notis.filter(function(x){ return x.ms>=now-60*TR_SORDO_DIA; }).length<3) return null;
+  const nativo=Number(acc.lastTrNotifAt)||0;
+  const oido=notis.reduce(function(m,x){ return Math.max(m,x.ms); }, nativo);
+  const perdidos=banco.filter(function(b){
+    return b.ms>oido+TR_SORDO_MARGEN && !notis.some(function(x){ return Math.abs(x.amt-b.amt)<0.005 && Math.abs(x.ms-b.ms)<=5*TR_SORDO_DIA; });
+  }).length;
+  if(perdidos>=2) return {motivo:"perdidos", n:perdidos, lastHeard:oido};
+  if(nativo>0 && now-oido>5*TR_SORDO_DIA){
+    const dias={};
+    notis.forEach(function(x){ if(x.ms<=oido&&x.ms>oido-30*TR_SORDO_DIA) dias[Math.floor(x.ms/TR_SORDO_DIA)]=1; });
+    if(Object.keys(dias).length>=15) return {motivo:"silencio", dias:Math.floor((now-oido)/TR_SORDO_DIA), lastHeard:oido};
+  }
+  return null;
+}
+// Cerrado = callado una semana, pero solo para ESTE episodio: si llega un aviso y vuelve a quedarse
+// sordo, el último oído cambia y el aviso vuelve aunque no haya pasado la semana.
+function trSordoCallado(off, r, now){
+  return !!(off&&r&&off.heard===r.lastHeard&&now-off.at<7*TR_SORDO_DIA);
+}
+/* Misma tarjeta que los avisos de banco caído: una fila con su botón y la explicación plegada.
+   Pregunta al puente al montar y al volver a primer plano, que es cuando la APK acaba de pedir el
+   re-enlace y cuando vuelve de Ajustes. Sin APK (web) o con una APK vieja, no pinta nada. */
+function AvisoTrSordo({expenses}){
+  const [acc,setAcc]=useState(null);
+  const [abierto,setAbierto]=useState(false);
+  const [off,setOff]=useState(function(){ try{ return JSON.parse(localStorage.getItem("mc_trsordo_off")||"null"); }catch(e){ return null; } });
+  useEffect(function(){
+    const nat=natPlugin(); if(!nat||!nat.notifAccess) return undefined;
+    const check=function(){
+      if(document.visibilityState!=="visible") return;
+      try{ nat.notifAccess().then(function(r){ setAcc(r||null); }).catch(function(){}); }catch(e){}
+    };
+    check();
+    document.addEventListener("visibilitychange",check);
+    return function(){ document.removeEventListener("visibilitychange",check); };
+  },[]);
+  const now=Date.now();
+  const r=useMemo(function(){ return trNotisSordo(acc, expenses, Date.now()); },[acc, expenses]);
+  if(!r||trSordoCallado(off,r,now)) return null;
+  const nat=natPlugin();
+  const cerrar=function(){
+    const v={at:Date.now(), heard:r.lastHeard};
+    try{ localStorage.setItem("mc_trsordo_off", JSON.stringify(v)); }catch(e){}
+    setOff(v);
+  };
+  return React.createElement("div",{className:"v4-card v4-bank-issues","data-testid":"aviso-tr-sordo","aria-live":"polite"},
+    React.createElement("div",{className:"v4-bank-issue"+(abierto?" open":"")},
+      React.createElement("div",{className:"v4-bank-issue-row"},
+        React.createElement("button",{type:"button",className:"v4-bank-issue-info","aria-expanded":abierto,
+            onClick:function(){ setAbierto(!abierto); }},
+          React.createElement(Mono,{ent:"trade_republic",size:28}),
+          React.createElement("span",{className:"v4-bank-issue-t"},t("trs_title")),
+          React.createElement("span",{className:"v4-bank-issue-q","aria-hidden":true},"?")),
+        nat&&nat.openNotifAccess && React.createElement("button",{type:"button",className:"btn btn-primary v4-bank-issue-cta",
+          onClick:function(){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} }}, t("trs_cta"))),
+      React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!abierto},
+        React.createElement("div",null,
+          React.createElement("p",null,(r.motivo==="perdidos"?tf("trs_sub_lost",{n:r.n}):tf("trs_sub_quiet",{n:r.dias}))+" "+t("trs_fix")),
+          React.createElement("p",null,React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:cerrar},t("trs_close")))))));
+}
+
 /* ============================================================
    INFORME DEL MES — imagen 1080×1350 (para compartir por WhatsApp/IG) con los
    colores del tema activo. Todo en el dispositivo (canvas → share/descarga).

@@ -163,6 +163,26 @@ Si no entra:
 - Mira el panel de errores (`npm run errores`): si el gasto llegó al servidor y falló al guardarse,
   ahí sale. **Si no sale nada, es que no llegó** — y entonces solo hay dos culpables posibles.
 
+### El lector sordo con el permiso concedido (2026-11-30)
+
+Tercera forma de perder un gasto, vista en un OnePlus 13 con ColorOS: la capa del fabricante mata
+el `NotificationListenerService` y Android no siempre lo vuelve a enlazar. El permiso sigue dado,
+Ajustes de Aely dice «Activo» y no llega nada hasta reiniciar el móvil.
+
+Desde la APK siguiente a la 65:
+- `TrExpenseListener.onListenerDisconnected()` pide `requestRebind` (API 24+; en 23 no existe).
+- `MiCarteraPlugin.handleOnResume()` y `notifAccess()` piden el re-enlace si hay permiso y el
+  servicio no está conectado (`TrExpenseListener.conectado`, estático: tras matar el proceso
+  vuelve a `false`, cosa que unas prefs no harían porque no llega `onListenerDisconnected`).
+- Prefs `micartera_trlistener`: `lastTr` (última noti de TR, sea gasto o no), `lastOn` y `lastOff`
+  (última conexión y desconexión), en ms. `notifAccess()` las devuelve como `lastTrNotifAt`,
+  `lastConnectedAt` y `lastDisconnectedAt`, junto con `connected` y `health:true`.
+- La web (`trNotisSordo` en `02-ui-shared.js`) pinta en Gastos «No estoy recibiendo tus
+  notificaciones de Trade Republic» solo con pruebas: 2+ compras de TR traídas por el banco sin
+  aviso gemelo, o 5 días sin avisos en quien los recibía casi a diario. Con una APK sin `health`
+  no avisa. El botón abre Acceso a notificaciones; si sigue sordo, quitar la optimización de
+  batería de Aely en ColorOS.
+
 ### Las dos formas de perder un gasto sin dejar rastro (2026-08-06)
 
 Cuestan de diagnosticar porque no dejan ni fila, ni aviso, ni error en el panel. Las dos están
