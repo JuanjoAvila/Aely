@@ -842,7 +842,15 @@ t("debtEditResult: el interruptor de la hoja escribe restarPres solo si cambia y
 });
 
 // H1: apagar y encender el interruptor de una meta el mismo mes crea una regla NUEVA (otro id). Antes acreditaba la meta otra vez.
-t("H1: apagar y encender el interruptor el mismo mes no acredita dos veces", () => {
+// El reloj de la app se fija en `ahora`: `metaReservaSync` → `addReservaRule` aplica la mensual con `Date.now()` (en la app los
+// dos relojes son el mismo). Con el del sistema, desde el 1/12/2026 el alta asentaba diciembre y el `ahora` de noviembre
+// asentaba OTRA vez: 160 en vez de 80, un rojo que solo dependía de la fecha del día.
+const conReloj = (ms, fn) => {
+  const Real = ctx.Date;
+  ctx.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [ms])); } static now() { return ms; } };
+  try { return fn(); } finally { ctx.Date = Real; }
+};
+t("H1: apagar y encender el interruptor el mismo mes no acredita dos veces", () => conReloj(Date.parse("2026-11-26T10:00:00Z"), () => {
   const ahora = Date.parse("2026-11-26T10:00:00Z");
   const base = { goals: [{ id: "g1", name: "Viaje", target: 3000, saved: 0 }], settings: { reservaRules: [] }, reservaLog: [], expenses: [], accounts: [] };
   const suma = (s) => +s.reservaLog.reduce((a, x) => a + x.amount, 0).toFixed(2);
@@ -869,7 +877,7 @@ t("H1: apagar y encender el interruptor el mismo mes no acredita dos veces", () 
   let d = ctx.metaReservaSync(ctx.applyReservaMensual(ctx.metaReservaSync(dos, "g1", true, 80, "a"), ahora), "g1", false, 80, "x");
   d = ctx.applyReservaMensual(ctx.metaReservaSync(d, "g2", true, 30, "b"), ahora);
   assert.deepEqual(d.goals.map(g => g.saved), [80, 30]);
-});
+}));
 
 // H2-H4: una meta cumplida no reserva nada; su hoja no enseña el interruptor encendido y guardarla no toca sus reglas.
 t("H2-H4: la hoja de una meta cumplida no muestra el interruptor ni toca las reglas", () => {
