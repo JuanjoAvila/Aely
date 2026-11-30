@@ -958,6 +958,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
              silencio del «✓ al día») siguen con el `pending` viejo hasta el próximo sync. */
           const bi=dropBankIssue(next.bankIssues, name);
           if(bi!==next.bankIssues) next=Object.assign({},next,{bankIssues:bi});
+          /* Las cuentas que quitó en la ficha (`hideBankAccount`) se olvidan con el banco: si lo
+             vuelve a conectar es para verlas, y seguirían escondidas sin que nada lo dijera. */
+          const ocultas=((next.settings||{}).obHidden)||[];
+          if(ent && ocultas.some(function(h){ return h && h.ent===ent; }))
+            next=Object.assign({},next,{settings:Object.assign({},next.settings,{obHidden:ocultas.filter(function(h){ return !(h && h.ent===ent); })})});
           return next;
         });
         loadLinks();

@@ -100,6 +100,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     if(is.ent&&is.ent===a.ent) return true;
     return is.aspsp&&typeof entFromAspsp==="function"&&entFromAspsp(is.aspsp)===a.ent;
   });
+  const caducada=!!a._obKey&&!!a.stale&&a.staleKind==="expired"&&!!a.aspsp;
   const accionBanco=function(){
     if(!conectada){
       cerrar();
@@ -107,6 +108,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
       return;
     }
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
+    // Caducada sin aviso pendiente: sincronizar no la arregla, hay que volver a dar permiso al banco.
+    if(caducada&&typeof onReconnectBank==="function"){ onReconnectBank(a.aspsp); return; }
     if(typeof onBankSync==="function") onBankSync();
   };
   const verTodos=function(){
@@ -162,7 +165,9 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const sub=conectada?tf("ac_synced_sub",{bank:banco}):tf("ac_manual_sub",{bank:banco});
   const balanceDate=a.balanceAt||a.lastSync;
   const staleAge=conectada&&balanceDate?Date.now()-dateMs(balanceDate):0;
-  const stale=!!a.balanceStale||staleAge>48*60*60*1000;
+  // Las extra del banco marcan el fallo en `stale` (no `balanceStale`) y no traen hora: sin esto una
+  // con el permiso caducado salía en la ficha como si estuviera al día (30/11/2026).
+  const stale=!!a.balanceStale||(!!a._obKey&&!!a.stale)||staleAge>48*60*60*1000;
   const staleDay=stale&&balanceDate?new Date(balanceDate).toLocaleDateString(loc(),staleAge>6*24*60*60*1000?{day:"numeric",month:"short"}:{weekday:"long"}):"";
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:cerrar},
@@ -230,8 +235,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           !conectada && React.createElement("button",{type:"button",className:"v4-account-action"+(corrigiendo?" on":""),onClick:function(){
             if(corrigiendo) guardaSaldo(); else cambiaSaldo(""); setCorrigiendo(function(v){ return !v; });
           }},corrigiendo?t("done"):t("ac_fix_balance")),
-          !efectivo && React.createElement("button",{type:"button",className:"v4-account-action"+(issue?" warn":""),disabled:bankBusy,onClick:accionBanco},
-            bankBusy?t("bp_syncing"):t(!conectada?"ac_connect":(issue?"ac_reconnect":"ac_sync_now")))
+          !efectivo && React.createElement("button",{type:"button",className:"v4-account-action"+(issue||caducada?" warn":""),disabled:bankBusy,onClick:accionBanco},
+            bankBusy?t("bp_syncing"):t(!conectada?"ac_connect":(issue||caducada?"ac_reconnect":"ac_sync_now")))
         ),
         corrigiendo && !conectada && React.createElement("div",{className:"v4-account-correct"},
           React.createElement("div",{className:"v4-account-correct-row"},
@@ -271,14 +276,16 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
               React.createElement("div",{className:"am num"+(incoming?" pos":"")},(incoming?"+":"−")+eur(Math.abs(Number(e.amount)||0))));
           })
         ),
-        a._obKey
-          ? React.createElement("div",{className:"hint",style:{marginTop:15}}, t("v4_acc_locked"))
-          : borrando
+        /* Toda cuenta se puede quitar, sea del banco que sea y esté como esté la conexión (30/11/2026):
+           las extra de Open Banking enseñaban solo el aviso y no había forma de sacarlas. El aviso se
+           queda encima del botón: sigue siendo verdad que el saldo lo pone el banco. */
+        a._obKey && React.createElement("div",{className:"hint",style:{marginTop:15}}, t("v4_acc_locked")),
+        borrando
           ? React.createElement("div",{style:{marginTop:15}},
               React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginBottom:8,lineHeight:1.45}}, t("pt_acc_del_q")),
               React.createElement("div",{style:{display:"flex",gap:8}},
                 React.createElement("button",{type:"button",className:"v4-ficha-quitar",style:{flex:1},
-                  onClick:function(){ onRemove(a.id); onClose(); }}, t("pt_acc_del_yes")),
+                  onClick:function(){ onRemove(a.id, a); onClose(); }}, t("pt_acc_del_yes")),
                 React.createElement("button",{type:"button",className:"rchip",style:{flex:1,padding:"10px"},
                   onClick:function(){ setBorrando(false); }}, t("pt_acc_del_no"))))
           : React.createElement("button",{type:"button",className:"v4-ficha-quitar",style:{width:"100%",marginTop:15},
@@ -362,12 +369,16 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
   const bindListDrag=accountDrag.bind, dragAcc=accountDrag.drag, suppressSheetRef=accountDrag.suppressClickRef;
   // Quitar a mano una cuenta manual del patrimonio (la del onboarding no se va sola al desloguear el banco:
   // las manuales viven en state.accounts, no en obAccounts, y bankDisconnect solo purga obAccounts).
-  const removeAccount=(id)=>{
+  const removeAccount=(id, cuenta)=>{
     set(function(s){
+      // Una extra del banco sin rol: fuera de `obAccounts` y apuntada para que el sync no la traiga.
+      if(cuenta && cuenta._obKey) return removeObAccount(s, cuenta._obKey);
       const a=(s.accounts||[]).find(function(x){ return x.id===id; });
       if(a && isEfectivoEnt(a)) return removeEfectivoAccount(s, id);
       // Si se va la que cargaba el neto del banco, lo hereda su hermana sin cambiar de saldo (238).
-      return conservaNetoDeBanco(s, Object.assign({},s,{accounts:(s.accounts||[]).filter(function(x){ return x.id!==id; })}));
+      const ns=conservaNetoDeBanco(s, Object.assign({},s,{accounts:(s.accounts||[]).filter(function(x){ return x.id!==id; })}));
+      // Conectada: sin la marca, el siguiente sync la recrearía como cuenta extra del banco.
+      return a && (a.bankIban||a.bankUid) ? hideBankAccount(ns, {key:a.bankUid||null, iban:a.bankIban||null, ent:a.ent}) : ns;
     });
   };
   const ruM=totals.roundupThisMonth||0;                                     // round-up del mes (sale del efectivo de gasto)

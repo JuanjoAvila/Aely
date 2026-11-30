@@ -2531,6 +2531,33 @@ function niceObName(o){
   if(nm) return nm.length>22 ? nm.slice(0,20)+"…" : nm;
   return o&&o.iban ? "···"+String(o.iban).slice(-4) : t("pt_ob_extra");
 }
+/* QUITAR UNA CUENTA DEL BANCO (30/11/2026). En la ficha solo salía «Quitar esta cuenta» en las
+   cuentas con rol (Sabadell); las extra de Open Banking (Caixa, Revolut sin rol) enseñaban el aviso
+   de «lo trae el banco» y no había forma de sacarlas. Y no bastaba con filtrar `obAccounts`:
+   `applyBankBalances` la rehace en cada sync, así que la cuenta volvía sola. Lo mismo pasaba con una
+   con rol: al quitarla, el siguiente sync la recreaba como extra. Por eso queda apuntada aquí y el
+   sync la salta. Igual que en Sabadell, sus MOVIMIENTOS no se tocan (siguen en Gastos con su banco).
+   Quitar el banco entero en Ajustes → Bancos borra las marcas de ese banco: reconectar empieza limpio. */
+function obAccountHidden(s, o){
+  const list=((s&&s.settings)||{}).obHidden||[];
+  if(!o||!list.length) return false;
+  return list.some(function(h){
+    return h && ((h.key!=null && o.key!=null && String(h.key)===String(o.key)) || (h.iban && o.iban && h.iban===o.iban));
+  });
+}
+function hideBankAccount(s, mark){
+  if(!mark||(mark.key==null&&!mark.iban)) return s;
+  const prev=((s.settings||{}).obHidden)||[];
+  const m={ key:mark.key!=null?String(mark.key):null, iban:mark.iban||null, ent:mark.ent||null };
+  if(obAccountHidden(s, m)) return s;
+  return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
+}
+function removeObAccount(s, key){
+  const o=(s.obAccounts||[]).find(function(x){ return x.key===key; });
+  if(!o) return s;
+  const ns=Object.assign({},s,{obAccounts:(s.obAccounts||[]).filter(function(x){ return x.key!==key; })});
+  return hideBankAccount(ns, {key:o.key, iban:o.iban, ent:o.ent});
+}
 // PROMOCIONAR una cuenta OB a cuenta CON ROL (bug pareja 2026-07-11: sus cuentas de Revolut/
 // CaixaBank vivían solo en obAccounts —sin rol— y al crear un gasto fijo solo salía Trade
 // Republic). Crea la cuenta manual anclada al saldo real del banco (misma fórmula «fijos» de
@@ -2755,6 +2782,10 @@ function applyBankBalances(s, links){
     });
     if(!contributed && !failed) keepStale();
   });
+  // Las que él quitó en la ficha no vuelven por mucho que el banco las siga mandando.
+  if(((s.settings||{}).obHidden||[]).length){
+    for(let i=obAccts.length-1;i>=0;i--) if(obAccountHidden(s, obAccts[i])) obAccts.splice(i,1);
+  }
   const obChanged=JSON.stringify(s.obAccounts||[])!==JSON.stringify(obAccts);
   const newState=(changed||obChanged) ? Object.assign({},s,{accounts:accounts, obAccounts:obAccts}) : s;
   return { state:newState, changed:changed||obChanged, synced:synced, obAccounts:obAccts };

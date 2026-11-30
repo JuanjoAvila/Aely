@@ -214,6 +214,9 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/cuentas-clave-repetida.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cuentas-clave-repetida.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cuentas-clave-repetida.spec.mjs"] },
+  // Quitar cualquier cuenta conectada desde su ficha (30/11/2026): el botón vive en 07 y el aviso de reconectar en 10.
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
   // Textos que contradecían la pantalla (auditoría 14/11/2026): portada de Plan sencillo, «libres
   // de» del ciclo, metas en Inicio sencillo, <html lang>, tipo de cambio y candado sin diálogo nativo.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/textos-claros.spec.mjs"] },

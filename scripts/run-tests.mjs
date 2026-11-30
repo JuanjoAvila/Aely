@@ -318,6 +318,7 @@ const steps = [
   ["recibo-un-cargo-un-recibo", ["node", "tests/recibo-un-cargo-un-recibo.test.mjs"]],
   ["fin27-book-charge-month", ["node", "tests/fin27-book-charge-month.test.mjs"]],
   ["fin27-balance-reanchor", ["node", "tests/fin27-balance-reanchor.test.mjs"]],
+  ["ob-quitar-cuenta", ["node", "tests/ob-quitar-cuenta.test.mjs"]],
   ["recibos-bajas-y-union", ["node", "tests/recibos-bajas-y-union.test.mjs"]],
   ["recibos-meses-a-mano", ["node", "tests/recibos-meses-a-mano.test.mjs"]],
   ["recibos-pausa-cifra", ["node", "--test", "tests/recibos-pausa-cifra.test.mjs"]],
