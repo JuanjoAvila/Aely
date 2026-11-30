@@ -2102,6 +2102,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -4125,6 +4129,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -5978,6 +5986,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -8831,6 +8843,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -10684,6 +10700,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -13329,6 +13349,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -16849,6 +16873,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -18544,6 +18572,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -20382,6 +20414,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -21281,6 +21317,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "debenTitularEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ]
   },
@@ -23135,6 +23175,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -28263,6 +28307,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -30846,6 +30894,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -32917,6 +32969,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -35437,6 +35493,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -37949,6 +38009,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -39802,6 +39866,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -43191,6 +43259,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -45103,6 +45175,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -48913,6 +48989,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -53432,6 +53512,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -57114,6 +57198,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -59625,6 +59713,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -63857,6 +63949,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -65925,6 +66021,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "numDecSep"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -67933,6 +68033,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -69619,6 +69723,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -70925,6 +71033,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentComercioDelRecibo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -72219,6 +72331,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reservaMetaActiva"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -73598,6 +73714,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "reservaMetaActiva"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -75106,6 +75226,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -76184,6 +76308,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -77596,6 +77724,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -79250,6 +79382,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -81293,6 +81429,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -82543,6 +82683,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -84037,6 +84181,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -85622,6 +85770,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -87058,6 +87210,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -88651,6 +88807,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -90837,6 +90997,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -92460,6 +92624,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -93900,6 +94068,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -95457,6 +95629,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -96310,6 +96486,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "debenTitularEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -97531,6 +97711,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -100290,6 +100474,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -103240,6 +103428,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -105150,6 +105342,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -106598,6 +106794,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -107825,6 +108025,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -109266,6 +109470,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -110692,6 +110900,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -112719,6 +112931,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -114020,6 +114236,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -115378,6 +115598,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -116848,6 +117072,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -118838,6 +119066,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -121145,6 +121377,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -123096,6 +123332,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -125042,6 +125282,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -126984,6 +127228,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -130694,6 +130942,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -132712,6 +132964,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -134669,6 +134925,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -136690,6 +136950,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -137225,6 +137489,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "expenseSaleDelSaldo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -138226,6 +138494,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -140540,6 +140812,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -142838,6 +143114,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -144812,6 +145092,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -146633,6 +146917,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -148540,6 +148828,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -149928,6 +150220,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "edge": [
@@ -152079,6 +152375,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -153583,6 +153883,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -154862,6 +155166,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -155799,6 +156107,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -157539,6 +157851,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -158824,6 +159140,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -161377,6 +161697,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cambiarCuotaAlCobro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -163471,6 +163795,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -165529,6 +165857,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -166294,6 +166626,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "debenTitularEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "native": [
@@ -168145,6 +168481,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -169310,6 +169650,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CATEGORIES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -171103,6 +171447,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -172992,6 +173340,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -174566,6 +174918,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -176560,6 +176916,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCuotaAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -177790,6 +178150,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -179281,6 +179645,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -181125,6 +181493,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -183186,6 +183558,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -185232,6 +185608,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -187286,6 +187666,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -189899,6 +190283,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -192536,6 +192924,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -195208,6 +195600,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -197614,6 +198010,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -200265,6 +200665,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -202152,6 +202556,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -204608,6 +205016,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "invDatosAtMs"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -206309,6 +206721,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -208080,6 +208496,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "bolsaCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -209472,6 +209892,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -211210,6 +211634,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "BOLSAS_FIJAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -212588,6 +213016,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -214528,6 +214960,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -216141,6 +216577,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -217618,6 +218058,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -220264,6 +220708,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -222178,6 +222626,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -224299,6 +224751,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -226094,6 +226550,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -227981,6 +228441,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesCts"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -229780,6 +230244,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -231619,6 +232087,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "ahorroMesFijado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -233791,6 +234263,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "accountOrderKeyOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true
@@ -235066,6 +235542,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "fixedPaymentComercioDelRecibo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "gemeloBancoDeCuota"
       }
     ],
     "unidades": true

@@ -144,6 +144,10 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-revisar-pospuesto.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/inicio-revisar-pospuesto.spec.mjs"] },
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/inicio-gastos-ronda-d.spec.mjs"] },
+  // 4.26.270: el aviso de TR casado a una cuota empareja con el cargo genérico del banco (motor en 08,
+  // se ve en la lista de Gastos), y la tarjeta del lector sordo (02, montada en Gastos; textos en 01).
+  ...["08-motor-bank", "04-tab-gastos"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/gemelo-cuota.spec.mjs"] }; }),
+  ...["02-ui-shared", "04-tab-gastos", "01-i18n"].map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-sordo-aviso.spec.mjs"] }; }),
   // La pareja de traspaso se decide en el motor y se ve en la cabecera; el destino, en el alta de Plan.
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/gastos-traspaso-propio.spec.mjs"] },

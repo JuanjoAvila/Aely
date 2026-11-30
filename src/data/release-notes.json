@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.270",
+    "d": "2026-11-30",
+    "t": {
+      "es": "Cuotas sin duplicar y avisos de Trade Republic",
+      "en": "No more doubled installments, and Trade Republic notifications",
+      "ca": "Quotes sense duplicar i avisos de Trade Republic"
+    },
+    "items": {
+      "es": [
+        "Si el aviso de una cuota ya estaba apuntado, el cargo que trae después el banco se junta con él y la cuota ya no sale dos veces.",
+        "Si el móvil apaga el lector de notificaciones, Aely lo vuelve a encender solo; y si aun así no llegan los avisos de Trade Republic, Gastos lo dice y lleva a arreglarlo."
+      ],
+      "en": [
+        "If an installment's notification was already logged, the charge the bank sends later is merged with it and the installment no longer shows up twice.",
+        "If the phone switches off the notification reader, Aely turns it back on by itself; and if Trade Republic notifications still don't arrive, Spending says so and takes you to fix it."
+      ],
+      "ca": [
+        "Si l’avís d’una quota ja estava apuntat, el càrrec que porta després el banc s’hi ajunta i la quota ja no surt dues vegades.",
+        "Si el mòbil apaga el lector de notificacions, Aely el torna a engegar tot sol; i si tot i així no arriben els avisos de Trade Republic, Despeses ho diu i porta a arreglar-ho."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.269",
     "d": "2026-11-29",
     "t": {

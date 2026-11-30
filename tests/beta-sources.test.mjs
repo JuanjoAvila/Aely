@@ -7102,15 +7102,54 @@ const sourceBeta266=sourceAt("a84af1e4b8ab6ce0eb3ea5732e7b82c3a65060ee");
 const sourceBeta267=sourceAt("8ff3c730b688e7d1597617ad766466e839f8d85b");
 // La 268 servida (cabeza de beta antes de la 269): 6a9ac041b. Catálogo268 pasa a histórico con la 269.
 const sourceBeta268=sourceAt("6a9ac041b11f39b3db602749044de195659713dd");
+// La 269 servida (cabeza de beta antes de la 270): c1d84d18e. Catálogo269 pasa a histórico con la 270.
+const sourceBeta269=sourceAt("c1d84d18e2bff2c6e7e1cce71272a61e4620d7bd");
+// 4.26.270 (30/11/2026): sobre la 4.26.269 (c1d84d18e), en `claude/integra-270`: el aviso de TR ya casado a una cuota
+// empareja con el «Movimiento» genérico del banco (f65a2d08a) y el lector de notificaciones se re-enlaza si ColorOS lo mata,
+// con aviso en Gastos si sigue sordo (326eb6098; lo nativo necesita APK). Nota sin tanda nueva; las trece vivas intactas
+// (sus huellas cambian porque el motor que vigilan cambia, y vuelven a pedir revisión). Registro: los 120 alcances que llegan a
+// `debtPaymentState` suman al final `gemeloBancoDeCuota` (08), su prueba de pago nueva; lo demás intacto (se comprueba).
+// Sin APK nueva en este commit: `build.gradle` y `apk.json` siguen en la 64 hasta `release:apk`.
+test("Catálogo270 abre la nota 4.26.270 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta269("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta269("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.269");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|ColorOS|OnePlus|listener|gemelo|debtId|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,2,lang+": dos puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // La guarda pre-push es tooling: la nota no la cuenta.
+  for(const text of [notes[0].t.es,...notes[0].items.es])assert.equal(/push|historial/i.test(text),false,"sin tooling: "+text);
+  const registro=JSON.parse(source("scripts/beta-sources.json")),nuevo={file:"src/modules/08-motor-bank.js",function:"gemeloBancoDeCuota"};
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const crecen=Object.keys(registro).filter(id=>JSON.stringify(registro[id])!==JSON.stringify(integrated[id]));
+  assert.equal(crecen.length,120,"los alcances que llegan a debtPaymentState");
+  const fns=logicFunctions(source);
+  for(const id of crecen){
+    assert.deepEqual(registro[id].web,[...integrated[id].web,nuevo],id+": lo de antes intacto y gemeloBancoDeCuota al final");
+    assert.ok(integrated[id].web.some(u=>u.function==="debtPaymentState")||scopeDependencies(integrated[id],source,fns).some(f=>f.name==="debtPaymentState"),id+": llega a debtPaymentState");
+  }
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.269 (29/11/2026): sobre la 4.26.268 (6a9ac041b), en `claude/metas-maqueta`: la maqueta de Metas del 29/11 (puntos
 // 2, 3 y 5; el 1, el presupuesto con un solo mando, NO va): «Lo básico» en filas con los ajustes en la ficha, el colchón con
 // el efectivo de las cuentas marcadas y el objetivo de tope (opción A) y la Libertad en meses de gasto cubiertos. Nota sin
 // tanda nueva; las trece vivas intactas. Registro: solo beta-266, que vigila Metas, cambia: deja de citar lo retirado
 // (`mbVeces`, `useMbCuenta`, `MbTarjeta`) y suma al final lo nuevo de 09/18 y su cierre en 00/01; lo demás intacto (se
 // comprueba). Sin APK nueva.
-test("Catálogo269 abre la nota 4.26.269 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia beta-266 y no toca la APK",()=>{
+test("Catálogo269 histórico abre la nota 4.26.269 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia beta-266 y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta268("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta268("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta269(f));
   assert.equal(before[0].v,"4.26.268");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
