@@ -13,6 +13,9 @@ const c=loadPureLogic(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>
    Importes inventados. */
 const [y,m,dia]=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid"}).format(new Date()).split("-").map(Number);
 const ahora=y*12+m-1;
+// El último día del mes no tiene «mañana» dentro del mes: día 31 en uno de 30 cae HOY (diaDelMes) y ya
+// cuenta como cobrado. Con 31 fijo caían 10 el 30 de abr/jun/sep/nov y el último de febrero.
+const diasMes=new Date(y,m,0).getDate();
 const ym=k=>({y:Math.floor(k/12),m:k%12+1});
 const cts=x=>Math.round(x*100);
 let total=0,fallos=0;
@@ -47,7 +50,7 @@ for(const [importe,n] of CASOS){
     assert.equal(c.debtLeft(conPagadas(n)),0);
     // Este mes es el de la última cuota y aún no ha llegado su día: Recibos la espera con su importe,
     // no con la cuota redondeada. (Pagada la última, el saldo es 0 y la deuda deja de salir, como siempre.)
-    if(dia<31){
+    if(dia<diasMes){
       const ult=Object.assign({},d0,{asOf:ahora-(n-1),startMonth:ahora-(n-1),day:dia+1}),s=estado([ult]);
       assert.equal(c.debtPaidCount(ult),n-1);
       assert.equal(cobroMes(s,ult,ahora,dia),cts(importe)-(n-1)*cts(d0.monthly),"la de este mes es la última");
@@ -70,14 +73,14 @@ test("la cuota que no es la que amortiza (préstamo familiar, intereses) no se t
   const pag=p=>Object.assign({},d,{asOf:ahora-p+1});
   assert.equal(cts(c.debtBalance(pag(3))),cts(1000.03)-3*25000,"antes de la última");
   assert.equal(c.debtBalance(pag(4)),0,"el redondeo del principal se absorbe igual");
-  if(dia<31){ const ult=Object.assign({},d,{asOf:ahora-3,day:dia+1});
+  if(dia<diasMes){ const ult=Object.assign({},d,{asOf:ahora-3,day:dia+1});
     assert.equal(cobroMes(estado([ult]),ult,ahora,dia),19700,"la cuota en efectivo del último mes sigue siendo 197"); }
 });
 
 test("un saldo que el plazo no cubre (dato heredado) NO se da por pagado: solo se absorbe el redondeo",()=>{
   // 1.000 en 4 cuotas de 100: faltan 600, no céntimos. Se queda debiendo y nadie cobra 700 de golpe.
-  const d={id:"h",name:"Heredada sintética",value:1000,original:1000,monthly:100,months:4,day:Math.min(31,dia+1),account:"sabadell",asOf:ahora-3};
-  if(dia<31) assert.equal(c.debtBalance(d),700);
+  const d={id:"h",name:"Heredada sintética",value:1000,original:1000,monthly:100,months:4,day:Math.min(diasMes,dia+1),account:"sabadell",asOf:ahora-3};
+  if(dia<diasMes) assert.equal(c.debtBalance(d),700);
   const s=estado([d]);
   assert.equal(cobroMes(s,d,ahora,dia),10000,"cobra la cuota de siempre");
   const pasada=Object.assign({},d,{asOf:ahora-10,day:1});
@@ -87,7 +90,7 @@ test("un saldo que el plazo no cubre (dato heredado) NO se da por pagado: solo s
 
 test("amortizar acorta a una última cuota parcial: se cobra lo que queda, no la cuota entera",()=>{
   // 350 pendientes con cuota 100 → 4 cuotas: 100, 100, 100 y 50.
-  if(dia>=31) return;
+  if(dia>=diasMes) return;
   const d={id:"p",name:"Parcial sintética",value:350,original:350,monthly:100,months:4,day:dia+1,account:"sabadell",asOf:ahora-3};
   const s=estado([d]);
   assert.equal(cts(c.debtBalance(d)),5000);
@@ -96,7 +99,7 @@ test("amortizar acorta a una última cuota parcial: se cobra lo que queda, no la
 
 test("con pago final (balloon) la última cuota cuadra el principal y el pago final va aparte",()=>{
   // 1.000,01 con 400 de pago final en 3: 200,00 + 200,00 + 200,01, y 400 el último mes.
-  if(dia>=31) return;
+  if(dia>=diasMes) return;
   const d={id:"b",name:"Coche sintético",value:1000.01,original:1000.01,monthly:200,amort:200,months:3,balloon:400,day:dia+1,account:"sabadell",asOf:ahora-2};
   const s=estado([d]),p=c.planChargesMonth(s,m,y,dia);
   const filas=p.paidBills.concat(p.pendingBills).filter(x=>x.id==="debt_b"||x.id==="balloon_b");
