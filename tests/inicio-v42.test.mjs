@@ -37,7 +37,7 @@ assert.deepEqual(plain(c.netWorthSeries(manual,{...opts,liquid:700})).map(p=>p.v
 assert.deepEqual(plain(c.netWorthSeries({...manual,accountBalanceHistory:{}},{...opts,liquid:700})).map(p=>p.value),[700,700,700,700],"manual sin historial permanece constante");
 const invested={...base,assets:[{id:"known",value:200,history:[{day:"2026-09-01",value:200,born:true}]}],debts:[{id:"loan",value:20,asOf:2026*12+7}],investments:[{value:100}],invHistory:[{d:"2026-09-02",v:50},{d:today,v:100}]};
 // La primera foto de inversión ya no recorta: antes de ella se mantiene su valor (13/10).
-assert.deepEqual(plain(c.netWorthSeries(invested,{...opts,invested:100,debtTotal:20})),[{day:"2026-09-01",value:830},{day:"2026-09-02",value:830},{day:"2026-09-03",value:830},{day:today,value:880}],"inversiones desde su historial y, antes, la primera foto; bienes y deuda constantes");
+assert.deepEqual(plain(c.netWorthSeries(invested,{...opts,invested:100,debtTotal:20})),[{day:"2026-09-01",value:830},{day:"2026-09-02",value:830},{day:"2026-09-03",value:855},{day:today,value:880}],"inversiones desde su historial y, antes, la primera foto; bienes y deuda constantes; sin foto el 3/9, la línea va recta hasta hoy (30/11)");
 assert.deepEqual(plain(c.netWorthSeries(invested,{...opts,invested:100,debtTotal:20}).coverage.filter(g=>g.kind==="investment")),[{day:"2026-09-02",kind:"investment",constant:true}],"y se declara desde qué foto hay valor propio");
 const noPhoto=c.netWorthSeries({...invested,invHistory:[]},{...opts,invested:100,debtTotal:20});
 assert.deepEqual(plain(noPhoto).map(p=>p.value),[880,880,880,880],"sin ninguna foto se mantiene el valor de hoy, como un bien heredado");
@@ -300,7 +300,7 @@ const brokerUnlinked={...base,investments:[{id:"fund",ent:"trade_republic",value
 // Un traspaso de una sola pata sin pista de bróker ya no recorta hasta la foto siguiente (en la
 // cartera real del 13/10 dejaba la gráfica en dos semanas). Decisión 14/10: se resta la salida
 // sin destino acreditado y la foto posterior recoge su valor sin una aportación inventada.
-assert.deepEqual(plain(c.netWorthSeries(brokerUnlinked,{...opts,invested:500})).map(p=>[p.day,p.value]),[["2026-09-01",1100],["2026-09-02",600],["2026-09-03",600],[today,1100]],"sin pista de destino: salida y foto posterior, sin recorte ni doble conteo");
+assert.deepEqual(plain(c.netWorthSeries(brokerUnlinked,{...opts,invested:500})).map(p=>[p.day,p.value]),[["2026-09-01",1100],["2026-09-02",766.67],["2026-09-03",933.33],[today,1100]],"sin pista de destino: salida y foto posterior, sin recorte ni doble conteo; sin fotos entre medias la inversión va recta hasta hoy (30/11)");
 const withdrawal={accounts:[],obAccounts:[{id:"a",ent:"sabadell",value:1500,cur:"EUR"}],expenses:[entry("withdraw-cover","2026-09-01",0),
   {...entry("withdraw-own","2026-09-04",-500,"sabadell","inversion"),investmentId:"fund"}],investments:[{id:"fund",value:1500}],invHistory:[{d:"2026-09-01",v:2000},{d:"2026-09-07",v:1500}]};
 assert.ok(realSeries(withdrawal,"2026-09-07").result.every(p=>p.value===3000),"recuperar500 de la inversión propia no inventa ganancia entre fotos");
@@ -615,7 +615,7 @@ const mutantCases=[
   ["no finito","if(values.some(function(v){ return typeof v!==\"number\"||!Number.isFinite(v); }))","if(false)",m=>assert.equal(m.netWorthSeries({...base,accounts:[{...base.accounts[0],value:Infinity}]},opts).length,0)],
   ["primer manual hacia atrás","before:part.length?part[0].value:0","before:0",m=>assert.equal(m.netWorthSeries({...manual,accountBalanceHistory:{"acc:cash":[{day:"2026-09-03",value:100}]}},{...opts,liquid:700})[0].value,700)],
   ["inversión antes de la primera foto","const photo=invIndex>=0?investments[invIndex]:invKnown;","const photo=invIndex>=0?investments[invIndex]:null;",m=>assert.equal(m.netWorthSeries(invested,{...opts,invested:100,debtTotal:20})[0].value,830)],
-  ["bien con escalones no recorta","const stepped=!legacy&&points.length>0&&!points[0].born;","const stepped=false;",m=>assert.equal(m.netWorthSeries(steppedGood,{today,liquid:5000,invested:0,debtTotal:0})[0].value,195100)],
+  ["bien con escalones no recorta","const stepped=!legacy&&points.length>0&&(!born||!paid);","const stepped=false;",m=>assert.equal(m.netWorthSeries(steppedGood,{today,liquid:5000,invested:0,debtTotal:0})[0].value,195100)],
   ["cuotas entre esa fecha y hoy","const between=(month+(charge<=parts[2]?1:0))-((p[0]*12+p[1]-1)+(chargeP<=p[2]?1:0));","const between=0;",m=>assert.equal(Math.round(m.netWorthDebtPolicy({debts:[inherited.debts[0]]},inheritedToday,undefined).at("2026-09-30")*100)/100,177375.65)],
   ["sin plazo reconstruye","if(d.months!=null||!rebuilt(d)) n=Math.max(0,n);","if(true) n=Math.max(0,n);",m=>assert.equal(Math.round(m.netWorthDebtPolicy({debts:[inherited.debts[0]]},inheritedToday,undefined).at("2026-09-30")*100)/100,177375.65)],
   ["con plazo no existe antes del inicio","if(d.months!=null&&Number.isInteger(d.startMonth)&&p[0]*12+p[1]-1<d.startMonth) return 0;","",m=>assert.equal(m.netWorthDebtPolicy({debts:[{...gym,original:undefined,startMonth:gym.asOf}]},inheritedToday,undefined).at("2026-05-15"),0)],

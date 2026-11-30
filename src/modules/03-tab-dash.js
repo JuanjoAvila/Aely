@@ -54,6 +54,17 @@ function netWorthInfoRows(series, dateFmt, comparedRange){
     const label=kinds.map(function(k,i){ return i?k.toLowerCase():k; });
     rows.push({k:label.length>1?label.slice(0,-1).join(", ")+t("v42_net_i_and")+label[label.length-1]:label[0],v:t("v42_net_i_kept_v")});
   }
+  // El tramo sin datos hasta hoy se pinta recto: sin esta fila, la subida de esos días parecía
+  // de hoy o de nadie (gráfica 1M, 30/11/2026).
+  const bridges=coverage.filter(function(g){ return g.kind==="bridge"; });
+  if(bridges.length){
+    const what=[["investment","v42_net_i_kept_inv"],["asset","v42_net_i_kept_assets"],["manual","v42_net_i_kept_manual"]].filter(function(pair){
+      return bridges.some(function(g){ return g.of===pair[0]; });
+    }).map(function(pair,i){ const k=t(pair[1]);return i?k.toLowerCase():k; });
+    const from=bridges.reduce(function(a,g){ return g.day<a?g.day:a; },bridges[0].day);
+    rows.push({k:tf("v42_net_i_bridge",{day:dateFmt.format(Date.parse(from+"T12:00:00Z"))}),
+      v:tf("v42_net_i_bridge_v",{what:what.length>1?what.slice(0,-1).join(", ")+t("v42_net_i_and")+what[what.length-1]:what[0]})});
+  }
   const debts=coverage.filter(function(g){ return g.kind==="debt"&&!g.timingUnknown; });
   if(debts.length){
     const constant=debts.filter(function(g){ return g.constant; }).length;

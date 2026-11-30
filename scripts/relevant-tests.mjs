@@ -89,6 +89,8 @@ export const E2E_MAP = [
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ahorro-sin-parpadeo.spec.mjs"] },
   // Alta de deuda/meta: subir tras bajar no la cierra; la cifra de Deudas y Metas abre el desglose (29/11).
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
+  // Gráfica 1M de Inicio: el último día sin salto por foto atrasada ni por un bien recién dado de alta (30/11/2026).
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/inicio-grafica-1m.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-deudas-metas-hojas.spec.mjs"] },
@@ -567,7 +569,7 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
-  { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-grafica-reservas.spec.mjs", "e2e/inicio-v42.spec.mjs", "e2e/inicio-v42-rendimiento.spec.mjs", "e2e/inicio-grafica-feedback.spec.mjs", "e2e/dashboard-memo-profile.spec.mjs", "e2e/help-assistant.spec.mjs",
+  { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-grafica-reservas.spec.mjs", "e2e/inicio-grafica-1m.spec.mjs", "e2e/inicio-v42.spec.mjs", "e2e/inicio-v42-rendimiento.spec.mjs", "e2e/inicio-grafica-feedback.spec.mjs", "e2e/dashboard-memo-profile.spec.mjs", "e2e/help-assistant.spec.mjs",
     "e2e/listas-render.spec.mjs",
     "e2e/plan-cuota-contabilizada.spec.mjs",
 
