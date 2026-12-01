@@ -206,9 +206,10 @@ function planReparto(state, o){
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
-      const pagada=!!debtPaymentState(state,d,mm.y,mm.m,hoyM).paid;
+      const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
       deuC+=q.propia+bl; nDeu++;
-      if(!pagada) deuQ+=q.propia+bl;
+      // A trozos, queda por pagar lo que falta, no la cuota entera: el resto ya salió del banco.
+      if(!pagada) deuQ+=st.parcial?Math.max(0,q.propia+bl-repCts(st.parcial.pagado)):q.propia+bl;
       deudas.push({id:d.id,c:q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true});
     });
   });

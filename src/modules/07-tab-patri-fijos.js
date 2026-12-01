@@ -771,7 +771,18 @@ const dayOf=(e)=> (e&&e.day)||null;
 // fuera hasta cerrar mes — bug #2 «deuda no dinámica»).
 // Con año y mes, el día de ESE mes (`diaDelMes`); sin ellos, el guardado (la ficha lo edita tal cual).
 function debtChargeDay(d,y,m){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1; return y ? diaDelMes(n,y,m) : n; }
-function isDebtPaidThisMonth(d,today,s,y,m){ return s&&debtPaymentState(s,d,y,m,today).paid || debtChargeDay(d,y,m)<=today; }
+/* LO COBRADO Y LO QUE FALTA DE LA CUOTA DEL MES, para Inicio y sus totales (relevo de cobros parciales,
+   1/12/2026). Antes Inicio la daba por pagada en cuanto pasaba su día, también con 195 de 660 cobrados:
+   salía de «Próximos» y del previsto con 465 € aún por salir del banco, mientras Recibos y Plan ya
+   decían «faltan 465». Con trozos manda `debtPaymentState` y la misma resta que ellos (`cuotaFaltaDe`);
+   sin trozos, la fecha como siempre. Sin estado (`s`), solo la fecha. → {paid, pagado, falta}. */
+function debtCuotaPartes(s,d,y,m,today){
+  const q=debtCuotaIn(d,y,m), st=s?debtPaymentState(s,d,y,m,today):null;
+  if(st&&!st.paid&&st.parcial){ const falta=cuotaFaltaDe(q,st.parcial); return {paid:false,pagado:Math.round((q-falta)*100)/100,falta:falta}; }
+  const paid=!!(st&&st.paid) || debtChargeDay(d,y,m)<=today;
+  return {paid:paid,pagado:paid?q:0,falta:paid?0:q};
+}
+function isDebtPaidThisMonth(d,today,s,y,m){ return debtCuotaPartes(s,d,y,m,today).paid; }
 // ¿ya se cobró en el mes m? (su día ya pasó o ES HOY). Solo tiene sentido para el mes actual.
 // `<=`: lo programado para HOY cuenta como hecho. Clave para no duplicar la nómina/cargos del día
 // con el saldo real del banco (que ya los refleja) → si no, fin de mes los sumaría por segunda vez.

@@ -2769,7 +2769,14 @@ function App(){
       chargesByBank[b]=(chargesByBank[b]||0)+extra;
       if(!fijoCobrado(e)) pendingByBank[b]=(pendingByBank[b]||0)+extra;
     });
-    state.debts.forEach(d=>{ if(debtActive(d)) acc(debtCuotaIn(d,curYear,curMonth)+debtBalloonIn(d,curYear,curMonth),d.account||"sabadell",isDebtPaidThisMonth(d,today,state,curYear,curMonth)); });
+    // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
+    // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
+    state.debts.forEach(d=>{
+      if(!debtActive(d)) return;
+      const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
+      if(cp.paid) acc(cp.pagado+bl,b,true);
+      else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
+    });
     (state.oneoffs||[]).forEach(o=>{ if(oneoffOccurs(o,curYear,curMonth) && (o.amount||0)!==0) acc(o.amount,o.account||"sabadell",isPaidThisMonth(o,today)); });
     // --- CASH-FLOW: ingresos (nómina) y transferencias recurrentes PENDIENTES este mes ---
     // El saldo del banco ya refleja lo que ya ocurrió (día pasado); solo proyectamos lo pendiente.
@@ -3146,8 +3153,9 @@ function App(){
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d)||!(d.monthly>0)) return;
-      if(isDebtPaidThisMonth(d,totals.today,state,cy,cm)) return;
-      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+debtCuotaIn(d,cy,cm).toFixed(2),day:debtChargeDay(d,cy,cm)};
+      const cp=debtCuotaPartes(state,d,cy,cm,totals.today);
+      if(cp.paid) return;
+      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm)};
       c.eve=eveOf(c,d.account); charges.push(c);
     });
     const fired=[];
@@ -3202,9 +3210,10 @@ function App(){
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d) || !(d.monthly>0)) return;
-        if(isDebtPaidThisMonth(d,today,state,cy,cm)) return;
+        const cp=debtCuotaPartes(state,d,cy,cm,today);
+        if(cp.paid) return;
         if(debtChargeDay(d,cy,cm)-today!==1) return;
-        const msg=messageOf("debt_"+d.id,d.name,debtCuotaIn(d,cy,cm));
+        const msg=messageOf("debt_"+d.id,d.name,cp.falta);
         notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body);
       });
     };

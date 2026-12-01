@@ -211,6 +211,16 @@ export const E2E_MAP = [
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/deuda-ultima-cuota.spec.mjs"] },
+  // Cuota cobrada a trozos (30/11/2026): el motor que ata y suma los trozos (08), la fila de Recibos (14),
+  // su texto (01) y lo que queda por pagar en el reparto (17). Inicio (03) y sus totales (11, con la regla
+  // `debtCuotaPartes` de 07) dicen la misma cifra pendiente (1/12/2026).
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/03-tab-dash.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   // Dos cuentas con la misma clave (R8, 15/11/2026): se separan al cargar y la gráfica no dobla el pasado.
   { file: "src/modules/01-i18n.js", specs: ["e2e/cuentas-clave-repetida.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/cuentas-clave-repetida.spec.mjs"] },

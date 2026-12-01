@@ -1264,7 +1264,9 @@ function debtPaymentState(s,d,y,m,today){
   var day=diaDelMes(cleanDay(dayOf(d)),y,m),target=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m);
   var unique=!!d.id&&(s.debts||[]).filter(function(other){ return other.id===d.id; }).length===1;
   var deleted=expenseDeletedSet(s),end=new Date(y,m-1,today,23,59,59).getTime();
-  var rows=(s.expenses||[]).filter(function(x){
+  var ultima=debtUltimaViva(d,y,m);
+  // Lo que hace falta para que una fila cuente como cobro de esta deuda, sea la cuota o un trozo.
+  var base=function(x){
     if(!unique||day==null) return false;
     // amount ya está normalizado a EUR; origCur solo conserva el rastro bancario. Un
     // esquema externo que aún rotule amount con otra moneda no acredita euros.
@@ -1276,14 +1278,11 @@ function debtPaymentState(s,d,y,m,today){
        estar enlazado en Recibos»). Antes una hipoteca de 640 enlazada a mano y cobrada a 641,27
        seguía restando aunque el saldo del banco ya la llevara. */
     if(!x||x.debtId!==d.id||x.category!=="deudas"||x.possibleDup||!isFinite(Number(x.amount))||!(Number(x.amount)>0)) return false;
-    if(!x.debtManual&&Math.round(target*100)!==Math.round(Number(x.amount)*100)) return false;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
     var ds=String(x.date||"").slice(0,10),ms=dateMs(ds),bank=expenseBankOf(x);
     if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!isFinite(ms)||ms>end||!bank||expenseIsTombstoned(x,deleted)) return false;
     var parts=ds.split("-").map(Number);
     if(parts[1]<1||parts[1]>12||parts[2]<1||parts[2]>new Date(parts[0],parts[1],0).getDate()) return false;
-    var charge=cuotaCargoCercano(d,ms);
-    if(charge.key!==y+"-"+m||charge.dias>CUOTA_ALIAS_DIAS) return false;
     var identity=fixedPaymentIdentity(bank,x);
     // Vincular un apunte manual o una notificación no prueba que el saldo ya incluya el
     // pago: sin origen bancario hace falta un BOOK único (NO-GO de revisión, 3/10/2026).
@@ -1300,6 +1299,15 @@ function debtPaymentState(s,d,y,m,today){
     return fixedPaymentFeedClear(s,prueba)&&(s.expenses||[]).filter(function(other){
       return fixedPaymentIdentity(expenseBankOf(other),other)===identity;
     }).length===1;
+  };
+  var rows=(s.expenses||[]).filter(function(x){
+    if(!base(x)) return false;
+    /* La ÚLTIMA cuota no la paga el calendario (`debtUltimaViva`): sin esto, el gimnasio de 174,48 cobrado a
+       175,17 y enlazado por el motor salía vencido con la deuda ya a 0 (relevo de cobros parciales, 30/11/2026).
+       Ahí basta un importe parecido (`recAmtClose`), el mismo margen con el que el motor la enlazó. */
+    if(!x.debtManual&&Math.round(target*100)!==Math.round(Number(x.amount)*100)&&!(ultima&&recAmtClose(target,Number(x.amount)))) return false;
+    var charge=cuotaCargoCercano(d,dateMs(String(x.date).slice(0,10)));
+    return charge.key===y+"-"+m&&charge.dias<=CUOTA_ALIAS_DIAS;
   });
   // Manda la que cobra la cuota exacta, como siempre: otra marcada a mano con otro importe en el mismo
   // mes no puede deshacer un pago que ya estaba acreditado. Sin exacta, vale la única a mano.
@@ -1307,10 +1315,27 @@ function debtPaymentState(s,d,y,m,today){
   var x=exactas.length===1?exactas[0]:!exactas.length&&rows.length===1?rows[0]:null;
   // La fila de Plan rotula el mes de vencimiento: un cargo del mes anterior no puede
   // aparecer allí con una fecha futura ficticia (por ejemplo, «31 de octubre»).
-  var sameMonth=x&&String(x.date).slice(0,7)===y+"-"+String(m).padStart(2,"0");
+  var ym=y+"-"+String(m).padStart(2,"0");
+  var sameMonth=x&&String(x.date).slice(0,7)===ym;
+  /* LA CUOTA A TROZOS (`cuotaTrozoCasa`): 195 € y luego 465 € de una de 660. Se suman los del mes de la
+     cuota (`cuotaMesParcial`) y la pagan cuando llegan a ella. Mientras no, la cuota sigue pendiente aunque
+     haya pasado su día: con un trozo cobrado ya se sabe que el banco no la ha cobrado entera, y darla por
+     pagada por la fecha dejaba 465 € sin cobrar fuera de Plan. No toca el saldo de la deuda: ese baja por
+     calendario (`debtBalance`), así que los trozos no lo descuentan dos veces. */
+  var trozos=x?[]:(s.expenses||[]).filter(function(r){
+    if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
+    var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
+    return !!p&&p.key===y+"-"+m;
+  }).sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
+  if(trozos.length){
+    var cts=trozos.reduce(function(a,r){ return a+Math.round(Number(r.amount)*100); },0),tc=Math.round(target*100);
+    var ult=trozos[trozos.length-1],ultMes=String(ult.date).slice(0,7)===ym;
+    if(cts>=tc||recAmtClose(target,cts/100)) return {paid:true,day:ultMes?recDay(ult.date):day,paidBank:expenseBankOf(ult),paidAmount:cts/100,expense:ult};
+    return {paid:false,day:day,paidBank:null,paidAmount:null,expense:null,parcial:{pagado:cts/100,falta:(tc-cts)/100,cuota:target,filas:trozos}};
+  }
   // La ÚLTIMA cuota solo la paga un cargo real (`debtUltimaViva`, 07): su día pasado sin cobro es una
   // cuota vencida, no una deuda terminada (feedback 29/11/2026, el gimnasio).
-  return {paid:!!x||day!=null&&day<=today&&!debtUltimaViva(d,y,m),day:sameMonth?recDay(x.date):day,
+  return {paid:!!x||day!=null&&day<=today&&!ultima,day:sameMonth?recDay(x.date):day,
     paidBank:x?expenseBankOf(x):null,paidAmount:x?Number(x.amount):null,expense:x};
 }
 /* Lectura de presentación: el calendario financiero sigue descontando vencimientos,
@@ -1508,7 +1533,11 @@ function planChargesMonth(s,m,y,today){
     // Lo cobrado de verdad frente a la cuota (y su pago final, si lo hay): la fila lo dice como un recibo.
     var plan=a+debtBalloonIn(d,y,m);
     // Con «Lo descuento», la fila cuenta la cuota entera (tu parte); del banco sale solo `monthly`.
-    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:desc.amt>0?Math.round((a+desc.amt)*100)/100:a,bankAmt:a,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt"});
+    // Con trozos cobrados (`debtPaymentState`), lo pendiente es lo que falta: el banco ya sacó el resto.
+    var par=a>0&&status.parcial?status.parcial:null, falta=cuotaFaltaDe(a,par);
+    var am=desc.amt>0?Math.round((a+desc.amt)*100)/100:a;
+    if(a>0) r.push({id:"debt_"+d.id,name:d.name,amount:cuotaFaltaDe(am,par),bankAmt:falta,descuento:desc.amt>0?desc:null,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,paidAmount:status.paidAmount,plannedBankAmount:plan,kind:"debt",
+      parcial:par?{pagado:par.pagado,falta:par.falta,cuota:par.cuota}:null});
     var bl=debtBalloonIn(d,y,m);
     if(bl>0) r.push({id:"balloon_"+d.id,name:d.name+" "+t("db_balloon_tag"),amount:bl,day:dy,bank:b,paid:p,overdue:vencida,paidBank:status.paidBank,kind:"balloon"});
   });
@@ -2863,8 +2892,9 @@ function pendingWalkEvents(state, y, m, today){
     const st=debtPaymentState(state,d,y,m,today);
     if(st.paid||st.day==null||!(Number(st.day)>0)) return;
     const b=d.account||"sabadell", bl=debtBalloonIn(d,y,m);
-    const q=debtCuotaIn(d,y,m);
-    if(q>0) evs.push({bank:b, day:hoy(st.day), amt:-q});
+    // Con trozos ya cobrados solo sale del banco lo que falta (`debtPaymentState`), como en Plan.
+    const qf=cuotaFaltaDe(debtCuotaIn(d,y,m),st.parcial);
+    if(qf>0) evs.push({bank:b, day:hoy(st.day), amt:-qf});
     if(bl>0) evs.push({bank:b, day:hoy(st.day), amt:-bl});
   });
   (state.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m)&&(o.amount||0)!==0&&!isPaidThisMonth(o,today)) evs.push({bank:o.account||"sabadell", day:o.day||0, amt:-o.amount}); });
@@ -4545,6 +4575,62 @@ function cuotaCargoCercano(d, ms){
   });
   return best;
 }
+/* LA CUOTA PAGADA A TROZOS (cobros parciales, 30/11/2026). Hay préstamos que el banco cobra en varios
+   cargos: 195 € un día y 465 € otro para una cuota de 660. Un trozo no está cerca de ninguna cuota por
+   importe, así que se ata a la cuota que ya ha vencido o vence en dos días: la de vencimiento más tardío
+   ≤ cargo + 2 días (un trozo del 30/11 es de la cuota del 1/12, uno del 15/11 de la del 1/11). Con la del
+   día más cercano, un trozo de mitad de mes caía en la del mes siguiente. → {key, y, m, importe}. */
+function cuotaMesParcial(d, ms){
+  const f=new Date(ms), dia=debtChargeDay(d), tope=ms+2*86400000;
+  let best=null;
+  [-1,0,1].forEach(function(k){
+    const t=new Date(f.getFullYear(), f.getMonth()+k, 1), y=t.getFullYear(), m=t.getMonth()+1;
+    const c=new Date(y, m-1, Math.min(dia, new Date(y, m, 0).getDate()), 12).getTime();
+    if(c<=tope && (!best || c>best.c)) best={ c:c, key:y+"-"+m, y:y, m:m, importe:debtCuotaIn(d, y, m)+debtBalloonIn(d, y, m) };
+  });
+  return best;
+}
+// Lo que queda por cobrar de la cuota `q` con los trozos de `debtPaymentState().parcial`. Una sola regla
+// para Recibos, «¿Te llega?» e Inicio: si cada una restara a su manera, sus totales dejarían de cuadrar.
+function cuotaFaltaDe(q, par){ return par ? Math.max(0, Math.round((q-par.pagado)*100)/100) : q; }
+// ¿Es un trozo de la cuota y no la cuota? Menos que ella y lejos de su importe: 174,48 cobrada a 175,17
+// o 59 por 60 son la cuota con otro importe, no un trozo (eso lo deciden la ficha y `debtPaymentState`).
+function cuotaEsTrozo(importe, amount){ return amount>0 && Math.round(amount*100)<Math.round(importe*100) && !recAmtClose(importe, amount); }
+// Los números de 5 cifras o más del concepto: el número del préstamo, que el banco repite en cada cargo.
+function cuotaNumeros(e){
+  return String([e&&e.obName, e&&e.merchant, e&&e.concept, e&&e.note].filter(Boolean).join(" ")).match(/\d{5,}/g)||[];
+}
+/* ¿Este cargo suelto es un trozo de la cuota de `d`? Lo identifica el nombre de la deuda, el comercio
+   aprendido para ella (`cuotaAlias`) o el número de préstamo de un cargo que ya era suyo. Y entre todos
+   los trozos de ese mes no pueden pasar de la cuota: lo que sobre es otra cosa (una amortización, un
+   recibo), no se adivina. `ya`: céntimos ya atados a cada «deuda|mes» en esta misma pasada. */
+function cuotaTrozoCasa(s, d, e, ms, ya){
+  if(!d || expenseBankOf(e)!==(d.account||"sabadell")) return null;
+  const c=cuotaMesParcial(d, ms);
+  if(!c || !debtCuotaDelPlazo(d, d.id+"|"+c.key) || !cuotaEsTrozo(c.importe, e.amount)) return null;
+  const merchant=e.obName!=null?e.obName:(e.merchant||"");
+  const ak=cuotaAliasKey(e), alias=(s&&s.cuotaAlias)||{};
+  const suyas=((s&&s.expenses)||[]).filter(function(x){ return x && x!==e && x.debtId===d.id; });
+  const nums=cuotaNumeros(e);
+  const fuerte=!!(ak && alias[ak]===d.id) ||
+    nums.length>0 && suyas.some(function(x){ return cuotaNumeros(x).some(function(n){ return nums.indexOf(n)>=0; }); });
+  /* Por el nombre solo, si el cargo no se llama también como un recibo del Plan. Un trozo no tiene
+     importe que lo delate, y «LINEA DIRECTA SEGURO COCHE» casa por «coche» con «Préstamo coche»: el
+     seguro de 171,55 salía de Gastos como trozo de la cuota (recibo-invariante, amplio #155, 1/12/2026). */
+  const porNombre=!fuerte && recNameMatch(d.name||"", merchant) &&
+    !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); });
+  if(!fuerte && !porNombre) return null;
+  // Con la cuota ya cobrada entera ese mes, otro cargo menor no es un trozo suyo.
+  if(suyas.some(function(x){ const xm=dateMs(x.date); return isFinite(xm) && (x.debtManual || !cuotaEsTrozo(c.importe, Number(x.amount))) && cuotaCargoCercano(d, xm).key===c.key; })) return null;
+  const k=d.id+"|"+c.key;
+  let cts=ya[k]||0;
+  suyas.forEach(function(x){
+    const xm=dateMs(x.date);
+    if(isFinite(xm) && !x.debtManual && cuotaEsTrozo(c.importe, Number(x.amount)) && cuotaMesParcial(d, xm).key===c.key) cts+=Math.round(Number(x.amount)*100);
+  });
+  const cts2=cts+Math.round(e.amount*100);
+  return cts2<=Math.round(c.importe*100) ? { key:k } : null;
+}
 /* ¿Este cargo es la cuota de la deuda `d`? La MISMA regla para la pasada y para el importador del
    histórico (`histClassifyCandidates`) — [[misma-regla-en-dos-sitios]]. → {key, score} o null. */
 function cuotaCasa(d, ent, amount, merchant, ms){
@@ -4566,7 +4652,11 @@ function cuotasUsadas(debts, exps){
   (exps||[]).forEach(function(e){
     if(!e || !e.debtId) return;
     const d=debts.find(function(x){ return x.id===e.debtId; });
-    if(d) usada[d.id+"|"+cuotaCargoCercano(d, dateMs(e.date)).key]=1;
+    if(!d) return;
+    // Un trozo atado (`cuotaTrozoCasa`) no gasta la cuota del mes: el resto puede llegar entero.
+    const ms=dateMs(e.date), p=!e.debtManual&&isFinite(ms)&&cuotaMesParcial(d, ms);
+    if(p && cuotaEsTrozo(p.importe, Number(e.amount))) return;
+    usada[d.id+"|"+cuotaCargoCercano(d, ms).key]=1;
   });
   return usada;
 }
@@ -4596,7 +4686,7 @@ function cuotasDeDeudaPorMarcar(s){
   const no={}; ((s&&s.cuotaNo)||[]).forEach(function(k){ no[k]=1; });
   const exps=(s&&s.expenses)||[];
   const usada=cuotasUsadas(todas, exps);
-  const cands=[];
+  const cands=[], sueltos=[];
   exps.forEach(function(e){
     // Una aportación a meta ya tiene dueño: el motor no la reclama como cuota (una marca por gasto).
     if(!e || e.debtId || cargoDeRecibo(e, s) || metaDeGasto(e) || !(e.amount>0) || e.possibleDup) return;
@@ -4609,6 +4699,7 @@ function cuotasDeDeudaPorMarcar(s){
     if(!(ms>=desde)) return;
     if(no[keyOfExpense(e)]) return;
     const ent=expenseBankOf(e);
+    if(!neutra) sueltos.push(e);
     if(!neutra) debts.forEach(function(d){
       const c=cuotaCasa(d, ent, e.amount||0, e.obName!=null?e.obName:(e.merchant||""), ms);
       if(c && debtCuotaDelPlazo(d, c.key)) cands.push({ e:e, d:d, key:c.key, score:c.score });
@@ -4628,6 +4719,20 @@ function cuotasDeDeudaPorMarcar(s){
     usada[c.key]=1; tomado.add(c.e);
     out.push({ e:c.e, debtId:c.d.id });
   });
+  /* Los trozos de una cuota (`cuotaTrozoCasa`), después de las cuotas enteras y por orden de fecha: así
+     el primer trozo del mes entra antes que el segundo y la suma nunca pasa de la cuota. Un cargo que
+     podría ser trozo de dos deudas no se adjudica: elegir por el orden de la lista sería adivinar. */
+  const ya={};
+  sueltos.filter(function(e){ return !tomado.has(e); })
+    .sort(function(a,b){ return dateMs(a.date)-dateMs(b.date); })
+    .forEach(function(e){
+      const ms=dateMs(e.date);
+      const t=debts.map(function(d){ const r=cuotaTrozoCasa(s, d, e, ms, ya); return r&&!usada[r.key]&&{ d:d, key:r.key }; }).filter(Boolean);
+      if(t.length!==1) return;
+      ya[t[0].key]=(ya[t[0].key]||0)+Math.round(e.amount*100);
+      tomado.add(e);
+      out.push({ e:e, debtId:t[0].d.id });
+    });
   return out;
 }
 function expenseSourceActionSnapshot(s,id){
@@ -5125,6 +5230,22 @@ function budgetPeriodOf(state, nowMs){
   // El día futuro del mismo mes cuenta; el del siguiente pertenece a SU mes de Madrid.
   return {startMs:payday?payday.start.getTime():monthStart, cycle:payday,
     todayEndMs:payday?tomorrow.getTime():inicioDeMesMs(monthStart+35*864e5)};
+}
+/* EL MES DE RECIBOS CON «MI CICLO» (relevo de cobros parciales, 30/11/2026). Gastos abría el ciclo en la
+   nómina y Recibos seguía en el mes natural: cobrada la nómina del 28/11, Gastos ya estaba en el ciclo de
+   diciembre y Recibos seguía enseñando noviembre. Se lee el MISMO ciclo (`budgetPeriodOf`, sin copiar su
+   regla) y el mes de Recibos es el que ocupa la mayor parte del ciclo: el del día 15 desde la nómina.
+   `today` dice qué parte de ese mes ha llegado: hoy si es el mes real, 0 si es el siguiente (de él aún no ha
+   vencido nada) y su último día si es el anterior (una nómina que se retrasa). Sin ciclo devuelve `totals`
+   tal cual, así que nada cambia para quien no lo usa. */
+function planMesDeCiclo(state, totals){
+  const per=totals&&state&&budgetPeriodOf(state);
+  if(!per||!per.cycle) return totals;
+  const mid=new Date(per.startMs+15*864e5), y=mid.getFullYear(), m=mid.getMonth()+1;
+  const dif=(y*12+m)-(totals.curYear*12+totals.curMonth);
+  if(dif===0) return totals;
+  const today=dif>0?0:new Date(y,m,0).getDate();
+  return Object.assign({}, totals, { curMonth:m, curYear:y, today:today });
 }
 /* Lo que UNA fila aporta al presupuesto del periodo: >0 gasto, <0 ingreso, 0 nada. La ventana
    de fechas la pone quien llama. Sale de `monthBudgetStats` para que Gastos v5 acumule la cifra

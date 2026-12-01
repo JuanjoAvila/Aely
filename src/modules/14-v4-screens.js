@@ -20,11 +20,14 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
   const segs=simple
     ? [{id:"recibos",lab:t("v4_plan_recibos")}]
     : [{id:"recibos",lab:t("v4_plan_recibos")},{id:"deudas",lab:t("v4_plan_deudas")},{id:"metas",lab:t("v4_plan_metas")}];
+  // Con «Mi ciclo», Recibos mira el mes del ciclo de nómina, el mismo que Gastos (`planMesDeCiclo`, 08).
+  const totalsMes=useMemo(function(){ return planMesDeCiclo(state, totals); },
+    [totals,state.settings,state.expenses,state.flows,state.deleted]);
   const charges=useMemo(function(){
-    return planChargesMonth(state, totals.curMonth, totals.curYear, totals.today);
-  },[state.fixed,state.debts,state.oneoffs,state.flows,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totals.curMonth,totals.curYear,totals.today]);
-  const evidence=useMemo(function(){ return paymentEvidenceUI(state,totals.curYear,totals.curMonth,totals.today); },
-    [state.fixed,state.debts,state.oneoffs,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totals.curMonth,totals.curYear,totals.today]);
+    return planChargesMonth(state, totalsMes.curMonth, totalsMes.curYear, totalsMes.today);
+  },[state.fixed,state.debts,state.oneoffs,state.flows,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
+  const evidence=useMemo(function(){ return paymentEvidenceUI(state,totalsMes.curYear,totalsMes.curMonth,totalsMes.today); },
+    [state.fixed,state.debts,state.oneoffs,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,totalsMes.curMonth,totalsMes.curYear,totalsMes.today]);
   const unconfirmed=charges.paidBills.filter(function(x){return evidence.confirmed[x.id]===false;}).length;
   const pick=useMemo(function(){
     return planCoverPickBank(totals, charges.pendingByBank, charges.pendingBills, charges.paidBills);
@@ -353,8 +356,8 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
       });
     }}),
     capa("recibos", simple
-      ? React.createElement(PlanBills,{state:state,set:set,totals:totals,charges:charges,evidence:evidence,manageOpen:manageOpen,setManageOpen:setManageOpen,onEditDebtDay:editDebtDay})
-      : React.createElement(PlanRecibos,{state:state,set:set,totals:totals,charges:charges,evidence:evidence,manageOpen:manageOpen,setManageOpen:setManageOpen,activo:seg==="recibos",
+      ? React.createElement(PlanBills,{state:state,set:set,totals:totalsMes,charges:charges,evidence:evidence,manageOpen:manageOpen,setManageOpen:setManageOpen,onEditDebtDay:editDebtDay})
+      : React.createElement(PlanRecibos,{state:state,set:set,totals:totalsMes,charges:charges,evidence:evidence,manageOpen:manageOpen,setManageOpen:setManageOpen,activo:seg==="recibos",
           onAbrirReparto:abrirReparto,tabs:seg==="recibos"?planTabs:null,manageEdit:manageEdit,setManageEdit:setManageEdit,showToast:showToast,onGoDebts:irADeuda,onEditDebtDay:editDebtDay,
           foco:focoRecibo,clearFoco:function(){ setFocoRecibo(null); }})),
     !simple && capa("deudas", React.createElement(Debts,{state:state,set:set,showToast:showToast,tabs:seg==="deudas"?planTabs:null,onAbrirReparto:abrirReparto})),
@@ -935,6 +938,8 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
   const subPartes=function(x){
     /* Con lo descontado de otro recibo, «pagas 197 € + 53 € de Pepephone» ya dice que es una cuota:
        delante de «cuota de deuda ·» la línea se iba a tres renglones (auditoría 9/11, P2-1). */
+    // Cuota a trozos: cuánto ha cobrado ya el banco y cuánto falta, en dos trozos para que parta entre ellos.
+    if(x.kind==="debt"&&x.parcial) return pr6ParcialPartes(x.parcial);
     if(x.kind==="debt"||x.kind==="balloon") return enlaces[x.id]
       ? [enlazadoTxt(x),x.descuento?pr6PagasMas(x):entOf(x.bank).label]
       : (x.descuento?[pr6PagasMas(x)]:[t("pr6_cuota"),entOf(x.bank).label]);
@@ -2065,6 +2070,11 @@ function reciboCargosPorConfirmar(s,f,y,m,today,elegibles){
     return !!x.obPending||(!!st&&st!=="BOOK")||(d!=null&&d>today);
   }).sort(function(a,b){ return dateMs(String(b.date).slice(0,10))-dateMs(String(a.date).slice(0,10)); });
 }
+/* «Pagado 195,00 € de 660,00 €» · «faltan 465,00 €»: la cuota cobrada a trozos (`debtPaymentState`, 08).
+   En la fila y en la ficha, la misma frase. */
+function pr6ParcialPartes(p){
+  return [tf("pr6_parcial",{a:eur(p.pagado),b:eur(p.cuota)}),tf("pr6_parcial_falta",{c:eur(p.falta)})];
+}
 function reciboCargoTexto(x){ return String((x&&(x.merchant||x.obName))||""); }
 /* La cuota de una deuda en Recibos (beta 4.26.200): «sale un cargo que YA está enlazado, no deja
    pulsarlo y te lleva a Deudas». Tocarla abre su ficha con el cargo que Gastos le ha marcado este
@@ -2075,7 +2085,10 @@ function reciboCargoTexto(x){ return String((x&&(x.merchant||x.obName))||""); }
 function deudaCargoEnlazado(s, d, y, m, today){
   if(!d) return null;
   const st=debtPaymentState(s,d,y,m,today);
-  if(st.expense) return {x:st.expense, acredita:true, motivo:null, cuota:debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m)};
+  // `sumado`: la pagaron varios trozos; el último no es «la cuota con otro importe».
+  if(st.expense) return {x:st.expense, acredita:true, motivo:null, cuota:debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m), sumado:Math.round(st.paidAmount*100)!==Math.round(Number(st.expense.amount)*100)};
+  // A trozos: no acredita todavía, y el motivo no es «cobró de menos» sino lo que falta por cobrar.
+  if(st.parcial) return {x:st.parcial.filas[st.parcial.filas.length-1], acredita:false, motivo:"parcial", cuota:st.parcial.cuota, parcial:st.parcial};
   const fin=new Date(y,m-1,today,23,59,59).getTime(), borrados=expenseDeletedSet(s);
   // La misma ventana que usa el motor para atar un cargo a la cuota de un mes.
   const filas=(s.expenses||[]).filter(function(x){
@@ -2116,7 +2129,7 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const ce=useMemo(function(){ return deudaCargoEnlazado(sE,d,y,m,today); },[sE,d,y,m,today]);
   const x=ce&&ce.x, b=x?expenseBankOf(x)||row.bank:row.bank;
   // Pagada con otro importe: se dice lo previsto, como en los recibos («Esperabas X»).
-  const nota=!ce?"":ce.acredita?(Math.round(ce.cuota*100)!==Math.round(Number(x.amount)*100)?tf("pr6_esperabas",{x:eur(ce.cuota)}):""):ce.motivo==="importe"?tf(Number(x.amount)>ce.cuota?"pr6_deuda_mas":"pr6_deuda_menos",{x:eur(Math.abs(Math.round(Number(x.amount)*100)-Math.round(ce.cuota*100))/100)})
+  const nota=!ce?"":ce.motivo==="parcial"?pr6ParcialPartes(ce.parcial).join(" · "):ce.acredita?(!ce.sumado&&Math.round(ce.cuota*100)!==Math.round(Number(x.amount)*100)?tf("pr6_esperabas",{x:eur(ce.cuota)}):""):ce.motivo==="importe"?tf(Number(x.amount)>ce.cuota?"pr6_deuda_mas":"pr6_deuda_menos",{x:eur(Math.abs(Math.round(Number(x.amount)*100)-Math.round(ce.cuota*100))/100)})
     :ce.motivo==="sin_dia"?t("pr6_deuda_sin_dia"):t("pr6_deuda_sin_banco");
   // Se cierra la hoja y, al terminar de bajar, Deudas se abre con la deuda a la vista.
   const verDeuda=function(){ swipe.close(); setTimeout(function(){ if(onGoDebts) onGoDebts(id); },320); };

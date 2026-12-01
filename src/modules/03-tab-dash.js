@@ -324,9 +324,11 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d) || !(d.monthly>0)) return;
-      if(isDebtPaidThisMonth(d,today,state,tt.curYear,cm)) return;
+      const cp=debtCuotaPartes(state,d,tt.curYear,cm,today);
+      if(cp.paid) return;
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).
-      const desc=deudaDescuentoMes(state,d,tt.curYear,cm,today).amt, q=debtCuotaIn(d,tt.curYear,cm);
+      // A trozos, lo que falta (`debtCuotaPartes`): 465 de 660, la cifra de Recibos.
+      const desc=deudaDescuentoMes(state,d,tt.curYear,cm,today).amt, q=cp.falta;
       rows.push({rid:"debt_"+d.id, day:debtChargeDay(d,tt.curYear,cm), name:d.name, sub:t("fj_debt_tag"), amount:desc>0?Math.round((q+desc)*100)/100:q, pos:false});
     });
     (state.flows||[]).forEach(function(f){
