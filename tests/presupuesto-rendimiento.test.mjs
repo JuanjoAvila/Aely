@@ -565,7 +565,11 @@ const PRESUPUESTO = {
   // Es producto pedido y sin grasa que recortar; mismo mandato del 11/10. Aire como en la 262 (~9 / ~5 KiB).
   // 4.26.271 (01/12/2026): cinco cambios pedidos (quitar cuenta con su registro, Libertad, gráfica de 1M, cobros a trozos y su
   // registro) dejan la build en 2208 KiB minificado, 2 KiB sobre el tope; sin código muerto que recortar. Mismo mandato del 11/10.
-  minificado: 2212 * 1024,
+  // BAJADO en la 4.26.272 (01/12/2026): la orden es que subir el tope no se vuelva costumbre. Fuera ~5 KB de CSS que ya no pintaba
+  // nadie (las tarjetas viejas de Deudas y Metas, la barra partida del reparto, los formularios `dbx-form` y `af-wrap` sustituidos
+  // por las hojas nuevas): 2.261.657 → 2.257.222 B minificado (2204,3 KiB) y 607,0 KiB gzip. Tope a lo medido + ~1 KiB del sellado
+  // de CI + ~1,5 KiB de aire: 2207. El gzip se queda en 609, que ya iba justo.
+  minificado: 2207 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
