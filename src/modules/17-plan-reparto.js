@@ -153,6 +153,8 @@ function planReparto(state, o){
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     if(neg){
+      // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
+      if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
       if(CAT_NEUTRAS[e.category]){ if(e.category==="traspaso") traspaso+=repCts(-e.amount); return; }
       const c=repCts(-e.amount);
       /* Lo que Gastos resta de lo gastado (`esOtroIngresoDeGastos`, LA MISMA regla: Bizums, devoluciones y otros ingresos del

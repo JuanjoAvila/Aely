@@ -169,6 +169,8 @@ function gastosFilaVista(filtrados, cajones){
   const en=new Set(filtrados);
   return function(e, st){
     if(!en.has(e)) return 0;
+    // La aportación de la pareja sale en «ingreso», pero no entra en el titular (01/12/2026).
+    if(CAT_HOGAR_IN[e.category]) return 0;
     const bk=expenseBucket(e, st);
     if(GX_NO_SUMA[bk] && cajones.indexOf(bk)===-1) return 0;
     return e.amount>0||e.amount<0 ? e.amount : 0;

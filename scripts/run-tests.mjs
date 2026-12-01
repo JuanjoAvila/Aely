@@ -374,6 +374,7 @@ const steps = [
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
   ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
   ["hogar-aportacion", ["node", "tests/hogar-aportacion.test.mjs"]],
+  ["hogar-aportacion-ingreso", ["node", "tests/hogar-aportacion-ingreso.test.mjs"]],
   ["apk-sin-token-ingest", ["node", "tests/apk-sin-token-ingest.test.mjs"]],
   ["sugerencia-apuntar", ["node", "tests/sugerencia-apuntar.test.mjs"]],
   ["hist-cashback-par", ["node", "tests/hist-cashback-par.test.mjs"]],

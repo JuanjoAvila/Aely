@@ -1,7 +1,7 @@
 /**
  * LA APORTACIÓN FIJA DEL HOGAR (convivencia, 01/12/2026). Ella le pasa 600 € al mes para la casa.
- *  (a) Esa entrada es «Aportación hogar»: no cuenta como ingreso, ni como nómina (Mi ciclo), ni
- *      en el balance del mes ni en el ahorro; solo cuando la convivencia está activa.
+ *  (a) Esa entrada es «Aportación pareja» (ingreso visible desde el 01/12, ver hogar-aportacion-ingreso):
+ *      no cuenta como nómina (Mi ciclo), ni en el balance del mes ni en el ahorro; solo cuando la convivencia está activa.
  *  (b) Cortar los repartos desde el 01/12: el recibo vuelve a ser entero y del hogar desde
  *      diciembre, y noviembre (y antes) siguen como fueron. Deshacer lo deja como estaba.
  *  (c) «Hogar este mes» = gastos del hogar − aportación de ese mes (por `hogarMes`, no por fecha).
@@ -47,7 +47,7 @@ t("(a) la transferencia de ella, con convivencia activa, entra como Aportación 
   assert.equal(cli.aporteHogarMes(s, Object.assign({}, tx, { date: iso(2026, 11, 20) })), null);
 });
 
-t("(a) no abre Mi ciclo, no es nómina, no suma ingresos del mes; el saldo la sigue contando", () => {
+t("(a) no abre Mi ciclo, no es nómina, no suma al presupuesto del mes; el saldo la sigue contando", () => {
   const ap = fila(2026, 12, 2, -600, "TRANSFERENCIA DE LAURA GARCIA", "hogar_aporte", { hogarMes: "2026-12" });
   const compra = fila(2026, 12, 3, 40, "Mercadona", "super");
   const s = base({ convivencia: CONV, expenses: [ap, compra] });
@@ -55,8 +55,9 @@ t("(a) no abre Mi ciclo, no es nómina, no suma ingresos del mes; el saldo la si
   assert.equal(cli.lastPaydayOf(s.expenses, ahora, null), null, "la aportación no ancla Mi ciclo");
   assert.equal(cli.esNomina(ap, []), false);
   assert.equal(cli.expenseCountsBudget(ap, s), false, "no entra en el presupuesto ni en la racha");
-  assert.equal(cli.expenseBucket(ap, s), "neutra");
-  assert.equal(cli.grisDeGasto(ap, "neutra"), null, "no se pliega con los traspasos");
+  // Desde la decisión del 01/12 se ve como ingreso («Aportación pareja»), sin sumar al presupuesto.
+  assert.equal(cli.expenseBucket(ap, s), "ingreso");
+  assert.equal(cli.grisDeGasto(ap, "ingreso"), null, "no se pliega con los traspasos");
   assert.equal(cli.expenseCountsCash(ap, s), true, "es dinero real que entra en la cuenta");
   const st = cli.monthBudgetStats(s, ahora, null, "split", { startMs: ms(2026, 12, 1) - 12 * 3600e3, todayEndMs: ms(2026, 12, 11), cycle: null });
   assert.equal(st.income || 0, 0, "no es ingreso del mes");
