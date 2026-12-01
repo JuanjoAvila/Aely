@@ -400,9 +400,13 @@ function RptMetasVista({state,set,totals,goals,h,tabs,onAdd,onInfo,onOferta}){
       am:gv.saved>0?eur0(gv.saved):eur0(g.target||0),amCls:gv.saved>0?"":"q",onClick:function(){ h.abrir(g); },attrs:{"data-goal-id":g.id,"data-act":"goal-open"}});
   };
   const sv=res.ahorrado, tg=res.objetivo;
+  // Tras «de X», qué suma: el Colchón entra con su efectivo y la Libertad no (su objetivo aplastaría al resto); sin
+  // decirlo, «9.132 de 18.544» no casaba con las dos cifras de «Lo básico» justo debajo (dueño, 01/12). En la MISMA
+  // línea: una segunda alargaba esta cabecera y las pestañas saltaban al cambiar de Recibos a Metas.
+  const queSuma=[res.colchon?t("gl_kind_emergencia"):null,res.metas>0?rptPl(res.metas,t("rpt_m_n_metas_1"),tf("rpt_m_n_metas",{n:res.metas})):null].filter(Boolean).join(" + ");
   const f2=res.hueco>0?[t("rpt_m_a_tiempo_falta"),"+"+rptC0(res.hueco)+t("rpt_m_mes")]:res.vencidas>0?[t("rpt_m_fecha_pasada"),rptPl(res.vencidas,t("rpt_m_n_metas_1"),tf("rpt_m_n_metas",{n:res.vencidas}))]:res.conFecha>0?[t("rpt_m_a_tiempo"),t("rpt_m_todas")]:[t("rpt_m_fecha"),t("rpt_m_sin_fecha")];
   return React.createElement("div",{className:"rpt"},
-    React.createElement(RptHero,{onInfo:onInfo,testid:"goals-summary",titulo:t("v4_goals_hero"),cifra:rptC0(sv),tono:"verde",sub:tf("rpt_m_de_total",{x:rptC0(tg)}),
+    React.createElement(RptHero,{onInfo:onInfo,testid:"goals-summary",titulo:t("v4_goals_hero"),cifra:rptC0(sv),tono:"verde",sub:[tf("rpt_m_de_total",{x:rptC0(tg)}),queSuma&&React.createElement("span",{key:"q","data-testid":"goals-que-suma"}," · "+queSuma)],
       accion:onAdd&&React.createElement(RptAnadir,{act:"goal-new",label:t("v4_goal_new"),onClick:onAdd}),
       celdas:[{l:t("rpt_m_apartas"),v:rptC0(res.ritmo)+t("rpt_m_mes")},{l:f2[0],v:f2[1],cls:res.hueco>0||res.vencidas>0?"warn":res.conFecha>0?"ok":""}]}),
     tabs,

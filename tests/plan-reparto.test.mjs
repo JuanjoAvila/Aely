@@ -226,6 +226,10 @@ const SUITE=[
   assert.equal(r.hueco,Math.ceil(120000/12)-5000,"solo la que va tarde, lo que le falta al mes");
   assert.equal(r.ahorrado,20000);assert.equal(r.objetivo,240000);
   assert.equal(r.conFecha,3,"las abiertas con fecha (la hecha no cuenta)");
+  assert.deepEqual([r.colchon,r.metas],[false,4],"dice qué entra en la suma: cuatro metas, sin básicas");
+  // La Libertad creada ni suma (su objetivo aplastaría al resto) ni cuenta como meta; el colchón sí (dueño, 01/12).
+  const rl=c.metasResumen(rr(base({goals:gs.concat([meta({id:"l",kind:"libertad",name:"Libertad",target:0,saved:0,monthly:null}),meta({id:"e",kind:"emergencia",name:"Colchón",target:0,saved:0,monthly:null})])})));
+  assert.deepEqual([rl.ahorrado,rl.objetivo,rl.colchon,rl.metas],[20000,240000,true,4]);
   // Sin ninguna fecha no hay «A tiempo · Todas» que decir.
   assert.equal(c.metasResumen(rr(base({goals:[meta({id:"s",target:500,saved:0,monthly:50}),meta({id:"t",target:900,saved:0,monthly:null})]}))).conFecha,0);
 }],

@@ -334,8 +334,12 @@ function deudasEscalera(state, nowMs){
 /* Lo de arriba de Metas: lo que apartas al mes y lo que te falta para llegar a tiempo. La previsión de
    cada meta es la de siempre (`goalEta` con `metaRitmoMensual`); aquí solo se suma. */
 function metasResumen(state){
-  let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
+  let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0, colchon=false, metas=0;
   (state&&state.goals||[]).forEach(function(g){
+    // Qué entra en la suma, para decirlo junto a la cifra: «9.132 de 18.544» con el Colchón en 8.157 y la Libertad en
+    // 8.748 justo debajo no casaba a simple vista (dueño, 01/12).
+    if(g&&metaKindDe(g)==="emergencia") colchon=true;
+    else if(g&&!metaKindDe(g)) metas++;
     // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
     // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
     if(!g||metaKindDe(g)==="libertad") return;
@@ -352,7 +356,7 @@ function metasResumen(state){
     if(dl!=null&&dl<=0) vencidas++;
     else if(dl!=null) hueco+=Math.max(0,Math.ceil(repCts(goalRemaining(gv))/dl)-r);
   });
-  return {ritmo:ritmo,ahorrado:ahorrado,objetivo:objetivo,hueco:hueco,vencidas:vencidas,conFecha:conFecha};
+  return {ritmo:ritmo,ahorrado:ahorrado,objetivo:objetivo,hueco:hueco,vencidas:vencidas,conFecha:conFecha,colchon:colchon,metas:metas};
 }
 
 /* EL ICONO SALE DEL NOMBRE (no lo elige nadie). Por palabra entera: «casa» a secas no es la hipoteca (una

@@ -204,3 +204,23 @@ test("bolsa vieja: se ofrece como meta, abre la hoja rellena y la × la descarta
   await expect(page.getByTestId("metas-ofertas")).toHaveCount(0);
   await expect.poll(() => page.evaluate(() => (JSON.parse(localStorage.getItem("micartera_v3") || "{}").settings || {}).bolsasOfrecidas)).toEqual(["p1"]);
 });
+
+/* 01/12 (dueño): «Ahorrado en metas 9.132 € de 18.544 €» no se entendía con el Colchón (8.157) y la Libertad (8.748) justo
+   debajo, que suman otra cosa. La cabecera suma el Colchón (su efectivo, hasta su objetivo) y las metas propias; la
+   Libertad no (su objetivo aplastaría al resto). Ahora lo dice tras «de X», en la misma línea. Aquí: colchón 6.000 de 6.000 (cuenta
+   ahorro de 8.000 con tope) + Viaje 300 de 500 + Coche 0 de 1.000 = 6.300 de 7.500; la Libertad (12.000) no entra. */
+test("cabecera de Metas: dice qué suma y cuadra con las metas de debajo", async ({ page }) => {
+  await abre(page, { accounts: estado.accounts.concat([{ id: "ah", ent: "openbank", name: "Cuenta ahorro", value: 8000, role: "fijos" }]),
+    goals: [{ id: "col", kind: "emergencia", meses: 6, name: "Colchón", emoji: "🛟", target: 6000, saved: 0, monthly: 0, deadline: null, done: false },
+      { id: "lib", kind: "libertad", tasa: 4, name: "Libertad", emoji: "🌅", target: 0, saved: 0, monthly: 0, deadline: null, done: false },
+      { id: "v", name: "Viaje", emoji: "✈️", target: 500, saved: 300, monthly: 0, deadline: null, done: false },
+      { id: "k", name: "Coche", emoji: "🚗", target: 1000, saved: 0, monthly: 0, deadline: null, done: false }] });
+  await expect(page.getByTestId("mb-cifra-emergencia")).toHaveText("6.000 €");
+  await expect(page.getByTestId("mb-cifra-libertad")).toHaveText("12.000 €");
+  const s = page.getByTestId("goals-summary");
+  await expect(s.locator(".plan-summary-amount")).toHaveText("6.300 €");
+  await expect(s.locator(".rpt-hs")).toHaveText("de 7.500 € · Colchón + 2 metas");
+  // Una sola línea: una segunda haría saltar las pestañas al pasar de Recibos a Metas.
+  expect(await s.locator(".rpt-hs").evaluate((e) => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize))).toBe(true);
+  await foto(page, s, "metas-cabecera-que-suma");
+});
