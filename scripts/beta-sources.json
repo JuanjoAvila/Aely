@@ -41889,6 +41889,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
       }
     ],
     "unidades": true
@@ -47287,6 +47291,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
       }
     ],
     "edge": [
@@ -166170,12 +166178,6 @@
         "data": "PR6_RANGO"
       },
       {
-        "file": "src/modules/08-motor-bank.js",
-        "from": "set(function(s){ const it=conMesDeAlta({id:uid(),name:nc.merchant||\"Gasto fijo\"",
-        "to": "freq:\"mes\",account:nc.ent});",
-        "includeTo": true
-      },
-      {
         "file": "src/modules/04-tab-gastos.js",
         "from": "    // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.",
         "to": "account:(acc&&acc.ent)||\"sabadell\" });",
@@ -211528,6 +211530,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
       }
     ],
     "unidades": true
@@ -219737,6 +219743,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -223924,6 +223938,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -224766,6 +224788,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -225862,6 +225892,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true

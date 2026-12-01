@@ -190,6 +190,10 @@ export const E2E_MAP = [
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
+  // Mis bancos (1/12): conexiones sin cuentas en Cartera van aparte y fuera «¿Cuadran tus recibos?».
+  ...["08-motor-bank", "10-app-components", "14-v4-screens", "01-i18n"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
