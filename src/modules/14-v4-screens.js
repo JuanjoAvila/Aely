@@ -2780,7 +2780,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     document.body);
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude). */
+/* §2 variante A: `.settings-push` hub. */
 function gbTxt(key, vars){
   // Las claves ya viven en LANG.es/en/ca; conservar el antiguo respaldo castellano duplicaba
   // texto y podía tapar una traducción ausente en vez de dejar que i18n-keys la detectase.
@@ -2808,7 +2808,7 @@ function billGlyph(row){
   return row&&row.kind==="flow"?"↔️":row&&row.kind==="oneoff"?"📅":"🧾";
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude).
+/* §2 variante A: `.settings-push` hub.
    Ajustes dispara `mc-open-bills` → PlanTab abre este push con state vivo (no snapshot). */
 // El acuse no viaja al JSON ni a la nube: solo identifica el resultado que React comprometió.
 const BILL_UNDO_COMMIT=Symbol("bill-undo-commit"), billUndoUploads=new Map();

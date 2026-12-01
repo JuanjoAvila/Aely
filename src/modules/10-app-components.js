@@ -1234,9 +1234,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             React.createElement("div",{className:"bk-act"},
               React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-quitar-conexion",disabled:!!busy,onClick:function(e){ if(e) e.stopPropagation(); remove(l.aspsp_name); }}, busy===l.aspsp_name?"…":t("mb_quitar_conex")))));
       })),
-    /* «¿Cuadran tus recibos con el banco?» vive aquí, que es donde se busca lo del banco.
-       Sin datos del banco no pinta nada. */
-    React.createElement("div",{"data-bank-reconcile":""}, React.createElement(Reconcile,{state:state,set:set})),
     hoja, fichaHoja
   ), document.body);
 }

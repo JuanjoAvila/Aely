@@ -309,13 +309,11 @@ function createdBill(ctx,route,merchant){
       assert.ok(ficha&&typeof ficha.props.onRecibos==="function","la ficha real recibe el creador de Recibos");
       ficha.props.onRecibos(sp,"42");
     }
-    if(route==="conciliación"){
-      state.bankTx=[{id:"crear",ent:"sabadell",merchant,amount:42,date:"2026-09-25",status:"BOOK"}];
-      tree=ctx.Reconcile({state,set});
-    }
+    // «conciliación» (el «✓ Confirmar y apuntar» de «¿Cuadran tus recibos con el banco?») se fue
+    // con su tarjeta el 1/12/2026, por orden suya: quedan los otros tres creadores.
     if(route==="hoja")tree=ctx.BillsAddWizard({step:"when",setStep:noop,form:{kind:"fixed",name:merchant,amount:"42",freq:"mes",account:"sabadell",day:"25"},setForm:noop,banks:["sabadell"],onClose:noop,set,onSaved:noop});
     if(tree){
-      const handler=route==="conciliación"?"addAsFixed":"commit";
+      const handler="commit";
       const button=nodes(tree).find(x=>x.type==="button"&&typeof x.props.onClick==="function"&&(x.props.onClick.name===handler||x.props.onClick.toString().includes(handler+"(")));
       assert.ok(button,"botón real del creador "+route);button.props.onClick();
     }
@@ -325,9 +323,9 @@ function createdBill(ctx,route,merchant){
   }finally{ctx.React.createElement=element;}
 }
 
-test("R3.2: cuatro creadores reales y categorías reales acreditan recibos sin categoría",()=>{
+test("R3.2: tres creadores reales y categorías reales acreditan recibos sin categoría",()=>{
   const merchants=["Netflix","Vodafone","Basic Fit","Mercadona","Iberdrola"],categories=new Set();
-  for(const route of ["hoja","suscripción","conciliación","histórico"]){
+  for(const route of ["hoja","suscripción","histórico"]){
     for(const merchant of merchants){
       const bill=createdBill(c,route,merchant),category=c.categoryOfBankTx({merchant,card:true});categories.add(category);
       assert.notEqual(category,"otros",merchant+": categoría real clasificada");

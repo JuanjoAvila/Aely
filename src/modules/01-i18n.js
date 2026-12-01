@@ -1070,7 +1070,6 @@ Object.assign(LANG.es,{
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
   h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
-  h_recon:"Compara tus recibos y cuotas con lo que el banco ha cobrado y marca lo que no cuadra.",
 });
 Object.assign(LANG.en,{
   tour_1:"💰 Here's your money at a glance: how much you have in total and how the month is going.",
@@ -1091,7 +1090,6 @@ Object.assign(LANG.en,{
   ru_interest:"Annual interest (%)",
   ru_interest_hint:"TR pays {p}% p.a. on the 1st; the app adds it at each month close.",
   h_ru:"Round up: TR rounds each card purchase up to the euro and invests it. Saveback: a 1% reward for paying by card.",
-  h_recon:"Compares your bills and instalments with what the bank charged and flags mismatches.",
 });
 Object.assign(LANG.ca,{
   tour_1:"💰 Aquí veus els teus diners d'un cop d'ull: quant tens en total i com va el mes.",
@@ -1112,7 +1110,6 @@ Object.assign(LANG.ca,{
   ru_interest:"Interès anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
   h_ru:"Round up: TR arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un 1 % de regal per pagar-hi.",
-  h_recon:"Compara els teus rebuts i quotes amb el que ha cobrat el banc i marca el que no quadra.",
 });
 /* Roles de cuenta + import OB + informe mensual */
 Object.assign(LANG.es,{
@@ -1649,7 +1646,6 @@ Object.assign(LANG.es,{
   tr_preview:"{n} posiciones traídas de Trade Republic. Revisa el mapeo y aplica:",
   tr_cash:"Efectivo en TR: {x} · al aplicar se actualiza también tu cuenta TR",
   g_edited:"✓ Gasto corregido",
-  rec_hide:"Ocultar aviso",
   pt_name_ph:"Nombre (ej. Personal)",
   pt_acc_del_q:"¿Quitar esta cuenta del patrimonio?", pt_acc_del_yes:"Sí, quitar", pt_acc_del_no:"Cancelar", 
   ef_create_btn:"+ Efectivo",
@@ -1723,7 +1719,6 @@ Object.assign(LANG.en,{
   tr_preview:"{n} positions pulled from Trade Republic. Check the mapping and apply:",
   tr_cash:"Cash in TR: {x} · applying also updates your TR account",
   g_edited:"✓ Expense fixed",
-  rec_hide:"Hide alert",
   pt_name_ph:"Name (e.g. Personal)",
   pt_acc_del_q:"Remove this account from net worth?", pt_acc_del_yes:"Yes, remove", pt_acc_del_no:"Cancel", 
   ef_create_btn:"+ Cash",
@@ -1797,7 +1792,6 @@ Object.assign(LANG.ca,{
   tr_preview:"{n} posicions portades de Trade Republic. Revisa el mapatge i aplica:",
   tr_cash:"Efectiu a TR: {x} · en aplicar s'actualitza també el teu compte TR",
   g_edited:"✓ Despesa corregida",
-  rec_hide:"Amaga l'avís",
   pt_name_ph:"Nom (ex. Personal)",
   pt_acc_del_q:"Treure aquest compte del patrimoni?", pt_acc_del_yes:"Sí, treu", pt_acc_del_no:"Cancel·la", 
   ef_create_btn:"+ Efectiu",
@@ -2593,20 +2587,6 @@ Object.assign(LANG.ca,{
   pv_s4_h:"Contacte",
   pv_s4:"Dubtes sobre privacitat: juanjo.avila.chavero@gmail.com",
 });
-// --- Open Banking (Capa 3: conciliación — el banco confirma tus fijos o te avisa) ---
-Object.assign(LANG.es,{
-  rec_title:"¿Cuadran tus recibos con el banco?",
-  rec_sub_ok:"{ok} cargos confirmados ✓", rec_sub_issues:"{n} por revisar · {ok} confirmados", rec_sub_none:"Este mes no hay nada que comparar",
-  rec_mismatch_t:"⚠ No cuadra", rec_mismatch_l:"{name} — tienes apuntado {modeled}, el banco cobró {bank}",
-  rec_missing_t:"⏳ Aún no aparece en el banco", rec_missing_l:"{name} · {amount} · día {day}",
-  rec_new_t:"🆕 Cargos del banco que no tienes apuntados", rec_new_l:"{merchant} · día {day}",
-  rec_add:"✓ Confirmar y apuntar", rec_added:"Añadido a tus recibos ✓",
-  rec_confirmed:"✓ {n} cargos confirmados por el banco", rec_feed:"Movimientos del banco", rec_card:"tarjeta",
-  rec_adjust:"Ajustar a {x}", rec_mark_shared:"Pago solo mi parte", rec_ignore:"Ignorar",
-  rec_shared_t:"ℹ Pagas solo tu parte (te reintegran el resto)", rec_shared_l:"{name} — pagas {net}, el banco cobra {gross}", rec_unshare:"deshacer",
-  rec_pay_from:"lo pago desde:",
-  rec_hint:"«Confirmar y apuntar» lo añade a tus recibos sin tocar tu saldo ni Gastos.",
-});
 // --- Open Banking · sección "Mis bancos" (multibanco) ---
 Object.assign(LANG.es,{
   bp_title:"Mis bancos",
@@ -2808,32 +2788,6 @@ Object.assign(LANG.ca,{
   bp_rm_keep_diario_sub:"Només es talla la connexió. Perquè deixin de comptar, canvia el teu compte del dia a dia a Patrimoni.",
   bp_rm_stop:"Que deixin de comptar",
   bp_rm_stop_sub:"Surten de la despesa del mes, també dels mesos passats.",
-});
-Object.assign(LANG.en,{
-  rec_title:"Do your bills match the bank?",
-  rec_sub_ok:"{ok} charges confirmed ✓", rec_sub_issues:"{n} to review · {ok} confirmed", rec_sub_none:"Nothing to compare this month",
-  rec_mismatch_t:"⚠ Doesn't match", rec_mismatch_l:"{name} — you have {modeled} written down, the bank charged {bank}",
-  rec_missing_t:"⏳ Not in the bank yet", rec_missing_l:"{name} · {amount} · day {day}",
-  rec_new_t:"🆕 Bank charges you haven't written down", rec_new_l:"{merchant} · day {day}",
-  rec_add:"✓ Confirm and log", rec_added:"Added to your bills ✓",
-  rec_confirmed:"✓ {n} charges confirmed by the bank", rec_feed:"Bank movements", rec_card:"card",
-  rec_adjust:"Set to {x}", rec_mark_shared:"I only pay my share", rec_ignore:"Ignore",
-  rec_shared_t:"ℹ You only pay your share (you get the rest back)", rec_shared_l:"{name} — you pay {net}, the bank charges {gross}", rec_unshare:"undo",
-  rec_pay_from:"I pay it from:",
-  rec_hint:"“Confirm and log” adds it to your bills without touching your balance or Spending.",
-});
-Object.assign(LANG.ca,{
-  rec_title:"Quadren els teus rebuts amb el banc?",
-  rec_sub_ok:"{ok} càrrecs confirmats ✓", rec_sub_issues:"{n} per revisar · {ok} confirmats", rec_sub_none:"Aquest mes no hi ha res a comparar",
-  rec_mismatch_t:"⚠ No quadra", rec_mismatch_l:"{name} — tens apuntat {modeled}, el banc va cobrar {bank}",
-  rec_missing_t:"⏳ Encara no apareix al banc", rec_missing_l:"{name} · {amount} · dia {day}",
-  rec_new_t:"🆕 Càrrecs del banc que no tens apuntats", rec_new_l:"{merchant} · dia {day}",
-  rec_add:"✓ Confirma i apunta", rec_added:"Afegit als teus rebuts ✓",
-  rec_confirmed:"✓ {n} càrrecs confirmats pel banc", rec_feed:"Moviments del banc", rec_card:"targeta",
-  rec_adjust:"Ajusta a {x}", rec_mark_shared:"Pago només la meva part", rec_ignore:"Ignora",
-  rec_shared_t:"ℹ Pagues només la teva part (et retornen la resta)", rec_shared_l:"{name} — pagues {net}, el banc cobra {gross}", rec_unshare:"desfés",
-  rec_pay_from:"ho pago des de:",
-  rec_hint:"«Confirma i apunta» l'afegeix als rebuts sense tocar el saldo ni Despeses.",
 });
 
 // --- Perfil personal (pull-down Inicio) ---

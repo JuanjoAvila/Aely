@@ -10415,7 +10415,6 @@ Object.assign(LANG.es,{
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
   h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
-  h_recon:"Compara tus recibos y cuotas con lo que el banco ha cobrado y marca lo que no cuadra.",
 });
 
 
@@ -10626,7 +10625,6 @@ Object.assign(LANG.es,{
   tr_preview:"{n} posiciones traídas de Trade Republic. Revisa el mapeo y aplica:",
   tr_cash:"Efectivo en TR: {x} · al aplicar se actualiza también tu cuenta TR",
   g_edited:"✓ Gasto corregido",
-  rec_hide:"Ocultar aviso",
   pt_name_ph:"Nombre (ej. Personal)",
   pt_acc_del_q:"¿Quitar esta cuenta del patrimonio?", pt_acc_del_yes:"Sí, quitar", pt_acc_del_no:"Cancelar", 
   ef_create_btn:"+ Efectivo",
@@ -10986,20 +10984,6 @@ Object.assign(LANG.es,{
 });
 
 
-// --- Open Banking (Capa 3: conciliación — el banco confirma tus fijos o te avisa) ---
-Object.assign(LANG.es,{
-  rec_title:"¿Cuadran tus recibos con el banco?",
-  rec_sub_ok:"{ok} cargos confirmados ✓", rec_sub_issues:"{n} por revisar · {ok} confirmados", rec_sub_none:"Este mes no hay nada que comparar",
-  rec_mismatch_t:"⚠ No cuadra", rec_mismatch_l:"{name} — tienes apuntado {modeled}, el banco cobró {bank}",
-  rec_missing_t:"⏳ Aún no aparece en el banco", rec_missing_l:"{name} · {amount} · día {day}",
-  rec_new_t:"🆕 Cargos del banco que no tienes apuntados", rec_new_l:"{merchant} · día {day}",
-  rec_add:"✓ Confirmar y apuntar", rec_added:"Añadido a tus recibos ✓",
-  rec_confirmed:"✓ {n} cargos confirmados por el banco", rec_feed:"Movimientos del banco", rec_card:"tarjeta",
-  rec_adjust:"Ajustar a {x}", rec_mark_shared:"Pago solo mi parte", rec_ignore:"Ignorar",
-  rec_shared_t:"ℹ Pagas solo tu parte (te reintegran el resto)", rec_shared_l:"{name} — pagas {net}, el banco cobra {gross}", rec_unshare:"deshacer",
-  rec_pay_from:"lo pago desde:",
-  rec_hint:"«Confirmar y apuntar» lo añade a tus recibos sin tocar tu saldo ni Gastos.",
-});
 // --- Open Banking · sección "Mis bancos" (multibanco) ---
 Object.assign(LANG.es,{
   bp_title:"Mis bancos",
@@ -11068,8 +11052,6 @@ Object.assign(LANG.es,{
   bp_rm_stop:"Que dejen de contar",
   bp_rm_stop_sub:"Salen del gasto del mes, también de los meses pasados.",
 });
-
-
 
 
 
@@ -32000,102 +31982,6 @@ function AffordSim({state, set, totals, bancos, bank, amt, dw, meses, plazos}){
         }))));
 }
 
-/* ============================================================
-   CAPA 3 — Conciliación bancaria: tarjeta ADVISORY en Fijos.
-   Lee state.bankTx (movimientos reales del banco) y los casa con los cargos
-   modelados del mes. NO muta nada salvo el botón opt-in "+ Añadir a Fijos".
-   ============================================================ */
-function Reconcile({state, set}){
-  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, today=now.getDate();
-  const r=reconcileBank(state, y, m, today);
-  const [added,setAdded]=useState({});
-  if(!r.hasData) return null;
-  const okCount=r.confirmed.length+r.shared.length;
-  const nIssues=r.mismatch.length+r.missing.length+r.newCharges.length;
-  const sub = nIssues ? tf("rec_sub_issues",{n:nIssues, ok:okCount})
-            : (okCount ? tf("rec_sub_ok",{ok:okCount}) : t("rec_sub_none"));
-  const dot = nIssues ? "#E2A05F" : "#5FD08A";
-  const rowS={padding:"8px 0",borderTop:"1px solid var(--line)",fontSize:13,lineHeight:1.4};
-  const secT={fontSize:12,fontWeight:800,color:"var(--muted)",margin:"12px 0 2px"};
-  const mb={background:"var(--surface-2)",border:"1px solid var(--line)",color:"var(--text)",borderRadius:9,padding:"5px 9px",fontSize:11.5,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"};
-  const actRow={display:"flex",gap:6,marginTop:6,flexWrap:"wrap",alignItems:"center"};
-  const keyOf=function(nc){ return (nc.merchant||"")+"|"+nc.amount+"|"+nc.date; };
-  // muta el cargo modelado correcto (fixed / debt / oneoff) por id
-  const updateCharge=function(id,kind,patch){
-    set(function(s){ const key=kind==="debt"?"debts":(kind==="oneoff"?"oneoffs":"fixed");
-      return Object.assign({},s,{[key]:(s[key]||[]).map(function(e){ return e.id===id?Object.assign({},e,patch):e; })}); });
-  };
-  const adjustToBank=function(x){ const f=x.kind==="debt"?"monthly":"amount"; const p={}; p[f]=+Number(x.bank).toFixed(2); updateCharge(x.id,x.kind,p); };
-  const markShared=function(x){ updateCharge(x.id,x.kind,{bankAmount:+Number(x.bank).toFixed(2)}); };
-  const reassign=function(x,ent){ updateCharge(x.id,x.kind,{account:ent}); };
-  const entList=Array.from(new Set((state.accounts||[]).map(function(a){ return a.ent; })));
-  const addAsFixed=function(nc){
-    const k=keyOf(nc);
-    set(function(s){ const it=conMesDeAlta({id:uid(),name:nc.merchant||"Gasto fijo",amount:+Number(nc.amount).toFixed(2),freq:"mes",account:nc.ent}); const dd=recDay(nc.date); if(dd) it.day=dd; return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
-    setAdded(function(a){ return Object.assign({},a,{[k]:true}); });
-  };
-  // "Ignorar": oculta un movimiento del banco (doble cobro, comisión que te devuelven…). Persistente.
-  const dismiss=function(nc){ const dk=nc.id || ((nc.merchant||"")+"|"+nc.amount+"|"+nc.date); set(function(s){ const cur=(s.bankDismissed||[]); return cur.indexOf(dk)>=0?s:Object.assign({},s,{bankDismissed:cur.concat([dk])}); }); };
-  // "Ocultar aviso": silencia un aviso concreto (no cuadra / aún no aparece) durante ESTE mes
-  // (pago adelantado, cargo que ya sabes que está bien…). La clave lleva el mes → al siguiente vuelve a vigilar.
-  const hideIssue=function(prefix,x){ set(function(s){ const k=prefix+"|"+x.id+"|"+r.ym; const cur=s.bankDismissed||[]; return cur.indexOf(k)>=0?s:Object.assign({},s,{bankDismissed:cur.concat([k])}); }); };
-  return React.createElement(CollapsibleCard,{title:t("rec_title"), sub:sub, dot:dot, storageKey:"f_recon", defaultOpen:nIssues>0, help:t("h_recon")},
-    r.mismatch.length>0 && React.createElement(React.Fragment,{key:"mm"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--coral)"})}, t("rec_mismatch_t")),
-      r.mismatch.map(function(x,i){ return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_mismatch_l",{name:x.name, modeled:eur(x.modeled), bank:eur(x.bank)})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ adjustToBank(x); }}, tf("rec_adjust",{x:eur(x.bank)})),
-          React.createElement("button",{style:mb,onClick:function(){ markShared(x); }}, t("rec_mark_shared")),
-          React.createElement("button",{style:mb,onClick:function(){ hideIssue("mm",x); }}, t("rec_hide"))
-        )
-      ); })
-    ),
-    r.shared.length>0 && React.createElement(React.Fragment,{key:"sh"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--blue)"})}, t("rec_shared_t")),
-      r.shared.map(function(x,i){ return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_shared_l",{name:x.name, net:eur(x.net), gross:eur(x.gross)})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ updateCharge(x.id,x.kind,{bankAmount:null}); }}, t("rec_unshare")))
-      ); })
-    ),
-    r.missing.length>0 && React.createElement(React.Fragment,{key:"ms"},
-      React.createElement("div",{style:secT}, t("rec_missing_t")),
-      r.missing.map(function(x,i){ const others=entList.filter(function(e){ return e!==x.ent; }); return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_missing_l",{name:x.name, amount:eur(x.amount), day:x.day})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ hideIssue("miss",x); }}, t("rec_hide")),
-          others.length>0 && React.createElement(React.Fragment,null,
-            React.createElement("span",{style:{fontSize:11.5,color:"var(--muted-2)"}}, t("rec_pay_from")),
-            others.map(function(e){ return React.createElement("button",{key:e,style:mb,onClick:function(){ reassign(x,e); }}, "↪ "+entOf(e).label); })))
-      ); })
-    ),
-    r.newCharges.length>0 && React.createElement(React.Fragment,{key:"nc"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--blue)"})}, t("rec_new_t")),
-      r.newCharges.map(function(x,i){ const k=keyOf(x); return React.createElement("div",{key:i,style:Object.assign({},rowS,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8})},
-        React.createElement("div",null,
-          React.createElement("div",{style:{fontWeight:700}}, eur(x.amount)+" · "+(x.merchant||"")),
-          React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)"}}, tf("rec_new_l",{merchant:(x.card?t("rec_card"):entOf(x.ent).label), day:recDay(x.date)||"?"}))),
-        added[k]
-          ? React.createElement("span",{style:{fontSize:12,color:"var(--mint)",fontWeight:700,whiteSpace:"nowrap"}}, t("rec_added"))
-          : React.createElement("div",{style:{display:"flex",gap:6,flexShrink:0}},
-              React.createElement("button",{onClick:function(){ addAsFixed(x); },style:Object.assign({},mb,{padding:"6px 10px",fontSize:12})}, t("rec_add")),
-              React.createElement("button",{onClick:function(){ dismiss(x); },style:Object.assign({},mb,{padding:"6px 10px",fontSize:12,color:"var(--muted-2)"})}, t("rec_ignore"))
-            )
-      ); })
-    ),
-    r.confirmed.length>0 && React.createElement("div",{key:"cf",style:Object.assign({},rowS,{color:"var(--mint)",fontWeight:700})}, tf("rec_confirmed",{n:r.confirmed.length})),
-    r.feed.length>0 && React.createElement("details",{key:"fd",style:{marginTop:10}},
-      React.createElement("summary",{style:{fontSize:12,fontWeight:800,color:"var(--muted)",cursor:"pointer"}}, t("rec_feed")),
-      r.feed.slice(0,12).map(function(tx,i){ const inc=(tx.amount||0)<0; return React.createElement("div",{key:i,style:Object.assign({},rowS,{display:"flex",justifyContent:"space-between",gap:8})},
-        React.createElement("span",{style:{color:"var(--muted)"}}, (recDay(tx.date)||"")+" · "+(tx.merchant||"")),
-        React.createElement("span",{className:"num",style:{fontWeight:700,color:inc?"var(--mint)":"var(--text)",whiteSpace:"nowrap"}}, (inc?"+":"")+eur(Math.abs(tx.amount)))
-      ); })
-    ),
-    React.createElement("div",{key:"hint",style:{fontSize:11,color:"var(--muted-2)",marginTop:10,lineHeight:1.4}}, t("rec_hint"))
-  );
-}
-
 /* Helpers puros para §2 variante A (Gestionar → Tus recibos). Los usa el hub en `14`. No tocan UI. */
 function fixedMonthlyOf(e){
   if(!e) return 0;
@@ -37424,9 +37310,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             React.createElement("div",{className:"bk-act"},
               React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-quitar-conexion",disabled:!!busy,onClick:function(e){ if(e) e.stopPropagation(); remove(l.aspsp_name); }}, busy===l.aspsp_name?"…":t("mb_quitar_conex")))));
       })),
-    /* «¿Cuadran tus recibos con el banco?» vive aquí, que es donde se busca lo del banco.
-       Sin datos del banco no pinta nada. */
-    React.createElement("div",{"data-bank-reconcile":""}, React.createElement(Reconcile,{state:state,set:set})),
     hoja, fichaHoja
   ), document.body);
 }
@@ -38526,7 +38409,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="fd514a6ccf30281e85777365e9adac09e8cd6745f906791f7a842fab67150b8b";
+var _rnSha="4d2c24662d2caa0ae30247301e8091bd47945d5530a140f62f35852e75c5e624";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -42922,7 +42805,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     document.body);
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude). */
+/* §2 variante A: `.settings-push` hub. */
 function gbTxt(key, vars){
   // Las claves ya viven en LANG.es/en/ca; conservar el antiguo respaldo castellano duplicaba
   // texto y podía tapar una traducción ausente en vez de dejar que i18n-keys la detectase.
@@ -42950,7 +42833,7 @@ function billGlyph(row){
   return row&&row.kind==="flow"?"↔️":row&&row.kind==="oneoff"?"📅":"🧾";
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude).
+/* §2 variante A: `.settings-push` hub.
    Ajustes dispara `mc-open-bills` → PlanTab abre este push con state vivo (no snapshot). */
 // El acuse no viaja al JSON ni a la nube: solo identifica el resultado que React comprometió.
 const BILL_UNDO_COMMIT=Symbol("bill-undo-commit"), billUndoUploads=new Map();

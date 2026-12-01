@@ -168,15 +168,17 @@ async function abreTusRecibos(page) {
 const estado = (page) =>
   page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3") || "{}"));
 
-test("la comparación con el banco sigue viva: ahora está en Mis bancos", async ({ page }) => {
+// «¿Cuadran tus recibos con el banco?» se quitó de Mis bancos el 1/12/2026 por orden suya («no sirve
+// de absolutamente nada»): ni allí ni en Tus recibos, aunque haya movimientos del banco.
+test("la comparación con el banco ya no sale en Mis bancos", async ({ page }) => {
   await appLista(page, {
     hasBankLink: true,
     bankTx: [{ id: "tx1", ent: "sabadell", date: `${ymHoy}-05`, amount: 50, merchant: "ENDESA" }],
   });
   await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
-  const rec = page.locator("[data-bank-reconcile]");
-  await expect(rec).toContainText("¿Cuadran tus recibos con el banco?");
-  await expect(rec).not.toContainText(/concilia|modela|Fijos/i);
+  await expect(page.locator(".v4-banks-push")).toBeVisible();
+  await expect(page.locator("[data-bank-reconcile]")).toHaveCount(0);
+  await expect(page.locator(".v4-banks-push")).not.toContainText("¿Cuadran tus recibos con el banco?");
 });
 
 test("Gestionar abre «Tus recibos», sin la app vieja y sin segunda puerta al banco", async ({ page }) => {
