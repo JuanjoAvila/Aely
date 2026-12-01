@@ -3437,6 +3437,80 @@ function sharedBalances(g){
 
 // uid:userId — renombrado al destructurar (2026-07-18): el prop (id del USUARIO) sombreaba al
 // generador global uid() y crear un grupo/gasto compartido reventaba con «uid is not a function».
+/* «HOGAR ESTE MES» + la aportación fija (convivencia, 01/12/2026). Arriba en Compartido. Sin
+   convivencia, solo un botón para configurarla; activar no toca nada de lo que ya hay. El paso de
+   los recibos a medias al hogar es un asistente aparte, con casillas y deshacer. Lógica: 08. */
+function HogarMesCard({state, set, showToast}){
+  const conv=convivenciaDe(state);
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const [form,setForm]=useState(null);
+  const [wiz,setWiz]=useState(null);
+  const cfg=state.convivencia||{};
+  const abrirForm=function(){
+    const mm=cfg.matcher||{};
+    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
+      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice()});
+  };
+  const guardar=function(){
+    const imp=parseFloat(String(form.importe).replace(",","."));
+    if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
+    set(function(s){ return convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})}); });
+    setForm(null); if(showToast) showToast(t("cv_saved"));
+  };
+  const aplicar=function(){
+    const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
+    if(sel.length) set(function(s){ return convivenciaCortarRepartos(s,sel); });
+    setWiz(null); if(sel.length&&showToast) showToast(t("cv_cut_done"));
+  };
+  const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
+  if(form){
+    const togCat=function(id){ setForm(Object.assign({},form,{cats:form.cats.indexOf(id)>=0?form.cats.filter(function(x){ return x!==id; }):form.cats.concat([id])})); };
+    return React.createElement("div",{className:"card add-form","data-testid":"cv-form",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_title")),
+      React.createElement("div",{className:"af-row"},
+        React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
+        React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
+      React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
+      React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
+      React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
+      React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setForm(null); }}, t("sh_cancel")));
+  }
+  if(!conv) return React.createElement("button",{className:"btn btn-ghost btn-block","data-testid":"cv-activar",style:{marginBottom:12},onClick:abrirForm}, "🏠 "+t("cv_activar"));
+  if(wiz){
+    const cand=convivenciaCandidatos(state);
+    return React.createElement("div",{className:"card","data-testid":"cv-wizard",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_cut_title")),
+      React.createElement("div",{className:"hint",style:{marginBottom:8}}, tf("cv_cut_hint",{desde:fmtIsoCorto(conv.desde)})),
+      cand.length===0&&React.createElement("div",{className:"hint"}, t("cv_cut_none")),
+      cand.map(function(x){ const k=x.kind+"|"+x.id; return React.createElement("label",{key:k,className:"sh-exp",style:{cursor:"pointer"}},
+        React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
+        React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
+        x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:aplicar}, t("cv_cut_apply")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
+  }
+  const h=hogarDelMes(state,y,m);
+  const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
+  const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
+  return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
+    React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
+    h?React.createElement(React.Fragment,null,
+      fila(t("cv_gastos"),eur(h.gastos)),
+      h.aporte>0?fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),"− "+eur(h.aporte))
+        :fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),tf("cv_esperado",{x:eur(h.esperado)}),{style:{opacity:.7}}),
+      h.aporte>0&&h.falta>0&&React.createElement("div",{className:"hint"}, tf("cv_falta",{x:eur(h.falta)})),
+      h.coste<0?fila(t("cv_sobra"),eur(-h.coste),{style:{color:"var(--mint)",fontWeight:700}})
+        :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
+      h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
+      :React.createElement("div",{className:"hint"}, t("cv_fuera")),
+    React.createElement("div",{className:"af-row",style:{marginTop:8}},
+      React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
+      hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
+      hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
+}
+
 function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const groups=state.shared||[];
   const [openId,setOpenId]=useState(null);
@@ -3511,7 +3585,9 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
             React.createElement("span",{className:"num",style:{fontWeight:700}}, eur(e.amount)),
             React.createElement("button",{className:"ex-del",onClick:function(){ delExpense(open,e.id); }},"✕"))
         ); }),
-        addingE
+        // Un grupo cerrado por la convivencia (01/12/2026) ya no suma gastos: queda su saldo hasta saldarlo.
+        open.cerradoDesde ? React.createElement("div",{className:"hint",style:{marginTop:10}}, tf("cv_grupo_cerrado",{desde:fmtIsoCorto(open.cerradoDesde)}))
+        : addingE
           ? React.createElement("div",{className:"add-form",style:{marginTop:10}},
               React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:eForm.desc,onChange:function(e){ setEForm(Object.assign({},eForm,{desc:e.target.value})); }}),
               React.createElement("div",{className:"af-row"},
@@ -3529,6 +3605,7 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
 
   // Vista de lista de grupos
   return React.createElement("div",null,
+    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast}),
     React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
     React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
     groups.length===0 && !addingG && React.createElement("div",{className:"empty"},

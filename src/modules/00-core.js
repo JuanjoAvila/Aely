@@ -400,9 +400,16 @@ const TRASPASO_CAT = { id:"traspaso", name:"Traspaso", color:"#8AA0B8", icon:"�
    suma al gastado del mes. El saldo de gasto SÍ la sigue contando, a propósito (ver
    `expenseCountsCash`). La pone `marcarCuotasDeDeuda`: no sale en el selector de categorías. */
 const DEUDA_CAT = { id:"deudas", name:"Deudas", color:"#C98A7A", icon:"💳" };
+/* LA APORTACIÓN FIJA DEL HOGAR (convivencia, 01/12/2026). Lo que la persona con la que vives te
+   pasa cada mes para los gastos de casa: entra en tu cuenta (mueve el saldo) pero NO es dinero tuyo
+   nuevo, así que no es ingreso, ni nómina, ni abre «Mi ciclo», ni devuelve margen al presupuesto.
+   Va en `CAT_NEUTRAS` a propósito: una sola regla para todas las cifras (memoria «misma regla en
+   dos sitios»); la lista y «Hogar este mes» la distinguen por su id. Ver `aporteHogarMes`. */
+const APORTE_HOGAR_CAT = { id:"hogar_aporte", name:"Aportación hogar", color:"#7FB3A6", icon:"🏠" };
+const CAT_HOGAR_IN = { hogar_aporte:1 };
 // Categorías que NO son gasto ni ingreso: mueven dinero, no lo crean ni lo consumen.
-const CAT_NEUTRAS = { inversion:1, traspaso:1, deudas:1 };
-const catOf = (id)=> id==="ingreso" ? INGRESO_CAT : (id==="inversion" ? INVERSION_CAT : (id==="traspaso" ? TRASPASO_CAT : (id==="deudas" ? DEUDA_CAT : (CAT[id] || CAT.otros))));
+const CAT_NEUTRAS = { inversion:1, traspaso:1, deudas:1, hogar_aporte:1 };
+const catOf = (id)=> id==="ingreso" ? INGRESO_CAT : (id==="inversion" ? INVERSION_CAT : (id==="traspaso" ? TRASPASO_CAT : (id==="deudas" ? DEUDA_CAT : (id==="hogar_aporte" ? APORTE_HOGAR_CAT : (CAT[id] || CAT.otros)))));
 const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la categoría
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */

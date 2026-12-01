@@ -731,9 +731,22 @@ function fixedSoloMes(e,y,m){
 }
 // importe del cobro EN EL MES m. Si hay `schedule` (importes a medida, p.ej. seguro 172,05 + 166,94)
 // usa ese importe; si es anual sin schedule reparte el total entre los meses marcados; si no, amount.
+/* CORTE DE UN RECIBO A MEDIAS (convivencia, 01/12/2026). Al pasar a la aportación fija del hogar,
+   el recibo que pagabas a medias vuelve a ser entero desde el corte, pero los meses de antes siguen
+   siendo lo que fueron: `repartoHasta` ("AAAA-MM-DD", último día a medias), `repartoAmount` (tu
+   parte entonces) y `repartoBankAmount` (lo que cobraba el banco). Sin año no aplica (medias).
+   → {amt, bank} ese mes, o null. Lo ponen `convivenciaCortarRepartos` y su deshacer. */
+function repartoCorteIn(e,y,m){
+  const k=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(e&&e.repartoHasta||""));
+  if(!k||y==null||!(Number(e.repartoAmount)>0)) return null;
+  if(y*12+m>Number(k[1])*12+Number(k[2])) return null;
+  return {amt:Number(e.repartoAmount), bank:Number(e.repartoBankAmount)>0?Number(e.repartoBankAmount):Number(e.repartoAmount)};
+}
 function occAmountIn(e,m,y){
   const o=fixedSoloMes(e,y,m);
   if(o&&typeof o.amt==="number"&&isFinite(o.amt)&&o.amt>=0) return o.amt;
+  const c=repartoCorteIn(e,y,m);
+  if(c&&!(e.schedule&&e.schedule.length)&&e.freq!=="año"&&e.freq!=="anual") return c.amt;
   if(e.schedule && e.schedule.length){ const s=e.schedule.find(x=>x.m===m); return s?(s.amt||0):0; }
   if(e.freq==="año"||e.freq==="anual"){ const n=chargeMonths(e).length||1; return e.amount/n; }
   return e.amount;
@@ -947,7 +960,7 @@ function fixedCobradoAntesDeLeer(s,e,y,m,t,r){
   if(!(r>0)) return null;
   const l=new Date(r);
   if(l.getFullYear()*12+l.getMonth()+1!==y*12+m) return null;
-  const target=typeof e.bankAmount==="number"&&e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+  const target=fixedCargoBanco(e,m,y);
   if(!puedeHaberloCobrado(s,e,y,m,t,target,l.getDate())) return null;
   const d=diaDelCargoQuePaga(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
   return d>=1&&d<=l.getDate()?d:null;

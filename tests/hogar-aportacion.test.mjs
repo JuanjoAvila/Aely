@@ -1,0 +1,162 @@
+/**
+ * LA APORTACIÓN FIJA DEL HOGAR (convivencia, 01/12/2026). Ella le pasa 600 € al mes para la casa.
+ *  (a) Esa entrada es «Aportación hogar»: no cuenta como ingreso, ni como nómina (Mi ciclo), ni
+ *      en el balance del mes ni en el ahorro; solo cuando la convivencia está activa.
+ *  (b) Cortar los repartos desde el 01/12: el recibo vuelve a ser entero y del hogar desde
+ *      diciembre, y noviembre (y antes) siguen como fueron. Deshacer lo deja como estaba.
+ *  (c) «Hogar este mes» = gastos del hogar − aportación de ese mes (por `hogarMes`, no por fecha).
+ */
+import assert from "node:assert/strict";
+import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+
+const cli = loadPureLogicFromFile();
+let fallos = 0;
+function t(name, fn) {
+  try { fn(); console.log(`  ✓ ${name}`); }
+  catch (e) { fallos++; console.error(`  ✗ ${name}\n    ${e && e.message}`); }
+}
+console.log("hogar-aportacion");
+
+const iso = (y, m, d) => new Date(y, m - 1, d, 12).toISOString();
+const ms = (y, m, d) => new Date(y, m - 1, d, 12).getTime();
+let n = 0;
+const fila = (y, m, d, amount, merchant, category, extra = {}) =>
+  Object.assign({ id: "h" + (++n), date: iso(y, m, d), amount, merchant, category, ent: "trade_republic", source: "ob" }, extra);
+
+const CONV = { activa: true, persona: "Laura", importe: 600, desde: "2026-12-01", hasta: null,
+  matcher: { texto: "LAURA GARCIA", tol: 0.15 }, cats: ["super", "hogar"], historial: [] };
+
+function base(extra = {}) {
+  return Object.assign({
+    budget: 1000,
+    accounts: [{ id: "a1", ent: "trade_republic", role: "ambos", value: 2000 }],
+    settings: { expenseBanks: ["trade_republic"] },
+    fixed: [], oneoffs: [], flows: [], debts: [], shared: [], expenses: [],
+  }, extra);
+}
+
+/* ---------- (a) no es ingreso / nómina / ahorro ---------- */
+t("(a) la transferencia de ella, con convivencia activa, entra como Aportación hogar del mes", () => {
+  const s = base({ convivencia: CONV });
+  const tx = { amount: -600, merchant: "TRANSFERENCIA DE LAURA GARCIA LOPEZ", date: iso(2026, 12, 2) };
+  assert.equal(cli.aporteHogarMes(s, tx), "2026-12");
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarMarca(s, tx, "ingreso"))), { category: "hogar_aporte", hogarMes: "2026-12" });
+  // Fuera de tolerancia, sin convivencia o antes del inicio: ingreso normal.
+  assert.equal(cli.aporteHogarMes(s, Object.assign({}, tx, { amount: -900 })), null);
+  assert.equal(cli.aporteHogarMes(base(), tx), null);
+  assert.equal(cli.aporteHogarMes(s, Object.assign({}, tx, { date: iso(2026, 11, 20) })), null);
+});
+
+t("(a) no abre Mi ciclo, no es nómina, no suma ingresos del mes; el saldo la sigue contando", () => {
+  const ap = fila(2026, 12, 2, -600, "TRANSFERENCIA DE LAURA GARCIA", "hogar_aporte", { hogarMes: "2026-12" });
+  const compra = fila(2026, 12, 3, 40, "Mercadona", "super");
+  const s = base({ convivencia: CONV, expenses: [ap, compra] });
+  const ahora = ms(2026, 12, 10);
+  assert.equal(cli.lastPaydayOf(s.expenses, ahora, null), null, "la aportación no ancla Mi ciclo");
+  assert.equal(cli.esNomina(ap, []), false);
+  assert.equal(cli.expenseCountsBudget(ap, s), false, "no entra en el presupuesto ni en la racha");
+  assert.equal(cli.expenseBucket(ap, s), "neutra");
+  assert.equal(cli.grisDeGasto(ap, "neutra"), null, "no se pliega con los traspasos");
+  assert.equal(cli.expenseCountsCash(ap, s), true, "es dinero real que entra en la cuenta");
+  const st = cli.monthBudgetStats(s, ahora, null, "split", { startMs: ms(2026, 12, 1) - 12 * 3600e3, todayEndMs: ms(2026, 12, 11), cycle: null });
+  assert.equal(st.income || 0, 0, "no es ingreso del mes");
+  assert.ok(st.traspasos.indexOf(cli.keyOfExpense(ap)) >= 0, "el widget la recibe como traspaso");
+  // La misma fila como «ingreso» sí abría el ciclo: el test mide la categoría, no otra cosa.
+  const comoIngreso = Object.assign({}, ap, { category: "ingreso" });
+  assert.ok(cli.lastPaydayOf([comoIngreso], ahora, null), "control: un ingreso de 600 sí ancla");
+});
+
+t("(a) paga tarde: lo del día 3 de enero, sin aporte en diciembre, es de diciembre", () => {
+  const s = base({ convivencia: CONV });
+  const tx = { amount: -600, merchant: "LAURA GARCIA", date: iso(2027, 1, 3) };
+  assert.equal(cli.aporteHogarMes(s, tx), "2026-12");
+  const conDic = base({ convivencia: CONV, expenses: [fila(2026, 12, 2, -600, "LAURA GARCIA", "hogar_aporte", { hogarMes: "2026-12" })] });
+  assert.equal(cli.aporteHogarMes(conDic, tx), "2027-01");
+});
+
+/* ---------- (b) corte de repartos ---------- */
+const movil = { id: "f1", name: "Movil", amount: 15, bankAmount: 30, freq: "mes", day: 5, account: "trade_republic" };
+const ytm = { id: "f2", name: "YouTube Music", amount: 8.5, bankAmount: 17, freq: "mes", day: 9, account: "trade_republic" };
+const luz = { id: "f3", name: "Luz", amount: 60, freq: "mes", day: 12, account: "trade_republic" };
+
+t("(b) el corte solo corre si la convivencia está activa y sobre lo elegido", () => {
+  const s = base({ fixed: [movil, ytm, luz] });
+  assert.equal(cli.convivenciaCortarRepartos(s, [{ kind: "fixed", id: "f1" }]), s, "sin convivencia no toca nada");
+  const act = cli.convivenciaActivar(s, { persona: "Laura", importe: 600, desde: "2026-12-01" });
+  assert.deepEqual(act.fixed, s.fixed, "activar no toca los recibos");
+  const cand = cli.convivenciaCandidatos(act).filter((x) => x.kind === "fixed").map((x) => x.id);
+  assert.deepEqual(JSON.parse(JSON.stringify(cand)), ["f1", "f2"]);
+});
+
+t("(b) desde diciembre el recibo es entero y del hogar; noviembre y antes, igual que eran", () => {
+  const s = cli.convivenciaActivar(base({ fixed: [movil, ytm, luz] }), { persona: "Laura", importe: 600, desde: "2026-12-01" });
+  const antesNov = s.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedCargoBanco(f, 11, 2026)]);
+  const antesOct = s.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedCargoBanco(f, 10, 2026)]);
+  const out = cli.convivenciaCortarRepartos(s, [{ kind: "fixed", id: "f1" }]);
+  const f1 = out.fixed.find((f) => f.id === "f1");
+  assert.equal(f1.hogar, true);
+  assert.equal(f1.repartoHasta, "2026-11-30");
+  assert.equal(cli.occAmountIn(f1, 12, 2026), 30, "diciembre: entero");
+  assert.equal(cli.fixedCargoBanco(f1, 12, 2026), 30);
+  assert.equal(cli.occAmountIn(f1, 1, 2027), 30);
+  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedCargoBanco(f, 11, 2026)]), antesNov, "noviembre no cambia");
+  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedCargoBanco(f, 10, 2026)]), antesOct, "octubre no cambia");
+  assert.equal(out.fixed.find((f) => f.id === "f2").bankAmount, 17, "lo no elegido sigue a medias");
+  // Deshacer: vuelve exactamente a como estaba.
+  const des = cli.convivenciaDeshacerCorte(out);
+  assert.deepEqual(JSON.parse(JSON.stringify(des.fixed)), JSON.parse(JSON.stringify(s.fixed)));
+});
+
+t("(b) un grupo a medias no se borra: se cierra desde el corte", () => {
+  const s = cli.convivenciaActivar(base({ shared: [{ id: "g1", name: "Casa", people: ["Yo", "Laura"], expenses: [{ desc: "x", amount: 10 }] }] }), { desde: "2026-12-01" });
+  const out = cli.convivenciaCortarRepartos(s, [{ kind: "shared", id: "g1" }]);
+  assert.equal(out.shared[0].cerradoDesde, "2026-12-01");
+  assert.equal(out.shared[0].expenses.length, 1);
+});
+
+/* ---------- (c) Hogar este mes ---------- */
+t("(c) Hogar este mes = recibos del hogar + sueltos del hogar − aportación del mes", () => {
+  const s0 = cli.convivenciaActivar(base({ fixed: [movil, ytm, luz] }), { persona: "Laura", importe: 600, desde: "2026-12-01", cats: ["super", "hogar"], matcher: { texto: "LAURA GARCIA" } });
+  let s = cli.convivenciaCortarRepartos(s0, [{ kind: "fixed", id: "f1" }, { kind: "fixed", id: "f2" }]);
+  s = Object.assign({}, s, { fixed: s.fixed.map((f) => f.id === "f3" ? Object.assign({}, f, { hogar: true }) : f) });
+  // Sin aportación aún: no se inventa, dice lo que falta.
+  const exps = [
+    fila(2026, 12, 4, 120, "Mercadona", "super"),
+    fila(2026, 12, 6, 30, "IKEA", "hogar"),
+    fila(2026, 12, 7, 50, "Cine", "ocio"),                         // no es del hogar
+    fila(2026, 12, 8, 25, "Farmacia", "salud", { hogar: true }),    // marcado a mano
+    fila(2026, 12, 9, 80, "Mercadona", "super", { hogar: false }),  // desmarcado a mano
+    fila(2026, 11, 28, 90, "Mercadona", "super"),                  // antes del corte
+  ];
+  let h = cli.hogarDelMes(Object.assign({}, s, { expenses: exps }), 2026, 12);
+  assert.equal(h.recibos, 30 + 17 + 60);
+  assert.equal(h.sueltos, 120 + 30 + 25);
+  assert.equal(h.gastos, 282);
+  assert.equal(h.aporte, 0);
+  assert.equal(h.falta, 600);
+  assert.equal(h.coste, 282);
+  // Llega el 2 de enero pero es la de diciembre (hogarMes), y otra parcial de diciembre.
+  const conAporte = exps.concat([
+    fila(2027, 1, 2, -500, "LAURA GARCIA", "hogar_aporte", { hogarMes: "2026-12" }),
+    fila(2026, 12, 15, -100, "LAURA GARCIA", "hogar_aporte"),
+  ]);
+  h = cli.hogarDelMes(Object.assign({}, s, { expenses: conAporte }), 2026, 12);
+  assert.equal(h.aporte, 600);
+  assert.equal(h.aportes, 2);
+  assert.equal(h.falta, 0);
+  assert.equal(h.coste, 282 - 600, "te sobra: coste negativo");
+  assert.equal(h.cubre, 100);
+  // Un recibo del hogar ya cobrado de verdad cuenta por lo real, no dos veces.
+  const conReal = conAporte.concat([fila(2026, 12, 5, 31.2, "MOVIL", "recibos", { reciboId: "f1" })]);
+  assert.equal(cli.hogarDelMes(Object.assign({}, s, { expenses: conReal }), 2026, 12).recibos, +(31.2 + 17 + 60).toFixed(2));
+  // Noviembre: sin convivencia, no hay tarjeta.
+  assert.equal(cli.hogarDelMes(Object.assign({}, s, { expenses: conAporte }), 2026, 11), null);
+});
+
+t("(c) si sube el importe, el historial manda desde su mes", () => {
+  const s = cli.convivenciaActivar(base(), { desde: "2026-12-01", importe: 600, historial: [{ desde: "2027-03-01", importe: 650 }] });
+  assert.equal(cli.hogarDelMes(s, 2027, 2).esperado, 600);
+  assert.equal(cli.hogarDelMes(s, 2027, 3).esperado, 650);
+});
+
+if (fallos) { console.error(`hogar-aportacion: ${fallos} fallo(s)`); process.exit(1); }
