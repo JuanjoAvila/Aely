@@ -219,6 +219,8 @@ export const E2E_MAP = [
   // su texto (01) y lo que queda por pagar en el reparto (17). Inicio (03) y sus totales (11, con la regla
   // `debtCuotaPartes` de 07) dicen la misma cifra pendiente (1/12/2026).
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
