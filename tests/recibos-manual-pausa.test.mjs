@@ -221,7 +221,7 @@ await check('ficha: confirmar la misma cifra sella lectura t3 sin cambiar base R
  }
 });
 await check('writer viejo real conserva sello; vínculo de estado detecta base idéntica',()=>{
- const h=beforeDue(),oldShared=read('src/modules/02-ui-shared.js'),oldEditable=oldShared.slice(oldShared.indexOf('function useEditable('),oldShared.indexOf('/* Cuentas y brókers comparten el mismo HOLD'));
+ const h=beforeDue(),oldEditable=read('tests/helpers/use-editable-viejo.txt');
  const c=h.c;let slots=[],idx=0;const use=vm.runInNewContext('('+oldEditable+')',{useState(init){const i=idx++;if(!(i in slots))slots[i]=typeof init==='function'?init():init;return[slots[i],v=>{slots[i]=typeof v==='function'?v(slots[i]):v;}];}});
  const start=copy(h.s.accounts[0]);function render(){idx=0;return use(h.s.accounts,it=>{h.s=Object.assign({},h.s,{accounts:it,_savedAt:now});},{display:a=>c.saldoCuentaMostrada(a,c.insumosSaldoGasto(h.s)),toStored:(a,v)=>+(v-(c.insumosSaldoGasto(h.s).paidNetByBank[a.ent]||0)).toFixed(2)});}
  clock('2026-10-10T12:00:00Z');let w=render();w.start();w=render();w.setDraft({a:'987,01'});render().save();assert.deepEqual(copy(h.s.accounts[0]),start);assert.equal(c.manualBalanceRead(h.s,'a'),null);h.pause();assert.equal(h.shown(),98701);

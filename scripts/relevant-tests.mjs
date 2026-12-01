@@ -121,6 +121,10 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/plan-cifras-255.spec.mjs"] },
   // H7 (PR #365): con letra Enorme a 360 px el importe de la escalera de una deuda no se parte en dos líneas.
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-escalera-enorme.spec.mjs"] },
+  // 4.26.273: el borde menta del salto a una deuda cuelga de la fila de 18 y lo pone PlanTab (14); el CSS, en el shell.
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/deuda-foco-menta.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/deuda-foco-menta.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/deuda-foco-menta.spec.mjs"] },
   // Informe del mes con vista previa y guardado de verdad (19/11/2026): la hoja vive en AskHost
   // (05), la imagen y el guardado en 02, la entrada en Ajustes (10) y en Inicio (03).
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/informe-vista-previa.spec.mjs", "e2e/informe-mes.spec.mjs"] },

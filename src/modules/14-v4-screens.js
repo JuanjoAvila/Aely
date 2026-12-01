@@ -2784,26 +2784,6 @@ function gbTxt(key, vars){
   return vars?tf(key,vars):t(key);
 }
 
-/* En una lista de recibos el logo del banco dice de dónde sale, no QUÉ es, y mezclaba todas las
-   filas a ojos de quien solo quiere encontrar luz, agua o teléfono (feedback del padre, 23/9).
-   Son pictogramas locales y ligeros: nada de una librería ni de una petición de red. */
-function billGlyph(row){
-  const s=String((row&&row.name)||"").toLowerCase();
-  if(/luz|electric|energ|endesa|iberdrola|gas\b/.test(s)) return "⚡";
-  if(/agua|aig[uü]a/.test(s)) return "💧";
-  if(/m[oó]vil|telefon|internet|fibra|wifi/.test(s)) return "📶";
-  if(/seguro|asseguran|insurance/.test(s)) return "🛡️";
-  if(/alquiler|lloguer|rent|hipoteca|mortgage/.test(s)) return "🏠";
-  if(/pr[eé]stamo|pr[eé]stec|loan|deuda|deute/.test(s)||(row&&row.kind==="debt")) return "💳";
-  if(/netflix|spotify|disney|prime|hbo|stream/.test(s)) return "🎬";
-  if(/gimnas|gym|fitness/.test(s)) return "🏋️";
-  if(/coleg|escola|guarder|school|univers/.test(s)) return "🎓";
-  if(/ibi|impuesto|impost|tax/.test(s)) return "🏛️";
-  if(/n[oó]mina|salari|salary/.test(s)||(row&&row.income)) return "💼";
-  if(/dent|m[eé]dic|metge|salud|salut|health/.test(s)) return "🩺";
-  return row&&row.kind==="flow"?"↔️":row&&row.kind==="oneoff"?"📅":"🧾";
-}
-
 /* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude).
    Ajustes dispara `mc-open-bills` → PlanTab abre este push con state vivo (no snapshot). */
 // El acuse no viaja al JSON ni a la nube: solo identifica el resultado que React comprometió.

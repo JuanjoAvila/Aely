@@ -738,8 +738,6 @@ function occAmountIn(e,m,y){
   if(e.freq==="año"||e.freq==="anual"){ const n=chargeMonths(e).length||1; return e.amount/n; }
   return e.amount;
 }
-// compat: importe "representativo" de una ocurrencia (primer mes) — para etiquetas
-const occAmount=(e)=> occAmountIn(e, chargeMonths(e)[0]||(new Date().getMonth()+1));
 // banco del que se cobra (por defecto Sabadell)
 const accOf=(e)=> e.account||"sabadell";
 // día válido (1-31) o null — global para que lo usen Fijos y Deudas
@@ -1045,7 +1043,6 @@ const flowOccursIn=(f,m,y)=> f && f.once ? (f.once.y===y && f.once.m===m) : (flo
 const flowOncePast=(f,y,m)=> f && f.once && (f.once.y<y || (f.once.y===y && f.once.m<m));
 // Cargos puntuales (un solo cobro en un mes/año concreto): imprevistos, amortizaciones…
 const oneoffOccurs=(o,y,m)=> o && o.year===y && o.month===m;
-const oneoffPast=(o,y,m)=> o && (o.year<y || (o.year===y && o.month<m));   // de un mes ya cerrado
 
 /* --- Deuda dinámica: saldo proyectado que baja solo cada mes ---
    No mutamos el dato guardado (para no descuadrar la sync). `value` es el saldo

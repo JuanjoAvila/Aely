@@ -957,9 +957,10 @@
   .v4-seg-enter-up{animation:v4SegEnterUp .26s var(--ease) both;}
   /* Resalte de la deuda a la que te lleva un toque (28/10/2026): un borde menta que aparece y se
      apaga. Va en un ::after y solo anima su opacidad, así que no repinta la tarjeta. Con
-     movimiento reducido no aparece: el sitio ya lo dice el scroll. */
-  .v4-debt-card.v4-foco{position:relative;}
-  .v4-debt-card.v4-foco::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--mint);
+     movimiento reducido no aparece: el sitio ya lo dice el scroll. Cuelga de `.rpt-row` (la fila de Deudas y
+     Metas desde el Plan nuevo, ya `position:relative`): con la `.v4-debt-card` de antes la clase llegaba y no se
+     pintaba nada (4.26.273). */
+  .rpt-row.v4-foco::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--mint);
     pointer-events:none;opacity:0;animation:v4Foco 1.6s var(--ease) both;}
   @keyframes v4Foco{0%{opacity:0;}25%{opacity:.9;}60%{opacity:.9;}100%{opacity:0;}}
   .v4-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(150deg,var(--sur2),var(--sur));border:1px solid var(--line);
@@ -2923,7 +2924,7 @@
   @keyframes v4growup{from{transform:scaleY(0);}to{transform:scaleY(1);}}
   .rise{animation:rise .32s var(--ease) both;}
   @media (prefers-reduced-motion:reduce){
-    .rise,.v4-sheet,.v4-sheet-back,.v4-sheet-back::before,.botnav,.botnav-ind,.botnav-ind span,.botnav-tab svg,.v4-stackbar i,.v4-goal .bar i,.v4-account-spark i,.settings-push,.settings-slide,.app-shell.settings-dim,.profile-pull,.app-shell.profile-dim,.v4-avatar.pulling,.set-exp,.v4-inv-drop,.v4-seg-enter-down,.v4-seg-enter-up,.v4-ficha-focus,.v4-undo-toast,.v4-debt-card.v4-foco::after{animation:none !important;transition:none !important;}
+    .rise,.v4-sheet,.v4-sheet-back,.v4-sheet-back::before,.botnav,.botnav-ind,.botnav-ind span,.botnav-tab svg,.v4-stackbar i,.v4-goal .bar i,.v4-account-spark i,.settings-push,.settings-slide,.app-shell.settings-dim,.profile-pull,.app-shell.profile-dim,.v4-avatar.pulling,.set-exp,.v4-inv-drop,.v4-seg-enter-down,.v4-seg-enter-up,.v4-ficha-focus,.v4-undo-toast,.rpt-row.v4-foco::after{animation:none !important;transition:none !important;}
   }
 
   .card{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--line-soft);border-radius:var(--radius);margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;}
@@ -11137,15 +11138,6 @@ function dateMs(v){
   const ms=_pdMs(String(v||"").trim());
   return isNaN(ms)?Date.now():ms;
 }
-/* `dayKey` y `diaDeGasto` viven ahora en `00-core.js`, que es donde tienen que estar: no son
-   traducción, son la regla de «qué día es esto» y la usan tanto las cabeceras de Gastos como el
-   orden a mano. Aquí solo se usan. Ver allí el porqué de que vayan en hora LOCAL. */
-function relDay(d){
-  const tn=new Date(); const y=new Date(); y.setDate(tn.getDate()-1);
-  if(dayKey(d)===dayKey(tn)) return t("g_today");
-  if(dayKey(d)===dayKey(y)) return t("g_yesterday");
-  return d.getDate()+" "+monthShort(d.getMonth());
-}
 /* Inicio de mes en Europe/Madrid (B09-B, 2026-09-07). Espejo de
    `inicioDeMesMs` en supabase/functions/_shared/presupuesto.ts — si cambia uno, cambia el otro
    y el test month-window carga los DOS. Antes: cliente = hora del dispositivo, ingest = UTC;
@@ -15730,20 +15722,6 @@ function useSheetSwipe(open, onClose, opts){
   };
   return { sheetRef:sheetRef, close:closeAnimated,
     sheetTouch:{ onTouchStart:onTouchStart, onTouchMove:onTouchMove, onTouchEnd:onTouchEnd, onTouchCancel:onTouchCancel } };
-}
-
-/* lista editable genérica; valFmt recibe el item entero */
-function useEditable(items, onChange, opts){
-  opts = opts || {};
-  const disp     = opts.display  || (i=>i.value);                  // qué número se muestra al editar
-  const toStored = opts.toStored || ((i,typed)=>typed);            // cómo se guarda lo tecleado
-  const [editing,setEditing]=useState(false);
-  const [draft,setDraft]=useState({});
-  const start=()=>{ const d={}; items.forEach(i=>d[i.id]=disp(i)); setDraft(d); setEditing(true); };
-  // un item SIN borrador (añadido en pleno modo edición, p.ej. cuenta OB promocionada) se deja
-  // tal cual: antes parseFloat(undefined)→0 machacaba su valor al pulsar Guardar.
-  const save=()=>{ onChange(items.map(i=>{ if(draft[i.id]==null) return i; const typed=parseFloat(String(draft[i.id]).replace(',','.'))||0; const extra=opts.extra?opts.extra(i,typed):null; return Object.assign({},i,{value: toStored(i,typed) }, extra||{}); })); setEditing(false); };
-  return { editing, start, save, draft, setDraft };
 }
 
 /* Cuentas y brókers comparten el mismo HOLD y arrastre. La callback ref vuelve a enlazar
@@ -24530,8 +24508,6 @@ function occAmountIn(e,m,y){
   if(e.freq==="año"||e.freq==="anual"){ const n=chargeMonths(e).length||1; return e.amount/n; }
   return e.amount;
 }
-// compat: importe "representativo" de una ocurrencia (primer mes) — para etiquetas
-const occAmount=(e)=> occAmountIn(e, chargeMonths(e)[0]||(new Date().getMonth()+1));
 // banco del que se cobra (por defecto Sabadell)
 const accOf=(e)=> e.account||"sabadell";
 // día válido (1-31) o null — global para que lo usen Fijos y Deudas
@@ -24837,7 +24813,6 @@ const flowOccursIn=(f,m,y)=> f && f.once ? (f.once.y===y && f.once.m===m) : (flo
 const flowOncePast=(f,y,m)=> f && f.once && (f.once.y<y || (f.once.y===y && f.once.m<m));
 // Cargos puntuales (un solo cobro en un mes/año concreto): imprevistos, amortizaciones…
 const oneoffOccurs=(o,y,m)=> o && o.year===y && o.month===m;
-const oneoffPast=(o,y,m)=> o && (o.year<y || (o.year===y && o.month<m));   // de un mes ya cerrado
 
 /* --- Deuda dinámica: saldo proyectado que baja solo cada mes ---
    No mutamos el dato guardado (para no descuadrar la sync). `value` es el saldo
@@ -28227,7 +28202,6 @@ function gemeloDatos(e){
   }
   gemeloDatosCache.set(e,d); return d;
 }
-function gemeloGrupo(e){ const d=gemeloDatos(e); return d.grupo+"|"+d.dia; }
 function gemeloCompatible(a,b,ventana){ const x=gemeloDatos(a),y=gemeloDatos(b); return !!x.grupo&&x.grupo===y.grupo&&Math.abs(x.dia-y.dia)<=ventana; }
 function gemeloMismosCampos(a,b){
   return a===b||!!(a&&b&&a.id===b.id&&a.date===b.date&&a.amount===b.amount&&a.ent===b.ent&&a.source===b.source&&a.extId===b.extId&&a.obName===b.obName&&a.obOrd===b.obOrd&&a.merchant===b.merchant&&a.reciboId===b.reciboId&&a.debtId===b.debtId&&a.pending===b.pending&&a.possibleDup===b.possibleDup&&a.possibleDupOf===b.possibleDupOf&&a.autoGemelo===b.autoGemelo&&a.gemeloNuevo===b.gemeloNuevo&&a.gemeloSeparado===b.gemeloSeparado);
@@ -32127,13 +32101,6 @@ function billsHeroTotal(state, totals, curMonth, curYear){
   const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
-function billsCountAll(state, curMonth, curYear){
-  const one=(state.oneoffs||[]).filter(function(o){ return oneoffOccurs(o,curYear,curMonth); }).length;
-  return (state.fixed||[]).length
-    +(state.debts||[]).filter(debtActive).length
-    +(state.flows||[]).filter(function(f){ return !flowOncePast(f,curYear,curMonth); }).length
-    +one;
-}
 function billsGroupRows(state, group, curMonth, curYear){
   if(group==="serv"){
     return (state.fixed||[]).slice().sort(function(a,b){ return fixedMonthlyOf(b)-fixedMonthlyOf(a); })
@@ -32184,9 +32151,6 @@ function recibosSolapes(state){
       nombres:recibos.map(function(e){ return e.name; }), mensual:c/100});
   });
   return out;
-}
-function billsGroupMonthly(state, group, curMonth, curYear){
-  return billsGroupRows(state,group,curMonth,curYear).reduce(function(a,r){ return a+(r.paused?0:Math.abs(Number(r.monthly)||0)); },0);
 }
 function fixedPaymentDerivedDay(s,status){
   const proof=status.proof;
@@ -42804,26 +42768,6 @@ function gbTxt(key, vars){
   // Las claves ya viven en LANG.es/en/ca; conservar el antiguo respaldo castellano duplicaba
   // texto y podía tapar una traducción ausente en vez de dejar que i18n-keys la detectase.
   return vars?tf(key,vars):t(key);
-}
-
-/* En una lista de recibos el logo del banco dice de dónde sale, no QUÉ es, y mezclaba todas las
-   filas a ojos de quien solo quiere encontrar luz, agua o teléfono (feedback del padre, 23/9).
-   Son pictogramas locales y ligeros: nada de una librería ni de una petición de red. */
-function billGlyph(row){
-  const s=String((row&&row.name)||"").toLowerCase();
-  if(/luz|electric|energ|endesa|iberdrola|gas\b/.test(s)) return "⚡";
-  if(/agua|aig[uü]a/.test(s)) return "💧";
-  if(/m[oó]vil|telefon|internet|fibra|wifi/.test(s)) return "📶";
-  if(/seguro|asseguran|insurance/.test(s)) return "🛡️";
-  if(/alquiler|lloguer|rent|hipoteca|mortgage/.test(s)) return "🏠";
-  if(/pr[eé]stamo|pr[eé]stec|loan|deuda|deute/.test(s)||(row&&row.kind==="debt")) return "💳";
-  if(/netflix|spotify|disney|prime|hbo|stream/.test(s)) return "🎬";
-  if(/gimnas|gym|fitness/.test(s)) return "🏋️";
-  if(/coleg|escola|guarder|school|univers/.test(s)) return "🎓";
-  if(/ibi|impuesto|impost|tax/.test(s)) return "🏛️";
-  if(/n[oó]mina|salari|salary/.test(s)||(row&&row.income)) return "💼";
-  if(/dent|m[eé]dic|metge|salud|salut|health/.test(s)) return "🩺";
-  return row&&row.kind==="flow"?"↔️":row&&row.kind==="oneoff"?"📅":"🧾";
 }
 
 /* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude).

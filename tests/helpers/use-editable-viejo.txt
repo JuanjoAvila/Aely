@@ -1,0 +1,16 @@
+/* Copia fiel de `useEditable` (02-ui-shared.js) tal como iba hasta la 4.26.272, cuando se quitó por no
+   llamarla nadie. La conserva recibos-manual-pausa para seguir probando que lo que escribió ese editor
+   en móviles viejos no se confunde con una lectura del banco. No se carga en la app. */
+function useEditable(items, onChange, opts){
+  opts = opts || {};
+  const disp     = opts.display  || (i=>i.value);                  // qué número se muestra al editar
+  const toStored = opts.toStored || ((i,typed)=>typed);            // cómo se guarda lo tecleado
+  const [editing,setEditing]=useState(false);
+  const [draft,setDraft]=useState({});
+  const start=()=>{ const d={}; items.forEach(i=>d[i.id]=disp(i)); setDraft(d); setEditing(true); };
+  // un item SIN borrador (añadido en pleno modo edición, p.ej. cuenta OB promocionada) se deja
+  // tal cual: antes parseFloat(undefined)→0 machacaba su valor al pulsar Guardar.
+  const save=()=>{ onChange(items.map(i=>{ if(draft[i.id]==null) return i; const typed=parseFloat(String(draft[i.id]).replace(',','.'))||0; const extra=opts.extra?opts.extra(i,typed):null; return Object.assign({},i,{value: toStored(i,typed) }, extra||{}); })); setEditing(false); };
+  return { editing, start, save, draft, setDraft };
+}
+

@@ -433,10 +433,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -506,10 +502,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -1050,10 +1042,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "parseDate"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -2460,10 +2448,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -2533,10 +2517,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -3193,10 +3173,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -4329,10 +4305,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -4402,10 +4374,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -5062,10 +5030,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -7133,7 +7097,7 @@
             {
               "file": "src/modules/01-i18n.js",
               "from": "var _pdCache=new Map();",
-              "to": "function relDay("
+              "to": "/* Inicio de mes en Europe/Madrid (B09-B"
             },
             {
               "file": "src/modules/01-i18n.js",
@@ -7419,10 +7383,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -7492,10 +7452,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -8007,10 +7963,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -9075,10 +9027,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -9148,10 +9096,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -9808,10 +9752,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -11638,10 +11578,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -11711,10 +11647,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -12260,10 +12192,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -14224,10 +14152,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -14297,10 +14221,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -15537,10 +15457,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -18857,10 +18773,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -18930,10 +18842,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -19590,10 +19498,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -38429,10 +38333,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -38502,10 +38402,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -39162,10 +39058,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -41854,10 +41746,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -41927,10 +41815,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -42587,10 +42471,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "dateMs"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -43794,10 +43674,6 @@
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "occAmount"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
         "function": "accOf"
       },
       {
@@ -43867,10 +43743,6 @@
       {
         "file": "src/modules/07-tab-patri-fijos.js",
         "function": "oneoffOccurs"
-      },
-      {
-        "file": "src/modules/07-tab-patri-fijos.js",
-        "function": "oneoffPast"
       },
       {
         "file": "src/modules/07-tab-patri-fijos.js",
@@ -44411,10 +44283,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "parseDate"
-      },
-      {
-        "file": "src/modules/01-i18n.js",
-        "function": "relDay"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -57663,10 +57531,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "gemeloDatos"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "gemeloGrupo"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -87982,15 +87846,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "billsGroupRows"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -91819,15 +91675,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "billsGroupRows"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -94876,15 +94724,7 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "billsGroupRows"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -146401,7 +146241,7 @@
       },
       {
         "file": "src/shell.html",
-        "from": ".v4-undo-toast,.v4-debt-card.v4-foco::after{",
+        "from": ".v4-undo-toast,.rpt-row.v4-foco::after{",
         "to": "transition:none !important;}"
       },
       {
@@ -157726,14 +157566,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "removeFlowById"
       },
       {
@@ -163534,14 +163366,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "removeFlowById"
       },
       {
@@ -165557,14 +165381,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accRole"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -171498,14 +171314,6 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
         "function": "removeFlowById"
       },
       {
@@ -176590,10 +176398,6 @@
       },
       {
         "file": "src/modules/14-v4-screens.js",
-        "function": "billGlyph"
-      },
-      {
-        "file": "src/modules/14-v4-screens.js",
         "function": "descuentoAjustarGuardado"
       },
       {
@@ -176620,14 +176424,6 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accRole"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsCountAll"
-      },
-      {
-        "file": "src/modules/08-motor-bank.js",
-        "function": "billsGroupMonthly"
       },
       {
         "file": "src/modules/08-motor-bank.js",

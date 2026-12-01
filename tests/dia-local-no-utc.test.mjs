@@ -96,7 +96,7 @@ t("★ la clave y la etiqueta hablan del MISMO día (que es de lo que iba el bug
 });
 
 t("«Hoy» sigue siendo hoy a las 00:30 (y no ayer)", () => {
-  /* El otro lado del mismo fallo: `relDay` decide «Hoy»/«Ayer» comparando esta clave. De 00:00 a
+  /* El otro lado del mismo fallo: la cabecera de Gastos decide «Hoy»/«Ayer» comparando esta clave. De 00:00 a
      02:00 en España, lo de hoy tenía la clave de ayer. */
   const ahora = new Date();
   const medianocheHoy = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate(), 0, 30, 0);

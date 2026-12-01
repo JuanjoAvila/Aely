@@ -2692,20 +2692,6 @@ function useSheetSwipe(open, onClose, opts){
     sheetTouch:{ onTouchStart:onTouchStart, onTouchMove:onTouchMove, onTouchEnd:onTouchEnd, onTouchCancel:onTouchCancel } };
 }
 
-/* lista editable genérica; valFmt recibe el item entero */
-function useEditable(items, onChange, opts){
-  opts = opts || {};
-  const disp     = opts.display  || (i=>i.value);                  // qué número se muestra al editar
-  const toStored = opts.toStored || ((i,typed)=>typed);            // cómo se guarda lo tecleado
-  const [editing,setEditing]=useState(false);
-  const [draft,setDraft]=useState({});
-  const start=()=>{ const d={}; items.forEach(i=>d[i.id]=disp(i)); setDraft(d); setEditing(true); };
-  // un item SIN borrador (añadido en pleno modo edición, p.ej. cuenta OB promocionada) se deja
-  // tal cual: antes parseFloat(undefined)→0 machacaba su valor al pulsar Guardar.
-  const save=()=>{ onChange(items.map(i=>{ if(draft[i.id]==null) return i; const typed=parseFloat(String(draft[i.id]).replace(',','.'))||0; const extra=opts.extra?opts.extra(i,typed):null; return Object.assign({},i,{value: toStored(i,typed) }, extra||{}); })); setEditing(false); };
-  return { editing, start, save, draft, setDraft };
-}
-
 /* Cuentas y brókers comparten el mismo HOLD y arrastre. La callback ref vuelve a enlazar
    cuando se remonta una lista; el callback de movimiento lee el estado actual sin desmontar
    listeners durante el gesto (19/10/2026). Cada pantalla conserva su modelo de orden. */

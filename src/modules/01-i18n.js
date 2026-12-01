@@ -2941,15 +2941,6 @@ function dateMs(v){
   const ms=_pdMs(String(v||"").trim());
   return isNaN(ms)?Date.now():ms;
 }
-/* `dayKey` y `diaDeGasto` viven ahora en `00-core.js`, que es donde tienen que estar: no son
-   traducción, son la regla de «qué día es esto» y la usan tanto las cabeceras de Gastos como el
-   orden a mano. Aquí solo se usan. Ver allí el porqué de que vayan en hora LOCAL. */
-function relDay(d){
-  const tn=new Date(); const y=new Date(); y.setDate(tn.getDate()-1);
-  if(dayKey(d)===dayKey(tn)) return t("g_today");
-  if(dayKey(d)===dayKey(y)) return t("g_yesterday");
-  return d.getDate()+" "+monthShort(d.getMonth());
-}
 /* Inicio de mes en Europe/Madrid (B09-B, 2026-09-07). Espejo de
    `inicioDeMesMs` en supabase/functions/_shared/presupuesto.ts — si cambia uno, cambia el otro
    y el test month-window carga los DOS. Antes: cliente = hora del dispositivo, ingest = UTC;
