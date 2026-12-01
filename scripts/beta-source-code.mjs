@@ -229,8 +229,7 @@ export function logicCalls(text,functions){
 export const benignCalls={
   t:"traducción por clave",tf:"interpolación de una traducción",
   natPlugin:"acceso al puente nativo, no cálculo financiero",mcLogText:"sanitización de telemetría",
-  mcLogCode:"código sanitizado de error",mcScheduleIdle:"programación sin cálculo de importes",
-  mcSesionRow:"fila de telemetría de sesión de bróker (vocabulario cerrado), no cálculo financiero"
+  mcLogCode:"código sanitizado de error",mcScheduleIdle:"programación sin cálculo de importes"
 };
 
 export function scopeDependencies(scope,read,functions=logicFunctions(read)){
