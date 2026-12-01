@@ -29,6 +29,39 @@ function obLogBank(raw: unknown): string {
   return names.find((name) => name.toLowerCase() === String(raw || "").toLowerCase()) || "banco";
 }
 
+/* #342 (01/12/2026): ¿QUÉ MANDA EL BANCO EN LAS FILAS QUE ACABAN EN «Movimiento»? Solo los NOMBRES de
+   los campos con algo dentro (un nivel de anidado: «bank_transaction_code.description»), nunca sus
+   valores: es lo que falta para decidir de dónde sacar el nombre sin adivinar. El comercio NO se
+   cambia en `mapTransaction`: en Trade Republic no hay ext_id y «Movimiento» es la identidad de la
+   fila (clave día|importe|comercio, gemelos pendiente→reservado y la pata de llegada de un traspaso
+   propio); otro nombre para filas ya guardadas las duplicaría. null si la fila ya tiene nombre.
+   Vive aquí y no en _shared: los arneses de bank-sync inyectan una lista cerrada de imports. */
+// deno-lint-ignore no-explicit-any
+function clavesSinNombre(t: any): string[] | null {
+  if (!t || typeof t !== "object" || mapTransaction(t).merchant !== "Movimiento") return null;
+  const lleno = (v: unknown): boolean => v != null && (typeof v !== "string" || v.trim() !== "")
+    && (Array.isArray(v) ? v.some(lleno) : typeof v !== "object" || Object.values(v as object).some(lleno));
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(t)) {
+    if (!lleno(v)) continue;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const sub = Object.entries(v as Record<string, unknown>).filter(([, x]) => lleno(x)).map(([s]) => k + "." + s);
+      out.push(...(sub.length ? sub : [k]));
+    } else out.push(k);
+  }
+  return out.sort();
+}
+/* Cuántas filas acaban en «Movimiento» y qué campos traían. Una línea por cuenta y solo si hay
+   alguna; banco de lista cerrada, nada más. */
+function logFilasSinNombre(raw: unknown, txs: unknown[]) {
+  const claves = new Set<string>();
+  let n = 0;
+  for (const t of txs) { const c = clavesSinNombre(t); if (c) { n++; c.forEach((k) => claves.add(k)); } }
+  if (!n) return;
+  const bank = String(raw || "").toLowerCase() === "trade republic" ? "Trade Republic" : obLogBank(raw);
+  console.log(JSON.stringify({ ev: "ob_sin_nombre", bank, filas: n, de: txs.length, claves: [...claves].sort() }));
+}
+
 function obReadFailureCode(err: unknown) {
   const msg = String((err as Error)?.message || err || "");
   // Una segunda pasada recibe ya el código cerrado; no debe perder su causa.
@@ -358,6 +391,7 @@ Deno.serve(withCors(async (req: Request) => {
         } else try {
           const tx = await fetchBankTransactions(jwt, uid, plan.windowStart, counted(uid, false), accountDeadline - Date.now());
           row.transactions = (tx.transactions || []).map(mapTransaction);
+          logFilasSinNombre(link?.aspsp_name, tx.transactions || []);
           row.count = row.transactions.length;
           row.ok = true;
           row.truncated = tx.truncated;

@@ -130,6 +130,7 @@ const steps = [
   ["backup-snapshot", ["node", "tests/backup-snapshot.test.mjs"]],
   ["backup-sin-datos-banco", ["node", "tests/backup-sin-datos-banco.test.mjs"]],
   ["bank-merchant-category", ["node", "tests/bank-merchant-category.test.mjs"]],
+  ["ob-sin-nombre-claves", ["node", "tests/ob-sin-nombre-claves.test.mjs"]],
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
   ["help-assistant", ["node", "tests/help-assistant.test.mjs"]],
   ["guard-privacy", ["node", "scripts/guard-privacy.mjs"]],
