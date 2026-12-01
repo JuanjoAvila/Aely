@@ -40,6 +40,8 @@ test("lo pagué de otra forma: sale de Para revisar, deja de sumar, se deshace y
   await expect(recibos.getByTestId("plan-review")).toHaveCount(0);
   await expect(queda(recibos)).toHaveText(await eur(50));
   const pagados = recibos.getByTestId("plan-paid");
+  // El aviso de Deshacer (5 s, flotante) cubre 32 px del final de la lista: se sube el scroll como haría quien lo toca (medido: la página se desplaza 199).
+  await pagados.locator(".pr6-paid-h").evaluate((e) => e.scrollIntoView({ block: "center" }));
   await pagados.locator(".pr6-paid-h").click();
   await expect(pagados.locator('[data-recibo="fixed_agua"]')).toContainText("marcado a mano");
   await expect.poll(async () => (await guardado(page, "agua")).pagadoAMano).toEqual({ [2026 * 12 + 10]: 18 });
@@ -52,6 +54,7 @@ test("lo pagué de otra forma: sale de Para revisar, deja de sumar, se deshace y
   await expect.poll(async () => (await guardado(page, "agua")).pagadoAMano).toBeUndefined();
   // La ficha de un recibo marcado a mano lo dice y ofrece Desmarcar, no «Ya está pagado».
   await marcar();
+  await pagados.locator('[data-recibo="fixed_agua"]').evaluate((e) => e.scrollIntoView({ block: "center" }));
   await pagados.locator('[data-recibo="fixed_agua"]').click();
   const ficha = page.locator('.v4-sheet[data-sheet="recibo"]');
   await expect(ficha.getByTestId("recibo-a-mano")).toContainText("Marcado a mano");
@@ -152,6 +155,10 @@ test("Deshacer tras devolver un saltado avisa si la fila cambió entretanto", as
   await pagados.locator(".pr6-paid-h").click();
   await pagados.locator('[data-pausado="1"][data-recibo="fixed_com"]').click();
   await expect(recibos.getByTestId("plan-review").locator('[data-recibo="fixed_com"]')).toHaveCount(1);
+  // Lo que había en disco ANTES de volver a pausar: el saltado ya devuelto (sin pausa). Se espera a que esté,
+  // para que la espera de abajo no la dé por buena con la pausa del principio todavía en disco.
+  const pausaEnDisco = () => page.evaluate(() => mcLoadRaw(mcStateKey()).fixed[0].pausedUntil);
+  await expect.poll(pausaEnDisco).toBeUndefined();
   // Entretanto la fila cambia por otro camino (aquí, pausándola otra vez desde su ficha; en la vida
   // real suele ser una sync): el Deshacer ya no puede reponer la foto y lo tiene que decir.
   await recibos.getByTestId("plan-review").locator('[data-recibo="fixed_com"]').click();
@@ -159,7 +166,11 @@ test("Deshacer tras devolver un saltado avisa si la fila cambió entretanto", as
   await ficha.locator('[data-act="pausar"]').click();
   await ficha.locator('[data-pausa="h2"]').click();
   await expect(ficha).toHaveCount(0);
-  const tras = await page.evaluate(() => mcLoadRaw(mcStateKey()).fixed[0].pausedUntil);
+  // El guardado va después de cerrar la ficha: leerlo a la primera daba `undefined` con la CPU cargada
+  // (dos de cuatro pasadas con 2 workers, integración 240-dinero) y el test comparaba contra eso. Se espera a
+  // que CAMBIE respecto a lo de antes de volver a pausar (arriba: sin pausa).
+  await expect.poll(pausaEnDisco).not.toBeUndefined();
+  const tras = await pausaEnDisco();
   await recibos.getByTestId("plan-deshacer").getByRole("button", { name: "Deshacer" }).click();
   await expect(page.getByText("No se pudo deshacer: ha cambiado mientras tanto")).toBeVisible();
   expect(await page.evaluate(() => mcLoadRaw(mcStateKey()).fixed[0].pausedUntil)).toBe(tras);

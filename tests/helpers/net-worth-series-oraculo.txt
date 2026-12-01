@@ -188,7 +188,7 @@ function netWorthSeries(state, options){
       // efectivo con un cierre de hace dos semanas recortaba toda la serie a esa fecha (13/10).
       // Los cierres guardan el saldo entero: pesan la misma parte que el de hoy.
       const part=shares[i]===1?points:points.map(function(p){ return Object.assign({},p,{value:p.value*shares[i]}); });
-      manual.push({value:values[i],points:part,before:part.length?part[0].value:0});
+      manual.push({kind:"manual",value:values[i],points:part,before:part.length?part[0].value:0});
       if(points.length) gaps.push({day:points[0].day,kind:"manual",name:r.item.name||bank,constant:true,prior:true});
     }
     if(points.length&&(!first||points[0].day<first)) first=points[0].day;
@@ -291,8 +291,19 @@ function netWorthSeries(state, options){
     if(a&&(!Number.isFinite(a.value))){gaps.push({kind:"asset",name:a.name,unknown:true});return;}
     const value=a?a.value:0,legacy=points.length>0&&!!points[0].legacy;
     // Un bien con escalones propios tampoco recorta: antes del primero conserva ese primer valor.
-    const stepped=!legacy&&points.length>0&&!points[0].born;
-    assetRows.push({value:value,points:points,before:legacy||stepped?points[0].value:0});
+    // El alta desde Bienes también (gráfica 1M, 30/11/2026): darlo de alta no prueba que se
+    // comprara ese día, y un coche que ya tenía entraba como un salto de su valor entero. Solo
+    // nace de cero si el banco enseña el pago (una salida de su importe, ±2 %, entre diez días
+    // antes y tres después): ahí el dinero sale de la cuenta y entra en el bien, sin duplicarlo.
+    const born=!legacy&&points.length>0&&!!points[0].born, bornCivil=born?Date.parse(points[0].day)/864e5:0, bornCents=born?Math.round(points[0].value*100):0;
+    const paid=born?entries.find(function(row){
+      return flowBanks[row.bank]&&!row.ownTransfer&&row.cents>0&&row.civil>=bornCivil-10&&row.civil<=bornCivil+3&&Math.abs(row.cents-bornCents)<=Math.max(100,Math.abs(bornCents)*.02);
+    }):null;
+    const stepped=!legacy&&points.length>0&&(!born||!paid);
+    // Pagado unos días antes del alta, el bien ya existe desde el pago: si no, esos días el dinero
+    // había salido de la cuenta sin entrar en ninguna parte.
+    const own=paid&&paid.day<points[0].day?[{day:paid.day,value:points[0].value}].concat(points):points;
+    assetRows.push({kind:"asset",value:value,points:own,before:legacy||stepped?points[0].value:0});
     if(legacy||stepped)gaps.push({day:legacy&&points.length>1?points[1].day:legacy?today:points[0].day,kind:"asset",name:a&&a.name,constant:true,prior:true});
     else if(!points.length&&a)gaps.push({kind:"asset",name:a.name,constant:true});
   });
@@ -323,6 +334,34 @@ function netWorthSeries(state, options){
     return function(day){ let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>1;if(list[mid][key]<=day)lo=mid+1;else hi=mid;}return lo?acc[lo-1]:0; };
   };
   const happenedBy=sumBy("day"),includedBy=sumBy("absorb");
+  /* EL PUNTO DE HOY SE CASA CON EL ÚLTIMO DATO (gráfica 1M, 30/11/2026). Hoy sale de lo que se ve
+     en vivo y los días de antes de las fotos (inversiones) y los cierres guardados (cuentas
+     manuales, bienes). Si el último dato es de hace varios días, todo lo que cambió entre medias
+     caía de golpe en hoy: un escalón vertical el último día y «6.031 € más que el mes pasado»
+     contado como si hubiera pasado hoy. Entre el último dato y hoy no se sabe cuándo cambió, así
+     que la línea va recta de uno a otro y la «i» lo dice. Con el dato de ayer no hay hueco y lo de
+     hoy se ve entero; un cobro en una cuenta del banco sale de sus movimientos y tampoco cambia. */
+  const gapOf=function(day,fromCents,toCents){
+    const days=Math.round((todayMs-Date.parse(day+"T12:00:00Z"))/864e5);
+    return days>1&&toCents!==fromCents?{from:day,days:days,cents:toCents-fromCents}:null;
+  };
+  const bridges=[];
+  {const lastInv=investments.filter(function(p){ return p.day<today; }).pop();
+   // Lo aportado y ya recogido por la foto de hoy no es cambio de valor: se descuenta; lo que
+   // sigue en camino ya lo trata la regla de arriba.
+   const g=lastInv&&gapOf(lastInv.day,Math.round(lastInv.value*100)+includedBy(today)-includedBy(lastInv.day),Math.round(invested*100));
+   if(g){ g.kind="investment";bridges.push(g); }}
+  steps.forEach(function(s){
+    // Un bien solo deja escalón cuando cambia su valor, así que uno con fecha de hoy es un cambio de
+    // hoy y se ve entero. Los cierres de una cuenta manual se apuntan cada vez que se abre Cartera,
+    // cambie o no: el de hoy no dice cuándo cambió.
+    const past=s.points.filter(function(p){ return p.day<today; }).pop(), dated=s.kind==="asset"&&s.points.some(function(p){ return p.day===today; });
+    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100),Math.round(s.value*100)):null;
+    if(s.bridge){ s.bridge.kind=s.kind;bridges.push(s.bridge); }
+  });
+  bridges.forEach(function(b){ gaps.push({kind:"bridge",of:b.kind,day:b.from}); });
+  const along=function(b,ms){ if(!b) return 0;const k=Math.round((ms-Date.parse(b.from+"T12:00:00Z"))/864e5);return k>0&&k<b.days?Math.round(b.cents*k/b.days):0; };
+  const invBridge=bridges.find(function(b){ return b.kind==="investment"; });
   let invIndex=investments.length-1;
   for(let ms=Date.parse(today+"T12:00:00Z"),from=Date.parse(start+"T12:00:00Z");ms>=from;ms-=864e5){
     const day=utcFmt.format(ms);
@@ -333,11 +372,11 @@ function netWorthSeries(state, options){
     // plano en vez de pintar la aportación como una caída (revisión 13/10).
     const photo=invIndex>=0?investments[invIndex]:invKnown;
     let inv=day===today?invested:photo?photo.value+(happenedBy(day)-includedBy(photo.day))/100:0;
-    let value=cash+Math.round(inv*100)-Math.round(debt.at(day)*100);
+    let value=cash+Math.round(inv*100)-Math.round(debt.at(day)*100)+along(invBridge,ms);
     steps.forEach(function(s,i){
       while(indices[i]>=0&&s.points[indices[i]].day>day)indices[i]--;
       const v=day===today||!s.points.length?s.value:indices[i]>=0?s.points[indices[i]].value:s.before||0;
-      value+=Math.round(v*100);
+      value+=Math.round(v*100)+along(s.bridge,ms);
     });
     out.push({day:day,value:value/100});cash-=daily[day]||0;
   }

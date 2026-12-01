@@ -739,7 +739,9 @@ t("la tanda de edición actual conserva sus guardas sin congelar el historial fu
   const current=reg["inc-0310-01-meta-regla"];
   // Integración 4.26.129: la limpieza borró el comentario que cerraba el bloque de pinNavVisible (hoy cierra en endTopClearNow)
   // y la función freqLabel; la alta anterior se compara con la ancla de hoy, sin exigir que sobreviva un texto borrado a propósito.
-  const deHoy=e=>e.to==="  // clear del tope: solo API residual"?{...e,to:"  const endTopClearNow=function(doReveal){"}:e;
+  // Ronda E2 (21/11): al quitar `syncPageTouchAction` el ancla de esta alta pasa a `ultimoScrollH` (misma unidad, otro `from`).
+  const reanclaE2=e=>e.from==="  const syncPageTouchAction=function(pageEl, pageIdx){"&&e.to==="  const onPageScroll=function(e){"?{...e,from:"  const ultimoScrollH=useRef(0);"}:e;
+  const deHoy=e=>reanclaE2(e.to==="  // clear del tope: solo API residual"?{...e,to:"  const endTopClearNow=function(doReveal){"}:e);
   for(const entry of previous.web.filter(e=>e.function!=="freqLabel").map(deHoy))assert.ok(current.web.some(x=>JSON.stringify(x)===JSON.stringify(entry)||(entry.members&&x.file===entry.file&&x.data===entry.data&&x.members&&entry.members.every(m=>x.members.includes(m)))),"la alta anterior conserva "+JSON.stringify(entry));  // la 135 amplía los miembros de `cloud` (deleteExpense, logEvent): se conserva lo anterior y puede crecer
   for(const key of Object.keys(previous).filter(k=>k!=="web"))assert.deepEqual(current[key],previous[key],"la alta conserva "+key);
 });
@@ -793,6 +795,102 @@ t("la cura corre al cargar y al adoptar la nube", () => {
   // Antes el return era `Object.assign({},next,…)`; desde PR297 `next` pasa por planSyncDerived. La intención no cambia:
   // lo que devuelve el updater parte de la cura (`next`) Y lleva el marcador de commit en el MISMO objeto.
   assert.ok(/return Object\.assign\(\{\},planSyncDerived\(next,prev\),[^\n]*\{\[cloudMergeKey\.current\]:\{read:read\}\}\)/.test(adopta),"el estado curado viaja con el marcador de commit");
+});
+
+// Hojas de meta (hojas-255): el interruptor «Restar del presupuesto» crea, actualiza y quita la regla mensual de ESA meta con el
+// motor de siempre. Antes de la tanda la tarjeta «Ahorro mensual» era el único camino; sin esta función no hay otro.
+t("metaReservaSync: encender crea una mensual fija, cambiar el «Al mes» la actualiza sin duplicar y apagar libera lo apartado", () => {
+  assert.equal(typeof ctx.metaReservaSync, "function", "la función de la hoja de meta existe");
+  const base = { goals: [{ id: "g1", name: "Viaje", target: 3000, saved: 0 }, { id: "g2", name: "Otra", target: 500, saved: 0 }], settings: { reservaRules: [] }, reservaLog: [], expenses: [], accounts: [] };
+  const on = ctx.metaReservaSync(base, "g1", true, 80, "r-nueva");
+  const reglas = on.settings.reservaRules;
+  assert.equal(reglas.length, 1);
+  assert.deepEqual({ id: reglas[0].id, goalId: reglas[0].goalId, kind: reglas[0].kind, value: reglas[0].value, mensual: reglas[0].mensual }, { id: "r-nueva", goalId: "g1", kind: "fixed", value: 80, mensual: true });
+  // Doble escritura (updater repetido) = una regla.
+  assert.equal(ctx.metaReservaSync(on, "g1", true, 80, "r-nueva").settings.reservaRules.length, 1);
+  const cambia = ctx.metaReservaSync(on, "g1", true, 95.5, "otro-id");
+  assert.deepEqual(cambia.settings.reservaRules.map(r => [r.id, r.value]), [["r-nueva", 95.5]]);
+  // Sin «Al mes» no inventa un importe; las reglas de otra meta no se tocan.
+  assert.equal(ctx.metaReservaSync(base, "g1", true, 0, "x"), base);
+  const dos = ctx.metaReservaSync(on, "g2", true, 20, "r-g2");
+  assert.equal(dos.settings.reservaRules.length, 2);
+  const off = ctx.metaReservaSync(dos, "g1", false, 80, "x");
+  assert.deepEqual(off.settings.reservaRules.map(r => r.goalId), ["g2"]);
+  // Una regla con % o de reparto por ingreso no se reescribe mientras siga encendido, y apagar sí la quita.
+  const pct = { id: "p1", name: "Extra", kind: "pct", value: 10, goalId: "g1", mensual: false };
+  const conPct = { ...base, settings: { reservaRules: [pct] } };
+  assert.equal(ctx.metaReservaSync(conPct, "g1", true, 90, "x"), conPct);
+  assert.equal(ctx.metaReservaSync(conPct, "g1", false, 90, "x").settings.reservaRules.length, 0);
+  // Varias reglas de la misma meta: encendido no reescribe ninguna; apagar las quita todas.
+  const mens = { id: "m1", name: "", kind: "fixed", value: 50, goalId: "g1", mensual: true };
+  const dosReglas = { ...base, settings: { reservaRules: [mens, pct] } };
+  assert.equal(ctx.metaReservaSync(dosReglas, "g1", true, 90, "x"), dosReglas);
+  assert.equal(ctx.metaReservaSync(dosReglas, "g1", false, 90, "x").settings.reservaRules.length, 0);
+  // Céntimos: se redondea a 2 decimales.
+  assert.equal(ctx.metaReservaSync(base, "g1", true, 33.333, "q").settings.reservaRules[0].value, 33.33);
+});
+
+t("debtEditResult: el interruptor de la hoja escribe restarPres solo si cambia y al apagar quita el campo", () => {
+  const d = { id: "d", name: "Deuda", value: 1000, original: 1000, monthly: 100, months: 10, day: 5, asOf: 2026 * 12 + 8, account: "sabadell" };
+  const form = ctx.debtEditDraft(d);
+  assert.equal(ctx.debtEditResult(d, form).item, d, "sin tocar nada devuelve la misma deuda");
+  const on = ctx.debtEditResult(d, { ...form, restarPres: true }).item;
+  assert.equal(on.restarPres, true);
+  const off = ctx.debtEditResult(on, { ...ctx.debtEditDraft(on), restarPres: false }).item;
+  assert.equal("restarPres" in off, false, "apagado se quita, no queda a false");
+  assert.equal(ctx.debtEditResult(on, ctx.debtEditDraft(on)).item, on, "un borrador sin el campo no lo toca");
+});
+
+// H1: apagar y encender el interruptor de una meta el mismo mes crea una regla NUEVA (otro id). Antes acreditaba la meta otra vez.
+// El reloj de la app se fija en `ahora`: `metaReservaSync` → `addReservaRule` aplica la mensual con `Date.now()` (en la app los
+// dos relojes son el mismo). Con el del sistema, desde el 1/12/2026 el alta asentaba diciembre y el `ahora` de noviembre
+// asentaba OTRA vez: 160 en vez de 80, un rojo que solo dependía de la fecha del día.
+const conReloj = (ms, fn) => {
+  const Real = ctx.Date;
+  ctx.Date = class extends Real { constructor(...a) { super(...(a.length ? a : [ms])); } static now() { return ms; } };
+  try { return fn(); } finally { ctx.Date = Real; }
+};
+t("H1: apagar y encender el interruptor el mismo mes no acredita dos veces", () => conReloj(Date.parse("2026-11-26T10:00:00Z"), () => {
+  const ahora = Date.parse("2026-11-26T10:00:00Z");
+  const base = { goals: [{ id: "g1", name: "Viaje", target: 3000, saved: 0 }], settings: { reservaRules: [] }, reservaLog: [], expenses: [], accounts: [] };
+  const suma = (s) => +s.reservaLog.reduce((a, x) => a + x.amount, 0).toFixed(2);
+  let s1 = ctx.applyReservaMensual(ctx.metaReservaSync(base, "g1", true, 80, "r1"), ahora);
+  assert.equal(s1.goals[0].saved, 80); assert.equal(suma(s1), 80);
+  const off = ctx.metaReservaSync(s1, "g1", false, 80, "x");
+  assert.equal(suma(off), 0, "apagado libera el presupuesto");
+  assert.equal(off.goals[0].saved, 80, "lo ya ahorrado se queda en la meta");
+  // Encender otra vez (regla con id nuevo): el presupuesto vuelve a bajar 80, la meta NO recibe otros 80.
+  const s2 = ctx.applyReservaMensual(ctx.metaReservaSync(off, "g1", true, 80, "r2"), ahora);
+  assert.equal(s2.goals[0].saved, 80, "la meta no se acredita dos veces");
+  assert.equal(suma(s2), 80, "el presupuesto vuelve a reservar lo apartado");
+  assert.strictEqual(ctx.applyReservaMensual(s2, ahora), s2, "idempotente");
+  const s3 = ctx.applyReservaMensual(ctx.metaReservaSync(ctx.metaReservaSync(s2, "g1", false, 80, "x"), "g1", true, 80, "r3"), ahora);
+  assert.equal(s3.goals[0].saved, 80); assert.equal(suma(s3), 80);
+  // Subir el «Al mes» en el segundo encendido: solo se acredita la diferencia.
+  const s4 = ctx.applyReservaMensual(ctx.metaReservaSync(ctx.metaReservaSync(s3, "g1", false, 80, "x"), "g1", true, 100, "r4"), ahora);
+  assert.equal(s4.goals[0].saved, 100); assert.equal(suma(s4), 100);
+  // Mes siguiente: aporta otra vez entero (la identidad es por mes).
+  const s5 = ctx.applyReservaMensual(s4, Date.parse("2026-12-02T10:00:00Z"));
+  assert.equal(s5.goals[0].saved, 200);
+  // Otra meta no se ve afectada por lo de la primera.
+  const dos = { ...base, goals: base.goals.concat([{ id: "g2", name: "Otra", target: 500, saved: 0 }]) };
+  let d = ctx.metaReservaSync(ctx.applyReservaMensual(ctx.metaReservaSync(dos, "g1", true, 80, "a"), ahora), "g1", false, 80, "x");
+  d = ctx.applyReservaMensual(ctx.metaReservaSync(d, "g2", true, 30, "b"), ahora);
+  assert.deepEqual(d.goals.map(g => g.saved), [80, 30]);
+}));
+
+// H2-H4: una meta cumplida no reserva nada; su hoja no enseña el interruptor encendido y guardarla no toca sus reglas.
+t("H2-H4: la hoja de una meta cumplida no muestra el interruptor ni toca las reglas", () => {
+  const src = fs.readFileSync("src/modules/09-tab-debts-goals.js", "utf8");
+  assert.equal(typeof ctx.metaFormCumplida, "function");
+  assert.equal(ctx.metaFormCumplida({ target: "100", saved: "100" }), true);
+  assert.equal(ctx.metaFormCumplida({ target: "100", saved: "40,5" }), false);
+  assert.equal(ctx.metaFormCumplida({ target: "", saved: "0" }), false);
+  assert.ok(/state&&!metaFormCumplida\(form\)&&React\.createElement\(RptRestarHoja/.test(src), "el interruptor se oculta con la meta cumplida");
+  assert.ok(/restarPres:metaTieneRegla\(state,goal\.id\)&&reservaMetaActiva\(state,goal\.id\)/.test(src), "encendido solo si la meta sigue activa");
+  assert.ok(/if\(inactivaAlAbrir&&f\.restarPres!==true\)\{ closer\.current/.test(src) && /const on=f\.restarPres===true&&!metaFormCumplida\(f\)/.test(src), "una meta inactiva sin tocar no sincroniza reglas; una activa que queda cumplida deja de reservar");
+  const st = { goals: [{ id: "g1", target: 100, saved: 100, done: true }], settings: { reservaRules: [{ id: "m", kind: "fixed", value: 10, goalId: "g1", mensual: true }] } };
+  assert.equal(ctx.metaTieneRegla(st, "g1") && ctx.reservaMetaActiva(st, "g1"), false);
 });
 
 console.log("\nreserva-dinero: OK");

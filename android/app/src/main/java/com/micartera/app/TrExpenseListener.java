@@ -1,5 +1,7 @@
 package com.micartera.app;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Build;
 import android.service.notification.NotificationListenerService;
@@ -83,10 +85,60 @@ public class TrExpenseListener extends NotificationListenerService {
        ESTA es la línea que hay que mirar (no habrá falsos positivos, solo silencio). */
     private static final String WALLET_CHANNEL = "tapandpay";
 
+    /*
+     * SALUD DEL LECTOR (feedback 2026-11-30: un gasto de TR no entró en el OnePlus 13). ColorOS y
+     * otras capas «ahorradoras» matan este servicio y Android no siempre lo vuelve a enlazar: el
+     * permiso sigue concedido, Ajustes dice «Activo» y aun así no llega nada hasta reiniciar el
+     * móvil. Se apunta cuándo conectó, cuándo se cayó y cuándo oyó a TR por última vez para que
+     * la web pueda avisar con datos, y no con una suposición.
+     */
+    static final String SALUD_PREFS = "micartera_trlistener";
+    // Vive en el proceso: si el sistema mató el proceso, al reabrir la app arranca en false y
+    // solo vuelve a true cuando Android enlaza el servicio de verdad. Las prefs no valen para
+    // esto, porque al matar el proceso no llega `onListenerDisconnected` y dirían «conectado».
+    static volatile boolean conectado = false;
+
+    private void marca(String clave) {
+        try {
+            getSharedPreferences(SALUD_PREFS, MODE_PRIVATE).edit()
+                    .putLong(clave, System.currentTimeMillis()).apply();
+        } catch (Exception ignored) {}
+    }
+
+    /**
+     * Pide a Android que vuelva a enlazar el lector si hay permiso y no está conectado. Es
+     * inocuo si ya lo estaba. `requestRebind` existe desde API 24; en 23 (minSdk) no hay nada que
+     * hacer salvo el aviso de la web.
+     */
+    static void rebindSiSordo(Context ctx) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.N || conectado || ctx == null) return;
+        try {
+            boolean permiso = androidx.core.app.NotificationManagerCompat
+                    .getEnabledListenerPackages(ctx).contains(ctx.getPackageName());
+            if (!permiso) return;
+            requestRebind(new ComponentName(ctx, TrExpenseListener.class));
+        } catch (Exception ignored) {}
+    }
+
+    @Override
+    public void onListenerDisconnected() {
+        conectado = false;
+        marca("lastOff");
+        // Sin esto el servicio se queda sordo hasta reiniciar: Android no lo re-enlaza solo
+        // después de una desconexión, y ColorOS lo desconecta a menudo (2026-11-30).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            try { requestRebind(new ComponentName(this, TrExpenseListener.class)); } catch (Exception ignored) {}
+        }
+        super.onListenerDisconnected();
+    }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         String pkg = sbn.getPackageName();
         if (TR_PACKAGE.equals(pkg)) {
+            // Cualquier noti de TR prueba que el lector la oye, sea gasto o no: es lo que mira el
+            // aviso de «no recibo tus notificaciones de TR».
+            marca("lastTr");
             handleNotiGasto(sbn, "tr");
             return;
         }
@@ -156,12 +208,13 @@ public class TrExpenseListener extends NotificationListenerService {
 
         CharSequence titleCs = sbn.getNotification().extras.getCharSequence("android.title");
         CharSequence textCs = sbn.getNotification().extras.getCharSequence("android.text");
+        CharSequence bigCs = sbn.getNotification().extras.getCharSequence("android.bigText");
         final String title = titleCs != null ? titleCs.toString() : "";
-        final String text = textCs != null ? textCs.toString() : "";
-
-        // Solo notificaciones con pinta de movimiento (mencionan un importe).
+        // Solo notificaciones con pinta de movimiento (mencionan un importe). Si el importe no viene
+        // en `android.text`, en TR se mira bigText y, con verbo de compra, el título (ver textoConImporte).
+        final String text = textoConImporte(fuente, textCs != null ? textCs.toString() : "",
+                bigCs != null ? bigCs.toString() : "", title);
         if (text.isEmpty()) return;
-        if (!text.contains("€") && !HAS_AMOUNT.matcher(text).find()) return;
 
         long now = System.currentTimeMillis();
 
@@ -227,6 +280,54 @@ public class TrExpenseListener extends NotificationListenerService {
             if (postIngest(INGEST_URL, body) == REINTENTAR) encolar(INGEST_URL, body);
             vaciarCola();
         }).start();
+    }
+
+    /**
+     * Verbo de compra con tarjeta: sin él, un importe fuera de text (bigText o título) no basta
+     * (devoluciones, cotizaciones, saldos, alertas, órdenes…). Alineado con COMPRA_TARJETA de
+     * supabase/functions/_shared/ingest_logic.ts, más catalán «vas pagar/gastar» y «spent» suelto.
+     */
+    private static final Pattern VERBO_COMPRA = Pattern.compile(
+            "(?iu)\\b(gastaste|pagaste|spent|has\\s+gastado|has\\s+pagado"
+            + "|pago\\s+con\\s+tarjeta|compra\\s+con\\s+tarjeta|you\\s+paid"
+            + "|has\\s+gastat|has\\s+pagat|vas\\s+pagar|vas\\s+gastar)\\b");
+
+    /** Con verbo de compra; el espacio duro (U+00A0) y el estrecho (U+202F) cuentan como espacio. */
+    static boolean conVerboCompra(String s) {
+        if (s == null || s.isEmpty()) return false;
+        return VERBO_COMPRA.matcher(s.replace('\u00A0', ' ').replace('\u202F', ' ')).find();
+    }
+
+    private static boolean conImporte(String s) {
+        return s != null && !s.isEmpty() && (s.contains("€") || HAS_AMOUNT.matcher(s).find());
+    }
+
+    /** Compat: el camino de Trade Republic. */
+    static String textoConImporte(String text, String bigText, String title) {
+        return textoConImporte("tr", text, bigText, title);
+    }
+
+    /**
+     * El `texto` que se manda a `ingest`, o "" si la noti no parece un movimiento.
+     *  · text con importe → text, igual que siempre (TR y Wallet).
+     *  · Wallet sin importe en text → "" (sin cambios: su título es el comercio).
+     *  · TR: NUNCA se sustituye text. Se le suma bigText (solo bigText si ya contiene a text), para
+     *    que el servidor siga viendo el ruido de text («alerta de precio», «orden ejecutada»…).
+     *  · TR con el importe solo en bigText: únicamente si text+bigText trae verbo de compra; si no,
+     *    devoluciones, cotizaciones o saldos saldrían como gasto por defecto en el servidor.
+     *  · TR con el importe solo en el título: únicamente si el título trae verbo de compra; entonces
+     *    se añade AL FINAL (el servidor saca importe y comercio del texto) y el título sigue igual.
+     */
+    static String textoConImporte(String fuente, String text, String bigText, String title) {
+        text = text != null ? text : "";
+        bigText = bigText != null ? bigText : "";
+        if (conImporte(text)) return text;
+        if (!"tr".equals(fuente)) return "";
+        String cuerpo = bigText.isEmpty() ? text
+                : (text.isEmpty() || bigText.contains(text)) ? bigText : (text + " " + bigText);
+        if (conImporte(bigText)) return conVerboCompra(cuerpo) ? cuerpo.trim() : "";
+        if (conImporte(title) && conVerboCompra(title)) return (cuerpo + " " + title).trim();
+        return "";
     }
 
     /** Huella estable y opaca. Si SHA-256 no existiera, se omite: nunca se usa un hash débil. */
@@ -352,6 +453,8 @@ public class TrExpenseListener extends NotificationListenerService {
     @Override
     public void onListenerConnected() {
         super.onListenerConnected();
+        conectado = true;
+        marca("lastOn");
         new Thread(this::vaciarCola).start();
     }
 

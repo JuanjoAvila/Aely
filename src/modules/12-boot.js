@@ -96,6 +96,109 @@ function mcFetchManifest(name){
   });
 }
 
+/* QUÉ SE LE PIDE AL INSTALADOR DEL OTA (SEG-01, 18/11/2026).
+   El bundle se instalaba sin comprobar nada: un zip truncado, uno que la caché de Pages sirve aún
+   viejo con el version.json ya nuevo, o uno cambiado por el camino entraba igual y se quedaba como
+   la app del móvil. Los workflows publican ahora el SHA-256 del zip en `checksum`, y el plugin
+   (Capgo 6.50.1, el de todas las APK con OTA) lo calcula al bajar y TIRA el bundle si no casa.
+   Sin `checksum` (manifiesto publicado antes de esto, o el del repo puente) se instala como
+   siempre: exigirlo dejaría sin actualizaciones a quien lee un manifiesto viejo. Esto es
+   integridad, no autenticidad: quien pudiera cambiar el zip en Pages cambiaría también el
+   manifiesto. La firma con clave propia llega con la APK que lleve la clave pública.
+   En estable el zip lleva `?v=`: Pages cachea `bundle.zip` unos minutos y, con el checksum,
+   servir el viejo ya no instala nada malo, pero haría fallar cada intento hasta que caducara.
+   En beta no: es un asset de release, que no pasa por esa caché.
+   El zip sale del MISMO canal que el manifiesto (`_from`, ver mcManifestJson): un móvil en beta
+   cuyo version.json cae a estable (404 en la release) pedía el zip de beta con el checksum del
+   estable, y el plugin lo tiraba cada vez (revisión de seguridad de la ronda C). */
+function mcManifestJson(r){
+  return Promise.resolve(r.json()).then(function(v){
+    if(v&&typeof v==="object") v._from=r.from;
+    return v;
+  });
+}
+function mcBundleOpts(v){
+  var base=v._from==="stable"?_mcOtaBASE:mcUpdBase(), o={url:base+"bundle.zip", version:v.version};
+  if(base===_mcOtaBASE) o.url+="?v="+encodeURIComponent(v.version);
+  var c=typeof v.checksum==="string"?v.checksum.trim().toLowerCase():"";
+  if(/^[0-9a-f]{64}$/.test(c)) o.checksum=c;
+  return o;
+}
+
+/* LA FIRMA DEL OTA (SEG-01, ronda C2, 21/11/2026).
+   La APK que lleva la clave pública (65 en adelante) lo dice en `appInfo().otaKeyId`. En esa APK
+   el actualizador solo comprueba la firma si se le manda `sessionKey` no vacío: con el checksum
+   en claro lo daría por bueno, y quien escribiera en Pages colaría su bundle. Así que, con clave,
+   se manda la `signature` del manifiesto y, si el manifiesto no la trae, NO se descarga.
+   `sessionKey` va sin `:` a propósito: con dos partes el actualizador intentaría descifrar el zip.
+   Sin clave (APK 64 o anterior) todo sigue como antes: esa APK no sabría abrir la firma.
+   Si `appInfo` falla se trata como «sin clave»: quien ataca Pages no puede hacerlo fallar, y lo
+   contrario dejaría sin actualizaciones a un móvil sano por un tropiezo del puente. */
+function mcOtaKeyId(){
+  var mc=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MiCartera;
+  if(!mc||!mc.appInfo) return Promise.resolve("");
+  return Promise.resolve().then(function(){ return mc.appInfo(); }).then(function(i){
+    return (i&&typeof i.otaKeyId==="string")?i.otaKeyId:"";
+  }, function(){ return ""; });
+}
+function mcOtaOpts(v){
+  return mcOtaKeyId().then(function(k){
+    var o=mcBundleOpts(v);
+    if(!k) return o;
+    var f=typeof v.signature==="string"?v.signature.trim().toLowerCase():"";
+    if(!/^[0-9a-f]{512}$/.test(f)) throw new Error(t("ota_sin_firma"));
+    o.checksum=f; o.sessionKey="firmado";
+    return o;
+  });
+}
+
+/* UN BUNDLE VIEJO NO PUEDE VOLVER CON NÚMERO NUEVO (R2 de la revisión de la ronda B).
+   La firma cubre el zip, no la versión: quien escribiera en Pages podría servir un bundle antiguo
+   —bien firmado en su día— anunciándolo como el último. Lo para el propio bundle al arrancar: el
+   actualizador recuerda con qué versión se lo anunciaron y, si no es la que lleva sellada dentro,
+   no se da por bueno y se vuelve al anterior. Todo bundle firmado lleva ya esta comprobación,
+   porque la firma en CI nace con ella. Solo con clave: sin ella no hay firma que reutilizar.
+   Devuelve la versión anunciada si hay que rechazar, o "" en cualquier otro caso (también si
+   algo falla: ante la duda el bundle se confirma, que no confirmarlo lo desinstala). */
+function mcOtaVueltaAtras(up){
+  return mcOtaKeyId().then(function(k){
+    if(!k||!up.current) return "";
+    return up.current().then(function(c){
+      var b=c&&c.bundle;
+      if(!b||b.id==="builtin"||typeof b.version!=="string"||!b.version) return "";
+      return b.version!==CONFIG.APP_VERSION?b.version:"";
+    });
+  }).catch(function(){ return ""; });
+}
+/* Confirma el bundle al actualizador (si no, a los 10 s lo desinstala) salvo que sea una vuelta
+   atrás. El plazo existe para que nada de la comprobación pueda dejar el bundle sin confirmar. */
+function mcOtaConfirmar(up){
+  var hecho=false;
+  var listo=function(){ if(hecho) return; hecho=true; up.notifyAppReady().catch(function(){}); };
+  var plazo=setTimeout(listo, 3000);
+  var mira; try{ mira=mcOtaVueltaAtras(up); }catch(e){ mira=Promise.resolve(""); }
+  return mira.then(function(anunciada){
+    clearTimeout(plazo);
+    if(!anunciada||hecho){ listo(); return false; }
+    hecho=true;
+    // Se apunta para no volver a bajarla en cada arranque mientras siga publicada.
+    try{ localStorage.setItem("_otaRechazada", anunciada); localStorage.removeItem("_otaPending"); }catch(e){}
+    try{ cloud.logEvent('error','OTA vuelta atrás: anunciada '+anunciada+', dentro '+CONFIG.APP_VERSION); }catch(_){}
+    if(up.reset) up.reset({toLastSuccessful:true}).catch(function(){});
+    return true;
+  }, function(){ clearTimeout(plazo); listo(); return false; });
+}
+
+/* La APK comprueba el SHA-256 del fichero que baja si se le pasa (desde la 65; las anteriores
+   ignoran el campo). Sale de `apk.json`; si no viene o no tiene forma de SHA-256 no se manda,
+   porque la APK rechaza uno mal escrito en vez de instalar sin comprobar. */
+function mcApkArgs(info){
+  var o={url:info&&info.url};
+  var s=info&&typeof info.sha256==="string"?info.sha256.trim().toLowerCase():"";
+  if(/^[0-9a-f]{64}$/.test(s)) o.sha256=s;
+  return o;
+}
+
 /* QUÉ VERSIÓN SIRVE PRODUCCIÓN AHORA MISMO (2026-07-28).
    Siempre desde Pages (`_mcOtaBASE`), pase lo que pase con el canal: producción ES `main`, y el
    móvil en beta también tiene derecho a saber por dónde va el resto de la familia.
@@ -170,15 +273,15 @@ window._mcApplyChannelBundle=function(opts){
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   if(!up||!up.download) return Promise.resolve(false);
   return mcFetchManifest("version.json")
-    .then(function(r){ return r.json(); })
+    .then(mcManifestJson)
     .then(function(v){
       if(!v||!v.version||v.version===CONFIG.APP_VERSION) return false;
       if(toast) toast(tf("st_up_applying",{v:v.version}));
       /* NUNCA fiarse de `v.url` del manifiesto (2026-09-12): tras el renombre Aely, producción
          seguía anunciando `.../Mi-Cartera/bundle.zip` y el cambio de canal petaba aunque el
          bundle existiera en `/Aely/`. La base la decide el cliente (`mcUpdBase`); el manifiesto
-         solo aporta el número de versión. */
-      return up.download({url:mcUpdBase()+"bundle.zip", version:v.version})
+         solo aporta el número de versión (y el checksum del zip, ver mcBundleOpts). */
+      return mcOtaOpts(v).then(function(o){ return up.download(o); })
         .then(function(b){
           try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
           return up.set({id:b.id}).then(function(){ return true; });
@@ -325,7 +428,7 @@ window._mcDownloadOta=function(up, v, opts){
   // Pill YA mientras descarga (antes solo al terminar → «tarda un montón», 2026-07-16).
   if(!manual) window._mcSignalOtaPending(v.version);
   if(manual&&toast) toast(tf("st_up_applying",{v:v.version}));
-  return up.download({url:mcUpdBase()+"bundle.zip", version:v.version})
+  return mcOtaOpts(v).then(function(o){ return up.download(o); })
     .then(function(b){
       if(manual){
         try{ localStorage.setItem("_otaPending", v.version); }catch(e){}
@@ -346,7 +449,7 @@ window._mcCheckOtaUpdates=function(opts){
   // En beta, si el manifiesto no está (aún no hay ninguna beta publicada, o la release se borró),
   // se cae a estable en vez de dejar el móvil sin actualizaciones.
   return mcFetchManifest("version.json")
-    .then(function(r){ return r.json(); })
+    .then(mcManifestJson)
     .then(function(v){
       if(!v||!v.version) return false;
       if(v.version===CONFIG.APP_VERSION){
@@ -354,6 +457,10 @@ window._mcCheckOtaUpdates=function(opts){
         return false;
       }
       if(!window._mcNewerVer(v.version, CONFIG.APP_VERSION)) return false;
+      // Una versión que ya se rechazó al arrancar (ver mcOtaVueltaAtras) no se vuelve a bajar
+      // sola en cada arranque; a mano sí se puede reintentar.
+      var rech=null; try{ rech=localStorage.getItem("_otaRechazada"); }catch(e){}
+      if(!manual&&rech===v.version) return false;
       var pend=null; try{ pend=localStorage.getItem("_otaPending"); }catch(e){}
       if(pend===v.version){
         if(window._mcOtaReady&&window._mcOtaReady.id){
@@ -419,11 +526,11 @@ window._mcCheckApkUpdate=function(opts){
         if(mia==null) return porque(t("apk_why_noinfo"));
         window._mcApkWhy=tf("apk_why_state",{ch:canal, want:String(a.versionCode), have:String(mia)});
         if(Number(a.versionCode)<=mia) return false;
-        var payload={url:a.url, versionName:a.versionName||("v"+a.versionCode)};
+        var payload={url:a.url, versionName:a.versionName||("v"+a.versionCode), sha256:a.sha256};
         window._mcSignalApkUpdate(payload, !!manual);
         var startInstall=function(){
           if(toast) toast(tf("st_up_apk",{v:payload.versionName}));
-          return mc.installApk({url:payload.url}).then(function(r){
+          return mc.installApk(mcApkArgs(payload)).then(function(r){
             if(r&&r.needsPermission&&toast) toast(t("apk_perm"));
             return true;
           });
@@ -453,7 +560,7 @@ window._mcCheckApkUpdate=function(opts){
   try{
     var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
     if(!up) return;
-    up.notifyAppReady().catch(function(){});
+    mcOtaConfirmar(up);
     window._mcSyncOtaNative();
     window._mcRestoreOtaPending();
     setTimeout(function(){
@@ -502,7 +609,17 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
    de empezar. No retrasa nada perceptible: son dos frames.
    A/B idiomas (4.19.103): si el guardado es en/ca, esperamos el JSON ANTES del montaje para
    no pintar un frame en español. El splash sigue visible mientras tanto. */
+/* NADIE PUEDE METER LA APP EN UN MARCO (SEG-21, 18/11/2026). Una web ajena podría cargarla en un
+   <iframe> invisible y hacer que el dedo pulse aquí creyendo pulsar allí (clickjacking), con la
+   sesión de la nube abierta. `frame-ancestors` no vale en una <meta> y GitHub Pages no manda
+   X-Frame-Options (medido con curl ese día), así que se corta aquí: dentro de un marco no se
+   monta nada y la página queda en blanco. La APK y la PWA cargan siempre en la ventana principal,
+   y si mirar `top` lo prohíbe el navegador, también es un marco. */
+var _mcEnMarco=false;
+try{ _mcEnMarco=window.self!==window.top; }catch(e){ _mcEnMarco=true; }
+if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} }
 (function(){
+  if(_mcEnMarco) return;
   var montar=function(){
     ReactDOM.createRoot(document.getElementById('root')).render(React.createElement(ErrorBoundary,null,React.createElement(App)));
   };

@@ -100,6 +100,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     if(is.ent&&is.ent===a.ent) return true;
     return is.aspsp&&typeof entFromAspsp==="function"&&entFromAspsp(is.aspsp)===a.ent;
   });
+  const caducada=!!a._obKey&&!!a.stale&&a.staleKind==="expired"&&!!a.aspsp;
   const accionBanco=function(){
     if(!conectada){
       cerrar();
@@ -107,6 +108,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
       return;
     }
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
+    // Caducada sin aviso pendiente: sincronizar no la arregla, hay que volver a dar permiso al banco.
+    if(caducada&&typeof onReconnectBank==="function"){ onReconnectBank(a.aspsp); return; }
     if(typeof onBankSync==="function") onBankSync();
   };
   const verTodos=function(){
@@ -162,7 +165,9 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const sub=conectada?tf("ac_synced_sub",{bank:banco}):tf("ac_manual_sub",{bank:banco});
   const balanceDate=a.balanceAt||a.lastSync;
   const staleAge=conectada&&balanceDate?Date.now()-dateMs(balanceDate):0;
-  const stale=!!a.balanceStale||staleAge>48*60*60*1000;
+  // Las extra del banco marcan el fallo en `stale` (no `balanceStale`) y no traen hora: sin esto una
+  // con el permiso caducado salía en la ficha como si estuviera al día (30/11/2026).
+  const stale=!!a.balanceStale||(!!a._obKey&&!!a.stale)||staleAge>48*60*60*1000;
   const staleDay=stale&&balanceDate?new Date(balanceDate).toLocaleDateString(loc(),staleAge>6*24*60*60*1000?{day:"numeric",month:"short"}:{weekday:"long"}):"";
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:cerrar},
@@ -230,8 +235,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           !conectada && React.createElement("button",{type:"button",className:"v4-account-action"+(corrigiendo?" on":""),onClick:function(){
             if(corrigiendo) guardaSaldo(); else cambiaSaldo(""); setCorrigiendo(function(v){ return !v; });
           }},corrigiendo?t("done"):t("ac_fix_balance")),
-          !efectivo && React.createElement("button",{type:"button",className:"v4-account-action"+(issue?" warn":""),disabled:bankBusy,onClick:accionBanco},
-            bankBusy?t("bp_syncing"):t(!conectada?"ac_connect":(issue?"ac_reconnect":"ac_sync_now")))
+          !efectivo && React.createElement("button",{type:"button",className:"v4-account-action"+(issue||caducada?" warn":""),disabled:bankBusy,onClick:accionBanco},
+            bankBusy?t("bp_syncing"):t(!conectada?"ac_connect":(issue||caducada?"ac_reconnect":"ac_sync_now")))
         ),
         corrigiendo && !conectada && React.createElement("div",{className:"v4-account-correct"},
           React.createElement("div",{className:"v4-account-correct-row"},
@@ -271,14 +276,16 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
               React.createElement("div",{className:"am num"+(incoming?" pos":"")},(incoming?"+":"−")+eur(Math.abs(Number(e.amount)||0))));
           })
         ),
-        a._obKey
-          ? React.createElement("div",{className:"hint",style:{marginTop:15}}, t("v4_acc_locked"))
-          : borrando
+        /* Toda cuenta se puede quitar, sea del banco que sea y esté como esté la conexión (30/11/2026):
+           las extra de Open Banking enseñaban solo el aviso y no había forma de sacarlas. El aviso se
+           queda encima del botón: sigue siendo verdad que el saldo lo pone el banco. */
+        a._obKey && React.createElement("div",{className:"hint",style:{marginTop:15}}, t("v4_acc_locked")),
+        borrando
           ? React.createElement("div",{style:{marginTop:15}},
               React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginBottom:8,lineHeight:1.45}}, t("pt_acc_del_q")),
               React.createElement("div",{style:{display:"flex",gap:8}},
                 React.createElement("button",{type:"button",className:"v4-ficha-quitar",style:{flex:1},
-                  onClick:function(){ onRemove(a.id); onClose(); }}, t("pt_acc_del_yes")),
+                  onClick:function(){ onRemove(a.id, a); onClose(); }}, t("pt_acc_del_yes")),
                 React.createElement("button",{type:"button",className:"rchip",style:{flex:1,padding:"10px"},
                   onClick:function(){ setBorrando(false); }}, t("pt_acc_del_no"))))
           : React.createElement("button",{type:"button",className:"v4-ficha-quitar",style:{width:"100%",marginTop:15},
@@ -293,8 +300,6 @@ function AssetSheet({asset,set,onClose}){
   const [name,setName]=useState(asset.name||"");
   const [raw,setRaw]=useState(asset.value==null?"":String(asset.value));
   const [kind,setKind]=useState(asset.kind||"piso");
-  const swipe=useSheetSwipe(true,onClose);
-  useBackClose(true,swipe.close);
   const amount=Number(raw.replace(",","."));
   const valid=name.trim()&&/^\d+(?:[.,]\d{1,2})?$/.test(raw)&&Number.isSafeInteger(Math.round(amount*100));
   const save=function(){
@@ -307,30 +312,28 @@ function AssetSheet({asset,set,onClose}){
       const assets=asset.id?s.assets.map(function(a){ return a.id===asset.id?Object.assign({},a,{name:next.name,kind:next.kind,value:next.value}):a; }):(s.assets||[]).concat(next);
       return Object.assign({},s,{assets:assets,assetValueHistory:recordAssetValues(s.assetValueHistory,netWorthDay(),assets,s.assets,asset.id?null:next.id)});
     });
-    onClose();
+    cerrar();
   };
+  const closer=useRef(null);
+  const cerrar=function(){ if(closer.current) closer.current(); else onClose(); };
   const remove=function(){
     askConfirm({title:tf("goods_delete_q",{name:asset.name}),sub:t("goods_delete_sub"),ok:t("goods_delete")}).then(function(ok){
       if(!ok) return;
       set(function(s){ return Object.assign({},s,{assets:(s.assets||[]).filter(function(a){ return a.id!==asset.id; })}); });
-      onClose();
+      cerrar();
     });
   };
-  return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back",onClick:onClose},
-    React.createElement("div",Object.assign({className:"tabsheet",role:"dialog","aria-modal":true,"aria-label":t(asset.id?"v4_edit_goods":"goods_add"),ref:swipe.sheetRef,onClick:function(e){e.stopPropagation();}},swipe.sheetTouch),
-      React.createElement("div",{className:"v4-sheet-handle"}),
-      React.createElement("h2",{className:"serif"},t(asset.id?"v4_edit_goods":"goods_add")),
-      React.createElement("div",{className:"add-form"},
-        React.createElement("label",null,t("goods_name"),React.createElement("input",{className:"af-in",value:name,onChange:function(e){setName(e.target.value);}})),
-        React.createElement("label",null,t("goods_value"),React.createElement("input",{className:"af-in num",inputMode:"decimal",value:raw,"aria-invalid":!!raw&&!valid,onChange:function(e){setRaw(e.target.value);}})),
-        React.createElement("div",{className:"row"},["piso","coche"].map(function(k){return React.createElement("button",{type:"button",className:"chip"+(kind===k?" active":""),key:k,"aria-pressed":kind===k,onClick:function(){setKind(k);}},t(k==="piso"?"goods_home":"goods_car"));})),
-        !valid&&React.createElement("div",{className:"hint"},t("goods_invalid")),
-        React.createElement("div",{className:"row"},
-          React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:onClose},t("fj_cancel")),
-          React.createElement("button",{type:"button",className:"btn btn-primary",disabled:!valid,onClick:save},t("save"))),
-        asset.id&&React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:remove},t("goods_delete"))
-      )
-    )),document.body);
+  // Mismo cascarón que Añadir recibo (`AddHoja`): el valor es la cifra grande con su teclado; vivienda o vehículo, como los modos de un recibo.
+  return React.createElement(AddHoja,{title:t(asset.id?"v4_edit_goods":"goods_add"),onClose:onClose,closer:closer,attr:"data-asset-field",testid:"asset-sheet",
+    name:name,setName:setName,namePh:t("goods_name"),amtKey:"value",amtLabel:t("goods_value"),vals:{value:raw},
+    setVals:function(fn){ setRaw(function(r){ return fn({value:r}).value; }); },cells:[],
+    ctaOn:!!valid,ctaLabel:t("save"),onSave:save,
+    del:asset.id?{label:t("goods_delete"),onClick:remove}:null,
+    notes:!!raw&&!valid&&React.createElement("div",{className:"hint"},t("goods_invalid"))},
+    React.createElement("div",{className:"rp4-modes",role:"radiogroup"},["piso","coche"].map(function(k){
+      const on=kind===k;
+      return React.createElement("button",{type:"button",role:"radio","aria-checked":on?"true":"false",key:k,className:"rp4-mode"+(on?" on":""),"data-asset-kind":k,onClick:function(){ setKind(k); }},t(k==="piso"?"goods_home":"goods_car"));
+    })));
 }
 
 /* Trozos de una subfila («Recibos», «Sabadell», «falta su parte») separados por «·», en Plan ›
@@ -350,6 +353,8 @@ function mcTrozos(partes, cls){
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
   const [sheetAsset,setSheetAsset]=useState(null);
+  // La cuenta de efectivo de TR deja de actualizarse si su sesión cae: se dice en su propia fila.
+  const brkDead=useBrokerSesion(false);
   const [balanceReady,setBalanceReady]=React.useState(function(){ return !!window.__mcBootReady; });
   React.useEffect(function(){
     if(balanceReady) return;
@@ -364,12 +369,16 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
   const bindListDrag=accountDrag.bind, dragAcc=accountDrag.drag, suppressSheetRef=accountDrag.suppressClickRef;
   // Quitar a mano una cuenta manual del patrimonio (la del onboarding no se va sola al desloguear el banco:
   // las manuales viven en state.accounts, no en obAccounts, y bankDisconnect solo purga obAccounts).
-  const removeAccount=(id)=>{
+  const removeAccount=(id, cuenta)=>{
     set(function(s){
+      // Una extra del banco sin rol: fuera de `obAccounts` y apuntada para que el sync no la traiga.
+      if(cuenta && cuenta._obKey) return removeObAccount(s, cuenta._obKey);
       const a=(s.accounts||[]).find(function(x){ return x.id===id; });
       if(a && isEfectivoEnt(a)) return removeEfectivoAccount(s, id);
       // Si se va la que cargaba el neto del banco, lo hereda su hermana sin cambiar de saldo (238).
-      return conservaNetoDeBanco(s, Object.assign({},s,{accounts:(s.accounts||[]).filter(function(x){ return x.id!==id; })}));
+      const ns=conservaNetoDeBanco(s, Object.assign({},s,{accounts:(s.accounts||[]).filter(function(x){ return x.id!==id; })}));
+      // Conectada: sin la marca, el siguiente sync la recrearía como cuenta extra del banco.
+      return a && (a.bankIban||a.bankUid) ? hideBankAccount(ns, {key:a.bankUid||null, iban:a.bankIban||null, ent:a.ent}) : ns;
     });
   };
   const ruM=totals.roundupThisMonth||0;                                     // round-up del mes (sale del efectivo de gasto)
@@ -498,7 +507,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       const rowDragging=!!(dragAcc&&dragAcc.from===rowKey);
       const rowOver=!!(dragAcc&&dragAcc.to===rowKey&&dragAcc.from!==rowKey);
       return React.createElement("button",{className:"v4-mov"+(rowDragging?" dragging":"")+(rowOver?" drag-over":""),key:rowKey,type:"button",
-        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a)),
+        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a))+(a.ent==="trade_republic"&&brkDead.trade_republic?" · "+t("bs_dead"):""),
         title:t("drag_hint"),
         onClick:function(){ if(Date.now()<suppressSheetRef.current) return; setSheetAcc(rowKey); }},
         React.createElement("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},React.createElement(Mono,{ent:a.ent,size:44})),
@@ -514,7 +523,8 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             React.createElement("div",{className:"v4-meta-row"},React.createElement("span",{className:"v4-meta-1l"},tit), isSynced(a)&&badge(t("pt_ob_badge"),"#7FB5E8")),
             /* Sin elipsis (auditoría de diseño 237, P1-5: «CaixaBank · 🛒 Gasto diario…»): trozos
                enteros que bajan de renglón entre ellos si no caben, como las subfilas de Recibos. */
-            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"));
+            React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"),
+            a.ent==="trade_republic" && brkDead.trade_republic && React.createElement(BrokerSesionChip,{ent:"trade_republic",at:state.lastTrSync,soloEstado:true}));
         })(),
         React.createElement("div",{className:"am num"},eur(shownAcc(a)))
       );
@@ -729,11 +739,17 @@ function occAmountIn(e,m,y){
   return e.amount;
 }
 // compat: importe "representativo" de una ocurrencia (primer mes) — para etiquetas
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
 const occAmount=(e)=> occAmountIn(e, chargeMonths(e)[0]||(new Date().getMonth()+1));
 // banco del que se cobra (por defecto Sabadell)
 const accOf=(e)=> e.account||"sabadell";
 // día válido (1-31) o null — global para que lo usen Fijos y Deudas
 const cleanDay=(v)=>{ const n=parseInt(String(v),10); return (n>=1&&n<=31)?n:null; };
+// Un día que el mes no tiene (31 en noviembre, 30 en febrero) es su último día: el banco cobra ahí.
+// `dayIn` ya recortaba los recibos; las cuotas y las nóminas/traspasos no, y una
+// hipoteca del 31 no vencía en todo noviembre ni restaba del saldo hasta cerrar el mes (DIN-05).
+// Sin año o con un día imposible se devuelve tal cual, como `dayIn`.
+function diaDelMes(d,y,m){ const n=cleanDay(d); if(n==null||n!==Number(d)||!y||!(m>=1&&m<=12)) return d; const fin=new Date(y,m,0).getDate(); return n>fin?fin:n; }
 // día del cobro en el mes m (schedule tiene su propio día por cobro)
 // Un «día 31» en un mes de 30 es el último día de ese mes: el banco lo cobra ahí. Sin recortarlo
 // salía «31 NOV», «en 22 días» y no vencía nunca, así que tampoco restaba del saldo (auditoría 9/11, P1-5).
@@ -754,8 +770,20 @@ function dayIn(e,m,y){
 const dayOf=(e)=> (e&&e.day)||null;
 // Deudas sin día explícito: día 1 (entran en el motor de líquido como los fijos; antes quedaban
 // fuera hasta cerrar mes — bug #2 «deuda no dinámica»).
-function debtChargeDay(d){ const dd=dayOf(d); return (dd!=null && dd>0) ? dd : 1; }
-function isDebtPaidThisMonth(d,today,s,y,m){ return s&&debtPaymentState(s,d,y,m,today).paid || debtChargeDay(d)<=today; }
+// Con año y mes, el día de ESE mes (`diaDelMes`); sin ellos, el guardado (la ficha lo edita tal cual).
+function debtChargeDay(d,y,m){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1; return y ? diaDelMes(n,y,m) : n; }
+/* LO COBRADO Y LO QUE FALTA DE LA CUOTA DEL MES, para Inicio y sus totales (relevo de cobros parciales,
+   1/12/2026). Antes Inicio la daba por pagada en cuanto pasaba su día, también con 195 de 660 cobrados:
+   salía de «Próximos» y del previsto con 465 € aún por salir del banco, mientras Recibos y Plan ya
+   decían «faltan 465». Con trozos manda `debtPaymentState` y la misma resta que ellos (`cuotaFaltaDe`);
+   sin trozos, la fecha como siempre. Sin estado (`s`), solo la fecha. → {paid, pagado, falta}. */
+function debtCuotaPartes(s,d,y,m,today){
+  const q=debtCuotaIn(d,y,m), st=s?debtPaymentState(s,d,y,m,today):null;
+  if(st&&!st.paid&&st.parcial){ const falta=cuotaFaltaDe(q,st.parcial); return {paid:false,pagado:Math.round((q-falta)*100)/100,falta:falta}; }
+  const paid=!!(st&&st.paid) || debtChargeDay(d,y,m)<=today;
+  return {paid:paid,pagado:paid?q:0,falta:paid?0:q};
+}
+function isDebtPaidThisMonth(d,today,s,y,m){ return debtCuotaPartes(s,d,y,m,today).paid; }
 // ¿ya se cobró en el mes m? (su día ya pasó o ES HOY). Solo tiene sentido para el mes actual.
 // `<=`: lo programado para HOY cuenta como hecho. Clave para no duplicar la nómina/cargos del día
 // con el saldo real del banco (que ya los refleja) → si no, fin de mes los sumaría por segunda vez.
@@ -790,8 +818,7 @@ function fixedPagadoFuera(s,e,y,m,t){
    mano sin lectura del banco, un alquiler de 650 € ya restado del «Tienes hoy» volvía a restarse
    en «Pagado, aún sin restar del saldo»: «Falta 34 €» donde lo justo eran 616,10 €. La usan el
    saldo (`monthNetForAccount`) y el recorrido de «¿Te llega?» (`reciboEnElSaldo`): si una cambia,
-   cambian las dos. ⚠ Lo pendiente de `totals` (11) sigue con `isPaidIn` a secas: solo difiere con un
-   recibo en espera (`wait`) que el extracto ya dio por cobrado (`bp`). `bp` se calcula una vez por
+   cambian las dos, y también lo pendiente de `totals` (11, ronda 240). `bp` se calcula una vez por
    mes; quien recorre todos los recibos lo pasa con `fixedSaldoBp`. */
 function fixedSaldoBp(s,y,m,t){
   const ym=y*12+m;
@@ -803,17 +830,198 @@ function fixedRestaDelSaldo(s,e,y,m,t,bp){
   if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
   return (closed||!!(bp&&bp[e.id])||isPaidIn(e,m,t,y,s))&&!fixedPagadoFuera(s,e,y,m,t);
 }
+/* COBRADO ANTES DE SU DÍA Y YA LEÍDO (revisión de la 237, H3). El banco cobró el Teléfono del 8 el
+   día 3 y se leyó el 4: ese saldo ya lo lleva, pero `paidNet` (la regla de arriba) lo resta al llegar
+   el día 8, y el saldo pintado bajaba otra vez (970 con 1.000 en el banco; el cierre del mes lo
+   arrastraba a diciembre).
+   El `value` NO cambia de significado: todos los clientes lo anclan con la regla de arriba. Un móvil
+   con la versión anterior y otro con esta conviven en la misma cuenta (beta y main, y el primer
+   arranque tras actualizar con el Service Worker sirviendo el bundle viejo). Con un sello en la
+   cuenta que cambiaba el `value`, el viejo enseñaba 1.030 con 1.000 en el banco, y si re-anclaba el
+   viejo el nuevo enseñaba 970 y cerraba el mes en 890 (revisión de la 240, P2-2). Aquí la corrección
+   no se guarda: se SUMA al pintar (`insumosSaldoGasto`) y al cerrar el mes (`reconcileTR`), y se
+   deduce del extracto y de la hora de la lectura CON LA QUE SE ANCLÓ ese `value` (la `t` de la marca
+   de abajo). Un cliente viejo sigue como siempre (con H3, sin inventar dinero).
+   La hora es la de la marca y no la del banco (`obBalAt`): el servidor solo manda la del enlace si
+   leyó TODAS sus cuentas, así que con otra cuenta del enlace fallando se quedaba en una lectura vieja
+   mientras esta se re-anclaba hoy, y se devolvía un recibo que el saldo ya no llevaba (1.030 con el
+   banco en 1.000, y el cierre también; revisión de la 240, segunda vuelta, P1). Sin marca válida
+   (otro `value`, o sin hora) no se devuelve nada.
+   Cuenta un recibo si:
+   - lo resta la regla de arriba SOLO por calendario (con marca `paidYm` o prueba de un cargo
+     enlazado ya restaba antes, y si esa marca llegó después de leer, `conSaldoMostrado` ya movió el
+     `value`; en un mes con `wait` se queda como estaba);
+   - su día llegó DESPUÉS de la lectura (lo de antes ya era neutro al anclar), o no tiene día y el mes
+     está cerrado;
+   - un cargo del banco (BOOK, o su fila de Open Banking) lo pagó como muy tarde el día de la lectura.
+   Solo en la cuenta que carga el neto y si la lee Open Banking: el extracto no es el saldo de una
+   cuenta a mano (el alquiler BOOK de 750 de `fixed-ispaidin`). ⚠ Con dos cuentas de recibos en el
+   banco `fixedPaymentState` no casa el cargo solo: ahí H3 sigue como antes (P3-2). */
+/* MARCA DE ANCLAJE POR CUENTA (ronda 240): «este `value` se ancló con las reglas N». Una regla que
+   CAMBIA lo que significa `value` (lo que se resta al anclar o al cerrar el mes) solo se puede aplicar
+   a una cuenta anclada con ella: un móvil con la versión anterior conserva los campos que no conoce
+   (`Object.assign`) y re-ancla con su regla, y si la marca fuera solo «r» el nuevo leería un `value`
+   viejo como nuevo (revisión de la 240, P2-2 en recibos y P2-B en saldos). Por eso la marca lleva el
+   `value` con el que se puso y solo vale mientras coincide: cualquier escritura de `value` que no la
+   renueve (un cliente viejo, o código nuevo que aún no la conoce) la invalida sola y la cuenta vuelve
+   a leerse con la regla de antes. Falla hacia lo de siempre, nunca hacia una mezcla.
+   Lleva también la hora de la lectura de ESA cuenta (`t`, el `balanceAt` por cuenta que manda el
+   servidor) con la que se ancló: la de H3 de arriba.
+   La ponen `applyBankBalances` al re-anclar; la renuevan, con la misma `t`, el cierre de mes
+   (`reconcileTR`) y todo lo que desplaza `value` sin cambiar su significado (`conValor`), si ya valía.
+   La usa también la regla del posible repetido (ronda 240 saldos): el ancla nueva lo deja fuera del
+   `value` y un cierre viejo lo restaría otra vez (ver `cierreConReglaVieja`, 01). */
+const ANCLA_REGLAS=240;
+function anclaConReglas(a, r){
+  const m=a&&a.anclaReglas;
+  return !!m&&typeof m==="object"&&Number(m.r)>=(r==null?ANCLA_REGLAS:r)&&Math.abs((Number(m.v)||0)-(Number(a.value)||0))<=0.005;
+}
+function selloAncla(value, t){ return {r:ANCLA_REGLAS, v:+(Number(value)||0).toFixed(2), t:t||null}; }
+/* La cuenta con otro `value` que NO cambia con qué reglas se ancló (desplazar para conservar lo pintado,
+   pasarse el neto entre hermanas, cambiar de rol, migrar, resolver un posible repetido): si la marca
+   valía, se renueva con el `value` nuevo y la misma hora. Sin esto, reordenar una cuenta de Open
+   Banking la dejaba sin marca y su cierre siguiente la trataba como anclada por un cliente viejo
+   (revisión 240-saldos, segunda vuelta, P2-B punto 2). */
+function conValor(a, v){
+  return Object.assign({}, a, {value:v}, anclaConReglas(a)?{anclaReglas:selloAncla(v, a.anclaReglas.t)}:null);
+}
+// Lo mismo sobre la cuenta en su sitio, para el código que ya muta una copia o el estado recién cargado.
+function ponValor(a, v){
+  const vale=anclaConReglas(a);
+  a.value=v;
+  if(vale) a.anclaReglas=selloAncla(v, a.anclaReglas.t);
+}
+// Hora (ms) de la lectura con la que se ancló el `value` de la cuenta que lleva los recibos del banco; 0 si no se sabe.
+function lecturaDeSusRecibos(s, ent){
+  const c=cuentaDelNetoDeBanco(s.accounts, ent);
+  /* Rancia (su saldo falló en la última sincronización): no se devuelve nada. Su `value` sigue siendo
+     el de la marca, pero se prefiere lo prudente: pinta como siempre (970 con el banco en 1.000, H3
+     de la base, de menos) hasta la próxima lectura buena. */
+  if(!c||!(c.bankIban||c.bankUid||c.balSaldo!=null)||c.balanceStale||!anclaConReglas(c)) return 0;
+  const t=Date.parse(c.anclaReglas.t);
+  return isFinite(t)&&t>0?t:0;
+}
+/* Cargos BOOK de cada banco ordenados por importe, una vez por extracto: filtro barato antes de casar
+   el recibo. `fixedPaymentState` cuesta (recorre el extracto y los demás recibos): llamarlo por cada
+   recibo en cada pintado llevaba `totals` de 255 a 796 ms con 25 recibos y 1.000 movimientos (revisión
+   de la 240, P2-1). Solo pasa un recibo con una prueba guardada del mes, o con un cargo del mes de
+   importe parecido, con fecha no posterior a la lectura, que lleve su nombre (o, si su día ya llegó,
+   aunque no lo lleve: `fixedPaymentState` casa también por importe, pero nunca antes de su día). Sin
+   la fecha, a final de mes con una lectura de hace días pasaban todos los recibos cobrados en su día y
+   `totals` casi se duplicaba (segunda vuelta, P2). Un cargo cuya fecha contable el banco corrija a
+   otro día se queda fuera: H3 de siempre, de menos. */
+const _cargosBookPorBanco=new WeakMap();
+function cargosBookDelBanco(s, ent){
+  const tx=s.bankTx||[];
+  let porBanco=_cargosBookPorBanco.get(tx);
+  if(!porBanco){
+    porBanco={};
+    tx.forEach(function(x){ if(x&&String(x.status||"").toUpperCase()==="BOOK"&&Number(x.amount)>0) (porBanco[x.ent]=porBanco[x.ent]||[]).push({a:Number(x.amount),m:x.merchant,d:String(x.date||"").slice(0,10)}); });
+    Object.keys(porBanco).forEach(function(k){ porBanco[k].sort(function(p,q){ return p.a-q.a; }); });
+    _cargosBookPorBanco.set(tx, porBanco);
+  }
+  return porBanco[ent]||[];
+}
+function puedeHaberloCobrado(s,e,y,m,t,target,rd){
+  if(e.paymentProofs&&e.paymentProofs[y*12+m]) return true;
+  const lista=cargosBookDelBanco(s,accOf(e)), dd=dayIn(e,m,y), porImporte=t==null||dd!=null&&dd<=t;
+  const mes=y+"-"+String(m).padStart(2,"0")+"-", hasta=mes+String(rd).padStart(2,"0");
+  // Sin su nombre, `fixedPaymentPorImporte` exige el céntimo y el día a ±`CUOTA_DIAS` de su ventana: un
+  // cargo cualquiera que solo se le parezca en el importe no lo paga, y no merece casarlo.
+  const ventana=porImporte?fixedPaymentContender(e,y,m):null, cents=Math.round(target*100);
+  // Primer cargo dentro de la tolerancia de `recAmtClose` (búsqueda binaria; la tolerancia nunca pasa del 2 % o 0,50).
+  const desde=target-Math.max(0.5,0.021*target);
+  let lo=0,hi=lista.length;
+  while(lo<hi){ const mid=(lo+hi)>>1; if(lista[mid].a<desde) lo=mid+1; else hi=mid; }
+  for(let i=lo;i<lista.length&&lista[i].a<=target*1.03+0.5;i++){
+    const x=lista[i];
+    if(x.d.slice(0,8)!==mes||x.d>hasta||!recAmtClose(target,x.a)) continue;
+    if(recNameMatch(e.name,x.m)) return true;
+    const dia=Number(x.d.slice(8,10));
+    if(ventana&&ventana.day!=null&&Math.round(x.a*100)===cents&&dia>=ventana.dMin-CUOTA_DIAS&&dia<=ventana.dMax+CUOTA_DIAS) return true;
+  }
+  return false;
+}
+// Día del cargo del banco que pagó el recibo, si fue como muy tarde el de la lectura `r` (ms); si no, null.
+function fixedCobradoAntesDeLeer(s,e,y,m,t,r){
+  if(!(r>0)) return null;
+  const l=new Date(r);
+  if(l.getFullYear()*12+l.getMonth()+1!==y*12+m) return null;
+  const target=typeof e.bankAmount==="number"&&e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+  if(!puedeHaberloCobrado(s,e,y,m,t,target,l.getDate())) return null;
+  const d=diaDelCargoQuePaga(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
+  return d>=1&&d<=l.getDate()?d:null;
+}
+/* El día del cargo del banco que paga el recibo (`fixedPaymentDerivedDay` de `fixedPaymentState`),
+   recordado mientras no cambie nada de lo que lee el casado: el saldo, el previsto y «¿Te llega?» lo
+   piden en el mismo pintado y cada vez recorría el extracto entero (P2-1). Las claves son los arrays
+   del estado: cualquier cambio de extracto, recibos, gastos, vetos, lápidas, cuentas, cuotas o
+   puntuales los sustituye y la memoria vieja se queda sin usar. */
+const _diaCargoMemo=new WeakMap(), _sinDato={};
+function diaDelCargoQuePaga(s,e,y,m,t){
+  let nodo=_diaCargoMemo;
+  [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.accounts,s.debts,s.oneoffs].forEach(function(k){
+    const o=k&&typeof k==="object"?k:_sinDato;
+    let sig=nodo.get(o); if(!sig){ sig=new WeakMap(); nodo.set(o,sig); } nodo=sig;
+  });
+  let porRecibo=nodo.get(e); if(!porRecibo){ porRecibo=new Map(); nodo.set(e,porRecibo); }
+  const k=y+"|"+m+"|"+t;
+  if(!porRecibo.has(k)){ const st=fixedPaymentState(s,e,y,m,t); porRecibo.set(k, st.paid?Number(fixedPaymentDerivedDay(s,st))||0:0); }
+  return porRecibo.get(k);
+}
+// Lo que hay que devolverle a `paidNet` de un banco (t null = mes cerrado). Ver arriba.
+/* Recordado por los arrays que lee y por la lectura de la marca (que ya dice si vale con el `value` de
+   hoy): `conSaldoMostrado` pide el saldo de antes y el de después, y el de antes ya lo calculó `totals`
+   con el mismo estado (segunda vuelta, P2). */
+const _devueltoMemo=new WeakMap();
+function cobrosLeidosDelMes(s, ent, y, m, t){
+  const r=lecturaDeSusRecibos(s, ent);
+  if(!(r>0)) return 0;
+  const l=new Date(r), ym=y*12+m;
+  if(l.getFullYear()*12+l.getMonth()+1!==ym) return 0;
+  let nodo=_devueltoMemo;
+  [s.bankTx,s.fixed,s.expenses,s.reciboNo,s.deleted,s.debts,s.oneoffs].forEach(function(k){
+    const o=k&&typeof k==="object"?k:_sinDato;
+    let sig=nodo.get(o); if(!sig){ sig=new WeakMap(); nodo.set(o,sig); } nodo=sig;
+  });
+  let porClave=nodo.get(_sinDato); if(!porClave){ porClave=new Map(); nodo.set(_sinDato,porClave); }
+  // El casado mira cuántas cuentas de recibos tiene el banco: va en la clave, como la lectura.
+  const fijas=(s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&accFixed(a); }).length;
+  const clave=[ent,y,m,t,r,fijas].join("|");
+  if(porClave.has(clave)) return porClave.get(clave);
+  const rd=l.getDate();
+  let bp, conBp=false, devuelve=0;
+  (s.fixed||[]).forEach(function(e){
+    if(accOf(e)!==ent||e.paidYm===ym||e.wait===ym) return;
+    const dd=dayIn(e,m,y);
+    if(t==null ? (dd!=null&&dd<=rd) : (dd==null||dd<=rd||dd>t)) return;
+    // Lo barato primero: casi nunca hay un cargo anterior a la lectura que lo pague.
+    if(fixedCobradoAntesDeLeer(s,e,y,m,t,r)==null) return;
+    const p=fixedPaymentProof(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
+    if(p&&p.kind==="expense"&&fixedPaymentDerivedDay(s,{proof:p})) return;
+    if(!conBp){ bp=fixedSaldoBp(s,y,m,t); conBp=true; }
+    if(!fixedRestaDelSaldo(s,e,y,m,t,bp)) return;
+    devuelve+=occAmountIn(e,m,y);
+  });
+  porClave.set(clave, devuelve);
+  return devuelve;
+}
 /* ¿El «Tienes hoy» de su banco lleva ya restado este recibo (TU parte, `occAmountIn`)? Solo en un
    banco con cuenta de recibos (las de gasto diario no llevan `paidNet`) y con `fixedRestaDelSaldo`.
-   Con lectura del banco, al anclar se sumó el `paidNet` de ese momento: lo que el calendario ya daba
-   por cobrado al leer queda neutro, así que solo cuenta si cruzó su día DESPUÉS de la lectura (el
-   día de la lectura con el reloj del móvil, como `today`). Sirve igual para un recibo pagado que
-   para uno sin cobro (revisión de la 237, H2). ⚠ No sabe si al leer había un `wait` (H4) ni si el
-   banco ya lo cobró antes de su día y antes de leer (H3): en los dos el saldo mostrado resta de más. */
+   Con lectura del banco, al anclar se sumó el `paidNet` de ese momento: lo que ya restaba al leer
+   queda neutro, así que solo cuenta si empezó a restar DESPUÉS de la lectura (el día de la lectura
+   con el reloj del móvil, como `today`). Sirve igual para un recibo pagado que para uno sin cobro
+   (revisión de la 237, H2). Empieza a restar el día del calendario; si no resta por calendario
+   (`wait`), el día del cobro que da el extracto (`bp`). Con su día de calendario, un recibo en
+   espera al leer el 9 y cobrado el 10 salía «ya dentro de lo leído» y «¿Te llega?» lo restaba otra
+   vez (revisión de la 237, H4: mínimo 30 € más bajo). Si la espera llegó después de la lectura, el
+   `value` ya se desplazó para no mover el saldo (`conSaldoMostrado`): da lo mismo. */
 function fixedEnSaldoMostrado(s,e,y,m,t,leidoMs,bp){
+  if(bp===undefined) bp=fixedSaldoBp(s,y,m,t);
   if(!(s.accounts||[]).some(function(a){ return a&&a.ent===accOf(e)&&accFixed(a); })||!fixedRestaDelSaldo(s,e,y,m,t,bp)) return false;
   if(!(leidoMs>0)) return true;
-  const l=new Date(leidoMs),lm=l.getFullYear()*12+l.getMonth()+1,dd=dayIn(e,m,y);
+  const l=new Date(leidoMs),lm=l.getFullYear()*12+l.getMonth()+1;
+  const dd=isPaidIn(e,m,t,y,s)?dayIn(e,m,y):(bp&&bp[e.id])||dayIn(e,m,y);
   return !(lm>y*12+m||lm===y*12+m&&dd!=null&&dd<=l.getDate());
 }
 const isPaidThisMonth=(e,today)=>{ const d=dayOf(e); return d!=null && d<=today; };
@@ -827,7 +1035,7 @@ const hasSchedule=(e)=> !!(e&&e.schedule&&e.schedule.length);
 function firstWorkDom(y,m){ for(let d=1;d<=7;d++){ const wd=new Date(y,m-1,d).getDay(); if(wd!==0 && wd!==6) return d; } return 1; }
 function lastWorkDom(y,m){ const last=new Date(y,m,0).getDate(); for(let d=last;d>=1;d--){ const wd=new Date(y,m-1,d).getDay(); if(wd!==0 && wd!==6) return d; } return last; }
 // día efectivo de un movimiento recurrente según su regla (`when`) o su día fijo
-function flowDay(f,y,m){ if(f.when==="last") return lastWorkDom(y,m); if(f.when==="first") return firstWorkDom(y,m); return f.day||null; }
+function flowDay(f,y,m){ if(f.when==="last") return lastWorkDom(y,m); if(f.when==="first") return firstWorkDom(y,m); return diaDelMes(f.day||null,y,m); }
 const flowPaid=(f,y,m,today)=>{ const d=flowDay(f,y,m); return d!=null && d<=today; };
 // Movimientos recurrentes (nómina/transferencias): por defecto cada mes salvo que tengan months
 const flowMonths=(f)=> (f&&f.months&&f.months.length)?f.months:[1,2,3,4,5,6,7,8,9,10,11,12];
@@ -838,6 +1046,7 @@ const flowOccursIn=(f,m,y)=> f && f.once ? (f.once.y===y && f.once.m===m) : (flo
 const flowOncePast=(f,y,m)=> f && f.once && (f.once.y<y || (f.once.y===y && f.once.m<m));
 // Cargos puntuales (un solo cobro en un mes/año concreto): imprevistos, amortizaciones…
 const oneoffOccurs=(o,y,m)=> o && o.year===y && o.month===m;
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
 const oneoffPast=(o,y,m)=> o && (o.year<y || (o.year===y && o.month<m));   // de un mes ya cerrado
 
 /* --- Deuda dinámica: saldo proyectado que baja solo cada mes ---
@@ -860,20 +1069,27 @@ function debtPaidCount(d){ const n=debtCuotasDesdeAncla(d); return d.months!=nul
 /* Lo mismo SIN tope: las cuotas que han vencido desde el ancla. Lo usan solo editar y amortizar, que
    re-anclan una deuda ya vencida con saldo (dato heredado) contando desde hoy: con el tope, el plazo
    nuevo quedaba antes de hoy y la deuda no volvía a cobrar nunca. */
-function debtCuotasDesdeAncla(d){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); if(anchor>ymNow()) return 0; let n=Math.max(0, ymNow()-anchor); if(d.months!=null){ const dd=debtChargeDay(d); if(dd<=madridYmdParts(Date.now()).d) n+=1; } return n; }
+function debtCuotasDesdeAncla(d){ const anchor=(typeof d.asOf==="number")?d.asOf:ymNow(); if(anchor>ymNow()) return 0; let n=Math.max(0, ymNow()-anchor); if(d.months!=null){ const hoy=madridYmdParts(Date.now()), dd=debtChargeDay(d,hoy.y,hoy.m); if(dd<=hoy.d) n+=1; } return n; }
 /* LA ÚLTIMA CUOTA SE LLEVA EL REDONDEO (revisión externa 15/11/2026). La cuota se guarda redondeada al
    céntimo y se cobraba igual los n meses: 600,03 en 12 sumaba 600,00 y dejaba 0,03 debidos para
    siempre; 1.199,99 en 7 cobraba 1.200,01. En céntimos, la última amortiza lo que falta: principal
    (value − pago final) − (n − 1) × amort. Devuelve cuánto se aparta de `amort` (céntimos, con signo).
    null = no aplica: sin plazo, o un saldo que el plazo no cubre ni de lejos (más de un céntimo por
-   cuota de diferencia, dato heredado): eso no es redondeo y darlo por pagado sería inventar. Una
+   cuota ni el 1 % de la cuota de diferencia, dato heredado): eso no es redondeo y darlo por pagado sería inventar. Una
    última parcial tras amortizar (350 con cuota 100 → 100, 100, 100 y 50) sí aplica. */
 function debtUltimaAjuste(d){
   if(!d||d.months==null||!(d.months>=1)) return null;
+  // Resto de una amortización sobre un plazo ya vencido (DIN-15): son céntimos debidos de verdad, no
+  // redondeo. La marca vale solo mientras `value` sea el que dejó esa amortización: cualquier edición
+  // que lo mueva la invalida sola y la última cuota vuelve a llevarse el redondeo.
+  if(d.restoDe!=null&&Math.round(d.restoDe*100)===Math.round((Number(d.value)||0)*100)) return null;
   const n=d.months, A=Math.round(debtAmort(d)*100), P=Math.round((Number(d.value)||0)*100)-Math.round((Number(d.balloon)||0)*100);
   if(!(A>0)||!(P>0)) return null;
   const last=P-(n-1)*A;
-  return last>0&&last<=A+n?last-A:null;
+  /* Tope: un céntimo por cuota o el 1 % de la cuota, lo mayor. Solo con n céntimos el gimnasio de 5 × 174,48 con
+     0,69 de más se quedaba en 174,48 y dejaba 0,69 debidos para siempre (cuadre de la 4.26.273). Más que eso
+     sigue sin ser redondeo. */
+  return last>0&&last<=A+Math.max(n,Math.round(A/100))?last-A:null;
 }
 // Saldo tras `n` cuotas pagadas. Con el ajuste de la última, acabado el plazo no queda nada.
 function debtBalanceAfter(d, n){
@@ -936,6 +1152,13 @@ function debtActiveIn(d, y, m){
   const ym=y*12+(m-1);
   return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
 }
+/* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
+   desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
+   `debtPaidCount` la cuenta, el saldo queda a 0 y `debtActive` da false: la cuota se iba del mes. La deuda
+   que acaba ESTE mes sigue contando en él (pendiente hasta que case el cargo real, `debtPaymentState`) y
+   se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
+function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
+function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -948,7 +1171,7 @@ function monthNetForAccount(s, ent, y, m, t){
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){

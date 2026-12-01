@@ -27,7 +27,8 @@ console.log("security");
 
 /* ---- 1. El blindaje del banco de pruebas cubre TODAS las escrituras ---- */
 {
-  const core = read("src/modules/00-core.js");
+  // Sin CRLF: en un checkout de Windows no se encontraba el fin de cada función delegada.
+  const core = read("src/modules/00-core.js").replace(/\r\n/g, "\n");
   const cloudStart = core.indexOf("const cloud = (function(){");
   const cloudEnd = core.indexOf("\n})();", cloudStart);
   const cloudBody = core.slice(cloudStart, cloudEnd);
@@ -41,7 +42,7 @@ console.log("security");
 
     // Heurística: un método ESCRIBE si su cuerpo hace insert/update/upsert/delete, o si invoca una
     // Edge Function que no sea de solo lectura.
-    const READ_ONLY_FNS = new Set(["prices", "categorize", "help-assistant", "bank-sync", "bank-aspsps", "myinvestor-sync", "myinvestor-status"]);
+    const READ_ONLY_FNS = new Set(["prices", "categorize", "help-assistant", "bank-sync", "bank-aspsps", "myinvestor-sync", "myinvestor-status", "broker-sync"]);
     const writers = [];
     for (const name of methods) {
       if (name === "if" || name === "enabled") continue;
@@ -49,7 +50,13 @@ console.log("security");
       const m = cloudBody.match(re);
       if (!m) continue;
       const body = m[0];
-      const mutates = /\.(insert|update|upsert|delete)\(/.test(body);
+      // Un método que delega en una función de fuera con el cliente (`hhExpulsar(sb, …)`, SEG-10)
+      // escribe si esa función escribe: si no, sacar la escritura del método la escondía de aquí.
+      const delegated = [...body.matchAll(/\b([A-Za-z_]\w*)\(sb\b/g)].map((d) => {
+        const at = core.search(new RegExp(`\\n(?:async\\s+)?function\\s+${d[1]}\\s*\\(`));
+        return at < 0 ? "" : core.slice(at, core.indexOf("\n}\n", at));
+      }).join("\n");
+      const mutates = /\.(insert|update|upsert|delete)\(/.test(body) || /\.(insert|update|upsert|delete|rpc)\(/.test(delegated);
       const fnCall = body.match(/functions\.invoke\(\s*['"]([a-z-]+)['"]/);
       const invokesWriter = fnCall && !READ_ONLY_FNS.has(fnCall[1]);
       if (mutates || invokesWriter) writers.push(name);
@@ -220,6 +227,65 @@ console.log("security");
       } else ok("connect-src deja pasar lo que la app descarga");
     }
   }
+}
+
+/* ---- 3 bis. Lo que se publica sale con la CSP SELLADA (SEG-07, 18/11/2026) ----
+   `shell.html` conserva 'unsafe-inline' para que los e2e puedan reescribir el HTML al servirlo;
+   lo que llega a los móviles lleva en su lugar la huella de cada script inline. Si el sellado
+   dejara de cuadrar o un workflow de publicación dejara de llamarlo, la app volvería a ejecutar
+   cualquier script colado, y eso no lo ve nadie mirando la app. */
+{
+  const { sellarCsp, comprobarCsp, scriptsInline } = await import("../scripts/csp-sellar.mjs");
+  const idx = read("public/index.html");
+  try {
+    const { html, huellas } = sellarCsp(idx);
+    const problemas = comprobarCsp(html);
+    if (problemas.length) bad("el sellado de la CSP cuadra con el index", problemas.join(" · "));
+    else if (huellas.length !== new Set(scriptsInline(idx).map((s) => s.replace(/\r\n?/g, "\n"))).size)
+      bad("una huella por cada script inline distinto", `${huellas.length} huellas`);
+    else ok(`el sellado de la CSP cuadra con el index (${huellas.length} scripts, sin 'unsafe-inline')`);
+    // Volver a sellar no puede acumular huellas viejas: el script que cambió ya no está.
+    const otra = sellarCsp(html.replace("APP_VERSION:", "APP_VERSION :")).html;
+    if (comprobarCsp(otra).length) bad("resellar sustituye las huellas en vez de sumarlas", comprobarCsp(otra).join(" · "));
+    else ok("resellar sustituye las huellas en vez de sumarlas");
+    // Y la comprobación caza un script tocado después del sellado.
+    if (!comprobarCsp(html.replace("APP_VERSION:", "APP_VERSION :")).length)
+      bad("comprobarCsp detecta un script cambiado tras sellar");
+    else ok("comprobarCsp detecta un script cambiado tras sellar");
+    // El puente de Capacitor (WebViews viejas) entra tras la primera `<head>` literal: sin ella,
+    // o con atributos, entraría detrás de la CSP y quedaría bloqueado (revisión ronda C, P3-2).
+    const sinHead = [html.replace("<head>", '<head data-x="1">'), html.replace("<head>", "<HEAD>"),
+      html.replace("<head>", "").replace("</title>", "</title><head>")];
+    const fallos = sinHead.filter((h) => !comprobarCsp(h).some((p) => p.includes("<head>")));
+    if (fallos.length) bad("comprobarCsp exige una <head> literal antes de la CSP", `${fallos.length} variantes sin detectar`);
+    else ok("comprobarCsp exige una <head> literal antes de la CSP");
+  } catch (e) {
+    bad("el sellado de la CSP funciona sobre el index", e.message);
+  }
+  for (const wf of ["deploy.yml", "beta.yml"]) {
+    if (!/^\s*(?:run: )?node scripts\/csp-sellar\.mjs\s*$/m.test(read(".github/workflows/" + wf)))
+      bad(`${wf} sella la CSP antes de publicar`);
+    else ok(`${wf} sella la CSP antes de publicar`);
+  }
+}
+
+/* ---- 3 ter. Las acciones de los workflows, fijadas por commit (SEG-20, 18/11/2026) ----
+   Una etiqueta como `@v4` la puede mover quien controle ese repo, y el workflow corre con permiso
+   para publicar en Pages y en las releases: o sea, para meter código en los móviles. Un SHA no se
+   mueve. Desde la 4.26.243 también `supabase.yml`, que fijó la ronda de servidor (A, T-01 en main). */
+{
+  const dir = path.join(root, ".github", "workflows");
+  const sueltas = [];
+  let total = 0;
+  for (const f of fs.readdirSync(dir).filter((n) => /\.ya?ml$/.test(n))) {
+    for (const m of read(".github/workflows/" + f).matchAll(/^\s*(?:-\s*)?uses:\s*([^\s#]+)/gm)) {
+      total++;
+      if (!/@[0-9a-f]{40}$/.test(m[1])) sueltas.push(`${f}: ${m[1]}`);
+    }
+  }
+  if (!total) bad("se encontraron las acciones de los workflows");
+  else if (sueltas.length) bad("las acciones van fijadas por SHA de commit", sueltas.join(" · "));
+  else ok(`las ${total} acciones de los workflows van fijadas por SHA`);
 }
 
 /* ---- 4. Ni rastro de la service_role en lo que se publica ---- */

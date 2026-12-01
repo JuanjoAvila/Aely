@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {ponCelda} from './fixtures.mjs';
 const owner='11111111-1111-4111-8111-111111111111',copy=x=>JSON.parse(JSON.stringify(x));
 function seed(){const now=new Date();return {fx:1,budget:500,monthStartNet:3000,accounts:[{id:'acc',name:'Cuenta sintética',ent:'sabadell',value:3000,role:'diario',spendFrom:true}],investments:[],assets:[],debts:[{id:'d',name:'Deuda',value:1200.23,monthly:100.11,asOf:now.getFullYear()*12+now.getMonth(),day:28,account:'sabadell'}],fixed:[{id:'f',name:'Recibo',amount:42.37,freq:'mes',day:25,cat:'servicios',account:'sabadell'}],flows:[],oneoffs:[],aportaciones:[],goals:[],shared:[],expenses:[],history:[],catOverrides:{},obAccounts:[],obLabels:{},verNotes:[],settings:{autoPrices:false,theme:'green',lang:'es',reservaRules:[]},onboarded:true,tourSeen:true,setupHint:false,_dataVer:6,_savedAt:Date.now()-60000,lastBackup:Date.now(),trAnchor:now.toISOString().slice(0,7),reservaLog:[],_historyOwner:owner};}
 for(const retry of ['reconnect','edit','pending-edit','expense-edit'])test('B3 invalid Plan has one GET and one notice over 12 seconds, then explicit retry='+retry,async({browser,baseURL},info)=>{
@@ -29,7 +30,7 @@ for(const retry of ['reconnect','edit','pending-edit','expense-edit'])test('B3 i
   localStorage.setItem('micartera_v3',JSON.stringify(local));localStorage.setItem('_seenVersion','dev');['dash','metas','gastos','fijos','inv'].forEach(k=>localStorage.setItem('_coach_'+k,'1'));
  },{local,owner});
  const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
- const edit=async()=>{await page.locator('.botnav-tab[data-tour="plan"]').click();await page.getByRole('tab',{name:'Deudas',exact:true}).click();await page.locator('[data-debt-id="d"] .plan-item-open').click();const dialog=page.getByRole('dialog',{name:'Editar deuda',exact:true});await dialog.locator('[data-debt-field="day"]').fill('30');await dialog.getByRole('button',{name:'Guardar cambios',exact:true}).click();await expect(dialog).toHaveCount(0);};
+ const edit=async()=>{await page.locator('.botnav-tab[data-tour="plan"]').click();await page.getByRole('tab',{name:'Deudas',exact:true}).click();await page.locator('[data-debt-id="d"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const dialog=page.getByRole('dialog',{name:'Editar deuda',exact:true});await ponCelda(dialog,"data-debt-field","day",'30');await dialog.getByRole('button',{name:'Guardar cambios',exact:true}).click();await expect(dialog).toHaveCount(0);};
  try{
   await page.goto(baseURL+'/');await page.waitForFunction(()=>typeof loadState==='function'&&!document.getElementById('mc-load'));
   if(retry==='expense-edit'){await expect.poll(()=>page.evaluate(()=>window.__planNotices)).toBe(1);await expect.poll(()=>typeof releaseExpenses).toBe('function');await edit();await page.waitForTimeout(1500);expect(writes).toHaveLength(0);expect(gets).toBe(1);recover=true;releaseExpenses();}
@@ -41,7 +42,7 @@ for(const retry of ['reconnect','edit','pending-edit','expense-edit'])test('B3 i
   expect(snapshots[0].state.fixed).toHaveLength(1);expect(Math.round(snapshots[0].state.fixed[0].amount*100)).toBe(4237);expect(Math.round(snapshots[0].state.debts[0].value*100)).toBe(120023);
   recover=true;
   if(retry==='edit')await edit();
-  else{await page.evaluate(()=>window.dispatchEvent(new Event('offline')));await page.waitForTimeout(50);await page.evaluate(()=>window.dispatchEvent(new Event('online')));}
+  else{const cut=r=>r.abort();await page.context().route('**/manifest.json*',cut);/* corte real: la sonda redViva (4.26.250) tambien cae */await page.evaluate(()=>window.dispatchEvent(new Event('offline')));await page.waitForTimeout(400);await page.context().unroute('**/manifest.json*',cut);await page.evaluate(()=>window.dispatchEvent(new Event('online')));}
   }
   await expect.poll(()=>gets).toBe(2);await expect.poll(()=>page.evaluate(()=>loadState()._planSync?.owner)).toBe(owner);
   if(retry==='reconnect')await edit();

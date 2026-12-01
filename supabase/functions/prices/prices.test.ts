@@ -168,7 +168,7 @@ Deno.test("candidato: errors no filtran FINNHUB_KEY (rama c:0)", async () => {
 });
 
 /**
- * NO-GO Codex 932267aa: fetch lanza Error(String(input)) con URL+token.
+ * NO-GO Codex 22c7a72d: fetch lanza Error(String(input)) con URL+token.
  * Base (8bb / fixture) y head con String(e) fugas; candidato saneado no.
  */
 Deno.test("ROJO base: catch String(e) filtra URL con token Finnhub", async () => {
@@ -404,7 +404,7 @@ Deno.test("guardián: un rateLimit falso que ignora args NO basta (detecta menti
 // ---- Base (8bb) vs candidato: misma reproducción ----
 
 Deno.test("base vs candidato: fixture ancla SHA de main", () => {
-  assertEquals(BASE_HANDLER_SHA, "8bb0398f9d16a848b984c989a6515e87937c815c");
+  assertEquals(BASE_HANDLER_SHA, "302b906a61991e350c9544dab1fe15d554337ef8");
 });
 
 Deno.test("ROJO base / VERDE candidato: auth y cuerpo", async () => {

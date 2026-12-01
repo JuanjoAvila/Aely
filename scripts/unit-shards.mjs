@@ -1,0 +1,81 @@
+/* REPARTO DE LOS UNITARIOS EN TROZOS (1/12/2026, orden suya: CI de beta ≤20 min).
+   En una sola máquina `--part unit` eran 27 min (run 46649310976: 1611 s, de ellos 137 de build).
+   Cada trozo hace su propio build, así que no basta con repartir por número de tests: un reparto
+   «uno de cada N» podía juntar listo-actor (291 s) y pull-historico-entero (209 s) en el mismo.
+   Aquí se reparte por peso (LPT: el más pesado primero al trozo más vacío), con los tiempos
+   medidos en ese run. Un test nuevo o que no esté en la tabla pesa PESO_DEFECTO: si con el tiempo
+   uno crece mucho, el reparto sigue siendo correcto (todos corren), solo menos equilibrado; basta
+   con añadirlo a PESOS con su tiempo de `test-results/runner-times.json`.
+   Determinista: mismo orden de entrada y mismos pesos → mismo reparto en todas las máquinas, que es
+   lo que garantiza que la unión de los N trozos es la suite entera y ningún test corre dos veces. */
+
+export const UNIT_SHARDS = 3;
+export const PESO_DEFECTO = 1;
+/* «ingest-deno» es el bloque de tests Deno (supabase/), que va entero en un trozo. */
+export const PESOS = {
+  "listo-actor": 291,
+  "pull-historico-entero": 209,
+  "sync-memoria": 157,
+  "i18n-bundle": 138,
+  "ingest-deno": 120,
+  "beta-veredictos": 102,
+  "auth-disposal-fit": 90,
+  "inicio-v42": 54,
+  "ob-iguales-ordinal": 26,
+  "pure-logic-notes": 23,
+  "patrimonio-serie-oraculo": 22,
+  "fin36-debt-madrid-month": 20,
+  "movilidad-categorias": 15,
+  "novedades-idiomas": 14,
+  "hist-book-reference": 14,
+  "beta-tandas-vacias": 14,
+  "auth-disposal": 13,
+  "recibo-invariante": 12,
+  "gemelos-incremental": 12,
+  "backclose-history": 10,
+  "fin04-plan-three-way": 9,
+  "metas-pull-transport": 9,
+};
+
+/** @param {string} shard «i/N» @returns {{i:number,n:number}|null} (i empieza en 1) */
+export function parseShard(shard) {
+  const m = /^(\d+)\/(\d+)$/.exec(shard || "");
+  if (!m) return null;
+  const i = +m[1], n = +m[2];
+  return i >= 1 && i <= n ? { i, n } : null;
+}
+
+/**
+ * Reparte `names` en `n` trozos por peso. Devuelve un array de n listas, cada una en el orden
+ * original de `names` (los tests se siguen ejecutando en el orden de siempre dentro del trozo).
+ * @param {string[]} names
+ * @param {number} n
+ * @param {Record<string, number>} [pesos]
+ * @returns {string[][]}
+ */
+export function repartoUnit(names, n, pesos = PESOS) {
+  if (!Number.isInteger(n) || n < 1) throw new Error("repartoUnit: n tiene que ser un entero ≥ 1");
+  const dup = names.find((x, k) => names.indexOf(x) !== k);
+  if (dup) throw new Error("repartoUnit: nombre repetido «" + dup + "»");
+  const peso = (x) => (Object.hasOwn(pesos, x) ? pesos[x] : PESO_DEFECTO);
+  const orden = names.map((x, k) => [x, k]).sort((a, b) => peso(b[0]) - peso(a[0]) || a[1] - b[1]);
+  const carga = Array(n).fill(0);
+  const dueno = new Map();
+  for (const [x] of orden) {
+    let min = 0;
+    for (let s = 1; s < n; s++) if (carga[s] < carga[min]) min = s;
+    carga[min] += peso(x);
+    dueno.set(x, min);
+  }
+  const out = Array.from({ length: n }, () => []);
+  for (const x of names) out[dueno.get(x)].push(x);
+  return out;
+}
+
+/** Los nombres que le tocan al trozo «i/N». Sin shard, todos. */
+export function trozoUnit(names, shard, pesos = PESOS) {
+  if (!shard) return names.slice();
+  const p = parseShard(shard);
+  if (!p) throw new Error("shard inválido «" + shard + "» (va como i/N)");
+  return repartoUnit(names, p.n, pesos)[p.i - 1];
+}

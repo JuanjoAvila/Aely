@@ -98,6 +98,10 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
     delete overrides.__cloudErrors;
     const sessionDelay = overrides.__sessionDelayMs || 0;
     delete overrides.__sessionDelayMs;
+    // Respuestas de `sb.rpc(nombre)` por nombre (SEG-10, Hogar). Sin entrada, la de una BD que no
+    // tiene esa función (PGRST202), que es justo lo que el cliente tiene que saber esquivar.
+    const cloudRpc = overrides.__cloudRpc || {};
+    delete overrides.__cloudRpc;
     const authEvent = overrides.__authEvent || "INITIAL_SESSION";
     delete overrides.__authEvent;
     const authEventDelay = overrides.__authEventDelayMs || 0;
@@ -142,10 +146,35 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
       const expenseTerna = (r) => `${cell(r, "user_id")}|${r.fecha}|${r.importe}|${r.comercio}`;
       /** Una fila por terna en lecturas de pull: imita ignoreDuplicates y evita un UUID sintético
        *  distinto al id local que duplicaría el histórico si fallara el dedupe del cliente (M6). */
-      const storeExpenseRow = (rows, fila, { ignoreDuplicates } = {}) => {
+      /* Índice terna → primera fila, uno por LOTE (un insert/upsert). Con un `findIndex` por fila,
+         subir 5.000 gastos eran 25 M de ternas montadas: 4,4 s de un perfil de 9,3 s eran del doble
+         y no de la app (auditoría de rendimiento 14/11, I1). Por lote y no global: los tests tocan
+         `__e2eCloudRows` a mano entre consultas y un índice vivo se quedaría viejo sin avisar. */
+      /* Y el índice se monta PEREZOSO, a partir de la segunda fila del lote (19/11): la primera
+         subida de un histórico sin nube va de UNA en una (`cloud.addExpense`), y montar el Map de
+         todo `rows` en cada una de esas 20.000 llamadas costaba más del doble que el `findIndex`
+         que sustituía (22 s frente a 10 s de arranque a CPU normal en inicio-v42-rendimiento; en CI
+         pasó de los 45 s de su espera y el spec cayó dos veces en la 4.26.243 sin cambiar la app). */
+      const indiceTernas = (rows) => {
+        const m = new Map();
+        rows.forEach((r, i) => { const k = expenseTerna(r); if (!m.has(k)) m.set(k, i); });
+        return m;
+      };
+      const loteTernas = (rows) => {
+        let m = null, vistas = 0;
+        return {
+          buscar(t) {
+            if (!m && ++vistas < 2) return rows.findIndex((r) => expenseTerna(r) === t);
+            if (!m) m = indiceTernas(rows);
+            return m.has(t) ? m.get(t) : -1;
+          },
+          alta(t, i) { if (m && !m.has(t)) m.set(t, i); },
+        };
+      };
+      const storeExpenseRow = (rows, fila, { ignoreDuplicates, indice } = {}) => {
         const copy = ensureExpenseId(JSON.parse(JSON.stringify(fila)));
         const t = expenseTerna(copy);
-        const idx = rows.findIndex((r) => expenseTerna(r) === t);
+        const idx = indice ? indice.buscar(t) : rows.findIndex((r) => expenseTerna(r) === t);
         if (idx >= 0) {
           if (ignoreDuplicates) return null;
           const keepId = rows[idx].id;
@@ -158,6 +187,7 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
         }
         copy._e2ePullVisible = false;
         rows.push(copy);
+        if (indice) indice.alta(t, rows.length - 1);
         return copy;
       };
       const finish = (resolve, out, delay) => {
@@ -201,9 +231,10 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
         if (operation === "insert") {
           const values = Array.isArray(payload) ? payload : [payload];
           const inserted = [];
+          const indice = tabla === "expenses" ? loteTernas(rows) : null;
           values.forEach((v) => {
             if (tabla === "expenses") {
-              const stored = storeExpenseRow(rows, v, { ignoreDuplicates: false });
+              const stored = storeExpenseRow(rows, v, { ignoreDuplicates: false, indice });
               if (stored) inserted.push(stored);
             } else {
               const copy = ensureExpenseId(JSON.parse(JSON.stringify(v)));
@@ -218,9 +249,10 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           const values = Array.isArray(payload) ? payload : [payload];
           const ack = [];
           const ignoreDuplicates = !!upsertOpts?.ignoreDuplicates;
+          const indice = tabla === "expenses" ? loteTernas(rows) : null;
           values.forEach((fila) => {
             if (tabla === "expenses") {
-              const stored = storeExpenseRow(rows, fila, { ignoreDuplicates });
+              const stored = storeExpenseRow(rows, fila, { ignoreDuplicates, indice });
               if (stored) ack.push(stored);
             } else {
               const copy = ensureExpenseId(JSON.parse(JSON.stringify(fila)));
@@ -314,6 +346,10 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
           signOut: async () => {},
         },
         from: (t) => makeChain(t),
+        rpc: async (nombre, args) => {
+          (window.__e2eRpcCalls || (window.__e2eRpcCalls = [])).push({ name: nombre, args: args || null });
+          return cloudRpc[nombre] || { data: null, error: { code: "PGRST202", message: "Could not find the function public." + nombre } };
+        },
         functions: { invoke: async (nombre, opts) => {
           const rec = window.__e2eInvokes || (window.__e2eInvokes = []);
           rec.push({ name: nombre, body: (opts && opts.body) || null });
@@ -476,6 +512,42 @@ export async function dismissNews(page) {
    periodo (Meses · Mi ciclo · Rango · Todo) se elige en Filtros. Estas ayudas existen para que
    cada spec no reinvente el camino. */
 /** La pantalla de Gastos ACTIVA (Gastos se premonta escondida; acotar evita leer la copia). */
+/* Teclea en el teclado propio de una hoja (`.v4-keys`). El separador decimal, «.» o «,», es la tecla 10 en cualquier idioma. */
+export async function padTeclea(zona, texto) {
+  for (const c of String(texto)) {
+    const k = /[.,]/.test(c) ? zona.locator(".v4-keys button").nth(9) : zona.locator('.v4-keys button[aria-label="' + c + '"]');
+    await k.click();
+  }
+}
+// Pone el valor de un bien en la hoja de Añadir/Editar bien: elige la cifra y la teclea (la primera tecla sustituye la que había).
+export async function ponValorBien(hoja, texto) {
+  await hoja.locator('[data-asset-field="value"]').click();
+  await padTeclea(hoja, texto);
+}
+// Pone el valor de una celda de una hoja de AddHoja (editar deuda…): abre «Más datos» si la celda vive ahí y está plegado,
+// la elige y la teclea con el teclado propio (la primera tecla sustituye lo que había; texto "" la deja vacía borrando con ⌫).
+// `attr` es el data-* de los campos de la hoja (p. ej. "data-debt-field"); `clave`, el campo.
+export async function ponCelda(hoja, attr, clave, texto) {
+  const celda = hoja.locator("[" + attr + '="' + clave + '"]');
+  const mas = hoja.locator('[data-act="mas-datos"]');
+  const enMas = await celda.evaluate((el) => !!el.closest(".rpa-more"));
+  if (enMas && (await mas.getAttribute("aria-expanded")) !== "true") await mas.click();
+  await celda.click();
+  if (texto !== "") { await padTeclea(hoja, texto); return; }
+  const n = ((await celda.innerText()).match(/[0-9.,]/g) || []).length;
+  for (let i = 0; i < n; i++) await hoja.locator(".v4-keys button").nth(11).click();
+}
+// Da de alta una deuda por la hoja de «Añadir deuda» (abierta): nombre y las cifras con el teclado propio, y guarda.
+export async function rellenaDeuda(page, d) {
+  const h = page.getByTestId("debt-add-form");
+  if (d.name != null) await h.locator('[data-debt-add="name"]').fill(d.name);
+  for (const k of ["value", "monthly", "months", "day"]) {
+    if (d[k] == null) continue;
+    await h.locator('[data-debt-add="' + k + '"]').click();
+    await padTeclea(h, String(d[k]));
+  }
+  await h.locator('[data-act="hoja-guardar"]').click();
+}
 export const gastosRoot = (page) => page.locator(".page-scroll-host .gx-root");
 export const gastosCifra = (page) => gastosRoot(page).getByTestId("gastos-cifra");
 export const gastosEstado = (page) => gastosRoot(page).getByTestId("gastos-estado");

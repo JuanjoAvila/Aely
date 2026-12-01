@@ -72,8 +72,16 @@ const BANCOS_CON_LOGO={sabadell:1,revolut:1,trade_republic:1,myinvestor:1,caixab
    que se lee. Un billete con su moneda delante — distinto de un vistazo de cualquier logo de
    banco, que es de lo que se trata. */
 const ENTS_DIBUJADAS={efectivo:"efectivo.svg"};
-function Mono({ent, size, logo}){
-  const e=entOf(ent); size=size||40;
+/* Iniciales de un banco sin entidad propia («Banco Cetelem» → «BC», «Abanca» → «AB»): antes todos
+   los de «Otro banco» llevaban «··» (menores de la pasada 4 de bancos). */
+function monoDeNombre(name){
+  const w=String(name||"").replace(/[^A-Za-zÀ-ÿ0-9 ]+/g," ").trim().split(/\s+/).filter(Boolean);
+  if(!w.length) return "··";
+  return (w.length>1?w[0][0]+w[1][0]:w[0].slice(0,2)).toUpperCase();
+}
+function Mono({ent, size, logo, name}){
+  const e0=entOf(ent); size=size||40;
+  const e=(!ENT[String(ent||"")]&&name)?Object.assign({},e0,{mono:monoDeNombre(name),label:name}):e0;
   const id=String(ent||"");
   const [roto,setRoto]=React.useState(false);
   /* `logo:false` = el monograma de colores de siempre.
@@ -99,7 +107,13 @@ function Mono({ent, size, logo}){
         decoding:"async",onError:function(){ setRoto(true); },
         style:{width:lado,height:lado,objectFit:"contain",display:"block"}}));
   }
-  return React.createElement("div",{className:"mono",style:{width:size,height:size,background:e.color+"22",color:e.color,borderColor:e.color+"44"}}, e.mono);
+  return React.createElement("div",{className:"mono",style:{width:size,height:size,background:entTint(e.color,13),color:e.ink||e.color,borderColor:entTint(e.color,27)}}, e.mono);
+}
+/* Fondo y borde translúcidos del color de una entidad. Con un hex se le pega el alfa como siempre
+   («22» ≈ 13 %, «44» ≈ 27 %); con una variable CSS (IBKR va en `var(--blue)`, que cambia con el
+   tema) no se puede pegar nada, así que se mezcla con transparente. */
+function entTint(c, pct){
+  return /^(var|color-mix)\(/.test(String(c))?"color-mix(in srgb, "+c+" "+pct+"%, transparent)":c+(pct<20?"22":"44");
 }
 
 /* LOGO DE UNA INVERSIÓN — la EMPRESA, no el banco que la custodia (2026-09-11).
@@ -203,6 +217,86 @@ function AvisosBanco({issues, onReconnect}){
           React.createElement("div",null,React.createElement("p",null,x.sub))));
     }));
 }
+/* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
+   ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
+   Cartera dijera nada. El estado lo da `brokerSesionDead()` y lo mantiene vivo `mc-broker-status`;
+   aquí solo se relee: el refresco de las sesiones no se toca desde la pantalla. */
+function useBrokerSesion(conMi){
+  const [dead,setDead]=useState(function(){
+    return typeof brokerSesionDead==="function" ? brokerSesionDead() : {trade_republic:false, myinvestor:false};
+  });
+  useEffect(function(){
+    const put=function(ent,v){ setDead(function(d){ return d[ent]===!!v ? d : Object.assign({},d,{[ent]:!!v}); }); };
+    const check=function(){
+      const b=(typeof trBridge==="function")?trBridge():null;
+      /* Un `connected=false` del puente no demuestra que la cookie haya muerto: solo el resultado
+         firme de un sync (`_trAuthExpired`) o el `authExpired` del propio puente lo encienden. */
+      if(!b||!b.status||!(typeof trPhoneSaved==="function"&&trPhoneSaved())) put("trade_republic",false);
+      else Promise.resolve(b.status()).then(function(r){ put("trade_republic", !!(r&&r.authExpired) || trAuthExpiredSaved()); }).catch(function(){});
+      // MyInvestor lo decide la BD (cron o sync). Sin sesión de la nube se queda lo guardado.
+      if(conMi && cloud.enabled() && cloud.myinvestorStatus) Promise.resolve(cloud.myinvestorStatus()).then(function(r){
+        if(r&&r.status==="expired") miSignalStatus(true);
+        else if(!r||r.status==="active") miSignalStatus(false);
+      }).catch(function(){});
+    };
+    check();
+    const onVis=function(){ if(document.visibilityState==="visible") check(); };
+    const onBrk=function(e){ const d=(e&&e.detail)||{}; if(d.ent) put(d.ent, d.dead); };
+    const onTr=function(e){
+      if(e&&e.detail&&typeof e.detail.connected==="boolean"){ put("trade_republic", !!e.detail.authExpired || trAuthExpiredSaved()); return; }
+      check();
+    };
+    document.addEventListener("visibilitychange",onVis);
+    window.addEventListener("mc-broker-status",onBrk);
+    window.addEventListener("mc-tr-status",onTr);
+    return function(){
+      document.removeEventListener("visibilitychange",onVis);
+      window.removeEventListener("mc-broker-status",onBrk);
+      window.removeEventListener("mc-tr-status",onTr);
+    };
+  },[conMi]);
+  return dead;
+}
+/* Una píldora de una línea, la misma para TR y MyInvestor: «Sesión caducada · hace 3 h» y
+   «Reconectar». Va pegada al dato afectado y nunca encima. `soloEstado` es la versión sin botón
+   para dentro de la fila de la cuenta, que ya es un botón (abrir la ficha) y no admite otro dentro;
+   allí va sin «hace X», que a 360 px no cabía junto al saldo. El bróker va con su logo y no con
+   su nombre: con el nombre escrito, «hace X» se cortaba a 360 px. El nombre sigue en el aria-label.
+   «hace X» se repinta cada minuto, pero solo con la pantalla a la vista. */
+function BrokerSesionChip({ent, at, logo, soloEstado, onReconnect}){
+  const [,setTick]=useState(0);
+  useEffect(function(){
+    if(!at) return undefined;
+    const tic=function(){ if(document.visibilityState==="visible") setTick(function(n){ return n+1; }); };
+    const id=setInterval(tic,60000);
+    document.addEventListener("visibilitychange",tic);
+    return function(){ clearInterval(id); document.removeEventListener("visibilitychange",tic); };
+  },[at]);
+  const hace=at&&typeof bkHace==="function" ? bkHace(at) : "";
+  const brk=entOf(ent).label;
+  if(soloEstado) return React.createElement("span",{className:"v4-bs-chip estado","data-bs-chip":ent},
+    React.createElement("i",{"aria-hidden":true}), React.createElement("span",{className:"v4-bs-t"},t("bs_dead")));
+  return React.createElement("button",{type:"button",className:"v4-bs-chip","data-bs-chip":ent,
+      "aria-label":hace?tf("bs_aria",{broker:brk,x:hace}):tf("bs_aria_0",{broker:brk}),
+      onClick:function(){
+        if(onReconnect){ onReconnect(ent); return; }
+        // TR y MyInvestor no son Open Banking: se abre su ficha en Mis bancos, nunca un OAuth.
+        try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:ent}})); }catch(e){}
+      }},
+    React.createElement("i",{"aria-hidden":true}),
+    logo && React.createElement("span",{className:"v4-bs-logo","aria-hidden":true}, React.createElement(Mono,{ent:ent,size:18})),
+    React.createElement("span",{className:"v4-bs-t"}, t("bs_dead")+(hace?" · "+hace:"")),
+    React.createElement("span",{className:"v4-bs-cta","aria-hidden":true}, t("bs_cta")));
+}
+// Una línea por bróker caído; el contenedor está siempre montado para que `aria-live` avise al caer.
+function BrokerSesionAvisos({dead, state}){
+  const ents=["trade_republic","myinvestor"].filter(function(k){ return dead&&dead[k]; });
+  return React.createElement("div",{className:"v4-bs-list"+(ents.length?" on":""),"aria-live":"polite"},
+    ents.map(function(k){
+      return React.createElement(BrokerSesionChip,{key:k,ent:k,logo:true,
+        at:k==="trade_republic"?state.lastTrSync:state.lastMiSync});
+    }));
+}
 /* La misma lectura en Inicio, en una franja (DIS-23): el patrimonio de Inicio puede estar
    desfasado y solo lo decía Cartera. Solo `state.bankIssues`, sin pedir nada nuevo a la nube.
    Tocarla lleva a los avisos de Cartera, donde está el arreglo. */
@@ -215,6 +309,94 @@ function AvisoBancoFranja({issues}){
     uno?React.createElement(Mono,{ent:issues[0].ent,size:24}):null,
     React.createElement("span",{className:"v4-bank-strip-t"}, uno?avisoBancoTxt(issues[0]).titulo:tf("ini_bank_issue_many",{n:issues.length})),
     React.createElement("span",{className:"v4-bank-strip-cta"}, t("ini_bank_issue_cta")+" ›"));
+}
+
+/* ---------- ¿El lector de avisos de Trade Republic se ha quedado sordo? ----------
+   Feedback 2026-11-30: un gasto de TR no entró en un OnePlus con ColorOS. Esa capa mata el lector
+   de notificaciones y Android no siempre lo vuelve a enlazar: el permiso sigue concedido, Ajustes
+   dice «Activo» y no llega nada. La APK ya pide el re-enlace sola; esto avisa si aun así no oye.
+   La regla es CONSERVADORA a propósito: un aviso en falso enseña a ignorarlo, y callar solo
+   deja las cosas como estaban antes. Hace falta TODO esto:
+   · La APK sabe contarlo (`health`) y el permiso está dado. Sin permiso ya avisa `na_toast`.
+   · Quien usa los avisos de TR: al menos 3 gastos apuntados por aviso en 60 días.
+   · Y una prueba de que se ha perdido algo:
+     a) «perdidos»: 2+ compras con tarjeta de TR que trajo el banco más de 36 h después del último
+        aviso oído y sin un aviso gemelo (mismo importe, ±5 días). El margen y el gemelo existen
+        porque el banco apunta con fecha de cargo, a veces días después de la compra.
+     b) «silencio»: avisos casi a diario (15+ días distintos en los 30 previos) y luego 5 días sin
+        ninguno. Solo si este móvil ha oído a TR alguna vez: recién instalada la APK no se sabe.
+   «Último aviso oído» es lo más nuevo entre lo que dice el lector nativo (cualquier noti de TR,
+   sea gasto o no) y el último gasto apuntado por aviso: si dudamos, se toma lo que cala. */
+const TR_SORDO_MARGEN=36*3600000, TR_SORDO_DIA=86400000;
+function trNotisSordo(acc, expenses, now){
+  if(!acc||acc.health!==true||acc.granted!==true) return null;
+  const notis=[], banco=[];
+  (expenses||[]).forEach(function(e){
+    if(!e||!e.date||!(Number(e.amount)>0)||expenseBankOf(e)!=="trade_republic") return;
+    const ms=dateMs(e.date); if(!(ms>0)||ms>now) return;
+    if(e.source==="macrodroid") notis.push({ms:ms, amt:Number(e.amount)});
+    // Bizum/traspaso (`noCard`) no traen aviso de compra; un posible repetido aún no es una compra.
+    else if((e.source==="ob"||e.source==="ob-hist")&&!e.noCard&&!e.possibleDup) banco.push({ms:ms, amt:Number(e.amount)});
+  });
+  if(notis.filter(function(x){ return x.ms>=now-60*TR_SORDO_DIA; }).length<3) return null;
+  const nativo=Number(acc.lastTrNotifAt)||0;
+  const oido=notis.reduce(function(m,x){ return Math.max(m,x.ms); }, nativo);
+  const perdidos=banco.filter(function(b){
+    return b.ms>oido+TR_SORDO_MARGEN && !notis.some(function(x){ return Math.abs(x.amt-b.amt)<0.005 && Math.abs(x.ms-b.ms)<=5*TR_SORDO_DIA; });
+  }).length;
+  if(perdidos>=2) return {motivo:"perdidos", n:perdidos, lastHeard:oido};
+  if(nativo>0 && now-oido>5*TR_SORDO_DIA){
+    const dias={};
+    notis.forEach(function(x){ if(x.ms<=oido&&x.ms>oido-30*TR_SORDO_DIA) dias[Math.floor(x.ms/TR_SORDO_DIA)]=1; });
+    if(Object.keys(dias).length>=15) return {motivo:"silencio", dias:Math.floor((now-oido)/TR_SORDO_DIA), lastHeard:oido};
+  }
+  return null;
+}
+// Cerrado = callado una semana, pero solo para ESTE episodio: si llega un aviso y vuelve a quedarse
+// sordo, el último oído cambia y el aviso vuelve aunque no haya pasado la semana.
+function trSordoCallado(off, r, now){
+  return !!(off&&r&&off.heard===r.lastHeard&&now-off.at<7*TR_SORDO_DIA);
+}
+/* Misma tarjeta que los avisos de banco caído: una fila con su botón y la explicación plegada.
+   Pregunta al puente al montar y al volver a primer plano, que es cuando la APK acaba de pedir el
+   re-enlace y cuando vuelve de Ajustes. Sin APK (web) o con una APK vieja, no pinta nada. */
+function AvisoTrSordo({expenses}){
+  const [acc,setAcc]=useState(null);
+  const [abierto,setAbierto]=useState(false);
+  const [off,setOff]=useState(function(){ try{ return JSON.parse(localStorage.getItem("mc_trsordo_off")||"null"); }catch(e){ return null; } });
+  useEffect(function(){
+    const nat=natPlugin(); if(!nat||!nat.notifAccess) return undefined;
+    const check=function(){
+      if(document.visibilityState!=="visible") return;
+      try{ nat.notifAccess().then(function(r){ setAcc(r||null); }).catch(function(){}); }catch(e){}
+    };
+    check();
+    document.addEventListener("visibilitychange",check);
+    return function(){ document.removeEventListener("visibilitychange",check); };
+  },[]);
+  const now=Date.now();
+  const r=useMemo(function(){ return trNotisSordo(acc, expenses, Date.now()); },[acc, expenses]);
+  if(!r||trSordoCallado(off,r,now)) return null;
+  const nat=natPlugin();
+  const cerrar=function(){
+    const v={at:Date.now(), heard:r.lastHeard};
+    try{ localStorage.setItem("mc_trsordo_off", JSON.stringify(v)); }catch(e){}
+    setOff(v);
+  };
+  return React.createElement("div",{className:"v4-card v4-bank-issues","data-testid":"aviso-tr-sordo","aria-live":"polite"},
+    React.createElement("div",{className:"v4-bank-issue"+(abierto?" open":"")},
+      React.createElement("div",{className:"v4-bank-issue-row"},
+        React.createElement("button",{type:"button",className:"v4-bank-issue-info","aria-expanded":abierto,
+            onClick:function(){ setAbierto(!abierto); }},
+          React.createElement(Mono,{ent:"trade_republic",size:28}),
+          React.createElement("span",{className:"v4-bank-issue-t"},t("trs_title")),
+          React.createElement("span",{className:"v4-bank-issue-q","aria-hidden":true},"?")),
+        nat&&nat.openNotifAccess && React.createElement("button",{type:"button",className:"btn btn-primary v4-bank-issue-cta",
+          onClick:function(){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} }}, t("trs_cta"))),
+      React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!abierto},
+        React.createElement("div",null,
+          React.createElement("p",null,(r.motivo==="perdidos"?tf("trs_sub_lost",{n:r.n}):tf("trs_sub_quiet",{n:r.dias}))+" "+t("trs_fix")),
+          React.createElement("p",null,React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:cerrar},t("trs_close")))))));
 }
 
 /* ============================================================
@@ -308,33 +490,59 @@ function shareMonthReport(state, tt, showToast, opt){
       if(!b){ if(showToast) showToast(errTxt()); return; }
       // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely.
       const fname="aely-informe-"+ymFile+".png";
-      const dl=function(){
-        const u=URL.createObjectURL(b); const a=document.createElement("a"); a.href=u; a.download=fname; a.click();
-        setTimeout(function(){ URL.revokeObjectURL(u); },1000);
-      };
-      // Al descargar, decir DÓNDE queda (toast + notificación con el nombre del fichero): antes
-      // solo «descargado» y el usuario no sabía ni dónde buscarlo (feedback 2026-07-18).
-      const saidSaved=function(){
-        if(showToast) showToast(t("rp_saved"));
-        const nat=natPlugin();
-        if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Aely", body:tf("rp_saved_notif",{f:fname})}).catch(function(){}); }catch(e){} }
-      };
-      const file=new File([b], fname, {type:"image/png"});
-      if(navigator.canShare && navigator.canShare({files:[file]})){
-        // El share de la WebView puede rechazar en silencio («el informe no hace nada»,
-        // feedback 2026-07-18): si falla, descargamos la imagen igualmente y lo decimos.
-        navigator.share({files:[file], title:"Aely"}).catch(function(err){
-          const aborted=err && (err.name==="AbortError");   // canceló el usuario: no insistir
-          if(aborted) return;
-          dl();
-          saidSaved();
-        });
-      } else {
-        dl();
-        saidSaved();
-      }
+      monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
     },"image/png");
   }catch(e){ if(showToast) showToast(errTxt(e)); }
+}
+/* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
+   lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
+   a descargar sin ver qué salía. Compartir solo aparece donde el navegador sabe compartir
+   ficheros de verdad: en la APK no hay Web Share y el botón no haría nada. */
+function monthReportPreview(blob, fname, title, showToast){
+  const url=URL.createObjectURL(blob);
+  const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
+  const canShare=!!(file&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
+  askConfirm({title:title, img:url, ok:t("fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
+    .then(function(v){
+      // La imagen ya se ha desmontado con la hoja: la URL sobra.
+      setTimeout(function(){ URL.revokeObjectURL(url); },0);
+      if(v===true) saveMonthReport(blob, fname, showToast);
+      else if(v==="alt") navigator.share({files:[file], title:"Aely"}).catch(function(err){
+        // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
+        if(err&&err.name==="AbortError") return;
+        saveMonthReport(blob, fname, showToast);
+      });
+    });
+}
+/* Guardar DE VERDAD. Hasta ahora era un `<a download>` con URL `blob:`, que en la WebView de la
+   APK no hace nada, y aun así se decía «guardado en Descargas» con notificación incluida: en la
+   carpeta no había nada. Desde la APK 65 los bytes cruzan al nativo (saveToDownloads → MediaStore)
+   y su notificación abre el fichero al tocarla. Una APK anterior no tiene cómo: se dice, no se
+   finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
+function saveMonthReport(blob, fname, showToast){
+  const say=function(m){ if(showToast) showToast(m); };
+  const nat=natPlugin();
+  if(nat&&typeof nat.saveToDownloads==="function"){
+    const rd=new FileReader();
+    rd.onerror=function(){ say(errTxt()); };
+    rd.onload=function(){
+      // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
+      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+        .then(function(){
+          return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
+            title:t("rp_saved"), body:t("rp_saved_notif")});
+        })
+        .then(function(r){ say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved")); },
+          function(e){ say(errTxt(e)); });
+    };
+    rd.readAsDataURL(blob);
+    return;
+  }
+  if(nat){ say(t("rp_need_apk")); return; }
+  const u=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
+  say(t("rp_saved"));
 }
 
 /* ============================================================
@@ -623,6 +831,22 @@ function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storage
 function mcReduced(){
   try{ return document.documentElement.classList.contains("reduce-motion")||(window.matchMedia&&window.matchMedia("(prefers-reduced-motion:reduce)").matches); }catch(e){ return false; }
 }
+/* Espera a que la pestaña de `dameEl()` termine de entrar por el carrusel (su `.page` quieta en x=0
+   dos frames seguidos) y entonces llama a `fn`. Al tocar algo de Inicio que abre una ficha en otra
+   pestaña, la hoja subiendo a la vez que la página deslizándose eran dos movimientos cruzados
+   («rapidísimo pero no suave», dueño 12/11): así el único movimiento al llegar es el de la hoja.
+   Tope de ~0,75 s por si la página no llega a medirse. Devuelve con qué cancelarla. */
+function mcTrasLlegar(dameEl, fn){
+  let n=0, antes=null, raf=0;
+  const paso=function(){
+    const el=dameEl&&dameEl(), pg=el&&(el.closest(".page")||el);
+    const x=pg?Math.round(pg.getBoundingClientRect().left):null;
+    if((x!=null&&Math.abs(x)<2&&antes===x)||++n>=45){ raf=0; fn(); return; }
+    antes=x; raf=requestAnimationFrame(paso);
+  };
+  raf=requestAnimationFrame(paso);
+  return function(){ if(raf) cancelAnimationFrame(raf); raf=0; };
+}
 /* La curva de la casa (`--ease`, cubic-bezier(.22,.61,.36,1)) en JS: lo que se desplaza acompañando a un
    pliegue va con su MISMA curva y su mismo tiempo. Con otra (la cúbica a secas) el scroll iba por
    delante o por detrás del pliegue y se veían dos movimientos (Recibos, 12/11). p en [0,1]. */
@@ -634,25 +858,25 @@ function mcCurvaCasa(p){
   return 3*t*(1-t)*(1-t)*.61+3*t*t*(1-t)+t*t*t;
 }
 
-/* UX16 ronda 4: cuatro rondas adivinando fuerzas y él las rechazó todas («no vibra apenas nada»,
-   «dura un montón»). Ahora las elige él con el ajustador de Ajustes (solo en beta) y se quedan
-   en ESTE móvil: es una preferencia del motor de su teléfono, no un dato que viaje a la nube.
-   Por defecto, los de la ronda 3 salvo borde y gráfica, que pedían «un pelín más». */
-const MC_HAPTIC_KEY="_mcHapticTune";
-/* Ronda 9 (beta 4.26.155): «el anillo no vibra» y «la fuerza del borde no cambia nada». Sí se
-   llamaba al motor, pero con toques de 10–12 ms a un tercio de fuerza: en el motor de su
-   OnePlus 13 eso no llega a arrancar, y entre fuerza 1 y 255 en 12 ms no hay diferencia que se
-   note. Por eso suben ciclo y borde, y el cambio de segmento tiene su propio par (seg*), un
-   poco más suave que el efecto de serie que le gustaba. La gráfica (tick*) se queda como está. */
-const MC_HAPTIC_DEF={fillAmp:140,fillMs:1100,edgeAmp:120,edgeMs:20,edgeEvery:150,tickAmp:70,tickMs:10,segAmp:150,segMs:24};
-const MC_HAPTIC_RANGE={fillAmp:[1,255],fillMs:[300,2500],edgeAmp:[1,255],edgeMs:[4,60],edgeEvery:[60,400],tickAmp:[1,255],tickMs:[4,40],segAmp:[1,255],segMs:[4,60]};
-/* Lo guardado antes de la ronda 9 se eligió con toques que no se notaban: sus fuerzas y
-   duraciones de ciclo y borde no valen para la escala nueva y se vuelven a los de serie. La
-   gráfica, el intervalo, la duración del anillo y el tipo se conservan: esos sí se sentían. */
-const MC_HAPTIC_VER=2, MC_HAPTIC_STALE=["fillAmp","edgeAmp","edgeMs"];
+/* UX16: cuatro rondas adivinando fuerzas y él las rechazó todas («no vibra apenas nada», «dura un
+   montón»), así que en la ronda 4 se le dio un ajustador en Ajustes (solo beta) y eligió él. El
+   19/11/2026 pidió quitarlo: «la intensidad que elegí, que sea la de todos». Sus números NO están
+   en la nube —el ajustador guardaba solo en su móvil, en `_mcHapticTune`— y se copiaron aquí a mano
+   de su «Copiar valores» del 19/11: «ciclo 40/601ms · borde 70/20ms cada 131ms · segmento 70/40ms ·
+   gráfica 7/33ms», uso touch. */
+const MC_HAPTIC_DEF={fillAmp:40,fillMs:601,edgeAmp:70,edgeMs:20,edgeEvery:131,tickAmp:7,tickMs:33,segAmp:70,segMs:40};
 /* Ronda 6: con uso «toque» su OnePlus 13 tira nuestra onda y toca su efecto de serie (dumpsys,
-   OplusPrebakedSegment de 45 ms). El ajustador deja elegir el uso hasta ver cuál la respeta. */
+   OplusPrebakedSegment de 45 ms). Los toques que se sienten van siempre con «hardware»
+   (MC_FELT_USAGE); este es el de las demás llamadas al motor. */
+const MC_HAPTIC_DEF_USAGE="touch";
+const MC_HAPTIC_RANGE={fillAmp:[1,255],fillMs:[300,2500],edgeAmp:[1,255],edgeMs:[4,60],edgeEvery:[60,400],tickAmp:[1,255],tickMs:[4,40],segAmp:[1,255],segMs:[4,60]};
 const MC_HAPTIC_USAGES=["touch","hardware","media","unknown"];
+/* Lo que eligió con el ajustador se sigue respetando en SU móvil aunque el ajustador ya no
+   exista: así, aunque los de serie no se hayan rellenado aún, él no pierde lo suyo. Lo guardado
+   antes de la ronda 9 se eligió con toques que no se notaban y sus fuerzas y duraciones de ciclo
+   y borde se vuelven a las de serie (MC_HAPTIC_STALE). */
+const MC_HAPTIC_KEY="_mcHapticTune";
+const MC_HAPTIC_VER=2, MC_HAPTIC_STALE=["fillAmp","edgeAmp","edgeMs"];
 function mcHapticClamp(raw){
   const out={};
   if(raw&&raw.v!==MC_HAPTIC_VER){ raw=Object.assign({},raw); MC_HAPTIC_STALE.forEach(function(k){ delete raw[k]; }); }
@@ -660,7 +884,7 @@ function mcHapticClamp(raw){
     const v=raw&&typeof raw[k]==="number"&&Number.isFinite(raw[k])?Math.round(raw[k]):MC_HAPTIC_DEF[k];
     out[k]=Math.max(MC_HAPTIC_RANGE[k][0],Math.min(MC_HAPTIC_RANGE[k][1],v));
   });
-  out.usage=raw&&MC_HAPTIC_USAGES.indexOf(raw.usage)>=0?raw.usage:MC_HAPTIC_USAGES[0];
+  out.usage=raw&&MC_HAPTIC_USAGES.indexOf(raw.usage)>=0?raw.usage:MC_HAPTIC_DEF_USAGE;
   out.v=MC_HAPTIC_VER;
   return out;
 }
@@ -668,27 +892,11 @@ function mcHapticTune(){
   try{ return mcHapticClamp(JSON.parse(localStorage.getItem(MC_HAPTIC_KEY)||"null")); }catch(e){ return mcHapticClamp(null); }
 }
 // La duración del relleno manda también sobre la animación del anillo: así la vibración dura
-// exactamente lo que se ve rellenarse, la mueva él a donde la mueva.
+// exactamente lo que se ve rellenarse.
 function mcHapticApplyCss(tune){
   try{ document.documentElement.style.setProperty("--v42-cycle-ms",(tune||mcHapticTune()).fillMs+"ms"); }catch(e){}
 }
-function mcHapticTuneSave(patch){
-  const next=mcHapticClamp(Object.assign({},mcHapticTune(),patch||{}));
-  try{ localStorage.setItem(MC_HAPTIC_KEY,JSON.stringify(next)); }catch(e){}
-  mcHapticApplyCss(next);
-  return next;
-}
-function mcHapticTuneReset(){
-  try{ localStorage.removeItem(MC_HAPTIC_KEY); }catch(e){}
-  mcHapticApplyCss(MC_HAPTIC_DEF);
-  return mcHapticClamp(null);
-}
 mcHapticApplyCss();
-// El texto que él copia y nos manda: corto y sin nada personal, solo los siete números.
-function mcHapticTuneText(tune){
-  const v=tune||mcHapticTune();
-  return "Vibración ("+v.usage+") · ciclo "+v.fillAmp+"/"+v.fillMs+"ms · borde "+v.edgeAmp+"/"+v.edgeMs+"ms cada "+v.edgeEvery+"ms · segmento "+v.segAmp+"/"+v.segMs+"ms · gráfica "+v.tickAmp+"/"+v.tickMs+"ms";
-}
 // Misma curva que `.v42-cycle-draw` en shell.html: si cambia allí, cambia aquí.
 const MC_CYCLE_EASE=[.65,0,.35,1];
 function mcBezierY(x,p){
@@ -766,13 +974,13 @@ function mcHaptic(method, args){
   try{
     const cap=window.Capacitor, plugin=cap&&cap.Plugins&&cap.Plugins.AelyHaptics;
     if(!plugin||typeof plugin[method]!=="function") return;
-    // Devuelve lo que contesta Android (null si falla): el ajustador lo usa para saber si la APK
-    // instalada ya entiende fuerza y duración.
+    // Devuelve lo que contesta Android (null si falla; `shaped` dice si la APK ya entiende fuerza
+    // y duración).
     return Promise.resolve(plugin[method](Object.assign({usage:mcHapticTune().usage},args||{}))).catch(function(){ return null; });
   }catch(e){}
 }
-// Un toque del borde con los valores que haya elegido él. La APK 58 ignora fuerza y duración y
-// sigue dando su toque fijo; desde la 59 manda lo del ajustador.
+// Un toque del borde con los valores de mcHapticTune. La APK 58 ignora fuerza y duración y sigue
+// dando su toque fijo; desde la 59 manda lo que pide la web.
 function mcEdgeHaptic(){
   const v=mcHapticTune();
   /* Ronda 8: «da igual la fuerza que pongas, solo vibra suave». La fuerza sí llegaba, pero con
@@ -787,8 +995,8 @@ function mcEdgeHaptic(){
 const MC_SEG_HUSH_MS=450;
 // Píxeles de vuelta atrás que convierten el siguiente empuje en otro gesto: menos es temblor.
 const MC_EDGE_REARM=12;
-/* Cambiar de segmento (Recibos/Deudas/Metas y gasto/ingreso): UN toque con su propio par del
-   ajustador. Hasta la ronda 8 usaba el de la gráfica con uso «toque», que OxygenOS cambia por su
+/* Cambiar de segmento (Recibos/Deudas/Metas y gasto/ingreso): UN toque con su propio par
+   (seg*). Hasta la ronda 8 usaba el de la gráfica con uso «toque», que OxygenOS cambia por su
    efecto de serie: le gustaba, pero ningún deslizador lo movía («me gustaría un poquito más
    suave»). Con uso hardware la fuerza y la duración son suyas. */
 function mcTickHaptic(){
@@ -1118,12 +1326,16 @@ function PrimeraCuentaHero(){
    beta 4.26.150). Un número que no es el real es peor que no animar (AGENTS §1): se pinta la cifra
    real desde el primer frame y solo se anima el paso de un valor real a otro mientras se mira. */
 function useCountUp(target, ready){
-  const tgt0=+(target||0);
+  /* Un objetivo que no es un número (un `undefined` a medio cargar, un texto) dejaba la cifra en
+     NaN («NaN €») y no volvía sola: el siguiente paso partía de NaN (UX-17). Sale 0, como un
+     objetivo vacío. */
+  const cifraFinita=function(x){ const n=+(x||0); return isFinite(n)?n:0; };
+  const tgt0=cifraFinita(target);
   const [shown,setShown]=useState(tgt0);
   const rafRef=useRef(0);
   const shownRef=useRef(tgt0);
   useEffect(function(){
-    const tgt=+(target||0);
+    const tgt=cifraFinita(target);
     cancelAnimationFrame(rafRef.current);
     // Oculta, sin movimiento o ya en su sitio: la cifra salta a su valor real.
     if(!ready||mcReduced()||shownRef.current===tgt){
@@ -1139,7 +1351,9 @@ function useCountUp(target, ready){
       // El `now` del primer frame puede ser anterior al performance.now() de arriba: sin el suelo en 0,
       // p sale negativo y la cifra arranca POR DEBAJO de donde estaba (e2e B2: 4315 en vez de ≥4321).
       const p=Math.min(1,Math.max(0,(now-t0)/dur));
-      const v=start+(tgt-start)*ease(p);
+      // Al final, el objetivo exacto: `start+(tgt-start)*1` puede quedarse a un pelo por la coma
+      // flotante y la cifra en reposo no coincidiría con la del resto de la app.
+      const v=p>=1?tgt:start+(tgt-start)*ease(p);
       shownRef.current=v;
       setShown(v);
       if(p<1) rafRef.current=requestAnimationFrame(step);
@@ -1148,7 +1362,7 @@ function useCountUp(target, ready){
     return function(){ cancelado=true; cancelAnimationFrame(rafRef.current); };
   },[target, ready]);
   // Oculta, el render ya lleva el valor real aunque el efecto aún no haya corrido.
-  return ready?shown:+(target||0);
+  return ready?shown:cifraFinita(target);
 }
 
 /* QUÉ CIERRES SE GUARDAN HOY: una fila por cuenta, con la MISMA clave con la que luego se leen
@@ -1253,7 +1467,9 @@ function netWorthDebtPolicy(state, today, current){
     // Una fecha de referencia explícita no pone la deuda a cero antes: con una hipoteca sellada
     // al darla de alta inflaría el patrimonio anterior en todo su principal (revisión 13/10).
     // Antes de la fecha se mantiene el saldo (o su cuadro, como las demás).
-    const p=day.split("-").map(Number), charge=debtChargeDay(d);
+    // El día de cuota de CADA mes (un 31 cobra el 30 en noviembre), como `debtCuotasDesdeAncla`:
+    // si no, el último punto no sería el saldo que pinta la app (DIN-05).
+    const p=day.split("-").map(Number), charge=debtChargeDay(d,parts[0],parts[1]), chargeP=debtChargeDay(d,p[0],p[1]);
     const anchor=typeof d.asOf==="number"?d.asOf:month;
     // Las altas nuevas acreditan el día real, distinto de la primera cuota. Las anteriores
     // sólo conocen el mes; asOf también se migra/reancla y nunca acredita el nacimiento.
@@ -1263,7 +1479,7 @@ function netWorthDebtPolicy(state, today, current){
       if(d.months!=null&&Number.isInteger(d.startMonth)&&p[0]*12+p[1]-1<d.startMonth) return 0;
     }
     const paidToday=(month-anchor)+(d.months!=null&&charge<=parts[2]?1:0);
-    const between=(month+(charge<=parts[2]?1:0))-((p[0]*12+p[1]-1)+(charge<=p[2]?1:0));
+    const between=(month+(charge<=parts[2]?1:0))-((p[0]*12+p[1]-1)+(chargeP<=p[2]?1:0));
     let n=paidToday-between;
     // Con plazo, antes de la primera cuota del mes inicial se debe el saldo ancla.
     // Sin plazo, la hipoteca o el préstamo existían ya; sin cuota o liquidada, se mantiene.
@@ -1309,7 +1525,7 @@ function netWorthDebtPolicy(state, today, current){
    ajuste, va aquí o la cifra se quedará vieja: lo vigila `tests/inicio-deps-ajustes.test.mjs`,
    que recorre el código y además ejecuta las dos con los ajustes espiados. */
 const NET_WORTH_SETTINGS=["accountListOrder","accountShare","accountShareLegacy","expenseBanks","profile"];
-const BUDGET_SETTINGS=["budgetCycle","expenseBanks","gTotalMode"];
+const BUDGET_SETTINGS=["budgetCycle","expenseBanks","gTotalMode","profile"];
 function settingsDeps(settings, keys){
   const s=settings||{};
   return keys.map(function(k){ return s[k]; });
@@ -1323,7 +1539,7 @@ function settingsDeps(settings, keys){
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja. */
 const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
-const BUDGET_STATE=["_historyOwner","accounts","budget","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -1512,7 +1728,7 @@ function netWorthSeries(state, options){
       // efectivo con un cierre de hace dos semanas recortaba toda la serie a esa fecha (13/10).
       // Los cierres guardan el saldo entero: pesan la misma parte que el de hoy.
       const part=shares[i]===1?points:points.map(function(p){ return Object.assign({},p,{value:p.value*shares[i]}); });
-      manual.push({value:values[i],points:part,before:part.length?part[0].value:0});
+      manual.push({kind:"manual",value:values[i],points:part,before:part.length?part[0].value:0});
       if(points.length) gaps.push({day:points[0].day,kind:"manual",name:r.item.name||bank,constant:true,prior:true});
     }
     if(points.length&&(!first||points[0].day<first)) first=points[0].day;
@@ -1533,7 +1749,8 @@ function netWorthSeries(state, options){
   // importe, a nombre del titular, es esa aportación aunque el banco la llame «traspaso» u
   // «otros» (MyInvestor, 500 € a fin de mes, revisión 14/10). Si el bróker tiene su cuenta (aunque
   // sea manual), la llegada ya la recoge ese saldo: contarla aquí también la sumaba dos veces.
-  const plans=(state.aportaciones||[]).filter(p=>p&&(state.investments||[]).some(i=>i.ent===p.ent));
+  // Repartir en apartados no cambia el pasado: cada salida se casa con lo que valían las filas su día.
+  const plansDe=day=>aportacionesEnDia(state.aportaciones,day).filter(p=>(state.investments||[]).some(i=>i.ent===p.ent));
   // «A nombre del titular»: el concepto lleva su nombre (dos palabras del perfil) o «yo mismo».
   // Una transferencia del mismo importe al casero no es una aportación.
   const holder=recNorm(state.settings&&state.settings.profile&&state.settings.profile.fullName).split(" ").filter(w=>w.length>=3);
@@ -1561,10 +1778,10 @@ function netWorthSeries(state, options){
     }
     const text=String(e.merchant||"").toLowerCase(),target=e.toBank||e.to||e.counterpartyBank,transfer=e.category==="traspaso";
     const matches=!row.ownTransfer&&e.amount>0&&/transferencia|traspaso|transfer/i.test([e.merchant,e.note,e.concept].join(" "))&&toHolder(e)&&
-      plans.filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
+      plansDe(day).filter(p=>Math.abs(p.amount-e.amount)<0.005)||[];
     const plan=!!invKnown&&(transfer||e.category==="otros")&&matches.some(p=>!flowBanks[p.ent]&&!owned[p.ent]&&p.amount>0);
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
-    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 99014642).
+    // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 6460a3a4).
     if(!plan&&transfer&&matches.some(p=>owned[p.ent])) return;
     const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
@@ -1575,7 +1792,7 @@ function netWorthSeries(state, options){
     // Una salida de una sola pata hacia un bróker (traspaso con enlace, o la aportación
     // periódica) se decide abajo: si una foto de inversiones la recoge, es aportación. Sin
     // enlace no: medido con la cartera real, el vaivén diario de la bolsa «recogía» un seguro de
-    // viaje de 247 € o un cambio de divisa de Revolut y movía 300 € la comparación (14/10).
+    // viaje o un cambio de divisa de Revolut y movía la comparación entera (14/10).
     const transit=!row.ownTransfer&&e.amount>0&&((transfer&&linked)||plan);
     if(transit||e.category==="inversion"||(e.category==="traspaso"&&linked)) contribs.push({row:row,day:day,cents:row.cents,transit:transit,plan:plan});
     else daily[day]=(daily[day]||0)-row.cents;
@@ -1615,8 +1832,19 @@ function netWorthSeries(state, options){
     if(a&&(!Number.isFinite(a.value))){gaps.push({kind:"asset",name:a.name,unknown:true});return;}
     const value=a?a.value:0,legacy=points.length>0&&!!points[0].legacy;
     // Un bien con escalones propios tampoco recorta: antes del primero conserva ese primer valor.
-    const stepped=!legacy&&points.length>0&&!points[0].born;
-    assetRows.push({value:value,points:points,before:legacy||stepped?points[0].value:0});
+    // El alta desde Bienes también (gráfica 1M, 30/11/2026): darlo de alta no prueba que se
+    // comprara ese día, y un coche que ya tenía entraba como un salto de su valor entero. Solo
+    // nace de cero si el banco enseña el pago (una salida de su importe, ±2 %, entre diez días
+    // antes y tres después): ahí el dinero sale de la cuenta y entra en el bien, sin duplicarlo.
+    const born=!legacy&&points.length>0&&!!points[0].born, bornCivil=born?Date.parse(points[0].day)/864e5:0, bornCents=born?Math.round(points[0].value*100):0;
+    const paid=born?entries.find(function(row){
+      return flowBanks[row.bank]&&!row.ownTransfer&&row.cents>0&&row.civil>=bornCivil-10&&row.civil<=bornCivil+3&&Math.abs(row.cents-bornCents)<=Math.max(100,Math.abs(bornCents)*.02);
+    }):null;
+    const stepped=!legacy&&points.length>0&&(!born||!paid);
+    // Pagado unos días antes del alta, el bien ya existe desde el pago: si no, esos días el dinero
+    // había salido de la cuenta sin entrar en ninguna parte.
+    const own=paid&&paid.day<points[0].day?[{day:paid.day,value:points[0].value}].concat(points):points;
+    assetRows.push({kind:"asset",value:value,points:own,before:legacy||stepped?points[0].value:0});
     if(legacy||stepped)gaps.push({day:legacy&&points.length>1?points[1].day:legacy?today:points[0].day,kind:"asset",name:a&&a.name,constant:true,prior:true});
     else if(!points.length&&a)gaps.push({kind:"asset",name:a.name,constant:true});
   });
@@ -1647,6 +1875,34 @@ function netWorthSeries(state, options){
     return function(day){ let lo=0,hi=list.length;while(lo<hi){const mid=(lo+hi)>>1;if(list[mid][key]<=day)lo=mid+1;else hi=mid;}return lo?acc[lo-1]:0; };
   };
   const happenedBy=sumBy("day"),includedBy=sumBy("absorb");
+  /* EL PUNTO DE HOY SE CASA CON EL ÚLTIMO DATO (gráfica 1M, 30/11/2026). Hoy sale de lo que se ve
+     en vivo y los días de antes de las fotos (inversiones) y los cierres guardados (cuentas
+     manuales, bienes). Si el último dato es de hace varios días, todo lo que cambió entre medias
+     caía de golpe en hoy: un escalón vertical el último día y «6.031 € más que el mes pasado»
+     contado como si hubiera pasado hoy. Entre el último dato y hoy no se sabe cuándo cambió, así
+     que la línea va recta de uno a otro y la «i» lo dice. Con el dato de ayer no hay hueco y lo de
+     hoy se ve entero; un cobro en una cuenta del banco sale de sus movimientos y tampoco cambia. */
+  const gapOf=function(day,fromCents,toCents){
+    const days=Math.round((todayMs-Date.parse(day+"T12:00:00Z"))/864e5);
+    return days>1&&toCents!==fromCents?{from:day,days:days,cents:toCents-fromCents}:null;
+  };
+  const bridges=[];
+  {const lastInv=investments.filter(function(p){ return p.day<today; }).pop();
+   // Lo aportado y ya recogido por la foto de hoy no es cambio de valor: se descuenta; lo que
+   // sigue en camino ya lo trata la regla de arriba.
+   const g=lastInv&&gapOf(lastInv.day,Math.round(lastInv.value*100)+includedBy(today)-includedBy(lastInv.day),Math.round(invested*100));
+   if(g){ g.kind="investment";bridges.push(g); }}
+  steps.forEach(function(s){
+    // Un bien solo deja escalón cuando cambia su valor, así que uno con fecha de hoy es un cambio de
+    // hoy y se ve entero. Los cierres de una cuenta manual se apuntan cada vez que se abre Cartera,
+    // cambie o no: el de hoy no dice cuándo cambió.
+    const past=s.points.filter(function(p){ return p.day<today; }).pop(), dated=s.kind==="asset"&&s.points.some(function(p){ return p.day===today; });
+    s.bridge=past&&!dated?gapOf(past.day,Math.round(past.value*100),Math.round(s.value*100)):null;
+    if(s.bridge){ s.bridge.kind=s.kind;bridges.push(s.bridge); }
+  });
+  bridges.forEach(function(b){ gaps.push({kind:"bridge",of:b.kind,day:b.from}); });
+  const along=function(b,ms){ if(!b) return 0;const k=Math.round((ms-Date.parse(b.from+"T12:00:00Z"))/864e5);return k>0&&k<b.days?Math.round(b.cents*k/b.days):0; };
+  const invBridge=bridges.find(function(b){ return b.kind==="investment"; });
   let invIndex=investments.length-1;
   for(let ms=Date.parse(today+"T12:00:00Z"),from=Date.parse(start+"T12:00:00Z");ms>=from;ms-=864e5){
     const day=utcFmt.format(ms);
@@ -1657,11 +1913,11 @@ function netWorthSeries(state, options){
     // plano en vez de pintar la aportación como una caída (revisión 13/10).
     const photo=invIndex>=0?investments[invIndex]:invKnown;
     let inv=day===today?invested:photo?photo.value+(happenedBy(day)-includedBy(photo.day))/100:0;
-    let value=cash+Math.round(inv*100)-Math.round(debt.at(day)*100);
+    let value=cash+Math.round(inv*100)-Math.round(debt.at(day)*100)+along(invBridge,ms);
     steps.forEach(function(s,i){
       while(indices[i]>=0&&s.points[indices[i]].day>day)indices[i]--;
       const v=day===today||!s.points.length?s.value:indices[i]>=0?s.points[indices[i]].value:s.before||0;
-      value+=Math.round(v*100);
+      value+=Math.round(v*100)+along(s.bridge,ms);
     });
     out.push({day:day,value:value/100});cash-=daily[day]||0;
   }
@@ -1729,6 +1985,8 @@ function netWorthChartGeometry(points){
   return {xy:xy,path:path,fill:path+" L316 80 L4 80 Z",span:span};
 }
 function netWorthDeltaMoney(value){
+  // Con el ojo cerrado, como `eur`: «1.429 € más que el mes pasado» se quedaba a la vista en Inicio.
+  if(DISP.oculto) return "•••• "+DISP.sym;
   return String(Math.round(Math.abs(value)*DISP.k)).replace(/\B(?=(\d{3})+(?!\d))/g,".")+" "+DISP.sym;
 }
 // Snapshot diario del total invertido (valor + coste opcional). Idempotente por día.
@@ -1963,7 +2221,9 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     el.classList.remove("mc-page-dragging");
     el.style.transition="transform .42s cubic-bezier(.32,.72,0,1), opacity .34s ease";
     el.style.setProperty("transform","translate3d(104%,0,0) rotateY(-1.2deg)","important");
-    el.style.opacity=".78";
+    /* `opaca`: la hija sale entera, sin fundido. Con el fundido, en Mis bancos (encima de Ajustes)
+       se leían a través las filas de Ajustes durante ~120 ms: texto doble (filtro de diseño 19/11). */
+    if(!opts.opaca) el.style.opacity=".78";
     tm.current=setTimeout(function(){
       tm.current=null;
       cb.current&&cb.current();
@@ -2007,7 +2267,7 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     // compositor debe ganar solo mientras el gesto está vivo y no puede fiarlo a una clase.
     el.style.setProperty("transition","none","important");
     el.style.setProperty("transform","translate3d("+x+"px,0,0) rotateY("+(-1.2*p)+"deg)","important");
-    el.style.opacity=String(1-p*.22);
+    if(!opts.opaca) el.style.opacity=String(1-p*.22);
   };
   useEffect(function(){
     if(!open||!on) return undefined;
@@ -2136,7 +2396,30 @@ function mcCalentarCapa(el){
    raíz de React aparte y con `ensayo` en las props de quien se ensaya, que es quien deja sin poner
    su candado, su entrada de Atrás y sus clases en <html> (una marca global la leería también la
    app si le tocara repintar justo dentro de este `flushSync`). */
-function mcEnsayar(el){
+/* NI EN MITAD DE UN GESTO (18/11/2026). Los ensayos esperan un hueco libre, pero un dedo que
+   arrastra despacio deja huecos de sobra entre `touchmove` y `touchmove`, y el ensayo caía ahí: al
+   deslizar de Plan a Cartera nada más entrar en Plan, tareas de 60-270 ms a ×6 en mitad del gesto
+   (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
+   puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
+   volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
+let _mcDedos=0, _mcGestoMs=-1e9;
+(function(){
+  try{
+    const o={capture:true,passive:true};
+    const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
+    window.addEventListener("touchstart",marca,o);
+    window.addEventListener("touchend",marca,o);
+    window.addEventListener("touchcancel",marca,o);
+    window.addEventListener("scroll",function(){ _mcGestoMs=performance.now(); },o);
+  }catch(e){}
+})();
+function mcGestoVivo(){ return _mcDedos>0||performance.now()-_mcGestoMs<600; }
+function mcEnsayar(el, aplazado){
+  const h=document.documentElement.classList;
+  if((aplazado|0)<20&&(mcGestoVivo()||(aplazado&&(h.contains("sheet-open")||h.contains("bills-open"))))){
+    setTimeout(function(){ mcScheduleIdle(function(){ mcEnsayar(el,(aplazado|0)+1); },1500); },700);
+    return;
+  }
   let host=null, root=null;
   try{
     host=document.createElement("div");
@@ -2409,20 +2692,6 @@ function useSheetSwipe(open, onClose, opts){
     sheetTouch:{ onTouchStart:onTouchStart, onTouchMove:onTouchMove, onTouchEnd:onTouchEnd, onTouchCancel:onTouchCancel } };
 }
 
-/* lista editable genérica; valFmt recibe el item entero */
-function useEditable(items, onChange, opts){
-  opts = opts || {};
-  const disp     = opts.display  || (i=>i.value);                  // qué número se muestra al editar
-  const toStored = opts.toStored || ((i,typed)=>typed);            // cómo se guarda lo tecleado
-  const [editing,setEditing]=useState(false);
-  const [draft,setDraft]=useState({});
-  const start=()=>{ const d={}; items.forEach(i=>d[i.id]=disp(i)); setDraft(d); setEditing(true); };
-  // un item SIN borrador (añadido en pleno modo edición, p.ej. cuenta OB promocionada) se deja
-  // tal cual: antes parseFloat(undefined)→0 machacaba su valor al pulsar Guardar.
-  const save=()=>{ onChange(items.map(i=>{ if(draft[i.id]==null) return i; const typed=parseFloat(String(draft[i.id]).replace(',','.'))||0; const extra=opts.extra?opts.extra(i,typed):null; return Object.assign({},i,{value: toStored(i,typed) }, extra||{}); })); setEditing(false); };
-  return { editing, start, save, draft, setDraft };
-}
-
 /* Cuentas y brókers comparten el mismo HOLD y arrastre. La callback ref vuelve a enlazar
    cuando se remonta una lista; el callback de movimiento lee el estado actual sin desmontar
    listeners durante el gesto (19/10/2026). Cada pantalla conserva su modelo de orden. */
@@ -2521,30 +2790,6 @@ function brokerGroupsInOrder(s, groups){
   });
 }
 
-/* Cabecera de una tarjeta de bróker (TR / MyInvestor / CSV de Revolut), pulsable para plegar.
-   Compartida porque las tres eran el MISMO bloque copiado tres veces, y con el acordeón habría
-   habido que mantenerlo por triplicado (feedback 2026-07-25: «el colapsable de los brókers
-   tampoco está»). Sin `onToggle` se comporta como antes —cabecera fija, no pulsable— para que
-   ningún otro sitio herede un plegado que no espera. */
-function bkBrand({logo, logoStyle, title, sub, badge, open, onToggle}){
-  const props={className:"bk-brand"};
-  if(onToggle){
-    props.role="button"; props.tabIndex=0; props["aria-expanded"]=open?"true":"false";
-    props.style={cursor:"pointer"};
-    props.onClick=onToggle;
-    props.onKeyDown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onToggle(); } };
-  }
-  return React.createElement("div",props,
-    React.createElement("div",{className:"bk-logo",style:logoStyle}, logo),
-    React.createElement("div",{style:{flex:1,minWidth:0}},
-      React.createElement("div",{className:"ttl",style:{fontWeight:800,fontSize:16}}, title),
-      React.createElement("div",{className:"sub",style:{fontSize:12.5,color:"var(--muted)",fontWeight:600}}, sub)
-    ),
-    badge?React.createElement("span",{style:{fontSize:11,fontWeight:800,color:"var(--mint)"}}, badge):null,
-    onToggle?React.createElement("span",{"aria-hidden":"true",style:{marginLeft:6,color:"var(--muted)",fontSize:12,transition:"transform .18s ease",transform:open?"rotate(180deg)":"none"}}, "▾"):null
-  );
-}
-
 /* Calendario de la casa (2026-08-17). El `input type="date"` abre el picker nativo de Android
    (gris, en inglés, tipografía ajena) — el mismo rechazo que se llevó a prompt/confirm en la
    v3.100.0. Aquí se elige el día con la misma pinta que el resto de sheets. Fecha LOCAL, no
@@ -2560,7 +2805,8 @@ function fmtIsoCorto(iso){
   if(!d||isNaN(d.getTime())) return String(iso).slice(0,10);
   return d.toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"});
 }
-function McCal({value, onPick}){
+// `soloMes`: el valor es un mes sin día (la fecha límite de una meta); ningún día queda marcado como elegido (filtro 253).
+function McCal({value, onPick, soloMes}){
   const hoy=isoLocal();
   const sel=String(value||hoy).slice(0,10);
   const [view,setView]=useState(function(){
@@ -2599,7 +2845,7 @@ function McCal({value, onPick}){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d);
         return React.createElement("button",{key:iso,type:"button",
-          className:"mc-cal-day"+(iso===sel?" on":"")+(iso===hoy?" hoy":""),
+          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":""),
           onClick:function(){ onPick(iso); }}, d);
       })
     ),
@@ -2694,6 +2940,94 @@ function NumPad({value, onChange}){
   );
 }
 
+/* Hoja de alta de UNA pantalla (Añadir deuda, Nueva meta, Añadir bien): el cascarón y las piezas de
+   «Añadir recibo» (`.rp4`: cifra grande, teclado propio, chips, `Más datos` plegado y el botón de abajo)
+   con un solo campo protagonista y el resto en celdas compactas. Cada celda numérica se teclea con el
+   MISMO teclado: tocarla la elige y el teclado escribe en ella (nada de teclado del sistema, que tapaba
+   media hoja). Las celdas con `onTap` son de otro tipo (fecha) y las abre quien llama.
+   `vals` son los textos tal cual se teclean («1,5»): los validan y convierten quienes guardan. */
+function AddHoja(p){
+  const amtKey=p.amtKey, vals=p.vals, attr=p.attr||"data-rpa";
+  const [act,setAct]=useState(p.actKey||amtKey), [mas,setMas]=useState(!!p.masOpen);
+  const freshRef=useRef(!!vals[p.actKey||amtKey]);
+  /* Scrollea `.rp4-body`, no la hoja: sin `nativeScroll` el gesto miraba el scrollTop de la hoja (siempre 0) y subir tras bajar
+     era un tirón de cierre. Al dueño se le cerró el alta de una deuda al volver arriba a por el nombre (29/11). Como las de Recibos. */
+  const swipe=useSheetSwipe(true,p.onClose,{nativeScroll:true}); useBackClose(true,swipe.close);
+  if(p.closer) p.closer.current=swipe.close;
+  const sep=numDecSep();
+  const todas=p.cells.concat(p.more?p.more.cells:[]);
+  const pick=function(k){
+    if(p.amtDis&&k===amtKey) return; freshRef.current=!!vals[k]; setAct(k);
+    // Las hojas de edición llevan más contenido y el teclado quedaba bajo el pliegue (revisión de diseño 24/11): se trae a la vista.
+    if(p.keysIntoView) requestAnimationFrame(function(){ const kb=document.querySelector(".rpa .v4-keys"); if(kb&&kb.scrollIntoView) kb.scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"}); });
+  };
+  // Como en el importe de un recibo: el primer número que tecleas al elegir un campo con valor lo sustituye.
+  const teclea=function(fn){
+    const c=todas.find(function(x){ return x.key===act; }), entero=c&&c.kind==="int", fr=freshRef.current;
+    freshRef.current=false;
+    p.setVals(function(o){
+      const nuevo=fr?fn(""):"";
+      let v=fr&&nuevo!==""?nuevo:fn(o[act]||"");
+      if(entero) v=v.replace(/[.,]/g,"");
+      return Object.assign({},o,{[act]:v});
+    });
+  };
+  // Con separador de miles, como el resto de la app («8.500 €»); la parte decimal tal cual se teclea.
+  const miles=sep===","?".":",";
+  const ver=function(raw){
+    const m=/^(\d*)(?:[.,](\d*))?$/.exec(String(raw));
+    if(!m) return String(raw);
+    const ent=m[1].replace(/\B(?=(\d{3})+(?!\d))/g,miles);
+    return String(raw).search(/[.,]/)>=0?ent+sep+(m[2]||""):ent;
+  };
+  const celdaEl=function(c){
+    const numerica=!c.onTap, on=numerica?act===c.key:!!c.on, tiene=numerica?!!vals[c.key]:!!c.text;
+    // `dis`: la celda se ve pero no se teclea (una deuda terminada o recuperada solo deja corregir el nombre).
+    return React.createElement("button",{type:"button",key:c.key,className:"rpa-cell"+(on?" on":"")+(c.wide?" wide":""),"aria-pressed":on?"true":"false",disabled:!!c.dis,
+      [attr]:c.key,onClick:function(){ if(numerica) pick(c.key); else { setAct(null); c.onTap(); } }},
+      React.createElement("span",{className:"rpa-cell-l"}, c.label),
+      React.createElement("span",{className:"rpa-cell-v num"+(tiene?"":" ph")}, numerica?(tiene?ver(vals[c.key])+(c.unit?" "+c.unit:""):(c.ph||"—")):(c.text||"—")));
+  };
+  // Hasta tres celdas por fila: con más, a dos.
+  const grid=function(cs){ return React.createElement("div",{className:"rpa-grid",style:{gridTemplateColumns:"repeat("+(cs.length===3?3:2)+",minmax(0,1fr))"}}, cs.map(celdaEl)); };
+  const raw=vals[amtKey]||"";
+  return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
+    React.createElement("div",Object.assign({className:"v4-sheet pr6-ficha rp4 rpa",role:"dialog","aria-modal":true,"aria-label":p.title,"data-testid":p.testid||undefined,
+      ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
+      React.createElement("div",{className:"v4-sheet-handle"}),
+      React.createElement("div",{className:"rp4-top"},
+        React.createElement("button",{type:"button",className:"pr6-back","aria-label":t("gl_cancel"),onClick:swipe.close},"‹"),
+        React.createElement("h2",{className:"rp4-h rpa-t"}, p.title),
+        // Borrar, discreto y siempre a mano (arriba, no al final del scroll bajo el teclado); pide confirmación quien lo recibe.
+        p.del&&React.createElement("button",{type:"button",className:"rpa-del","data-act":"hoja-eliminar","aria-label":p.del.aria||undefined,onClick:p.del.onClick}, p.del.label)),
+      React.createElement("div",{className:"rp4-body"},
+        React.createElement("div",{className:"rpa-in"},
+          React.createElement("div",{className:"rpa-name"},
+            p.nameLead||null,
+            React.createElement("input",{className:"pr6-search rp4-name",[attr]:"name",value:p.name,placeholder:p.namePh,"aria-label":p.namePh,
+              // Con el teclado del sistema abierto el nuestro se pliega; al salir del nombre vuelve, sobre el importe.
+              onFocus:function(){ setAct(null); },onBlur:function(){ if(!p.amtDis) setAct(function(a){ return a||amtKey; }); },onChange:function(e){ p.setName(e.target.value); }})),
+          React.createElement("div",{className:"rp4-amt"},
+            React.createElement("span",{className:"rp4-dim"}, p.amtLabel),
+            React.createElement("button",{type:"button",className:"serif num rp4-amt-v rpa-amt",[attr]:amtKey,"aria-label":p.amtLabel,disabled:!!p.amtDis,
+              onClick:function(){ pick(amtKey); }}, raw?ver(raw)+" €":React.createElement("span",{className:"rpa-ph"},"0 €"))),
+          p.cells.length>0&&grid(p.cells),
+          p.children||null,
+          p.more&&React.createElement("div",{className:"rp5-mas"},
+            React.createElement("button",{type:"button",className:"pr6-more","aria-expanded":mas?"true":"false","data-act":"mas-datos",onClick:function(){ setMas(!mas); }},
+              t("ah_mas"), pr6Chev()),
+            React.createElement("div",{className:"pr6-fold"+(mas?" open":"")},
+              React.createElement("div",Object.assign({className:"pr6-fold-in rpa-more"},mas?null:{"aria-hidden":"true",inert:""}),
+                grid(p.more.cells), p.more.children||null))),
+          React.createElement("div",{className:"pr6-fold"+(act?" open":"")},
+            React.createElement("div",Object.assign({className:"pr6-fold-in"},act?null:{"aria-hidden":"true",inert:""}),
+              React.createElement(NumPad,{value:act?(vals[act]||""):"",onChange:teclea}))),
+          p.notes||null)),
+      React.createElement("div",{className:"rp4-foot"},
+        React.createElement("button",{type:"button",className:"pr6-cta rp4-cta"+(p.ctaOn?"":" is-wait"),"data-act":p.ctaAct||"hoja-guardar","aria-disabled":p.ctaOn?"false":"true",
+          tabIndex:p.ctaOn?0:-1,onClick:function(){ if(p.ctaOn) p.onSave(); }}, p.ctaLabel)))),document.body);
+}
+
 /* Anatomía común de Apuntar y Modificar (rediseño v4.1). Si cada ficha compone por su cuenta
    cabecera, importe, metadatos y categorías, vuelven a separarse en cuanto se toca una de ellas;
    por eso estas piezas viven en el módulo compartido y ambos modos pasan exactamente por aquí. */
@@ -2752,7 +3086,7 @@ function ExpenseCategoryGrid({items, selected, selectedMany, onPick, testPrefix,
       return React.createElement("button",{key:c.id,type:"button",className:"v4-ficha-cat"+(on?" on":""),
         "data-testid":(testPrefix||"expense-cat")+"-"+c.id,"aria-pressed":on,onClick:function(){ onPick(c.id); }},
         React.createElement("span",{className:"v4-ficha-cat-icon","aria-hidden":"true"},c.icon),
-        React.createElement("span",null,(c.label||catName(c.id))+(c.suggested?" ✨":"")));
+        React.createElement("span",null,c.label||catName(c.id)));
     }),
     fin||null
   );
@@ -2823,6 +3157,16 @@ function ExpensePayRow({income, mode, onMode, cashDisabled, bankEnt, bankOn, onB
         React.createElement("span",null,"💶"),React.createElement("span",null,t("f_meta_cash"))),
       picker);
   }
+  /* Sin ningún banco en la app no hay tarjeta ni Bizum que elegir: ofrecer «Tarjeta» marcada era
+     afirmar un pago que nadie puede tener (dueño, 19/11/2026). Queda el efectivo como interruptor,
+     igual que en un ingreso, si hay sobre; si no, nada. */
+  if(sinBancos){
+    if(cashDisabled) return null;
+    return React.createElement("div",{className:cls+" solo"},
+      React.createElement("button",{type:"button",className:"v4-ficha-meta-pill"+(mode==="cash"?" on sel":"")+(cashLocked?" locked"+(mode!=="cash"?" bloqueada":""):""),
+        "data-testid":p+"-efectivo","aria-pressed":mode==="cash",onClick:function(){ mcTickHaptic(); onMode(mode==="cash"?"card":"cash"); }},
+        React.createElement("span",null,"💶"),React.createElement("span",null,t("f_meta_cash"))));
+  }
   const opt=function(id,label,testId,disabled){
     const on=mode===id;
     return React.createElement("button",{type:"button",className:"v4-seg-btn"+(on?" on":""),"aria-pressed":on,disabled:!!disabled,
@@ -2833,7 +3177,7 @@ function ExpensePayRow({income, mode, onMode, cashDisabled, bankEnt, bankOn, onB
       opt("card",t("ap_pay_card"),p+"-pay-card"),
       opt("cash",t("ap_pay_cash"),p+"-efectivo",cashDisabled),
       opt("transfer",t("ap_pay_transfer"),p+"-pay-transfer")),
-    sinBancos?null:bankPill(mode==="cash"),
+    bankPill(mode==="cash"),
     picker);
 }
 /* El logo del banco, o un hueco con «+» si no hay banco: el 🏦 genérico parecía un banco más. */
@@ -2863,7 +3207,7 @@ function useDespliegue(open){
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
-  adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, catAction, todasEnFila, catRowsMax}){
+  adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax}){
   const isIn=kind==="ingreso";
   /* Modificar (`numpadOpen` definido): el teclado no está siempre puesto. Asomaba cortado bajo los
      ajustes y, en un movimiento del banco, ni siquiera servía (el dueño, 16/11). Al tocar el importe
@@ -2928,18 +3272,28 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
      su máximo (a 393 y 412 sí; a 360 no). La misma medida de filas enteras que la ficha. */
   const [filasAuto,setFilasAuto]=useState(1);
   const kbFilasRef=useRef(!!kb), kbCambioRef=useRef(0), filasAntesRef=useRef(null), kbBordeRef=useRef(!!kb);
+  /* Las filas con las que la hoja ya desbordó: no se vuelve a ellas hasta que cambie lo que cabe
+     (columnas, categorías, teclado o el alto de la pantalla). Sin este tope, una fila que «sobraba»
+     por 2 px y desbordaba por 3 subía y bajaba sin fin dentro del layout effect y la app caía al
+     pulsar «+» (React #185, QA 4.26.272 con letra Pequeña a 393×727, 1/12/2026). */
+  const filasTopeRef=useRef(null), filasTopeClaveRef=useRef("");
   useLayoutEffect(function(){
     if(!catRowsMax||todasEnFila) return undefined;
+    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb].join("|");
+    if(filasTopeClaveRef.current!==clave){ filasTopeClaveRef.current=clave; filasTopeRef.current=null; }
     const mide=function(){
       const body=bodyRef.current, hoja=body&&body.parentElement; if(!hoja) return;
+      const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
+      // La baldosa en las mismas unidades que la hoja (sin el zoom de la letra): medida con zoom, a
+      // letra Pequeña la fila parecía más baja de lo que de verdad ocupa.
       const tile=body.querySelector(".v4-ficha-cats .v4-ficha-cat");
-      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height;
-      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/(parseFloat(getComputedStyle(document.body).zoom)||1);
+      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height/zoom;
+      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/zoom;
       setFilasAuto(function(v){
-        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1;
-        if(desborda&&v>1) return v-1;
+        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1, tope=filasTopeRef.current;
+        if(desborda&&v>1){ filasTopeRef.current=v; return v-1; }
         // Escribiendo el concepto no se ganan filas: aparecerían de golpe con la hoja ya quieta.
-        if(!desborda&&v<catRowsMax&&sobra>=fila&&!kb) return v+1;
+        if(!desborda&&v<catRowsMax&&(tope==null||v+1<tope)&&sobra>=fila&&!kb) return v+1;
         return v;
       });
     };
@@ -2957,8 +3311,10 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     const resto=function(){ return 400-(Date.now()-kbCambioRef.current); };
     const cuando=function(){ clearTimeout(tm); if(resto()>0) tm=setTimeout(mide,resto()); else mide(); };
     cuando();
-    window.addEventListener("resize",cuando);
-    return function(){ clearTimeout(tm); window.removeEventListener("resize",cuando); };
+    // Otra pantalla (o girar el móvil) puede volver a dar sitio: el tope se olvida.
+    const alCambiarAlto=function(){ filasTopeRef.current=null; cuando(); };
+    window.addEventListener("resize",alCambiarAlto);
+    return function(){ clearTimeout(tm); window.removeEventListener("resize",alCambiarAlto); };
   },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept]);
   /* El borde de la hoja no parte por la mitad lo que hay detrás (crítico de la v5: en Apuntar a 393,
      la línea «gastado en septiembre · …»; y en la ficha, el total a 360 o un movimiento a 412). Si el
@@ -3072,7 +3428,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
       React.createElement("span",{className:"v4-ficha-todas"},tf("f_cat_all",{n:(allCategoryItems||[]).length}))),
     !todasEnFila && !elegida && React.createElement("div",{className:"v4-ficha-cat-title"},
       React.createElement("span",{className:"v4-ficha-cat-t"},t("f_cat")),
-      React.createElement("span",{className:"v4-ficha-cat-acts"},conTeclado?null:(catAction||null),
+      React.createElement("span",{className:"v4-ficha-cat-acts"},
         todasBtn("v4-ficha-todas",tf("f_cat_all",{n:(allCategoryItems||[]).length})))),
     visibles.length>0 && React.createElement(ExpenseCategoryGrid,{items:visibles,selected:category,onPick:onCategory,testPrefix:(testPrefix||"expense")+"-cat",
       fin:todasEnFila?todasBtn("v4-ficha-cat v4-ficha-todas-tile",[React.createElement("span",{key:"i",className:"v4-ficha-cat-icon","aria-hidden":"true"},"⋯"),

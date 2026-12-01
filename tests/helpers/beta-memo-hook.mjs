@@ -69,8 +69,27 @@ function validScript(piece){
   [
     'parsedData.set(key,own);if(parsedData.size>32)parsedData.delete(parsedData.keys().next().value);',
     'perFile(parsedData,text).set(file,own);'
-  ]
+  ],
+  ['const result=new Map(),functions=logicFunctions(read,files);','const result=new Map(),functions=files.length===1?logicFunctionsOne(read,files[0]):logicFunctions(read,files);']
 ];
+// 2026-11-29 (4.26.264): con la caché llena, cada revisión beta seguía gastando la mitad de su tiempo en COPIAR
+// el Map de ~340 funciones del fichero a un Map nuevo, tres veces por cada una de sus ~700 fuentes (~25 ms por
+// revisión × 42.092 revisiones de «cada llamada de lógica…»). Las llamadas internas de un solo fichero solo leen
+// (.get/.values): reciben el Map cacheado tal cual. Mismo contenido y mismo orden; la API pública sigue copiando.
+const LECTURAS_UNICAS=[
+  ["logicFunctions(read,[file])","logicFunctionsOne(read,file)",4],
+  ["logicData(read,[file])","logicDataOne(read,file)",3]
+];
+const AYUDANTES=`
+function logicFunctionsOne(read,file){
+  const hit=parsedFiles.get(norm(read(file)))?.get(file);if(hit)return hit;
+  logicFunctions(read,[file]);return parsedFiles.get(norm(read(file))).get(file);
+}
+function logicDataOne(read,file){
+  const hit=parsedData.get(norm(read(file)))?.get(file);if(hit)return hit;
+  logicData(read,[file]);return parsedData.get(norm(read(file))).get(file);
+}
+`;
 
 export async function load(url,context,nextLoad){
   const result=await nextLoad(url,context);
@@ -84,5 +103,11 @@ export async function load(url,context,nextLoad){
     if(source.split(antes).length!==2)throw new Error("beta-memo-hook: el módulo cambió y el parche ya no encaja ("+antes.slice(0,60)+"…). Actualiza tests/helpers/beta-memo-hook.mjs");
     source=source.replace(antes,()=>despues);
   }
+  for(const [antes,despues,veces] of LECTURAS_UNICAS){
+    const trozos=source.split(antes);
+    if(trozos.length!==veces+1)throw new Error("beta-memo-hook: se esperaban "+veces+" × "+antes+" y hay "+(trozos.length-1)+". Actualiza tests/helpers/beta-memo-hook.mjs");
+    source=trozos.join(despues);
+  }
+  source+=AYUDANTES;
   return {...result,source};
 }

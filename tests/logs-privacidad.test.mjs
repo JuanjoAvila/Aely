@@ -78,7 +78,7 @@ await t("TR: ruta antigua no analiza el texto de error ni infiere HTTP401",async
 });
 for(const [result,expected,dead]of [[{authExpired:true},"auth_expired",true],[{authExpired:true,wafBlocked:true},"soft_fail",false],[{authExpired:true,softFail:true},"soft_fail",false],[{ok:false},"sync_invalid",false],[null,"sync_invalid",false]])await t("TR tarjeta: "+expected+" conserva observación y APK antigua unknown",async()=>{
  const x=client(),bridge={sync:async()=>result&&({...result,error:sensitive,snapshotAge:"lt_5m",code:"refresh_401"})};const {card,marks}=trCard(x,bridge);await card.doSync();await new Promise(setImmediate);
- clean(x.rows);assert.equal(x.rows.length,1);assert.deepEqual(JSON.parse(x.rows[0].detail),trDetail(expected,"tr_card_sync"));assert.equal(marks.includes("dead"),dead);
+ clean(x.rows);assert.equal(x.rows.length,1);assert.deepEqual(JSON.parse(x.rows[0].detail),Object.assign(trDetail(expected,"tr_card_sync"),result?{stage:"other"}:{}));assert.equal(marks.includes("dead"),dead);
 });
 for(const method of ["doLogin","doVerify"])for(const reject of [false,true])await t("TR tarjeta: "+method+(reject?" rechaza":" falla")+" con origen propio",async()=>{
  const x=client(),bridge={login:async()=>{if(reject)throw error();return {ok:false,error:sensitive};},verify:async()=>{if(reject)throw error();return {ok:false,error:sensitive};}};
@@ -155,6 +155,12 @@ await t("bank-sync Edge: el 401 sin cierre de sesión solo apunta un código con
  assert.deepEqual(JSON.parse(rows[0].detail),{code:"eb_401",error:"OTRO",session:"OTRO"});assert.equal(rows[0].message,"OB sync (banco): 401 sin cierre de sesión");
  assert.deepEqual(JSON.parse(rows.at(-1).detail),{code:"eb_401",error:"UNAUTHORIZED_ACCESS",session:"AUTHORIZED"});assert.equal(rows.at(-1).email,null);
 });
+await t("ingest Edge: el rastro del widget solo lleva motivo, kind cerrado, ventana y huellas",async()=>{
+ const rows=[];const src=read("supabase/functions/ingest/index.ts");const a=src.indexOf("const SCOPE_PARTES"),b=src.indexOf("async function logIngestWidget"),e=src.indexOf("\n}",b)+2;
+ const f=new Function("Deno","crypto","TextEncoder",ts(src.slice(a,e))+";return {logIngestWidget};")({env:{get:()=>null}},webcrypto,TextEncoder);const db={from:()=>({insert:async x=>{rows.push(x);}})};
+ await f.logIngestWidget(db,"synthetic-user",null,{motivo:"alcance-distinto",kind:sensitive,start:Date.UTC(2026,10,1),end:Date.UTC(2026,10,28),edgeScope:JSON.stringify([2,1,"mes","gasto",sensitive]),appScope:JSON.stringify([2,1,"mes","gasto",sensitive+"x"])});
+ clean(rows);assert.equal(rows.length,1);const d=JSON.parse(rows[0].detail);assert.ok(!("kind" in d),"un kind fuera de mes|ciclo no sale");assert.deepEqual(Object.keys(d).sort(),["appScope","desde","difiere","hasta","motivo","scope"]);assert.match(d.scope,/^[0-9a-f]{16}$/);
+});
 await t("ingest Edge: code DB arbitrario y currency/source no salen a app_events",async()=>{
  const rows=[];const src=read("supabase/functions/ingest/index.ts");const f=new Function("Deno",ts(src.slice(src.indexOf("async function logIngestError")))+";return {logIngestError,logIngestSkip};")({env:{get:()=>null}});const db={from:()=>({insert:async x=>{rows.push(x);}})};
  await f.logIngestError(db,"synthetic-user","no se pudo guardar el gasto",{code:sensitive,source:"wallet"});await f.logIngestError(db,"synthetic-user","sin tipo de cambio para "+sensitive+": el gasto NO se ha apuntado",{currency:sensitive});await f.logIngestSkip(db,"synthetic-user","sin importe","wallet",12,2);clean(rows);assert.equal(rows.length,3);
@@ -191,9 +197,16 @@ await t("desconexión Edge: descifrado y proveedor hostiles no salen al registro
  }
 });
 await t("inventario de destinos completo: toda nueva ruta obliga a actualizar la matriz",()=>{
+ // Ronda A (18/11): `delete-account` registra en consola la revocación fallida de Enable Banking, solo con
+ // paso/estado/código de la lista cerrada; `app_events` del usuario se va con él en el CASCADE.
+ // y `_shared/ratelimit.ts` el diagnóstico de cabeceras de SEG-09 (apagado por defecto): recuentos y booleanos, nunca una IP.
+ // Brókers por API (19/11): `broker-connect/-sync/-disconnect` escriben `console.error(line)` y `line` solo lleva
+ // códigos cerrados (lo fija `_shared/brokers/handlers.test.ts`, que recorre cada `deps.log`).
  // 4.26.233: tres rutas de consola nuevas, revisadas una a una: el aviso de `errTxt` y el de la copia de la pantalla de error solo
  // sacan `mcLogCode` (la clase del fallo, nunca el mensaje), y `askDialog` sin host escribe un texto fijo.
- const inventory={"src/modules/00-core.js":[4,2,1],"src/modules/01-i18n.js":[0,0,1],"src/modules/05-dialogs-inv.js":[0,0,1],"src/modules/10-app-components.js":[0,0,3],"supabase/functions/bank-sync/index.ts":[4,0,0],"supabase/functions/bank-disconnect/index.ts":[1,0,0],"supabase/functions/bank-confirm/index.ts":[1,0,0],"supabase/functions/bank-callback/index.ts":[1,0,1],"supabase/functions/ingest/index.ts":[2,0,0],"supabase/functions/myinvestor-keepalive/index.ts":[2,0,0],"supabase/functions/_shared/ratelimit.ts":[0,0,2],"supabase/functions/_shared/crypto.ts":[0,0,1]};
+ // 4.26.263: `ingest` suma su tercera escritura a `app_events` (`logIngestWidget`, kind ingest_widget): motivo (lista cerrada del propio
+ // código), kind (solo mes|ciclo), ventana ISO y huellas SHA-256 truncadas del alcance; ni importes, ni comercios, ni claves de nómina.
+ const inventory={"src/modules/00-core.js":[4,2,1],"src/modules/01-i18n.js":[0,0,1],"src/modules/05-dialogs-inv.js":[0,0,1],"src/modules/10-app-components.js":[0,0,3],"supabase/functions/bank-sync/index.ts":[4,0,0],"supabase/functions/bank-disconnect/index.ts":[1,0,0],"supabase/functions/bank-confirm/index.ts":[1,0,0],"supabase/functions/bank-callback/index.ts":[1,0,1],"supabase/functions/delete-account/index.ts":[0,0,1],"supabase/functions/broker-connect/index.ts":[0,0,1],"supabase/functions/broker-sync/index.ts":[0,0,1],"supabase/functions/broker-disconnect/index.ts":[0,0,1],"supabase/functions/ingest/index.ts":[3,0,0],"supabase/functions/myinvestor-keepalive/index.ts":[2,0,0],"supabase/functions/_shared/ratelimit.ts":[0,0,3],"supabase/functions/_shared/crypto.ts":[0,0,1]};
  const found={};for(const dir of ["src/modules","supabase/functions"]){for(const file of fs.readdirSync(new URL("../"+dir,import.meta.url),{recursive:true})){if(!/\.(?:js|ts)$/.test(file)||file.endsWith(".test.ts"))continue;const path=dir+"/"+file.replaceAll("\\","/");const src=read(path);const counts=[(src.match(/\.from\(["']app_events["']\)/g)||[]).length,(src.match(/Sentry\.captureException\(/g)||[]).length,(src.match(/console\.(?:log|warn|error|info)\(/g)||[]).length];if(counts.some(Boolean))found[path]=counts;}}
  assert.deepEqual(found,inventory);
 });

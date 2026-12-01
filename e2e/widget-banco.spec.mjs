@@ -376,21 +376,25 @@ for (const lang of ["es", "en", "ca"]) {
         {id:"salary",date:"2026-09-26T10:00:00Z",amount:-2000,merchant:"NOMINA FICTICIA",category:"ingreso",ent:"trade_republic"},
         {id:"pay",date:"2026-09-27T10:00:00Z",amount:120,merchant:"Compra ficticia",category:"super",ent:"trade_republic"},
         {id:"income",date:"2026-09-28T10:00:00Z",amount:-300,merchant:"Devolución ficticia",category:"ingreso",ent:"sabadell"},
+        {id:"bizum",date:"2026-09-28T09:00:00Z",amount:-100,merchant:"Bizum ficticio",category:"bizum",ent:"sabadell"},
         {id:"neutral",date:"2026-09-28T10:01:00Z",amount:-500,merchant:"Traspaso ficticio",category:"traspaso",ent:"sabadell"},
         {id:"dup",date:"2026-09-28T10:02:00Z",amount:-80,merchant:"Repetido ficticio",category:"ingreso",ent:"sabadell",possibleDup:true},
         {id:"future",date:"2026-10-02T10:00:00Z",amount:70,merchant:"Futuro ficticio",category:"super",ent:"trade_republic"}
       ]});
     await bridgeV2(page);await page.goto("/");
-    await expect.poll(()=>page.evaluate(()=>window.__widgetSnapshot?.spent)).toBe(-180);
+    // E3 4.26.264: la «Devolución» de 300 (categoría genérica «ingreso», >=200, no abre el ciclo) ya no
+    // devuelve margen, y el ciclo tiene tope (no baja de 0). El Bizum de 100 de OTRO banco sí lo
+    // devuelve: 120 − 100 = 20 usados de 900 (antes 120 − 300 = −180 y 1.080 «para gastar»).
+    await expect.poll(()=>page.evaluate(()=>window.__widgetSnapshot?.spent)).toBe(20);
     const snap=await page.evaluate(()=>window.__widgetSnapshot);
-    expect(snap.budget).toBe(900);expect(snap.budgetLeft).toBe(1080);
+    expect(snap.budget).toBe(900);expect(snap.budgetLeft).toBe(880);
     expect(snap.periodKind).toBe("ciclo");expect(snap.magnitude).toBe("neto");expect(snap.lang).toBe(lang);
     expect(snap.periodStart).toBe(Date.parse("2026-09-26T00:00:00+02:00"));
     await page.waitForFunction(()=>!document.getElementById("mc-load"));await dismissNews(page);
-    await expect(page.locator(".v42-cycle-amount>.serif")).toHaveText(lang==="en"?"1,080 €":"1.080 €");
-    // Neto negativo (−180 de 900): nada usado, el anillo marca 0 % y no baja de ahí. Texto exacto,
-    // que «contiene 0%» lo cumplían igual el 100 %, el 10 % y el 0 %.
-    await expect(page.locator(".v4-budget .v4-ring")).toHaveText("0%");
+    await expect(page.locator(".v42-cycle-amount>.serif")).toHaveText("880 €");
+    // E3 4.26.264: 20 de 900 son el 2 %. Texto exacto, que «contiene 0%» lo cumplían igual el 100 %,
+    // el 10 % y el 0 %.
+    await expect(page.locator(".v4-budget .v4-ring")).toHaveText("2%");
   });
 }
 
@@ -461,8 +465,11 @@ for (const lang of ["es","en","ca"]) for (const mode of ["net","split"]) for (co
     await expect.poll(()=>page.evaluate(()=>window.__widgetSnapshot?.contract)).toBe(2);
     const snap=await page.evaluate(()=>window.__widgetSnapshot);
     // Mes natural (26/10/2026): la nómina no resta, la devolución de 1.500 sí, y lo usado no baja
-    // de 0: quedan los 1.000 del límite, no 2.000 (antes el bruto, 500). Mi ciclo conserva su neto.
-    expect(snap.spent).toBe(cycle?-1000:0);expect(snap.budgetLeft).toBe(cycle?2000:1000);
+    // de 0: quedan los 1.000 del límite, no 2.000 (antes el bruto, 500).
+    // E3 4.26.264: en Mi ciclo la «Devolución» de 1.500 es un ingreso genérico >=200 que no abre el
+    // ciclo: no devuelve margen y quedan 500 usados (antes neto −1.000 y 2.000 «para gastar»). El mes
+    // natural no cambia: E3 solo aplica en el ciclo.
+    expect(snap.spent).toBe(cycle?500:0);expect(snap.budgetLeft).toBe(cycle?500:1000);
     expect(snap.magnitude).toBe(cycle?"neto":"gasto");expect(snap.periodKind).toBe(cycle?"ciclo":"mes");
     await page.waitForFunction(()=>!document.getElementById("mc-load"));await dismissNews(page);
     await expect(page.locator(".v4-budget .ph")).toContainText(/1[.,\s]?000/);
@@ -573,7 +580,9 @@ test("alternar Mi ciclo y mes empuja al widget en el acto, en las dos direccione
   const settings = page.locator(".settings-push.open");
   await settings.locator("button.set-row").filter({ hasText: /Dinero/ }).first().click();
   const toggle = settings.locator("button.set-row").filter({ hasText: /Ciclo de cobro/ });
-  for (const [kind, spent, left] of [["ciclo", 1536.47, 0], ["mes", 1436.47, 63.53], ["ciclo", 1536.47, 0], ["mes", 1436.47, 63.53]]) {
+  // E3 4.26.264: en Mi ciclo la «Devolucion» de 285,72 (genérica «ingreso», >=200, no abre el ciclo)
+  // no devuelve margen: 100 + 1.922,19 − 200 del Bizum = 1.822,19 (antes 1.536,47). El mes no cambia.
+  for (const [kind, spent, left] of [["ciclo", 1822.19, 0], ["mes", 1436.47, 63.53], ["ciclo", 1822.19, 0], ["mes", 1436.47, 63.53]]) {
     const before = await page.evaluate(() => window.__widgetCalls.length);
     await toggle.click();
     await expect.poll(async () => (await last())?.periodKind).toBe(kind);

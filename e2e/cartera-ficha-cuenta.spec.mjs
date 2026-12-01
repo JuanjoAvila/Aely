@@ -191,7 +191,8 @@ test("una CaixaBank recién conectada abre la misma ficha, se renombra y solo to
   await expect(ficha(page)).toContainText("321,45");
   await expect(ficha(page).locator("input.num"), "el saldo puro del banco no se edita").toHaveCount(0);
   await expect(ficha(page).locator(".v4-ficha-op.on"), "no se inventa un rol al conectar").toHaveCount(0);
-  await expect(ficha(page).locator(".v4-ficha-quitar"), "se desconecta desde Bancos, no borrando la fila").toHaveCount(0);
+  // Antes se escondía («se desconecta desde Bancos»); desde el 30/11/2026 toda cuenta se puede quitar.
+  await expect(ficha(page).locator(".v4-ficha-quitar"), "toda cuenta conectada se puede quitar").toBeVisible();
 
   await ficha(page).getByRole("button", { name: /Renombrar|Rename|Reanomenar/i }).click();
   const nombre = ficha(page).locator("input.v4-account-name");

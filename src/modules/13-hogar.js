@@ -17,9 +17,15 @@ function mcInviteCode(){
 }
 
 function buildHouseholdSnapshot(state, totals, email){
+  /* Cada cuenta con SU saldo pintado (`saldoCuentaMostrada`, con los mismos insumos que `totals`),
+     no el total de su banco (ronda 240, P3.4 de la revisión 238): con dos cuentas del mismo banco
+     cada fila llevaba `bankBal[ent]` entero y la foto enseñaba el banco dos veces. Sumadas por
+     banco dan justo `bankBal`. Sin `totals` (pruebas y arranque), `value` a pelo, como antes. */
+  const ins={ injTR:totals.injTR, spentByBank:totals.spentByBank, paidNetByBank:totals.paidNetByBank,
+    roundup:totals.roundupThisMonth, monthlyInvest:totals.monthlyInvestThisMonth };
   const accounts=(state.accounts||[]).map(function(a){
     const ent=entOf(a.ent);
-    const val=(totals.bankBal&&totals.bankBal[a.ent]!=null)?totals.bankBal[a.ent]:(a.value||0);
+    const val=saldoCuentaMostrada(a, ins);
     return { name:a.name||ent.label, ent:a.ent, label:ent.label, value:+Number(val).toFixed(2) };
   });
   // Gastos del mes por categoría (sin comercios: privacidad)
@@ -35,12 +41,24 @@ function buildHouseholdSnapshot(state, totals, email){
     if(cargoDeRecibo(e, state)) return;
     // Lo que va a una meta no es gasto: tampoco lo es en la foto del hogar.
     if(metaDeGasto(e)) return;
+    // Dinero que cambia de cuenta: la foto del hogar lo enseñaría como gasto de «Otros».
+    if(traspasoPropioDerivado(e,state)) return;
     const k=e.category||"otros";
     byCat[k]=(byCat[k]||0)+e.amount;
   });
   const expensesByCat=Object.keys(byCat).map(function(id){
     return { id:id, spent:+Number(byCat[id]).toFixed(2) };
   }).sort(function(a,b){ return b.spent-a.spent; }).slice(0,8);
+  /* «Gastado» = el bruto menos las patas de un traspaso entre tus cuentas (derivado al leer): con las patas en
+     meses distintos (31/10 y 02/11) el bruto de noviembre queda en negativo y no cuadra con el desglose.
+     Sin tocar `thisMonthSpent` ni los saldos; nunca por debajo de 0. */
+  let gastadoHogar=Number(totals.thisMonthSpent||0);
+  if(gastadoHogar!==0){
+    (state.expenses||[]).forEach(function(e){
+      if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&traspasoPropioDerivado(e,state)) gastadoHogar-=Number(e.amount)||0;
+    });
+    gastadoHogar=Math.max(0,gastadoHogar);
+  }
   // Fijos: total mensual + top 5 (nombre + importe, sin cuentas bancarias)
   const fixedTop=(state.fixed||[]).map(function(f){
     // Misma mensualidad que el total de arriba (`fixedMonthlyOf`): respeta los importes por cobro.
@@ -54,7 +72,7 @@ function buildHouseholdSnapshot(state, totals, email){
     debtTotal:+Number(totals.debtTotal||0).toFixed(2),
     invested:+Number(totals.invested||0).toFixed(2),
     liquid:+Number((totals.liquid)||0).toFixed(2),
-    thisMonthSpent:+Number(totals.thisMonthSpent||0).toFixed(2),
+    thisMonthSpent:+Number(gastadoHogar).toFixed(2),
     budget:state.budget||0,
     accounts:accounts,
     expensesByCat:expensesByCat,
@@ -116,12 +134,14 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
   const [joinCode,setJoinCode]=useState("");
   const [createName,setCreateName]=useState("");
   const [mode,setMode]=useState(null);
+  const [members,setMembers]=useState([]);
+  const [myRole,setMyRole]=useState(null);
 
   const reload=function(){
     if(!cloud.enabled()||!uid) return Promise.resolve();
     setBusy(true);
     return cloud.fetchHouseholdBundle().then(function(b){
-      setHh(b.household); setSnaps(b.snapshots||[]);
+      setHh(b.household); setSnaps(b.snapshots||[]); setMembers(b.members||[]); setMyRole(b.myRole||null);
     }).catch(function(e){
       showToast(errTxt(e));
     }).finally(function(){ setBusy(false); });
@@ -152,6 +172,7 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
       const m=(e&&e.message)||String(e);
       // RLS rota en la BD (caso real 2026-07-18, se arregla con la migración 0015): a la familia
       // le decimos que no se guardó; lo de Supabase no lo puede arreglar ella (auditoría 14/11/2026).
+      if(m.indexOf("too_short")>=0){ showToast(t("hh_code_short")); return; }
       showToast(m.indexOf("row-level security")>=0 ? ("✕ "+t("hh_rls_fix")) : errTxt(e));
     }).finally(function(){ setBusy(false); });
   };
@@ -179,6 +200,36 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
         showToast(t("hh_left"));
         setHh(null); setSnaps([]);
       }).catch(function(e){ showToast(errTxt(e)); }).finally(function(){ setBusy(false); });
+    });
+  };
+
+  /* SEG-10: el código ya no vale para siempre. Regenerarlo invalida el anterior (quien lo tuviera
+     apuntado ya no entra) y, con la migración 0028, caduca a los 30 días. */
+  const doRegen=function(){
+    if(!hh) return;
+    askConfirm({ title:t("hh_regen_q"), sub:t("hh_regen_sub"), ok:t("hh_regen") }).then(function(yes){
+      if(!yes) return;
+      setBusy(true);
+      cloud.regenHouseholdCode(hh.id, mcInviteCode()).then(function(r){
+        if(r) setHh(Object.assign({},hh,r));
+        showToast(t("hh_regen_ok"));
+      }).catch(function(e){ showToast(((e&&e.message)||"").indexOf("too_short")>=0?t("hh_code_short"):errTxt(e)); }).finally(function(){ setBusy(false); });
+    });
+  };
+  // Quitar a alguien solo lo puede el dueño, y solo con la 0028 aplicada (su política de borrado):
+  // sin ella la RLS no borra nada y lo decimos en vez de fingir que salió.
+  const doKick=function(m){
+    if(!hh||!m) return;
+    askConfirm({ title:tf("hh_kick_q",{name:m.name}), sub:t("hh_kick_sub"), ok:t("hh_kick_ok"), danger:true }).then(function(yes){
+      if(!yes) return;
+      setBusy(true);
+      cloud.kickHouseholdMember(hh.id, m.userId).then(function(){
+        showToast(t("hh_kicked"));
+        return reload();
+      }).catch(function(e){
+        const msg=(e&&e.message)||String(e);
+        showToast(msg.indexOf("not_allowed")>=0 ? ("⚠ "+t("hh_kick_no")) : errTxt(e));
+      }).finally(function(){ setBusy(false); });
     });
   };
 
@@ -217,19 +268,32 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
   }
 
   const maxCat=merged.expensesByCat.length?merged.expensesByCat[0].spent:1;
+  const isOwner=myRole==="owner"||(!!uid&&hh.created_by===uid);
+  const flojo=isOwner&&hhCodigoFlojo(hh);
+  const caduca=hh.invite_expires_at?new Date(hh.invite_expires_at):null;
+  // Los nombres salen de la vista que cada uno publica; quien aún no ha publicado es «Miembro».
+  const otros=isOwner?members.filter(function(m){ return m&&m.user_id&&m.user_id!==uid; }).map(function(m){
+    const s=merged.members.find(function(x){ return x.userId===m.user_id; });
+    return { userId:m.user_id, name:(s&&s.name&&s.name!=="?")?s.name:t("hh_member") };
+  }):[];
 
-  return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14}},
+  return React.createElement("div",{className:"card",style:{padding:"14px 16px",marginBottom:14},"data-hogar":"1"},
     React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:8}},
-      React.createElement("div",null,
+      React.createElement("div",{style:{minWidth:0}},
         React.createElement("div",{className:"gm-sec-h"},"🏠 "+hh.name),
-        React.createElement("div",{className:"hint"}, tf("hh_code_show",{c:hh.invite_code}))),
+        React.createElement("div",{className:"hint","data-hogar-code":"1",style:{overflowWrap:"anywhere"}}, tf("hh_code_show",{c:hh.invite_code})
+          +(caduca&&isFinite(caduca.getTime())&&!flojo?" · "+tf("hh_code_until",{d:caduca.toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})}):""))),
       React.createElement("button",{className:"btn btn-ghost",style:{flex:"0 0 auto",fontSize:12},onClick:doLeave}, t("hh_leave"))
     ),
+    flojo && React.createElement("div",{"data-hogar-flojo":"1",style:{marginTop:10}},
+      React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("hh_code_old")),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},disabled:busy,"data-act":"hh-regen",onClick:doRegen}, t("hh_regen"))),
+    isOwner && !flojo && React.createElement("button",{className:"chip",style:{marginTop:8},disabled:busy,"data-act":"hh-regen",onClick:doRegen}, t("hh_regen")),
     React.createElement("div",{className:"total-bar",style:{marginTop:12,marginBottom:0}},
       React.createElement("div",null,
         React.createElement("div",{className:"tl"}, t("hh_fused_net")),
         React.createElement("div",{className:"tn num"}, eur(merged.netWorth)),
-        React.createElement("div",{className:"hint"}, tf("hh_members_n",{n:merged.members.length}))
+        React.createElement("div",{className:"hint"}, merged.members.length===1?t("hh_members_one"):tf("hh_members_n",{n:merged.members.length}))
       )
     ),
     // Fase 2 · gasto del hogar este mes
@@ -276,9 +340,17 @@ function HogarSection({state, totals, uid, showToast, meEmail}){
           })
         ),
         m.publishedAt && React.createElement("div",{className:"hint",style:{fontSize:11,marginTop:4}},
-          t("hh_updated")+" "+new Date(m.publishedAt).toLocaleString())
+          // Sin segundos ni año: «Actualizado 18 nov, 11:00» (filtro de diseño, ronda F).
+          t("hh_updated")+" "+new Date(m.publishedAt).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}))
       );
     }),
+    otros.length>0 && React.createElement("div",{"data-hogar-miembros":"1",style:{marginTop:14,paddingTop:12,borderTop:"1px solid var(--line-soft)"}},
+      React.createElement("div",{className:"gm-sec-h"}, t("hh_members")),
+      otros.map(function(m){
+        return React.createElement("div",{key:m.userId,className:"liqrow","data-hogar-miembro":m.userId,style:{alignItems:"center",gap:8,marginTop:6}},
+          React.createElement("span",{style:{minWidth:0,overflowWrap:"anywhere"}}, m.name),
+          React.createElement("button",{className:"chip",style:{flex:"0 0 auto"},disabled:busy,onClick:function(){ doKick(m); }}, t("hh_kick")));
+      })),
     React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:14},onClick:publish,disabled:busy},
       busy?t("hh_pub_busy"):t("hh_publish")),
     React.createElement("div",{className:"hint",style:{marginTop:8}}, t("hh_pub_hint"))

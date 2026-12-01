@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { datosDeuda } from "./plan-ficha-helpers.mjs";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 
 /* Plan: remates de la auditoría de diseño del 15/11 (lote de menores).
@@ -41,15 +42,19 @@ test("Deudas: cuotas con céntimos y sin emojis", async ({ page }) => {
   await abrePlan(page);
   await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
   const deudas = segmento(page, "deudas");
-  const resumen = deudas.locator(".plan-summary");
-  await expect(resumen).toContainText("1.033,04 €/mes en cuotas");
+  const resumen = deudas.getByTestId("debts-summary");
+  await expect(resumen).toContainText("1.033,04");
   await expect(resumen).not.toContainText("📉");
   const hipo = deudas.locator('[data-debt-id="hipo"]');
-  await expect(hipo.locator(".plan-debt-details")).toContainText("Cuota 660,85 €/mes");
-  await expect(hipo.locator('.v4-debt-ico svg[data-ico="home"]')).toHaveCount(1);
-  await expect(deudas.locator('[data-debt-id="coche"] .v4-debt-ico svg[data-ico="car"]')).toHaveCount(1);
-  // El icono es trazo, no texto: ningún emoji en la cabecera de la tarjeta.
-  expect(await hipo.locator(".v4-debt-ico").innerText()).toBe("");
+  expect(await datosDeuda(page,hipo)).toContain("660,85");
+  // Plan A: el icono (trazo, no texto) vive en la cabecera de la ficha.
+  const ficha = page.getByTestId("plan-deuda-ficha");
+  await hipo.click();
+  await expect(ficha.locator('svg[data-ico="home"]')).toHaveCount(1);
+  await ficha.locator(".rpt-sx").click();
+  await deudas.locator('[data-debt-id="coche"]').click();
+  await expect(ficha.locator('svg[data-ico="car"]')).toHaveCount(1);
+  await ficha.locator(".rpt-sx").click();
 });
 
 test("Metas vacía: sin el cero grande y con un botón principal que abre el alta", async ({ page }) => {
@@ -58,14 +63,14 @@ test("Metas vacía: sin el cero grande y con un botón principal que abre el alt
   const metas = segmento(page, "metas");
   await expect(metas.getByText("Aún no tienes metas")).toBeVisible();
   await expect(metas.getByText("Ahorrado en metas")).toHaveCount(0);
-  await expect(metas.locator(".v4-ghost-add", { hasText: "Nueva meta" })).toHaveCount(0);
+  await expect(metas.locator('[data-act="goal-new"]')).toHaveCount(0);
   const crear = metas.locator('[data-act="goal-first"]');
   await expect(crear).toHaveText("Crear mi primera meta");
   const caja = await crear.boundingBox();
   expect(caja.height).toBeGreaterThanOrEqual(48);
   await crear.click();
   // Desde DIS-31 el alta va en su hoja (portal a <body>), no dentro de la lista.
-  await expect(page.locator(".v4-sheet.plan-edit-sheet").getByTestId("goal-add-form")).toBeVisible();
+  await expect(page.locator(".v4-sheet.rpa[data-testid=\"goal-add-form\"]")).toBeVisible();
 });
 
 test("Metas con una meta: vuelve el resumen y el botón de añadir otra", async ({ page }) => {
@@ -73,6 +78,6 @@ test("Metas con una meta: vuelve el resumen y el botón de añadir otra", async 
   await page.locator('.v4-seg-btn[data-seg="metas"]').click();
   const metas = segmento(page, "metas");
   await expect(metas.getByText("Ahorrado en metas")).toBeVisible();
-  await expect(metas.locator(".v4-ghost-add", { hasText: "Nueva meta" })).toHaveCount(1);
+  await expect(metas.locator('[data-act="goal-new"]')).toHaveText("Añadir");
   await expect(metas.locator('[data-act="goal-first"]')).toHaveCount(0);
 });

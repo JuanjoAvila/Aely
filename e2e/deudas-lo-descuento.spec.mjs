@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews,ponCelda} from "./fixtures.mjs";
 
 /* «Lo descuento» con una deuda que NO cuadra y «Baja la deuda al mes» en Editar deuda (feedback
    1/11/2026). El préstamo familiar se dio de alta con plazo y guardó como bajada saldo/plazo, no la
@@ -98,16 +98,16 @@ test("en el recibo compartido: la parte se ve tecleable y al guardar se pregunta
 async function editarDeuda(page, debt) {
   await abrePlan(page, { fixed: [], debts: [debt] });
   await page.locator(".v4-seg-btn").filter({ hasText: "Deudas" }).click();
-  await page.locator('[data-debt-id="' + debt.id + '"] .plan-item-open').click();
+  await page.locator('[data-debt-id="' + debt.id + '"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();
   return page.getByRole("dialog", { name: "Editar deuda", exact: true });
 }
 
 test("Editar deuda: «Baja la deuda al mes» se ve, se corrige y el plazo se confirma", async ({ page }) => {
   const hoja = await editarDeuda(page, prestamo);
   const baja = hoja.locator('[data-debt-field="amort"]');
-  await expect(baja).toHaveValue("196.68");
+  await expect(baja).toContainText("196,68");
   await expect(hoja).toContainText("Puede no ser lo que sale del banco.");
-  await baja.fill("250");
+  await ponCelda(hoja, "data-debt-field", "amort", "250");
   await hoja.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   // Cambia el plazo (31 → 24): se pide confirmarlo como cualquier recálculo.
   await expect(ask(page)).toContainText("24");
@@ -121,8 +121,8 @@ test("Editar deuda: «Baja la deuda al mes» se ve, se corrige y el plazo se con
 
 test("Editar deuda: cambiar el plazo mueve lo que baja en vez de rechazarlo", async ({ page }) => {
   const hoja = await editarDeuda(page, prestamo);
-  await hoja.locator('[data-debt-field="months"]').fill("24");
-  await expect(hoja.locator('[data-debt-field="amort"]')).toHaveValue("250");
+  await ponCelda(hoja,"data-debt-field","months","24");
+  await expect(hoja.locator('[data-debt-field="amort"]')).toContainText("250");
   await hoja.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await expect(hoja).toHaveCount(0);
   const s = await guardado(page);
@@ -142,7 +142,8 @@ test("descuadre ya guardado: la tarjeta lo señala y se ajusta preguntando, sin 
   await page.locator(".v4-seg-btn").filter({ hasText: "Deudas" }).click();
   const tarjeta = page.locator('[data-debt-id="fam"]');
   await expect(tarjeta.getByTestId("debt-descuento")).toHaveText("pagas 250,00 € + 53,00 € de Fibra");
-  await tarjeta.locator('[data-act="debt-descuadre"]').click();
+  await tarjeta.click(); // el aviso de descuadre vive en la ficha
+  await page.locator('[data-act="debt-descuadre"]').click();
   await expect(ask(page).locator("#ask-dialog-title")).toHaveText("¿Cuánto le pasas al mes?");
   await expect(ask(page).locator(".ask-in")).toHaveValue("197");
   await ask(page).locator(".btn-primary").click();
@@ -160,7 +161,8 @@ test("descuadre ya guardado: cancelar no toca nada", async ({ page }) => {
   const fibraComp = Object.assign({}, fibra, { amount: 32, bankAmount: 85, reparto: [{ id: "pe_fam", n: "Familia", via: "debt", debtId: "fam", amt: 53 }] });
   await abrePlan(page, { fixed: [fibraComp], debts: [prestamo] });
   await page.locator(".v4-seg-btn").filter({ hasText: "Deudas" }).click();
-  await page.locator('[data-debt-id="fam"] [data-act="debt-descuadre"]').click();
+  await page.locator('[data-debt-id="fam"]').click();
+  await page.locator('[data-act="debt-descuadre"]').click();
   await ask(page).locator(".btn-primary").click();
   await ask(page).getByRole("button", { name: "Dejarla como está" }).click();
   expect((await guardado(page)).debts[0]).toEqual(prestamo);
@@ -169,10 +171,10 @@ test("descuadre ya guardado: cancelar no toca nada", async ({ page }) => {
 test("Editar deuda ligada: cuota 197 y «Baja la deuda al mes» 250 se guardan las dos", async ({ page }) => {
   const ligada = { id: "lig", name: "Préstamo ligado", monthly: 250, value: 6000, account: "sabadell", day: 20, asOf: YM - 1 };
   const hoja = await editarDeuda(page, ligada);
-  await hoja.locator('[data-debt-field="monthly"]').fill("197");
+  await ponCelda(hoja,"data-debt-field","monthly","197");
   // Sin tocarla, la bajada sigue a la cuota en pantalla: lo que se ve es lo que se guarda.
-  await expect(hoja.locator('[data-debt-field="amort"]')).toHaveValue("197");
-  await hoja.locator('[data-debt-field="amort"]').fill("250");
+  await expect(hoja.locator('[data-debt-field="amort"]')).toContainText("197");
+  await ponCelda(hoja,"data-debt-field","amort","250");
   await hoja.getByRole("button", { name: "Guardar cambios", exact: true }).click();
   await expect(hoja).toHaveCount(0);
   expect((await guardado(page)).debts[0]).toMatchObject({ monthly: 197, amort: 250, value: 6000 });

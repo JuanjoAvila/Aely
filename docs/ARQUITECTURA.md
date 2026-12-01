@@ -1,5 +1,15 @@
 Candidata de entrada propia: writer singular setIncomeOwnTransfer en CLOUD_WRITES, CAS/ACK por fila y resultado parcial en operación secuencial. No incorpora marcas a source ni cambia schema; inversa individual. [Contrato y concurrencia](briefs/own-transfer-income-manual.md).
 
+## Mis bancos: pantalla hija y vuelta al origen (ronda R2 de bancos, 18/11/2026; entrada de antes desde el 19/11)
+
+- `BankPanel` (10) es un `.settings-push.v4-banks-push` que monta **App** (11), no Ajustes: entra por la derecha, sale con ‹, atrás o arrastre (`useEdgePageClose` con `opaca`: sale solo con `transform`, sin fundido, para que no se lea Ajustes a través).
+- Por dentro (D1, 19/11): la lista de bancos (`.bk-row`, logo en baldosa de 44 px y anillo solo si caducó o caduca pronto, fechas en relativo con `bkHace`/`bkCaduca`), la ficha de cada banco en hoja (`.bk-ficha`, sustituye al acordeón) y la hoja Conectar (`.bk-pick`: logos, «Otro banco» con el buscador, y los brókers con conexión propia). Atrás va por pasos: hoja → pantalla → origen (y dentro de Conectar, «Otro banco» → baldosas). Los chips «¿Qué brókers usas?» ya no existen: un bróker se añade desde Conectar. Inversiones usa las mismas filas (`.bk-row[data-broker]`): Trade Republic, MyInvestor y el CSV de Revolut abren su ficha (`data-bk-ficha="<ent>"`) con su conexión dentro (`.bk-flow`); Revolut sale una vez, y si está como banco su CSV vive en esa ficha. El estado de un bróker («Al día», «Sin conectar», «Sesión caducada») y el ✓ de Conectar salen de la misma fuente: TR, del puente del móvil (`status()` y el evento `mc-tr-status`); MyInvestor, de `myinvestor_links` en la nube. IBKR y Kraken (conexión por API, 4.26.246) salen en Conectar como baldosas que lanzan el evento `mc-open-broker-api` `{ent}`; lo atiende `BrokerApiSection` (06), montada bajo Inversiones: si ya está conectado despliega su tarjeta y, si no, abre la hoja de alta (4.26.247; antes nadie escuchaba el evento).
+- En Ajustes la entrada es la de siempre (19/11, a petición suya): el grupo «Bancos» con su resumen y dentro «Gestionar mis bancos» (`[data-bank-manage]`), que dispara `mc-open-banks` con `origin:"settings"`. La fila de un toque «Conexiones» de la R2 ya no existe.
+- Toda puerta dispara `mc-open-banks` (`detail.focus`, `detail.origin`). App guarda `banks={origen,focus,accion}`: el origen es `settings` si Ajustes está abierto o lo pide su fila; si no, la pestaña de delante. Desde Cartera ya no se abre Ajustes debajo.
+- Al cerrar, `BankPanel` llama `onClose(accion)`. Solo con acción (conectar TR por `mc-tr-status` con `ack`, o la vuelta de autorizar un banco) App avisa y resalta la fila del origen (`.cx-vuelta`, 1,8 s): la cabecera del grupo «Bancos» de Ajustes (`[data-bank-grp] > .set-row`, la que lleva el resumen) o la cuenta de ese banco en Cartera.
+- Autorizar sale de la app: `connect` deja `sessionStorage.mc_bk_vuelta` = `{n,k,o}` y `bank|ok` / `?bank=ok` (`vueltaDelBanco`) reabren Mis bancos con ese banco y el mismo origen.
+- El resumen del grupo «Bancos» se entera de la lista por `mc-bank-links`, que emite `BankPanel` al cargarla.
+
 ## Confirmación de traspaso propio (candidata, 01/11/2026)
 
 Antes de mostrar la pregunta, `cloud.canConfirmOwnTransfer` comprueba sesión y ambas filas por owner/UUID y foto exacta. Sólo hace lecturas; no llama a los guards de subida que pueden liquidar absorciones. Una identidad local válida puede diferir de la remota: no se busca un gemelo por parecido, no se realinea el UUID ni se remapea el orden. La acción sólo se pinta con una comprobación positiva del plan actual; mientras la lectura está pendiente, falla o supera diez segundos, o los UUID no coinciden, permanece ausente. La elegibilidad local se recalcula en cada render; una firma JSON del plan completo (propietario, ambas fotos íntegras y cuentas) conserva su referencia cuando sólo cambia estado ajeno, evitando repetir lecturas. Los cambios semánticos, de relaciones de pago, cuentas, propietario, modo o cierre invalidan la oferta y descartan respuestas anteriores, incluso si se reabre el mismo movimiento. Al pulsar vuelve a comprobar antes de abrir `askChoice`. El modo pruebas valida únicamente su pareja sintética y no consulta este sondeo remoto.
@@ -717,6 +727,8 @@ En la 4.26.62, `monthBudgetStats` conservaba la ventana de mes natural y la mism
 
 En 4.26.62, `reconcileEarlyIncomeAnchors` conserva en el flujo solo `paidYm/paidDay/paidBank/paidAmount` tras una atribución inequívoca. `bankTx` continúa local; el marcador y las cuentas reancladas viajan juntos en `app_state`. `monthNetForAccount` emplea el día confirmado para ese mes y el planificado para los demás. La base `value` se despeja en la misma transición con la fórmula real de `saldoCuentaMostrada`, de forma que el saldo visible no cambia al actualizar. El reconocimiento se repite sin efecto al cargar, al adoptar la nube y tras una sincronización bancaria; si no hay feed válido se conserva el estado anterior. Cerrar sesión vacía `bankTx`, y un cambio efectivo de usuario lo descarta antes de adoptar su nube; `INITIAL_SESSION` y `TOKEN_REFRESHED` conservan el feed en frío porque pueden adelantarse a `getSession`. Si hay varias cuentas de recibos en la misma entidad, `bankTx` no identifica la cuenta de destino y la confirmación automática se omite. Desde 4.26.238 el `paidNet` de una entidad lo carga una sola de sus cuentas de recibos (`cuentaDelNetoDeBanco`, la primera `accFixed` del array; `paidNetDeCuenta` da 0 a las demás), y reordenar, borrar, cambiar de rol o quitar el banco pasan por `conservaNetoDeBanco` para que la hermana no cambie de saldo. La migración de una vez `migraNetoUnaCuenta` (marca `_netoUnaCuenta`, en `seedFlows`) reescribe `value` para que se siga pintando lo de antes; al adoptar la nube la marca va con las cuentas (si la nube no la trae, se quita y se migra). Un cliente de versión anterior no interpreta el marcador aunque comparta `accounts.value`, por lo que no se debe sincronizar el mismo banco desde clientes de distinta versión durante la prueba. Cambiar importe o banco invalida el marcador y conserva el saldo actual. No se reconstruyen meses pasados ni se atribuyen transacciones ambiguas.
 
+La marca del ancla (4.26.242): cada `value` de una cuenta lleva a su lado `anclaReglas` (`selloAncla(v,t)`: el propio valor y la hora de la lectura del banco con la que se ancló, `ANCLA_REGLAS` = 240). Solo vale si coincide con el `value` actual, así que cualquier escritura que no la renueve (un cliente viejo, un camino olvidado) la invalida sola; por eso todos los escritores pasan por `conValor`/`ponValor` (07) y `tests/valor-con-marca.test.mjs` lo vigila con una lista blanca razonada. Con la marca válida: el cierre de mes usa la regla nueva y apunta `cierreReglas[ym]=240` (los 12 últimos); un recibo cobrado antes de su día y ya leído (H3, `fixedCobradoAntesDeLeer`) no se resta dos veces; «¿Te llega?» lee la hora de la marca de la cuenta que carga los recibos (`lecturaDeSusRecibos`). Sin marca válida en una diaria con `balSaldo`, el cierre usa la regla vieja (`cierreConReglaVieja`), y «es el mismo»/«son distintos» de un posible repetido mueven la base según la regla con la que se cerró ese mes (`saldoTrasResolverRepetido`). Límite conocido: si ancla el cliente nuevo y cierra uno viejo, el saldo sale por debajo del banco hasta la siguiente lectura (no convivir `beta` y `main` en una cuenta al cambiar de mes).
+
 Un traspaso previsto entre dos bancos propios tiene dos patas y una sola regla, `flowAbonaEn` (08): la que sale resta en el origen el día previsto, como siempre; la que llega suma en el destino si ese banco tiene una cuenta de recibos (la de gasto diario con recarga mensual ya recibe su dinero por `inject`) y el traspaso es posterior a `trasAbonoDesde`. La leen los tres sitios que deben coincidir: `monthNetForAccount` (saldo pintado y cierre de mes), `projectedByBank` de `totals` (con `transferInByBank`) y `pendingWalkEvents` («¿Te llega?», mínimo del mes y simulador). `trasAbonoDesde` (aaaammdd) es el día en que la regla llegó a la cartera; lo sella `sellarAbonoTraspasos` al cargar y al adoptar la nube, viaja en `app_state` y sin él no abona nada: así el saldo de una cuenta a mano no sube al actualizar por un traspaso que ya llevaba dentro. La llegada adelantada usa el mismo reconocimiento que la nómina (`flowLlegoIn`, `reconcileEarlyIncomeAnchors` con el abono `BOOK` del banco que recibe); la salida sigue por calendario (`flowPaidIn`), porque el extracto del destino no dice si el origen ya la restó.
 
 ## Persistencia del widget (4.26.55)
@@ -1266,10 +1278,8 @@ por palabra clave.
         ▼
 [importObExpenses]  settings.expenseBanks → Gastos (ent en source ob:…)
 
-[Sugerir categoría]
-        │  cloud.suggestCategory(merchant)
-        ▼
-[Edge `categorize`]  KW → si otros y OPENAI_API_KEY → LLM acotado
+[Categoría de un alta]  lo aprendido (catOverrides/catRules, también por comercioBase) → KW
+        (la app ya no llama a la Edge `categorize`: ver CATEGORIZE.md)
 ```
 
 El lector Android asigna a cada notificación de compra una identidad estable con origen, paquete,
@@ -1330,13 +1340,13 @@ Disparadores:
 |---|---|
 | Al entrar (arranque o primer plano) | con el tope de arriba |
 | Botón «↻ Sincronizar bancos» | Cartera, junto a «Tus cuentas» (visible con `hasBankLink`) |
-| «Actualizar» de un banco | Ajustes → Mis bancos |
+| ↻ de la cabecera de Mis bancos (lee todos) | Mis bancos (Ajustes → Bancos → Gestionar mis bancos, o el aviso de Cartera) |
 | Recién autorizado (`?bank=ok` / goto `bank\|ok`) | `11-app-main.js` |
 | Cambio del rol de un banco (`mc-bank-role-changed`) | `11-app-main.js` |
 | Noti del banco (evento real del usuario) | apagado por defecto; si se activa expresamente, presupuesto persistente de 1 cada 12 h |
 
-No hay lectura programada del banco: el único `pg_cron` es `myinvestor-keepalive`, que no lee
-Open Banking. La «lectura el día del recibo» de Recibos v6 (SPEC §11.1) sigue sin hacer y
+No hay lectura programada del banco: los `pg_cron` son `myinvestor-keepalive` y, con la 0030, la
+purga diaria de `rate_limits`; ninguno lee Open Banking. La «lectura el día del recibo» de Recibos v6 (SPEC §11.1) sigue sin hacer y
 pendiente de decisión del dueño (31/10/2026): Enable Banking no recibe cabeceras de usuario
 presente, así que cualquier lectura cuenta como desatendida y gasta el cupo diario del banco, y
 el extracto (`bankTx`) solo vive en el móvil, de modo que lo que leyera un cron en el servidor no
@@ -1500,10 +1510,10 @@ escribir `Access-Control-Allow-Origin: "*"`.
 - **Hecho:** tipos vivos USD/GBP/CHF→EUR; patrimonio/inversiones/OB vía `toEurAmt` / `invValueEur` / `invCostEur`; anclar `costEur` al editar coste.
 - **No es (ni se persigue):** contabilidad de doble partida con FX histórico por cada compra antigua sin fecha, ni paridad al céntimo con Revolut (spread del bróker).
 
-### Categorías IA (v3.113)
+### Categorías (v3.113; sin IA desde el 19/11/2026)
 
-- KW locales + Edge `categorize` + toggle Ajustes. Ver [CATEGORIZE.md](CATEGORIZE.md).
-- Sin `OPENAI_API_KEY`: solo KW (comportamiento seguro y barato).
+- KW locales + lo aprendido de cada corrección (`setCat` → `catOverrides`/`catRules`). Ver [CATEGORIZE.md](CATEGORIZE.md).
+- El ajuste de IA y la llamada a la Edge `categorize` se quitaron: nunca hubo `OPENAI_API_KEY`. La Edge sigue desplegada, sin uso.
 
 ---
 
@@ -1668,6 +1678,35 @@ Movilidad88 conserva el histórico y todos los contratos87; catálogo diario añ
 
 El resumen manual conserva por separado éxito, caducidad y fallo temporal de Trade Republic y MyInvestor. Un éxito parcial se presenta aunque el otro falle; una consulta MyInvestor fallida no se interpreta como ausencia de enlace. TR continúa a demanda y MyInvestor conserva el throttle automático. No cambia la aplicación de posiciones ni se despliega servidor.
 
+### Brókers por fichero (4.26.243; sin tarjeta desde la 4.26.245)
+
+Desde la 4.26.245 Mis bancos ya no enseña las tarjetas de fichero de DEGIRO e IBKR (`BROKER_CHIPS` vuelve a TR/MyInvestor/Revolut): esos brókers llegarán por conexión automática. El motor de abajo se queda para esa conexión, que tendrá que enseñar vista previa y dejar mapear igual.
+
+DEGIRO e Interactive Brokers entran por fichero, procesado en el móvil como el CSV de Revolut: nada sube a ningún sitio. `05-dialogs-inv.js` tiene un motor común (`BROKER_PROFILES` + `brokerAnalyze` + `brokerDetect`) que analiza, propone y aplica con `brkApplyFile`: solo lo mapeado, por defecto «no tocar», sugerencias solo por ISIN o ticker exacto dentro del mismo bróker, y el coste que no viene se respeta. Lo que un fichero completo ya no trae se marca `fileGone` (sin borrar) y pesa 0 en `invValueEur`/`invCostEur` (00-core), así que sale del patrimonio, de Inversiones y del coste; si vuelve a aparecer, la marca se quita. Las posiciones sin ticker guardan `fileSym`/`fileExch` y el valor del fichero con `fileAt`, y lo dicen («valor del {fecha} según {bróker}»). La Edge `prices` no se toca en esta fase.
+
+### El banco de un gasto apuntado a mano (4.26.244)
+
+Un gasto sin banco suma al gastado y se atribuye a la cuenta diaria (`gastoDelMesPorBanco`: `expenseBankOf(e)||dailyEnt`); uno con el `ent` de un banco que no está en `expenseBankEnts` pasa a «otro banco» y deja de sumar. Por eso Apuntar (`ApuntarSheet`, 14) elige el banco con cuidado: la cuenta diaria si la hay; si no, `apuntarBancoReserva` (01) da el banco del widget solo cuando ninguna cuenta es diaria ni tiene `spendFrom`, el banco sigue entre las cuentas, no es de inversión (rol «extra») y su gasto cuenta; si no, ninguno. Al salir de Efectivo (`cardBankEnt`), sin cuenta diaria vuelve a la reserva o a ningún banco; con el sobre de efectivo como diaria, al primer banco que cuente y, si ninguno cuenta, a `bankOpts[0]`: nunca sin banco, porque se atribuiría al sobre y el sobre bajaría por un pago con tarjeta.
+
+«Amortizar ahora» vive en la ficha de la deuda (`DebtEditSheet`, 09). `doAmort` relee la deuda del último estado pintado (`estadoRef`) y, si `deudaAmortizada` no aplicaría nada, no escribe y avisa; si aplica, la ficha se cierra, porque su borrador llevaba el pendiente de antes y «Guardar cambios» lo devolvería.
+
+### Inicio que abre lo que tocas (4.26.245)
+
+Las filas de «Próximos cargos» y «Últimos movimientos» y las metas de Inicio (03) llevan `data-inicio-recibo`, `data-inicio-gasto` y `data-inicio-meta` (no `data-goal-id`/`data-recibo`, que son los selectores de Plan). Tocar llama a `onGoPlan(seg, {reciboId|goalId})` u `onGoGastos(e)` (11): App guarda `planGoto` o `gotoExp` (`focusExp` acepta `id`) y lleva a la pestaña; Plan (14) y Gastos (04) abren la ficha con `mcTrasLlegar` (02), que espera a que la `.page` esté quieta en x=0 dos frames (tope ~0,75 s) para que la hoja no suba a medio carrusel. La pantalla entera de Inicio es `user-select:none` (shell): con una pulsación larga el WebView seleccionaba el texto seleccionable más cercano, aunque fuera de otro bloque.
+
+### Vibración de serie e informe del mes (4.26.245)
+
+No hay ajustador: `MC_HAPTIC_DEF`/`MC_HAPTIC_DEF_USAGE` (02) son los valores que eligió el dueño, y `mcHapticTune` solo lee `_mcHapticTune` del móvil si existe (lo que guardó él). `mcHapticApplyCss` fija también la duración del anillo de Inicio. El informe del mes (`shareMonthReport` → `monthReportPreview` → `saveMonthReport`, 02) pinta un canvas 1080×1350, lo enseña en `AskHost` con `img` y guarda con `MiCarteraPlugin.saveToDownloads` (MediaStore en Android 10+, `Notif.showFile` para abrirlo); sin ese método nativo (APK anterior a la 65) avisa de actualizar y no escribe nada; en un navegador, descarga normal.
+
+### Brókers por conexión: IBKR Flex y Kraken (4.26.246; el servidor, sin desplegar hasta la promoción)
+
+Sustituye al fichero como camino principal (el dueño: «que nadie tenga que entrar en la app del bróker»). Molde MyInvestor, pero solo con credenciales de **solo lectura**:
+
+- **Servidor.** `broker_links` (0031) guarda la credencial cifrada (`cred_a`/`cred_b`, `enc:v1:`) y el estado; el cliente solo lee `broker, status, last_sync, last_code, meta` (grant por columnas). `broker-connect` valida contra el bróker antes de guardar y se niega sin `TOKEN_ENCRYPTION_KEY`; en Kraken rechaza sin guardar cualquier clave que pueda operar o retirar (`GetApiKeyInfo`), y `broker-sync` lo vuelve a mirar en cada lectura (si cambió, borra la credencial). El nonce de Kraken lo avanza la BD (`broker_next_nonce`, atómico). La lógica vive en `_shared/brokers/{ibkr,kraken,handlers}.ts` con dependencias inyectadas; las tres `index.ts` solo cablean Supabase, `fetch` y el cifrado.
+- **Qué viaja.** `broker-sync` no escribe posiciones: IBKR devuelve el XML de Flex tal cual y lo interpreta en el móvil `ibkrParseFlexXml` (el mismo parser del fichero: un solo lector por formato); Kraken devuelve posiciones ya con precio en € (o en $ si no hay par en €) del `Ticker` público, staking sumado al activo y coste `null` («—»). Lo que no tiene precio no entra: queda en `present` para que no se marque como vendido.
+- **Cliente.** `brkApiSnapshot` convierte la respuesta en lo mismo que sale de un fichero. La **primera** lectura pasa siempre por la vista previa de la 243 (`BrokerFilePreview` en modo `api`) y `brkApiReview` aplica solo lo mapeado con `src:"api:<bróker>"`, guardando las claves vistas en `state.brokerApi[ent].known`. Las siguientes las hace `runBrokerSync` (al abrir, 30 min Kraken / 12 h IBKR, o a mano) con `brkApiAuto`: re-ancla **solo los vínculos que el usuario eligió en la vista previa** (`brokerApi[ent].links`, clave del bróker → id de la posición; de reserva, lo que ya es `src:"api:…"` por su ISIN o `fileSym`) — nunca vuelve a emparejar por ISIN o ticker lo que se dejó en «no tocar» (revisión de dinero 19/11: dos posiciones a mano con el mismo ISIN contaban doble) —, marca `fileGone` solo lo que puso esta conexión, y lo **nuevo se propone** (`brokerApi[ent].pend`) en la tarjeta, nunca se crea solo (decisión del dueño, 19/11). Sin respuesta completa (`ok` + `snapshot`) no se toca nada. Una cuenta IBKR sin ninguna posición (sección Open Positions vacía) sí es lectura completa: lo vendido sale. El efectivo del bróker se enseña en la vista previa pero **no suma al patrimonio** por ahora. Kraken: la clave se acepta solo con permisos de una lista PERMITIDA de consulta. **Pendiente de una cuenta real:** si los saldos `.F` (auto-earn) de `BalanceEx` ya van incluidos en el saldo base, sumarlos contaría doble; hoy se suman y se avisa como staking. Lo que tiene `src:"api:…"` no se ofrece a los importadores de otros brókers (`brkTargetOk`).
+- **Dónde se ve.** `BrokerApiSection` (06) entra en «Mis bancos» debajo de Inversiones: una tarjeta por bróker que esté en `brokersOn`, ya conectado o pedido desde su baldosa de Conectar (desde la 4.26.247 no hay chips), alta en hoja con dos campos y los pasos plegados, y Actualizar/Desconectar cuando está activo.
+
 ## Guardado del estado: solo lo comprometido (4.26.94)
 
 El estado se escribe en disco desde un `useLayoutEffect` de `App` que corre tras cada commit y llama a `mcPersistCommit` (00-core): apunta el estado recién pintado como volcado pendiente, marca el histórico de gastos solo si cambió su referencia **y sus filas** (desde la 4.26.171 un array nuevo con las mismas filas en el mismo orden no cuenta: la relectura al reconectar devolvía el mismo histórico y reescribía `_exp` entero en cada reconexión) y arma, si no lo había, el temporizador de 400 ms. `set()` solo calcula el estado siguiente y sella `_savedAt`; no apunta nada ni arma temporizadores.
@@ -1759,3 +1798,11 @@ El token local de Deshacer conserva el recibo y los campos realmente modificados
 `useBillUndo` encola la intención local en una transición de React y solo escribe desde su layout si la hoja sigue abierta; acredita el commit mediante un símbolo no serializable y el estado observado en layout, también al rechazar una respuesta obsoleta. Los cinco segundos empiezan después de responder y comprometer el cambio; caducidad, doble toque, cierre y desmontaje invalidan el token o la presentación pendiente. Los efectos de nube quedan fuera del updater. La cola local por titular e identidad del cargo ordena retirada y reposición mediante la puerta existente `setExpenseRecibo`; un error produce aviso y no acredita sincronización remota. No introduce API de servidor ni promete atomicidad entre dispositivos. El acuse simbólico puede seguir retenido en memoria por las copias del estado: limpiarlo exigiría otra escritura general o cambiar su mecanismo de confirmación. Esa limpieza no trivial queda pendiente, sin añadir escrituras ni alterar la concurrencia en estos remates.
 
 Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-undo.spec.mjs`, registrados en los runners. Candidata separada de la ampliación anterior de pruebas de Lo descuento: pendiente revisión de dinero e integración; no acredita beta servida ni aceptación móvil.
+
+## Plan › reparto del periodo y «Restar del presupuesto» (fase 1)
+
+`planReparto(state, {saldo})` (`src/modules/17-plan-reparto.js`) reparte lo que entra en seis trozos que suman lo que entra, al céntimo: Recibos (tu parte de `planChargesMonth`, sin deudas), Deudas (cuota del banco + lo que descuentas de un recibo compartido + el pago final del mes), Metas (por meta, el mayor entre su ritmo `metaRitmoMensual` y lo ya movido: reservas del periodo + gastos con `goalId`), Ahorro (aportaciones o inversión real, sin lo que va a una meta), Gastos (`max(presupuesto, gastado)`, con `expenseBucket` cuenta + otro banco) y Libre. Respeta el mes natural y Mi ciclo (`repPeriodo`: un ciclo toca dos meses de calendario y cada recibo cae una sola vez). Sin la nómina de este periodo (o sin ninguna entrada) no hay Libre ni porcentajes. Todo se calcula al vuelo: no escribe en el estado.
+
+El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
+
+Pantallas en `18-plan-deudas-metas.js`: barra fina (`RptBarra`), hoja de reparto, filas y fichas de Deudas (escalera `deudasEscalera`, interruptor, datos) y de Metas (`metasResumen`, previsión de siempre con `goalEta`). Las aportaciones manuales a una meta suben `saved` sin fecha: no se asignan a ningún mes; solo cuentan lo que ya tiene fecha (reserva o gasto marcado).

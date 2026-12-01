@@ -13,7 +13,9 @@
  * de la cobertura que lee la «i» y de `fresh`.
  *
  * Si algún día cambia la REGLA de la serie a propósito, este test falla: se actualiza el oráculo
- * con la función nueva ya revisada (o se retira el test si las cachés desaparecen). */
+ * con la función nueva ya revisada (o se retira el test si las cachés desaparecen). Así se hizo el
+ * 30/11/2026: el tramo sin datos hasta hoy va recto y el bien dado de alta se rellena hacia atrás
+ * salvo que el banco enseñe su pago (gráfica 1M, `tests/grafica-1m-ultimo-dia.test.mjs`). */
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";

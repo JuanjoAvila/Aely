@@ -63,3 +63,16 @@ test("Inicio: descartada la última, la tarjeta entera desaparece y no vuelve al
   });
   expect(guardado).toContain("d-coche");
 });
+
+/* LA ÚLTIMA CUOTA CON SU AJUSTE (cuadre de la 4.26.273): el gimnasio de 174,48 cuya última es 175,17. El aviso
+   decía la cuota de siempre; ahora dice la que se va a cobrar (`debtCuotaIn`), la misma que Recibos. */
+test("Inicio: el aviso de la última cuota dice lo que se cobra ese mes, con el ajuste", async ({ page }) => {
+  await page.clock.install({ time: RELOJ });
+  await seedLoggedInDashboard(page, { debts: [{ id: "d-gym", name: "Gimnasio", value: 175.17, monthly: 174.48, months: 1, day: 28 }] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  const card = page.locator(".v4-party");
+  await expect(card).toBeVisible({ timeout: 10_000 });
+  await expect(card).toContainText("ÚLTIMA cuota este mes (175 €)");
+});

@@ -239,22 +239,6 @@ function App(){
      dedo: lo que de verdad separa los dos casos es que en uno cambia `scrollHeight` y en el otro
      no. */
   const ultimoScrollH=useRef(0);
-  /* Ola nativa (`touch-action:pan-y` en `.page`) vs gestos de borde.
-     Mapa: Gastos/Cartera = ola arriba y abajo (pan-y siempre). Resumen = ola solo abajo
-     (arriba = perfil → `.mc-touch-own`). Plan = pan-y SIEMPRE en reposo: si lo poníamos en
-     `mc-touch-own` al estar arriba, `touch-action:none` bloqueaba TAMBIÉN bajar a ver el
-     contenido (feedback 5/8: «me has bloqueado incluso que pueda bajar»). Plan no pone esa
-     clase nunca: ponerla dentro del touchstart no gobierna el gesto en curso (medido
-     2026-10-13), el segmento se reclama con preventDefault (14-v4-screens.js). */
-  const syncPageTouchAction=function(pageEl, pageIdx){
-    if(!pageEl||!pageEl.classList) return;
-    const id=tabIds[pageIdx];
-    const y=pageEl.scrollTop||0;
-    const atTop=y<=2;
-    // Solo Inicio arriba. Plan lo gestiona su propio listener al reclamar el segmento.
-    const own=(id==="inicio" && atTop);
-    pageEl.classList.toggle("mc-touch-own", !!own);
-  };
   const onPageScroll=function(e){
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
@@ -275,8 +259,6 @@ function App(){
        bien; lo que no llegaba era el aviso del dedo. */
     if(dragging.current && gestureMode.current==="tab") return;
     const y=e.currentTarget.scrollTop;
-    // touch-action de la página (ola vs gestos de borde): ver syncPageTouchAction.
-    syncPageTouchAction(e.currentTarget, tab);
     // Cambió la pestaña (o es la primera lectura): sincroniza sin actuar. Cada .page tiene su propio
     // scrollTop y sin esto pasar de una tab scrolleada a otra escondería la barra de golpe.
     /* El pin era de 1000 ms y se comía el PRIMER gesto entero: entras en una pestaña, bajas, y la
@@ -596,6 +578,7 @@ function App(){
     notifyGoalConflicts();
   },[state._goalSync,uid]);
   const bankSyncing=useRef(false);          // evita syncs de banco solapados
+  const bankSyncEnCurso=useRef(null);       // la promesa de esa lectura, para quien pulse a la vez
   // Promesa → true si el pull de arranque (estado + gastos) terminó bien. La espera `runBankSync`.
   const pullOkRef=useRef(null);
   /* Las reglas mensuales de Metas se aplican al guardarlas; esto asienta el MES EN CURSO al abrir
@@ -735,7 +718,10 @@ function App(){
       // Una fila local con lápida nunca vuelve en `incoming` (se filtra arriba), así que sin esta
       // comprobación se resubía en CADA pull como «huérfana» (revisión 12/10/2026): él ya dijo que
       // ese apunte no cuenta, y la tabla no tiene que volver a verlo.
-      (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) subirGasto(e, "backfill"); });
+      // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
+      const backfill=[];
+      (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) backfill.push(e); });
+      subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
          Lo escribí y lo retiré: `addExpense` va con ignoreDuplicates y nunca cambia el `source` de
          una fila ya presente, así que los pendientes anteriores a esta versión siguen contando en
@@ -957,6 +943,9 @@ function App(){
                desaparecían de la cartera (CI de beta 240, recompensas-tr con la máquina lenta). Sin libro,
                `aplicarRecompensasTR` lo suma una vez sobre lo bajado. */
             if(cloudState.trRecompensas) baseObj.trRecompensas=cloudState.trRecompensas; else delete baseObj.trRecompensas;
+            /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
+               cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
+            if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
@@ -1065,7 +1054,7 @@ function App(){
     pullOkRef.current=pull.then(function(){ return true; }, function(){ return false; });
     reservaMensualAlDia(pullOkRef.current.then(mensualPuerta.vale));
     // INC-0410 mensual: límite del pull de estado del que depende el asiento.
-    completed.catch(function(e){ if(!read.replacement&&navigator.onLine!==false&&sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); })   // si estás sin conexión, ni avisamos (es normal)
+    completed.catch(function(e){ if(!read.replacement&&sessionRef.current===readSession) mcSiRedViva(function(){ if(sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); }); })   // si estás sin conexión, ni avisamos (es normal)
       // Pase lo que pase, el splash se va: lo que se vea a partir de aquí ya es lo definitivo
       // (o lo mejor que hay). Ver el porqué en el script del final de shell.html.
       .then(mcBootReady, mcBootReady);
@@ -1079,11 +1068,20 @@ function App(){
   /* Al sincronizar A MANO se lanzan a la vez bancos y brókers y cada uno tenía su toast: ganaba el
      último en acabar y el otro no se veía nunca («si actualizo… no me dice nada», 12/9). Con
      `opts.collect` cada uno deja su aviso en la lista y `sincronizarAMano` enseña UNO solo. */
-  const avisaSync=function(opts,m){ if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
+  // El último aviso de fallo de la lectura en curso: al cerrar Conexiones tras renovar, gana a «✓ renovado».
+  const avisoSync=useRef(null);
+  const avisaSync=function(opts,m){ if(String(m).charAt(0)==="⚠") avisoSync.current=m; if(opts&&opts.collect) opts.collect.push(m); else showToast(m); };
   const runBankSync=function(opts){
     opts=opts||{};
-    if(!cloud.enabled() || !sessionRef.current || bankSyncing.current) return Promise.resolve();
-    bankSyncing.current=true;
+    if(!cloud.enabled() || !sessionRef.current) return Promise.resolve();
+    /* Pulsar «Actualizar» con la lectura sola de al entrar aún en marcha no hacía nada y no decía
+       nada (F-10): parecía que el botón no iba. Se avisa al momento y se espera a esa misma lectura,
+       sin lanzar otra encima (los bancos leen dos seguidas como un bot). */
+    if(bankSyncing.current){
+      if(opts.manual) showToast(t("bank_sync_ya"));
+      return bankSyncEnCurso.current||Promise.resolve();
+    }
+    bankSyncing.current=true; avisoSync.current=null;
     /* Las filas de `bank_links` en crudo, EN PARALELO al sync. Hacen falta porque el sync no ve
        los enlaces `pending` (la Edge solo consulta active/expired/error), y un banco que se quedó
        a medio autorizar no salía por ningún lado: ni saldo, ni movimientos, ni aviso. Suyo, 11/9:
@@ -1103,7 +1101,7 @@ function App(){
       return syncCloudExpenses().then(function(){ pullOkRef.current=Promise.resolve(true); return true; },
         function(){ return false; });
     });
-    return nubeLista.then(function(ok){
+    const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
@@ -1294,7 +1292,8 @@ function App(){
         if(opts.manual) avisaSync(opts, "⚠ "+t("bank_sync_sin_nube"));
         return;
       }
-      if(opts.manual || (!opts.auto && navigator.onLine!==false)) avisaSync(opts.manual?opts:null, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail"));
+      if(opts.manual) avisaSync(opts, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail"));
+      else if(!opts.auto) mcSiRedViva(function(){ avisaSync(null, "⚠ "+t(bankRateLimited(e)?"bank_rate_limit":"bank_syncfail")); });
     }).finally(function(){
       bankSyncing.current=false;
       /* AVISA DE QUE LA LISTA DE BANCOS HA CAMBIADO (2026-09-12, reportado por el desde la app:
@@ -1306,6 +1305,8 @@ function App(){
          de conectar, que es cuando la fila acaba de nacer. */
       try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
     });
+    bankSyncEnCurso.current=enCurso;
+    return enCurso;
   };
   /* EL ACUSE SE GUARDA DETRÁS DE SUS FILAS, NUNCA DELANTE. Aquí el estado que las lleva ya está
      comprometido (su `lastBankSync` es la marca de esa respuesta) y el guardado lo tiene
@@ -1374,7 +1375,9 @@ function App(){
     set(function(s){
       const keyOf=function(p){ return p.isin||p.ticker||p.name; };
       const m={};
-      (positions||[]).forEach(function(po){ const sug=brokerSuggest(po, s.investments); if(sug) m[keyOf(po)]=sug; });
+      // Solo entre lo que no lleva otra sincronización (D7): ver `brkSyncCandidates`.
+      const cand=brkSyncCandidates(s.investments, stampKey==="lastTrSync"?"trade_republic":"myinvestor");
+      (positions||[]).forEach(function(po){ const sug=brokerSuggest(po, cand); if(sug) m[keyOf(po)]=sug; });
       const inv=(s.investments||[]).map(function(i){
         const po=(positions||[]).find(function(p){ return m[keyOf(p)]===i.id; });
         if(!po) return i;
@@ -1404,6 +1407,7 @@ function App(){
   const signalTrDead=function(){
     try{ localStorage.setItem("_trAuthExpired","1"); }catch(e){}
     try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:false}})); }catch(e){}
+    if(typeof brokerSignalStatus==="function") brokerSignalStatus("trade_republic", true);
     try{
       if(localStorage.getItem("_trDeadNotif")==="1") return;
       localStorage.setItem("_trDeadNotif","1");
@@ -1411,6 +1415,20 @@ function App(){
     const nat=natPlugin();
     if(nat&&nat.showNotification){
       try{ nat.showNotification({title:t("bk_tr_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"tr|reconnect", tag:"tr"}).catch(function(){}); }catch(e){}
+    }
+  };
+  /* MyInvestor caído: el mismo aviso que TR (chip en Cartera y UNA noti), también en automático,
+     que es cuando el cron lo deja en `expired` sin que él haya tocado nada (29/11). */
+  const signalMiStatus=function(dead){
+    if(typeof miSignalStatus==="function") miSignalStatus(dead);
+    if(!dead){ try{ localStorage.removeItem("_miDeadNotif"); }catch(e){} return; }
+    try{
+      if(localStorage.getItem("_miDeadNotif")==="1") return;
+      localStorage.setItem("_miDeadNotif","1");
+    }catch(e){}
+    const nat=natPlugin();
+    if(nat&&nat.showNotification){
+      try{ nat.showNotification({title:t("bk_mi_notif_title"), body:t("bk_tr_notif_body"), gotoTarget:"banks|myinvestor", tag:"mi"}).catch(function(){}); }catch(e){}
     }
   };
   /* «Sale conectado pero no te avisa ni nada que se ha conectado bien» — su rechazo de
@@ -1454,10 +1472,10 @@ function App(){
           tried++; let request;
           try{ request=bridge.sync(); }catch(e){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); return Promise.resolve(); }
           return Promise.resolve(request).then(function(res){
-          if(res&&res.authExpired&&!res.softFail&&!res.wafBlocked){ expiredB.push("Trade Republic"); signalTrDead(); trLogFailure("broker_manual_sync","auth_expired",res.diag); return; }
+          if(res&&res.authExpired&&!res.softFail&&!res.wafBlocked){ expiredB.push("Trade Republic"); signalTrDead(); trLogFailure("broker_manual_sync","auth_expired",res.diag,res); return; }
           /* anti-bot/hipo: en automático silencio y se reintenta luego. Pero si lo has pedido TÚ, callarse
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
-          if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag); return; }
+          if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
           applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
@@ -1477,17 +1495,43 @@ function App(){
     if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
+          signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
           return;
         }
-        if(!(r && r.status==="active")) return;
+        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         tried++;
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
+          signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");
         });
       }).catch(function(){ if(opts.manual) soft.push("MyInvestor"); }));
+    }
+    /* IBKR y Kraken por conexión (19/11): una lectura del estado y un job por bróker activo. Solo
+       re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
+       tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
+    // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
+    if(typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+      const apiDue=BRK_API.filter(function(ent){
+        const m=(st.brokerApi||{})[ent];
+        return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
+      });
+      if(apiDue.length) jobs.push(Promise.resolve(cloud.brokerLinks()).then(function(rows){
+        return Promise.all((rows||[]).filter(function(l){ return apiDue.indexOf(l.broker)>=0; }).map(function(l){
+          const name=entOf(l.broker).label;
+          if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
+          tried++;
+          return cloud.brokerSync(l.broker, opts.manual===true).then(function(res){
+            if(res&&res.authExpired){ expiredB.push(name); return; }
+            const parsed=brkApiSnapshot(res);
+            if(!parsed){ if(opts.manual) soft.push(name); return; }
+            set(function(s){ const r=brkApiAuto(s, l.broker, parsed); return r?r.s:s; });
+            updatedB.push(name);
+          }).catch(function(){ if(opts.manual) soft.push(name); });
+        }));
+      }).catch(function(){}));
     }
     return Promise.all(jobs).catch(function(){}).then(function(){
       brokerSyncing.current=false;
@@ -1565,6 +1609,7 @@ function App(){
       // próximo login no debe heredar sus apuntes, aunque no exista cartera en la nube.
       // Otra cuenta (o ninguna): ni gastos memorizados ni hora de lectura de la anterior.
       if(login&&prev||!s&&ev==="SIGNED_OUT") expenseRowMemoReset();
+      if(login&&prev) set(estadoSinIngestToken);   // otra cuenta en el mismo móvil: sin el token de la anterior
       if(!s&&ev==="SIGNED_OUT"){
         // El evento ya trae sesión nula: la partición pertenece a la sesión saliente.
         const owner=prev&&prev.user&&prev.user.id;
@@ -1575,7 +1620,8 @@ function App(){
           obAbsorbedClearNotice(owner);
         }
         if(prev&&prev.user){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
-        set(p=>{obAbsorbedSignOut(owner,p);return Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]});});
+        // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
+        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
@@ -1725,16 +1771,58 @@ function App(){
       });
     }).catch(function(){});
   };
+  /* LA VUELTA DEL BANCO, igual para la APK (`bank|…`) y la web (`?bank=…`).
+     Solo cuenta si este móvil salió a conectar hace poco (`bankVueltaAdmite`, SEG-16): un `ok`
+     que abra otra web o app no pinta nada ni gasta una lectura del banco. */
+  const bancoConectado=function(){
+    showToast("✓ "+t("bank_connected"));
+    set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
+    vueltaDelBanco();
+    // Sin sesión todavía (arranque en frío): la lectura sale del efecto de `uid`, más abajo.
+    if(sessionRef.current){ limpiaCartelReconectado(); runBankSync({manual:true}); }
+    else bankJustConnected.current=true;
+  };
+  /* En una carga en frío la sesión aún no está en `sessionRef`: se espera a que `getSession` conteste
+     antes de comparar la marca con la cuenta (H1). Sin sesión, una marca con titular no vale. */
+  const conTitular=function(fn){
+    const s=sessionRef.current;
+    if(s){ fn(s.user.id); return; }
+    Promise.resolve().then(function(){ return cloud.session(); }).then(function(x){ fn((x&&x.user&&x.user.id)||""); },function(){ fn(""); });
+  };
+  const vueltaBancoOk=function(){
+    conTitular(function(u){ if(bankVueltaAdmite("ok", u, Date.now())) bancoConectado(); });
+  };
+  /* SEG-02: el banco vuelve con un token de un solo uso y el enlace sigue sin activar hasta que
+     esta app lo canjea con su sesión. Un token que no salió de aquí no se manda al servidor. Un
+     corte de red se reintenta una vez; si no, el enlace queda a medias y hay que reconectar. */
+  const vueltaBancoConfirma=function(raw){
+    const tok=bankConfirmToken(raw);
+    if(!tok){ showToast("⚠ "+t("bank_err_state")); return; }
+    conTitular(function(u){
+    if(!bankVueltaAdmite("confirm", u, Date.now())){
+      showToast("⚠ "+t("bank_err_state")); return;
+    }
+    const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
+    canjea().then(null,function(e){
+      if(!bankCanjeFalloDeRed(e)) throw e;
+      return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
+    }).then(function(){
+      bankVueltaCierra();
+      bancoConectado();
+    },function(e){
+      showToast("⚠ "+t("bank_error"));
+      try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
+    });
+    });
+  };
   const handleGoto=function(g){
     if(!g||typeof g!=="string") return;
     if(g.indexOf("bank|")===0){
-      const parts=g.split("|");
-      if(parts[1]==="ok"){
-        showToast("✓ "+t("bank_connected"));
-        set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
-        limpiaCartelReconectado();
-        runBankSync({manual:true});
-      } else {
+      const parts=g.split("|"), resto=parts.slice(2).join("|");
+      if(parts[1]==="ok") vueltaBancoOk();
+      // La APK solo sabe pasar `ok` o un `msg`: el token de confirmar viaja como `confirm:<token>`.
+      else if(resto.indexOf("confirm:")===0) vueltaBancoConfirma(resto.slice(8));
+      else {
         // SEC-01: códigos cortos del Edge; el texto crudo de la URL NO se pinta (4.23.0).
         showToast(bankCallbackErrorToast(parts.slice(2).join("|")));
       }
@@ -1744,19 +1832,19 @@ function App(){
     // llegaba al instalador (feedback 2026-07-17 — padre/pareja tocaban la noti y no pasaba).
     if(g==="update|apk"){
       const nat=natPlugin();
-      const run=function(url){
+      const run=function(apk){
         // Igual que en el pill: una noti que al tocarla no hace nada ni dice nada es indistinguible
         // de una noti rota (2026-07-26).
         if(!nat){ showToast(t("apk_why_noapp")); return; }
         if(!nat.installApk){ showToast(t("apk_why_oldapk")); return; }
-        if(!url){ showToast(window._mcApkWhy||t("st_up_ok")); return; }
+        if(!apk||!apk.url){ showToast(window._mcApkWhy||t("st_up_ok")); return; }
         showToast(t("apk_downloading"));
-        nat.installApk({url:url}).then(function(r){
+        nat.installApk(mcApkArgs(apk)).then(function(r){
           if(r&&r.needsPermission) showToast(t("apk_perm"));
         }).catch(function(e){ showToast(errTxt(e)); });
       };
       if(window._mcApkUpdate&&window._mcApkUpdate.url){
-        run(window._mcApkUpdate.url);
+        run(window._mcApkUpdate);
         return;
       }
       // Frío: la noti abre la app antes de que el chequeo de apk.json acabe.
@@ -1846,14 +1934,15 @@ function App(){
     if(window._mcApplyChannelBundle) window._mcApplyChannelBundle({showToast:showToast});
   },[]);
 
-  // CAPA 2 — vuelta del banco (?bank=ok / ?bank=error tras autorizar). Avisa y limpia la URL.
+  // CAPA 2 — vuelta del banco (?bank=ok, ?bank=confirm&t=… o ?bank=error). Avisa y limpia la URL.
   useEffect(function(){
     if(!cloud.enabled()) return;
     let params=null; try{ params=new URLSearchParams(location.search); }catch(e){}
     const bankParam=params && params.get("bank");
     if(!bankParam) return;
     try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){}   // que no se repita al recargar
-    if(bankParam==="ok"){ showToast("✓ "+t("bank_connected")); bankJustConnected.current=true; }
+    if(bankParam==="ok") vueltaBancoOk();
+    else if(bankParam==="confirm") vueltaBancoConfirma(params.get("t"));
     else if(bankParam==="error"){
       // SEC-01: mismos códigos que el puente nativo; NUNCA pintar `msg` crudo (4.23.0).
       showToast(bankCallbackErrorToast(params.get("msg")||""));
@@ -1996,7 +2085,7 @@ function App(){
 
   // Estado de conexión: la app es offline-first (todo en localStorage); esto solo informa y, al
   // reconectar, sube los cambios hechos sin red. Sin conexión NO se rompe ni se pierde nada.
-  const [online,setOnline]=useState(typeof navigator==="undefined" || navigator.onLine!==false);
+  const [online,setOnline]=useState(true);   // el aviso de «sin conexión» solo sale si una prueba REAL de red falla (redViva)
   const wasOnline=useRef(online);
   // Actualizaciones (SW web + OTA + APK): TODO el estado vive en useUpdates (10-app-components).
   // Antes eran tres efectos sueltos aquí — el «spaghetti» del feedback 2026-07-18.
@@ -2023,20 +2112,55 @@ function App(){
     const id=setTimeout(function(){ window.dispatchEvent(new CustomEvent("mc-open-beta-review")); },0);
     return function(){ clearTimeout(id); };
   },[]);
-  // «Reconectar Trade Republic» desde el banner de Cartera: abre Ajustes YA en Mis bancos
-  // (con el teléfono precargado) — sin pasear al usuario por menús (UX padre 2026-07-18).
-  const [banksGoto,setBanksGoto]=useState(0);
-  const [banksFocus,setBanksFocus]=useState("");   // aspsp a resaltar al aterrizar en Mis bancos
+  /* CONEXIONES SE ABRE SUELTA, sin Ajustes debajo (R2, 18/11). Antes cada puerta —el banner de
+     Cartera, el vacío de Gastos, la ayuda— abría Ajustes y encima «Mis bancos», y al cerrar se
+     caía en Ajustes aunque vinieras de Cartera. Ahora se apunta el ORIGEN (Ajustes si está abierto
+     o lo pide su fila; si no, la pestaña de delante) y al cerrar se vuelve justo ahí.
+     `focus` lo manda el sync/la noti: ese banco se resalta y se centra (petición 2026-07-24). */
+  const [banks,setBanks]=useState(null);   // null | {origen, focus, accion}
   useEffect(function(){
     const h=function(e){
-      setDrawerMounted(true); setDrawerOpen(true); setBanksGoto(Date.now());
-      // `focus` lo manda el sync/la noti: el banco que hay que reconectar se resalta y se centra
-      // en pantalla, para que no haya que buscarlo en la lista (petición 2026-07-24).
-      setBanksFocus((e&&e.detail&&e.detail.focus)||"");
+      const d=(e&&e.detail)||{};
+      setBanks(function(b){ return Object.assign({origen:d.origin||(drawerOpen?"settings":tabOrderOf(stateRef.current)[tabRef.current])},b,{focus:d.focus||""}); });
     };
     window.addEventListener("mc-open-banks",h);
     return function(){ window.removeEventListener("mc-open-banks",h); };
-  },[]);
+  },[drawerOpen]);
+  /* Al cerrar con algo hecho dentro (conectar o renovar), la pantalla de origen resalta la fila de
+     ese banco y avisa; el resalte se apaga solo en 1,8 s. Un atrás sin cambios vuelve callado. */
+  const cierraBancos=function(ac){
+    const b=banks; setBanks(null);
+    try{ window.dispatchEvent(new CustomEvent("mc-tr-status")); }catch(e){}   // Ajustes y Cartera releen TR
+    if(!ac||!b) return;
+    const ent=ac.ent||entFromAspsp(ac.n)||"";
+    /* Si la lectura del banco tras renovar falló, gana su aviso: «✓ renovado» encima lo tapaba y
+       quedaba solo el éxito (filtro de diseño R2, 19/11). Y la fila de Ajustes relee el estado,
+       que si no seguía diciendo «pide renovar» justo después del aviso. */
+    showToast(avisoSync.current || "✓ "+tf(ac.k==="r"?"cx_renewed":"cx_connected",{bank:ent?entOf(ent).label:ac.n}));
+    try{ window.dispatchEvent(new CustomEvent("mc-bank-links-changed")); }catch(e){}
+    let el=null;
+    if(b.origen==="settings") el=drawerRef.current&&drawerRef.current.querySelector("[data-bank-grp] > .set-row");
+    else {
+      // Las filas de «Tus cuentas» de ese banco: las manuales por id y las del banco por su clave.
+      const s=stateRef.current, sel=[], pg=trackRef.current&&trackRef.current.children[tabOrderOf(s).indexOf(b.origen)];
+      (s.accounts||[]).concat(s.obAccounts||[]).forEach(function(a){ if(a.ent===ent) sel.push(a.key?'[data-ob-key="'+a.key+'"]':'[data-account-id="'+a.id+'"]'); });
+      if(pg&&sel.length) el=pg.querySelector(sel.join(","));
+    }
+    if(!el) return;
+    try{ el.scrollIntoView({block:"center",behavior:mcReduced()?"auto":"smooth"}); }catch(e){}
+    el.classList.add("cx-vuelta");
+    setTimeout(function(){ el.classList.remove("cx-vuelta"); },1800);
+  };
+  // Vuelta de autorizar un banco (`bank|ok` en la APK, `?bank=ok` en la web): de nuevo a
+  // Conexiones con ese banco delante, y con el origen que tenía antes de salir de la app.
+  const vueltaDelBanco=function(){
+    let p=null;
+    try{ p=JSON.parse(sessionStorage.getItem("mc_bk_vuelta")); sessionStorage.removeItem("mc_bk_vuelta"); }catch(e){}
+    if(!p) return;
+    if(p.o==="settings"){ setDrawerMounted(true); setDrawerOpen(true); }
+    else { const i=tabOrderOf(stateRef.current).indexOf(p.o); if(i>=0) setTab(i); }
+    setBanks({origen:p.o, focus:p.n, accion:{n:p.n, k:p.k}});
+  };
   // La misma hoja que el + desde dentro de una pantalla (el vacío de Gastos, diseño 235 DIS-18).
   // Por evento y no por prop: la lista de Gastos es un `React.memo` y una función nueva en cada
   // render lo dejaría de adorno.
@@ -2082,9 +2206,24 @@ function App(){
       });
   };
   useEffect(function(){
-    const on=function(){ setOnline(true); }; const off=function(){ setOnline(false); };
+    // navigator.onLine / el evento offline MIENTEN con VPN (Tailscale) en la WebView de Android:
+    // solo cuentan como «posible corte»; el aviso sale si redViva() falla y se reintenta espaciado.
+    let vivo=true, tok=0, timer=null, intento=0;
+    const para=function(){ if(timer){ clearTimeout(timer); timer=null; } };
+    const comprueba=function(){
+      para(); const mio=++tok;
+      redViva().then(function(ok){
+        if(!vivo||mio!==tok) return;
+        setOnline(!!ok);
+        if(ok){ intento=0; return; }
+        timer=setTimeout(comprueba,Math.min(30000,4000*Math.pow(2,intento++)));
+      });
+    };
+    const on=function(){ tok++; para(); intento=0; setOnline(true); };
+    const off=function(){ intento=0; comprueba(); };
     window.addEventListener("online",on); window.addEventListener("offline",off);
-    return function(){ window.removeEventListener("online",on); window.removeEventListener("offline",off); };
+    try{ if(navigator.onLine===false) comprueba(); }catch(e){}
+    return function(){ vivo=false; para(); window.removeEventListener("online",on); window.removeEventListener("offline",off); };
   },[]);
   useEffect(function(){
     if(online && !wasOnline.current && uid){ retryObAbsorbedCloud().then(function(){
@@ -2610,8 +2749,16 @@ function App(){
     const acc=(amt,bank,paid)=>{ chargesByBank[bank]=(chargesByBank[bank]||0)+amt;
       if(paid){ paidThisMonth+=amt; }
       else { pendingThisMonth+=amt; pendingByBank[bank]=(pendingByBank[bank]||0)+amt; } };
-    // Lo pagado de otra forma no queda pendiente en ningún banco (`fixedPagadoFuera`, la regla de «¿Te llega?»).
-    state.fixed.forEach(e=>{ if(fijoDelMes(e)) acc(occAmountIn(e,curMonth,curYear),accOf(e),isPaidIn(e,curMonth,today,curYear,state)||fixedPagadoFuera(state,e,curYear,curMonth,today)); });
+    /* Deja de estar pendiente lo que ya resta el saldo (`fixedRestaDelSaldo`, la regla del saldo
+       mostrado y de «¿Te llega?») y lo pagado de otra forma (`fixedPagadoFuera`). Antes iba con
+       `isPaidIn` a secas: un recibo en espera que el extracto ya daba por cobrado, o cobrado antes de
+       su día, salía restado en el saldo Y pendiente en el previsto a fin de mes (ronda 240). Tampoco
+       lo que el banco cobró antes de su día y ya trae la lectura (`fixedCobradoAntesDeLeer`, 07). */
+    const bpMes=fixedSaldoBp(state,curYear,curMonth,today), lecturaDe={};
+    const leidaDe=b=> (b in lecturaDe)?lecturaDe[b]:(lecturaDe[b]=lecturaDeSusRecibos(state,b));
+    const fijoCobrado=e=> fixedRestaDelSaldo(state,e,curYear,curMonth,today,bpMes)||fixedPagadoFuera(state,e,curYear,curMonth,today)
+      ||fixedCobradoAntesDeLeer(state,e,curYear,curMonth,today,leidaDe(accOf(e)))!=null;
+    state.fixed.forEach(e=>{ if(fijoDelMes(e)) acc(occAmountIn(e,curMonth,curYear),accOf(e),fijoCobrado(e)); });
     // Por banco cuenta lo que sale del banco: en un compartido, el importe entero (`fixedCargoBanco`,
     // la regla del recorrido de «¿Te llega?»). Los totales del mes siguen con tu parte. Sin esto el
     // previsto a fin de mes de la ficha de cuenta y del asistente salía 88 € por encima (rev. t5, R2).
@@ -2620,9 +2767,16 @@ function App(){
       const b=accOf(e), extra=fixedCargoBanco(e,curMonth,curYear)-occAmountIn(e,curMonth,curYear);
       if(!(Math.abs(extra)>0.0001)) return;
       chargesByBank[b]=(chargesByBank[b]||0)+extra;
-      if(!isPaidIn(e,curMonth,today,curYear,state)&&!fixedPagadoFuera(state,e,curYear,curMonth,today)) pendingByBank[b]=(pendingByBank[b]||0)+extra;
+      if(!fijoCobrado(e)) pendingByBank[b]=(pendingByBank[b]||0)+extra;
     });
-    state.debts.forEach(d=>{ if(debtActive(d)) acc(debtCuotaIn(d,curYear,curMonth)+debtBalloonIn(d,curYear,curMonth),d.account||"sabadell",isDebtPaidThisMonth(d,today,state,curYear,curMonth)); });
+    // Una cuota a trozos (`debtCuotaPartes`) cuenta lo cobrado como pagado y lo que falta como pendiente,
+    // igual que Recibos: entera en un lado u otro, el previsto se desviaba justo en lo que falta.
+    state.debts.forEach(d=>{
+      if(!debtActive(d)) return;
+      const cp=debtCuotaPartes(state,d,curYear,curMonth,today), bl=debtBalloonIn(d,curYear,curMonth), b=d.account||"sabadell";
+      if(cp.paid) acc(cp.pagado+bl,b,true);
+      else{ if(cp.pagado>0) acc(cp.pagado,b,true); acc(cp.falta+bl,b,false); }
+    });
     (state.oneoffs||[]).forEach(o=>{ if(oneoffOccurs(o,curYear,curMonth) && (o.amount||0)!==0) acc(o.amount,o.account||"sabadell",isPaidThisMonth(o,today)); });
     // --- CASH-FLOW: ingresos (nómina) y transferencias recurrentes PENDIENTES este mes ---
     // El saldo del banco ya refleja lo que ya ocurrió (día pasado); solo proyectamos lo pendiente.
@@ -2673,7 +2827,7 @@ function App(){
     /* DEPENDENCIAS: ojo al tocar este bloque — la lista de abajo tiene que incluir TODO
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
-       toEurAmt/invValueEur → fx y fxRates). */
+       toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt). */
     return {fxMissing:fxMissingOf(state),rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
@@ -2682,7 +2836,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
-     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,calendarDay]);
+     state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
   useEffect(function(){
@@ -2743,8 +2897,11 @@ function App(){
   // Telemetría solo-admin: errores no capturados de CUALQUIER usuario → app_events (RLS: solo
   // los lee el admin) + ping 1×/día para saber quién usa la app. Cero datos financieros.
   useEffect(function(){
-    const onErr=function(ev){ try{ cloud.logEvent('error', ev.message||'error', ((ev.error&&ev.error.stack)||String(ev.filename||'')+':'+(ev.lineno||'')) ); }catch(e){} };
-    const onRej=function(ev){ try{ const r=ev.reason; cloud.logEvent('error', 'Promise: '+(((r&&r.message)||String(r))).slice(0,300), r&&r.stack); }catch(e){} };
+    // Sentry ya no está cargado de entrada (R-06): hasta que lo esté, el error se le pasa a mano.
+    // Una vez cargado los recoge él solo, y pasárselos otra vez los duplicaría.
+    const aSentry=function(err){ if(!_mcSentryReady) mcCaptureError(err); };
+    const onErr=function(ev){ aSentry(ev.error||new Error(ev.message||"error")); try{ cloud.logEvent('error', ev.message||'error', ((ev.error&&ev.error.stack)||String(ev.filename||'')+':'+(ev.lineno||'')) ); }catch(e){} };
+    const onRej=function(ev){ aSentry(ev.reason); try{ const r=ev.reason; cloud.logEvent('error', 'Promise: '+(((r&&r.message)||String(r))).slice(0,300), r&&r.stack); }catch(e){} };
     window.addEventListener("error", onErr);
     window.addEventListener("unhandledrejection", onRej);
     return function(){ window.removeEventListener("error", onErr); window.removeEventListener("unhandledrejection", onRej); };
@@ -2778,11 +2935,36 @@ function App(){
     const nat=natPlugin();
     if(!nat || !nat.setIngestUrl) return;
     const on=!!(state.settings&&state.settings.trIngest);
-    const tok=state.settings&&state.settings.ingestToken;
-    if(!on || !tok) return;
-    const url=CONFIG.SUPABASE_URL+"/functions/v1/ingest?token="+encodeURIComponent(tok);
-    try{ nat.setIngestUrl({url:url}).catch(function(){}); }catch(e){}
-  },[state.settings&&state.settings.trIngest, state.settings&&state.settings.ingestToken]);
+    if(!on || !uid) return;
+    /* El token se lee de su tabla y ya no vive en `settings` (SEG-08). El que dejó ahí una versión
+       anterior se usa una última vez si la tabla no responde, y se quita del estado en cuanto la
+       tabla lo tiene: así deja de subir a la nube y a sus copias. Sin red no se re-propaga nada;
+       el lector conserva la URL que ya tenía. */
+    const viejo=(state.settings&&state.settings.ingestToken)||"";
+    let off=false;
+    cloud.getIngestToken().then(function(enNube){
+      if(off) return;
+      const tok=enNube||viejo;
+      if(!tok) return;
+      try{ nat.setIngestUrl({url:mcIngestUrl(tok)}).catch(function(){}); }catch(e){}
+    }).catch(function(){
+      if(off || !viejo) return;
+      try{ nat.setIngestUrl({url:mcIngestUrl(viejo)}).catch(function(){}); }catch(e){}
+    });
+    return function(){ off=true; };
+  },[state.settings&&state.settings.trIngest, uid]);
+  /* SEG-08, también sin puente nativo (web/PWA, H4 de la revisión E2): el token que dejó una versión
+     anterior en `settings` se quita en cuanto su tabla lo tiene. Antes solo lo hacía el efecto de
+     arriba, que sale pronto sin la app nativa, y el token seguía subiendo a la nube y a sus copias. */
+  useEffect(function(){
+    if(!uid || !(state.settings&&state.settings.ingestToken)) return;
+    let off=false;
+    cloud.getIngestToken().then(function(enNube){
+      if(off||!enNube) return;
+      set(estadoSinIngestToken);
+    }).catch(function(){});
+    return function(){ off=true; };
+  },[state.settings&&state.settings.ingestToken, uid]);
   // App Android: alimenta el widget de pantalla de inicio (gasto + saldo de la cuenta diaria).
   // La APK 51 conserva su payload mensual histórico, igual que ingest activo. Un widget v2
   // declara `widgetContract` y pinta ventana/cifra de Inicio en su idioma (INC-2909-01).
@@ -2971,8 +3153,9 @@ function App(){
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d)||!(d.monthly>0)) return;
-      if(isDebtPaidThisMonth(d,totals.today,state,cy,cm)) return;
-      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+debtCuotaIn(d,cy,cm).toFixed(2),day:debtChargeDay(d)};
+      const cp=debtCuotaPartes(state,d,cy,cm,totals.today);
+      if(cp.paid) return;
+      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm)};
       c.eve=eveOf(c,d.account); charges.push(c);
     });
     const fired=[];
@@ -3027,9 +3210,10 @@ function App(){
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d) || !(d.monthly>0)) return;
-        if(isDebtPaidThisMonth(d,today,state,cy,cm)) return;
-        if(debtChargeDay(d)-today!==1) return;
-        const msg=messageOf("debt_"+d.id,d.name,debtCuotaIn(d,cy,cm));
+        const cp=debtCuotaPartes(state,d,cy,cm,today);
+        if(cp.paid) return;
+        if(debtChargeDay(d,cy,cm)-today!==1) return;
+        const msg=messageOf("debt_"+d.id,d.name,cp.falta);
         notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body);
       });
     };
@@ -3096,7 +3280,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Aely",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.accounts,state.settings]);
+  },[state.onboarded,locked,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -3218,7 +3402,7 @@ function App(){
     if(i<0) return;
     goTab(i);
     const pg=trackRef.current&&trackRef.current.children&&trackRef.current.children[i];
-    if(pg){ pg.scrollTop=0; syncPageTouchAction(pg, i); }
+    if(pg) pg.scrollTop=0;
   };
   /* ADÓNDE LLEVA «Abrir en Cartera ›» DE LA FILA GRIS DE INVERSIONES (Gastos v5, 25/10/2026).
      El destino vive SOLO aquí a propósito: cuando exista la pestaña de inversiones (petición
@@ -3419,7 +3603,6 @@ function App(){
       const nav=document.querySelector(".botnav");
       if(nav) nav.classList.remove("botnav-ola-clear");
     }catch(e){}
-    if(pgs[i]) syncPageTouchAction(pgs[i], i);
   };
   // Red de seguridad: si el host se perdió (gesto cancelado / settle a medias), recuperarlo.
   const ensureScrollHost=function(){
@@ -4085,6 +4268,13 @@ function App(){
     window.addEventListener("mc-go-bank-issues",h);
     return function(){ window.removeEventListener("mc-go-bank-issues",h); };
   });
+  // Metas › Libertad («Empieza cuando quieras», «Ver proyección ›») aterriza en Cartera › Inversiones por evento,
+  // como la franja de arriba: así Plan no necesita que le bajen `goInversiones` por props.
+  useEffect(function(){
+    const h=function(){ goInversiones(); };
+    window.addEventListener("mc-go-inversiones",h);
+    return function(){ window.removeEventListener("mc-go-inversiones",h); };
+  });
   // Tras el primer pintado: NO montar vecinas en auto. Montar ±1 al toque/swipe (prepMountTab)
   // evitaba un segundo hitch a ~900 ms junto con WhatsNew (feedback 2026-07-16).
   //
@@ -4160,8 +4350,14 @@ function App(){
         setProfileMounted(true);
         requestAnimationFrame(function(){ requestAnimationFrame(function(){ profSetOrigin(); setProfileOpen(true); }); });
       },
-      onGoGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); },
-      onGoPlan:function(seg){ if(seg) setPlanGoto({id:seg,ts:Date.now()}); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
+      // Con un movimiento, Gastos abre SU ficha por id: el mismo camino que la noti de un gasto
+      // (`focusExp`), que sin id casa por importe y comercio.
+      onGoGastos:function(e){
+        if(e&&e.id) setGotoExp({id:e.id,amount:Math.abs(Number(e.amount)||0),merchant:e.merchant||"",ts:Date.now()});
+        const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i);
+      },
+      // `foco`: {reciboId} o {goalId} para abrir ese recibo o esa meta al llegar (ver PlanTab).
+      onGoPlan:function(seg,foco){ if(seg) setPlanGoto(Object.assign({id:seg,ts:Date.now()},foco||null)); const i=tabIds.indexOf("plan"); if(i>=0) goTabTop(i); }});
     // Sin prop `active`: ver `mcOnGastosActive` — si viaja por props, entrar en Gastos
     // reconstruye el árbol entero encima del gesto (asimetría Deudas→Gastos vs →Cartera).
     if(id==="gastos") return React.createElement(Expenses,{state:state,set:set,showToast:showToast,stopSwipe:stopSwipe,focusExp:gotoExp,clearFocus:function(){ setGotoExp(null); },forceAllTs:gastosForceAll,onRefreshExpenses:syncCloudExpenses,
@@ -4224,21 +4420,6 @@ function App(){
   // Aviso barato a Expenses: sin setState en App que no haga falta, y sin re-render de Gastos.
   useEffect(function(){ mcSetGastosActive(tabIds[tab]==="gastos"); },[tab, tabIds]);
   useEffect(function(){ mcSetCarteraActive(tabIds[tab]==="cartera"); },[tab, tabIds]);
-  // Al cambiar de pestaña (o del orden), recalcular qué páginas necesitan `mc-touch-own`.
-  // Sin esto, Inicio se quedaba en pan-y tras volver desde Gastos scrolleado, o Plan perdía el
-  // gesto de segmento al aterrizar ya arriba del todo sin haber disparado onScroll.
-  // También tras CUALQUIER re-render: React pisa className y se lleva el `mc-touch-own` que
-  // solo vivía en classList (mismo agujero que page-scroll-host).
-  useLayoutEffect(function(){
-    const pages=trackRef.current&&trackRef.current.children;
-    if(!pages) return;
-    for(let i=0;i<pages.length;i++) syncPageTouchAction(pages[i], i);
-  });
-  useEffect(function(){
-    const pages=trackRef.current&&trackRef.current.children;
-    if(!pages) return;
-    for(let i=0;i<pages.length;i++) syncPageTouchAction(pages[i], i);
-  },[tab, tabIds.join("|")]);
   // Build .22: portal en `#root` z-0; `.app`/`.page` transparentes; lavado en `.season-glow`.
   const season=(state.settings&&state.settings.season)||"";
   const reduceMo=!!(state.settings&&state.settings.reduceMotion);
@@ -4347,7 +4528,10 @@ function App(){
     !online && React.createElement("div",{className:"offline-pill"}, t("off_pill")),
     // Con Ajustes o el perfil encima no hay barra de abajo que salvar: el aviso baja a su sitio en
     // vez de quedarse flotando sobre las filas (auditoría 237, P2-13).
-    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen?" toast-low":"")},toast.f?toast.f():toast),
+    toast && React.createElement("div",{className:"toast"+(drawerOpen||profileOpen||banks?" toast-low":"")},toast.f?toast.f():toast),
+    // «Sincronizar bancos» desde aquí también trae Trade Republic (`sincronizarAMano`), como en Cartera.
+    banks && React.createElement(BankPanel,{state:state,set:set,showToast:showToast,uid:uid,onBankSync:sincronizarAMano,totals:totals,fetchPrices:fetchPrices,
+      focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
     React.createElement("div",{
@@ -4376,7 +4560,7 @@ function App(){
       drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:function(){
           if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
           setDrawerOpen(false);
-        },showToast:showToast,uid:uid,onBankSync:sincronizarAMano,onTour:openTour,totals:totals,fetchPrices:fetchPrices,refreshFx:refreshFx,goBanks:banksGoto,goBanksFocus:banksFocus,
+        },showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
     React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true"}),

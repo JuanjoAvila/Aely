@@ -464,6 +464,20 @@ test("Inversiones v4: datos viejos siguen visibles y un fallo conserva los datos
   await expect(page.locator("[data-inv-hero]")).toContainText("500");
 });
 
+// 29/11: el chip «datos del …» salía con las cotizaciones viejas aunque TR hubiera leído la cartera después.
+test("Inversiones v4: un bróker sincronizado después de las cotizaciones quita el aviso de datos viejos", async ({ page }) => {
+  await seedLoggedInDashboard(page, {
+    investments: [{ id: "fresh", ent: "trade_republic", name: "ETF", ticker: "ETF", shares: 2, value: 500, cost: 400, cur: "EUR", brokerAt: Date.now() - 2 * 60 * 60 * 1000 }],
+    lastPriceSync: Date.now() - 72 * 60 * 60 * 1000,
+  });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await openInvestments(page);
+  await expect(page.locator("[data-inv-hero]")).toContainText("500");
+  await expect(page.locator("[data-inv-hero]")).not.toContainText(/datos del|data from|dades del/i);
+});
+
 test("Inversiones v4: reducir movimiento evita animaciones y el total no espera un count-up", async ({ page, browserName }) => {
   test.skip(browserName !== "chromium", "El gesto táctil real usa CDP");
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -679,4 +693,27 @@ test("Inversiones v4: la pantalla entra como página y el gesto desde cualquier 
   await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
   await expect(screen).toHaveCount(0);
   await expect(page.getByRole("button", { name: /Ver todas tus inversiones|See all your investments|Veure totes les inversions/i })).toBeFocused();
+});
+
+/* PÉRDIDAS EN VERDE EN TEMA CLARO (filtro de diseño 18/11). La regla de los textos menta del tema
+   claro (`html[data-theme=light] .row .rval .rvsub`) ganaba a `.rvsub.neg`: una posición que pierde
+   se pintaba del mismo verde que una que gana. Es un dato de dinero que se lee por el color. */
+test("Cartera › Inversiones en tema claro: una posición en pérdidas no sale en verde", async ({ page }) => {
+  await seedLoggedInDashboard(page, { investments });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.evaluate(() => applyTheme("light"));
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  const listaInv = page.locator(".v4-card-list").filter({ hasText: /posici|position/ }).first();
+  await listaInv.locator("button.v4-mov").filter({ hasText: "Trade Republic" }).click();
+  const perdida = listaInv.locator('[data-inv-position="i4"] .rvsub.neg');
+  await expect(perdida).toBeVisible();
+  const c = await perdida.evaluate((el) => {
+    const muestra = (v) => { const d = document.createElement("span"); d.style.color = v; document.body.appendChild(d); const x = getComputedStyle(d).color; d.remove(); return x; };
+    return { fila: getComputedStyle(el).color, menta: muestra("var(--mint)"), mentaTinta: muestra("var(--mint-ink)"), coral: muestra("var(--coral)") };
+  });
+  expect(c.fila).not.toBe(c.menta);
+  expect(c.fila).not.toBe(c.mentaTinta);
+  expect(c.fila).toBe(c.coral);
 });

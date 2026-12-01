@@ -83,9 +83,47 @@ for(const [label,patch] of [["59 EUR",{amount:59}],["641,27 EUR",{amount:641.27}
 test("a mano también pasa los demás filtros: sin BOOK, otra deuda o futuro no acreditan",()=>{
   for(const patch of [{status:"PDNG"},{debtId:"loan-b"},{date:date(4)},{source:"manual"}]) assert.equal(pending(state({expenses:[{...expense,amount:59,debtManual:true,...patch}]})).length,1,JSON.stringify(patch));
 });
+/* La notificación del banco confirmada como cuota («Sí, es la cuota», feedback 2026-11-28) acredita sin
+   movimiento del banco; sin confirmar, no. El apunte tecleado (arriba, source "manual") sigue sin acreditar. */
+test("notificación del banco confirmada a mano acredita con otro importe; sin confirmar, no",()=>{
+  assert.equal(pending(state({expenses:[{...expense,amount:59,source:"macrodroid",debtManual:true}]})).length,0);
+  assert.equal(pending(state({expenses:[{...expense,source:"macrodroid"}]})).length,1);
+});
+/* Revisión de Grok (28/11), R1+R2: la ficha solo ofrece «Sí, es la cuota» / «Cambiar la cuota a X» con un
+   cargo del banco o de su aviso y a ≤1 € o ≤1 % de la cuota; un apunte tecleado o un cobro de 300 con cuota
+   de 158,53 se quedan con «Ver en Deudas». */
+test("cuotaDudaOfrecible: tolerancia de 1 € o 1 % y solo ob/macrodroid",()=>{
+  const x=(amount,source="ob")=>({amount,source});
+  assert.equal(typeof c.cuotaDudaOfrecible,"function");
+  for(const src of ["ob","macrodroid"]){
+    assert.equal(c.cuotaDudaOfrecible(x(158.60,src),158.53),true,src+": 7 céntimos");
+    assert.equal(c.cuotaDudaOfrecible(x(159.53,src),158.53),true,src+": 1 € justo");
+    assert.equal(c.cuotaDudaOfrecible(x(157.53,src),158.53),true,src+": 1 € de menos");
+  }
+  assert.equal(c.cuotaDudaOfrecible(x(61),60),true,"cuota de 60: 1 € justo, dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(61.01),60),false,"cuota de 60: 1,01 € (más de 1 € y del 1 %), fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(160.11),158.53),true,"1 % de 158,53 = 1,58: dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(160.12),158.53),false,"1,59 sobre 158,53: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(300),158.53),false,"300 con cuota 158,53: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(646.40),640),true,"1 % de 640 = 6,40: dentro");
+  assert.equal(c.cuotaDudaOfrecible(x(646.41),640),false,"6,41 sobre 640: fuera");
+  assert.equal(c.cuotaDudaOfrecible(x(158.53),158.53),false,"exacta: no hay duda");
+  for(const src of ["manual",undefined,"ob-hist-tecleado"]) assert.equal(c.cuotaDudaOfrecible({amount:158.60,source:src},158.53),false,"origen "+src+": no se ofrece");
+  assert.equal(c.cuotaDudaOfrecible(null,158.53),false);assert.equal(c.cuotaDudaOfrecible(x(158.6),0),false);
+});
 test("la exacta manda: otra marcada a mano con otro importe no deshace el pago",()=>{
   const s=state({expenses:[expense,{...expense,id:"charge-b",merchant:"Otro",obName:"Otro",amount:15,debtManual:true}]});
   assert.equal(pending(s).length,0);assert.equal(c.debtPaymentState(s,debt,y,m,2).expense.id,expense.id);
+});
+/* Las piezas a mano solo pagan si su suma casa con la cuota dentro del redondeo del banco (CI de la 4.26.273: 59 + 15
+   pagaban una cuota de 60). 100 + 75,17 de una cuota de 175,17 sí la pagan; 100 + 75 también (17 céntimos no: queda pendiente). */
+test("piezas a mano: 100 + 75,17 pagan la cuota de 175,17; 59 + 15 no pagan la de 60",()=>{
+  const d={...debt,monthly:175.17},trozo=(id,amount)=>({...expense,id,merchant:"Otro "+id,obName:"Otro "+id,amount,debtManual:true});
+  const s=state({debts:[d],expenses:[trozo("p1",100),trozo("p2",75.17)]});
+  assert.equal(pending(s,d).length,0,"suman la cuota al céntimo");assert.equal(c.debtPaymentState(s,d,y,m,2).paidAmount,175.17);
+  assert.equal(pending(state({debts:[d],expenses:[trozo("p1",100),trozo("p2",75)]}),d).length,1,"17 céntimos cortos: no es redondeo");
+  assert.equal(pending(state({expenses:[trozo("p1",59),trozo("p2",15)]})).length,1,"74 por una de 60: se pasan, no pagan");
+  assert.equal(c.debtPaymentState(state({expenses:[trozo("p1",59),trozo("p2",15)]}),debt,y,m,2).paid,false);
 });
 test("dos marcadas a mano sin la exacta no eligen por orden",()=>assert.equal(pending(state({expenses:[{...expense,amount:59,debtManual:true},{...expense,id:"charge-b",merchant:"Otro",obName:"Otro",amount:15,debtManual:true}]})).length,1));
 /* El enlace automático por NOMBRE (`cuotaCasa`, rama porNombre) o por el comercio aprendido

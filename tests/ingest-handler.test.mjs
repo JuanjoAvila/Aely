@@ -21,8 +21,8 @@ const widgetTest=read('supabase/functions/ingest/widget.test.ts').replace(/^impo
 // Todo lo que `widget.test.ts` importa de `presupuesto.ts` tiene que llegar aquí: con la lista a
 // mano, los casos del ordinal y del cargo de recibo fallaban por un nombre sin definir (13/10).
 const dePresupuesto=['bancoDeSource','claveComoLaApp','cuentaParaPresupuesto','esCargoDeRecibo','filasComoLaApp','inicioDeMesMs','ordinalDeSource','statsDelMes'];
-new Function('Deno','assertEquals','widgetSnapshot','widgetStart','readWidgetRows',...dePresupuesto,transformSync(widgetTest,{loader:'ts'}).code)(
-  {test:(name,fn)=>denoCases.push([name,fn])},assert.deepEqual,widgetBudget.widgetSnapshot,widgetBudget.widgetStart,widgetBudget.readWidgetRows,...dePresupuesto.map(n=>budget[n]));
+new Function('Deno','assertEquals','widgetSnapshot','widgetStart','readWidgetRows','snapshotConMotivo','sinBloquear',...dePresupuesto,transformSync(widgetTest,{loader:'ts'}).code)(
+  {test:(name,fn)=>denoCases.push([name,fn])},assert.deepEqual,widgetBudget.widgetSnapshot,widgetBudget.widgetStart,widgetBudget.readWidgetRows,widgetBudget.snapshotConMotivo,widgetBudget.sinBloquear,...dePresupuesto.map(n=>budget[n]));
 for(const [name,fn] of denoCases) await t('Node ejecuta cuerpo Deno: '+name,fn);
 
 // Oráculo cambiado el 26/10/2026 (decisión del dueño): el widget v2 del mes natural ya no manda el
@@ -83,8 +83,8 @@ await t("ciclo que cruza el mes relee el ancla anterior sin cambiar month legado
     widgetPeriod:{v:2,kind:'ciclo',start,anchor,scope:JSON.stringify([2,start,'ciclo','neto',anchor,100,['trade_republic'],'trade_republic'])}};
   const env=fakeDb({state,rows:[payday,{id:'return',user_id:'user',fecha:new Date(now-1000).toISOString(),importe:-20,cat:'ingreso',source:'ob:sabadell',comercio:'Abono'}]});
   const r=await post(env,{fuente:'tr',titulo:'Trade Republic',texto:'Has gastado 5,45 € en Compra sintetica',fecha:String(now),evento:'cycle-dual'});
-  assert.equal(r.data.month.spent,5.45); assert.equal(r.data.widget.spent,-14.55);
-  assert.equal(r.data.widget.periodStart,start); assert.equal(r.data.widget.shownDelta,5.45);
+  assert.equal(r.data.month.spent,5.45); assert.equal(r.data.widget.spent,0);
+  assert.equal(r.data.widget.periodStart,start); assert.equal(r.data.widget.shownDelta,0);
 });
 
 await t("mismas filas: servidor v2 y Inicio comparten Mes bruto / Mi ciclo neto", () => {

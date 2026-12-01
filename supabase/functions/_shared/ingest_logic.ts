@@ -12,11 +12,11 @@ export const CATEGORIAS: Record<string, string[]> = {
   pan:        ["panaderia","pasteleria","pastisseria","fleca","forn de pa","forn ","obrador","croissant","boulangerie","bakery","granier","santagloria","santa gloria","panificadora","brioche","horno de pan","horno artesano","panaria","el forn","viena ","entpan","panetteria"],
   cine:       ["cinema","cine","cinesa","yelmo","kinepolis","odeon","mk2","renoir","multicines","entradas.com","atrapalo","ticketmaster","imax","cinemes","filmotech"],
   heladeria:  ["heladeria","gelateria","ice cream","llaollao","llao llao","ocool","frosti","haagen","ben & jerry","ben and jerry","grom ","amorino"],
-  bares:      ["restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","100 montaditos","comida a domicilio"],
+  bares:      ["restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","100 montaditos","comida a domicilio","lizarran","bocatta"],
   padel:      ["padel","pádel","playtomic","paddle","club de padel","club padel","pista padel","padel pro","world padel","premier padel","indoor padel"],
-  super:      ["mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market"],
+  super:      ["mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market","bonarea","bon area","coviran","covirán","masymas","hiperdino","ametller origen","plusfresc","cash fresh","leclerc","sorli"],
   viajes:     ["booking","airbnb","hotel","hostal","hostel","apartament turistic","apartamento turistico","vueling","iberia","ryanair","easyjet","vuelos","vuelo ","aeropuerto","airport","expedia","trivago","kayak","edreams","rumbo","logitravel","civitatis","getyourguide","marriott","hilton","ibis ","nh hotel","melia","barcelo","ac hotel","travelodge","camping","ferry","balearia","crucero","cruise","turismo"],
-  transporte: ["transport","renfe","fgc","tmb","metro","autobus","bus ","taxi","cabify","uber","gasolina","repsol","cepsa","shell","bp ","galp","autopista","peaje","tram","bicing","blablacar","flixbus","moove","bolt","ouigo","iryo","avlo","rodalies","emt ","alsa","avanza","ok mobility","sixt","hertz","europcar","ballenoil","carburante","gasoleo","diesel","recarga electr","free now","freenow"],
+  transporte: ["transport","renfe","fgc","tmb","metro","autobus","bus ","taxi","cabify","uber","gasolina","repsol","cepsa","shell","bp ","galp","autopista","peaje","tram","bicing","blablacar","flixbus","moove","bolt","ouigo","iryo","avlo","rodalies","emt ","alsa","avanza","ok mobility","sixt","hertz","europcar","ballenoil","carburante","gasoleo","diesel","recarga electr","free now","freenow","waylet","petronor","meroil","esclatoil","cooltra","zity","free2move","yego"],
   parking:    ["parking","parquimetro","parkimetro","parquímetro","aparcament","aparcamiento","saba","b:sm","bsm","empark","interparking","apk2","apk80","onepark","elparking","easypark","telpark","zona azul","zona verde","area verde","àrea verda","grua municipal","indigo parking"],
   coche:      ["taller","itv","lavado de coche","lavado coche","lavadero","autolavado","car wash","neumatico","neumatic","norauto","midas","feu vert","cambio de aceite","recambio","carglass"],
   /* AGUA / LUZ / GAS. Espejo EXACTO de `00-core.js` y en el MISMO orden: `agua` va primera para
@@ -30,14 +30,14 @@ export const CATEGORIAS: Record<string, string[]> = {
   educacion:  ["universidad","universitat","uab ","upc ","upf ","ub ","uoc ","uned","campus","matricula","matrícula","academia","curso ","cursos","formacion","formación","master ","máster","mba ","udemy","coursera","domestika","linkedin learning","skillshare","colegio","escola","guarderia","guardería","autoescuela","autoescola","british council","openenglish"],
   gaming:     ["steam","instant gaming","instantgaming","instant-gaming","g2a","eneba","cdkeys","humble bundle","epic games","battle.net","vs gamers","versus gamers","playstation store","xbox store","nintendo eshop","nintendo e-shop"],
   ia:         ["anthropic","claude","claude.ai","openai","chatgpt","chat gpt","gpt-","cursor","midjourney","perplexity","github copilot"],
-  ocio:       ["spotify","netflix","hbo","disney","playstation","xbox","nintendo","fnac","museo","teatro","concierto","decathlon","gym","gimnasio","sport","bolera","google one","google play","icloud","apple.com","youtube premium","prime video","amazon prime","twitch","crunchyroll","dazn","filmin","movistar plus","audible","deezer","tidal","dropbox","notion","canva","duolingo","atraccion","atracción","parque tematico","zoologic","zoológico","aquarium","aquari","escape room","ocio","basic fit","synergym","crossfit","portaventura","tibidabo"],
+  ocio:       ["spotify","netflix","hbo","disney","playstation","xbox","nintendo","fnac","museo","teatro","concierto","decathlon","gym","gimnasio","sport","bolera","google one","google play","icloud","apple.com","youtube premium","prime video","amazon prime","twitch","crunchyroll","dazn","filmin","movistar plus","audible","deezer","tidal","dropbox","notion","canva","duolingo","atraccion","atracción","parque tematico","zoologic","zoológico","aquarium","aquari","escape room","ocio","basic fit","synergym","crossfit","portaventura","tibidabo","skyshowtime","vivagym","viva gym","altafit","anytime fitness","holmes place","go fit","gofit","dreamfit"],
   // Recibos DESPUÉS de ocio: «movistar plus» es streaming; el teléfono Movistar, no.
-  recibos:    ["vodafone","yoigo","masmovil","mas movil","pepephone","jazztel","finetwork","simyo","lowi","parlem","digi espa","digi mobil","digi mov","movistar","orange es","orange espana","orange spain","orange fibra","orange movil","o2 es","o2 espa","telefonia","telefonica","fibra optica","factura movil","recibo movil","mapfre","allianz","axa ","axa.","pelayo","zurich","genesis seguro","direct seguros","mutua madrilena","linea directa","reale seguro","helvetia","alquiler","comunidad de prop","administracion de finca","adm fincas","cuota comunidad","prosegur","securitas direct"],
+  recibos:    ["vodafone","yoigo","masmovil","mas movil","pepephone","jazztel","finetwork","simyo","lowi","parlem","digi espa","digi mobil","digi mov","movistar","orange es","orange espana","orange spain","orange fibra","orange movil","o2 es","o2 espa","telefonia","telefonica","fibra optica","factura movil","recibo movil","mapfre","allianz","axa ","axa.","pelayo","zurich","genesis seguro","direct seguros","mutua madrilena","linea directa","reale seguro","helvetia","alquiler","comunidad de prop","administracion de finca","adm fincas","cuota comunidad","prosegur","securitas direct","avatel","adamo","euskaltel","telecable","catalana occidente"],
   compras:    ["zara","mango","primark","stradivarius","bershka","pull &","el corte","amazon","amzn","aliexpress","pccomponentes","mediamarkt","worten","nike","adidas","foot locker","alehop","tiger","flying tiger","normal ","tedi","action","muy mucho","sostrene","kiabi","lefties","springfield","cortefiel","jd sports","sprinter","shein","temu","massimo","oysho","calzedonia","intimissimi","clas ohlson","veritas","douglas perfum","cofidis","papeleria","papelería","copisteria","libreria","druni","primor","sephora","perfumeria","uniqlo","h&m","bimba y lola"],
   salud:      ["farmacia","fcia","clinica","medico","dentista","hospital","optica","fisio","masaje","sanitas","adeslas","asisa","dkv","mutua","quiron","vitaldent","promofarma","dosfarma","laboratorio","analisis","urgencias"],
   pelu:       ["peluqueria","perruqueria","barberia","barber","estilis","hair","salon de belleza","nails","manicura","pedicura","lash","cejas","estetica","belleza","depilacion"],
   mascotas:   ["zooplus","kivet","tiendanimal","miscota","animalis","kiwoko","pienso","veterinario","veterinari","clinica veterinaria","peluqueria canina","royal canin","purina","mascota"],
-  hogar:      ["ikea","leroy","bricomart","bauhaus","ferreteria","muebles","sofa","lampara","tintoreria","tintorería","lavanderia","lavandería","mrw","seur","correos","amazon locker","bricodepot","aki "],
+  hogar:      ["ikea","leroy","bricomart","bauhaus","ferreteria","muebles","sofa","lampara","tintoreria","tintorería","lavanderia","lavandería","mrw","seur","correos","amazon locker","bricodepot","aki ","conforama","jysk","maisons du monde","kave home","bricor"],
   regalos:    ["regalo","flores","floristeria","perfumeria","sephora","douglas","interflora"],
   joyeria:    ["joyeria","joyeros","tiffany","cartier","swarovski","tous ","pandora"],
 };
@@ -53,6 +53,10 @@ const KW_PALABRA: Record<string, number> = {
   "hospital": 1,  // hospital ⊂ HOSPITALET
   "midas": 1,     // Midas (talleres) como palabra entera
   "mango": 1,     // la tienda Mango ⊂ MANGOpay, la pasarela de Vinted (2026-09-12)
+  // Revisión de dinero del 19/11: con espacio o apellido, sueltas casaban dentro de otra cosa.
+  "go fit": 1,    // ⊂ dieGO FITó, santiaGO FITa: una transferencia a una persona salía como ocio
+  "bon area": 1,  // ⊂ carBON AREA
+  "leclerc": 1,   // ⊂ LECLERCq (un apellido)
 };
 
 /* PALABRAS QUE TIENEN QUE EMPEZAR PALABRA. Espejo EXACTO de `KW_INICIO` en `00-core.js`.
@@ -76,7 +80,9 @@ export function norm(s: string): string {
  * OTRA palabra — sin él, «Orden ejecutada en Apple» partía por el «en» de «ordEN» y el comercio
  * salía siendo «ejecutada en Apple».
  */
-const TRAS_EN = /\ben\s+(.+)$/i;
+// «at» es el « en » de las notis en inglés («You spent 9,90 € at BAR STOP»): sin él el comercio
+// se escaneaba como frase y «BAR STOP» se tiraba por «stop» (28/11/2026).
+const TRAS_EN = /\b(?:en|at)\s+(.+)$/i;
 
 /**
  * Deja el texto de la noti en condiciones de guardarse (2026-08-06).
@@ -125,14 +131,14 @@ function mobilityCategoryOfNewMerchant(comercio: string, cat: string): string {
     if (/\bzona (?:azul|blava)\b|\bestacionamiento regulado\b|\baparcament regulat\b/.test(c)) return "zona_azul";
     if (/\bpeajes?\b|\bpeatges?\b|\btoll (?:road|payment)\b/.test(c)) return "peajes";
   }
-  if (cat !== "transporte" && cat !== "otros" && !(cat === "super" && /\bcarrefour gas\b/.test(c))) return cat;
+  if (cat !== "transporte" && cat !== "otros") return cat;
   if (/\buber[^a-z0-9]*eats\b/.test(c)) return "bares";
   if (/\b(recarga|recarrega|carga|carrega)\b.*electric|electric.*\b(recarga|recarrega|carga|carrega)\b|\bev charging\b|\bcharging station\b/.test(c)) return "transporte";
   if (/\brepsol\b/.test(c)) {
     if (/\bluz\b|electric|energia/.test(c)) return "luz";
     if (/\bgas natural\b|\bfactura gas\b/.test(c)) return "gas";
   }
-  if (/\b(gasolina|gasolinera|gasoleo|carburante|fuel|petrol|benzina|ballenoil|plenergy|petrocat)\b|\bestacion de servicio\b|\bcarrefour gas\b|\b(repsol|cepsa|shell|bp|galp)\b.*\bdiesel\b/.test(c)) return "gasolina";
+  if (/\b(gasolina|gasolinera|gasoleo|carburante|fuel|petrol|benzina|ballenoil|plenergy|petrocat|petronor|meroil|esclatoil)\b|\bestacion de servicio\b|\bcarrefour gas\b|\b(repsol|cepsa|shell|bp|galp)\b.*\bdiesel\b/.test(c)) return "gasolina";
   if (/\b(taxi|cabify|uber|moove|bolt|free ?now|ambitus)\b/.test(c)) return "taxi";
   return cat;
 }
@@ -156,8 +162,17 @@ export function categorizar(comercio: string): string {
     }
     return false;
   };
+  // El NOMBRE de una cadena no manda sobre el resto del texto; espejo EXACTO de las tres reglas de
+  // `autoCategoryKw` en `00-core.js` (19/11): el surtidor de un súper es gasolina, su aparcamiento
+  // sigue buscando en las listas de después, y «Adamo Telecom Iberia» no es la aerolínea.
   for (const [cat, kws] of Object.entries(CATEGORIAS)) {
-    for (const kw of kws) if (hit(c, kw)) return mobilityCategoryOfNewMerchant(comercio, cat);
+    if (!kws.some((kw) => hit(c, kw))) continue;
+    if (cat === "super") {
+      if (/\b(gasolinera|gasoleo|carburante)\b|\bestacion de servicio\b|\bcarrefour gas\b/.test(c)) return "gasolina";
+      if (/\b(parking|aparcamiento|aparcament)\b/.test(c)) continue;
+    }
+    if (cat === "viajes" && /\btelecom\b/.test(c)) continue;
+    return mobilityCategoryOfNewMerchant(comercio, cat);
   }
   return mobilityCategoryOfNewMerchant(comercio, "otros");
 }
@@ -219,7 +234,14 @@ export function clasificar(texto: string, titulo: string, fuente: Fuente = "tr")
    ahí el « en » puede ir en medio de la frase y quitarlo cambiaría un ingreso por ruido.
    Devuelve también el MOTIVO de un descarte: `ingest` lo apunta para que un gasto que no entra deje
    rastro (el «1331 BAR» del padre, 13/9, no dejó ninguno). */
-const COMPRA_TARJETA = /\b(has gastado|has pagado|pago con tarjeta|compra con tarjeta|you spent|you paid|has gastat|has pagat)\b/;
+const COMPRA_TARJETA = /\b(has gastado|has pagado|gastaste|pagaste|vas a pagar|vas a gastar|pago con tarjeta|compra con tarjeta|you spent|you paid|spent|has gastat|has pagat|vas pagar|vas gastar)\b/;
+/* UN GASTO QUE NO LO ES (R2 de Grok, 28/11/2026). Hasta hoy lo que no era ruido ni bizum salía
+   «gasto» por defecto, y la negación (RE_NEGADO) solo protegía las recompensas: una compra
+   RECHAZADA o DENEGADA, unos fondos insuficientes, una devolución, una compra de ACCIONES o un
+   RESUMEN semanal («you spent … in total») se apuntaban como gasto de verdad. Se mira en la
+   `frase` (sin el comercio de detrás del « en »/« at »), así que una tienda «DEVOLUCIONES SL» no
+   se pierde. «devolución» suelta NO está: es palabra de comercio y de concepto; solo los verbos. */
+const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
      El 6/8 se arregló que el ruido de TR no se buscara en el nombre del comercio, porque «BAR STOP»
@@ -256,7 +278,7 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   const frase = norm(escaneable + " " + limpiarTexto(texto).replace(TRAS_EN, "en"));
   const ruido = IGNORAR.find((k) => frase.includes(k));
   if (ruido) return { tipo: "ignorado", motivo: "ruido:" + ruido };
-  const d = COMPRA_TARJETA.test(frase) ? frase : t;
+  const d =COMPRA_TARJETA.test(frase) ? frase : t;
   const esBizum  = d.includes("bizum");
   const recibido = /(has recibido|recibido|recibiste|te ha enviado|te envio|te ha hecho|has rebut|t'ha enviat|received|sent you)/.test(d);
   const enviado  = /(has enviado|enviaste|le has enviado|has hecho un bizum|has fet un bizum|you sent|enviado a)/.test(d);
@@ -267,6 +289,12 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   }
   if (recibido) return { tipo: "ignorado", motivo: "recibido sin bizum" };
   if (d.includes("transferencia")) return { tipo: "ignorado", motivo: "transferencia" };
+  /* Solo aquí, sobre lo que iba a ser gasto por defecto (NO-GO de Grok, 28/11): antes del bloque
+     bizum se perdía un bizum con «entradas devueltas» o «acciones del club» en el concepto. Y solo
+     en el TEXTO sin lo de tras « en »/« at », nunca en el título: TR pone ahí el comercio
+     («ACCIONES SOLIDARIAS», «Refund Shop»). */
+  const negado = norm(limpiarTexto(texto).replace(TRAS_EN, "en")).match(RE_GASTO_NEGADO);
+  if (negado) return { tipo: "ignorado", motivo: "gasto-negado:" + negado[1] };
   return { tipo: "gasto", motivo: null };
 }
 

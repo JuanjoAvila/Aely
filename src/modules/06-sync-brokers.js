@@ -96,10 +96,15 @@ function miDeviceLogin(http, loginBody, devId, captchaToken){
     return { ok:false, status:st, error:(j.status&&j.status.message)||d.message||("login HTTP "+st) };
   });
 }
-function MyInvestorSync({state, set, open, onToggle}){
+function MyInvestorSync({state, set, onConn}){
   const [step,setStep]=useState("idle");     // idle | otp | connected | preview
-  // usuario recordado (NUNCA la contraseña): reconectar tras una caducidad = solo contraseña+OTP
-  const [cid,setCid]=useState(function(){ try{ return localStorage.getItem("_miCid")||""; }catch(e){ return ""; } });
+  /* El DNI/NIE ya no se recuerda (SEG-19, 19/11/2026): en localStorage queda en claro y al alcance
+     de cualquier script de la página. Reconectar tras una caducidad pide escribirlo otra vez; la
+     copia que dejaron las versiones de antes se borra al abrir esta tarjeta. */
+  const [cid,setCid]=useState("");
+  useEffect(function(){ try{ localStorage.removeItem("_miCid"); }catch(e){} },[]);
+  // El campo del «site key» de reCAPTCHA es cosa del admin: a la familia le pedía F12 (F-03).
+  const rcAdmin=useMemo(function(){ try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")||"null"); return !!(x&&x.isAdmin===true); }catch(e){ return false; } },[]);
   const [expired,setExpired]=useState(false);
   const [pass,setPass]=useState("");
   const [code,setCode]=useState("");
@@ -147,12 +152,20 @@ function MyInvestorSync({state, set, open, onToggle}){
       }).catch(function(){});
     }).catch(function(){ setNoSession(true); });
   },[]);
+  // La fila de Mis bancos lleva el estado de la conexión (D1, 19/11): sin este aviso seguía
+  // diciendo «Sin conectar» detrás de la hoja después de conectar aquí dentro.
+  useEffect(function(){ if(step==="connected"&&onConn) onConn(true); },[step]);
+  // El aviso de Cartera se apaga al reconectar aquí y se enciende si esta ficha ve la caducidad.
+  useEffect(function(){
+    if(step==="connected") miSignalStatus(false);
+    else if(expired) miSignalStatus(true);
+  },[step,expired]);
   const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
     return cloud.myinvestorStore({ deviceId:deviceId(), accessToken:tk.accessToken, refreshToken:tk.refreshToken, refreshExpiresIn:tk.refreshExpiresIn }).then(function(r){
       setBusy(false);
-      if(r&&r.connected){ try{ localStorage.setItem("_miCid",cid.trim()); }catch(e){} setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
+      if(r&&r.connected){ setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -171,7 +184,7 @@ function MyInvestorSync({state, set, open, onToggle}){
         return;
       }
       if(r.otp){ setOtpInfo({otpId:r.otpId, signatureRequestId:r.signatureRequestId}); setStep("otp"); return; }
-      if(r.connected){ try{ localStorage.setItem("_miCid",cid.trim()); }catch(e){} setExpired(false); setStep("connected"); doSync(); return; }
+      if(r.connected){ setExpired(false); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -218,7 +231,7 @@ function MyInvestorSync({state, set, open, onToggle}){
   const otpViaEdge=function(){
     cloud.myinvestorConnect({ customerId:cid.trim(), password:pass, deviceId:deviceId(), otpId:otpInfo.otpId, signatureRequestId:otpInfo.signatureRequestId, code:code.trim() }).then(function(r){
       setBusy(false);
-      if(r&&r.connected){ try{ localStorage.setItem("_miCid",cid.trim()); }catch(e){} setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
+      if(r&&r.connected){ setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -244,7 +257,7 @@ function MyInvestorSync({state, set, open, onToggle}){
       if(r&&r.authExpired){ setStep("idle"); setExpired(true); fail(r); return; }
       if(!r||!r.ok||!Array.isArray(r.positions)){ fail(r); return; }
       const m={};
-      r.positions.forEach(function(po){ const k=po.isin||po.name; const sug=brokerSuggest({isin:po.isin,name:po.name}, state.investments); m[k]=sug||"__new"; });
+      r.positions.forEach(function(po){ const k=po.isin||po.name; const sug=brokerSuggest({isin:po.isin,name:po.name}, brkSyncCandidates(state.investments, "myinvestor")); m[k]=sug||"__new"; });
       setPositions(r.positions); setMap(m); setStep("preview");
     }).catch(fail);
   };
@@ -270,7 +283,7 @@ function MyInvestorSync({state, set, open, onToggle}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ cloud.myinvestorDisconnect(); try{ localStorage.removeItem("_miCid"); }catch(e){} setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
@@ -283,13 +296,15 @@ function MyInvestorSync({state, set, open, onToggle}){
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!cid.trim()||!pass,onClick:doConnect}, busy?t("mi_connecting"):t("mi_connect")),
           // Campo avanzado del site key de reCAPTCHA: aparece al saltar el captcha (o si ya hay uno
           // guardado). Con él la app intenta resolver el captcha sola en la WebView (2026-07-20).
-          (err===t("mi_recaptcha") || err===t("mi_rc_fail_gen") || err===t("mi_rc_rejected") || rcKey) && React.createElement("div",{style:{marginTop:12,paddingTop:10,borderTop:"1px solid var(--line-soft)"}},
+          rcAdmin && (err===t("mi_recaptcha") || err===t("mi_rc_fail_gen") || err===t("mi_rc_rejected") || rcKey) && React.createElement("div",{style:{marginTop:12,paddingTop:10,borderTop:"1px solid var(--line-soft)"}},
             React.createElement("div",{style:{fontSize:12,color:"var(--muted)",lineHeight:1.5,marginBottom:6}}, t("mi_rc_key_hint")),
             React.createElement("input",{className:"af-in",style:Object.assign({},inpStyle,{fontFamily:"monospace",fontSize:13}),placeholder:"6L…",autoComplete:"off",value:rcKey,onChange:function(e){ const v=e.target.value.trim(); setRcKey(v); try{ if(v) localStorage.setItem("_miRcKey",v); else localStorage.removeItem("_miRcKey"); }catch(_){} }}),
             rcKey && React.createElement("div",{style:{fontSize:11.5,color:"var(--mint)",marginTop:6}}, t("mi_rc_key_saved")),
             // Atribución obligatoria: el badge flotante de Google se oculta por CSS (salía FIJO en
             // toda la app, no solo aquí — feedback 2026-07-21) y sus términos piden citarlo en el flujo.
-            rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:4}}, t("mi_rc_badge_note")))
+            rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:4}}, t("mi_rc_badge_note"))),
+          // Con un site key guardado de antes la app lo sigue usando: la cita a Google se queda.
+          !rcAdmin && rcKey && React.createElement("div",{style:{fontSize:10.5,color:"var(--muted-2)",marginTop:8}}, t("mi_rc_badge_note"))
         ),
         step==="otp" && React.createElement(React.Fragment,null,
           React.createElement("div",{className:"hint",style:{marginTop:0}},t("mi_otp_intro")),
@@ -297,8 +312,8 @@ function MyInvestorSync({state, set, open, onToggle}){
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||code.trim().length<4,onClick:doOtp}, busy?t("mi_verifying"):t("mi_verify"))
         ),
         step==="connected" && React.createElement(React.Fragment,null,
-          React.createElement("div",{className:"hint",style:{marginTop:0,color:"var(--mint)",fontWeight:700}},t("mi_connected")),
-          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:busy,onClick:doSync}, busy?t("mi_syncing"):t("mi_sync")),
+          // El estado ya lo dice la cabecera de la ficha («● Conectado»): repetirlo aquí era ruido (pasada 4, 24/11/2026).
+          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:0},disabled:busy,onClick:doSync}, busy?t("mi_syncing"):t("mi_sync")),
           React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:8},onClick:disconnect},t("mi_disconnect"))
         ),
         step==="preview" && positions && React.createElement(React.Fragment,null,
@@ -324,11 +339,10 @@ function MyInvestorSync({state, set, open, onToggle}){
         doneN!=null && step==="connected" && React.createElement("div",{className:"hint",style:{color:"var(--mint)",fontWeight:700,marginTop:8}},tf("mi_done",{n:doneN})),
         err && React.createElement("div",{className:"alarmbox",style:{marginTop:10}}, err)
       );
-  return React.createElement("div",{className:"bk-card bk-mi"},
-    bkBrand({logo:"MI", logoStyle:{background:"#C9A0E022",color:"#C9A0E0"}, title:t("mi_title"), sub:t("mi_sub"),
-             badge:step==="connected"?"✓":null, open:open, onToggle:onToggle}),
-    open && React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("mi_hint")),
-    open && body
+  // Vive dentro de la ficha de MyInvestor (D1): el logo, el nombre y el estado los pone la ficha.
+  return React.createElement("div",{className:"bk-flow","data-broker-flow":"myinvestor"},
+    step!=="connected" && React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("mi_hint")),
+    body
   );
 }
 
@@ -377,13 +391,29 @@ function markTrAuthExpired(){
 function trSignalStatus(connected, opts){
   opts=opts||{};
   try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:!!connected, ack:!!opts.ack, authExpired:!!opts.authExpired}})); }catch(e){}
+  brokerSignalStatus("trade_republic", !connected && (!!opts.authExpired || trAuthExpiredSaved()));
 }
 function markTrConnected(opts){ try{ localStorage.removeItem("_trAuthExpired"); }catch(e){} trSignalStatus(true, opts||{}); }
+/* SESIÓN DE BRÓKER CADUCADA, una sola verdad para TR y MyInvestor (29/11). Cartera solo
+   escuchaba `mc-tr-status`, así que un MyInvestor caído no se veía en ningún sitio salvo en
+   Mis bancos. `_miExpired` guarda el último `expired` de la BD para pintarlo al abrir sin red;
+   solo lo escriben el estado de la nube o un sync, nunca una suposición de la app. */
+function miExpiredSaved(){ try{ return localStorage.getItem("_miExpired")==="1"; }catch(e){ return false; } }
+function brokerSesionDead(){
+  return { trade_republic: !!trPhoneSaved() && trAuthExpiredSaved(), myinvestor: miExpiredSaved() };
+}
+function brokerSignalStatus(ent, dead){
+  try{ window.dispatchEvent(new CustomEvent("mc-broker-status",{detail:{ent:ent, dead:!!dead}})); }catch(e){}
+}
+function miSignalStatus(dead){
+  try{ if(dead) localStorage.setItem("_miExpired","1"); else localStorage.removeItem("_miExpired"); }catch(e){}
+  brokerSignalStatus("myinvestor", dead);
+}
 // Edad y causa salen SOLO del `diag` estructurado del puente (APK con login v2, 31/10/2026); la
 // APK 62 no lo trae y queda unknown. Nunca deducirlas del error libre ni de lastTrSync, que fecha
 // la cartera y no las cookies. El sanitizador de 00-core vuelve a filtrar cada campo.
-function trLogFailure(origin, code, diag){
-  try{ const sent=cloud.logEvent("error","tr_sync",JSON.stringify(Object.assign({schema:1,code:code,origin:origin},trDiagFields(diag)))); if(sent&&typeof sent.catch==="function") sent.catch(function(){}); }catch(e){}
+function trLogFailure(origin, code, diag, res){
+  try{ const sent=cloud.logEvent("error","tr_sync",JSON.stringify(Object.assign({schema:1,code:code,origin:origin},trDiagFields(diag),trSyncStage(res,diag)))); if(sent&&typeof sent.catch==="function") sent.catch(function(){}); }catch(e){}
 }
 function trDiagFields(diag){
   const out={snapshotAge:"unknown"};
@@ -397,6 +427,27 @@ function trDiagFields(diag){
   if(typeof diag.trCode==="string"&&/^[A-Z][A-Z_]{2,39}$/.test(diag.trCode)) out.trCode=diag.trCode;
   if(["not_yet","no_snapshot","hot_jar","yes"].indexOf(diag.restore)>=0) out.restore=diag.restore;
   return out;
+}
+// En qué tramo murió un sync: el GET /session del refresco (`refresh`, con su HTTP) o el
+// WebSocket (`ws`, http null porque no hubo respuesta HTTP). Los 47 auth_expired de nov/2026
+// llegaban sin `http` y así no se distingue un tr_refresh caducado (401) de un WS que dice
+// AUTHENTICATION con el refresco en 200 — que es lo que decide la pieza T2. El puente actual
+// no lo manda en `diag`, pero sus textos de error del sync son FIJOS (TradeRepublicPlugin
+// sync()): se casan contra ellos y solo sale el enum, nunca el texto. `diag.stage` gana si una
+// APK futura lo trae estructurado.
+function trSyncStage(res, diag){
+  // Solo respuestas del puente: una excepción (sync_rejected, client_error) no llegó a ningún tramo.
+  if(!res||typeof res!=="object"||!(res.ok===false||res.authExpired||res.wafBlocked||res.softFail)) return {};
+  const d=diag&&typeof diag==="object"?diag:{};
+  if(d.stage==="refresh"||d.stage==="ws") return d.stage==="ws"&&typeof d.http!=="number"?{stage:"ws",http:null}:{stage:d.stage};
+  const e=typeof res.error==="string"?res.error:"";
+  if(/^Tu sesión de TR caducó\. Vuelve a conectar/.test(e)) return typeof d.http==="number"?{stage:"refresh"}:{stage:"refresh",http:"401"};
+  if(/\(refresh: ok\)/.test(e)||/^error de conexión con TR$/.test(e)||/^TR cerró la conexión \(/.test(e)) return {stage:"ws",http:null};
+  const waf=/control anti-bot · HTTP (\d{3})\b/.exec(e);
+  if(waf){ const h=Number(waf[1]); return typeof d.http==="number"?{stage:"refresh"}:{stage:"refresh",http:h>=500?"5xx":[400,401,403,404,405,410,426,429].indexOf(h)>=0?String(h):"other"}; }
+  // Refresco sin respuesta (Failed to fetch del WAF): tampoco hubo HTTP.
+  if(/control anti-bot · /.test(e)) return {stage:"refresh",http:null};
+  return {stage:"other"};
 }
 /* Versión y plataforma que manda el login v2 de TR (ver TradeRepublicPlugin.login). Las fija
    la web de TR en cada despliegue y, si se quedan viejas, TR responde 426: viven AQUÍ para
@@ -416,7 +467,17 @@ function trErrKey(r){
 function trLogStartupStatus(r){
   if(r&&(r.authExpired===true||(r.connected===false&&!!trPhoneSaved()))) trLogFailure("status_check","status_inactive");
 }
-function TRSync({state, set, totals, open, onToggle}){
+/* Aprobar el login de TR sin abrir la persiana (ronda R1 de bancos, 18/11/2026). Capacitor 6.2.1
+   (`Bridge.launchIntent`) manda cualquier URL ajena como ACTION_VIEW, y `market://launch` lo
+   atiende Play Store abriendo la app instalada. Solo con el puente de la APK: en web no hay TR. */
+const TR_LAUNCH_URL="market://launch?id=de.traderepublic.app";
+function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic); }catch(e){ return false; } }
+// Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
+function trNotifyApproved(){
+  const nat=natPlugin();
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Aely", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+}
+function TRSync({state, set, totals}){
   const bridge=trBridge();
   const [step,setStep]=useState("idle");      // idle | code | preview | done
   const [phone,setPhone]=useState(trPhoneSaved());
@@ -436,13 +497,17 @@ function TRSync({state, set, totals, open, onToggle}){
   // de TR) o «authenticator» (v2 con app autenticadora). APK 62 no lo manda → «code», como siempre.
   const [flow,setFlow]=useState("code");
   const [api,setApi]=useState("v1");
+  // Espera del aviso de TR: un objeto que dura lo que la tarjeta (useState sin setter, detrás del
+  // resto para no mover su orden). Lo leen los oyentes de primer plano y la cadena de verify, que
+  // viven más que un render. `deadline` = cuenta atrás que da TR al login (120 s).
+  const wait=useState({pr:null, deadline:0, busy:false, again:false, hidden:false, live:true, verify:null})[0];
   useEffect(function(){
     if(!bridge||!bridge.status) return;
     Promise.resolve(bridge.status()).then(function(r){ trLogStartupStatus(r); if(r&&r.connected) setConnected(true); }).catch(function(){});
   },[]);
   // La tarjeta pinta una línea traducida; soporte recibe la operación y enums cerrados del `diag`.
   const fail=function(e,origin,code){ setBusy(false); setErr(true); setErrKey(trErrKey(e));
-    trLogFailure(origin,code,e&&e.diag); };
+    trLogFailure(origin,code,e&&e.diag,origin==="tr_card_sync"?e:undefined); };
   // Normaliza el teléfono a formato internacional (TR exige +CC…). Sin prefijo → asume España (+34).
   const normPhone=function(p){
     let s=(p||"").replace(/[\s().-]/g,"");
@@ -460,7 +525,7 @@ function TRSync({state, set, totals, open, onToggle}){
         // Caducidad explícita (sin fallo temporal): al formulario con el teléfono ya puesto. Antes se
         // pedía pulsar «Desconectar» — que además borra el snapshot bueno (feedback 2026-07-17).
         setConnected(false); markTrAuthExpired(); setExpired(true); setStep("idle");
-        trLogFailure("tr_card_sync","auth_expired",r.diag);
+        trLogFailure("tr_card_sync","auth_expired",r.diag,r);
         return;
       }
       if(r&&(r.softFail||r.wafBlocked)){ fail(r,"tr_card_sync","soft_fail"); return; }   // anti-bot: sesión sigue, no pedir 2FA
@@ -469,7 +534,7 @@ function TRSync({state, set, totals, open, onToggle}){
       markTrConnected(opts.ack?{ack:true}:undefined);
       const m={};
       r.positions.forEach(function(po){
-        const sug=brokerSuggest(po, state.investments);
+        const sug=brokerSuggest(po, brkSyncCandidates(state.investments, "trade_republic"));
         // Sin cartera previa (usuario nuevo, p.ej. la pareja) el mapeo por defecto es CREAR la
         // posición: antes todo quedaba en "no tocar" y el botón se moría en "Aplicar a 0".
         if(sug) m[po.isin]=sug;
@@ -488,23 +553,70 @@ function TRSync({state, set, totals, open, onToggle}){
       const f=r.flow==="push"||r.flow==="authenticator"?r.flow:"code", a=r.api==="v2"?"v2":"v1";
       setProcessId(r.processId||null); setFlow(f); setApi(a); setStep("code");
       // Sin código que teclear: se espera la aprobación en la app de TR sin otro toque.
-      if(f==="push") doVerify({processId:r.processId||null,flow:f,api:a});
+      if(f==="push"){
+        const cd=+r.countdown>0&&+r.countdown<=300?+r.countdown:120;
+        wait.deadline=Date.now()+cd*1000;
+        doVerify({processId:r.processId||null,flow:f,api:a});
+      }
     }).catch(function(e){ fail(e,"tr_card_login","login_failed"); });
   };
   // `now` llega solo desde doLogin: el estado de React aún no tiene el processId recién creado.
   const doVerify=function(now){
     const pr=now&&now.flow?now:{processId:processId,flow:flow,api:api};
-    const push=pr.flow==="push";
+    const push=pr.flow==="push", w=wait;
     if(!push&&code.trim().length<4) return;
+    // Una sola espera a la vez: si vuelve a primer plano con una en vuelo, se repite al acabar.
+    if(push){ w.pr=pr; if(w.busy){ w.again=true; return; } w.busy=true; w.again=false; }
     setBusy(true); setErr(false); setErrKey("");
+    const t0=Date.now();
     Promise.resolve().then(function(){ return bridge.verify(Object.assign({processId:pr.processId,code:push?"":code.trim(),flow:pr.flow,api:pr.api},TR_V2_CLIENT)); }).then(function(r){
+      if(push) w.busy=false;
+      // El sondeo nativo corta a los 75 s y TR da 120: se encadena hasta su cuenta atrás. El
+      // «timeout» de seguridad del puente cuenta igual, porque salta si Android congeló Aely
+      // mientras se aprobaba en TR, no porque TR haya dicho que no. Entre vueltas, al menos 2 s:
+      // un puente que contestase `pending` al instante no debe convertirse en un bucle.
+      const sigue=push&&r&&(r.pending||(!r.ok&&!r.diag&&/timeout/i.test(String(r.error||""))));
+      const gap=Math.max(0,2000-(Date.now()-t0));
+      if(sigue&&w.live&&(w.again||Date.now()+gap<w.deadline)){
+        setTimeout(function(){ if(w.live&&w.pr===pr) wait.verify(pr); },gap); return;
+      }
       // Aún sin aprobar en la app de TR: no es un fallo, se puede volver a esperar.
       if(r&&r.pending){ setBusy(false); setErr(true); setErrKey("tr_push_pending"); trLogFailure("tr_card_verify","login_pending",r.diag); return; }
-      if(!r||!r.ok){ fail(r,"tr_card_verify","verify_failed"); return; }
+      if(!r||!r.ok){
+        if(push) w.pr=null;
+        // Pasada la cuenta atrás, TR ya cerró el proceso: reintentar no sirve, toca conectar otra vez.
+        if(push&&Date.now()>=w.deadline){ setBusy(false); setErr(true); setErrKey("tr_push_expired"); setStep("idle"); trLogFailure("tr_card_verify","verify_failed",r&&r.diag); return; }
+        fail(r,"tr_card_verify","verify_failed"); return;
+      }
+      if(push){ w.pr=null; if(w.hidden) trNotifyApproved(); }
       // Acuse visible al completar el 2FA (rechazo 4.19.0/tr-reactivo). doSync sin ack otra vez.
       setConnected(true); markTrConnected({ack:true}); setExpired(false); setCode(""); doSync();
-    }).catch(function(e){ fail(e,"tr_card_verify","verify_failed"); });
+    }).catch(function(e){ if(push){ w.busy=false; w.pr=null; } fail(e,"tr_card_verify","verify_failed"); });
   };
+  wait.verify=doVerify;
+  // Volver de TR con el gesto atrás tiene que bastar: al recuperar el primer plano se comprueba
+  // en el acto, sin pulsar «Ya lo he aprobado». La APK avisa por Capacitor además del navegador.
+  useEffect(function(){
+    const w=wait; w.live=true;
+    const onState=function(vis){
+      w.hidden=!vis;
+      if(!vis||!w.pr) return;
+      if(w.busy){ w.again=true; return; }
+      wait.verify(w.pr);
+    };
+    const onVis=function(){ onState(document.visibilityState==="visible"); };
+    document.addEventListener("visibilitychange", onVis);
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    let sub;
+    if(A&&A.addListener){
+      try{ sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(st&&w.live) onState(!!st.isActive); })); sub.catch(function(){}); }catch(e){}
+    }
+    return function(){
+      w.live=false;
+      document.removeEventListener("visibilitychange", onVis);
+      if(sub) sub.then(function(h){ return h&&h.remove&&h.remove(); }).catch(function(){});
+    };
+  },[]);
   const mappedN=positions?positions.filter(function(p){ return map[p.isin]; }).length:0;
   const apply=function(){
     const pos=positions, trCash=cash;
@@ -540,7 +652,8 @@ function TRSync({state, set, totals, open, onToggle}){
                 ? valueDesdeSaldo({shown:trCash, injTR:totals.injTR||0, spentOwn:spentOwn, roundup:totals.roundupThisMonth||0, monthlyInvest:totals.monthlyInvestThisMonth||0, ambos:accRole(a)==="ambos", paidNet:pn})
                 : trCash-pn;
               // Misma marca de lectura que `applyTrCash` (ver `saldoLeidoDelBanco`).
-              return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:new Date().toISOString()});
+              // Y la misma marca sin hora (`applyTrCash`): ancla con la regla de la 240.
+              return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:new Date().toISOString(),anclaReglas:selloAncla(+stored.toFixed(2),null)});
             })
           : s.accounts.concat([{ id:uid(), ent:"trade_republic", name:"Trade Republic", value:+trCash.toFixed(2), note:"", saldoLeidoAt:new Date().toISOString() }]);
       }
@@ -551,6 +664,7 @@ function TRSync({state, set, totals, open, onToggle}){
   const disconnect=function(){
     if(bridge&&bridge.logout){ Promise.resolve(bridge.logout()).catch(function(){}); }
     try{ localStorage.removeItem("mc_tr_phone"); localStorage.removeItem("_trAuthExpired"); }catch(e){}
+    wait.pr=null;
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
@@ -567,7 +681,9 @@ function TRSync({state, set, totals, open, onToggle}){
         ),
         step==="code" && flow==="push" && React.createElement(React.Fragment,null,
           React.createElement("div",{className:"hint",style:{marginTop:0}},t("tr_push_intro")),
-          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy,onClick:function(){ doVerify(); }}, busy?t("tr_push_waiting"):t("tr_push_retry"))
+          // Enlace y no JS: el toque del usuario es lo que deja a la WebView entregar la URL a Android.
+          trIsApk() && React.createElement("a",{className:"btn btn-primary btn-block tr-open-app",href:TR_LAUNCH_URL,style:{marginTop:12,textDecoration:"none",boxSizing:"border-box"}},t("tr_open_app")),
+          React.createElement("button",{className:"btn btn-block "+(trIsApk()?"btn-ghost":"btn-primary"),style:{marginTop:trIsApk()?8:12},disabled:busy,onClick:function(){ doVerify(); }}, busy?t("tr_push_waiting"):t("tr_push_retry"))
         ),
         step==="code" && flow!=="push" && React.createElement(React.Fragment,null,
           React.createElement("div",{className:"hint",style:{marginTop:0}},t(flow==="authenticator"?"tr_auth_intro":"tr_code_intro")),
@@ -575,8 +691,7 @@ function TRSync({state, set, totals, open, onToggle}){
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||code.trim().length<4,onClick:function(){ doVerify(); }}, busy?t("tr_verifying"):t("tr_verify"))
         ),
         connected && step!=="preview" && React.createElement(React.Fragment,null,
-          React.createElement("div",{className:"hint",style:{marginTop:0,color:"var(--mint)",fontWeight:700}},t("tr_connected")),
-          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:busy,onClick:function(){ doSync({ack:true}); }}, busy?t("tr_syncing"):t("tr_sync")),
+          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:0},disabled:busy,onClick:function(){ doSync({ack:true}); }}, busy?t("tr_syncing"):t("tr_sync")),
           React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:8},onClick:disconnect},t("tr_disconnect"))
         ),
         step==="preview" && positions && React.createElement(React.Fragment,null,
@@ -607,12 +722,211 @@ function TRSync({state, set, totals, open, onToggle}){
         doneN!=null && React.createElement("div",{className:"hint",style:{color:"var(--mint)",fontWeight:700}},tf("tr_done",{n:doneN})),
         err && React.createElement("div",{className:"alarmbox",style:{marginTop:10}}, t(errKey||"tr_err"))
       );
-  return React.createElement("div",{className:"bk-card bk-tr"},
-    bkBrand({logo:"TR", logoStyle:{background:"#111",color:"#fff"}, title:t("tr_title"), sub:t("tr_sub"),
-             badge:connected?"✓":null, open:open, onToggle:onToggle}),
-    open && React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("tr_hint")),
-    open && body
+  // Vive dentro de la ficha de Trade Republic (D1): cabecera y estado son de la ficha.
+  return React.createElement("div",{className:"bk-flow","data-broker-flow":"trade_republic"},
+    !connected && React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("tr_hint")),
+    body
   );
+}
+
+/* ============================================================
+   BRÓKERS POR CONEXIÓN — IBKR (Flex) y Kraken (solo lectura), 19/11/2026.
+   ============================================================
+   Vive aparte y entra en Conexiones con UNA línea (`BrokerApiSection`): la pantalla de bancos se
+   está rehaciendo en otra ronda y esto tiene que encajar sin tocar su acceso ni sus tarjetas.
+   Alta en una hoja con dos campos y los pasos plegados; la primera lectura siempre pasa por la
+   vista previa de la 243 (`BrokerFilePreview` en modo `api`). Las siguientes las hace
+   `runBrokerSync` sola (App), y lo nuevo se queda propuesto aquí hasta que se revisa. */
+var BRK_API_UI={
+  ibkr:{ need:"bx_ibkr_need", steps:"bx_ibkr_steps", a:"bx_ibkr_a", b:"bx_ibkr_b", bMode:"numeric", phA:"bx_ph_token", phB:"bx_ph_query", url:"https://www.interactivebrokers.com/" },
+  kraken:{ need:"bx_kraken_need", steps:"bx_kraken_steps", a:"bx_kraken_a", b:"bx_kraken_b", bMode:"text", phA:"bx_ph_paste", phB:"bx_ph_paste", url:"https://www.kraken.com/" }
+};
+/* Hoja de alta (filtro de diseño 19/11): `.tabsheet` como el resto de hojas de la casa, cabecera
+   con la ✕ a la derecha, cuerpo que DESPLAZA y el botón fijo abajo. En la primera versión el botón
+   vivía dentro del cuerpo y con letra Enorme quedaba cortado por la mitad. Los pasos empiezan
+   plegados en una línea: quien ya tiene la clave no tiene por qué leerlos. */
+function BrokerApiSheet({ent, onClose, onDone}){
+  const ui=BRK_API_UI[ent];
+  const [a,setA]=useState(""), [b,setB]=useState("");
+  const [busy,setBusy]=useState(false), [err,setErr]=useState("");
+  const [steps,setSteps]=useState(false);
+  const sh=useSheetSwipe(true, onClose, {nativeScroll:true});
+  useBackClose(true, sh.close);
+  const go=function(){
+    if(busy) return;
+    setBusy(true); setErr("");
+    cloud.brokerConnect(ent, a.trim(), b.trim()).then(function(r){
+      setBusy(false);
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); onDone(r.sync); return; }
+      setErr(t(brkApiErr(r&&r.code)));
+    }).catch(function(){ setBusy(false); setErr(t("bx_e_error")); });
+  };
+  // Título con el nombre corto («Conectar IBKR»): el largo partía en tres renglones con letra Enorme.
+  const label=entOf(ent).short||entOf(ent).label;
+  const campo=function(k, lab, ph, mode, val, setVal){
+    return React.createElement("label",{className:"bx-field"}, t(lab),
+      React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
+  };
+  return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
+    React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
+      React.createElement("div",{className:"v4-sheet-handle"}),
+      React.createElement("div",{className:"bx-head"},
+        React.createElement(Mono,{ent:ent,size:40}),
+        React.createElement("h2",{className:"serif"}, tf("bx_connect_title",{x:label})),
+        React.createElement("button",{type:"button",className:"bx-x","aria-label":t("au_close"),onClick:sh.close},"✕")),
+      React.createElement("div",{className:"bx-body"},
+        React.createElement("div",{className:"hint",style:{marginTop:0}}, t(ui.need)),
+        React.createElement("button",{type:"button",className:"bx-steps-btn","data-act":"bx-steps","aria-expanded":steps?"true":"false",onClick:function(){ setSteps(!steps); }},
+          React.createElement("span",{"aria-hidden":"true",className:"bx-caret"+(steps?" open":"")},"›"), t("bx_steps_btn")),
+        steps && React.createElement("ol",{className:"bx-steps bf-in"},
+          (t(ui.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i}, st); })),
+        steps && React.createElement("a",{className:"bx-open",href:ui.url,target:"_blank",rel:"noopener noreferrer"}, tf("bx_open",{x:entOf(ent).short||label})+" ↗"),
+        campo("a", ui.a, ui.phA, "text", a, setA),
+        campo("b", ui.b, ui.phB, ui.bMode, b, setB),
+        err && React.createElement("div",{className:"alarmbox",role:"alert"}, err)),
+      React.createElement("div",{className:"bx-foot"},
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bx-connect",disabled:busy||!a.trim()||!b.trim(),onClick:go}, busy?t("bx_connecting"):t("bx_connect")),
+        React.createElement("div",{className:"hint bx-safe"}, t("bx_safe"))))
+  ), document.body);
+}
+/* Tarjeta: el logo de la casa (`Mono`, el mismo de las filas de bancos), el nombre y UNA cosa a la
+   derecha. Sin conectar, el botón «Conectar» y nada más: el subtítulo «conectar» repetía el botón
+   y la flecha de plegar no tenía nada que enseñar (filtro de diseño 19/11). Conectada, su estado
+   y el acordeón con Actualizar / Revisar / Desconectar. */
+function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
+  const [sheet,setSheet]=useState(false);
+  // La baldosa de Conectar (D1) pide abrir la hoja de alta: cada toque trae un número nuevo, así
+  // que volver a tocarla tras cerrar la hoja la reabre.
+  useEffect(function(){ if(pide){ setErr(""); setSheet(true); } },[pide]);
+  const [preview,setPreview]=useState(null);   // {parsed, map, gone}
+  const [busy,setBusy]=useState("");
+  const [msg,setMsg]=useState("");
+  const [err,setErr]=useState("");
+  const meta=(state.brokerApi||{})[ent]||null;
+  const st=link&&link.status;
+  const label=entOf(ent).label, short=entOf(ent).short||label;
+  const pend=(meta&&meta.pend)||[];
+  /* La vista previa: casa por ISIN o símbolo del mismo bróker y, si no, «no tocar». Solo cuando
+     no hay NADA en tu cartera a lo que pudiera ir (ni de este bróker ni manual) sale «crear» de
+     serie: si no, el usuario se quedaba ante «Aplicar a 0» sin salida (filtro de diseño 19/11). Es
+     la misma regla del importador de Revolut con la cartera vacía. Aplicar sigue siendo cosa suya. */
+  const openPreview=function(parsed){
+    const nada=!(state.investments||[]).some(function(i){ return brkTargetOk(i, ent); });
+    const m={}; parsed.positions.forEach(function(po){ m[po.key]=brkSuggest(po, state.investments, ent)||(nada?"__new":""); });
+    setPreview({parsed:parsed, map:m, gone:{}});
+  };
+  /* Lectura de una respuesta del servidor: sin primera revisión, vista previa; con ella, al día sola. */
+  const take=function(res){
+    const parsed=brkApiSnapshot(res);
+    if(!parsed){ setErr(t(brkApiErr(res&&res.code))); return; }
+    if(!meta||!Array.isArray(meta.known)){ openPreview(parsed); return; }
+    set(function(s){ const r=brkApiAuto(s, ent, parsed); return r?r.s:s; });
+    setMsg(tf("bx_done",{x:short}));
+  };
+  const sync=function(){
+    if(busy) return;
+    setBusy("sync"); setErr(""); setMsg("");
+    cloud.brokerSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
+      .catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+  };
+  const disconnect=function(){
+    askConfirm({ title:tf("bx_remove_q",{x:label}), sub:tf("bx_remove_sub",{x:label}), ok:t("bx_remove"), danger:true }).then(function(yes){
+      if(!yes) return;
+      setBusy("rm");
+      cloud.brokerDisconnect(ent).then(function(){ setBusy(""); reload(); }).catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+    });
+  };
+  const fmt=function(x){ try{ return new Date(x).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } };
+  const activa=st==="active";
+  // Mientras se revisa la primera lectura la cabecera no dice nada: lo dice la vista previa.
+  const sub=preview||!link?null
+    : (activa?(pend.length?tf(pend.length===1?"bx_new_one":"bx_new_n",{n:pend.length,x:short}):(link.last_sync?tf("bx_sub_on",{x:fmt(link.last_sync)}):null))
+    : t("bx_sub_exp"));
+  // Se pliega solo lo conectado. Durante la vista previa no: ahí se está decidiendo algo y la flecha
+  // invitaba a cerrarlo a medias.
+  const plegable=!!link&&!preview;
+  const head=React.createElement("div",Object.assign({className:"bx-card-h"}, plegable?{role:"button",tabIndex:0,"aria-expanded":open?"true":"false",
+      onClick:onToggle, onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); onToggle(); } }}:{}),
+    React.createElement(Mono,{ent:ent,size:40}),
+    React.createElement("div",{className:"bx-card-t"},
+      React.createElement("div",{className:"nm"}, label),
+      sub && React.createElement("div",{className:"meta"+(activa?"":" bx-warn")}, sub)),
+    !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
+    plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
+  const cardProps={className:"bx-card","data-broker-api":ent};
+  const hoja=sheet && React.createElement(BrokerApiSheet,{ent:ent, onClose:function(){ setSheet(false); },
+    onDone:function(res){ setSheet(false); reload(); if(!open) onToggle(); take(res); }});
+  const errBox=err && React.createElement("div",{className:"alarmbox",role:"alert",style:{marginTop:10}}, err);
+  if(!preview&&!(link&&open)) return React.createElement("div",cardProps, head, errBox, hoja);
+  const mb={flex:"1 1 auto",minWidth:0,minHeight:44,background:"var(--sur)",border:"1px solid var(--line-soft)",color:"var(--text)",borderRadius:12,padding:"10px 12px",fontSize:13,fontWeight:700,cursor:"pointer"};
+  let body;
+  if(preview){
+    const p=preview.parsed, map=preview.map;
+    const mappedN=p.positions.filter(function(x){ return map[x.key]; }).length;
+    const goneList=p.snapshot?brkGoneOf(state.investments, ent, p.positions, map, p.present).filter(function(i){ return !i.fileGone; }):[];
+    const goneMark={}; goneList.forEach(function(i){ if(preview.gone[i.id]!=="") goneMark[i.id]=1; });
+    const goneN=Object.keys(goneMark).length;
+    body=React.createElement(BrokerFilePreview,{parsed:p, ent:ent, state:state, map:map, api:true,
+      setMap:function(f){ setPreview(function(pv){ return Object.assign({},pv,{map:typeof f==="function"?f(pv.map):f}); }); },
+      goneList:goneList, gone:preview.gone, setGone:function(f){ setPreview(function(pv){ return Object.assign({},pv,{gone:typeof f==="function"?f(pv.gone):f}); }); },
+      mappedN:mappedN, goneN:goneN, natAmt:function(n,cur){ return n==null?"—":NF.format(n)+" "+(cur||"EUR"); },
+      apply:function(){ set(function(s){ return brkApiReview(s, ent, p, map, goneMark); }); setPreview(null); setMsg(tf("bx_done",{x:short})); },
+      // Cancelar no decide nada: lo propuesto sigue esperando y la primera lectura se puede repetir.
+      cancel:function(){ setPreview(null); }});
+  } else if(activa){
+    body=React.createElement(React.Fragment,null,
+      (!meta||!Array.isArray(meta.known)) && React.createElement("div",{className:"hint",style:{marginTop:0}}, t("bx_first")),
+      pend.length>0 && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:44,marginBottom:8},"data-act":"bx-review",
+        onClick:function(){ openPreview({positions:pend, present:[], cash:[], warnings:[], snapshot:false, to:meta.asOf||null}); }},
+        tf(pend.length===1?"bx_review_one":"bx_review_n",{n:pend.length})),
+      React.createElement("div",{className:"bk-actions",style:{marginTop:4}},
+        React.createElement("button",{type:"button",style:mb,"data-act":"bx-sync",disabled:!!busy,onClick:sync}, busy==="sync"?t("bx_syncing"):(!meta||!Array.isArray(meta.known)?t("bx_first_btn"):t("bx_sync"))),
+        React.createElement("button",{type:"button",style:Object.assign({},mb,{color:"var(--muted)",flex:"0 0 auto"}),"data-act":"bx-remove",disabled:!!busy,onClick:disconnect}, t("bx_remove"))));
+  } else {
+    body=React.createElement(React.Fragment,null,
+      link.last_code && React.createElement("div",{className:"alarmbox",style:{marginTop:0,marginBottom:8}}, t(brkApiErr(link.last_code))),
+      React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:48},"data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_reconnect")),
+      React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{minHeight:44,marginTop:8},disabled:!!busy,onClick:disconnect}, t("bx_remove")));
+  }
+  return React.createElement("div",cardProps, head,
+    React.createElement("div",{className:"bx-card-b bf-in"}, body),
+    errBox,
+    msg && !preview && React.createElement("div",{className:"hint",style:{color:"var(--mint)",fontWeight:700,marginTop:8}}, msg),
+    hoja);
+}
+/* La entrada en Conexiones. Una tarjeta por bróker que uses (su chip encendido) o que ya tengas
+   conectado; el estado sale de `broker_links` (solo columnas de estado: nunca la clave). */
+function BrokerApiSection({state, set, brokersOn, openBank, setOpenBank}){
+  const [links,setLinks]=useState(null);
+  /* La hoja Conectar de «Mis bancos» (D1, 19/11) no conoce este código: sus baldosas de IBKR y
+     Kraken lanzan `mc-open-broker-api` y aquí se atiende. Sin esto la baldosa cerraba Conectar y no
+     pasaba nada. Ya conectado, se despliega su tarjeta; si no, se abre la hoja de alta. */
+  const [pide,setPide]=useState(null);   // {ent, n}
+  const linksRef=useRef(null); linksRef.current=links;
+  useEffect(function(){
+    const h=function(e){
+      const ent=e&&e.detail&&e.detail.ent;
+      if(BRK_API.indexOf(ent)<0) return;
+      if((linksRef.current||[]).some(function(l){ return l.broker===ent; })){ setOpenBank("bx:"+ent); return; }
+      setPide({ent:ent, n:Date.now()});
+    };
+    window.addEventListener("mc-open-broker-api",h);
+    return function(){ window.removeEventListener("mc-open-broker-api",h); };
+  },[]);
+  const reload=function(){
+    if(!cloud.enabled()){ setLinks([]); return; }
+    Promise.resolve(cloud.brokerLinks()).then(function(r){ setLinks(Array.isArray(r)?r:[]); }).catch(function(){ setLinks([]); });
+  };
+  useEffect(reload,[]);
+  if(!cloud.enabled()) return null;
+  return React.createElement(React.Fragment,null, BRK_API.map(function(ent){
+    const link=(links||[]).find(function(l){ return l.broker===ent; })||null;
+    const pedida=!!pide && pide.ent===ent;
+    if(!link && !pedida && (brokersOn||[]).indexOf(ent)<0) return null;
+    const k="bx:"+ent;
+    return React.createElement(BrokerApiCard,{key:ent, ent:ent, state:state, set:set, link:link, reload:reload, pide:pedida?pide.n:0,
+      open:openBank===k, onToggle:function(){ setOpenBank(openBank===k?"":k); }});
+  }));
 }
 
 function InvRows({items, st, fmt, editing, showCost, draft, setF, onSell, onDelete, onValue}){
@@ -629,7 +943,8 @@ function InvRows({items, st, fmt, editing, showCost, draft, setF, onSell, onDele
         React.createElement("div",null,
           React.createElement("div",{className:"rname"},it.name),
           React.createElement("div",{className:"rsub"}, entOf(it.ent).label + (it.cur==="USD"?" \u00b7 USD":"")),
-          editing && React.createElement("button",{type:"button",className:"inv-row-action",style:{color:"#9BD0E0"},onClick:function(){ onSell(it); }},t("inv_sold_part")),
+          // «Vender» no en lo que el fichero ya da por vendido: vale 0 en los totales y la venta saldría a 0 €.
+          editing && !it.fileGone && React.createElement("button",{type:"button",className:"inv-row-action",style:{color:"#9BD0E0"},onClick:function(){ onSell(it); }},t("inv_sold_part")),
           editing && React.createElement("button",{type:"button",className:"inv-row-action",style:{color:"var(--coral)",marginLeft:12},onClick:function(){ onDelete(it); }},"🗑 "+t("inv_delete"))
         )
       ),
@@ -661,7 +976,7 @@ function InvRows({items, st, fmt, editing, showCost, draft, setF, onSell, onDele
 
 /* Calculadora de proyección estilo TR/Revolut: slider de aporte + banda de rango. */
 function Projection({invested, defMonthly, state, currency, fmt, fmt0}){
-  const [monthly,setMonthly]=useState(Math.max(0,Math.min(3000,Math.round((defMonthly||500)/50)*50)));
+  const [monthly,setMonthly]=useState(Math.max(0,Math.min(3000,Math.round((defMonthly!=null?defMonthly:500)/50)*50)));
   const [rate,setRate]=useState("7");
   const [years,setYears]=useState("20");
   const calc=useMemo(function(){
@@ -817,6 +1132,11 @@ function InvestmentRewards({state,set}){
   );
 }
 
+/* Tipo de una posición para los desgloses (Cartera y la meta Libertad): por id conocido y, si no, por
+   nombre. Fuera de Investments para que la ficha de Libertad cuente con la MISMA regla y no diga
+   «solo fondos» donde Cartera ve acciones. */
+const INV_TIPO_POR_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
+function invTipoDe(it){ if(INV_TIPO_POR_ID[it.id]) return INV_TIPO_POR_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; }
 function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMode, showToast}){
   const fx=fxRateOf("USD",state);   // USD→EUR (legacy + display toggle); GBP/CHF van en state.fxRates
   const [editing,setEditing]=useState(false);
@@ -891,6 +1211,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     }).then(function(pStr){ if(pStr!=null) sellPct(it, parseFloat(String(pStr).replace(',','.'))); });
   };
   const sellPct=function(it,pct){
+    if(it&&it.fileGone) return;
     if(!(pct>0 && pct<=100)){ return; }
     const f=pct/100;
     const valueEur=invValueEur(it,state);
@@ -937,8 +1258,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   state.investments.forEach(function(i){ const v=invValueEur(i, state); const c=invCostEur(i, state); const o=byBroker[i.ent]||(byBroker[i.ent]={c:0,v:0}); o.c=c==null||o.c==null?null:o.c+c; o.v=v==null||o.v==null?null:o.v+v; });
   // rendimiento por posición (en €), ordenado de mejor a peor
   // Desglose por tipo de activo (clasificación por id conocido, con respaldo por nombre)
-  const TYPE_BY_ID={ "0mrszi5":"materias", "7zjaw0y":"etf", "0itlr5k":"fondo" };
-  const invType=function(it){ if(TYPE_BY_ID[it.id]) return TYPE_BY_ID[it.id]; if(/oro|xau|materia|plata/i.test(it.name)) return "materias"; if(/etf|all.?world|s&p|amundi/i.test(it.name)) return "etf"; if(/fondo|indexad|fidelity|msci world/i.test(it.name)) return "fondo"; return "acciones"; };
+  const invType=invTipoDe;
   const byType={acciones:0,etf:0,fondo:0,materias:0};
   state.investments.forEach(function(i){ byType[invType(i)]+=invValueEur(i, state)||0; });
   const typeMeta=[["acciones","var(--mint)"],["etf","var(--blue)"],["fondo","#C9A0E0"],["materias","#E6C36A"]];
@@ -948,7 +1268,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
   const shownTotal=useCountUp(total,!!fullMode);
   const gainTotal=total-costTotal;
-  const lastPriceMs=(function(){ const n=new Date(state.lastPriceSync||0).getTime(); return isFinite(n)&&n>0?n:0; })();
+  // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
+  const lastPriceMs=invDatosAtMs(state);
   const stale=!!lastPriceMs && Date.now()-lastPriceMs>48*60*60*1000;
   useEffect(function(){
     const next=state.lastPriceSync||null;
@@ -1054,7 +1375,15 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
   };
   const manualLabel=function(it){
     const ms=new Date(it.manualUpdatedAt||0).getTime();
-    return ms>0?tf("iv_manual_on",{date:new Date(ms).toLocaleDateString(loc(),{day:"2-digit",month:"short"})}):t("iv_manual");
+    const day=function(x){ return new Date(x).toLocaleDateString(loc(),{day:"2-digit",month:"short"}); };
+    /* Importada de un fichero sin cotización en vivo (DEGIRO/IBKR, 18/11): el valor es el del
+       fichero y tiene que decirlo con su fecha, no hacerse pasar por un precio de hoy. Si después
+       lo tocaste a mano, manda lo más reciente. */
+    const fileMs=it.fileAt?new Date(it.fileAt+"T12:00:00").getTime():0;
+    // Corta («15 nov · IBKR»): con letra Enorme la larga ocupaba cuatro líneas (filtro de diseño 18/11).
+    if(it.fileGone) return t("iv_file_gone")+" · "+day(new Date(it.fileGone+"T12:00:00").getTime());
+    return fileMs>0&&fileMs>=ms?tf("iv_file_on",{date:day(fileMs),x:entOf(it.ent).short||entOf(it.ent).label})
+      :(ms>0?tf("iv_manual_on",{date:day(ms)}):t("iv_manual"));
   };
   const beginBrokerEdit=function(gid){
     start();
@@ -1152,7 +1481,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
             React.createElement("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},React.createElement(Mono,{ent:gid,size:44})),
             React.createElement("div",{className:"nm"},
               React.createElement("div",null,g[1]),
-              React.createElement("div",{className:"meta"},items.length===1?t("v4_inv_position"):tf("iv_positions",{n:items.length}),brokerMissing&&React.createElement("div",{className:"hint"},t("fx_unconverted")))),
+              React.createElement("div",{className:"meta"},items.length===1?t("v4_inv_position"):tf("iv_positions",{n:items.length}),brokerMissing&&React.createElement("div",{className:"hint"},t("fx_unconverted")),
+                // Lo vendido según el fichero no suma (invValueEur): se dice aquí para que el total no extrañe.
+                (function(){ const n=items.filter(function(i){ return i.fileGone; }).length; return n>0&&React.createElement("div",{className:"hint","data-inv-gone":n},tf("iv_gone_out",{n:n})); })())),
             React.createElement("div",{style:{textAlign:"right",flex:"0 0 auto"}},
               React.createElement("div",{className:"am num"},f0(o.v)),
               brokerCostComplete && React.createElement("div",{style:{fontSize:11,fontWeight:750,color:delta>=0?"var(--mint)":"var(--coral)"}},(delta>=0?"+":"")+f0(delta))),
@@ -1162,12 +1493,12 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
               ? React.createElement(InvRows,{items:items,st:state,fmt:f2,editing:true,showCost:true,draft:draft,setF:setF,onSell:onSell,onDelete:onDelete})
               : items.map(function(it){
                   const v=invValueEur(it,state), c=invCostEur(it,state), d=v-c;
-                  return React.createElement("div",{className:"row",key:it.id,"data-inv-position":it.id},
+                  return React.createElement("div",{className:"row",key:it.id,"data-inv-position":it.id,"data-inv-gone":it.fileGone?"1":undefined},
                     React.createElement("div",{className:"rl"},
                       React.createElement(LogoInv,{nombre:it.name,ent:it.ent,kind:it.kind,size:38}),
                       React.createElement("div",null,
                         React.createElement("div",{className:"rname"},it.name),
-                        React.createElement("div",{className:"rsub"},it.ticker?(it.ticker+(it.shares!=null?" · "+tf("iv_shares",{n:it.shares}):"")):manualLabel(it)))),
+                        React.createElement("div",{className:"rsub"},it.ticker?((it.fileGone?t("iv_file_gone")+" · ":"")+it.ticker+(it.shares!=null?" · "+tf("iv_shares",{n:it.shares}):"")):manualLabel(it)))),
                     React.createElement("div",{className:"rval num"},fxAmountText(it.value,it.cur,state,f2),
                       v!=null&&it.ticker&&c>0 && React.createElement("div",{className:"rvsub"+(d<0?" neg":"")},(d>=0?"+":"")+(d/c*100).toFixed(2)+"%")));
                 }),
@@ -1200,7 +1531,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
         projOpen && React.createElement("div",{id:"iv_projection","data-inv-projection":"1",className:"v4-inv-drop",style:{padding:"0 14px 14px"}},
           React.createElement(Projection,{
             invested:(totals&&totals.invested)||0, state:state, currency:invCur, fmt:f2, fmt0:f0,
-            defMonthly:(state.aportaciones||[]).reduce(function(a,x){ return a+(x.amount||0); },0)
+            // Sin ninguna aportación, el valor de muestra (500); con ellas, solo lo que se invierte (puede ser 0).
+            defMonthly:(state.aportaciones||[]).some(function(x){ return x&&x.amount>0; })?(state.aportaciones||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+(x.amount||0); },0):null
           })))
     );
   }

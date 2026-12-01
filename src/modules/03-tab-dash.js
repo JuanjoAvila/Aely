@@ -4,7 +4,9 @@
 const CYCLE_COMFORT_DIFF=-15, CYCLE_GOOD_DIFF=10, CYCLE_TIGHT_DIFF=40;
 function cyclePaceState(spent,budget,elapsed,days){
   const used=Math.round(spent*100), limit=Math.round(budget*100), excess=Math.max(0,used-limit)/100;
-  if(used>limit) return {id:"over",tone:"coral",excess:excess};
+  // Pasado el límite, en menta como el «de más» de Recibos y no en coral: el coral se lee como error,
+  // y pasarse del límite de gasto es un dato, no un fallo de la app (dueño, 18/11/2026).
+  if(used>limit) return {id:"over",tone:"mint",excess:excess};
   if(elapsed<3) return {id:"start",tone:"mint",excess:0};
   const diff=limit>0&&days>0?used/limit*100-elapsed/days*100:0;
   return {id:diff<=CYCLE_COMFORT_DIFF?"comfort":diff<=CYCLE_GOOD_DIFF?"good":diff<=CYCLE_TIGHT_DIFF?"tight":"slow",
@@ -51,6 +53,17 @@ function netWorthInfoRows(series, dateFmt, comparedRange){
   if(kinds.length){
     const label=kinds.map(function(k,i){ return i?k.toLowerCase():k; });
     rows.push({k:label.length>1?label.slice(0,-1).join(", ")+t("v42_net_i_and")+label[label.length-1]:label[0],v:t("v42_net_i_kept_v")});
+  }
+  // El tramo sin datos hasta hoy se pinta recto: sin esta fila, la subida de esos días parecía
+  // de hoy o de nadie (gráfica 1M, 30/11/2026).
+  const bridges=coverage.filter(function(g){ return g.kind==="bridge"; });
+  if(bridges.length){
+    const what=[["investment","v42_net_i_kept_inv"],["asset","v42_net_i_kept_assets"],["manual","v42_net_i_kept_manual"]].filter(function(pair){
+      return bridges.some(function(g){ return g.of===pair[0]; });
+    }).map(function(pair,i){ const k=t(pair[1]);return i?k.toLowerCase():k; });
+    const from=bridges.reduce(function(a,g){ return g.day<a?g.day:a; },bridges[0].day);
+    rows.push({k:tf("v42_net_i_bridge",{day:dateFmt.format(Date.parse(from+"T12:00:00Z"))}),
+      v:tf("v42_net_i_bridge_v",{what:what.length>1?what.slice(0,-1).join(", ")+t("v42_net_i_and")+what[what.length-1]:what[0]})});
   }
   const debts=coverage.filter(function(g){ return g.kind==="debt"&&!g.timingUnknown; });
   if(debts.length){
@@ -286,6 +299,13 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const series=useMemo(function(){ return netWorthSeries(state,{today:seriesToday,liquid:tt.liquid,invested:tt.invested,debtTotal:tt.debtTotal,balanceInputs:tt}); },
     [netWorthHistoryKey(state.accountBalanceHistory,seriesToday),tt,seriesToday].concat(stateDeps(state,NET_WORTH_STATE),settingsDeps(state.settings,NET_WORTH_SETTINGS)));
 
+  // Lo pospuesto en Recibos vive en el almacén local; Plan avisa al guardarlo (feedback 28/11).
+  const [pospuesto,setPospuesto]=useState(pr6PospuestoLeer);
+  useEffect(function(){
+    const relee=function(){ setPospuesto(pr6PospuestoLeer()); };
+    window.addEventListener("mc-pr6-pospuesto",relee);
+    return function(){ window.removeEventListener("mc-pr6-pospuesto",relee); };
+  },[]);
   const overdue=[];
   // La fecha prevista no es un pago: la misma lectura de evidencia que Plan conserva los
   // vencidos aparte y retira el gas confirmado aunque arrastre `wait` (feedback 30/9).
@@ -299,15 +319,17 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       // Lo marcado «Lo pagué de otra forma» ya no está vencido: la misma lectura que Recibos.
       const status=fixedEstadoMes(state,f,tt.curYear,cm,today);
       if(status.paid||fixedSinCobroIn(f,tt.curYear,cm)) return;
-      const row={day:status.day, name:f.name||t("fj_fixed"), sub:(entOf(accOf(f)).label||""), amount:amount, pos:false};
-      (status.overdue?overdue:rows).push(row);
+      const row={rid:"fixed_"+f.id, day:status.day, name:f.name||t("fj_fixed"), sub:(entOf(accOf(f)).label||""), amount:amount, pos:false};
+      (pr6RevisarVencido({id:row.rid,day:status.day,overdue:status.overdue},today,pospuesto)?overdue:rows).push(row);
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d) || !(d.monthly>0)) return;
-      if(isDebtPaidThisMonth(d,today,state,tt.curYear,cm)) return;
+      const cp=debtCuotaPartes(state,d,tt.curYear,cm,today);
+      if(cp.paid) return;
       // Con «Lo descuento» la cuota es la tuya entera, como en Plan (pagas 197 € + 53 € del recibo).
-      const desc=deudaDescuentoMes(state,d,tt.curYear,cm,today).amt, q=debtCuotaIn(d,tt.curYear,cm);
-      rows.push({day:debtChargeDay(d), name:d.name, sub:t("fj_debt_tag"), amount:desc>0?Math.round((q+desc)*100)/100:q, pos:false});
+      // A trozos, lo que falta (`debtCuotaPartes`): 465 de 660, la cifra de Recibos.
+      const desc=deudaDescuentoMes(state,d,tt.curYear,cm,today).amt, q=cp.falta;
+      rows.push({rid:"debt_"+d.id, day:debtChargeDay(d,tt.curYear,cm), name:d.name, sub:t("fj_debt_tag"), amount:desc>0?Math.round((q+desc)*100)/100:q, pos:false});
     });
     (state.flows||[]).forEach(function(f){
       if(!(f.amount>0) || f.kind==="transfer") return;
@@ -315,7 +337,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       // La misma regla que Plan (`flowEstadoMes`): lo que allí ya ha entrado aquí no sale como próximo.
       if(flowEstadoMes(state,f,tt.curYear,cm,today).llego) return;
       const day=flowDay(f,tt.curYear,cm)||1;
-      rows.push({day:day, name:f.name||t("cat_ingreso"), sub:entOf(f.ent||f.account||"").label||"", amount:f.amount, pos:true});
+      rows.push({rid:"flow_"+f.id, day:day, name:f.name||t("cat_ingreso"), sub:entOf(f.ent||f.account||"").label||"", amount:f.amount, pos:true});
     });
     rows.sort(function(a,b){ return (a.day==null?99:a.day)-(b.day==null?99:b.day); });
     return rows.slice(0,3);
@@ -334,7 +356,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     return p.pendingBills.concat(p.incomePending).sort(function(a,b){ return (a.day==null?99:a.day)-(b.day==null?99:b.day); }).slice(0,3);
   },[nada,novato,sigM,sigY,state.fixed,state.debts,state.oneoffs,state.flows,state.bankTx,state.accounts,state.expenses,state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner])
     // Los textos fuera del memo: cambiar de idioma no toca sus dependencias.
-    .map(function(x){ return {day:x.day, name:x.name, sub:x.kind==="debt"||x.kind==="balloon"?t("fj_debt_tag"):(entOf(x.bank).label||""), amount:Math.abs(x.amount), pos:x.kind==="income"}; });
+    .map(function(x){ return {rid:x.id, day:x.day, name:x.name, sub:x.kind==="debt"||x.kind==="balloon"?t("fj_debt_tag"):(entOf(x.bank).label||""), amount:Math.abs(x.amount), pos:x.kind==="income"}; });
   const sigName=monthLong(sigM-1);
 
   // 🎉 Deudas a las que les queda LA ÚLTIMA cuota: alegría en Inicio (petición 2026-07-18
@@ -365,7 +387,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
     state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
   /* El anillo cuenta SIEMPRE lo USADO del límite: de 0 % a 100 % según se gasta y, pasado el límite,
-     sigue subiendo (127 %) en coral. Entre 2798bfda9 y la 4.26.186 pintaba lo que QUEDA por debajo
+     sigue subiendo (127 %). Entre ba53ca571 y la 4.26.186 pintaba lo que QUEDA por debajo
      del límite y saltaba de 0 % a 100 % al agotarlo; el dueño lo rechazó (26/10/2026: con 1.436,47
      de 1.500 debe marcar 96 %). Hacia abajo en el exceso, para que 100,4 % no parezca justo el
      límite; si redondea a 100 o el límite está todo reservado, «>100 %». Por debajo, nunca «100 %»
@@ -387,14 +409,26 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
      el movimiento. Pausarla hasta que salga el splash evita gastarla detrás de la cortina. */
   const monthName=monthLong(new Date().getMonth());
   const closedCard=closedMonthCardOf(state);
+  /* TOCAR UNA FILA LLEVA A SU SITIO Y LA ABRE (dueño, 19/11/2026). Antes un cargo, un movimiento o
+     una meta de Inicio no hacían nada al tocarlos —parecían tocables y no lo eran— y «Ver todo»
+     dejaba en la lista, a buscar a mano. Ahora el recibo abre su ficha en Plan › Recibos, el
+     movimiento la suya en Gastos y la meta la suya en Plan › Metas. `role="button"` y no `<button>`:
+     la fila conserva su maqueta (la de Enorme incluida) y responde a Intro/Espacio igual. */
+  const tocable=function(fn){
+    return {role:"button",tabIndex:0,onClick:fn,
+      onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }};
+  };
+  const abreRecibo=function(rid){ if(onGoPlan) onGoPlan("recibos",rid?{reciboId:rid}:null); };
 
-  return React.createElement("div",{className:"v4-screen",onAnimationStart:mcInicioFillHaptic},
+  return React.createElement("div",{className:"v4-screen v4-inicio",onAnimationStart:mcInicioFillHaptic},
     React.createElement("div",{className:"v4-inicio-head rise"},
       React.createElement("div",null,
         React.createElement("div",{className:"v4-inicio-date"}, new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"})),
         React.createElement("div",{className:"v4-inicio-hi"}, greetName?tf("v4_hola",{n:greetName}):t("v4_hola_anon"))
       ),
       React.createElement("div",{className:"aely-help-head-actions"},
+        // El ojo también aquí: es donde más se enseña el móvil a otros (dueño, 18/11/2026; SPEC §8).
+        React.createElement(OjoImportes,{state:state,set:set}),
         React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
           try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
             onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
@@ -432,8 +466,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       React.createElement("div",{style:{fontSize:12.5,marginTop:6}},
         closedCard.saved>=0 ? tf("mr_saved",{x:eur0(closedCard.saved)}) : tf("mr_over",{x:eur0(Math.abs(closedCard.saved))})),
       React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:12},onClick:function(){
+        // Abre la vista previa; el aviso llega al guardar (antes «listo para compartir» sin ver nada).
         shareMonthReport(state, totals, showToast, {startMs:closedCard.startMs, endMs:closedCard.endMs, ym:closedCard.ym});
-        if(showToast) showToast(t("mr_shared"));
       }}, t("mr_share"))
     ),
 
@@ -472,7 +506,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           React.createElement("div",{className:"v42-cycle-percent num"},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
         React.createElement("div",{className:"v4-budget-txt"},
           React.createElement("div",{className:"ph v42-cycle-amount"},
-            React.createElement("span",{className:"serif num",style:{color:over?"var(--coral)":"var(--text)"}},amountTxt),
+            React.createElement("span",{className:"serif num",style:{color:"var(--text)"}},amountTxt),
             React.createElement("span",{className:"v42-cycle-of"},amountOf)),
           dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
             React.createElement("b",null,tf("v42_cycle_daily",{x:dailyMoney})),
@@ -491,7 +525,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       partyDebts.map(function(d){
         return React.createElement("div",{key:d.id,style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}},
           React.createElement("div",null,
-            React.createElement("div",{style:{fontWeight:800,fontSize:15,lineHeight:1.35}}, tf("v4_debt_party_1",{name:d.name,x:eur0(d.monthly||0)})),
+            React.createElement("div",{style:{fontWeight:800,fontSize:15,lineHeight:1.35}}, tf("v4_debt_party_1",{name:d.name,x:eur0(debtCuotaIn(d))})),
             React.createElement("div",{style:{fontSize:13,color:"var(--muted)",marginTop:3}}, tf("v4_debt_party_sub",{x:eur0(d.monthly||0)}))
           ),
           React.createElement("button",{type:"button",className:"link","data-testid":"party-dismiss",style:{flexShrink:0,fontSize:13},
@@ -526,7 +560,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
         (upcoming.length>0?upcoming:nextUp).map(function(u,i){
-              return React.createElement("div",{key:i,className:"v4-charge"},
+              return React.createElement("div",Object.assign({key:i,className:"v4-charge v4-tocable","data-inicio-recibo":u.rid},tocable(function(){ abreRecibo(u.rid); })),
                 React.createElement("div",{className:"dt"},
                   React.createElement("div",{className:"d"}, u.day==null?"—":String(u.day).padStart(2,"0")),
                   React.createElement("div",{className:"m"}, (upcoming.length>0?monthName:sigName).slice(0,3))
@@ -549,10 +583,13 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         React.createElement("button",{className:"link",onClick:function(){ if(onGoPlan) onGoPlan("recibos"); }},t("v4_all"))),
       React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
         overdue.sort(function(a,b){ return a.day-b.day; }).slice(0,3).map(function(u,i){
-          return React.createElement("div",{key:i,className:"v4-charge"},
-            React.createElement("div",{className:"dt"},React.createElement("div",{className:"d"},String(u.day).padStart(2,"0")),React.createElement("div",{className:"m"},monthName.slice(0,3))),
-            React.createElement("div",{style:{flex:1,minWidth:0}},React.createElement("div",{className:"nm"},u.name),React.createElement("div",{className:"sub"},u.sub+" · "+t("pr6_no_llegado"))),
-            React.createElement("div",{className:"am num"},eur(u.amount)));
+          // Cada fila lleva a Recibos (triage 18/11, F-07) y abre la ficha de ESE recibo (19/11).
+          return React.createElement("button",{key:i,type:"button",className:"v4-charge v4-charge-btn","data-testid":"inicio-revisar-fila","data-inicio-recibo":u.rid,
+              onClick:function(){ abreRecibo(u.rid); }},
+            // `span` y no `div`: dentro de un botón solo cabe contenido en línea (el CSS los pone en bloque).
+            React.createElement("span",{className:"dt"},React.createElement("span",{className:"d"},String(u.day).padStart(2,"0")),React.createElement("span",{className:"m"},monthName.slice(0,3))),
+            React.createElement("span",{style:{flex:1,minWidth:0}},React.createElement("span",{className:"nm"},u.name),React.createElement("span",{className:"sub"},u.sub+" · "+t("pr6_no_llegado"))),
+            React.createElement("span",{className:"am num"},eur(u.amount)));
         }))
     ),
 
@@ -579,20 +616,21 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         onTouchStart:function(e){ e.stopPropagation(); },
         onTouchMove:function(e){ e.stopPropagation(); }},
         goals.map(function(g0){
-          // Con lo marcado desde Gastos, como en Plan → Metas: la misma meta no puede decir dos cifras.
-          const g=metaConAportes(g0,state);
-          const pct=goalPct(g); const eta=goalEta(g, tt.ahorroMensual);
-          return React.createElement("div",{key:g.id,className:"v4-goal"},
+          // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
+          const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
+          const eta=mt.noLlega||mt.eta&&mt.eta.text;
+          return React.createElement("div",Object.assign({key:g.id,className:"v4-goal v4-tocable","data-inicio-meta":g.id,"aria-label":g.name},
+              tocable(function(){ if(onGoPlan) onGoPlan("metas",{goalId:g.id}); })),
             React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10}},
               React.createElement("span",{style:{fontSize:28}}, g.emoji||"🎯"),
               React.createElement("div",{style:{flex:1,minWidth:0}},
                 React.createElement("div",{style:{fontWeight:800,fontSize:15.5}}, g.name),
-                React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, eur0(g.saved||0)+" "+t("gl_of")+" "+eur0(g.target||0))
+                React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, eur0(g.saved||0)+" "+t("gl_of")+" "+(mt.obj==null?"—":eur0(mt.obj)))
               ),
-              React.createElement("div",{className:"serif num v4-goal-pct",style:{fontWeight:600,fontSize:18}}, Math.round(pct)+"%")
+              React.createElement("div",{className:"serif num v4-goal-pct",style:{fontWeight:600,fontSize:18}}, mt.obj==null?"—":Math.round(pct)+"%")
             ),
             React.createElement("div",{className:"bar"}, React.createElement("i",{style:{width:pct+"%"}})),
-            eta.text && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)"}}, eta.text)
+            eta && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)"}}, eta)
           );
         })
       )
@@ -603,14 +641,15 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         React.createElement("span",null, t("v4_recent")),
         React.createElement("button",{className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }}, t("v4_all"))
       ),
-      React.createElement("div",{className:"v4-card",style:{padding:"6px 14px"}},
+      React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
         recent.length===0
           ? React.createElement("div",{style:{padding:"18px 4px",color:"var(--muted)",fontSize:14}}, t("v4_recent_empty"))
           : recent.map(function(e){
               const c=catOf(e.category); const pos=e.amount<0;
               // El cargo de un recibo se ve igual que en Gastos: atenuado y diciendo de cuál es.
               const recibo=reciboEtiqueta(state,e);
-              return React.createElement("div",{key:e.id||(e.date+e.amount+e.merchant),className:"v4-mov"+(recibo?" v4-mov-skip":""),style:recibo?{opacity:.72}:null},
+              return React.createElement("div",Object.assign({key:e.id||(e.date+e.amount+e.merchant),className:"v4-mov v4-tocable"+(recibo?" v4-mov-skip":""),style:recibo?{opacity:.72}:null,"data-inicio-gasto":e.id},
+                  tocable(function(){ if(onGoGastos) onGoGastos(e); })),
                 React.createElement("div",{className:"tile",style:{background:(c.color||"#5FD08A")+"22"}}, c.icon||"📦"),
                 React.createElement("div",{style:{flex:1,minWidth:0}},
                   React.createElement("div",{className:"nm"}, e.merchant||catName(e.category)),

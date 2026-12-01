@@ -239,6 +239,82 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     assert.deepEqual(snapshot(), previo);
     assert.equal(ejecutar("--check").status, 0);
   });
+  // Formas que el detector deja pasar desde el 29/11/2026 (versiones, horas, contadores,
+  // código): cada una con su mutante de dinero al lado, que tiene que seguir sin salir.
+  caso("formas técnicas en párrafo financiero pasan; el dinero no sale nunca", function() {
+    fs.rmSync(path.join(origen, "z-synthetic.md"), { force: true });
+    const tecnico = "# synthetic\nEn Gastos la versión 4.26.269 (y la 4.26.95) entró a las 20:29, tardó 55 ms y hubo tres arrastres.\nModified 2026-09-24T19:19:19.530Z; PR 202, APK 40, INC-0210-02, §5.3, #61; `00-core.js:1453`, `11-app-main:12`, e2e, registro131, [[traspaso-2026-10-21]], 20260907T170128Z, 91 %, migración 0027, 4 intentos y 30 h.\n1. Primer paso del saldo.\n";
+    guardar("e-synthetic.md", tecnico);
+    r = ejecutar();
+    assert.equal(r.status, 0, r.stderr);
+    const salida = fs.readFileSync(path.join(destino, "e-synthetic.md"), "utf8");
+    assert.equal(salida.slice(salida.indexOf("# synthetic")), tecnico, "conserva literal lo técnico");
+    fs.unlinkSync(path.join(origen, "e-synthetic.md"));
+    fs.rmSync(path.join(destino, "e-synthetic.md"), { force: true });
+    // Los cuatro del coordinador: hoy los tacha el filtro de importes antes de llegar al detector
+    // (ver «Saldo: <importe>» arriba). Lo que se exige aquí es que la cifra no salga jamás.
+    for (const [texto, cifra] of [["gastos 1.234 €", "1.234"], ["deuda: 5.000", "5.000"], ["movimientos de 320 euros", "320"], ["saldo 812,40", "812,40"]]) {
+      guardar("e-synthetic.md", "# synthetic\n" + texto + ".\n");
+      r = ejecutar();
+      const fuera = fs.existsSync(path.join(destino, "e-synthetic.md")) ? fs.readFileSync(path.join(destino, "e-synthetic.md"), "utf8") : "";
+      assert.ok(r.status === 1 || !fuera.includes(cifra), "no exportar " + texto);
+      fs.unlinkSync(path.join(origen, "e-synthetic.md"));
+      fs.rmSync(path.join(destino, "e-synthetic.md"), { force: true });
+    }
+    // Mutantes que rozan las formas nuevas y deben seguir ABORTANDO.
+    for (const texto of [
+      "Los gastos quedaron en 1.234.567.", "Los gastos quedaron en saldo_500.", "Los gastos quedaron en saldo500.",
+      "Los gastos quedaron en EUR1500.", "La deuda tardó 3 días y quedó en 1.500.", "El saldo de la versión quedó en 4.26.",
+      "Los gastos de 15k.", "El saldo de 7/2026 quedó en 13/14 y 812.",
+    ]) {
+      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
+      r = ejecutar("--check");
+      assert.equal(r.status, 1, "debe abortar: " + texto);
+      assert.match(r.stderr, /en z-synthetic\.md sigue/, texto);
+      fs.unlinkSync(path.join(origen, "z-synthetic.md"));
+    }
+    assert.equal(ejecutar().status, 0);
+  });
+  // El criterio de privacidad (29/11/2026): junto a gastos/deuda/movimientos/saldo/cuota, una
+  // cantidad con o sin moneda sale TACHADA o no sale nada. Matriz literal, no derivada del filtro,
+  // para que afinar un falso positivo no abra un hueco sin que lo vea nadie.
+  caso("dinero junto a gastos/deuda/movimientos/saldo/cuota nunca llega a la salida", function() {
+    fs.rmSync(path.join(origen, "z-synthetic.md"), { force: true });
+    const etiquetas = ["gastos", "Gastos", "deuda", "Deuda", "movimientos", "Movimientos", "saldo", "Saldo", "cuota", "Cuota"];
+    const cifras = ["1.234", "1.234,56", "812,40", "5.000", "320", "47", "-75,10", "+640"];
+    const formas = [
+      (e, c) => e + " " + c, (e, c) => e + ": " + c, (e, c) => e + " **" + c + "**", (e, c) => e + " `" + c + "`",
+      (e, c) => e + " " + c + " €", (e, c) => e + " " + c + " euros", (e, c) => e + " EUR " + c, (e, c) => e + " €" + c,
+      (e, c) => "los " + e + " del mes: " + c + " €",
+    ];
+    const vistos = [];
+    for (const e of etiquetas) for (const c of cifras) for (const forma of formas) {
+      const texto = forma(e, c);
+      guardar("m-synthetic.md", "# synthetic\n" + texto + ".\n");
+      r = ejecutar();
+      const fuera = fs.existsSync(path.join(destino, "m-synthetic.md")) ? fs.readFileSync(path.join(destino, "m-synthetic.md"), "utf8") : "";
+      // El cuerpo sintético solo lleva la cantidad: cualquier dígito que salga es la fuga.
+      if (r.status !== 1 && /\p{Nd}/u.test(fuera.slice(fuera.indexOf("# synthetic")))) vistos.push(texto);
+      fs.unlinkSync(path.join(origen, "m-synthetic.md"));
+      fs.rmSync(path.join(destino, "m-synthetic.md"), { force: true });
+    }
+    assert.deepEqual(vistos, [], "cifras de dinero que llegaron a la salida");
+    // Lo que el filtro NO sabe tachar (la cifra no va pegada a la etiqueta) tiene que ABORTAR.
+    for (const texto of [
+      "Movimientos: el de ayer fue de 320.", "La cuota, que antes era 89, sube.", "El saldo bajó; quedan 1.234 al final.",
+      "Gastos del mes → unos 640 en total.", "Deuda pendiente (unos 5.000).", "El saldo tras el cargo: quedó en 812,40.",
+      "Los movimientos de ayer sumaron 47 y pico.", "Cuota de la hipoteca, ahora 512.",
+    ]) {
+      guardar("z-synthetic.md", "# synthetic\n" + texto + "\n");
+      for (const args of [[], ["--check"]]) {
+        r = ejecutar(...args);
+        assert.equal(r.status, 1, "debe abortar: " + texto);
+        assert.match(r.stderr, /en z-synthetic\.md sigue/, texto);
+      }
+      fs.unlinkSync(path.join(origen, "z-synthetic.md"));
+    }
+    assert.equal(ejecutar().status, 0);
+  });
   caso("matriz Markdown conserva referencias técnicas y payload", function() {
     const nuevosTecnicos = [
       "Saldo quedó en\n\n310 KB.",
@@ -303,6 +379,18 @@ Version v4.26.95.1, SHA abcdef0123456789, bundle 277 KB, latencia 32 ms.
     }
   });
   assert.deepEqual(fallos, [], "regresiones del exportador");
+  // Relevos superados: un traspaso viejo no se exporta; el último traspaso-coordinacion-* sí.
+  // Es historia con contadores; el espejo público es para lo que hace falta saber hoy.
+  const limpio = fs.mkdtempSync(path.join(temporal, "relevos-"));
+  for (const f of fs.readdirSync(origen)) fs.rmSync(path.join(origen, f), { recursive: true, force: true });
+  for (const n of ["traspaso-2026-01-01.md", "traspaso-coordinacion-2026-01-01.md", "traspaso-coordinacion-2026-02-02.md", "otro-synthetic.md"]) guardar(n, "# synthetic " + n + "\n");
+  const relevos = spawnSync(process.execPath, [script], { cwd: limpio, encoding: "utf8", env: { ...process.env, AELY_MEMORY_SOURCE: origen } });
+  assert.equal(relevos.status, 0, relevos.stderr);
+  assert.deepEqual(fs.readdirSync(path.join(limpio, "docs", "memoria")).sort(), ["otro-synthetic.md", "traspaso-coordinacion-2026-02-02.md"]);
+  fs.writeFileSync(path.join(limpio, "docs", "memoria", "traspaso-2026-01-01.md"), "viejo");
+  const sobra = spawnSync(process.execPath, [script, "--check"], { cwd: limpio, encoding: "utf8", env: { ...process.env, AELY_MEMORY_SOURCE: origen } });
+  assert.equal(sobra.status, 1, "un relevo excluido que sigue en el espejo es deriva");
+  assert.match(sobra.stderr, /traspaso-2026-01-01\.md \(sobra\)/);
   console.log("✓ sync-memoria: fixtures sintéticos, matriz Markdown de 414 variantes, filtros, referencias técnicas, vigencia Cloud, idempotencia y rechazo sin escrituras/borrados");
 } finally {
   const seguro = path.resolve(temporal);

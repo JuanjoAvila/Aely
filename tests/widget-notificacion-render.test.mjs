@@ -18,13 +18,19 @@ const transport=["postIngest","encolar","vaciarCola","leerCola","splitIngest","r
     .replaceAll("android.content.SharedPreferences","SharedPreferences").replaceAll("org.json.","")).join('\n');
 const transportConstants=["OK","REINTENTAR","DESCARTAR","COLA_PREFS","COLA_MAX","COLA_TTL"].map(name=>
   listener.match(new RegExp("^    private static final (?:int|long|String) "+name+"[^\\n]*?;","m"))[0]).join('\n');
-const cli=loadPureLogicFromFile(), nowMs=Date.now();
+// «Ahora» fijo en el día 8 del mes REAL (Madrid), que la parte Java compara con `System.currentTimeMillis()`. Con el reloj del
+// sistema el escenario cambiaba de forma según el día: del 1 al 6 el mes salía a 0 igual que el ciclo, y el día 6 los dos
+// empezaban el mismo día (rojo del 1/12/2026). La nómina va al mes anterior para que el ciclo ya haya empezado también para
+// el reloj real de Java (si no, el pago de la notificación caía antes del ciclo), y el súper tras ella hace que mes y ciclo
+// no sumen lo mismo ningún día.
+const [ay,am]=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Madrid'}).format(new Date()).split('-').map(Number);
+const cli=loadPureLogicFromFile(), nowMs=Date.UTC(ay,am-1,8,11);
 const RealDate=cli.Date;
-cli.Date=class extends RealDate {static now(){return nowMs;}};
+cli.Date=class extends RealDate {constructor(...a){super(...(a.length?a:[nowMs]));} static now(){return nowMs;}};
 const state={budget:100,accounts:[{ent:'trade_republic',role:'diario'}],reservaLog:[],deleted:[],
   settings:{expenseBanks:['trade_republic'],budgetCycle:false,gTotalMode:'net'},expenses:[
-    {date:new Date(nowMs-6*86400000).toISOString(),amount:300,category:'super',source:'macrodroid'},
-    {date:new Date(nowMs-5*86400000).toISOString(),amount:-1800,category:'ingreso',source:'ob:trade_republic',merchant:'NOMINA EMPRESA'},
+    {date:new Date(nowMs-9*86400000).toISOString(),amount:300,category:'super',source:'macrodroid'},
+    {date:new Date(nowMs-10*86400000).toISOString(),amount:-1800,category:'ingreso',source:'ob:trade_republic',merchant:'NOMINA EMPRESA'},
     {date:new Date(nowMs-2*86400000).toISOString(),amount:120,category:'bares',source:'macrodroid'},
     {date:new Date(nowMs-86400000).toISOString(),amount:-140,category:'ingreso',source:'macrodroid',merchant:'ABONO SINTETICO'}]};
 // Se evalúa el constructor REAL del payload web después de cambiar la preferencia real.

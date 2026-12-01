@@ -39,7 +39,7 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   - updateWidget({...})     -> guarda los datos del mes y refresca el widget de pantalla de inicio
  *   - showNotification({...}) -> notificación local (título + cuerpo)   [ojo: "notify" es final en Object]
  *   - ensureNotifPerm()       -> pide el permiso POST_NOTIFICATIONS (Android 13+) si falta
- *   - notifAccess()           -> { granted } ¿el lector de notis TR tiene acceso a notificaciones?
+ *   - notifAccess()           -> { granted, connected, lastTrNotifAt… } acceso y salud del lector de notis TR
  *                                (se PIERDE al desinstalar/reinstalar — bug Consum 2026-07-06)
  *   - openNotifAccess()       -> abre Ajustes → Acceso a notificaciones para reactivarlo
  *   - consumeGoto()           -> { goto? } deep-link pendiente al tocar la noti de un gasto (punto 5);
@@ -59,6 +59,9 @@ import com.getcapacitor.annotation.PermissionCallback;
  *                                «la víspera» con la app CERRADA (AlertCheckWorker). Devuelve
  *                                { fired:[ids] } con lo que el nativo ya avisó, para que la web
  *                                selle sus claves y no avise dos veces.
+ *   - saveToDownloads({name, mime, data, title, body}) -> guarda el fichero (base64) en Descargas
+ *                                y avisa con una noti que lo abre. { ok, uri, name, inDownloads }.
+ *                                Desde la APK 65; antes la web no podía guardar nada (FileSaver).
  *   - evento JS `bankNotif`   -> cuando llega noti de Caixa/Sabadell/… (app en caliente)
  */
 @CapacitorPlugin(
@@ -92,6 +95,14 @@ public class MiCarteraPlugin extends Plugin {
         } else {
             getContext().registerReceiver(bankNotifReceiver, f);
         }
+    }
+
+    // Al volver a primer plano: si ColorOS dejó sordo al lector, que Android lo re-enlace ya y
+    // no a la siguiente vez que la web pregunte (feedback 2026-11-30, gasto de TR perdido).
+    @Override
+    protected void handleOnResume() {
+        super.handleOnResume();
+        TrExpenseListener.rebindSiSordo(getContext());
     }
 
     @Override
@@ -263,13 +274,27 @@ public class MiCarteraPlugin extends Plugin {
         call.resolve();   // conceda o no, la app sigue (sin permiso simplemente no hay notis)
     }
 
+    /**
+     * Además del permiso, cuenta si el lector está ENLAZADO y cuándo oyó a TR por última vez
+     * (feedback 2026-11-30): con el permiso concedido ColorOS puede dejarlo sordo, y «granted»
+     * solo no lo distingue. Si está sordo pide el re-enlace aquí mismo; la web lo llama al abrir
+     * y al volver a primer plano. Los tiempos van en ms (0 = nunca); `health` dice a la web que
+     * esta APK ya sabe contarlo (una APK vieja no lo manda y la web no avisa de nada).
+     */
     @PluginMethod
     public void notifAccess(PluginCall call) {
         boolean granted = androidx.core.app.NotificationManagerCompat
                 .getEnabledListenerPackages(getContext())
                 .contains(getContext().getPackageName());
+        if (granted) TrExpenseListener.rebindSiSordo(getContext());
+        SharedPreferences p = getContext().getSharedPreferences(TrExpenseListener.SALUD_PREFS, Context.MODE_PRIVATE);
         JSObject r = new JSObject();
         r.put("granted", granted);
+        r.put("health", true);
+        r.put("connected", TrExpenseListener.conectado);
+        r.put("lastTrNotifAt", p.getLong("lastTr", 0L));
+        r.put("lastConnectedAt", p.getLong("lastOn", 0L));
+        r.put("lastDisconnectedAt", p.getLong("lastOff", 0L));
         call.resolve(r);
     }
 
@@ -452,6 +477,37 @@ public class MiCarteraPlugin extends Plugin {
         getContext().getSharedPreferences("micartera_ingest", Context.MODE_PRIVATE)
                 .edit().putString("url", url != null ? url : "").apply();
         call.resolve();
+    }
+
+    /* Informe del mes (19/11/2026): la web manda el PNG en base64 y aquí se guarda en Descargas
+     * (FileSaver) y se avisa con una notificación que, al tocarla, abre el fichero. `body` puede
+     * llevar `{f}`, que se cambia por el nombre REAL (MediaStore renombra si ya existe). */
+    @PluginMethod
+    public void saveToDownloads(PluginCall call) {
+        final String name = FileSaver.safeName(call.getString("name"), "aely.bin");
+        final String mime = call.getString("mime", "application/octet-stream");
+        final String data = FileSaver.stripDataUrl(call.getString("data"));
+        final String title = call.getString("title", "Aely");
+        final String body = call.getString("body", "{f}");
+        if (data.isEmpty()) { call.reject("sin datos"); return; }
+        final Context ctx = getContext();
+        new Thread(() -> {
+            try {
+                byte[] bytes = android.util.Base64.decode(data, android.util.Base64.DEFAULT);
+                if (bytes.length == 0) { call.reject("sin datos"); return; }
+                FileSaver.Saved saved = FileSaver.save(ctx, name, mime, bytes);
+                Notif.showFile(ctx, title, body.replace("{f}", saved.name),
+                        Notif.idFor("file|" + saved.name), saved.uri, mime);
+                JSObject r = new JSObject();
+                r.put("ok", true);
+                r.put("uri", saved.uri.toString());
+                r.put("name", saved.name);
+                r.put("inDownloads", saved.inDownloads);
+                call.resolve(r);
+            } catch (Exception e) {
+                call.reject("guardar falló: " + e.getMessage());
+            }
+        }).start();
     }
 
     @PluginMethod

@@ -441,7 +441,142 @@ const PRESUPUESTO = {
   // Integración 4.26.241 (18/11): Apuntar con el teclado del móvil de verdad (el margen que lo sigue, la subida prevista y
   // el ocultado sin «Listo»), con el sello y la nota: 2.012.797 B minificado y 553.461 B gzip. Mismo mandato del 11/10: al mínimo
   // medido, 1966 / 541 KiB.
-  minificado: 1966 * 1024,
+  // Ronda 240 recibos (18/11): lo cobrado antes de su día que ya traía la lectura se devuelve al pintar y al cerrar el mes
+  // (`cobrosLeidosDelMes`, con su filtro barato y la memoria del casado: sin ellos `totals` triplicaba), R1 y `pendingByBank`
+  // con la regla del saldo, y la marca de anclaje por cuenta (`anclaReglas`, con la hora de la lectura): 2.008.517 B
+  // minificado (+5.558 sobre la 239 integrada) y 552.021 B gzip (+1.732). Es lógica de dinero (el saldo restaba dos veces un
+  // recibo cobrado antes de su día, y clientes de dos versiones no pueden leer el mismo `value` con reglas distintas);
+  // mandato 11/10: al mínimo medido, 1962 / 540 KiB.
+  // Saldos 240 (18/11, revisión de dinero): el ancla y el cierre con la misma puerta que lo pintado, «son distintos» que
+  // mueve el saldo, la lectura de la cuenta de recibos y la foto de Hogar por cuenta: 2.004.151 B minificado (183 B sobre
+  // el tope) y 550.658 B gzip. Es lógica de dinero; mismo mandato del 11/10: el minificado, al mínimo medido, 1958 KiB.
+  // Integración 240-dinero (recibos + saldos, con el cierre según la marca, `cierreReglas` y el sobre de efectivo):
+  // 2.010.911 B minificado y 552.790 B gzip. Mismo mandato del 11/10: el minificado, al mínimo medido, 1964 KiB; el
+  // gzip cabe en 540 KiB. Revisión de 240-dinero (la marca en todos los escritores de `value`, el redondeo de «son
+  // distintos» a la posición): 2.011.978 B y 553.181 B gzip. Al mínimo medido: 1965 / 541 KiB.
+  // Integración 4.26.242 (18/11): la ronda de dinero de saldos y recibos (240-dinero: la marca del ancla, el cierre según la
+  // marca, H3, «¿Te llega?» con la lectura de su cuenta, el sobre y la vista del Hogar) sobre la 241, con el sello y la nota:
+  // 2.021.947 B minificado y 556.418 B gzip. Es lógica de dinero; mismo mandato del 11/10: al mínimo medido, 1975 / 544 KiB.
+  // Bancos R1 (18/11): aprobar Trade Republic sin abrir la persiana (botón a su app, espera hasta la cuenta atrás de TR,
+  // reintento al volver a primer plano y aviso propio) suma +2.347 B minificado y +809 B gzip sobre la 241: 2.015.120 /
+  // 554.256 B. Es lógica nueva que se ve, sin nada viejo que quitar en esta ronda (bkBrand y el selector se van en R3).
+  // Al mínimo medido: 1968 / 542 KiB.
+  // Ronda R2 de bancos (18/11, `claude/bancos-r2-conexiones`): Conexiones pasa a pantalla hija con vuelta al origen,
+  // selector en hoja y fila de un toque en Ajustes. Se quitó lo sustituido (grupo y resumen de Bancos, selector a
+  // pantalla completa, estilos en línea, «vX» del pie, nota de solo lectura) y aun así queda +3.868 B / +1.225 B gzip
+  // (con los avisos que no se pisan y la fila que relee): 2.016.665 B y 554.686 B gzip. El resto de lo que se va (`bkBrand`, chips de brókers) es de R3. SUBE a 1970 / 542 KiB.
+  // Ronda D (18/11): «Para revisar» de Inicio tocable, el buscador de Gastos que deja deslizar, los ensayos de hojas que
+  // esperan a que no haya un dedo puesto, dianas de 48 px y la rejilla de dos columnas de la ficha con Enorme: 2.014.907 B
+  // minificado (+2.110) y 553.958 B gzip (dentro). Mismo mandato del 11/10: el minificado, al mínimo medido, 1968 KiB.
+  // Arreglo del filtro de la ronda D: con Enorme en un móvil estrecho el importe de «Últimos movimientos» y el de
+  // Categorías bajan de línea para que ninguna palabra se parta ni se corte, y el buscador suelta el gesto al
+  // cerrarse el teclado: 2.016.314 B minificado y 554.335 B gzip (+1.407 / +377). Al mínimo medido: 1970 / 542 KiB.
+  // Brókers por fichero, fases 0 y 1 (18/11): el motor común de importación (Revolut pasa a perfil), DEGIRO
+  // (Cartera + Transacciones en es/en/nl/de), IBKR (Flex XML/CSV y Activity Statement), su vista previa con
+  // «ya no está en el fichero» y los textos en tres idiomas. Medido con el sello .99999 y la reserva de 95 B
+  // sobre 4.26.241: 2.012.797 → 2.038.828 B minificado (+25,5 KiB) y 553.461 → 561.246 B gzip (+7,6 KiB),
+  // dentro de lo estimado en el plan (+7-8 KB). Es lógica de dinero (parsers, coste medio, cuadre por dos
+  // vías), sin nada que recortar sin quitar una garantía; SUBE (mandato 11/10) al mínimo medido: 1992 / 549 KiB.
+  // Con los arreglos de la revisión de dinero (Flex de varias cuentas sumado por cuenta, lo vendido fuera
+  // del patrimonio con su aviso, decimal por idioma, GBX, ancla de costEur, brókers con sincronización
+  // fuera del mapeo) y los del filtro de diseño (selector que corta con «…», importe sin partir, pie fijo,
+  // monograma con su color, plurales, entrada suave): 2.042.019 B minificado y 562.216 B gzip. Al mínimo
+  // medido: 1995 / 550 KiB.
+  // Segunda vuelta (lo que el fichero trae y no se importa sigue presente, «Vender» fuera de lo vendido,
+  // IBKR en azul, cian legible en claro, pérdidas en coral en claro): 2.042.900 / 562.534 B. Al mínimo: 1996 / 550 KiB.
+  // Integración 4.26.243 (18/11): ronda C (checksum de la actualización, anti-iframe, colores, privacidad), ronda A (solo
+  // servidor, sin efecto en el bundle), Trade Republic que vuelve solo (R1), Conexiones (R2), la ronda D y brókers f1 (DEGIRO e IBKR por fichero), con el sello y la nota:
+  // 2.062.602 B minificado y 568.477 B gzip. Mismo mandato del 11/10: al mínimo medido, 2015 / 556 KiB.
+  // Integración 4.26.244 (19/11): la ronda 242 de Apuntar y Deudas («Amortizar ahora» en la ficha, que se cierra al aplicarse,
+  // se apaga con algo tecleado y no amortiza si la deuda cambió; el banco de reserva de Apuntar, que solo actúa si su gasto
+  // cuenta; los diálogos que no se cortan arriba) con el sello y la nota: 2.064.636 B minificado y 568.977 B gzip. Es lógica
+  // de dinero que se ve; mismo mandato del 11/10: el minificado, al mínimo medido, 2017 KiB; el gzip cabe en 556.
+  // Inicio 19/11 (`inicio-1911`): tocar recibo/movimiento/meta abre su ficha, pulsar largo no selecciona y
+  // «Últimos movimientos» con la fila de «Próximos cargos». Sin textos nuevos: +3.920 B min / +842 B gzip
+  // (2.066.522 / 569.319 B sin sello). Lo pidió el dueño; SUBE (mandato 11/10) al mínimo: 2019 / 557 KiB.
+  // Integración 4.26.245 (19/11): Inicio (lo de arriba), Bancos de vuelta en Ajustes (sin las tarjetas de fichero de
+  // DEGIRO/IBKR) y la vibración sin su ajustador (fuera ~100 líneas de UI y 23 textos ×3) con el informe del mes en vista
+  // previa, más el sello y la nota: 2.063.632 B minificado y 568.377 B gzip. Lo quitado compensa lo añadido; vuelve al
+  // mínimo medido (mandato 11/10): 2016 / 556 KiB.
+  // Brókers por conexión (19/11, `claude/brokers-api`): IBKR Flex y Kraken de solo lectura —tarjeta y hoja de alta,
+  // primera lectura en vista previa, lo nuevo propuesto, la sync al abrir y sus textos en tres idiomas— suman ~16 KiB
+  // minificado y ~4 KiB gzip. Es lógica de dinero (qué re-ancla y qué no); SUBE (mandato 11/10) al mínimo medido.
+  // Su filtro de diseño (hoja `.tabsheet` con pie fijo, pasos de IBKR para quien no es técnico, tarjeta sin
+  // ruido, cripto en su unidad) suma ~3,5 KiB minificado: 2036 / 562 KiB.
+  // Las dos revisiones de dinero (vínculo explícito, cuenta vacía, sync de TR/MI fuera de lo que lleva otra
+  // conexión, una posición por fila) suman ~1 KiB: 2037 KiB.
+  // Integración 4.26.246 (19/11): brókers por conexión sobre la 245 (que había bajado a 2016 / 556 quitando el ajustador), con
+  // el sello y la nota: 2.086.573 B minificado y 574.450 B gzip. Es lógica de dinero (qué re-ancla la sync y qué no); mismo
+  // mandato del 11/10: los dos topes, al mínimo medido, 2038 / 561 KiB.
+  // Bancos 19/11 (rama bancos-1911): la entrada de Ajustes de siempre con salida opaca y plural real, y D1 —Mis
+  // bancos por dentro: fila con logo de 44 px y anillo solo si hay que actuar, ficha en hoja, hoja Conectar con
+  // logos, fechas en relativo en tres idiomas—. Se fueron el acordeón, los chips de brókers y las fechas absolutas,
+  // pero la lista, la ficha y Conectar son pantalla nueva. Mismo mandato del 11/10: al mínimo medido, 2024 / 558 KiB.
+  // D1 tras la pasada 3 del filtro: TR, MyInvestor y el CSV de Revolut pasan a filas con ficha, el ✓ sale del estado
+  // real y «Otro banco» crece animado. Se fueron `bkBrand`, las tarjetas y sus colores, y aun así suma: 2.073.207 B
+  // minificado y 571.076 B gzip. Al mínimo medido: 2025 / 558 KiB.
+  // Ronda E1 de dinero (19/11, sin sello ni nota): el día 31 en los meses cortos, «Te deben» con sus tres
+  // remates, la primera subida del histórico en lotes y el aviso de «Actualizar» con una lectura en marcha.
+  // Lógica de dinero (mandato 11/10): el minificado sube al mínimo medido, 2017 KiB; el gzip cabe en 556.
+  // Integración 4.26.247 (19/11): D1 de Mis bancos y la ronda E1 sobre la 246 (2038 / 561), con el enganche de las
+  // baldosas de IBKR/Kraken a su hoja de alta, el sello y la nota: 2.100.464 B minificado y 577.809 B gzip. D1 es
+  // pantalla nueva que pidió el dueño y E1 es lógica de dinero revisada; mismo mandato del 11/10: los dos topes, al
+  // mínimo medido, 2052 / 565 KiB.
+  // Integración 4.26.248 (19/11): la ronda F (Metas con su ahorro, la aportación en Cartera, el ojo en Inicio, Recibos y Hogar)
+  // y las categorías que aprenden, con el sello y la nota: 2.107.861 B minificado y 580.070 B gzip. Las dos traen lógica de dinero
+  // revisada (la previsión de las metas, la categoría de las altas); mismo mandato del 11/10: los dos topes, al mínimo medido,
+  // 2059 / 567 KiB.
+  // Ronda E2 (21/11), núcleo de seguridad del cliente: la vuelta del banco con marca y canje del token (SEG-16, SEG-02) y el
+  // token de ingest fuera de `settings` (SEG-08), menos el `mc-touch-own` muerto: +2.813 B minificado y +873 B gzip sobre la
+  // base (2.110.568 / 580.882 B). Es seguridad del cliente; mismo mandato del 11/10: los dos topes, al mínimo medido, 2062 / 568 KiB.
+  // Ronda C2 (21/11): la firma del OTA en el cliente (`mcOtaOpts`), el bundle que no se confirma si se anunció con otro número
+  // (`mcOtaConfirmar`) y el sha256 de la APK: 2.109.780 B minificado y 580.615 B gzip (+1.919 / +545 B; el gzip pasa el tope por
+  // 7 B). Es la seguridad de las actualizaciones, sin grasa que quitar; mismo mandato del 11/10: al mínimo medido, 2061 / 568 KiB.
+  // Integración 4.26.249 (21/11): las cinco ramas juntas (fecha final de la deuda a plazos, Recibos con la escala de Inicio, traspaso entre
+  // cuentas propias, núcleo de seguridad E2 y firma del OTA C2), con el sello y la nota: 2.121.379 B minificado y 583.695 B gzip (+13.518 /
+  // +3.625 B sobre la 248). Casi todo es el traspaso propio (la regla derivada y su cierre, la cabecera y el veto), lógica de dinero revisada
+  // (GO con remates); lo demás es seguridad. Mismo mandato del 11/10: los dos topes, al mínimo medido, 2072 / 571 KiB.
+  // Plan A fase 1 (21/11/2026): «A dónde va tu sueldo» (motor de reparto, barra, hojas de Deudas y Metas con su escalera,
+  // en tres idiomas): 2.157.548 B minificado y 593.441 B gzip sin sello (+49,7 KiB / +13,4 KiB sobre la 248). Revisado que no
+  // queda código muerto ni duplicado de lo reemplazado (la fecha de fin de una deuda es una sola función, `debtUltimoMes`).
+  // Mismo mandato del 11/10 (el tamaño no bloquea producto): los dos topes, al mínimo redondo que lo cubre, 2108 / 580 KiB.
+  // Integración 4.26.250 (21/11/2026): Plan A fase 1 y el aviso de sin conexión sobre la 249 (traspaso propio, E2 y C2); el hueco sobre la
+  // 249 (2072 / 571 KiB) es el de Plan A (motor de reparto, barra, Deudas y Metas con su escalera). Mismo mandato del 11/10: los dos
+  // topes, al mínimo medido, 2122 / 584 KiB.
+  // Pulido de Plan A (21/11/2026): hueco para el aviso de Deshacer, % del reparto sobre el total y Metas sin fechas (~0,6 KiB de lógica y texto): 2123 KiB.
+  // 4.26.252 (22/11/2026): H1, H3 y H4 de la revisión E2 (seguridad del cliente: la vuelta del banco en frío, el SW sin tokens en la clave y el
+  // token de ingest fuera de `settings` sin puente): ~+0,3 KiB minificado sobre la 251 (2122,8 / 583,9 KiB locales). Mismo mandato del 11/10:
+  // al mínimo redondo que deja >= 2 KiB de aire en gzip (la build sellada de CI pesa ~1 KiB más): 2126 / 588 KiB.
+  // 4.26.253 (23/11/2026): rediseño de Plan, Deudas y Metas (herramientas, altas y ediciones nuevas, cabecera del Plan desplegable): +~11 KiB
+  // minificado sobre la 252 (2134 KiB medidos, gzip 586). Mismo mandato del 11/10: al mínimo redondo con aire: 2137 KiB; el gzip sigue en 588.
+  // 4.26.255 (24/11/2026): tanda de diseño de Plan (hojas de añadir, cascada de «A dónde va tu sueldo», fichas de deuda): 2137,2 KiB minificados y 587 de gzip
+  // con la build sellada, justo por encima del tope (la CI de beta paró en «Ensamblar y sellar»). Mismo mandato del 11/10: al mínimo redondo con aire: 2140 KiB.
+  // 4.26.258 (25/11/2026): integración del icono «i», la cascada del Plan y el ahorro editable del presupuesto: pasa de 2140 KiB por poco; al mínimo redondo con aire: 2143 KiB.
+  // Apartados de ahorro (26/11/2026): hoja de presupuesto por apartados, cascada y tarjeta de Cartera en tres idiomas: 2.206.598 B
+  // minificado y 606.265 B gzip sobre la 4.26.259. Es producto nuevo; mismo mandato del 11/10 (el tamaño no bloquea): 2156 / 593 KiB.
+  // Caducidad del reparto y pasado de la gráfica (26/11, fallos de dinero): 2.211.613 B minificado y 607.838 B gzip: 2162 / 595 KiB.
+  // Integración de cascada-dinero y cascada-visual sobre los apartados (26/11): la previsión de «Te sobran» en tres idiomas deja
+  // el minificado en 2163 KiB; el gzip cabe en 595. Mismo mandato del 11/10: al mínimo medido.
+  // 4.26.262 (28/11/2026): H7 y las bolsas dejan la build sellada en 2.215.119 B minificado y 608.911 B gzip (2163,2 / 594,6 KiB),
+  // rozando los dos topes: la CI de beta paró en «Ensamblar y sellar». Es producto pedido, sin nada que recortar; el mandato del
+  // 11/10 dice que el tamaño no bloquea. Se deja aire de verdad (~9 KiB / ~5 KiB) para que la próxima nota no vuelva a parar la beta.
+  // 4.26.266 (29/11/2026): Metas («Lo básico» con colchón y Libertad, fichas, ahorro al mes de un número, revisión de dinero)
+  // y el aviso de sesión caducada de brókers, en tres idiomas: 2197 / 604 KiB medidos en local (la sellada pesa ~1 KiB más).
+  // Es producto pedido y sin grasa que recortar; mismo mandato del 11/10. Aire como en la 262 (~9 / ~5 KiB).
+  // 4.26.271 (01/12/2026): cinco cambios pedidos (quitar cuenta con su registro, Libertad, gráfica de 1M, cobros a trozos y su
+  // registro) dejan la build en 2208 KiB minificado, 2 KiB sobre el tope; sin código muerto que recortar. Mismo mandato del 11/10.
+  // BAJADO en la 4.26.272 (01/12/2026): la orden es que subir el tope no se vuelva costumbre. Fuera ~5 KB de CSS que ya no pintaba
+  // nadie (las tarjetas viejas de Deudas y Metas, la barra partida del reparto, los formularios `dbx-form` y `af-wrap` sustituidos
+  // por las hojas nuevas): 2.261.657 → 2.257.222 B minificado (2204,3 KiB) y 607,0 KiB gzip. Tope a lo medido + ~1 KiB del sellado
+  // de CI + ~1,5 KiB de aire: 2207. El gzip se queda en 609, que ya iba justo.
+  // BAJADO otra vez en la 4.26.273 (01/12/2026): fuera `useEditable`, que no se llamaba ni la cita ningún descriptor (las otras
+  // siete sin llamada siguen: las vigila el registro de tandas): 2.257.198 → 2.256.605 B minificado (2203,7 KiB) y 606,8 KiB gzip.
+  // Tope a lo medido + ~2,3 KiB (sellado de CI y aire): 2206.
+  // SUBIDO 1 KiB en la misma 4.26.273: entran dos caídas con datos reales (Apuntar con letra Pequeña y Gastos «Todo»), los
+  // recibos con el redondeo del banco y su enlace a mano, y la cabecera de Metas con lo que suma. 2.256.605 → 2.258.751 B
+  // (2205,8 KiB) y 607,4 KiB gzip. Es arreglo de caídas y de dinero, no grasa; el tope se queda en el de la 272, 2207, sin
+  // pasarlo (1,2 KiB de aire para el sellado de CI).
+  minificado: 2207 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
@@ -484,7 +619,7 @@ const PRESUPUESTO = {
   // Ronda 238 (17/11): el neto de un banco con dos cuentas de recibos lo carga una sola, y reordenar, borrar o
   // cambiar de rol conserva el saldo de la hermana. 541.541 → 542.097 B gzip (+556), 401 por encima. Es lógica
   // de dinero (un recibo restado varias veces del «Tienes hoy»); SUBE (mandato 11/10) a 530 KiB, 623 B de aire.
-  gzip: 541 * 1024, // ver el comentario de minificado (540,5 KiB medidos el 18/11/2026 en la integración 4.26.241).
+  gzip: 609 * 1024, // 29/11 (4.26.266, Metas y sesión caducada de brókers: 604 KiB locales; ver el comentario de minificado). 28/11 (4.26.262, H7 y bolsas: 594,6 KiB sellados, al 100 %; ver el comentario de minificado). 24/11 (4.26.255: 587 KiB medidos con la build sellada, 1 KiB de aire; antes 588 sin aire). 22/11 (4.26.252, E2 H1/H3/H4; antes 586 en la 251). 21/11 (CI sellada pesa ~1 KiB mas que la local): ver el comentario de minificado (Plan A y sin conexión, 21/11/2026, integración 250); antes 571 KiB en la 249.
   bloqueantes: 3,           // medido 2026-07-25: 3 (supabase-js + las dos fuentes precargadas)
 };
 

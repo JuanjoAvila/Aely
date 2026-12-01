@@ -746,12 +746,9 @@ function SheetImport({state, set, onClose, showToast, goGastos}){
     try{ cloud.logUso("import_hoja"); cloud.logPerf("import_hoja", Date.now()-t0Ref.current); }catch(e){}
   };
 
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",
-    padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
   const back={background:"none",border:"none",color:"var(--blue)",fontSize:15,fontWeight:700,cursor:"pointer",padding:"6px 0",marginBottom:6};
 
-  return React.createElement("div",{style:wrap,className:"hoja-import"}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP,className:"hoja-import"}, React.createElement("div",{style:PANEL_INNER},
     React.createElement("button",{style:back,onClick:onClose}, "‹ "+t("v4_back")),
     React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 6px"}}, t("ih_title")),
 

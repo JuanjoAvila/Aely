@@ -48,8 +48,10 @@ test("mas de 500 pares conservan referencias en segunda reconciliacion",()=>{
  assert.equal(s.expenses.filter(e=>e.autoGemelo).length,620);
  const n=c.reconcileGemelosAutomaticos(s);assert.ok(n===s,"estado idempotente");assert.equal(n.gemelos,s.gemelos);
 });
-test("aviso pendiente, recibo o deuda no participa ni en pregunta",()=>{
- for(const extra of [{possibleDup:true},{pending:true},{reciboId:"r"},{debtId:"d"}]){
+// La deuda salió de la lista el 2026-11-30: el aviso ya casado a una cuota SÍ empareja con su cargo
+// genérico del banco (si no, contaba dos veces). Lo cubre tests/gemelo-deuda.test.mjs.
+test("aviso pendiente o de recibo no participa ni en pregunta",()=>{
+ for(const extra of [{possibleDup:true},{pending:true},{reciboId:"r"}]){
  const s=sync(state([notice("a",8,10,extra)]),[tx()]);const b=s.expenses.find(e=>e.source==="ob");
  assert.ok(!b.possibleDup&&!b.autoGemelo,JSON.stringify(extra));
  }

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, esperaNubeQuieta } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, esperaNubeQuieta, ponValorBien, installFixtureClock } from "./fixtures.mjs";
 
 // La fila inerte era el fallo: abrir el editor no debe escribir ni cambiar cifras.
 // Sólo datos sintéticos; se ejercita la ruta Cartera que usa la familia.
@@ -72,6 +72,13 @@ async function financialState(page){
 for(const lang of ["es","en","ca"]) for(const textSize of ["normal","huge"]){
   test(`Bienes: tocar abre el editor existente sin cambiar datos (${lang}, ${textSize})`,async({page})=>{
     await page.setViewportSize({width:393,height:800});
+    // arranqueEscrito espera a que la app selle la copia del día (lastBackup) y los tipos del BCE
+    // (fxRates). Con el reloj real, una pasada que cruzaba las 00:00 UTC dejaba la copia con el día
+    // de ayer y el sondeo comparando con el de hoy: rojo dos veces en la CI justo a medianoche
+    // (1/12/2026). Reloj fijo a mediodía y BCE servido aquí: lo exigido sigue siendo lo mismo,
+    // pero ya no depende de la hora a la que corra ni de que el BCE responda.
+    await installFixtureClock(page);
+    await page.route("**/api.frankfurter.dev/**",route=>route.fulfill({json:{date:"2026-09-25",rates:{USD:1.08,GBP:0.85,CHF:0.94}}}));
     await seedLoggedInDashboard(page,{__seedOnce:true,assets:goods,
       settings:{autoPrices:false,lang,textSize}});
     await page.goto("/");
@@ -106,7 +113,7 @@ for(const lang of ["es","en","ca"]) for(const textSize of ["normal","huge"]){
     }else await row.tap();
     const sheet=page.getByRole("dialog",{name:labels[lang].edit,exact:true});
     await expect(sheet).toBeVisible();
-    await expect(sheet.getByLabel(labels[lang].value)).toHaveValue(String(goods[0].value));
+    expect((await sheet.locator('[data-asset-field="value"]').textContent()).replace(/\D/g,"")).toBe(String(goods[0].value));
     await expect(sheet.getByLabel(labels[lang].name)).toHaveValue(goods[0].name);
     await expect(row).toHaveJSProperty("tagName","BUTTON");
     await expect(row.locator("input")).toHaveCount(0);
@@ -124,7 +131,7 @@ for(const lang of ["es","en","ca"]) for(const textSize of ["normal","huge"]){
     // Un borrador de nombre y valor también se cancela sin escribir.
     await row.tap();
     await sheet.getByLabel(labels[lang].name).fill("Borrador cancelado");
-    await sheet.getByLabel(labels[lang].value).fill("99");
+    await ponValorBien(sheet,"99");
     await sheet.getByRole("button",{name:labels[lang].cancel,exact:true}).click();
     await page.evaluate(()=>window.dispatchEvent(new Event("pagehide")));
     expect(await financialState(page)).toEqual(before);

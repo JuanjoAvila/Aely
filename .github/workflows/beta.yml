@@ -28,11 +28,11 @@ jobs:
       group: beta-publicar
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -94,6 +94,8 @@ jobs:
           node scripts/stamp-version.mjs
           npm install --no-save --no-audit --no-fund esbuild@0.25.5
           node scripts/minify-html.mjs
+          # CSP sin 'unsafe-inline' (SEG-07). Lo último que toca index.html: ver deploy.yml.
+          node scripts/csp-sellar.mjs
           node tests/presupuesto-rendimiento.test.mjs --artifact
 
       # La versión de la beta lleva sufijo .N para que se distinga de un vistazo en Ajustes y para
@@ -105,6 +107,7 @@ jobs:
         id: pack
         env:
           GH_TOKEN: ${{ github.token }}   # el resumen del «no ha cambiado» lee el título de la release
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}   # firma del OTA; sin el secreto no se firma
         run: |
           BETA="${{ steps.num.outputs.beta }}"
 
@@ -132,8 +135,9 @@ jobs:
           echo "publicar=si" >> "$GITHUB_OUTPUT"
 
           (cd public && zip -qr ../bundle.zip .)
-          printf '{"version":"%s","src":"%s","url":"https://github.com/%s/releases/download/beta/bundle.zip","channel":"beta"}\n' \
-            "$BETA" "$HUELLA" "$GITHUB_REPOSITORY" > version.json
+          # `checksum` (SEG-01): SHA-256 del zip; el plugin lo recalcula y tira el bundle si no casa.
+          # `signature`: el mismo SHA-256 firmado, solo si existe el secreto (ver deploy.yml).
+          node scripts/ota-manifiesto.mjs --zip bundle.zip --out version.json --version "$BETA" --src "$HUELLA" --url "https://github.com/$GITHUB_REPOSITORY/releases/download/beta/bundle.zip" --channel beta
           # El manifiesto de la APK va TAMBIÉN al canal (2026-07-26). Antes solo se subían el bundle
           # y version.json, así que en un móvil en beta `mcFetchManifest("apk.json")` daba 404, caía
           # a producción y leía el número de PRODUCCIÓN. Efecto: con la 34 puesta y la 35 anunciada
@@ -211,14 +215,15 @@ jobs:
       plan: ${{ steps.plan.outputs.plan }}
       deno: ${{ steps.plan.outputs.deno }}
       unit: ${{ steps.plan.outputs.unit }}
+      unit_shards: ${{ steps.plan.outputs.unit_shards }}
       beta_sources: ${{ steps.plan.outputs.beta_sources }}
       e2e: ${{ steps.plan.outputs.e2e }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -235,33 +240,41 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: node scripts/relevant-tests.mjs --ci
 
+  # Unitarios en trozos (1/12/2026): en una sola máquina eran 27 min y el cuello de la CI. El reparto
+  # es por peso medido (scripts/unit-shards.mjs) y la unión de los trozos es la suite entera
+  # (tests/ci-rapida.test.mjs lo comprueba con `run-tests --list`).
   unit:
     needs: plan
-    if: needs.plan.outputs.unit == 'true'
+    if: needs.plan.outputs.unit == 'true' && needs.plan.outputs.unit_shards != '[]' && needs.plan.outputs.unit_shards != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.unit_shards) }}
     concurrency:
-      group: beta-tests-unit
+      group: beta-tests-unit-${{ strategy.job-index }}
       cancel-in-progress: true
+    name: unit (${{ matrix.shard }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
       - name: Instalar dependencias
         run: npm ci
-      - uses: denoland/setup-deno@v2
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
         if: needs.plan.outputs.deno == 'true'
         with:
           deno-version: v2.x
-      - name: Unitarios y Deno (sin beta-sources)
+      - name: Unitarios y Deno (sin beta-sources), un trozo
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
         run: |
           printf '%s' "$PLAN" > relevant-plan.json
-          node scripts/run-tests.mjs --plan relevant-plan.json --part unit
+          node scripts/run-tests.mjs --plan relevant-plan.json --part unit --shard ${{ matrix.shard }}
 
   beta-sources:
     needs: plan
@@ -277,10 +290,10 @@ jobs:
       cancel-in-progress: true
     name: beta-sources (${{ matrix.shard }})
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
       - name: Instalar dependencias
@@ -306,10 +319,10 @@ jobs:
       cancel-in-progress: true
     name: ${{ matrix.part }} ${{ matrix.shard }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
       - name: Instalar dependencias

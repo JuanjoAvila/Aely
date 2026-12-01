@@ -46,8 +46,8 @@ await t("caducidad del sync: la telemetría lleva el diag cerrado (tarjeta y syn
   const {card,events}=mount({sync:async()=>({ok:false,authExpired:true,error:"x",diag:{api:"v1",http:401,snapAgeMin:90,restore:"yes",jar:"tr_device"}})});
   await card.doSync();await tick();
   const row=sanitize("error","tr_sync",JSON.stringify(events[0]));
-  assert.deepEqual(JSON.parse(row.detail),{schema:1,code:"auth_expired",origin:"tr_card_sync",snapshotAge:"h1_lt_24h",api:"v1",http:"401",restore:"yes"});
-  assert.ok(read("src/modules/11-app-main.js").includes('trLogFailure("broker_manual_sync","auth_expired",res.diag)'));
+  assert.deepEqual(JSON.parse(row.detail),{schema:1,code:"auth_expired",origin:"tr_card_sync",snapshotAge:"h1_lt_24h",api:"v1",http:"401",restore:"yes",stage:"other"});
+  assert.ok(read("src/modules/11-app-main.js").includes('trLogFailure("broker_manual_sync","auth_expired",res.diag,res)'));
 });
 await t("beta corre este guardián al tocar la tarjeta, el sanitizador o el puente",()=>{
   const runner=read("scripts/run-tests.mjs");
@@ -85,8 +85,9 @@ await t("el sanitizador tira lo que podría llevar teléfono, PIN o correo",()=>
   }
 });
 await t("v2 con aviso: tras el login se espera la aprobación sin pedir código",async()=>{
+  // Cuenta atrás de 1 s (bancos R1): con ella agotada, el primer `pending` para la tarjeta en vez de encadenar otra espera.
   const calls=[];
-  const {card,sets}=mount({login:async o=>{calls.push(["login",o]);return {ok:true,api:"v2",flow:"push",processId:"p-1"};},verify:async o=>{calls.push(["verify",o]);return {ok:false,pending:true,diag:{api:"v2",trCode:"PENDING"}};}});
+  const {card,sets}=mount({login:async o=>{calls.push(["login",o]);return {ok:true,api:"v2",flow:"push",processId:"p-1",countdown:1};},verify:async o=>{calls.push(["verify",o]);return {ok:false,pending:true,diag:{api:"v2",trCode:"PENDING"}};}});
   card.doLogin();for(let i=0;i<4;i++)await tick();
   assert.equal(calls[0][1].appVersion,"2.2631.13");assert.equal(calls[0][1].platform,"web-pro");
   assert.equal(calls[1][0],"verify");
@@ -146,6 +147,54 @@ await t("puente: verify v2 sondea hasta CONFIRMED, manda el código del autentic
   assert.deepEqual(r.out,{ok:true});assert.ok(r.calls[0].url.endsWith("/processes/p-2/authenticator-verification"));assert.equal(JSON.parse(r.calls[0].body).code,"123456");
   r=await inject(verifyJs("push","","p-3"),()=>[410,{errors:[{errorCode:"PROCESS_GONE"}]}]);
   assert.equal(r.out.ok,false);assert.equal(r.out.diag.trCode,"PROCESS_GONE");
+});
+
+// T0 de brókers (29/11/2026): los 47 auth_expired de 30 días llegaban sin `http` y no se sabía si
+// murió el refresco (401) o el WebSocket. Los textos son los que escribe hoy sync() en el puente.
+const TR_SYNC_ERR={
+  refresh401:"Tu sesión de TR caducó. Vuelve a conectar: PIN y código nuevo (el teléfono queda puesto).",
+  wsAuth:"Tu sesión de TR caducó (refresh: ok). Vuelve a conectar: PIN y código nuevo.",
+  waf403:"TR aún no deja pasar (control anti-bot · HTTP 403). Espera unos segundos y vuelve a sincronizar.",
+  wafNet:"TR aún no deja pasar (control anti-bot · Failed to fetch [sdk=1 tok=0]). Espera unos segundos y vuelve a sincronizar."};
+const syncRow=async res=>{const {card,events}=mount({sync:async()=>res});await card.doSync();await tick();assert.equal(events.length,1);return JSON.parse(sanitize("error","tr_sync",JSON.stringify(events[0])).detail);};
+await t("sync caducado en el refresco: stage refresh y http 401, con la edad de la foto",async()=>{
+  const d=await syncRow({ok:false,authExpired:true,error:TR_SYNC_ERR.refresh401,diag:{jar:"tr_device",snap:"tr_refresh,tr_session",snapAgeMin:2000,restore:"yes",restoreN:3}});
+  assert.deepEqual(d,{schema:1,code:"auth_expired",origin:"tr_card_sync",snapshotAge:"ge_24h",http:"401",restore:"yes",stage:"refresh"});
+});
+await t("sync caducado en el WebSocket con refresco ok: stage ws y http null (no ausente)",async()=>{
+  const d=await syncRow({ok:false,authExpired:true,error:TR_SYNC_ERR.wsAuth,diag:{snapAgeMin:30,restore:"hot_jar"}});
+  assert.deepEqual(d,{schema:1,code:"auth_expired",origin:"tr_card_sync",snapshotAge:"m5_lt_60m",restore:"hot_jar",stage:"ws",http:null});
+  assert.ok(Object.prototype.hasOwnProperty.call(d,"http"));
+});
+await t("refresco bloqueado por el WAF: stage refresh con su HTTP, o null si no hubo respuesta",async()=>{
+  assert.deepEqual(await syncRow({ok:false,wafBlocked:true,error:TR_SYNC_ERR.waf403,diag:{snapAgeMin:90}}),{schema:1,code:"soft_fail",origin:"tr_card_sync",snapshotAge:"h1_lt_24h",stage:"refresh",http:"403"});
+  assert.deepEqual(await syncRow({ok:false,wafBlocked:true,error:TR_SYNC_ERR.wafNet}),{schema:1,code:"soft_fail",origin:"tr_card_sync",snapshotAge:"unknown",stage:"refresh",http:null});
+});
+await t("un diag.stage estructurado de una APK futura gana al texto",async()=>{
+  const d=await syncRow({ok:false,authExpired:true,error:TR_SYNC_ERR.wsAuth,diag:{stage:"refresh",http:401}});
+  assert.equal(d.stage,"refresh");assert.equal(d.http,"401");
+});
+await t("texto desconocido: stage other y sin http inventado; el login no lleva stage",async()=>{
+  const d=await syncRow({ok:false,authExpired:true,error:"algo nuevo"});
+  assert.equal(d.stage,"other");assert.ok(!("http" in d));
+  const {card,events}=mount({login:async()=>({ok:false,error:"login v2 HTTP 400",diag:{api:"v2",http:400}})});card.doLogin();await tick();await tick();
+  assert.ok(!("stage" in events[0]));
+});
+await t("el detalle del sync no saca nunca cookies, teléfono ni el texto del error",async()=>{
+  const secret="tr_refresh=eyJhbGciOiJIUzI1NiJ9.SECRETO; +34612345678 ES7921000813610123456789";
+  const d=await syncRow({ok:false,authExpired:true,error:TR_SYNC_ERR.wsAuth+" "+secret,cookies:secret,diag:{jar:secret,snap:secret,stage:secret,http:secret,snapAgeMin:10}});
+  const txt=JSON.stringify(d);
+  for(const bad of ["eyJ","SECRETO","612345678","ES79","tr_refresh","caducó"]) assert.ok(!txt.includes(bad),bad+" en "+txt);
+  assert.deepEqual(Object.keys(d).sort(),["code","http","origin","schema","snapshotAge","stage"]);
+  // Un `http:null` que no venga de un stage válido no pasa el sanitizador.
+  assert.ok(!("http" in JSON.parse(sanitize("error","tr_sync",JSON.stringify({schema:1,code:"auth_expired",origin:"tr_card_sync",http:null})).detail)));
+});
+await t("los textos que se casan siguen siendo los que escribe el puente",()=>{
+  assert.ok(java.includes("error:'"+TR_SYNC_ERR.refresh401+"'"));
+  assert.ok(java.includes("r.error='"+TR_SYNC_ERR.wsAuth+"'"));
+  assert.ok(java.includes("r.error='TR aún no deja pasar (control anti-bot · '+rerr+')."));
+  assert.ok(java.includes("return 'HTTP '+s;")||java.includes("last='HTTP '+s;"));
+  assert.ok(java.includes("error:'error de conexión con TR'")&&java.includes("error:'TR cerró la conexión ('+e.code+')"));
 });
 
 console.log("tr-login-v2: "+(failed?failed+" FAIL":"PASS"));

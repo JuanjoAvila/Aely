@@ -17,11 +17,13 @@
      scripts de check-syntax.mjs la encuentra por regex y se lía, aunque esté dentro de un
      comentario. Pasó al añadir esta CSP.)
 
-     'unsafe-inline' es inevitable: la app entera va en un único bloque inline sin paso de build,
-     y en hosting estático no hay forma de poner un nonce por petición. Aun así, el resto de la
-     política sigue valiendo: object-src/base-uri a 'none' y connect-src cerrado son justo lo que
-     corta la exfiltración. (frame-ancestors se ignora en <meta>; GitHub Pages ya manda
-     X-Frame-Options: DENY.)
+     Aquí, en la fuente, script-src lleva 'unsafe-inline' porque varios e2e reescriben el HTML al
+     servirlo. Lo PUBLICADO no: `deploy.yml` y `beta.yml` pasan `scripts/csp-sellar.mjs` después de
+     minificar y lo cambian por la huella sha256 de cada bloque inline (ronda C, SEG-07), así que un
+     script inyectado no corre. El bundle de la APK (`build-www`) aún no se sella. object-src/base-uri
+     a 'none' y connect-src cerrado siguen cortando la exfiltración. frame-ancestors se ignora en
+     <meta> y GitHub Pages NO manda X-Frame-Options (medido el 18/11): contra el iframe, `12-boot`
+     no monta la app dentro de un marco (SEG-21).
 
      ⚠ OJO CON LOS ASSETS DE LAS RELEASES DE GITHUB (canal beta y descarga del APK).
      `github.com/.../releases/download/...` responde un **302 a otro dominio**, y la CSP se aplica
@@ -207,7 +209,6 @@
        4.26.96 raíz 0/0, 4.26.97…4.26.132 raíz 30/30. `clip` (no `hidden`) no crea contenedor de
        scroll ni de `fixed`, así que el host de la ola sigue siendo el único que desplaza. */
     overflow:clip;}
-  .brand{display:flex;align-items:center;gap:11px;}
 
   .tabbar{position:relative;display:flex;gap:4px;background:var(--bg-2);border:1px solid var(--line-soft);border-radius:16px;padding:5px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;}
   .tab{flex:0 0 auto;padding:9px 14px;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:7px;transition:color .2s,transform .15s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
@@ -226,7 +227,34 @@
      cuadro NATIVO del sistema: gris, tipografía ajena y botones «CANCEL/OK» en inglés aunque
      la app esté en español (petición 2026-07-15). Misma hoja inferior que .tabsheet, pero por
      encima de TODO: los paneles de Ajustes/Bancos llegan a z-index 215. */
-  .askback{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:230;display:flex;align-items:flex-end;justify-content:center;}
+  .askback{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:230;display:flex;align-items:flex-end;justify-content:center;
+    box-sizing:border-box;padding-top:calc(var(--safe-top) + 12px);}
+  /* Con 360, letra Enorme y el teclado abierto, la hoja era más alta que la ventana y el título de dos
+     líneas quedaba cortado arriba (filtro de diseño 242). Nunca pasa del margen seguro de arriba: si no
+     cabe, se desplaza por dentro y los botones se quedan pegados abajo. Cuando cabe, nada cambia. */
+  .askback>.tabsheet{max-height:100%;box-sizing:border-box;overflow-y:auto;overscroll-behavior:contain;}
+  /* Con campo, lo que se desplaza es SOLO la explicación: el campo, los atajos y los botones se quedan
+     a la vista. Desplazando la hoja entera, a 360 con Enorme y teclado el atajo «Todo» quedaba debajo
+     de los botones pegados y nada decía que hubiera más (19/11/2026). La explicación encoge hasta dos
+     líneas y, mientras le quede texto por debajo, se funde abajo: la pista de que se desplaza. */
+  @property --ask-fade{syntax:"<length>";inherits:false;initial-value:0px;}
+  .askback>.tabsheet:has(> .ask-in){display:flex;flex-direction:column;}
+  .askback>.tabsheet:has(> .ask-in)>*{flex:none;}
+  /* Aquí la hoja no pasa por debajo de los botones: su sombra tapaba el borde del último atajo. */
+  .askback>.tabsheet:has(> .ask-in)>.ask-btns{box-shadow:none;}
+  .askback>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){flex:0 1 auto;min-height:2.9em;overflow-y:auto;overscroll-behavior:contain;
+    -webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - var(--ask-fade)),transparent);
+    mask-image:linear-gradient(to bottom,#000 calc(100% - var(--ask-fade)),transparent);
+    animation:ask-fade linear both;animation-timeline:scroll(self);}
+  @keyframes ask-fade{from{--ask-fade:22px;}to{--ask-fade:0px;}}
+  /* Con poco alto (el teclado abierto) se aprietan los márgenes para que todo quepa sin desplazar. */
+  @media (max-height:520px){
+    .askback>.tabsheet:has(> .ask-in){padding-top:12px;}
+    .askback>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
+    .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
+    .askback .ask-btns{margin-top:8px;}
+  }
+  .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
   .ask-in.ask-in-compact{text-align:left;font-size:15px;font-weight:600;padding:10px 12px;letter-spacing:0;}
@@ -243,8 +271,17 @@
   .ask-opt:active{background:var(--sur2);}
   .ask-opt-t{font-size:14.5px;font-weight:700;}
   .ask-opt-s{font-size:12px;color:var(--muted);line-height:1.45;}
-  .ask-btns{display:flex;gap:8px;margin-top:14px;}
+  /* Pegados abajo cuando la hoja se desplaza por dentro. El fondo y la sombra sólida tapan el texto que
+     pasa por debajo sin mover nada: un relleno cambiaba el hueco de siempre en los diálogos sin campo. */
+  .ask-btns{display:flex;gap:8px;margin-top:14px;position:sticky;bottom:0;background:var(--surface);box-shadow:0 -14px 0 var(--surface);}
   .ask-btns .btn{flex:1;margin:0;}
+  /* Vista previa del informe del mes (19/11/2026): la imagen entera, sin recortar, y los botones
+     siempre a la vista aunque la letra sea Enorme (se reparten en dos filas si no caben). */
+  .ask-img{display:block;max-width:100%;max-height:calc(100dvh - 200px - var(--safe-bottom));width:auto;height:auto;
+    margin:0 auto;border-radius:14px;border:1px solid var(--line);object-fit:contain;
+    -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
+  .ask-preview .ask-btns{flex-wrap:wrap;}
+  .ask-preview .ask-btns .btn{flex:1 1 auto;min-width:96px;}
   /* Roles de cuenta (Patrimonio → Editar) */
   .rchip{font-size:11.5px;font-weight:700;padding:5px 10px;border-radius:9px;background:var(--bg-2);border:1px solid var(--line-soft);color:var(--muted);}
   .rchip.on{color:var(--on-mint);background:linear-gradient(160deg,var(--mint-bright),var(--mint));border-color:transparent;}
@@ -583,7 +620,7 @@
      La pestaña activa se comporta como `.settings-push`: `position:fixed` a pantalla
      (`inset:0` + `height:100%`), `touch-action:pan-y` (ver abajo), sin contain ni ancestro con
      `transform`. Sin caja a pantalla completa Android no pinta la ola (bisección
-     prod/beta + commit 37694684: el `top:safe-top+4` + `height:auto` del UX-01
+     prod/beta + commit d08b49bc: el `top:safe-top+4` + `height:auto` del UX-01
      mató el overscroll nativo).
 
      UX-01 (10/9): el tirón de ~44 px al cambiar de pestaña. El safe-top va en el
@@ -920,9 +957,10 @@
   .v4-seg-enter-up{animation:v4SegEnterUp .26s var(--ease) both;}
   /* Resalte de la deuda a la que te lleva un toque (28/10/2026): un borde menta que aparece y se
      apaga. Va en un ::after y solo anima su opacidad, así que no repinta la tarjeta. Con
-     movimiento reducido no aparece: el sitio ya lo dice el scroll. */
-  .v4-debt-card.v4-foco{position:relative;}
-  .v4-debt-card.v4-foco::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--mint);
+     movimiento reducido no aparece: el sitio ya lo dice el scroll. Cuelga de `.rpt-row` (la fila de Deudas y
+     Metas desde el Plan nuevo, ya `position:relative`): con la `.v4-debt-card` de antes la clase llegaba y no se
+     pintaba nada (4.26.273). */
+  .rpt-row.v4-foco::after{content:"";position:absolute;inset:-1px;border-radius:inherit;border:2px solid var(--mint);
     pointer-events:none;opacity:0;animation:v4Foco 1.6s var(--ease) both;}
   @keyframes v4Foco{0%{opacity:0;}25%{opacity:.9;}60%{opacity:.9;}100%{opacity:0;}}
   .v4-avatar{width:48px;height:48px;border-radius:50%;background:linear-gradient(150deg,var(--sur2),var(--sur));border:1px solid var(--line);
@@ -953,6 +991,27 @@
   .v4-bank-issue-sub > div{min-height:0;overflow:hidden;}
   .v4-bank-issue-sub p{margin:0;padding:0 0 12px 38px;font-size:12.5px;color:var(--muted);line-height:1.45;}
   html.reduce-motion .v4-bank-issue-sub{transition:none;}
+  /* Sesión de bróker caducada (29/11): una píldora de una línea pegada a lo que deja de
+     actualizarse, no una tarjeta encima. 28 px de dibujo y 44 de dedo con el `::after`. */
+  .v4-bs-list{display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+  .v4-bs-list.on{margin:2px 0 10px;}
+  .v4-bs-chip{position:relative;display:inline-flex;align-items:center;gap:7px;max-width:100%;min-height:28px;
+    padding:0 11px;border-radius:999px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
+    background:color-mix(in srgb,var(--coral) 7%,transparent);color:var(--text);font:inherit;font-size:12.5px;
+    font-weight:650;line-height:1.2;white-space:nowrap;cursor:pointer;animation:bsIn .16s ease-out both;}
+  .v4-bs-chip::after{content:"";position:absolute;inset:-8px -2px;}
+  .v4-bs-chip > i{flex:0 0 auto;width:7px;height:7px;border-radius:50%;background:var(--coral);}
+  .v4-bs-logo{flex:0 0 auto;display:inline-flex;margin-left:-2px;}
+  .v4-bs-t{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .v4-bs-cta{flex:0 0 auto;margin-left:3px;color:var(--coral);font-weight:800;}
+  .v4-bs-chip:active{transform:scale(.97);}
+  /* Dentro de la fila de la cuenta solo el estado: la fila ya abre su ficha al tocarla. */
+  .v4-bs-chip.estado{min-height:0;margin-top:3px;padding:0;border:none;background:none;font-size:12px;
+    color:var(--coral);cursor:inherit;}
+  .v4-bs-chip.estado::after{content:none;}
+  @keyframes bsIn{from{opacity:0}to{opacity:1}}
+  html.reduce-motion .v4-bs-chip{animation:none;}
+  @media (prefers-reduced-motion:reduce){ .v4-bs-chip{animation:none;} }
   .v4-bank-strip{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin-top:8px;padding:8px 12px;
     border-radius:12px;background:color-mix(in srgb,var(--tan) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--tan) 40%,transparent);color:var(--text);
@@ -985,14 +1044,16 @@
 
   .v42-net-ranges{display:flex;justify-content:center;gap:2px;margin-top:8px;}
   .v42-net-ranges button{position:relative;min-width:52px;height:30px;border-radius:15px;border:0;background:none;color:var(--muted-2);font-size:12.5px;font-weight:700;padding:0 10px;transition:background .2s,color .2s;}
-  .v42-net-ranges button:before{content:"";position:absolute;inset:-7px 0;}
+  /* Diana de 48 en CSS, no de 44: con la letra «Normal» todo va con `zoom` .92 y 44 se quedaban en
+     40 de pantalla (gate-240, D-01). 30 + 9 + 9. */
+  .v42-net-ranges button:before{content:"";position:absolute;inset:-9px 0;}
   .v42-net-ranges button[aria-pressed="true"]{background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint);}
   .v42-cycle-section{margin-top:22px;}
   .v42-cycle-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;font-size:14px;font-weight:700;}
-  /* 44 px de dedo como `.v4-section-h button.link`; el margen negativo devuelve el alto que gana
-     para que la cabecera no crezca (medía 20 px de alto, auditoría 15/11); el -2 de la derecha
-     anula el margen de la cabecera y alinea el texto con el de las demás secciones. */
-  .v42-cycle-head .link{color:var(--mint);font-size:13px;font-weight:700;min-height:44px;padding:10px 8px;margin:-10px -2px -10px 0;}
+  /* 48 px de dedo en CSS como `.v4-section-h button.link` (44 de pantalla con «Normal»); el margen
+     negativo devuelve el alto que gana para que la cabecera no crezca (medía 20 px de alto,
+     auditoría 15/11); el -2 de la derecha anula el margen de la cabecera y alinea el texto. */
+  .v42-cycle-head .link{color:var(--mint);font-size:13px;font-weight:700;min-height:48px;padding:12px 8px;margin:-12px -2px -12px 0;}
   .v42-cycle{gap:14px;padding:14px 16px;cursor:pointer;}
   .v42-cycle-ring{position:relative;width:76px;height:76px;flex:0 0 auto;}
   .v42-cycle-percent{position:absolute;inset:0;display:flex;align-items:baseline;justify-content:center;padding-top:25px;font-family:'Fraunces',Georgia,serif;font-size:21px;font-weight:600;line-height:1;color:var(--text);}
@@ -1004,7 +1065,7 @@
   .v42-cycle-of{font-size:13px;color:var(--muted);white-space:nowrap;}
   .v42-cycle-pace{font-size:12.5px;color:var(--muted);margin-top:4px;}
   .v42-cycle-pace b{font-weight:700;color:var(--cycle-color);}
-  /* La duración la fija el ajustador de vibración (mcHapticApplyCss): anillo y onda, a la par. */
+  /* La duración la fija la vibración del anillo (mcHapticApplyCss): anillo y onda, a la par. */
   .v42-cycle-draw{animation:v42-cycle-draw var(--v42-cycle-ms,1.1s) .15s cubic-bezier(.65,0,.35,1) both;animation-play-state:var(--v42-play,running);}
   @keyframes v42-cycle-draw{from{stroke-dasharray:0 100;}to{stroke-dasharray:var(--cycle-pct) 100;}}
   @media(prefers-reduced-motion:reduce){
@@ -1032,7 +1093,9 @@
   .v4-budget-txt .ph{font-size:14.5px;color:var(--muted);line-height:1.45;margin-top:6px;text-wrap:pretty;}
   .v4-section{margin-top:22px;}
   .v4-section-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:15px;font-weight:800;}
-  .v4-section-h button.link{color:var(--mint);font-weight:700;font-size:13px;background:none;border:none;min-height:44px;padding:10px 8px;cursor:pointer;}
+  /* 48 en CSS (44 de pantalla con «Normal», ver `.v42-net-ranges`); el margen devuelve los 4 px para
+     que la cabecera de sección no crezca. */
+  .v4-section-h button.link{color:var(--mint);font-weight:700;font-size:13px;background:none;border:none;min-height:48px;padding:12px 8px;margin:-2px 0;cursor:pointer;}
   /* «En noviembre» junto a «Próximos cargos» cuando lo que se ve es del mes que viene. */
   .v4-upcoming-mes{margin-left:8px;color:var(--muted);font-weight:600;font-size:13px;}
   .v4-section .v4-mov{min-height:60px;}
@@ -1049,6 +1112,11 @@
   @media (prefers-reduced-motion:reduce){ .v4-nogoal-row:active{transform:none;} }
   .v4-charge{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--line-soft);}
   .v4-charge:first-child{border-top:none;}
+  /* «Para revisar» de Inicio: la misma fila, pero botón (lleva a Recibos). Sin el aspecto de botón
+     del sistema: ni fondo, ni borde salvo la raya, y el texto a la izquierda. */
+  .v4-charge-btn{width:100%;background:none;border-width:1px 0 0;border-style:solid;border-color:var(--line-soft);border-radius:0;color:inherit;font:inherit;text-align:left;cursor:pointer;}
+  .v4-charge-btn:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .v4-charge-btn span{display:block;}
   .v4-charge .dt{width:44px;text-align:center;flex:0 0 auto;}
   .v4-charge .dt .d{font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:600;line-height:1;}
   .v4-charge .dt .m{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted-2);font-weight:700;margin-top:2px;}
@@ -1059,8 +1127,17 @@
   /* Plan › Recibos v6 (docs/design/plan-recibos/SPEC.md §2). Paleta texto/gris/menta: aquí no
      hay rojos ni amarillos de alarma, lo que hay que mirar ya va en «Para revisar». */
   .pr6-sum{display:flex;flex-direction:column;gap:12px;}
-  .pr6-sum .pr6-big{font-size:46px;font-weight:600;letter-spacing:-1px;line-height:1;}
+  .pr6-sum .pr6-big{font-size:46px;font-weight:600;letter-spacing:-1px;line-height:1;white-space:nowrap;}
   .pr6-count{font-size:14px;color:var(--muted);}
+  /* Cabecera tocable (abre «A dónde va tu sueldo»): igual que antes a la vista. */
+  button.pr6-sum-tap{display:grid;grid-template-columns:minmax(0,1fr);row-gap:12px;width:100%;margin:0;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;min-height:44px;}
+  .pr6-sum-tap:focus-visible{outline:2px solid var(--mint-bright);outline-offset:4px;border-radius:10px;}
+  /* Pestañas de Plan como el diseño plan-mezcla: sin caja, píldora menta suave sobre el fondo oscuro. */
+  .v4-seg.v4-plan-tabs{justify-content:center;background:transparent;border:0;padding:0;gap:6px;margin-top:14px;}
+  .v4-plan-tabs+.rpt-sec{margin-top:6px;}
+  .v4-plan-tabs .v4-seg-btn{flex:0 0 auto;min-height:44px;padding:0 20px;border-radius:999px;transition:background .25s var(--ease),color .25s var(--ease);}
+  .v4-plan-tabs .v4-seg-btn.on{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint-bright);}
+  html[data-theme="light"] .v4-plan-tabs .v4-seg-btn.on{color:var(--mint-ink);}
   /* La flecha no se esconde nunca: sin ella no se ve que la píldora se abre. En FILA también a 360 y
      393 (SPEC §2.2; auditoría de diseño 237, P2-2): apiladas, la tarjeta cambiaba de forma según el
      móvil y empujaba «Para revisar» fuera del primer pantallazo. Las dos parten de cero y crecen igual
@@ -1081,22 +1158,45 @@
   @media (prefers-reduced-motion:reduce){ .pr6-paid-in{animation:none;} }
   html.reduce-motion .pr6-paid-in{animation:none;}
   .pr6-sec{margin-top:22px;display:flex;flex-direction:column;gap:8px;}
-  .pr6-sec-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-bottom:0;font-size:17px;font-weight:800;}
+  .pr6-sec-h{display:flex;align-items:center;justify-content:space-between;padding:0 4px;margin-bottom:0;font-size:15px;font-weight:800;}
   /* El botón «Todos» lleva 8 px de relleno propio: sin compensarlo el texto acababa ~16 px antes del borde de las tarjetas. */
   .pr6-sec-h button.link{margin-right:-8px;}
-  .pr6-sec-h button.pr6-todos{display:flex;align-items:center;gap:4px;font-size:15px;color:var(--mint-bright);}
+  .pr6-sec-h button.pr6-todos{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--mint-bright);}
   /* Traspasos y entradas: la misma tarjeta que Pendiente, pero no se tocan. */
   .pr6-sec div.v4-charge.pr6-row{cursor:default;}
-  .pr6-n{margin-left:8px;font-size:14px;font-weight:700;color:var(--muted);}
-  .pr6-sec .v4-charge.pr6-row,.pr6-sec .v4-charge.pr6-rev{width:100%;gap:14px;padding:12px 16px 12px 12px;border:1px solid var(--line-soft);
+  .pr6-n{margin-left:8px;white-space:nowrap;font-size:13px;font-weight:700;color:var(--muted);}
+  .pr6-sec .v4-charge.pr6-row,.pr6-sec .v4-charge.pr6-rev{width:100%;padding:12px 16px;border:1px solid var(--line-soft);
     border-radius:20px;background:var(--surface);color:inherit;font:inherit;text-align:left;cursor:pointer;}
-  .pr6-sec .v4-charge.pr6-rev{padding:14px 16px;}
-  .pr6-row .dt{width:52px;height:56px;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .pr6-row .dt .d{font-size:22px;}
-  .pr6-row .dt .m{font-size:11.5px;letter-spacing:1px;color:var(--muted);}
-  .pr6-row .nm,.pr6-rev .nm,.pr6-prow .nm{display:flex;flex-direction:column;gap:2px;font-weight:600;font-size:16px;}
-  .pr6-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .pr6-row .sub,.pr6-rev .sub{font-size:13px;margin-top:0;}
+  .pr6-row .dt{width:44px;height:44px;border-radius:12px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .pr6-row .nm,.pr6-rev .nm,.pr6-prow .nm{display:flex;flex-direction:column;gap:2px;}
+  /* Nada cortado (gate-240, D-03): «Seguro …» o «Comuni…» no decían qué recibo era, y con letra
+     Enorme a 360 la elipsis se comía casi todos. El nombre parte en renglones (entre palabras; solo
+     una palabra que no cabe sola se parte). */
+  .pr6-nm{min-width:0;overflow-wrap:break-word;}
+  /* Con Enorme en un móvil estrecho, partir no basta: el importe se quedaba ~40 % de la fila y el
+     nombre bajaba a nueve renglones. La rejilla de «Próximos cargos» de Inicio: el nombre ocupa todo
+     el ancho y el importe (con su «cuándo») baja a la línea gris, a la derecha. */
+  @media (max-width:430px){
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge > :first-child{grid-row:1 / span 2;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge > .nm{display:contents;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge .pr6-nm{grid-column:2 / 4;grid-row:1;align-self:end;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge .nm > .sub{grid-column:2;grid-row:2;align-self:start;min-width:0;overflow-wrap:anywhere;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge .nm > .sub .mc-pt{white-space:normal;}
+    html.hugetext :is(.pr6-sec,.pr6-paid) .v4-charge > :last-child{grid-column:3;grid-row:2;align-self:start;}
+    html.hugetext .pr6-mg-sec .pr6-row .sub{white-space:normal;overflow:visible;text-overflow:clip;}
+    /* La cifra grande no parte «1.298,02 / €»: se encoge con la tarjeta antes que bajar el €. */
+    html.hugetext .pr6-sum .pr6-big{font-size:min(46px,14cqw);}
+    /* La fila de cada bróker (Inversiones y Cartera): con Enorme, «MyInvestor» no cabe al lado de
+       «2.000 €» y se montaba encima (filtro de diseño, ronda F). El importe baja bajo el nombre. */
+    html.hugetext button.v4-mov[data-broker-key]{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:2px;align-items:center;}
+    html.hugetext button.v4-mov[data-broker-key] > .tile{grid-row:1 / span 2;}
+    html.hugetext button.v4-mov[data-broker-key] > .nm{grid-column:2;grid-row:1;min-width:0;}
+    html.hugetext button.v4-mov[data-broker-key] > div:nth-child(3){grid-column:2;grid-row:2;justify-self:start;text-align:left !important;}
+    html.hugetext button.v4-mov[data-broker-key] > div:nth-child(3):has(.chev){grid-column:2 / 4;justify-self:stretch;justify-content:space-between;}
+    html.hugetext button.v4-mov[data-broker-key] > .chev{grid-column:3;grid-row:1 / span 2;}
+  }
+  .pr6-row .sub,.pr6-rev .sub{margin-top:0;}
   /* Sin elipsis (auditoría de diseño 237, P1-1): «Sabadell · f…» no decía nada. Si no cabe, el
      renglón parte ENTRE trozos (`mcTrozos`, también en Cartera); cada trozo corto va entero. */
   .pr6-sub-cat{display:block;min-width:0;}
@@ -1104,12 +1204,13 @@
   /* Baldosa de los bienes: la caja de 44 de las cuentas, en superficie (el blanco es de los logos). */
   .v4-mov .tile.v4-bien-tile{width:44px;height:44px;margin:0 1px;background:var(--surface-2);}
   /* Columna derecha: el importe y, debajo, cuándo toca (como Suscripciones). */
-  .pr6-am{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
-  .pr6-when{font-size:13px;font-weight:700;color:var(--muted);white-space:nowrap;}
+  .pr6-am{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:0;}
+  .pr6-when{font-size:12.5px;font-weight:500;color:var(--muted);white-space:nowrap;}
   .pr6-when.soon{color:var(--text);}
-  /* 19 px y no --fs-row-amt: es la medida del SPEC de Recibos (docs/design/plan-recibos),
-     que manda sobre la escala general (lote 235, DIS-38). */
-  .pr6-row .am,.pr6-rev .am{font-size:19px;font-weight:600;white-space:nowrap;}
+  /* Nombre, día, mes, importe y secundario de las filas son los de «Próximos cargos» de Inicio
+     (`.v4-charge`): Recibos tenía los suyos, más grandes, y el dueño veía la app en dos escalas
+     (21/11/2026). Aquí solo queda lo que Inicio no tiene. */
+  .pr6-row .am,.pr6-rev .am{white-space:nowrap;}
   /* El motivo es una subfila más, como la de «Por pagar»: en negrita y blanco pesaba lo mismo que
      el nombre (auditoría de diseño 237, P2-3). El icono y la sección ya dicen que hay que mirarlo. */
   .pr6-rev .pr6-why{font-weight:500;color:var(--muted);}
@@ -1121,7 +1222,7 @@
      tarjeta; en Recibos era fondo: «Ver menos» bajaba y las filas llegaban después (vídeo 12/11). */
   .pr6-fold{display:grid;grid-template-rows:0fr;overflow:hidden;opacity:0;margin-top:-8px;transition:grid-template-rows var(--pr6-fd,.35s) var(--ease),opacity calc(var(--pr6-fd,.35s)*.714) ease;}
   .pr6-fold.open{grid-template-rows:1fr;opacity:1;}
-  .pr6-fold-in{min-height:0;display:flex;flex-direction:column;gap:8px;transition:padding var(--pr6-fd,.35s) var(--ease);}
+  .pr6-fold-in{min-height:0;min-width:0;display:flex;flex-direction:column;gap:8px;transition:padding var(--pr6-fd,.35s) var(--ease);}
   /* Listas con «Ver los N» (`pr6Tres`): lo que aparece es lo que hay DENTRO de cada fila, no la fila.
      En Personas las filas no tienen fondo (el fondo es la tarjeta, fuera del pliegue): el ojo ve la
      tarjeta crecer con el borde y el texto encenderse. Recibos son tarjetas sueltas DENTRO del pliegue
@@ -1147,28 +1248,29 @@
   .pr6-chev,.rp4-prog i::after{will-change:transform;}
   .pr6-sec .pr6-fold.open .pr6-fold-in{padding-top:8px;}
   .pr6-more{align-self:center;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 16px;border:0;background:transparent;
-    color:var(--mint-bright);font-size:15px;font-weight:700;cursor:pointer;}
+    color:var(--mint-bright);font-size:13px;font-weight:700;cursor:pointer;}
   .pr6-chev{flex:none;transition:transform .3s var(--ease);}
   .pr6-more[aria-expanded="true"] .pr6-chev{transform:rotate(180deg);}
   .pr6-empty{padding:14px 16px;border-radius:20px;background:var(--surface);border:1px solid var(--line-soft);font-size:15px;font-weight:700;}
   .pr6-paid{margin-top:14px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;overflow:hidden;}
-  .pr6-paid-h{width:100%;display:flex;align-items:center;gap:12px;min-height:56px;padding:0 16px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;}
+  .pr6-paid-h{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:56px;padding:6px 16px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;}
   .pr6-tick{width:28px;height:28px;flex:none;border-radius:14px;background:var(--surface-2);color:var(--mint-bright);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;}
   /* Una línea donde cabe; sin elipsis (auditoría de diseño 237: «Ya ha entra…»). Con la letra muy
      grande el título baja de renglón entero antes que cortarse. */
-  .pr6-paid-t{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;font-size:16px;font-weight:700;}
+  .pr6-paid-t{flex:1 0 auto;display:flex;align-items:baseline;font-size:15px;font-weight:800;}
   .pr6-paid-l{white-space:nowrap;}
   .pr6-paid-t .pr6-n{flex:none;margin-left:4px;}
-  .pr6-paid-amt{flex:none;white-space:nowrap;font-size:15px;font-weight:700;color:var(--muted);}
+  .pr6-paid-amt{flex:none;margin-left:auto;white-space:nowrap;font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;font-variant-numeric:tabular-nums;color:var(--muted);}
   .pr6-paid-h .pr6-chev{display:block;color:var(--mint-bright);}
   .pr6-paid-h[aria-expanded="true"] .pr6-chev{transform:rotate(180deg);}
   .pr6-paid .pr6-fold{margin-top:0;}
   .pr6-paid .pr6-fold-in{gap:0;}
   .pr6-paid .v4-charge.pr6-prow{width:100%;padding:11px 16px;gap:12px;border:0;border-top:1px solid var(--line-soft);background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;}
   .pr6-prow .pr6-tick{width:24px;height:24px;font-size:12px;}
-  .pr6-prow .nm{font-size:15px;color:var(--muted);}
-  .pr6-prow .sub{font-size:12px;}
-  .pr6-prow .am{font-family:inherit;font-size:15px;font-weight:700;color:var(--muted);}
+  .pr6-prow .nm{color:var(--muted);}
+  .pr6-prow .am{color:var(--muted);}
+  /* En claro, .55 de opacidad dejaba las filas pagadas en ~2,3:1. */
+  html[data-theme="light"] .pr6-paid .v4-paid{opacity:.75;}
   /* Ficha del recibo: dos pasos en un carril (ficha → «¿Cuál es el cargo?»), el que no se ve se
      pliega en alto para que la hoja mida lo que enseña. */
   .v4-sheet.pr6-ficha{padding-left:0;padding-right:0;overflow-x:hidden;}
@@ -1182,14 +1284,18 @@
     transition:opacity .28s ease,max-height .36s var(--ease);}
   .pr6-step.on{max-height:none;overflow:visible;opacity:1;}
   .pr6-ficha-h,.pr6-pick-h{display:flex;align-items:center;gap:14px;}
-  .pr6-dt{width:56px;height:60px;flex:none;border-radius:16px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;}
-  .pr6-dt .d{font-size:24px;font-weight:600;line-height:1;}
-  .pr6-dt .m{font-size:11.5px;font-weight:800;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
-  .pr6-ficha-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  /* Nombre largo + importe: el importe baja bajo el nombre antes que pisarlo, y una palabra que no cabe
+     sola se parte (filtro de diseño 21/11/2026: «compania» sobre «1.052,71 €» a 360). */
+  .pr6-ficha-h{flex-wrap:wrap;}
+  .pr6-ficha-h .pr6-ficha-a{margin-left:auto;}
+  .pr6-dt{width:48px;height:52px;flex:none;border-radius:14px;background:var(--surface-2);display:flex;flex-direction:column;align-items:center;justify-content:center;}
+  .pr6-dt .d{font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:600;line-height:1;}
+  .pr6-dt .m{font-size:10px;font-weight:700;letter-spacing:.6px;color:var(--muted);text-transform:uppercase;}
+  .pr6-ficha-t{flex:1 1 9em;min-width:0;display:flex;flex-direction:column;gap:2px;overflow-wrap:anywhere;}
   .pr6-ficha-n{font-size:20px;font-weight:700;outline:none;}
-  .pr6-ficha-s{font-size:14px;color:var(--muted);}
+  .pr6-ficha-s{font-size:13px;color:var(--muted);}
   .pr6-ficha-a{font-size:24px;font-weight:600;white-space:nowrap;}
-  .pr6-pick-t{font-size:22px;font-weight:600;}
+  .pr6-pick-t{font-size:22px;font-weight:550;}
   .pr6-chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:-6px;}
   .pr6-chip{display:inline-flex;align-items:center;height:30px;padding:0 12px;border-radius:15px;background:var(--bg);font-size:13px;font-weight:700;color:var(--muted);}
   .pr6-cargo{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:16px;background:var(--bg);}
@@ -1211,9 +1317,14 @@
   .pr6-cand.on{border-color:var(--mint);}
   .pr6-cand.pend{cursor:default;opacity:.62;border-style:dashed;}
   .pr6-cand-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
-  .pr6-cand-n{font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .pr6-cand-s{font-size:13px;color:var(--muted);}
-  .pr6-cand-a{font-family:'Fraunces',Georgia,serif;font-size:18px;font-weight:600;white-space:nowrap;}
+  .pr6-cand-n{font-size:15px;font-weight:700;overflow-wrap:break-word;}
+  /* Con Enorme el importe baja bajo el nombre (la fila envuelve) y el nombre nunca se parte a mitad de
+     palabra salvo que una sola no quepa en la tarjeta («Sab/adel/l» a 360, filtro 21/11/2026). */
+  html.hugetext .pr6-cand{flex-wrap:wrap;}
+  html.hugetext .pr6-cand-t{flex:1 1 7em;min-width:min(100%,min-content);}
+  html.hugetext .pr6-cand-a{margin-left:auto;}
+  .pr6-cand-s{font-size:12.5px;color:var(--muted);}
+  .pr6-cand-a{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;white-space:nowrap;}
   .pr6-ring{width:24px;height:24px;flex:none;border-radius:12px;border:2px solid var(--muted-2);color:transparent;display:flex;align-items:center;justify-content:center;
     font-size:12px;font-weight:900;transition:background .2s ease,border-color .2s ease,color .2s ease;}
   .pr6-cand.on .pr6-ring,.pr6-ring.on{background:var(--mint);border-color:var(--mint);color:var(--on-mint);}
@@ -1232,7 +1343,7 @@
      el que no se ve se pliega en alto. El botón de abajo va pegado para que no lo tape el teclado. */
   /* Alto fijo: cada paso mide distinto y la hoja subía y bajaba de golpe al pasar de uno a otro
      (beta 4.26.200, «el botón de Siguiente hace cosas raras»). Ahora solo se mueve el carril. */
-  .v4-sheet.rp4{padding-bottom:0;height:88dvh;display:flex;flex-direction:column;overflow:hidden;}
+  .v4-sheet.rp4{padding-bottom:0;height:calc(88dvh / var(--zoom,1));display:flex;flex-direction:column;overflow:hidden;}
   /* Solo scrollea el cuerpo: la cabecera (Atrás y progreso) y el botón quedan fuera. Con el botón
      pegado DENTRO del scroll, la hoja pasaba de no scrollear a scrollear al abrir «Más opciones» o
      «En varios pagos»; Chromium crea entonces una capa nueva para el contenido y en su móvil (120 Hz)
@@ -1247,7 +1358,7 @@
   .rp4-prog i{flex:1;height:4px;border-radius:2px;background:var(--line);position:relative;overflow:hidden;}
   .rp4-prog i::after{content:"";position:absolute;inset:0;background:var(--mint);transform:scaleX(0);transform-origin:left;transition:transform .36s var(--ease);}
   .rp4-prog i.on::after{transform:scaleX(1);}
-  .rp4-h{margin:0;font-size:24px;font-weight:600;font-family:'Fraunces',Georgia,serif;outline:none;}
+  .rp4-h{margin:0;font-size:22px;font-weight:550;font-family:'Fraunces',Georgia,serif;outline:none;}
   .rp4-step{padding-bottom:12px;}
   .rp4-dim{color:var(--muted);font-weight:600;}
   .rp4-dup{display:flex;align-items:center;gap:10px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line-soft);background:var(--surface-2);color:inherit;font:inherit;text-align:left;cursor:pointer;}
@@ -1256,8 +1367,6 @@
   .rp4-visto{display:flex;flex-direction:column;gap:8px;}
   .rp4-visto-bank{white-space:normal;overflow:visible;text-overflow:unset;line-height:1.35;}
   .pr6-dt.rp4-dt-s{width:42px;height:44px;border-radius:12px;background:var(--bg);}
-  .pr6-dt.rp4-dt-s .d{font-size:17px;}
-  .pr6-dt.rp4-dt-s .m{font-size:11px;}
   .rp4-sugs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
   .rp4-sug{display:flex;align-items:center;gap:10px;height:48px;padding:0 12px;border-radius:16px;border:1px solid var(--line-soft);background:var(--surface);color:var(--text);
     font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer;transition:border-color .2s ease,background .2s ease;}
@@ -1268,11 +1377,13 @@
   /* El nombre, en un renglón y centrado: uno largo ocupaba dos, alineados a la izquierda, y empujaba
      «¿Cuánto es?» por debajo de la barra de progreso (auditoría 9/11). */
   .rp4-amt > .rp4-dim{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  /* En pantallas bajas (393×727) el paso del importe no cabía por 19 px y al tocar las teclas de abajo
-     el cuerpo se desplazaba y tapaba el título: teclas algo más bajas y el paso entero a la vista. */
-  @media (max-height:760px){ .v4-sheet.rp4 .v4-keys button{height:50px;} }
-  .rp4-amt-v{font-size:44px;font-weight:600;border-radius:12px;padding:0 8px;transition:background .2s ease;}
-  .rp4-amt-v.fresh{background:var(--surface-2);}
+  /* Las teclas se quedan en 56 (dueño, D-13): con Enorme o en pantalla baja el paso se desplaza y
+     «Siguiente» queda fuera del carril que scrollea, nunca encima de una tecla. Con Enorme el
+     nombre sobra (ya va en la barra de pasos) y el bloque del importe pierde aire. */
+  html.hugetext .rp4-amt{gap:4px;padding:0;}
+  html.hugetext .rp4-amt > .rp4-dim{display:none;}
+  /* Los importes grandes van SIN recuadro detrás, ni elegidos ni a punto de sustituirse (feedback 26/11: «es horrible»). */
+  .rp4-amt-v{font-size:44px;font-weight:600;border-radius:12px;padding:0 8px;}
   .rp4-var,.rp4-mode,.rp4-mes{border:1px solid var(--line-soft);background:var(--surface);color:var(--text);font:inherit;font-weight:700;cursor:pointer;
     transition:background .2s ease,color .2s ease,border-color .2s ease;}
   .rp4-var{height:36px;padding:0 14px;border-radius:18px;font-size:13px;color:var(--muted);}
@@ -1313,10 +1424,35 @@
   .rp4-row:first-child{border-top:0;}
   .rp4-row:disabled{cursor:default;}
   .rp4-row-k{flex:none;font-size:14px;color:var(--muted);font-weight:700;}
-  .rp4-row-v{flex:1;min-width:0;text-align:right;font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .rp4-row-v{flex:1;min-width:0;text-align:right;font-size:15px;font-weight:700;overflow-wrap:anywhere;}
   .rp4-foot{flex:none;padding:10px 20px calc(14px + var(--safe-bottom));background:var(--bg-2);}
   .rp4-cta{width:100%;height:52px;transition:background .28s var(--ease),color .28s var(--ease);}
   .rp4-cta.is-wait{background:color-mix(in srgb,var(--mint) 38%,var(--bg-2));pointer-events:none;}
+  /* Hojas de alta de una pantalla (Añadir deuda, Nueva meta, Añadir bien): el cascarón de Añadir recibo con un solo
+     carril. Importe protagonista, celdas compactas que se teclean con el mismo teclado, lo opcional plegado. */
+  .rpa-in{padding:0 20px 12px;display:flex;flex-direction:column;gap:14px;}
+  .rpa-t{flex:1;min-width:0;overflow-wrap:anywhere;}
+  .rpa-name{display:flex;align-items:center;gap:8px;}
+  .rpa-name .rp4-name{flex:1;min-width:0;}
+  .rpa-amt{background:none;border:0;color:var(--text);cursor:pointer;padding:4px 14px;border-radius:14px;}
+  .rpa .rp4-top{min-height:54px;}
+  .rpa .rp4-name{background:var(--surface);}
+  .rpa-ph{color:var(--muted-2);}
+  .rpa-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .rpa-cell{display:flex;flex-direction:column;gap:2px;min-height:56px;min-width:0;padding:8px 12px;border-radius:16px;border:1px solid var(--line-soft);background:var(--surface);
+    color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color .2s ease,background .2s ease;}
+  .rpa-cell.on{border-color:var(--mint);background:var(--surface-2);}
+  .rpa-cell.wide{grid-column:1/-1;}
+  .rpa-cell:disabled,.rpa-amt:disabled{opacity:.5;cursor:default;}
+  .rpa .rpt-rsv{margin-top:2px;}
+  .rpa-cell-l{font-size:12px;font-weight:600;color:var(--muted);}
+  .rpa-cell-v{font-size:15px;font-weight:700;overflow-wrap:anywhere;}
+  .rpa-cell-v.ph{color:var(--muted-2);font-weight:600;}
+  .rpa-more{gap:10px;}
+  .rpa-emo{flex:none;width:52px;height:52px;border-radius:16px;border:1px solid var(--line-soft);background:var(--bg);font-size:22px;line-height:1;cursor:pointer;}
+  .rpa-del{flex:none;font-size:13px;}
+  .rpa-cuentas .v4-chips{padding-bottom:0;margin-bottom:0;}
+  .rpa-cuentas .rpa-k{font-size:12px;margin-bottom:6px;}
   /* Personas y compartidos (tanda 5, SPEC §6-§7): rejilla de 5 columnas, no carrusel. */
   .pe-ava{width:38px;height:38px;flex:none;border-radius:19px;background:var(--surface);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;
     font-size:15px;font-weight:800;color:var(--text);transition:background .2s ease,color .2s ease,border-color .2s ease;}
@@ -1379,14 +1515,14 @@
      persona con Bizum quedaba un vacío entre los chips y «Sus recibos» (auditoría 4.26.218). */
   .v4-sheet.pr6-ll>.pr6-fold{margin-top:-16px;}
   .v4-sheet.pr6-ll>.pr6-fold.open>.pr6-fold-in{padding-top:16px;}
-  .pr6-ll-t{margin:0;font-size:24px;font-weight:600;outline:none;}
+  .pr6-ll-t{margin:0;font-size:22px;font-weight:550;outline:none;}
   .pr6-ll-b{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:18px;background:var(--surface-2);}
   .pr6-ll-h{display:flex;align-items:center;gap:12px;}
-  .pr6-ll-n{font-size:16px;font-weight:700;}
-  .pr6-ll-f{font-size:12px;}
+  .pr6-ll-n{font-size:15px;font-weight:700;}
+  .pr6-ll-f{font-size:12.5px;}
   .pr6-ll-r{display:flex;flex-direction:column;align-items:flex-end;gap:1px;flex:none;}
-  .pr6-ll-l{font-size:11.5px;font-weight:700;color:var(--muted);}
-  .pr6-ll-a{font-size:22px;font-weight:600;white-space:nowrap;}
+  .pr6-ll-l{font-size:12.5px;font-weight:700;color:var(--muted);}
+  .pr6-ll-a{font-size:var(--fs-row-amt);font-weight:550;white-space:nowrap;}
   .pr6-ll-b .pr6-fold{margin-top:-10px;}
   .pr6-ll-det{gap:6px;font-size:14px;}
   .pr6-ll-b .pr6-fold.open .pr6-ll-det{padding-top:10px;}
@@ -1425,8 +1561,7 @@
   .pr6-ll-undo{flex:0 0 auto;height:36px;padding:0 14px;}
   .pr6-ll-col .pr6-lbl{margin-bottom:0;}
   .pr6-nd-v{display:flex;justify-content:center;}
-  .pr6-nd-v .serif{font-size:44px;font-weight:600;line-height:1;padding:6px 14px;border-radius:16px;transition:background .2s ease;}
-  .pr6-nd-v .serif.sel{background:var(--surface-2);}
+  .pr6-nd-v .serif{font-size:44px;font-weight:600;line-height:1;padding:6px 14px;}
   .pr6-nd-d{display:flex;align-items:center;gap:10px;}
   .pr6-nd-d .num{flex:1;text-align:center;font-size:15px;font-weight:700;}
   .pr6-nd-b{width:44px;height:40px;border-radius:12px;border:0;background:var(--surface-2);color:var(--text);font-size:20px;font-weight:700;cursor:pointer;touch-action:none;user-select:none;}
@@ -1438,6 +1573,29 @@
      entera desaparecía de golpe un fotograma antes de entrar. Capa fija para que no nazca al tocar. */
   .pr6-vistas{will-change:transform,opacity;}
   .pr6-sum-h{display:flex;align-items:center;gap:2px;}
+  /* La cabecera de Recibos con el dibujo de la de Metas: sin tarjeta, título pequeño, cifra más grande y blanca, y las dos
+     respuestas («¿Te llega?» y «Te deben») como tarjeta de dos celdas con divisor. */
+  .pr6-sum.pr6-flat{background:none;border:0;box-shadow:none;border-radius:0;padding:6px 0 2px;gap:0;}
+  .pr6-sum.pr6-flat::before,.pr6-sum.pr6-flat::after{display:none;}
+  .pr6-flat .v4-micro{font-size:15px;font-weight:800;line-height:1.4;letter-spacing:0;text-transform:none;color:var(--text);}
+  .pr6-sum.pr6-flat .pr6-big{font-size:min(38px,11cqi);margin-top:4px;}
+  .pr6-flat .pr6-count{font-size:12.5px;font-weight:500;margin-top:6px;}
+  .pr6-flat .pr6-pills{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;margin-top:16px;border-radius:20px;background:linear-gradient(180deg,var(--sur),var(--bg-2));border:1px solid var(--line-soft);box-shadow:var(--shadow);overflow:hidden;}
+  .pr6-flat .pr6-pill{background:none;border-radius:0;min-height:0;min-width:0;padding:14px 16px;gap:8px;white-space:normal;}
+  .pr6-flat .pr6-pill+.pr6-pill{border-left:1px solid var(--line-soft);}
+  .pr6-flat .pr6-pill-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+  .pr6-flat .pr6-pill-l{font-size:12px;font-weight:600;letter-spacing:.02em;color:var(--muted);}
+  .pr6-flat .pr6-pill-v{font-size:15px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+  .pr6-flat .pr6-pill.ok .pr6-pill-v{color:var(--mint-ink,var(--mint));}
+  .pr6-flat .pr6-pill.falta .pr6-pill-v{color:var(--coral);}
+  /* Recibos, Deudas y Metas llevan la misma cabecera MEDIDA igual (título, cifra, línea, tarjeta de dos celdas): las pestañas de
+     debajo no saltan al cambiar de segmento. La tarjeta guarda sitio para dos líneas de valor («Acaba antes: Préstamo… · jun 2029»). */
+  .pr6-flat .pr6-vista{gap:0;}
+  .pr6-sum.pr6-flat .pr6-big{line-height:1.15;}
+  .pr6-flat .pr6-sum-h,.rpt-hh{min-height:22px;}
+  .pr6-flat .pr6-pills,.rpt-facts.m{min-height:88px;}
+  .pr6-flat .pr6-pill{align-items:center;}
+  .pr6-flat button.pr6-sum-tap,.rpt-hero button.pr6-sum-tap{row-gap:0;min-height:0;}
   /* A 360 px «QUEDA POR PAGAR EN NOVIE…» perdía el mes: mejor en dos renglones que cortado. */
   .pr6-sum-h .v4-micro{flex:1;min-width:0;line-height:1.45;}
   /* A 360 px «QUEDA POR PAGAR EN NOVIEMBRE» se iba a dos renglones (N7): más prieta cabe en uno;
@@ -1455,7 +1613,7 @@
   .pr6-cerr-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;}
   button.pr6-cerr-t{cursor:pointer;}
   .pr6-cerr-n{font-size:15px;font-weight:800;}
-  .pr6-cerr-l{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pr6-cerr-l{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pr6-cerr-x{width:44px;height:44px;margin:-4px -4px -4px 0;flex:none;border:0;background:transparent;color:var(--muted);display:flex;align-items:center;justify-content:center;cursor:pointer;}
   .pr6-cerr .pr6-fold{margin-top:-10px;}
   .pr6-cerr-det{gap:6px;padding:0 8px 0 44px;}
@@ -1466,20 +1624,20 @@
   .pr6-onb{display:flex;flex-direction:column;gap:14px;padding:20px;border-color:var(--mint);}
   .pr6-onb-ico{width:48px;height:48px;border-radius:24px;background:var(--surface-2);color:var(--mint-bright);display:flex;align-items:center;justify-content:center;}
   .pr6-onb-t{display:flex;flex-direction:column;gap:4px;}
-  .pr6-onb-n{font-size:24px;font-weight:600;}
+  .pr6-onb-n{font-size:22px;font-weight:550;}
   .pr6-onb-s{font-size:14px;color:var(--muted);}
   .pr6-onb .pr6-cta{height:52px;font-size:16px;}
   .v4-sheet.pr6-imp{display:flex;flex-direction:column;gap:14px;}
   .pr6-imp-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;}
   .pr6-imp-h .link{flex:none;}
-  .pr6-imp-l{display:flex;flex-direction:column;border-radius:18px;background:var(--surface-2);overflow:hidden;}
-  .pr6-imp-row{display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-top:1px solid var(--line-soft);
+  .pr6-imp-l{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;border-radius:18px;background:var(--surface-2);overflow-x:hidden;overflow-y:auto;}
+  .pr6-imp-row{flex:none;display:flex;align-items:center;gap:12px;min-height:60px;padding:10px 14px;border:0;border-top:1px solid var(--line-soft);
     background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;transition:opacity .2s ease;}
   .pr6-imp-row:first-child{border-top:0;}
   .pr6-imp-row.off{opacity:.45;}
-  .pr6-imp-row .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:600;}
+  .pr6-imp-row .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;font-size:15px;font-weight:700;}
   .pr6-imp-row .sub{font-size:12.5px;font-weight:500;color:var(--muted);}
-  .pr6-imp-row .am{font-family:'Fraunces',Georgia,serif;font-size:16px;font-weight:600;white-space:nowrap;}
+  .pr6-imp-row .am{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;white-space:nowrap;}
   .pr6-imp-dot{width:22px;height:22px;flex:none;border-radius:11px;border:2px solid var(--mint);background:radial-gradient(circle,var(--mint) 0 5px,transparent 6px);
     transition:border-color .2s ease,background .2s ease;}
   .pr6-imp-row.off .pr6-imp-dot{border-color:var(--line);background:transparent;}
@@ -1498,18 +1656,66 @@
   .v4-mov{display:flex;align-items:center;gap:12px;padding:10px 12px;margin-top:8px;background:var(--sur);border:1px solid var(--line-soft);border-radius:18px;}
   /* «Últimos movimientos» ya va dentro de su tarjeta: con fondo y borde propios cada fila era una
      tarjeta dentro de otra (auditoría 15/11). Filas planas con raya, como «Próximos cargos». */
-  .v4-section[data-testid="inicio-recent"] .v4-mov{background:none;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;margin-top:0;padding:10px 0;}
+  .v4-section[data-testid="inicio-recent"] .v4-mov{background:none;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;margin-top:0;padding:12px 0;}
   .v4-section[data-testid="inicio-recent"] .v4-mov:last-child{border-bottom:0;}
-  /* La misma fila que Gastos (237, P2-5): nombre a 16/600, «Categoría · Banco» a 13 en gris. */
-  .v4-section[data-testid="inicio-recent"] .v4-mov .nm{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  /* El nombre baja a una segunda línea en vez de cortarse con «…» (D-03: los recortes que quedaban
+     en Inicio eran estos, sobre todo con letra Enorme a 360). Más de dos líneas solo con nombres de
+     banco kilométricos; ahí sí se corta, que una fila de cinco líneas rompe la lista. Una palabra
+     nunca se parte (gate de la ronda D: «Supermerc / ados…» con Enorme): si no cabe, se cambia la
+     rejilla, no la palabra (ver abajo). */
+  .v4-section[data-testid="inicio-recent"] .v4-mov .nm{font-weight:600;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-height:1.3;}
   .v4-section[data-testid="inicio-recent"] .v4-mov .meta{font-size:13px;margin-top:3px;}
   .v4-section[data-testid="inicio-recent"] .v4-mov .am{font-weight:600;white-space:nowrap;}
+  /* Con Enorme en un móvil estrecho el importe se comía la columna del nombre y «Supermercados» no
+     cabía ni sola en su línea. El importe baja a la línea de la categoría, a la derecha, y el nombre
+     se queda todo el ancho (unos 80 px más). La caja del texto se deshace (`contents`) para que
+     nombre, categoría e importe entren en la rejilla de la fila. */
+  @media (max-width:430px){
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;align-items:center;}
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov > .tile{grid-row:1 / span 2;}
+    /* Sin `:not(.am)` el importe (también un `div`) perdía su caja y su sitio en la rejilla. */
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov > div:not(.tile):not(.am){display:contents;}
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov .nm{grid-column:2 / 4;align-self:end;}
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov .meta{grid-column:2;align-self:start;min-width:0;}
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov > .am{grid-column:3;grid-row:2;align-self:start;margin-top:2px;}
+  }
+  /* LA MISMA FILA QUE «PRÓXIMOS CARGOS», QUE VA JUSTO ENCIMA (dueño, 19/11/2026: «Últimos
+     movimientos debe tener el mismo tamaño que Próximos cargos»). Medido en el DOM: nombre a 16/600
+     contra 15/700, gris a 13/400 contra 12,5/500, relleno de 10 contra 12 y un icono de 46 px que
+     sacaba la columna del texto 2 px más allá que la fecha. Ahora nombre, gris, importe, relleno y
+     columna de la izquierda (44 px) cuadran con la de arriba; la ficha de Gastos sigue con lo suyo.
+     Va aparte, después del bloque de la ronda D, para no mover sus anclas del panel de beta. */
+  .v4-section[data-testid="inicio-recent"] .v4-mov .tile{width:40px;height:40px;margin:0 2px;border-radius:12px;font-size:19px;}
+  .v4-section[data-testid="inicio-recent"] .v4-mov .nm{font-size:15px;font-weight:700;line-height:1.5;}
+  .v4-section[data-testid="inicio-recent"] .v4-mov .meta{display:block;font-size:12.5px;font-weight:500;margin-top:2px;}
+  .v4-section[data-testid="inicio-recent"] .v4-mov .am{font-weight:550;}
+  @media (max-width:430px){
+    /* El `gap:12px` de `.v4-mov` también separaba en vertical nombre y categoría en la rejilla de
+       Enorme: la fila salía 25 px más alta que la de «Próximos cargos» (medido 19/11). Sin hueco (la
+       línea gris ya trae sus 2 px) y el importe a la altura de esa línea, miden lo mismo. */
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov{row-gap:0;}
+    html.hugetext .v4-section[data-testid="inicio-recent"] .v4-mov > .am{align-self:center;margin-top:0;line-height:1.15;}
+    /* Y «Próximos cargos» con la misma rejilla (filtro de diseño 19/11): con el importe a la derecha
+       el nombre bajaba a dos o tres líneas y la fila medía 113 px contra 86 de la de movimientos. */
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge{display:grid;grid-template-columns:auto minmax(0,1fr) auto;column-gap:12px;row-gap:0;align-items:center;}
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge > .dt{grid-row:1 / span 2;}
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge > div:not(.dt):not(.am){display:contents;}
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge .nm{grid-column:2 / 4;align-self:end;}
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge .sub{grid-column:2;align-self:start;min-width:0;}
+    html.hugetext .v4-section[data-testid="inicio-upcoming"] .v4-charge > .am{grid-column:3;grid-row:2;align-self:center;line-height:1.15;white-space:nowrap;}
+  }
   /* B3 — estas dos filas abren un panel al tocarlas y no daban NINGUNA señal de que respondian.
      Es el detalle que separa «una web» de «una app»: el dedo tiene que notar que ha pasado algo.
      Mismo gesto que ya usan los botones (`.v4-keys button:active` hace scale .96), mas suave
      porque una fila entera moviendose mucho marea. Solo :active, sin JS ni transiciones nuevas. */
   .v4-charge:active,.v4-mov:active{transform:scale(.995);background:var(--sur2);transition:transform .12s var(--ease),background .12s var(--ease);}
   @media (prefers-reduced-motion:reduce){ .v4-charge:active,.v4-mov:active{transform:none;} }
+  /* Filas y metas de Inicio que abren su ficha (19/11/2026): la meta responde al dedo como las filas. */
+  .v4-tocable{cursor:pointer;}
+  .v4-tocable:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .v4-goal.v4-tocable{transition:transform .12s var(--ease);}
+  .v4-goal.v4-tocable:active{transform:scale(.985);}
+  @media (prefers-reduced-motion:reduce){ .v4-goal.v4-tocable:active{transform:none;} }
   .v4-mov .tile{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;font-size:21px;flex:0 0 auto;}
   .v4-mov button.tile{border:1px solid var(--line-soft);}
   .v4-mov .nm{flex:1;min-width:0;font-weight:700;font-size:var(--fs-row-title);}
@@ -1552,7 +1758,6 @@
   html[data-theme="light"] .pr6-baja,
   html[data-theme="light"] .pr6-paid-h .pr6-chev,
   html[data-theme="light"] .pr6-ll-row .num.pos,
-  html[data-theme="light"] .profile-handle,
   html[data-theme="light"] .profile-row .pr-edit,
   html[data-theme="light"] .row .rval .rvsub,
   html[data-theme="light"] .botnav-tab.active,
@@ -1607,6 +1812,15 @@
      `mcSinSeleccionHastaSoltar`): nada se selecciona, tampoco en la hoja del portal. */
   html.mc-sin-sel,html.mc-sin-sel *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important;}
   .gx-root input,.gx-root textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
+  /* INICIO, IGUAL: NADA SE SELECCIONA (dueño, 19/11/2026: «mantener pulsado en Próximos cargos me
+     marca Últimos movimientos; en Metas aún peor, se puede subrayar»). La fila de un cargo ya era
+     `user-select:none`, pero lo de alrededor no: cabeceras de sección, el relleno de las tarjetas y
+     las metas enteras. Con una pulsación larga sobre algo no seleccionable el WebView no se rinde:
+     busca la posición de texto seleccionable MÁS CERCANA siguiendo el documento y la selecciona,
+     y la siguiente que encontraba bajando desde «Próximos cargos» era el título de «Tus metas» o el
+     de «Últimos movimientos». Por eso arreglarlo fila a fila no servía: la pantalla entera. */
+  .v4-inicio,.v4-inicio *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;}
+  .v4-inicio input,.v4-inicio textarea{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default;}
   /* CABECERA FIJA. La caja NUNCA cambia de alto: encogerse es `transform` de la cifra y de la
      línea, y la fila de meses sale por debajo (posición absoluta) sobre la lista que ya ha
      pasado. Así bajar no recoloca ni una fila: es lo que medían los tirones del 27/7.
@@ -1712,7 +1926,19 @@
   .gx-cat-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
   .gx-cat .v4-gastos-cat-row{font-size:15px;}
   .gx-cat .v4-gastos-cat-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
-  .gx-cat .v4-gastos-cat-amt{font-weight:600;}
+  /* Una regla para las cifras (237, P2-4; D-04): Fraunces para la cifra de arriba y para el importe
+     de una fila con nombre propio (un movimiento, un recibo, una categoría); sans tabular para
+     totales de apoyo y desgloses (el total del día, la línea de estado). Las categorías iban en sans
+     y eran la única lista de importes que no se parecía a la de Movimientos. */
+  .gx-cat .v4-gastos-cat-amt{font-family:'Fraunces',Georgia,serif;font-size:17px;font-weight:600;}
+  /* Con Enorme en un móvil estrecho, «Supermercado» y su cifra no caben en una línea y el nombre se
+     cortaba («Supermer…», ya en la base). Misma receta que «Últimos movimientos»: si no caben, la
+     cifra baja a su propia línea, a la derecha, y el nombre se ve entero. */
+  @media (max-width:430px){
+    html.hugetext .gx-cat .v4-gastos-cat-row{flex-wrap:wrap;row-gap:2px;}
+    html.hugetext .gx-cat .v4-gastos-cat-name{white-space:normal;overflow:visible;text-overflow:clip;}
+    html.hugetext .gx-cat .v4-gastos-cat-amt{margin-left:auto;}
+  }
   .gx-cat .v4-gastos-cat-hint{margin-top:-4px;}
   .gx-cat .bar{display:block;height:4px;margin-top:0;border:0;border-radius:2px;background:var(--bg);}
   .gx-cat-rel{display:block;height:4px;border-radius:2px;background:var(--bg);overflow:hidden;}
@@ -2103,7 +2329,7 @@
     transition:background-color .2s ease,color .2s ease;}
   .v4-ficha-pay .v4-seg-btn:disabled{opacity:.45;cursor:default;}
   .v4-ficha-pay > .v4-ficha-meta-pill{flex:0 0 52px;transition:opacity .2s ease,visibility 0s;}
-  .v4-ficha-pay.income > .v4-ficha-meta-pill{flex:1 1 0;}
+  .v4-ficha-pay.income > .v4-ficha-meta-pill,.v4-ficha-pay.solo > .v4-ficha-meta-pill{flex:1 1 0;}
   /* En un gasto la píldora del banco es solo su logo: el nombre, para el lector (a 360 se cortaba
      en «Sab…»). En un ingreso hay sitio y va entero. */
   .v4-ficha-pay:not(.income) .v4-bank-nom{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
@@ -2141,9 +2367,6 @@
   .v4-ficha-cat-title{display:flex;align-items:center;justify-content:space-between;margin:0 2px 8px;font-size:11px;font-weight:800;
     letter-spacing:1.1px;text-transform:uppercase;color:var(--muted-2);}
   .v4-ficha-cat-acts{display:flex;align-items:center;gap:2px;}
-  /* ✨ Sugerir categoría, al lado de «Todas ›»: una acción, no una fila más (16/11). */
-  .v4-ficha-cat-title .v4-ficha-ia{min-width:40px;margin:-12px -4px -12px 0;padding:0;font-size:16px;letter-spacing:0;}
-  .v4-ficha-cat-title .v4-ficha-ia:disabled{opacity:.45;}
   .v4-ficha-cat-title button{min-height:44px;margin:-12px -4px -12px 0;padding:0 4px;color:var(--mint);font-size:12px;font-weight:800;
     letter-spacing:0;text-transform:none;}
   /* Tres columnas y cuatro solo desde 460 px (`useCatCols` usa la misma media): en un móvil, con la
@@ -2165,6 +2388,13 @@
      (auditoría 237, P1-2, y el crítico de la v3: «Supermer-cado», «restauran…» y letras encogidas a
      7 px). Si una palabra no cabiera, se cambia la rejilla, no la letra. */
   .v4-ficha-cat > span:last-child{max-width:100%;font-size:12px;line-height:1.15;-webkit-hyphens:none;hyphens:none;overflow-wrap:normal;word-break:normal;}
+  /* Y eso es lo que hace falta en la ficha de un gasto con letra Enorme en un móvil estrecho: a tres
+     columnas «Supermercado» y «restaurantes» se salían de la baldosa (D-13, captura a 360 y 393 tras
+     la 4.26.241). Dos columnas. Apuntar no entra aquí: con letra grande ya va en una fila que se
+     desliza de lado. */
+  @media (max-width:430px){
+    html.hugetext .v4-ficha-body:not([data-testid="ap"]) .v4-ficha-cats:not(.v4-ficha-ajustes){grid-template-columns:repeat(2,minmax(0,1fr));}
+  }
   /* Ajustes: chips de unos 40 px, icono y texto en línea, en la rejilla de las categorías; uno solo
      (la nota de un ingreso) ocupa la fila entera. */
   .v4-ficha-ajustes > .v4-ficha-cat{min-height:40px;padding:6px 8px;flex-direction:row;justify-content:flex-start;gap:6px;border-radius:13px;}
@@ -2315,21 +2545,17 @@
   html[data-theme="light"] .pr6-mg-chips .v4-chip.on{background:var(--mint-ink);border-color:var(--mint-ink);color:var(--on-mint);}
   .pr6-mg-sec{margin-top:24px;}
   .pr6-mg-st{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;}
-  .pr6-mg-ss{font-size:13px;font-weight:500;color:var(--muted);}
-  .pr6-mg-add{display:flex;align-items:center;gap:5px;flex:none;color:var(--mint-bright)!important;font-size:15px!important;font-weight:700!important;position:relative;}
+  .pr6-mg-ss{font-size:12.5px;font-weight:500;color:var(--muted);}
+  .pr6-mg-add{display:flex;align-items:center;gap:5px;flex:none;color:var(--mint-bright)!important;font-size:13px!important;font-weight:700!important;position:relative;}
   /* El `!important` de arriba (para ganar a `button.link` de la cabecera) se comía el verde hondo
      del tema Claro (2,4:1): este lo repite con más peso. */
   html[data-theme="light"] .pr6-mg-add{color:var(--mint-ink)!important;}
   /* «+ Añadir» mide 23 px de alto: el toque se agranda a 44 sin mover el dibujo. */
   .pr6-mg-add::after{content:"";position:absolute;inset:-11px -6px;}
-  .pr6-mg-sec .pr6-row .dt{width:46px;height:48px;border-radius:13px;}
-  .pr6-mg-sec .pr6-row .dt .d{font-size:19px;font-weight:600;line-height:1;}
-  .pr6-mg-sec .pr6-row .dt .m{font-size:10px;font-weight:800;text-transform:uppercase;}
-  .pr6-mg-sec .pr6-row .nm{min-width:0;flex:1;font-size:15px;}
+  .pr6-mg-sec .pr6-row .nm{min-width:0;flex:1;}
   /* Un renglón y con elipsis, como en la portada: «Hogar · Sabadell · cada tres meses · compartido»
      partía la fila en dos a 412 px (11/11/2026). La frase entera va en el aria-label. */
-  .pr6-mg-sec .pr6-row .sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .pr6-mg-sec .pr6-row .am{font-size:var(--fs-row-amt);}
+  .pr6-mg-sec .pr6-row .sub{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .pr6-mg-sec .pr6-row .am.pos{color:var(--mint-bright);}
   .pr6-mg-sec .pr6-row.pr6-mg-off{opacity:.5;}
   .pr6-mg-ov{margin:24px 0 0;}
@@ -2347,7 +2573,7 @@
   .pr6-mg-pe .pe-ava{width:34px;height:34px;background:var(--surface-2);border:0;color:var(--mint-bright);font-size:14px;}
   .pr6-mg-pe .nm{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px;font-size:15px;font-weight:700;}
   /* Hasta dos renglones: en uno se cortaba justo antes de «se descuenta de Mamá» (N2). */
-  .pr6-mg-pe .sub{font-size:12px;font-weight:500;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
+  .pr6-mg-pe .sub{font-size:12.5px;font-weight:500;color:var(--muted);overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;}
   .pr6-mg-go{flex:none;color:var(--muted);}
   .pr6-mg-pe:focus-visible,.pr6-mg-sum:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
   .pr6-mg-nada{display:flex;flex-direction:column;align-items:center;gap:14px;padding:28px 0 8px;color:var(--muted);font-size:15px;text-align:center;}
@@ -2365,6 +2591,7 @@
     width:min(calc(100% - 28px),430px);min-height:52px;padding:4px 6px 4px 16px;border-radius:16px;background:var(--sur2);
     border:1px solid var(--line);box-shadow:var(--shadow);display:flex;align-items:center;gap:12px;font-size:14px;font-weight:750;
     animation:toastin .3s ease;}
+  .pr6-toast-pad{height:calc(64px + var(--safe-bottom));pointer-events:none;}
   .v4-undo-toast span{flex:1;min-width:0;}
   .v4-undo-toast button{min-width:88px;min-height:44px;padding:0 12px;border-radius:12px;color:var(--mint);font-size:13.5px;font-weight:850;}
   .v4-bills-saved{pointer-events:none;}
@@ -2406,7 +2633,8 @@
   .mc-cal{margin:4px 0 12px;padding:10px 8px 8px;background:var(--sur);border:1px solid var(--line-soft);border-radius:14px;}
   .mc-cal-nav{display:flex;align-items:center;gap:8px;margin-bottom:8px;}
   .mc-cal-nav button{width:44px;height:44px;border-radius:12px;background:var(--bg-2);border:1px solid var(--line-soft);font-size:20px;font-weight:700;color:var(--text);}
-  .mc-cal-title{flex:1;text-align:center;font-size:14.5px;font-weight:800;text-transform:capitalize;}
+  .mc-cal-title{flex:1;text-align:center;font-size:14.5px;font-weight:800;text-transform:none;}
+  .mc-cal-title::first-letter{text-transform:uppercase;}
   .mc-cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;}
   .mc-cal-wd{margin-bottom:4px;}
   .mc-cal-wd div{text-align:center;font-size:11px;font-weight:800;color:var(--muted-2);padding:4px 0;}
@@ -2437,8 +2665,8 @@
   .settings-push:not(.open):not(.dragging):not(.mc-page-dragging),.settings-slide:not(.open):not(.dragging){box-shadow:none;}
   /* Inversiones es una pantalla hija de Cartera: entra por la derecha y vuelve en la misma
      dirección que el gesto de borde, no como el cajón de Ajustes que nace a la izquierda. */
-  .settings-push.v4-investments-push{transform:translate3d(100%,0,0);}
-  .settings-push.v4-investments-push.open{transform:translate3d(0,0,0);}
+  .settings-push.v4-investments-push,.settings-push.v4-banks-push{transform:translate3d(100%,0,0);}
+  .settings-push.v4-investments-push.open,.settings-push.v4-banks-push.open{transform:translate3d(0,0,0);}
   .settings-push.dragging,.settings-slide.dragging{transition:none;}
   /* Página hija de Recibos: entra lateralmente y puede acompañar el gesto Atrás. */
   .settings-push.mc-page-enter{animation:mcPageEnter .42s cubic-bezier(.32,.72,0,1);}
@@ -2494,9 +2722,13 @@
      que entran de lado); lo que cambiaba era el tamaño y el título, que flotaba por encima. */
   .profile-pull-h{display:flex;align-items:center;gap:10px;margin-bottom:6px;min-height:44px;}
   .profile-pull-h .back{width:44px;height:44px;border-radius:50%;background:var(--sur);border:1px solid var(--line-soft);display:grid;place-items:center;font-size:18px;color:var(--text);flex:0 0 auto;line-height:1;}
+  /* Volver: el dibujo se queda en 44 (40 en Recibos), la diana llega a 48 en CSS, que con «Normal»
+     (`zoom` .92) son los 44 de pantalla (D-01). */
+  .settings-push-h .back,.sub-push-h .back,.profile-pull-h .back,.pr6-back{position:relative;}
+  .settings-push-h .back::after,.sub-push-h .back::after,.profile-pull-h .back::after,.pr6-back::after{content:"";position:absolute;inset:-3px;border-radius:50%;}
+  .pr6-back::after{inset:-5px;}
   .profile-pull-h .ph-main{flex:1;min-width:0;}
   .profile-pull-h h1{font-family:'Fraunces',Georgia,serif;font-size:26px;font-weight:560;margin:0;line-height:1.15;}
-  .profile-handle{font-size:12.5px;font-weight:700;color:var(--mint);display:inline-flex;align-items:center;gap:5px;margin-top:2px;}
   .profile-av{width:44px;height:44px;border-radius:50%;background:linear-gradient(150deg,var(--sur2),var(--sur));border:1px solid var(--line);
     display:grid;place-items:center;font-weight:800;font-size:15px;color:var(--text);flex:0 0 auto;position:relative;}
   .profile-sec{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 8px;}
@@ -2519,14 +2751,145 @@
      quedó calculando scale(1)/opacity(1), o sea NADA, sin que saltara nada. Ahora es una
      transición de CSS: el compositor la resuelve sola y no cuesta un repintado por frame. */
   .v4-avatar.pulling{transform:scale(1.12);opacity:0;transition:opacity .18s ease,transform .3s cubic-bezier(.32,.72,0,1);}
-  .v4-banks .bk-brand{display:flex;align-items:center;gap:12px;margin-bottom:10px;}
-  .v4-banks .bk-brand .bk-logo{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font-weight:800;font-size:13px;flex:0 0 auto;border:1px solid var(--line-soft);}
-  .v4-banks .bk-card{background:var(--sur);border:1px solid var(--line-soft);border-radius:18px;padding:16px;margin-bottom:12px;
-    box-shadow:0 8px 24px -16px rgba(0,0,0,.45);}
-  .v4-banks .bk-card.bk-tr{border-left:4px solid #1a1a1a;}
-  .v4-banks .bk-card.bk-mi{border-left:4px solid #C9A0E0;}
-  .v4-banks .bk-card.bk-csv{border-left:4px solid #9BD0E0;}
-  .v4-banks .bk-ver{font-size:11px;color:var(--muted-2);text-align:center;margin-top:18px;font-weight:600;}
+  /* Conexiones (R2): por encima del cajón de Ajustes, que comparte `.settings-push`. */
+  .settings-push.v4-banks-push{z-index:72;}
+  /* Selector de bancos en hoja: la cabecera es la de las subpantallas (`.sub-push-h`, ✕ de 44 px
+     a la derecha), el buscador fijo y la lista desplazándose sola debajo (`.v4-sheet-body`). */
+  .bk-pick h1{flex:1;}
+  /* «Otro banco» ocupa el alto entero desde el primer fotograma, así filtrar no la encoge a saltos
+     (el paso de las baldosas a este alto lo anima `irOtro`). El scroll llega hasta el borde de la
+     hoja, con la zona segura dentro: antes cortaba una fila en seco y dejaba 66 px vacíos debajo. */
+  .v4-sheet.bk-pick.otro{height:calc(88dvh / var(--zoom,1));}
+  .v4-sheet.bk-pick:has(>.v4-sheet-body){padding-bottom:0;}
+  .bk-pick .v4-sheet-body{padding-bottom:calc(16px + var(--safe-bottom));}
+  .bk-pick-in{animation:bfIn .22s ease both;}
+  @media (prefers-reduced-motion:reduce){ .bk-pick-in{animation:none;} }
+  html.reduce-motion .bk-pick-in{animation:none;}
+  /* MIS BANCOS POR DENTRO (D1, 19/11; maquetas `dentro-v2` con el filtro de diseño). Fila con su
+     logo en baldosa de 44 px; el anillo solo cuando hay que hacer algo (caducado punteado en coral,
+     caduca pronto en un arco `--tan`); importe a la derecha y, con letra Enorme, apilado. */
+  /* «+» de Conectar: el mismo botón redondo de superficie que ‹, con el signo en menta. */
+  .settings-push-h .bk-add{margin-left:auto;width:44px;height:44px;border-radius:50%;background:var(--sur);border:1px solid var(--line-soft);display:grid;place-items:center;color:var(--mint);font-size:24px;font-weight:600;cursor:pointer;flex:0 0 auto;}
+  .bk-upd{display:flex;align-items:center;gap:10px;margin:-6px 2px 14px;font-size:13.5px;font-weight:700;color:var(--muted-2);}
+  .bk-rf{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--mint);background:var(--sur);border:1px solid var(--line-soft);cursor:pointer;flex:0 0 auto;}
+  .bk-rf:disabled{opacity:.5;}
+  .bk-list{background:var(--sur);border:1px solid var(--line-soft);border-radius:20px;overflow:hidden;margin-bottom:6px;}
+  .bk-row{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer;position:relative;}
+  .bk-row+.bk-row{border-top:1px solid var(--line-soft);}
+  .bk-row:active{background:var(--sur2);}
+  .bk-slot{flex:0 0 auto;display:grid;place-items:center;position:relative;}
+  .bk-slot svg{position:absolute;inset:0;transform:rotate(-90deg);}
+  .bk-slot circle{fill:none;stroke-width:2.5;}
+  .bk-slot.bad .trk{stroke:var(--coral);stroke-dasharray:3 4.6;}
+  .bk-slot.warn .trk{stroke:var(--line);} .bk-slot.warn .val{stroke:var(--tan);stroke-linecap:round;}
+  .bk-slot .mono{border:1px solid var(--line-soft)!important;}
+  .bk-tx{flex:1;min-width:0;}
+  .bk-top{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:2px 12px;}
+  .bk-nm{font-size:var(--fs-row-title,16px);font-weight:800;overflow-wrap:break-word;min-width:0;}
+  .bk-am{font-size:16px;font-weight:700;white-space:nowrap;margin-left:auto;}
+  .bk-am.fade{color:var(--muted-2);font-weight:600;}
+  .bk-mt{font-size:12.5px;color:var(--muted);font-weight:600;margin-top:3px;}
+  /* Cada trozo de la línea («· hace 2 días», «· 2 cuentas») salta entero: nada de «hace» / «2 días». */
+  .bk-mt .nw{white-space:nowrap;}
+  /* Y el estado tampoco se parte: con Enorme a 360 salía «Permiso / caducado» (filtro 19/11). */
+  .bk-mt .bad{color:var(--coral);font-weight:800;white-space:nowrap;} .bk-mt .warn{color:var(--tan);font-weight:700;white-space:nowrap;}
+  .bk-act{margin-top:8px;}
+  .bk-renew{min-height:44px;border-radius:14px;padding:0 18px;border:none;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;
+    background:linear-gradient(160deg,var(--mint-hi),var(--mint));color:var(--on-mint);}
+  html.hugetext .bk-top{flex-direction:column;align-items:flex-start;}
+  html.hugetext .bk-am{margin-left:0;}
+  /* Sin saldo («—») no merece un renglón propio con Enorme: se queda a la derecha del nombre (filtro de diseño D2, 24/11). */
+  html.hugetext .bk-top:has(.bk-am.nil){flex-direction:row;flex-wrap:nowrap;align-items:baseline;}
+  html.hugetext .bk-top:has(.bk-am.nil) .bk-am{margin-left:auto;flex:0 0 auto;}
+  .bk-vacio{text-align:center;padding:36px 12px 8px;}
+  .bk-vacio-t{font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:600;margin-bottom:16px;}
+  .bk-pick .bk-sec,.bk-ficha .bk-sec{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted-2);margin:14px 2px 10px;}
+  .bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(80px,1fr));gap:12px 8px;margin-bottom:8px;}
+  .bk-tile{display:flex;flex-direction:column;align-items:center;gap:7px;background:none;border:none;color:var(--muted);font-family:inherit;font-size:12px;font-weight:700;text-align:center;min-width:0;overflow-wrap:anywhere;cursor:pointer;padding:4px 0;}
+  .bk-tile-ic{position:relative;}
+  .bk-tile-ic .mono{border:1px solid var(--line-soft)!important;}
+  .bk-tile-otro{width:56px;height:56px;border-radius:16px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);position:relative;}
+  .bk-tile-otro .set-search-ic{position:static;}
+  .bk-tile-ok{position:absolute;right:-5px;top:-5px;width:22px;height:22px;border-radius:50%;background:var(--mint);color:var(--on-mint);font-size:11px;font-weight:900;display:grid;place-items:center;border:2px solid var(--bg-2);}
+  .bk-search{margin:4px 0 12px;}
+  .bk-pick-row{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);margin-bottom:8px;cursor:pointer;text-align:left;color:var(--text);font-family:inherit;}
+  .bk-fh{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+  /* La misma baldosa que en la lista: en claro, el logo de fondo blanco quedaba suelto en la hoja. */
+  .bk-fh .mono{border:1px solid var(--line-soft)!important;}
+  .bk-fh-t{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:6px;}
+  .bk-fh-t h2{font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:600;line-height:1.15;margin:0;overflow-wrap:break-word;max-width:100%;}
+  .bk-x{width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:none;color:var(--muted);font-size:17px;display:grid;place-items:center;flex:0 0 auto;cursor:pointer;}
+  .bk-chip{display:inline-flex;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:800;white-space:nowrap;background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint);}
+  .bk-chip.bad{background:color-mix(in srgb,var(--coral) 16%,transparent);color:var(--coral);}
+  .bk-chip.warn{background:color-mix(in srgb,var(--tan) 16%,transparent);color:var(--tan);}
+  .bk-life{margin:2px 0 16px;}
+  .bk-bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden;}
+  .bk-bar i{display:block;height:100%;background:var(--mint);border-radius:3px;}
+  .bk-bar.warn i{background:var(--tan);} .bk-bar.bad i{background:var(--coral);}
+  .bk-life-l{font-size:12.5px;color:var(--muted-2);font-weight:700;margin-top:6px;text-align:right;}
+  .bk-noacct{margin:0 0 12px;}
+  .bk-last{margin:12px 4px 6px;font-size:13px;font-weight:700;color:var(--muted-2);}
+  .bk-opt{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:52px;padding:8px 4px;border:none;border-top:1px solid var(--line-soft);background:none;color:var(--text);font-family:inherit;font-size:15px;font-weight:700;cursor:pointer;text-align:left;}
+  .bk-del{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:18px;padding:0 4px;border:none;background:none;color:var(--coral);font-family:inherit;font-size:15px;font-weight:800;cursor:pointer;}
+  /* Vuelta al origen tras conectar o renovar: la fila de ese banco (o la del grupo «Bancos» si se
+     abrió desde Ajustes) se marca y se apaga sola. */
+  .cx-vuelta{animation:cxVuelta 1.8s ease-out forwards;}
+  @keyframes cxVuelta{0%,45%{background:color-mix(in srgb,var(--mint) 16%,transparent);box-shadow:inset 3px 0 0 var(--mint);}100%{background:transparent;box-shadow:inset 3px 0 0 transparent;}}
+  html.reduce-motion .cx-vuelta{animation:none;background:color-mix(in srgb,var(--mint) 16%,transparent);box-shadow:inset 3px 0 0 var(--mint);}
+  /* Brókers por conexión (IBKR, Kraken; filtro de diseño 19/11). Tarjeta: logo, nombre y UNA cosa a la
+     derecha (Conectar o la flecha), sin borde de color. Hoja: `.tabsheet` por encima de Conexiones (72),
+     cuerpo que desplaza y botón fijo abajo, que con letra Enorme se cortaba dentro del cuerpo. */
+  .v4-banks .bx-card{background:var(--sur);border:1px solid var(--line-soft);border-radius:20px;padding:12px 14px;margin-bottom:6px;}
+  .v4-banks .bx-card-h{display:flex;align-items:center;gap:12px;min-height:44px;flex-wrap:wrap;cursor:default;}
+  .v4-banks .bx-card-h[role="button"]{cursor:pointer;}
+  .v4-banks .bx-card-t{flex:1 1 120px;min-width:0;}
+  .v4-banks .bx-card-t .nm{font-weight:800;font-size:16px;overflow-wrap:anywhere;}
+  .v4-banks .bx-card-t .meta{font-size:12.5px;color:var(--muted);margin-top:2px;}
+  .v4-banks .bx-card-t .meta.bx-warn{color:var(--coral);}
+  .v4-banks .bx-cta{flex:0 0 auto;min-height:44px;padding:0 18px;margin-left:auto;}
+  .v4-banks .bx-chev{color:var(--muted);font-size:12px;transition:transform .18s ease;}
+  .v4-banks .bx-chev.open{transform:rotate(180deg);}
+  .v4-banks .bx-card-b{margin-top:12px;}
+  .bx-sheet-back{z-index:85;}
+  .bx-sheet{display:flex;flex-direction:column;max-height:calc(90dvh / var(--zoom,1));padding-bottom:0;box-sizing:border-box;}
+  .bx-head{display:flex;align-items:center;gap:12px;margin:6px 0 10px;flex:0 0 auto;}
+  .bx-head h2{flex:1;min-width:0;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere;}
+  .bx-x{margin-left:auto;flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--line-soft);background:transparent;color:var(--text);font-size:17px;cursor:pointer;}
+  .bx-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-bottom:8px;}
+  .bx-steps-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0;background:none;border:0;color:var(--mint);font:inherit;font-weight:700;font-size:14px;cursor:pointer;}
+  .bx-caret{display:inline-block;font-size:18px;line-height:1;transition:transform .18s ease;}
+  .bx-caret.open{transform:rotate(90deg);}
+  .bx-steps{margin:0 0 6px;padding-left:22px;font-size:13.5px;color:var(--muted);line-height:1.55;}
+  .bx-steps li{margin-bottom:6px;}
+  .bx-open{display:inline-flex;align-items:center;min-height:44px;color:var(--mint);font-weight:700;}
+  .bx-field{display:block;font-size:13px;font-weight:700;color:var(--muted);margin-top:10px;}
+  .bx-in{display:block;width:100%;box-sizing:border-box;margin-top:6px;font-family:monospace;font-size:16px;}
+  .bx-body .alarmbox{margin-top:12px;}
+  .bx-foot{flex:0 0 auto;padding:12px 0 calc(14px + var(--safe-bottom));border-top:1px solid var(--line-soft);background:var(--surface);}
+  .bx-foot .btn{min-height:48px;}
+  .bx-safe{text-align:center;margin:8px 0 0;}
+  html.reduce-motion .bx-caret,html.reduce-motion .v4-banks .bx-chev{transition:none;}
+  /* Importar por fichero (filtro de diseño 18/11): el selector de mapeo corta con «…» y deja sitio
+     a la flecha; el pie con Aplicar/Cancelar se queda a la vista en vistas previas largas; lo que
+     se despliega (pasos, vista previa) entra suave. */
+  .bk-ficha select.bf-sel{min-height:44px;padding-right:36px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  /* `bottom` negativo: el sticky se para en el padding inferior de la ficha (36 px + zona segura) y
+     dejaba ver filas por debajo del pie; así se pega al borde real de la pantalla. Vive en la ficha
+     del bróker desde D1 (19/11). */
+  .bk-ficha .bf-foot{position:sticky;bottom:calc(-1 * (var(--safe-bottom) + 36px));z-index:2;display:flex;gap:8px;margin:12px -18px 0;padding:10px 18px calc(10px + var(--safe-bottom));
+    background:var(--bg-2);border-top:1px solid var(--line-soft);}
+  .bk-ficha .bf-in{animation:bfIn .22s ease both;}
+  @keyframes bfIn{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){ .bk-ficha .bf-in{animation:none;} }
+  /* El importe de una posición no se parte («1.501,25» / «€»): cede el nombre, no la cifra. */
+  .v4-inv-drop .row .rval{white-space:nowrap;}
+  /* Lo que el fichero ya no trae (vendido) no suma: su importe va en gris para que no se lea como vivo. */
+  .v4-inv-drop .row[data-inv-gone] .rval{color:var(--muted);}
+  /* Letras cian del monograma (DEGIRO, «CSV» de Revolut): en claro, #9BD0E0 no llegaba a 3:1. */
+  html[data-theme="light"]{--ink-cian:#2F7F98;}
+  /* PÉRDIDAS EN VERDE en tema claro: la regla de los textos menta (`.row .rval .rvsub`, más arriba)
+     ganaba a `.rvsub.neg` y una posición en pérdidas se pintaba como ganancia (filtro de diseño 18/11). */
+  html[data-theme="light"] .row .rval .rvsub.neg{color:var(--coral);}
   /* Novedades: entra con el resto (sin «delay y luego zarpazo»). */
   .wn-panel{position:fixed;inset:0;z-index:97;overflow-y:auto;background:var(--bg);color:var(--text);
     padding:calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px);font-family:'Manrope',sans-serif;
@@ -2541,13 +2904,11 @@
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .v4-banks .bk-sec{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(--muted-2);margin:18px 2px 8px;}
   .v4-banks .v4-mov{margin-bottom:8px;}
-  .v4-banks .bk-actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px;padding:0 2px;}
   /* Banco al que te manda el aviso de «reconéctalo»: un latido corto para que salte a la vista
      sin marear (respeta «reducir animaciones»). */
   .bk-focus{border-radius:18px;animation:bkfocus 1.6s ease-out 2;}
   @keyframes bkfocus{0%,100%{box-shadow:0 0 0 0 rgba(226,112,95,0);}35%{box-shadow:0 0 0 4px rgba(226,112,95,.30);}}
   html.reduce-motion .bk-focus{animation:none;box-shadow:0 0 0 3px rgba(226,112,95,.28);}
-  .v4-banks .bk-actions .btn{flex:1 1 auto;min-width:0;padding:10px 12px;font-size:13px;}
 
   @keyframes sheetup{from{transform:translateY(100%);}to{transform:translateY(0);}}
   /* Fundido del velo, en paralelo con `sheetup` (misma curva y 0,42 s). Solo opacity, que
@@ -2563,7 +2924,7 @@
   @keyframes v4growup{from{transform:scaleY(0);}to{transform:scaleY(1);}}
   .rise{animation:rise .32s var(--ease) both;}
   @media (prefers-reduced-motion:reduce){
-    .rise,.v4-sheet,.v4-sheet-back,.v4-sheet-back::before,.botnav,.botnav-ind,.botnav-ind span,.botnav-tab svg,.v4-stackbar i,.v4-goal .bar i,.v4-account-spark i,.settings-push,.settings-slide,.app-shell.settings-dim,.profile-pull,.app-shell.profile-dim,.v4-avatar.pulling,.set-exp,.v4-inv-drop,.v4-seg-enter-down,.v4-seg-enter-up,.v4-ficha-focus,.v4-undo-toast,.v4-debt-card.v4-foco::after{animation:none !important;transition:none !important;}
+    .rise,.v4-sheet,.v4-sheet-back,.v4-sheet-back::before,.botnav,.botnav-ind,.botnav-ind span,.botnav-tab svg,.v4-stackbar i,.v4-goal .bar i,.v4-account-spark i,.settings-push,.settings-slide,.app-shell.settings-dim,.profile-pull,.app-shell.profile-dim,.v4-avatar.pulling,.set-exp,.v4-inv-drop,.v4-seg-enter-down,.v4-seg-enter-up,.v4-ficha-focus,.v4-undo-toast,.rpt-row.v4-foco::after{animation:none !important;transition:none !important;}
   }
 
   .card{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--line-soft);border-radius:var(--radius);margin-bottom:14px;box-shadow:var(--shadow);overflow:hidden;}
@@ -2598,7 +2959,6 @@
 
   .metric{background:linear-gradient(180deg,var(--surface),var(--bg-2));border:1px solid var(--line-soft);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow);}
   .metric .mlabel{font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.5px;}
-  .metric.tall{display:flex;flex-direction:column;justify-content:center;}
 
 
 
@@ -2709,16 +3069,20 @@
   .v4-inv-drop{animation:rise .26s var(--ease) both;}
   .chip.active{background:var(--mint);border-color:var(--mint);color:var(--on-mint);}
   .v4-paid{opacity:.55;}
-  /* Ahorro mensual en Metas (punto 6, 18/9). Importes largos: la cifra nunca se parte ni se
-     corta — el nombre cede (ellipsis) y la cifra baja de línea si no cabe. */
-  .aely-savings{margin-top:12px;padding:16px;}
-  .aely-savings-h{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap;}
-  .aely-savings-total{font-size:26px;font-weight:550;letter-spacing:-.5px;line-height:1.15;margin-top:4px;white-space:nowrap;}
-  .aely-savings-edit{width:auto;flex:0 0 auto;padding:8px 14px;font-size:13.5px;margin:0;min-height:44px;}
-  .aely-savings-vacia .aely-savings-h{align-items:center;flex-wrap:nowrap;}
+  /* Aportación mensual en Cartera › Inversiones (antes «Ahorro mensual» en Metas). Importes largos:
+     la cifra nunca se parte ni se corta y baja de línea si no cabe; el nombre parte entre palabras.
+     El título va a lo ancho y el botón en la fila de la cifra: a su lado, con Enorme a 360, el
+     título se partía y el botón caía debajo de todo (gate 240, D-05). */
+  .aely-savings{margin-top:12px;padding:16px;container-type:inline-size;}
+  .aely-savings-h{display:flex;align-items:center;column-gap:12px;row-gap:6px;flex-wrap:wrap;}
+  .aely-savings-t{flex:1 0 100%;}
+  /* La cifra encoge con la tarjeta (como la de Recibos) para dejar sitio a «Editar» a su lado. */
+  .aely-savings-total{font-size:clamp(19px,9cqi,26px);font-weight:550;letter-spacing:-.5px;line-height:1.15;white-space:nowrap;margin-right:auto;}
+  .aely-savings-edit{width:auto;flex:0 0 auto;padding:8px 14px;font-size:13.5px;margin:0 0 0 auto;min-height:44px;}
+  .aely-savings-vacia .aely-savings-t{flex:1 1 0;min-width:0;}
   .aely-savings-note{margin:8px 0 4px;font-size:12.5px;line-height:1.45;}
   .aely-savings-row{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:9px 0;border-top:1px solid var(--line-soft);}
-  .aely-savings-name{min-width:0;flex:1 1 140px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:650;}
+  .aely-savings-name{min-width:0;flex:1 1 140px;overflow-wrap:anywhere;font-weight:650;}
   .aely-savings-bank{display:block;font-weight:500;font-size:12px;color:var(--muted);}
   .aely-savings-amt{white-space:nowrap;font-weight:700;color:var(--mint);margin-left:auto;}
   .aely-savings-edit-row{padding:10px 0;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:6px;}
@@ -2726,20 +3090,15 @@
   .aely-savings-edit-line .af-in.num{flex:1 1 90px;min-width:0;}
   .aely-savings-edit-line select.af-in{flex:1 1 110px;min-width:0;width:auto;}
   .aely-savings-edit-line .ex-del{flex:0 0 40px;height:40px;}
-  .v4-debt-card,.v4-goal-card{background:var(--sur);border:1px solid var(--line-soft);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow);}
-  .v4-debt-top{display:flex;align-items:flex-start;gap:12px;}
-  .v4-debt-emoji{font-size:28px;line-height:1;flex:0 0 auto;}
-  .v4-debt-name{font-weight:800;font-size:16px;}
-  .v4-debt-sub{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4;}
   /* Deber no es una alarma: el saldo y la barra de lo amortizado van en los colores de siempre
      (--text y --mint, como Metas) y el coral queda para lo que de verdad va mal (auditoría 14/11). */
   .v4-debt-bal{font-size:18px;font-weight:550;color:var(--text);font-variant-numeric:tabular-nums;}
-  .v4-debt-bar,.v4-goal-bar{height:10px;border-radius:6px;background:var(--sur2);overflow:hidden;margin:12px 0 8px;}
   .v4-debt-bar i{display:block;height:100%;border-radius:6px;background:var(--mint);transform-origin:left;animation:v4bar .8s var(--ease) both;}
-  .v4-goal-bar i{display:block;height:100%;border-radius:6px;transform-origin:left;animation:v4bar .8s var(--ease) both;}
-  .v4-debt-foot{font-size:12.5px;color:var(--muted);line-height:1.4;}
-  .v4-debt-amort{width:100%;margin-top:12px;min-height:48px;border-radius:14px;border:1px solid var(--line-soft);background:var(--sur2);color:var(--text);font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer;}
-  .v4-goal-cta{width:100%;margin-top:12px;min-height:48px;border:none;border-radius:14px;background:linear-gradient(160deg,var(--mint-hi),var(--mint));color:var(--on-mint);font-weight:800;font-size:15px;font-family:inherit;cursor:pointer;box-shadow:0 10px 22px -10px rgba(95,208,138,.5);}
+  .v4-debt-amort{width:100%;margin-top:12px;min-height:48px;border-radius:14px;border:1px solid var(--line-soft);background:var(--sur2);color:var(--text);font-weight:800;font-size:14.5px;font-family:inherit;cursor:pointer;transition:opacity .2s ease;}
+  /* En la ficha, con algo tecleado no se puede amortizar (cerrarla tiraría lo escrito): se apaga suave. */
+  .v4-debt-amort:disabled{opacity:.55;cursor:default;}
+  /* Su porqué, pegado debajo y separado de «Eliminar esta deuda» (filtro de diseño 242b). */
+  .debt-amort-wrap .hint{margin:6px 2px 8px;text-align:center;}
   /* Deudas/Metas usan las superficies de Plan y la jerarquía de Inicio; las hojas sólo se
      montan al editar para no añadir trabajo a la entrada del segmento (feedback 14/10). */
   /* La tarjeta resumen de Deudas y Metas copia la de Recibos (`.pr6-sum`): a la izquierda, misma
@@ -2749,24 +3108,7 @@
      46 px como Recibos mientras quepa. El `anywhere` queda solo para cifras imposibles. */
   .plan-summary{container-type:inline-size;}
   .plan-summary-amount{font-size:min(46px,13.5cqi);font-weight:600;letter-spacing:-1px;line-height:1;color:var(--text);overflow-wrap:anywhere;}
-  .plan-summary-sub{font-size:14px;color:var(--muted);line-height:1.45;}
-  .plan-item-open{width:100%;padding:0;border:0;background:none;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;min-height:48px;}
-  /* Si nombre e importe no caben en una fila, el importe baja a la derecha en vez de partir el
-     nombre a media palabra («Hipote / ca sintéti / ca» con letra Enorme a 360, 240). */
-  .plan-item-open{flex-wrap:wrap;}
   .plan-item-main{flex:1 1 auto;min-width:0;}
-  .plan-item-open .plan-item-value{margin-left:auto;}
-  .plan-item .v4-debt-name{font-size:15px;font-weight:750;overflow-wrap:break-word;}
-  .plan-item .v4-debt-emoji{font-size:22px;line-height:1.4;}
-  .v4-debt-ico{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;color:var(--muted);}
-  .plan-item .v4-debt-ico{line-height:1;margin-top:2px;}
-  .plan-item-value{flex:0 0 auto;text-align:right;}
-  .plan-item-edit{display:block;margin-top:4px;color:var(--mint);font-size:12px;font-weight:700;}
-  .plan-debt-details{margin-top:9px;font-size:12px;}
-  .plan-item .v4-debt-bar,.plan-item .v4-goal-bar{height:4px;margin:10px 0 8px;}
-  .plan-item .v4-debt-bar i{background:var(--mint);}
-  .plan-item .v4-debt-foot{font-size:12px;}
-  .plan-item .v4-debt-amort,.plan-item .v4-goal-cta{margin-top:10px;background:var(--sur2);border:1px solid var(--line-soft);color:var(--text);box-shadow:none;font-size:13.5px;min-height:44px;}
   .plan-rule-row{gap:8px;padding:12px 0;align-items:center;}
   .plan-rule-row .sub-meta{line-height:1.45;}
   .plan-edit-sheet{max-height:calc(90dvh / var(--zoom,1));overflow-y:auto;overscroll-behavior:contain;}
@@ -2777,11 +3119,257 @@
   .plan-edit-sheet label .af-in{margin-top:5px;width:100%;}
   .plan-edit-sheet .af-row>label{flex:1;min-width:0;}
   .plan-edit-sheet [role="alert"]{color:var(--coral);}
-  .plan-item-open:focus-visible{outline:2px solid var(--mint);outline-offset:4px;border-radius:12px;}
+  .plan-edit-sheet .add-form{gap:14px;padding-bottom:4px;}
+  .plan-edit-sheet .af-in{min-height:46px;border-radius:14px;}
+  .plan-edit-sheet .btn-block{min-height:50px;border-radius:14px;}
+  /* ===== Plan › barra de reparto, hoja «A dónde va tu sueldo», Deudas y Metas nuevas =====
+     Prototipo aprobado (coord-notas/diseno-deudas-metas/prototipo.html): mismas medidas que «Próximos
+     cargos» de Inicio (fila de 44 + texto + importe). Solo tokens de la app; los seis colores del reparto
+     son los del prototipo. */
+  :root{--s-rec:var(--blue);--s-deu:var(--mint);--s-met:var(--mint-dim);--s-aho:var(--cream);--s-gas:var(--muted-2);--s-lib:var(--mint-bright);
+    --track:color-mix(in srgb,var(--muted-2) 62%,var(--bg));}
+  html[data-theme="light"]{--s-deu:color-mix(in srgb,var(--mint) 58%,var(--bg));--s-met:color-mix(in srgb,var(--mint) 72%,var(--mint-dim));
+    --s-aho:var(--text);--s-gas:var(--cream);--s-lib:var(--mint);--track:color-mix(in srgb,var(--muted-2) 78%,var(--bg));}
+  /* Cabecera y bloques de las listas */
+  .rpt-hero{container-type:inline-size;padding:6px 0 2px;}
+  .rpt-ht{font-size:15px;font-weight:800;line-height:1.4;}
+  .rpt-hero .rpt-big{font-size:min(38px,11cqi);}
+  .rpt-big.verde{color:var(--mint-ink,var(--mint));}
+  .rpt-big.rojo{color:var(--coral);}
+  .rpt-hh{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+  .rpt-big{font-family:'Fraunces',Georgia,serif;font-size:30px;font-weight:550;line-height:1.15;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:4px;white-space:nowrap;}
+  .rpt-sheet .rpt-big{font-size:var(--fs-hero);line-height:1.08;}
+  .rpt-hs{font-size:12.5px;font-weight:500;color:var(--muted);margin-top:6px;}
+  .rpt-hs b{color:var(--text);font-weight:700;}
+  /* Título + «i» (como «Patrimonio neto»): el título no se estira, así la «i» queda a su lado y no al otro extremo. El
+     z-index deja su zona de toque por encima de la cifra de debajo, que también es un botón. */
+  .plan-tit{flex:1;min-width:0;display:flex;align-items:center;gap:8px;}
+  .plan-tit>:first-child{flex:0 1 auto;min-width:0;}
+  .plan-tit .v42-net-info{flex:none;z-index:1;cursor:pointer;}
+  .rpt-facts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
+  .rpt-fact{flex:1 1 130px;min-width:0;min-height:44px;padding:7px 12px;border-radius:14px;background:var(--surface);border:1px solid var(--line-soft);display:flex;flex-direction:column;justify-content:center;}
+  .rpt-fact span{font-size:12.5px;color:var(--muted);line-height:1.3;}
+  .rpt-fact b{font-size:17px;font-weight:550;line-height:1.35;overflow-wrap:anywhere;}
+  /* Metas: las dos cifras en UNA tarjeta redondeada con filete en medio, como las de Inicio. */
+  .rpt-facts.m{display:grid;grid-template-columns:1fr 1fr;gap:0;margin-top:16px;border-radius:20px;background:linear-gradient(180deg,var(--sur),var(--bg-2));border:1px solid var(--line-soft);box-shadow:var(--shadow);overflow:hidden;}
+  .rpt-facts.m .rpt-fact{flex:none;min-height:0;padding:14px 16px;border:0;border-radius:0;background:none;gap:3px;}
+  .rpt-facts.m .rpt-fact+.rpt-fact{border-left:1px solid var(--line-soft);}
+  .rpt-facts.m .rpt-fact span{font-size:12px;font-weight:600;letter-spacing:.02em;}
+  /* Una sola cifra protagonista en Metas: la grande es lo ahorrado; estas dos son apoyo (filtro 253). */
+  .rpt-facts.m .rpt-fact b{font-family:inherit;font-size:15px;font-weight:700;line-height:1.3;font-variant-numeric:tabular-nums;}
+  .rpt-facts.m .rpt-fact.ok b{color:var(--mint-ink,var(--mint));}
+  .rpt-facts.m .rpt-fact.warn b{color:var(--tan);}
+  html[data-theme="light"] .rpt-facts.m .rpt-fact.warn b{color:#82600A;}
+  /* Deudas: la cabecera es la tarjeta de Recibos (.pr6-sum) con la cifra en rojo, y cada lista del mes va en su tarjeta. */
+  /* Celda que se toca (Deudas › «Acaba antes»): mismo dibujo que las de Metas, con el nombre partido en renglones si es largo. */
+  .rpt-facts.m button.rpt-fact{font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .rpt-facts.m .rpt-fact b{overflow-wrap:anywhere;}
+  .rpt-cs .rpt-sech{padding:0 4px;}
+  .rpt-sech-t{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;font-variant-numeric:tabular-nums;}
+  .rpt-cs.pend .rpt-sech-t,.rpt-cs.pend .rpt-sech>span{color:var(--coral);}
+  .rpt-cs.hecha .rpt-sech-t{color:var(--mint-ink,var(--mint));}
+  .rpt-card{padding:0 16px;border:1px solid var(--line-soft);border-radius:20px;background:var(--surface);}
+  .rpt-sec{margin-top:22px;}
+  .rpt-hero+.rpt-sec{margin-top:6px;}
+  .rpt-sech{display:flex;align-items:center;justify-content:space-between;min-height:44px;margin-bottom:10px;font-size:15px;font-weight:800;}
+  .rpt-link{color:var(--mint-ink,var(--mint));font-weight:700;font-size:13px;min-height:48px;padding:12px 8px;background:none;border:0;cursor:pointer;}
+  .rpt-row{position:relative;width:100%;display:grid;grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"l n a" "l s a";column-gap:12px;align-items:center;padding:12px 0;
+    border:0;border-top:1px solid var(--line-soft);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .14s var(--ease),transform .14s var(--ease);}
+  div.rpt-row{cursor:default;}
+  .rpt-list>.rpt-row:first-child{border-top:0;}
+  .rpt-row:active{transform:scale(.995);background:var(--surface-2);}
+  div.rpt-row:active{transform:none;background:none;}
+  .rpt-row:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .rpt-l{grid-area:l;width:44px;text-align:center;}
+  .rpt-d{font-family:'Fraunces',Georgia,serif;font-size:19px;font-weight:600;line-height:1;}
+  .rpt-m{font-size:10px;line-height:15px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted-2);font-weight:700;margin-top:2px;}
+  .rpt-nm{grid-area:n;min-width:0;font-size:15px;font-weight:700;line-height:1.5;overflow-wrap:anywhere;align-self:end;}
+  .rpt-sub{grid-area:s;min-width:0;font-size:12.5px;font-weight:500;line-height:1.5;color:var(--muted);margin-top:2px;align-self:start;}
+  .rpt-sub.go{color:var(--mint-ink,var(--mint));font-weight:700;}
+  .rpt-am{grid-area:a;font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;line-height:1.5;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .rpt-am.q{color:var(--muted);}
+  .rpt-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--tan);margin-right:6px;vertical-align:1px;}
+  .rpt-dot.ok{background:var(--mint);}
+  .rpt-sw{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:7px;vertical-align:1px;}
+  .rpt-sw.ov{background:var(--coral);}
+  html.hugetext .rpt-row{grid-template-areas:"l n" "l s" "l a";grid-template-columns:44px minmax(0,1fr);}
+  html.hugetext .rpt-am{justify-self:end;align-self:center;}
+  .rpt-lvl{position:relative;width:44px;height:44px;border-radius:12px;background:var(--surface-2);overflow:hidden;display:grid;place-items:center;flex:none;align-self:center;}
+  .rpt-lvl>svg{display:block;}
+  .rpt-lvl>i{position:absolute;left:0;right:0;bottom:0;background:color-mix(in srgb,var(--mint) 34%,transparent);transition:height .45s var(--ease);}
+  .rpt-lvl>span{position:relative;font-family:'Fraunces',Georgia,serif;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;}
+  .rpt-lvl.empty{padding:0;background:none;border:1.5px dashed var(--muted-2);color:var(--muted);}
+  .rpt-lvl.full{background:var(--mint);color:var(--on-mint);}
+  /* Hoja: asa, título, cuerpo con scroll y pie fijo */
+  .v4-sheet.rpt-sheet:has(>.v4-sheet-body){padding:12px 0 0;}
+  .rpt-sb{padding:2px 18px 12px;container-type:inline-size;}
+  /* La hoja anula su padding de abajo para que el pie fijo toque el borde; SIN pie, la última línea quedaba encima de
+     la barra de gestos de Android (feedback 26/11). */
+  .rpt-sb:last-child{padding-bottom:calc(24px + var(--safe-bottom));}
+  .rpt-sh{display:flex;align-items:center;gap:6px;margin-bottom:6px;}
+  /* Mismo lenguaje que las hojas de alta y edición (.plan-edit-head): título en serif y cierre con caja (filtro 253). */
+  .rpt-st{flex:1;min-width:0;font-family:Fraunces,Georgia,serif;font-size:22px;font-weight:560;line-height:1.25;overflow-wrap:anywhere;padding-right:4px;}
+  .rpt-sback{flex:none;width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;background:none;border:0;color:inherit;cursor:pointer;}
+  .rpt-sx{flex:none;width:44px;height:44px;margin:0 0 0 auto;display:grid;place-items:center;color:var(--muted);border-radius:12px;background:var(--surface);border:1px solid var(--line-soft);cursor:pointer;}
+  .rpt-dico{flex:none;width:34px;height:34px;border-radius:10px;background:var(--surface-2);display:grid;place-items:center;color:var(--muted);}
+  .rpt-sf{flex:none;display:flex;flex-direction:column;gap:2px;padding:10px 18px calc(10px + var(--safe-bottom));border-top:1px solid var(--line-soft);background:var(--bg-2);}
+  .rpt-sg{margin-top:12px;}
+  .rpt-kv{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line-soft);font-size:12.5px;color:var(--muted);}
+  .rpt-kv b{color:var(--text);font-size:15px;font-weight:700;text-align:right;overflow-wrap:anywhere;min-width:0;}
+  .rpt-bar{position:relative;height:6px;border-radius:3px;background:var(--track);margin-top:12px;}
+  .rpt-bar i{display:block;height:100%;background:var(--mint);border-radius:3px;transition:width .45s var(--ease);}
+  .rpt-btn{min-height:48px;padding:8px 12px;border-radius:14px;text-align:center;font-size:15px;font-weight:800;background:var(--mint);color:var(--on-mint);border:0;cursor:pointer;transition:transform .12s var(--ease),opacity .2s;}
+  .rpt-btn:active{transform:scale(.98);}
+  .rpt-btn:disabled{opacity:.45;cursor:default;}
+  /* Editar y Eliminar: texto, en una línea centrada bajo la acción principal; Eliminar solo se distingue por el color. */
+  .rpt-sf-2{display:flex;justify-content:center;gap:28px;}
+  .rpt-lnk,.rpa-del{min-height:44px;padding:0 12px;border-radius:12px;border:0;background:none;font-size:14px;font-weight:700;cursor:pointer;color:var(--text);opacity:.78;}
+  .rpt-lnk.del,.rpa-del{color:var(--coral);opacity:1;}
+  .rpt-own{display:flex;justify-content:space-between;gap:12px;margin-top:6px;font-size:12.5px;color:var(--muted);}
+  /* La cifra no se parte: en 360 px la previsión dejaba el «€» solo en la línea de abajo (26/11). Salta el texto. */
+  .rpt-own>b,.rpt-own>s{white-space:nowrap;}
+  /* Metas › «Lo básico» (diseño de Metas, trozo 7) en filas como las de «En marcha» y los ajustes en la ficha (maqueta
+     29/11). En la ficha la barra crece desde 0 con la curva del diseño (600 ms), el número que cambia con un chip entra con
+     un fundido de 180 ms y el marcado del chip se desliza, en gris: es un ajuste que se toca una vez, no la acción principal. */
+  .mb-prov{display:inline-block;padding:0 8px;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);vertical-align:2px;}
+  html[data-theme="light"] .mb-prov{color:#82600A;}
+  .mb-fade{animation:mbfade .18s ease-out both;}
+  /* Qué cuentas forman el colchón: casilla de 22 px y fila entera tocable (48 px), saldo a la derecha. */
+  .mb-cuentas{margin-top:6px;}
+  .mb-chk{width:100%;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:48px;padding:6px 0;border:0;border-top:1px solid var(--line-soft);background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;}
+  .mb-chk>i{width:22px;height:22px;border-radius:7px;border:1.5px solid var(--muted-2);display:grid;place-items:center;color:var(--on-mint);transition:background .2s,border-color .2s;}
+  .mb-chk.on>i{background:var(--mint);border-color:var(--mint);}
+  .mb-chk>span{min-width:0;overflow-wrap:anywhere;}
+  .mb-chk>b{font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .mb-chk:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .mb-ajuste{margin-top:14px;}
+  @keyframes mbfade{from{opacity:0;}to{opacity:1;}}
+  .mb-bar{height:6px;border-radius:3px;background:var(--track);margin-top:12px;overflow:hidden;}
+  .mb-bar>i{display:flex;height:100%;border-radius:3px;background:var(--mint);overflow:hidden;transition:width .6s cubic-bezier(.2,.8,.2,1);}
+  .mb-bar.dos>i{background:color-mix(in srgb,var(--mint) 45%,var(--track));}
+  .mb-bar>i>b{display:block;height:100%;background:var(--mint);}
+  .mb-kv2 .neg{color:var(--coral);}
+  .mb-kv2 .pos{color:var(--mint-ink,var(--mint));}
+  .mb-nota{margin:12px 0 0;font-size:13px;line-height:1.5;color:var(--muted);}
+  .mb-aviso{margin:10px 0 0;font-size:12.5px;line-height:1.45;color:var(--tan);}
+  html[data-theme="light"] .mb-aviso{color:#82600A;}
+  .mb-aviso::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:7px;vertical-align:1px;}
+  .mb-chips{position:relative;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));margin-top:14px;padding:3px;border-radius:14px;background:var(--surface-2);border:1px solid var(--line-soft);}
+  .mb-chip-on{position:absolute;top:3px;bottom:3px;left:3px;width:calc((100% - 6px) / var(--n));transform:translateX(calc(var(--i) * 100%));border-radius:11px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--muted-2);transition:transform .26s cubic-bezier(.2,.8,.2,1);}
+  .mb-chip{position:relative;min-height:40px;padding:0 4px;border:0;border-radius:11px;background:none;color:var(--muted);font:inherit;font-size:13.5px;font-weight:700;white-space:nowrap;cursor:pointer;transition:color .2s;}
+  .mb-chip.on{color:var(--text);}
+  .mb-chip:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .mb-ayuda{margin:8px 2px 0;font-size:12px;line-height:1.45;color:var(--muted-2);}
+  .mb-of{display:flex;align-items:center;gap:4px;border-top:1px solid var(--line-soft);}
+  .rpt-list>.mb-of:first-child{border-top:0;}
+  .mb-of-b{flex:1;min-width:0;display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border:0;background:none;color:inherit;font:inherit;font-size:14px;font-weight:700;line-height:1.4;text-align:left;cursor:pointer;}
+  .mb-of-b>span:last-child{min-width:0;overflow-wrap:anywhere;}
+  .mb-of-x{flex:none;width:44px;height:44px;display:grid;place-items:center;border:0;border-radius:12px;background:none;color:var(--muted);cursor:pointer;}
+  .mb-kv2>span{display:flex;flex-direction:column;}
+  .mb-kv2 small{font-size:11.5px;color:var(--muted-2);margin-top:2px;}
+  .mb-sgt{font-size:13px;font-weight:800;color:var(--text);padding:14px 0 4px;}
+  .mb-proy{display:block;margin:6px auto 0;}
+  html.hugetext .mb-chip{font-size:12.5px;white-space:normal;line-height:1.15;}
+  html.reduce-motion .mb-fade{animation:none;}
+  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on,html.reduce-motion .mb-chk>i{transition:none;}
+  @media (prefers-reduced-motion:reduce){
+    .mb-fade{animation:none;}
+    .mb-chk>i{transition:none;}
+    .mb-bar>i,.mb-chip-on{transition:none;}
+  }
+  /* Cascada de «A dónde va tu sueldo»: lo que entra, menos cada destino, y el resultado en grande. */
+  .cas-entra{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:4px 0 10px;font-size:14px;font-weight:700;}
+  .cas-entra b{font-size:28px;font-weight:600;line-height:1.1;white-space:nowrap;}
+  .cas-row{width:100%;display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"n a" "s a";column-gap:12px;align-items:center;padding:11px 0;border:0;border-top:1px solid var(--line-soft);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;}
+  .cas-row:active{background:var(--surface-2);}
+  .cas-row:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .cas-nm{grid-area:n;font-size:15px;font-weight:700;line-height:1.4;}
+  .cas-sub{grid-area:s;font-size:12.5px;color:var(--muted);line-height:1.4;}
+  .cas-am{grid-area:a;font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .cas-res{display:flex;justify-content:space-between;align-items:baseline;gap:14px;margin-top:2px;padding:14px 0 6px;border-top:2px solid var(--text);}
+  .cas-res-l{font-size:16px;font-weight:800;}
+  .cas-res b{font-size:38px;font-weight:600;line-height:1.08;white-space:nowrap;}
+  .cas-res.rojo b,.cas-res.rojo .cas-res-l{color:var(--coral);}
+  .cas-res.verde b,.cas-res.verde .cas-res-l{color:var(--mint-ink,var(--mint));}
+  html.hugetext .cas-entra,html.hugetext .cas-res{flex-direction:column;align-items:flex-start;gap:2px;}
+  html.hugetext .cas-entra b,html.hugetext .cas-res b{font-size:clamp(24px,8vw,34px);overflow-wrap:anywhere;white-space:normal;}
+  .cas-row:focus-visible{outline-color:var(--mint-ink,var(--mint));}
+  html.hugetext .cas-row{grid-template-areas:"n" "s" "a";grid-template-columns:minmax(0,1fr);}
+  /* Restar del presupuesto */
+  .rpt-rsv{margin-top:14px;padding:12px;border-radius:14px;background:var(--surface);border:1px solid var(--line-soft);}
+  .rpt-rsv-h{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;background:none;border:0;color:inherit;text-align:left;font:inherit;cursor:pointer;}
+  .rpt-rsv-h>span:first-child{min-width:0;}
+  .rpt-rsv-t{display:block;font-size:15px;font-weight:700;line-height:1.3;}
+  .rpt-rsv-s{display:block;font-size:12.5px;color:var(--muted);line-height:1.4;}
+  .rpt-rsv>.rpt-rsv-t+.rpt-rsv-s{margin-top:2px;}
+  .rpt-swt{flex:none;position:relative;width:48px;height:28px;border-radius:14px;background:var(--surface-2);border:1px solid var(--muted-2);transition:background .22s var(--ease);}
+  .rpt-swt::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:var(--muted);transition:transform .22s var(--ease),background .22s var(--ease);}
+  [aria-checked=true] .rpt-swt{background:var(--mint);border-color:var(--mint);}
+  [aria-checked=true] .rpt-swt::after{transform:translateX(20px);background:var(--on-mint);}
+  .rpt-pvb{display:grid;gap:4px;padding-top:8px;margin-top:8px;border-top:1px solid var(--line-soft);font-size:12.5px;line-height:1.4;color:var(--muted);}
+  .rpt-pvb .rpt-pvw{font-size:13px;font-weight:700;color:var(--coral);}
+  /* Escalera de cuotas */
+  .rpt-stairs{display:grid;gap:4px;margin-top:4px;align-items:end;}
+  .rpt-stp{display:flex;flex-direction:column;justify-content:flex-end;height:96px;min-width:0;text-align:center;border-radius:8px;background:none;border:0;color:inherit;font:inherit;cursor:pointer;}
+  .rpt-stp em{font-style:normal;font-family:'Fraunces',Georgia,serif;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--muted);line-height:1.3;margin-bottom:3px;}
+  .rpt-stp i{display:block;border-radius:6px 6px 2px 2px;background:var(--track);min-height:3px;transition:background .22s var(--ease);}
+  .rpt-stp small{display:block;font-size:10px;font-weight:700;line-height:1.25;color:var(--muted-2);margin-top:5px;}
+  .rpt-stp[aria-pressed=true] i{background:var(--mint);}
+  .rpt-stp[aria-pressed=true] em,.rpt-stp[aria-pressed=true] small,.rpt-stp[aria-pressed=true] .rpt-fin{color:var(--text);}
+  .rpt-fin{display:block;font-size:10px;font-weight:700;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums;}
+  .rpt-stc{margin-top:6px;font-size:12.5px;font-weight:600;color:var(--muted);text-align:center;overflow-wrap:anywhere;}
+  .rpt-door{width:100%;min-height:52px;display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-top:1px solid var(--line-soft);background:none;color:inherit;font:inherit;font-size:15px;font-weight:700;cursor:pointer;}
+  .rpt-door.dat{margin-top:12px;}
+  .rpt-door .rpt-chev{color:var(--muted-2);transition:transform .28s var(--ease);}
+  .rpt-door[aria-expanded=true] .rpt-chev{transform:rotate(180deg);}
+  .rpt-fold{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease);}
+  .rpt-fold.open{grid-template-rows:1fr;}
+  .rpt-fold>div{overflow:hidden;min-height:0;}
+  .rpt-sheet .chip{min-height:44px;}
+  @media (prefers-reduced-motion:reduce){.rpt-fold,.rpt-bar i,.rpt-lvl>i{transition-duration:.01ms !important;}}
   .v4-ghost-add{width:100%;margin-top:12px;min-height:52px;border-radius:18px;border:1.5px dashed var(--line);background:transparent;color:var(--muted);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;}
   .v4-goal-first{margin-top:12px;min-height:48px;font-size:15px;}
-  .v4-tip{margin-top:14px;padding:4px;border-radius:18px;background:rgba(230,195,106,.08);border:1px solid rgba(230,195,106,.3);}
-  .v4-tip .card{background:transparent;border:none;box-shadow:none;}
+  /* Deudas › herramientas (asesor, archivadas, añadir) y sus hojas: lenguaje de Inicio — tarjeta de 24 px, cabeceras
+     de 15/800 con apoyo en gris, cifras en serif y UN solo botón primario por vista. Sustituye al borde amarillo y
+     a los botones ghost sueltos (dueño, 23/11/2026). La lista «Cuotas del mes» (.rpt-*) no se toca. */
+  .v4-tip{margin-top:18px;padding:0;border-radius:24px;background:linear-gradient(180deg,var(--sur),var(--bg-2));border:1px solid var(--line-soft);box-shadow:var(--shadow);overflow:hidden;}
+  .dbx-sec+.dbx-sec{border-top:1px solid var(--line-soft);}
+  .dbx-hd{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:64px;padding:14px 18px;background:none;border:0;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:background .14s var(--ease);}
+  .dbx-hd:active{background:var(--surface-2);}
+  .dbx-hd:focus-visible{outline:2px solid var(--mint);outline-offset:-3px;border-radius:16px;}
+  .dbx-hd-t{display:flex;flex-direction:column;gap:2px;min-width:0;}
+  .dbx-hd-t b{font-size:15px;font-weight:800;line-height:1.4;}
+  .dbx-hd-t small{font-size:12.5px;font-weight:500;color:var(--muted);line-height:1.4;}
+  .dbx-chev{flex:none;color:var(--muted);transition:transform .3s var(--ease);}
+  .dbx-chev.open{transform:rotate(180deg);}
+  .dbx-in{padding:2px 18px 18px;display:flex;flex-direction:column;gap:12px;}
+  .dbx-pick,.dbx-quick{padding-bottom:0;}
+  .dbx-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;}
+  .dbx-tile{min-width:0;min-height:76px;padding:10px 14px;border-radius:16px;background:var(--surface);border:1px solid var(--line-soft);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;color:var(--text);font-family:inherit;text-align:left;cursor:pointer;transition:border-color .2s var(--ease),transform .12s var(--ease);}
+  .dbx-tile:active{transform:scale(.985);}
+  .dbx-tile:focus-within,.dbx-tile:focus-visible{border-color:var(--mint);outline:none;}
+  .dbx-tile span{font-size:12.5px;color:var(--muted);line-height:1.4;}
+  .dbx-tile b,.dbx-tile input{font-size:22px;font-weight:550;line-height:1.3;font-variant-numeric:tabular-nums;}
+  .dbx-tile input{width:100%;min-width:0;padding:0;border:0;background:none;color:var(--text);outline:none;}
+  .dbx-tile em{font-style:normal;font-size:12px;font-weight:700;color:var(--mint-ink,var(--mint));line-height:1.4;}
+  label.dbx-tile{cursor:text;}
+  .dbx-amt{display:flex;align-items:baseline;gap:4px;width:100%;}
+  .dbx-amt b{color:var(--muted);}
+  .dbx-amt input{width:6ch;flex:none;}
+  .dbx-tiles .dbx-tile{min-height:84px;}
+  .dbx-res{border-radius:16px;background:var(--surface-2);padding:4px 14px;animation:rise .35s var(--ease) both;}
+  .dbx-res-row{display:flex;gap:8px;align-items:baseline;padding:10px 0;font-size:13.5px;line-height:1.5;border-top:1px solid var(--line-soft);}
+  .dbx-res-row:first-child{border-top:0;}
+  .dbx-res-row .rpt-dot{flex:none;margin:0;}
+  .rpt-dot.mute{background:var(--muted-2);}
+  .dbx-help{font-size:12px;color:var(--muted);line-height:1.5;margin:0;}
+  .dbx-arow{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px;border-top:1px solid var(--line-soft);font-size:15px;font-weight:700;}
+  .dbx-arow span{min-width:0;overflow-wrap:anywhere;}
+  .dbx-link{flex:none;min-height:44px;padding:0 4px;background:none;border:0;color:var(--mint-ink,var(--mint));font:inherit;font-size:13px;font-weight:700;cursor:pointer;}
+  .dbx-err{margin:0;font-size:13px;font-weight:600;}
+  .btn.dbx-soft{width:100%;min-height:48px;border-radius:14px;background:var(--surface-2);border:0;color:var(--text);font-weight:800;font-size:14.5px;box-shadow:none;}
+  .btn.dbx-soft:disabled{opacity:.55;}
+  @media (prefers-reduced-motion:reduce){.dbx-chev,.dbx-res{transition-duration:.01ms !important;animation:none !important;}}
   /* ⚠ «SALTAR» YA NO VA EN ABSOLUTO (11/9, él con dos fotos: «está pegadísimo al título y en la
      siguiente peor»). Iba con `position:absolute;top:0;right:0`, así que no ocupaba sitio y el
      título —centrado y a 36 px— se le metía DEBAJO en cuanto envolvía a dos líneas. En pantallas
@@ -2829,6 +3417,29 @@
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
   /* El editor mensual conserva su cifra compacta; el ritmo que estrenó aquí ya es el común. */
   .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
+  .v4-bol-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s .3s;}
+  .v4-bol-fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s;}
+  .v4-bol-fold>div{overflow:hidden;min-height:0;}
+  /* Filas que entran y salen, y el aviso: la hoja crece y encoge con ellas, sin saltos. Anidadas en otro pliegue,
+     heredan su visibilidad. El margen del recorte deja ver el foco de los campos. */
+  .v4-bol-fold.aely-fila-fold{grid-template-columns:minmax(0,1fr);}
+  .v4-bol-fold.aely-fila-fold.open{visibility:inherit;}
+  .aely-fila-fold>div{overflow:clip;overflow-clip-margin:3px;}
+  .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
+  @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
+  @media (prefers-reduced-motion:reduce){.v4-bol-fold,.v4-bol-fold.open{transition-duration:.01ms !important;transition-delay:0s !important;}.v4-bol-fold.aely-entra{animation:none;}}
+  /* El campo nunca más estrecho que «12500,75 €»: con letra grande el «€» se comía el último dígito (26/11).
+     Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
+  .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
+  .aely-sv-eur .af-in.num{padding-left:11px;padding-right:24px;width:100%;}
+  @container (max-width:300px){
+    .aely-savings-edit-line{display:grid;grid-template-columns:minmax(0,1fr) 40px;}
+    .aely-savings-edit-line .aely-sv-eur{grid-area:1/1;}
+    .aely-savings-edit-line .ex-del{grid-area:1/2;}
+    .aely-savings-edit-line select.af-in{grid-area:2/1/3/3;width:100%;}
+  }
+  .aely-sv-eur i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none;}
+  .aely-savings-edit-line .ex-del{opacity:.9;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`
@@ -2972,12 +3583,9 @@
   .ex-del:hover{opacity:1;color:var(--coral);}
 
   /* Metas de ahorro (#15) */
-  .goal-eta{font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.45;}
-  .goal-eta.ok{color:var(--mint);} .goal-eta.warn{color:#E2A23F;}
-  .goal-medal{font-size:11.5px;font-weight:700;color:#F2C14E;}
   .emoji-pick{display:flex;flex-wrap:wrap;gap:6px;}
   .emoji-pick button{font-size:18px;line-height:1;padding:6px 8px;border-radius:10px;background:var(--bg-2);border:1px solid var(--line-soft);cursor:pointer;}
-  .emoji-pick button.on{border-color:var(--mint);background:rgba(95,208,138,.16);}
+  .emoji-pick button.on{border-color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint);background:color-mix(in srgb,var(--mint) 22%,var(--bg-2));}
   .confetti{position:fixed;top:-14px;width:9px;height:14px;border-radius:2px;z-index:200;pointer-events:none;animation:conffall linear forwards;}
   @keyframes conffall{to{transform:translateY(106vh) rotate(720deg);}}
   .gm-sec-h{font-weight:800;font-size:14px;margin-bottom:12px;}
@@ -3026,7 +3634,9 @@
   .dots .d{width:7px;height:7px;border-radius:50%;background:var(--muted-2);transition:all .25s;}
   .dots .d.on{width:22px;background:linear-gradient(90deg,var(--mint-bright),var(--mint));}
 
-  .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastin .3s ease;}
+  /* Centrado con los dos bordes y `fit-content`, no con left:50%: así el aviso solo podía usar la mitad
+     de la pantalla y una frase larga (el del informe del mes) salía en una columna estrecha (D-05). */
+  .toast{position:fixed;left:16px;right:16px;margin:0 auto;width:fit-content;box-sizing:border-box;text-align:center;bottom:calc(96px + var(--safe-bottom));background:var(--sur2);border:1px solid var(--line);color:var(--text);padding:11px 18px;border-radius:16px;font-size:14px;font-weight:700;z-index:200;box-shadow:var(--shadow);animation:toastsube .3s ease;}
   .toast.toast-low{bottom:calc(24px + var(--safe-bottom));}
   .offline-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:rgba(226,160,95,.16);border:1px solid rgba(226,160,95,.5);color:#E2A05F;padding:7px 14px;border-radius:20px;font-size:12px;font-weight:700;z-index:210;white-space:nowrap;box-shadow:var(--shadow);}
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
@@ -3034,6 +3644,7 @@
   .update-pill:active{transform:translateX(-50%) translateY(1px);}
   @keyframes updin{from{opacity:0;transform:translate(-50%,-10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastin{from{opacity:0;transform:translate(-50%,10px);}to{opacity:1;transform:translate(-50%,0);}}
+  @keyframes toastsube{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 
   /* SPLASH DE ENTRADA (#mc-load). Vive en el HTML, fuera de React: es LO ÚNICO que se ve
      mientras arranca el bundle, y hasta ahora era un emoji con «Cargando…» en la tipografía del

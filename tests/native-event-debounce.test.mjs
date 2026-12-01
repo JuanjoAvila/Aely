@@ -47,7 +47,12 @@ const tail = text => {
   const normalized = text.replaceAll("\r\n", "\n"), marker = "    /** Huella estable y opaca.";
   const start = normalized.indexOf(marker);
   assert.ok(start >= 0, "inicio del contrato estable");
-  return normalized.slice(start);
+  // Única excepción, y literal: las dos marcas de salud del lector (326eb6098: ColorOS lo mata y
+  // hay que saber cuándo conectó). No tocan hash, transporte, cola ni ACK; `vaciarCola` sigue
+  // arrancando justo después y eso sí se coteja byte a byte.
+  return normalized.slice(start).replace(
+    "        super.onListenerConnected();\n        conectado = true;\n        marca(\"lastOn\");\n",
+    "        super.onListenerConnected();\n");
 };
 assert.equal(tail(listener.toString("utf8")), tail(baseline.stdout), "hash/transporte/cola/ACK deben conservarse");
 
@@ -70,9 +75,22 @@ public interface SharedPreferences {
 source("android/content/Intent.java", `package android.content;
 public class Intent { public Intent(String action){} public Intent setPackage(String value){return this;} }
 `);
+// Fronteras del re-enlace (326eb6098): el fixture nunca se desconecta, así que solo tienen que compilar.
+source("android/content/Context.java", `package android.content;
+public class Context { public String getPackageName(){return "fixture.listener";} }
+`);
+source("android/content/ComponentName.java", `package android.content;
+public final class ComponentName { public ComponentName(Context ctx,Class<?> cls){} }
+`);
+source("androidx/core/app/NotificationManagerCompat.java", `package androidx.core.app;
+import java.util.*;
+public final class NotificationManagerCompat {
+  public static Set<String> getEnabledListenerPackages(android.content.Context ctx){return Collections.emptySet();}
+}
+`);
 source("android/os/Build.java", `package android.os;
 public final class Build { public static final class VERSION {public static final int SDK_INT=35;}
-  public static final class VERSION_CODES {public static final int O=26;} }
+  public static final class VERSION_CODES {public static final int N=24,O=26;} }
 `);
 source("android/os/Bundle.java", `package android.os;
 import java.util.HashMap;
@@ -104,8 +122,10 @@ public class StatusBarNotification {
 source("android/service/notification/NotificationListenerService.java", `package android.service.notification;
 import android.content.SharedPreferences;
 import java.util.*;
-public class NotificationListenerService {
+public class NotificationListenerService extends android.content.Context {
   public static final int MODE_PRIVATE=0;
+  public static void requestRebind(android.content.ComponentName component){}
+  public void onListenerDisconnected(){}
   private static final Map<String,MemoryPreferences> preferences=new HashMap<>();
   public static synchronized void resetPreferences(){preferences.clear();}
   public synchronized SharedPreferences getSharedPreferences(String name,int mode){

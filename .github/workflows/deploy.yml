@@ -3,13 +3,19 @@ name: Deploy a GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}   # permite lanzarlo a mano desde la pestaña Actions
+  workflow_dispatch:      # permite lanzarlo a mano desde la pestaña Actions
+    inputs:
+      promote_run:
+        description: 'Id del run del promote que ya pasó la suite (lo rellena el promote; vacío = lo normal)'
+        required: false
+        default: ''
 
 # Permisos mínimos para publicar en Pages
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read   # scripts/suite-verificada.mjs: leer los runs de la CI de beta y sus logs
 
 # Un despliegue a la vez; no canceles el que esté en curso
 concurrency:
@@ -20,16 +26,32 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
-      - uses: denoland/setup-deno@v2
+      # NO REPETIR LA SUITE SI YA ESTÁ VERDE PARA ESTE ÁRBOL (1/12/2026, orden suya: subidas ≤5 min).
+      # Este job la corría entera en serie (~2,5-3 h) sobre un main que, tras un promote, suele ser
+      # byte a byte el árbol de beta que la CI ya probó entero. Se salta solo si
+      # scripts/suite-verificada.mjs lo demuestra (mismo árbol + run verde con plan completo, o el
+      # promote que lanzó esto pasó la suite él mismo); si no, o si la API falla, corre como siempre.
+      - name: ¿Suite ya verificada para este árbol?
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTE_RUN: ${{ inputs.promote_run }}
+        run: node scripts/suite-verificada.mjs --sha HEAD ${PROMOTE_RUN:+--promote-run "$PROMOTE_RUN"}
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: steps.ver.outputs.verificada != 'true'
         with:
           deno-version: v2.x
+      - name: Privacidad (siempre)
+        if: steps.ver.outputs.verificada == 'true'
+        run: node scripts/guard-privacy.mjs
       - name: Tests + privacidad
+        if: steps.ver.outputs.verificada != 'true'
         run: |
           npm ci
           # Borrar SOLO el .list no basta: la imagen del runner trae la fuente tambien en
@@ -45,12 +67,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
 
@@ -69,22 +91,35 @@ jobs:
           npm install --no-save --no-audit --no-fund esbuild@0.25.5
           node scripts/minify-html.mjs
 
+      # CSP sin 'unsafe-inline' (SEG-07): la huella de cada <script> inline en script-src. Tiene
+      # que ser lo ÚLTIMO que toca index.html: un byte cambiado después y la app no arranca.
+      # El propio script comprueba el resultado y corta el despliegue si no cuadra.
+      - name: Sellar la CSP con las huellas de los scripts
+        run: node scripts/csp-sellar.mjs
+
       # Bundle OTA para la app Android (capgo/capacitor-updater self-hosted):
       # zip de public/ (ya sellado+minificado) + version.json con la versión.
       # La app lo consulta al arrancar y hot-swapea el bundle en el siguiente arranque.
+      # `checksum` (SEG-01): SHA-256 del zip. El plugin lo recalcula al bajarlo y tira el bundle
+      # si no casa (zip truncado o el viejo aún en la caché de Pages). Va DESPUÉS de mover el zip
+      # y ANTES de nada más: si algo tocara el zip después, ningún móvil se actualizaría.
+      # `signature`: ese mismo SHA-256 firmado con la clave del OTA, solo si existe el secreto
+      # (`scripts/ota-manifiesto.mjs`). El `checksum` en claro se queda para las APK sin clave.
       - name: Empaquetar bundle OTA (bundle.zip + version.json)
+        env:
+          OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}
         run: |
           VERSION=$(cat VERSION | tr -d '[:space:]')
           (cd public && zip -qr ../bundle.zip .)
           mv bundle.zip public/bundle.zip
-          printf '{"version":"%s","url":"https://juanjoavila.github.io/Aely/bundle.zip"}\n' "$VERSION" > public/version.json
+          node scripts/ota-manifiesto.mjs --zip public/bundle.zip --out public/version.json --version "$VERSION" --url "https://juanjoavila.github.io/Aely/bundle.zip"
           echo "OTA $VERSION → $(du -h public/bundle.zip | cut -f1)"
 
       - name: Configurar Pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5.0.0
 
       - name: Subir artefacto (carpeta public)
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3.0.1
         with:
           path: ./public
 
@@ -97,4 +132,4 @@ jobs:
     steps:
       - name: Desplegar a GitHub Pages
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

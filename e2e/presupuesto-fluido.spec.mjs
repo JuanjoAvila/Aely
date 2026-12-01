@@ -71,11 +71,12 @@ for(const caso of [
   await page.waitForFunction(()=>!document.getElementById("mc-load"));
   await dismissNews(page);
   const dash=page.locator(".v4-budget");
-  // Quedan 20 de 1000 (se ha usado un 98 %) para los 28 días hasta el cobro del 26/10: ni un euro entero al día.
-  await expect(dash.locator(".v4-ring")).toHaveText("98%");
-  await expect(dash.locator(".v42-cycle-amount>.serif")).toHaveText("20 €");
+  // E3 4.26.264: el «Ingreso recibido» de 470 (genérico, >=200, no es nómina) NO devuelve margen al ciclo:
+  // se usan 1450 de 1000 (145 %) y se pasa 450 €; ya no hay ritmo diario.
+  await expect(dash.locator(".v4-ring")).toHaveText("145%");
+  await expect(dash.locator(".v42-cycle-amount>.serif")).toHaveText("450 €");
   await expect(dash.locator(".v42-cycle-of")).toContainText(cifra(caso.lang,"1.000"));
-  await expect(dash.getByTestId("inicio-cycle-pace")).toHaveText(caso.pace);
+  await expect(dash.getByTestId("inicio-cycle-pace")).toHaveCount(0);
   await expect(page.locator(".v4-budget-foot")).toHaveCount(0);
   await expect(dash.locator(".v4-budget-txt .ph")).not.toContainText(/1\.?450/);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
@@ -83,12 +84,13 @@ for(const caso of [
   await expect(gastosCifra(page)).toHaveText(cifra(caso.lang,"980,00 €"));
   await expect(desglose(page)).toContainText(cifra(caso.lang,"1.450,00"));
   await expect(desglose(page)).toContainText(cifra(caso.lang,"470,00"));
-  await expect(gastosEstado(page)).toContainText({es:"20 € por debajo",en:"20 € under",ca:"20 € per sota"}[caso.lang]);
+  await expect(gastosEstado(page)).toContainText({es:"450 € por encima",en:"450 € over",ca:"450 € per sobre"}[caso.lang]);
 });
 
 for(const caso of [
-  // Con más ingresos que gasto no hay nada contado contra el límite: el anillo marca 0 %.
-  {income:780,pct:"0%",remaining:"1680,00",progress:"0"},
+  // E3 4.26.264: el ingreso genérico de 780 (>=200, no es nómina) NO devuelve margen y el ciclo nunca
+  // muestra más margen que el límite (tope): con gasto 100 quedan 900 de 1000 (10 %).
+  {income:780,pct:"10%",remaining:"900,00",progress:"100"},
   {income:50,pct:"115%",remaining:"-150,00",progress:"1150"},
 ]) test(`Mi ciclo explica el margen con ingreso ${caso.income}`,async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
@@ -107,14 +109,14 @@ for(const caso of [
   await dismissNews(page);
   const dash=page.locator(".v4-budget");
   await expect(dash.locator(".v4-ring")).toHaveText(caso.pct);
-  await expect(dash.locator(".v42-cycle-amount>.serif")).toHaveText((caso.income===780?"1.680":"150")+" €");
+  await expect(dash.locator(".v42-cycle-amount>.serif")).toHaveText((caso.income===780?"900":"150")+" €");
   await expect(dash).toHaveAttribute("data-state",caso.income===780?"start":"over");
-  if(caso.income===780) await expect(dash.getByTestId("inicio-cycle-pace")).toHaveText("60 € al día durante 28 días");
+  if(caso.income===780) await expect(dash.getByTestId("inicio-cycle-pace")).toHaveText("32 € al día durante 28 días");
   else await expect(dash.getByTestId("inicio-cycle-pace")).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
-  await expect(gastosEstado(page)).toContainText(caso.income===780?"1.680 € por debajo":"150 € por encima");
-  // Con más ingresos que gasto el balance es a favor: la cifra es su valor, sin signo.
-  await expect(gastosCifra(page)).toHaveText(caso.income===780?"680,00 €":"1.150,00 €");
+  await expect(gastosEstado(page)).toContainText(caso.income===780?"900 € por debajo":"150 € por encima");
+  // Con más ingresos que gasto el balance es a favor: la cifra lleva «+» (un neto a favor no es un gasto, 21/11/2026).
+  await expect(gastosCifra(page)).toHaveText(caso.income===780?"+680,00 €":"1.150,00 €");
   await expect(gastosEstado(page).locator(caso.income===780?".gx-tone-mint":".gx-tone-coral")).toHaveCount(1);
 });
 
@@ -227,10 +229,12 @@ test("Mi ciclo muestra la cena neta de los Bizums recibidos aunque el modo mensu
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
   await expect(gastosEstado(page)).toHaveText("26 sep – 25 oct · 980 € por debajo");
   await expect(gastosCifra(page)).toHaveText("20,00 €");
-  await expect(desglose(page)).toHaveText("gastos 100,00 € · ingresos 80,00 €");
+  await expect(desglose(page)).toHaveText("gastos 100,00 € · otros ingresos 80,00 €");
 });
 
-test("Mi ciclo incluye el alquiler recibido y puede dejar más margen que el límite inicial",async({page})=>{
+// E3 4.26.264: el alquiler cobrado (genérico >=200, categoría ingreso) ya no devuelve margen y el ciclo
+// no muestra más margen que el límite: 1000 - 20 = 980 aunque el neto del balance sea +680.
+test("Mi ciclo no devuelve margen por el alquiler recibido y no pasa del límite inicial",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{
     budget:1000,settings:{autoPrices:false,theme:"green",lang:"es",gTotalMode:"split",budgetCycle:true,expenseBanks:["sabadell"]},
@@ -250,9 +254,9 @@ test("Mi ciclo incluye el alquiler recibido y puede dejar más margen que el lí
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
-  await expect(gastosCifra(page)).toHaveText("680,00 €");
+  await expect(gastosCifra(page)).toHaveText("+680,00 €");
   await expect(desglose(page)).toContainText("780");
-  await expect(gastosEstado(page)).toContainText("1.680 € por debajo");
+  await expect(gastosEstado(page)).toContainText("980 € por debajo");
 });
 
 test("sin activar el ciclo Gastos abre en Este mes",async({page})=>{

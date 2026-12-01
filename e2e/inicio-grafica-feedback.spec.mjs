@@ -139,5 +139,7 @@ test("sin bancos: una hucha con cierres y un piso tienen gráfica, sin veredicto
   await expect(hero.getByTestId("inicio-net-delta")).toHaveAttribute("data-verdict", "none");
   await hero.locator(".v42-net-info").click();
   // La hucha arranca la gráfica con su primer cierre: no hay «antes» que declarar; los bienes sí.
-  expect(await filas(page)).toEqual([["Cuentas", "movimientos reales desde " + fechaCorta("2026-09-20", "es")], ["Bienes", "valor conocido mantenido"]]);
+  // Entre su cierre del 20/9 y hoy no hay otro: la línea va recta y se dice (gráfica 1M, 30/11/2026).
+  expect(await filas(page)).toEqual([["Cuentas", "movimientos reales desde " + fechaCorta("2026-09-20", "es")], ["Bienes", "valor conocido mantenido"],
+    ["Desde el " + fechaCorta("2026-09-20", "es"), "Cuentas manuales: sin datos hasta hoy, la línea va recta"]]);
 });

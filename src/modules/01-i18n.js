@@ -105,7 +105,7 @@ const LANG = {
     v42_this_month:"Este mes", v42_remaining:"Te quedan", v42_cycle_under_one:"<1\u00a0%",
     v42_net_missing:"Todavía no hay gráfica: los datos empiezan hoy. Mañana ya aparecerá.",
     v42_net_i_accounts:"Cuentas", v42_net_i_accounts_v:"movimientos reales desde {day}", v42_net_i_accounts_later:" (alguna desde más tarde)",
-    v42_net_i_kept_inv:"Inversiones", v42_net_i_kept_assets:"Bienes", v42_net_i_kept_manual:"Cuentas manuales", v42_net_i_and:" y ", v42_net_i_kept_v:"valor conocido mantenido",
+    v42_net_i_kept_inv:"Inversiones", v42_net_i_kept_assets:"Bienes", v42_net_i_kept_manual:"Cuentas manuales", v42_net_i_and:" y ", v42_net_i_kept_v:"valor conocido mantenido", v42_net_i_bridge:"Desde el {day}", v42_net_i_bridge_v:"{what}: sin datos hasta hoy, la línea va recta",
     v42_net_i_debts:"Deudas", v42_net_i_debts_est:"según sus cuotas", v42_net_i_debts_kept:"saldo actual mantenido", v42_net_i_debts_mixed:"según sus cuotas; alguna, saldo actual", v42_net_i_debts_norate:"; las cuotas sin tipo de interés se cuentan enteras como capital", v42_net_i_debts_badrate:"; un tipo de interés que no cuadra con su cuota se ignora", v42_net_i_ok:"Entendido", v42_net_i_share:"Cuentas compartidas", v42_net_i_share_v:"solo tu parte del saldo y de sus movimientos", v42_net_i_share_legacy:"; los antiguos de {bank}, como dijiste en la ficha de la cuenta", v42_net_i_share_unsplit:"; los movimientos antiguos de {bank} no dicen de qué cuenta salieron y cuentan enteros",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1A", v42_range_all:"Todo",
     v42_net_cmp_up:"{x} más que {when}", v42_net_cmp_down:"{x} menos que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Aún sin datos para comparar",
@@ -156,9 +156,9 @@ const LANG = {
     pr6_pausado_toast:"{name} pausado hasta {m}", pr6_pausa_mes_toast:"{name}: este mes no", pr6_reanudado_toast:"{name} reanudado",
     pr6_precio_toast:"{name}: ahora {x}",
     pr6_llega_t:"¿Te llega?", pr6_te_faltan:"te faltan", pr6_justo:"lo más justo, el {d}", pr6_justo_hoy:"lo más justo, hoy", pr6_justo_sin:"lo más justo",
-    pr6_tienes_hoy:"Tienes hoy", pr6_faltan_recibos:"Recibos que faltan", pr6_dia_n:"{name} · día {d}",
+    pr6_tienes_hoy:"Tienes hoy", pr6_faltan_recibos:"Recibos que faltan", pr6_parte_otros:"Parte de otros", pr6_dia_n:"{name} · día {d}",
     pr6_pasa:"Pasa {x} a {bank} antes del {d}", pr6_pasa_hoy:"Pasa {x} a {bank} hoy", pr6_pasa_sin:"Pasa {x} a {bank}",
-    pr6_enlazado_x:"Enlazado · {x}", pr6_enlazado:"Enlazado", pr6_enlazado_d:"Enlazado al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_importe:"Se cobró {x} y la cuota es {y}.", pr6_deuda_sin_dia:"La cuota no tiene día de cobro.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
+    pr6_enlazado_x:"Enlazado · {x}", pr6_enlazado:"Enlazado", pr6_enlazado_d:"Enlazado al cargo del {d}", pr6_ver_deuda:"Ver en Deudas", pr6_deuda_mas:"El banco cobró {x} más que la cuota.", pr6_deuda_menos:"El banco cobró {x} menos que la cuota.", pr6_parcial:"Pagado {a} de {b}", pr6_parcial_falta:"faltan {c}", pr6_es_cuota:"Sí, es la cuota", pr6_cuota_a:"Cambiar la cuota a {x}", pr6_cuota_a_t:"¿Cambiar la cuota a {x}?", pr6_cuota_a_s:"Cambia el total o el plazo de la deuda.", pr6_cuota_a_ok:"Cambiar", pr6_deuda_sin_dia:"La cuota no tiene día de cobro.", pr6_deuda_sin_banco:"Aún no está en el extracto del banco.",
     pr6_de_una_vez:"De una vez", pr6_a_plazos:"A plazos", pr6_meses_n:"{n} meses", pr6_meses:"Meses", pr6_meses_min:"De 2 a 120 meses", pr6_entrada:"Entrada", pr6_entrada_x:"Entrada {x}", pr6_cuota_hasta:"Sin intereses, hasta {d}", pr6_al_mes:"{x}/mes", pr6_plazos_que:"¿Qué compras?", pr6_crear_deuda:"Crear la deuda", pr6_colchon:"Colchón tras el gasto", pr6_colchon_de:"{bank} · mín. {x}",
     pr6_si_gasto:"¿Y si gasto…?", pr6_importe:"Importe", pr6_si_llega:"Llega · te quedan {x}", pr6_no_llega:"No llega · faltan {x}",
     pr6_entra_en:"entra en {bank}", pr6_dia:"día {d}", pr6_dia_menos:"Un día antes", pr6_dia_mas:"Un día después",
@@ -191,7 +191,7 @@ const LANG = {
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
     bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
-    bk_issue_cta:"Reconectar {bank}", bk_tr_dead:"⚠ Trade Republic (inversiones): sesión caducada",
+    bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
     // verdad y al tocarla lleva a Cartera → Mis bancos, que era lo que no se encontraba.
     bk_notif_title:"Un banco necesita que lo reconectes",
@@ -202,8 +202,8 @@ const LANG = {
     bk_tr_notif_body:"La sesión caducó · toca para ver el aviso en Cartera",
     bk_issue_pending:"{bank} se quedó a medio conectar", bk_issue_pending_sub:"Empezaste a conectarlo pero el banco no llegó a dar el permiso, así que no trae ni saldo ni movimientos. Vuelve a intentarlo desde aquí.", bk_notif_pending:"{bank} no llegó a conectarse · toca para terminar",
     bk_issue_noacct:"{bank} está conectado a medias", bk_issue_noacct_sub:"El enlace existe pero el banco no da ninguna cuenta. Vuelve a conectarlo y elige las cuentas que quieres ver.",
-    bk_tr_sub:"Su sesión caducó: las posiciones y el efectivo no se actualizan. Se reconecta aquí, en la app (PIN + código SMS) — no en la app de Trade Republic.",
-    bk_tr_cta:"Reconectar Trade Republic",
+    bs_dead:"Sesión caducada", bs_cta:"Reconectar", bs_aria:"{broker}: sesión caducada, último dato {x}. Reconectar",
+    bs_aria_0:"{broker}: sesión caducada. Reconectar", bk_mi_notif_title:"MyInvestor está desconectado",
     bk_tr_ob:"Trade Republic (banco): permiso caducado",
     bk_tr_ob_noacct:"Trade Republic (banco): no devuelve ninguna cuenta",
     bk_tr_ob_sub:"Conexión de banco: trae tus compras con tarjeta. No afecta a tus posiciones ni al efectivo.",
@@ -217,10 +217,10 @@ const LANG = {
     v4_apuntar:"Apuntar", v4_gasto:"Gasto", v4_ingreso:"Ingreso", 
     v4_apuntar_need:"Pon un importe 🙂", v4_apuntar_ok:"✓ Gasto apuntado", v4_apuntar_ok_in:"✓ Ingreso apuntado",
     v4_back:"Volver",
-    v4_debts_hero:"Debes en total", v4_debts_sub:"{x}/mes en cuotas · bajando cada mes",
+    
     v4_debts_ends:"acabas en {d}", v4_amort_now:"Amortizar ahora",
     v4_debt_party_1:"🎉 {name}: ¡ÚLTIMA cuota este mes ({x})!", v4_debt_party_sub:"Después, {x}/mes libres para ti.",
-    v4_goals_hero:"Ahorrado en metas", v4_goal_new:"+ Nueva meta de ahorro",
+    v4_goals_hero:"Ahorrado en metas", v4_goal_new:"Nueva meta de ahorro",
     v4_ob_skip:"Saltar", v4_ob_title1:"Bienvenido/a",
     v4_ob_sub1:"Tus cuentas, gastos y deudas en un sitio.",
     v4_ob_c1t:"Todo tu dinero",
@@ -237,11 +237,11 @@ const LANG = {
     v4_set_appear:"Apariencia", v4_set_easy:"Para empezar fácil",
     v4_set_money:"Dinero",
     v4_set_g_look:"Cómo se ve", v4_set_g_money:"Dinero y bancos", v4_set_g_data:"Datos", v4_set_g_account:"Cuenta y privacidad",
-    v4_set_tour:"Ver el tutorial", v4_set_adv:"Avanzado",
-   hv_title:"Vibración", hv_usage:"Tipo de vibración", hv_usage_hint:"Si al probar todas las fuerzas se notan igual, prueba otro tipo.", hv_u_touch:"Toque", hv_u_hardware:"Botones", hv_u_media:"Multimedia", hv_u_unknown:"Genérica", hv_motor_amp:"Tu móvil ajusta la fuerza y el ritmo de la vibración.", hv_motor_onoff:"Tu móvil no ajusta la fuerza: se nota como toques más largos o más cortos.", hv_intro:"Busca la vibración que te guste. Se guarda solo en este móvil.", hv_cycle:"Mi ciclo (el anillo de Inicio)", hv_cycle_hint:"Más toques cuanto más lleno esté el anillo.", hv_edge:"Al llegar arriba o abajo", hv_seg:"Al cambiar entre Recibos, Deudas y Metas", hv_tick:"Cursor de la gráfica de Inicio", hv_strength:"Fuerza", hv_length:"Duración", hv_every:"Repite cada (si sigues tirando)", hv_try:"Probar", hv_copy:"Copiar valores", hv_copied:"Valores copiados", hv_copy_fail:"No se pudieron copiar", hv_reset:"Volver a los de serie", hv_need_apk:"Para notar estos valores hay que instalar la última versión de la app.", hv_no_native:"La vibración solo funciona en la app de Android.",
+    v4_set_tour:"Ver el tutorial",
+   hv_copied:"Valores copiados", hv_copy_fail:"No se pudieron copiar",
     v4_moved_cat:"Movido a {cat}", v4_cuota_confirmada:"Confirmada como cuota de {name}", 
     v4_exp_del:"Borrar", v4_exp_del_q:"¿Borrar «{name}»?", v4_exp_del_sub:"Podrás recuperarlo durante 5 segundos.",
-    f_amount_aria:"Importe", f_concept_ph:"Toca para escribir el concepto", f_cat:"Categoría",
+    f_amount_aria:"Importe", f_concept_ph:"Añade el concepto", f_cat:"Categoría",
     f_cat_all:"Todas ›", f_kb_done:"Listo", f_cat_all_title:"Todas las categorías", f_meta_cash:"Efectivo", 
     f_cta_add:"Apuntar {x}", f_cta_add_in:"Apuntar ingreso de {x}", f_autosaved:"Guardado ✓", f_del:"Borrar gasto", f_del_in:"Borrar ingreso",
     f_note_row:"Nota", f_debt_row:"Es la cuota de una deuda", f_no:"No",
@@ -258,7 +258,7 @@ const LANG = {
     f_withdraw_sub:"Estos {x} pasarán a Traspaso y dejarán de contar como gasto. El importe y el origen bancario se conservan. No se sumará dinero al efectivo.",
     f_withdraw_ok:"Marcar como traspaso",
     f_withdraw_pending:"Confirmando la retirada…",
-    f_withdraw_done:"Traspaso: no cuenta como gasto.",
+    f_withdraw_done:"Traspaso: no cuenta como gasto.",f_traspaso_derivado:"Traspaso entre tus cuentas: no cuenta.",f_traspaso_no:"No es un traspaso",
     f_withdraw_unconfirmed:"Retirada sin confirmar",
     f_withdraw_error:"No se ha confirmado el cambio. Sincroniza los movimientos y revisa la categoría antes de intentarlo otra vez.",
     f_withdraw_cash_limit:"Esta retirada no suma dinero a Efectivo: aún no se puede confirmar una única suma entre móviles. Los apuntes manuales de efectivo siguen disponibles en Cartera.",
@@ -292,9 +292,9 @@ const LANG = {
     st_notifs:"Notificaciones", st_simple_lbl:"Modo sencillo",
     st_search_ph:"Buscar en ajustes…", st_search_none:"Nada con ese nombre. Prueba con «tema», «banco», «copia»…",
     st_updates:"Actualizaciones", st_update:"Buscar actualización",
-    st_up_ok:"✓ Estás a la última", st_up_applying:"⬇️ Actualizando a la v{v}… la app se recarga sola en unos segundos", st_up_apk:"⬇️ App {v} disponible · descargando, se abrirá el instalador",
+    st_up_ok:"✓ Estás a la última", ota_sin_firma:"Actualización sin firma: no se instala", st_up_applying:"⬇️ Actualizando a la v{v}… la app se recarga sola en unos segundos", st_up_apk:"⬇️ App {v} disponible · descargando, se abrirá el instalador",
     st_widget_hint:"📱 Widget: mantén pulsado el escritorio → Widgets → Aely. Verás el gasto del mes y lo que te queda.",
-    st_news:"Novedades", st_news_row:"Historial de novedades",
+    st_news:"Novedades", st_news_row:"Ver novedades",
     st_feedback:"Enviar sugerencia o error", st_shared:"Hogar y gastos compartidos",
     st_account:"Tu cuenta", st_privacy:"Privacidad y datos", st_delete_acc:"Borrar mi cuenta",
     st_delete_acc_sub:"Se borrarán todos tus datos en la nube (gastos, cuentas, inversiones…). No se puede deshacer.",
@@ -310,10 +310,9 @@ const LANG = {
     st_trnotif:"Un aviso por cada gasto apuntado", st_trnotif_hint:"Los de presupuesto llegan igual",
     st_tring:"Apuntar mis compras solas", st_tring_hint:"Trade Republic y Google Wallet de este móvil", st_tring_on:"✓ Listo · tus compras con la tarjeta de Trade Republic entrarán solas en esta cuenta", st_tring_off:"Apuntado de Trade Republic desactivado", st_tring_nornd:"✕ Este navegador no puede generar una clave segura · no se activa (mejor eso que una clave adivinable)",
     st_banksync_notif:"Sincronizar al llegar un aviso del banco", st_banksync_notif_hint:"Como mucho cada 12 h",
-    st_aicat:"Sugerir categoría con IA", st_aicat_hint:"Solo en «Otros» · sin el importe",
     th_green:"Verde", th_dark:"Oscuro", th_light:"Claro", th_blue:"Azul", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dólar", cur_gbp:"£ Libra", cur_chf:"CHF Franco suizo",
     rp_saved:"Informe guardado en Descargas",
-    rp_saved_notif:"📊 Informe del mes guardado en Descargas: {f}. Ábrelo desde tu app de Archivos o la galería.",
+    rp_saved_notif:"{f} · Toca para abrirlo", rp_saved_app:"Informe guardado. Toca el aviso para abrirlo.", rp_need_apk:"Para guardar el informe, actualiza la app.", rp_share:"Compartir",
     ob_haveacc:"Ya tengo cuenta · Iniciar sesión",
     // v4.6 — aportar a metas con banco + teclado propio
     gl_contribute_title:"Aportar a {name}", gl_contribute_from:"¿De qué banco sale?", gl_contribute_save:"Aportar {x}",
@@ -324,7 +323,7 @@ const LANG = {
     st_reduce_motion:"Reducir animaciones",
     st_contrast:"Más contraste",
     // Temáticas de temporada
-    st_theme_season:"Temática", st_theme_season_hint:"Colores y un detalle suave de fondo según la estación.",
+    st_theme_season:"Decoración de temporada", st_theme_season_hint:"Colores y un detalle suave de fondo según la estación.",
     th_none:"Ninguna", th_mundial:"Mundial 🇪🇸", th_halloween:"Halloween 🎃", th_navidad:"Navidad 🎄", th_verano:"Verano ☀️", th_invierno:"Invierno ❄️", th_pascua:"Pascua 🐣", th_otono:"Otoño 🍂", th_primavera:"Primavera 🌸",
     // Bancos de gasto diario (varios)
     // Comparativa de monedas
@@ -443,7 +442,7 @@ const LANG = {
     v42_this_month:"This month", v42_remaining:"Left to spend", v42_cycle_under_one:"<1%",
     v42_net_missing:"No chart yet: your data starts today. It will appear tomorrow.",
     v42_net_i_accounts:"Accounts", v42_net_i_accounts_v:"real transactions from {day}", v42_net_i_accounts_later:" (some from later)",
-    v42_net_i_kept_inv:"Investments", v42_net_i_kept_assets:"Property", v42_net_i_kept_manual:"Manual accounts", v42_net_i_and:" and ", v42_net_i_kept_v:"known value kept",
+    v42_net_i_kept_inv:"Investments", v42_net_i_kept_assets:"Property", v42_net_i_kept_manual:"Manual accounts", v42_net_i_and:" and ", v42_net_i_kept_v:"known value kept", v42_net_i_bridge:"Since {day}", v42_net_i_bridge_v:"{what}: no data until today, so the line goes straight",
     v42_net_i_debts:"Debts", v42_net_i_debts_est:"by their payment schedule", v42_net_i_debts_kept:"current balance kept", v42_net_i_debts_mixed:"by their payment schedule; some, current balance", v42_net_i_debts_norate:"; payments with no interest rate count in full as capital", v42_net_i_debts_badrate:"; an interest rate that doesn't fit its payment is ignored", v42_net_i_ok:"Got it", v42_net_i_share:"Shared accounts", v42_net_i_share_v:"only your share of the balance and its movements", v42_net_i_share_legacy:"; older {bank} ones, as you said on the account card", v42_net_i_share_unsplit:"; older {bank} movements don't say which account they came from and count in full",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1Y", v42_range_all:"All",
     v42_net_cmp_up:"{x} more than {when}", v42_net_cmp_down:"{x} less than {when}", v42_net_cmp_same:"Same as {when}", v42_net_cmp_none:"Not enough data to compare yet",
@@ -479,23 +478,23 @@ const LANG = {
     pr6_count:"{n} bills", pr6_count_one:"1 bill", pr6_count_week:"{n} this week", pr6_all_paid:"All paid", pr6_nada:"Nothing left this month",
     pr6_llega:"You're covered", pr6_falta:"Short {x}", pr6_no_llegado:"Hasn't arrived",
     pr6_hoy:"today", pr6_manana:"tomorrow", pr6_en_dias:"in {n} days", pr6_tocaba_ayer:"due yesterday", pr6_tocaba:"due {n} days ago",
-    pr6_cargo_de:"charge from {bank}", pr6_se_cobra:"Charged on the {d} · {bank}", pr6_se_cobra_v:"Charged on the {d} · {bank}", pr6_este_ano:"This year {x}",
+    pr6_cargo_de:"charge from {bank}", pr6_se_cobra:"Charged on day {d} · {bank}", pr6_se_cobra_v:"Charged on day {d} · {bank}", pr6_este_ano:"This year {x}",
     pr6_ya_pagado_btn:"It's paid", pr6_no_es_este:"Not this bill", pr6_es_este:"Yes, it is", pr6_editar:"Edit",
     pr6_cual_cargo:"Which charge is it?", pr6_con_cual:"Which one paid it?", pr6_buscar_cargo:"Search by name or amount",
     pr6_otros_cargos:"Other charges from {bank}", pr6_menos_cargos:"Fewer charges", pr6_sin_cargos:"No charges from {bank} this month", pr6_pend_banco:"Pending at the bank · you can pick it once confirmed",pr6_sin_resultados:"Nothing matches «{q}»",
     pr6_aun_no:"Not charged yet", pr6_marcar_a_mano:"I paid it another way", pr6_a_mano:"Marked by hand", pr6_a_mano_sub:"marked by hand", pr6_a_mano_toast:"{name} marked by hand", pr6_desmarcar:"Unmark", pr6_a_pagados_toast:"{name} moves to Already paid", pr6_undo_cambio:"Couldn't undo: it changed in the meantime", pr6_pagado_toast:"{name} paid", pr6_vuelve_toast:"{name} is back in To pay", pr6_revisar_toast:"{name} moves to To review", pr6_sin_cargo:"No bank charge", pr6_link_fail:"That charge couldn't be linked",
     pr6_fantasma:"Not charged for {n} months", pr6_ha_subido:"Up {x}", pr6_esperabas:"You expected {x}",
-    pr6_nota_late:"Due on the {d} and not here yet", pr6_nota_diff:"Charged {x} · you expected {y}", pr6_nota_up:"Was {x}",
+    pr6_nota_late:"Due on day {d} and not here yet", pr6_nota_diff:"Charged {x} · you expected {y}", pr6_nota_up:"Was {x}",
     pr6_solo_mes:"Just this month", pr6_desde_ahora:"From now on", pr6_actualizar:"Update price", pr6_sigue:"Still active",
     pr6_ya_no:"I don't have it anymore", pr6_seguro_borrar:"Sure? Delete", pr6_baja:"How to cancel {name}",
     pr6_manana_btn:"Remind me tomorrow", pr6_manana_toast:"{name}: I'll remind you tomorrow",
     pr6_pausar:"Pause", pr6_hasta:"Until {m}", pr6_reanudar:"Resume", pr6_pausado_hasta:"paused until {m}", pr6_este_mes_no:"not this month",
     pr6_pausado_toast:"{name} paused until {m}", pr6_pausa_mes_toast:"{name}: not this month", pr6_reanudado_toast:"{name} resumed",
     pr6_precio_toast:"{name}: now {x}",
-    pr6_llega_t:"Will it cover?", pr6_te_faltan:"short by", pr6_justo:"lowest on the {d}", pr6_justo_hoy:"lowest today", pr6_justo_sin:"lowest point",
-    pr6_tienes_hoy:"You have today", pr6_faltan_recibos:"Bills to come", pr6_dia_n:"{name} · day {d}",
+    pr6_llega_t:"Will it cover?", pr6_te_faltan:"short by", pr6_justo:"lowest on day {d}", pr6_justo_hoy:"lowest today", pr6_justo_sin:"lowest point",
+    pr6_tienes_hoy:"You have today", pr6_faltan_recibos:"Bills to come", pr6_parte_otros:"Others' share", pr6_dia_n:"{name} · day {d}",
     pr6_pasa:"Move {x} to {bank} before the {d}", pr6_pasa_hoy:"Move {x} to {bank} today", pr6_pasa_sin:"Move {x} to {bank}",
-    pr6_enlazado_x:"Linked · {x}", pr6_enlazado:"Linked", pr6_enlazado_d:"Linked to the {d} charge", pr6_ver_deuda:"See in Debts", pr6_deuda_importe:"{x} was charged and the payment is {y}.", pr6_deuda_sin_dia:"The payment has no charge day.", pr6_deuda_sin_banco:"Not in the bank statement yet.",
+    pr6_enlazado_x:"Linked · {x}", pr6_enlazado:"Linked", pr6_enlazado_d:"Linked to the {d} charge", pr6_ver_deuda:"See in Debts", pr6_deuda_mas:"The bank charged {x} more than the payment.", pr6_deuda_menos:"The bank charged {x} less than the payment.", pr6_parcial:"Paid {a} of {b}", pr6_parcial_falta:"{c} to go", pr6_es_cuota:"Yes, it's the payment", pr6_cuota_a:"Change payment to {x}", pr6_cuota_a_t:"Change the payment to {x}?", pr6_cuota_a_s:"The debt's total or term will change.", pr6_cuota_a_ok:"Change", pr6_deuda_sin_dia:"The payment has no charge day.", pr6_deuda_sin_banco:"Not in the bank statement yet.",
     pr6_de_una_vez:"All at once", pr6_a_plazos:"In instalments", pr6_meses_n:"{n} months", pr6_meses:"Months", pr6_meses_min:"2 to 120 months", pr6_entrada:"Down payment", pr6_entrada_x:"Down payment {x}", pr6_cuota_hasta:"Interest-free, until {d}", pr6_al_mes:"{x}/mo", pr6_plazos_que:"What are you buying?", pr6_crear_deuda:"Create the debt", pr6_colchon:"Cushion after spending", pr6_colchon_de:"{bank} · min. {x}",
     pr6_si_gasto:"What if I spend…?", pr6_importe:"Amount", pr6_si_llega:"Covered · {x} left", pr6_no_llega:"Not covered · short {x}",
     pr6_entra_en:"goes into {bank}", pr6_dia:"day {d}", pr6_dia_menos:"One day earlier", pr6_dia_mas:"One day later",
@@ -528,7 +527,7 @@ const LANG = {
     ap_bank:"Bank", ap_bank_none:"No bank", ap_date:"Date",
     cal_today:"Today", cal_prev:"Previous month", cal_next:"Next month",
     bk_issue:"{bank} needs your permission", bk_issue_sub:"The read consent expired (required every ~3 months): the balance may be stale. One tap fixes it.",
-    bk_issue_cta:"Reconnect {bank}", bk_tr_dead:"⚠ Trade Republic (investments): session expired",
+    bk_issue_cta:"Reconnect {bank}",
     bk_notif_title:"A bank needs reconnecting",
     bk_notif_one:"{bank} is asking for permission again · tap to see the warning",
     bk_notif_noacct:"{bank} is linked but has no accounts · tap to see the warning",
@@ -537,8 +536,8 @@ const LANG = {
     bk_tr_notif_body:"The session expired · tap to see the warning in Portfolio",
     bk_issue_pending:"{bank} was left half-connected", bk_issue_pending_sub:"You started connecting it but the bank never granted permission, so it brings no balance and no transactions. Try again from here.", bk_notif_pending:"{bank} never finished connecting · tap to finish",
     bk_issue_noacct:"{bank} is only half connected", bk_issue_noacct_sub:"The link exists but the bank returns no account. Connect it again and pick the accounts you want to see.",
-    bk_tr_sub:"Its session expired: positions and cash aren't updating. Reconnect HERE in the app (PIN + SMS code) — not in the Trade Republic app.",
-    bk_tr_cta:"Reconnect Trade Republic",
+    bs_dead:"Session expired", bs_cta:"Reconnect", bs_aria:"{broker}: session expired, last data {x}. Reconnect",
+    bs_aria_0:"{broker}: session expired. Reconnect", bk_mi_notif_title:"MyInvestor is disconnected",
     bk_tr_ob:"Trade Republic (bank): permission expired",
     bk_tr_ob_noacct:"Trade Republic (bank): returns no account",
     bk_tr_ob_sub:"Bank connection: brings your card purchases. Your positions and cash aren't affected.",
@@ -552,10 +551,10 @@ const LANG = {
     v4_apuntar:"Add", v4_gasto:"Expense", v4_ingreso:"Income", 
     v4_apuntar_need:"Enter an amount 🙂", v4_apuntar_ok:"✓ Expense added", v4_apuntar_ok_in:"✓ Income added",
     v4_back:"Back",
-    v4_debts_hero:"You owe in total", v4_debts_sub:"{x}/mo in payments · going down each month",
+    
     v4_debts_ends:"done by {d}", v4_amort_now:"Pay down now",
     v4_debt_party_1:"🎉 {name}: LAST instalment this month ({x})!", v4_debt_party_sub:"After that, {x}/mo back in your pocket.",
-    v4_goals_hero:"Saved in goals", v4_goal_new:"+ New savings goal",
+    v4_goals_hero:"Saved in goals", v4_goal_new:"New savings goal",
     v4_ob_skip:"Skip", v4_ob_title1:"Welcome",
     v4_ob_sub1:"Your accounts, spending and debts in one place.",
     v4_ob_c1t:"All of your money",
@@ -572,11 +571,11 @@ const LANG = {
     v4_set_appear:"Look & feel", v4_set_easy:"Easy start",
     v4_set_money:"Money",
     v4_set_g_look:"How it looks", v4_set_g_money:"Money and banks", v4_set_g_data:"Data", v4_set_g_account:"Account and privacy",
-    v4_set_tour:"See the tour", v4_set_adv:"Advanced",
-   hv_title:"Vibration", hv_usage:"Vibration type", hv_usage_hint:"If every strength feels the same when you try them, pick another type.", hv_u_touch:"Touch", hv_u_hardware:"Buttons", hv_u_media:"Media", hv_u_unknown:"Generic", hv_motor_amp:"Your phone adjusts both the strength and the rhythm of the vibration.", hv_motor_onoff:"Your phone cannot adjust strength: you will feel it as longer or shorter taps.", hv_intro:"Find the vibration you like. It is saved only on this phone.", hv_cycle:"My cycle (the ring on Home)", hv_cycle_hint:"More taps the fuller the ring.", hv_edge:"Reaching the top or bottom", hv_seg:"Switching between Bills, Debts and Goals", hv_tick:"Home chart cursor", hv_strength:"Strength", hv_length:"Length", hv_every:"Repeats every (if you keep pulling)", hv_try:"Try", hv_copy:"Copy values", hv_copied:"Values copied", hv_copy_fail:"Could not copy", hv_reset:"Back to defaults", hv_need_apk:"To feel these values, install the latest version of the app.", hv_no_native:"Vibration only works in the Android app.",
+    v4_set_tour:"See the tour",
+   hv_copied:"Values copied", hv_copy_fail:"Could not copy",
     v4_moved_cat:"Moved to {cat}", v4_cuota_confirmada:"Confirmed as the {name} payment", 
     v4_exp_del:"Delete", v4_exp_del_q:"Delete “{name}”?", v4_exp_del_sub:"You can recover it for 5 seconds.",
-    f_amount_aria:"Amount", f_concept_ph:"Tap to add what it was", f_cat:"Category",
+    f_amount_aria:"Amount", f_concept_ph:"Add what it was", f_cat:"Category",
     f_cat_all:"All ›", f_kb_done:"Done", f_cat_all_title:"All categories", f_meta_cash:"Cash", 
     f_cta_add:"Add {x}", f_cta_add_in:"Add income of {x}", f_autosaved:"Saved ✓", f_del:"Delete expense", f_del_in:"Delete income",
     f_note_row:"Note", f_debt_row:"It's a debt instalment", f_no:"No",
@@ -593,7 +592,7 @@ const LANG = {
     f_withdraw_sub:"These {x} will be marked as Transfer and stop counting as spending. The amount and bank origin stay the same. No money will be added to cash.",
     f_withdraw_ok:"Mark as transfer",
     f_withdraw_pending:"Confirming the withdrawal…",
-    f_withdraw_done:"Transfer: does not count as spending.",
+    f_withdraw_done:"Transfer: does not count as spending.",f_traspaso_derivado:"Transfer between your accounts: not counted.",f_traspaso_no:"Not a transfer",
     f_withdraw_unconfirmed:"Withdrawal unconfirmed",
     f_withdraw_error:"The change has not been confirmed. Sync transactions and check the category before trying again.",
     f_withdraw_cash_limit:"This withdrawal does not add money to Cash: a single addition across phones cannot yet be confirmed. Manual cash entries remain available in Portfolio.",
@@ -621,9 +620,9 @@ const LANG = {
     st_notifs:"Notifications", st_simple_lbl:"Simple mode",
     st_search_ph:"Search settings…", st_search_none:"Nothing by that name. Try “theme”, “bank”, “backup”…",
     st_updates:"Updates", st_update:"Check for updates",
-    st_up_ok:"✓ You're up to date", st_up_applying:"⬇️ Updating to v{v}… the app will reload itself in a few seconds", st_up_apk:"⬇️ App {v} available · downloading, the installer will open",
+    st_up_ok:"✓ You're up to date", ota_sin_firma:"Unsigned update: not installed", st_up_applying:"⬇️ Updating to v{v}… the app will reload itself in a few seconds", st_up_apk:"⬇️ App {v} available · downloading, the installer will open",
     st_widget_hint:"📱 Widget: long-press the home screen → Widgets → Aely. Shows this month's spend and what's left.",
-    st_news:"What's new", st_news_row:"Release history",
+    st_news:"What's new", st_news_row:"See what's new",
     st_feedback:"Send feedback or a bug", st_shared:"Household & shared expenses",
     st_account:"Your account", st_privacy:"Privacy & data", st_delete_acc:"Delete my account",
     st_delete_acc_sub:"All your cloud data will be deleted (expenses, accounts, investments…). This can't be undone.",
@@ -639,10 +638,9 @@ const LANG = {
     st_trnotif:"A notification for each logged expense", st_trnotif_hint:"Budget alerts still arrive",
     st_tring:"Log my purchases automatically", st_tring_hint:"Trade Republic and Google Wallet on this phone", st_tring_on:"✓ Done · your Trade Republic card purchases will come in on their own into this account", st_tring_off:"Trade Republic logging turned off", st_tring_nornd:"✕ This browser can't generate a secure key · not enabling it (better than a guessable one)",
     st_banksync_notif:"Sync when a bank notification arrives", st_banksync_notif_hint:"At most every 12 h",
-    st_aicat:"Suggest category with AI", st_aicat_hint:"Only for “Other” · amount never sent",
     th_green:"Green", th_dark:"Dark", th_light:"Light", th_blue:"Blue", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dollar", cur_gbp:"£ Pound", cur_chf:"CHF Swiss franc",
     rp_saved:"Report saved to Downloads",
-    rp_saved_notif:"📊 Monthly report saved to Downloads: {f}. Open it from your Files app or gallery.",
+    rp_saved_notif:"{f} · Tap to open", rp_saved_app:"Report saved. Tap the notification to open it.", rp_need_apk:"To save the report, update the app.", rp_share:"Share",
     ob_haveacc:"I already have an account · Sign in",
     gl_contribute_title:"Add to {name}", gl_contribute_from:"Which bank does it come from?", gl_contribute_save:"Add {x}",
     v4_set_a11y:"Accessibility",
@@ -650,7 +648,7 @@ const LANG = {
     ts_small:"Normal", ts_normal:"Large", ts_big:"Extra large", ts_huge:"Huge",
     st_reduce_motion:"Reduce motion",
     st_contrast:"More contrast",
-    st_theme_season:"Theme", st_theme_season_hint:"Seasonal colors and a soft background touch.",
+    st_theme_season:"Seasonal decor", st_theme_season_hint:"Seasonal colors and a soft background touch.",
     th_none:"None", th_mundial:"World Cup 🇪🇸", th_halloween:"Halloween 🎃", th_navidad:"Christmas 🎄", th_verano:"Summer ☀️", th_invierno:"Winter ❄️", th_pascua:"Easter 🐣", th_otono:"Autumn 🍂", th_primavera:"Spring 🌸",
     st_cur_compare_empty:"No exchange rates yet. Check your connection and tap retry.",
     st_cur_compare_retry:"Retry",
@@ -767,7 +765,7 @@ const LANG = {
     v42_this_month:"Aquest mes", v42_remaining:"Et queden", v42_cycle_under_one:"<1\u00a0%",
     v42_net_missing:"Encara no hi ha gràfica: les dades comencen avui. Demà ja apareixerà.",
     v42_net_i_accounts:"Comptes", v42_net_i_accounts_v:"moviments reals des de {day}", v42_net_i_accounts_later:" (algun des de més tard)",
-    v42_net_i_kept_inv:"Inversions", v42_net_i_kept_assets:"Béns", v42_net_i_kept_manual:"Comptes manuals", v42_net_i_and:" i ", v42_net_i_kept_v:"valor conegut mantingut",
+    v42_net_i_kept_inv:"Inversions", v42_net_i_kept_assets:"Béns", v42_net_i_kept_manual:"Comptes manuals", v42_net_i_and:" i ", v42_net_i_kept_v:"valor conegut mantingut", v42_net_i_bridge:"Des del {day}", v42_net_i_bridge_v:"{what}: sense dades fins avui, la línia va recta",
     v42_net_i_debts:"Deutes", v42_net_i_debts_est:"segons les seves quotes", v42_net_i_debts_kept:"saldo actual mantingut", v42_net_i_debts_mixed:"segons les seves quotes; algun, saldo actual", v42_net_i_debts_norate:"; les quotes sense tipus d'interès es compten senceres com a capital", v42_net_i_debts_badrate:"; un tipus d'interès que no quadra amb la quota s'ignora", v42_net_i_ok:"Entesos", v42_net_i_share:"Comptes compartits", v42_net_i_share_v:"només la teva part del saldo i dels seus moviments", v42_net_i_share_legacy:"; els antics de {bank}, com vas dir a la fitxa del compte", v42_net_i_share_unsplit:"; els moviments antics de {bank} no diuen de quin compte van sortir i compten sencers",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1A", v42_range_all:"Tot",
     v42_net_cmp_up:"{x} més que {when}", v42_net_cmp_down:"{x} menys que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Encara sense dades per comparar",
@@ -817,9 +815,9 @@ const LANG = {
     pr6_pausado_toast:"{name} pausat fins a {m}", pr6_pausa_mes_toast:"{name}: aquest mes no", pr6_reanudado_toast:"{name} reprès",
     pr6_precio_toast:"{name}: ara {x}",
     pr6_llega_t:"T'arriba?", pr6_te_faltan:"et falten", pr6_justo:"el més just, el {d}", pr6_justo_hoy:"el més just, avui", pr6_justo_sin:"el més just",
-    pr6_tienes_hoy:"Tens avui", pr6_faltan_recibos:"Rebuts que falten", pr6_dia_n:"{name} · dia {d}",
+    pr6_tienes_hoy:"Tens avui", pr6_faltan_recibos:"Rebuts que falten", pr6_parte_otros:"Part d'altres", pr6_dia_n:"{name} · dia {d}",
     pr6_pasa:"Passa {x} a {bank} abans del {d}", pr6_pasa_hoy:"Passa {x} a {bank} avui", pr6_pasa_sin:"Passa {x} a {bank}",
-    pr6_enlazado_x:"Enllaçat · {x}", pr6_enlazado:"Enllaçat", pr6_enlazado_d:"Enllaçat al càrrec del {d}", pr6_ver_deuda:"Veure a Deutes", pr6_deuda_importe:"Es va cobrar {x} i la quota és {y}.", pr6_deuda_sin_dia:"La quota no té dia de cobrament.", pr6_deuda_sin_banco:"Encara no és a l'extracte del banc.",
+    pr6_enlazado_x:"Enllaçat · {x}", pr6_enlazado:"Enllaçat", pr6_enlazado_d:"Enllaçat al càrrec del {d}", pr6_ver_deuda:"Veure a Deutes", pr6_deuda_mas:"El banc va cobrar {x} més que la quota.", pr6_deuda_menos:"El banc va cobrar {x} menys que la quota.", pr6_parcial:"Pagat {a} de {b}", pr6_parcial_falta:"en falten {c}", pr6_es_cuota:"Sí, és la quota", pr6_cuota_a:"Canviar la quota a {x}", pr6_cuota_a_t:"Canviar la quota a {x}?", pr6_cuota_a_s:"Canvia el total o el termini del deute.", pr6_cuota_a_ok:"Canviar", pr6_deuda_sin_dia:"La quota no té dia de cobrament.", pr6_deuda_sin_banco:"Encara no és a l'extracte del banc.",
     pr6_de_una_vez:"D'un cop", pr6_a_plazos:"A terminis", pr6_meses_n:"{n} mesos", pr6_meses:"Mesos", pr6_meses_min:"De 2 a 120 mesos", pr6_entrada:"Entrada", pr6_entrada_x:"Entrada {x}", pr6_cuota_hasta:"Sense interessos, fins a {d}", pr6_al_mes:"{x}/mes", pr6_plazos_que:"Què compres?", pr6_crear_deuda:"Crear el deute", pr6_colchon:"Coixí després de la despesa", pr6_colchon_de:"{bank} · mín. {x}",
     pr6_si_gasto:"I si gasto…?", pr6_importe:"Import", pr6_si_llega:"Arriba · et queden {x}", pr6_no_llega:"No arriba · falten {x}",
     pr6_entra_en:"entra a {bank}", pr6_dia:"dia {d}", pr6_dia_menos:"Un dia abans", pr6_dia_mas:"Un dia després",
@@ -852,7 +850,7 @@ const LANG = {
     ap_bank:"Banc", ap_bank_none:"Sense banc", ap_date:"Data",
     cal_today:"Avui", cal_prev:"Mes anterior", cal_next:"Mes següent",
     bk_issue:"{bank} necessita el teu permís", bk_issue_sub:"El permís de lectura ha caducat (obligatori cada ~3 mesos): el saldo pot estar desfasat. Un toc i llest.",
-    bk_issue_cta:"Reconnecta {bank}", bk_tr_dead:"⚠ Trade Republic (inversions): sessió caducada",
+    bk_issue_cta:"Reconnecta {bank}",
     bk_notif_title:"Un banc necessita que el reconnectis",
     bk_notif_one:"{bank} demana permís altra vegada · toca per veure l'avís",
     bk_notif_noacct:"{bank} està enllaçat però sense comptes · toca per veure l'avís",
@@ -861,8 +859,8 @@ const LANG = {
     bk_tr_notif_body:"La sessió ha caducat · toca per veure l'avís a Cartera",
     bk_issue_pending:"{bank} es va quedar a mig connectar", bk_issue_pending_sub:"Vas començar a connectar-lo però el banc no va arribar a donar el permís, així que no porta ni saldo ni moviments. Torna-ho a provar des d'aquí.", bk_notif_pending:"{bank} no va arribar a connectar-se · toca per acabar",
     bk_issue_noacct:"{bank} està connectat a mitges", bk_issue_noacct_sub:"L'enllaç existeix però el banc no dóna cap compte. Torna a connectar-lo i tria els comptes que vulguis veure.",
-    bk_tr_sub:"La sessió ha caducat: posicions i efectiu no s'actualitzen. Es reconnecta AQUÍ, a l'app (PIN + codi SMS) — no a l'app de Trade Republic.",
-    bk_tr_cta:"Reconnecta Trade Republic",
+    bs_dead:"Sessió caducada", bs_cta:"Reconnecta", bs_aria:"{broker}: sessió caducada, darrera dada {x}. Reconnecta",
+    bs_aria_0:"{broker}: sessió caducada. Reconnecta", bk_mi_notif_title:"MyInvestor està desconnectat",
     bk_tr_ob:"Trade Republic (banc): permís caducat",
     bk_tr_ob_noacct:"Trade Republic (banc): no retorna cap compte",
     bk_tr_ob_sub:"Connexió de banc: porta les compres amb targeta. No afecta les posicions ni l'efectiu.",
@@ -876,14 +874,14 @@ const LANG = {
     v4_apuntar:"Apuntar", v4_gasto:"Despesa", v4_ingreso:"Ingrés", 
     v4_apuntar_need:"Posa un import 🙂", v4_apuntar_ok:"✓ Despesa apuntada", v4_apuntar_ok_in:"✓ Ingrés apuntat",
     v4_back:"Tornar",
-    v4_debts_hero:"Deus en total", v4_debts_sub:"{x}/mes en quotes · baixant cada mes",
+    
     v4_debts_ends:"acabes el {d}", v4_amort_now:"Amortitza ara",
     v4_debt_party_1:"🎉 {name}: ÚLTIMA quota aquest mes ({x})!", v4_debt_party_sub:"Després, {x}/mes lliures per a tu.",
-    v4_goals_hero:"Estalviat en metes", v4_goal_new:"+ Nova meta d'estalvi",
+    v4_goals_hero:"Estalviat en metes", v4_goal_new:"Nova meta d'estalvi",
     v4_ob_skip:"Salta", v4_ob_title1:"Benvingut/da",
     v4_ob_sub1:"Els teus comptes, despeses i deutes en un lloc.",
     v4_ob_c1t:"Tots els teus diners",
-    v4_ob_c1s:"Comptes, deutes, fixos, objectius i inversions. El mapa sencer, no només el cafè del dia.",
+    v4_ob_c1s:"Comptes, deutes, fixos, metes i inversions. El mapa sencer, no només el cafè del dia.",
     v4_ob_c2t:"S'apunta sol",
     v4_ob_c2s:"Pagues i entra. Notificacions que converteixen el pagament en un apunt, sense fer-hi res.",
     v4_ob_c3t:"Per decidir",
@@ -896,11 +894,11 @@ const LANG = {
     v4_set_appear:"Aparença", v4_set_easy:"Per començar fàcil",
     v4_set_money:"Diners",
     v4_set_g_look:"Com es veu", v4_set_g_money:"Diners i bancs", v4_set_g_data:"Dades", v4_set_g_account:"Compte i privadesa",
-    v4_set_tour:"Veure el tutorial", v4_set_adv:"Avançat",
-   hv_title:"Vibració", hv_usage:"Tipus de vibració", hv_usage_hint:"Si en provar totes les forces es noten igual, prova un altre tipus.", hv_u_touch:"Toc", hv_u_hardware:"Botons", hv_u_media:"Multimèdia", hv_u_unknown:"Genèrica", hv_motor_amp:"El teu mòbil ajusta la força i el ritme de la vibració.", hv_motor_onoff:"El teu mòbil no ajusta la força: es nota com tocs més llargs o més curts.", hv_intro:"Busca la vibració que t’agradi. Només es desa en aquest mòbil.", hv_cycle:"El meu cicle (l’anell d’Inici)", hv_cycle_hint:"Més tocs com més ple estigui l'anell.", hv_edge:"En arribar a dalt o a baix", hv_seg:"En canviar entre Rebuts, Deutes i Metes", hv_tick:"Cursor del gràfic d’Inici", hv_strength:"Força", hv_length:"Durada", hv_every:"Es repeteix cada (si continues estirant)", hv_try:"Provar", hv_copy:"Copiar valors", hv_copied:"Valors copiats", hv_copy_fail:"No s’han pogut copiar", hv_reset:"Tornar als de sèrie", hv_need_apk:"Per notar aquests valors cal instal·lar l’última versió de l’app.", hv_no_native:"La vibració només funciona a l’app d’Android.",
+    v4_set_tour:"Veure el tutorial",
+   hv_copied:"Valors copiats", hv_copy_fail:"No s’han pogut copiar",
     v4_moved_cat:"Mogut a {cat}", v4_cuota_confirmada:"Confirmada com a quota de {name}", 
     v4_exp_del:"Esborra", v4_exp_del_q:"Vols esborrar «{name}»?", v4_exp_del_sub:"El podràs recuperar durant 5 segons.",
-    f_amount_aria:"Import", f_concept_ph:"Toca per escriure el concepte", f_cat:"Categoria",
+    f_amount_aria:"Import", f_concept_ph:"Afegeix el concepte", f_cat:"Categoria",
     f_cat_all:"Totes ›", f_kb_done:"Fet", f_cat_all_title:"Totes les categories", f_meta_cash:"Efectiu", 
     f_cta_add:"Apuntar {x}", f_cta_add_in:"Apuntar ingrés de {x}", f_autosaved:"Desat ✓", f_del:"Esborrar despesa", f_del_in:"Esborrar ingrés",
     f_note_row:"Nota", f_debt_row:"És la quota d'un deute", f_no:"No",
@@ -917,7 +915,7 @@ const LANG = {
     f_withdraw_sub:"Aquests {x} passaran a Traspàs i deixaran de comptar com a despesa. L'import i l'origen bancari es conserven. No se sumaran diners a l'efectiu.",
     f_withdraw_ok:"Marcar com a traspàs",
     f_withdraw_pending:"Confirmant la retirada…",
-    f_withdraw_done:"Traspàs: no compta com a despesa.",
+    f_withdraw_done:"Traspàs: no compta com a despesa.",f_traspaso_derivado:"Traspàs entre els teus comptes: no compta.",f_traspaso_no:"No és un traspàs",
     f_withdraw_unconfirmed:"Retirada sense confirmar",
     f_withdraw_error:"No s'ha confirmat el canvi. Sincronitza els moviments i revisa la categoria abans de tornar-ho a provar.",
     f_withdraw_cash_limit:"Aquesta retirada no suma diners a Efectiu: encara no es pot confirmar una única suma entre mòbils. Els apunts manuals d'efectiu continuen disponibles a Cartera.",
@@ -945,14 +943,14 @@ const LANG = {
     st_notifs:"Notificacions", st_simple_lbl:"Mode senzill",
     st_search_ph:"Cerca als ajustos…", st_search_none:"Res amb aquest nom. Prova amb «tema», «banc», «còpia»…",
     st_updates:"Actualitzacions", st_update:"Cerca actualització",
-    st_up_ok:"✓ Estàs a l'última", st_up_applying:"⬇️ Actualitzant a la v{v}… l'app es recarrega sola en uns segons", st_up_apk:"⬇️ App {v} disponible · baixant, s'obrirà l'instal·lador",
+    st_up_ok:"✓ Estàs a l'última", ota_sin_firma:"Actualització sense signatura: no s'instal·la", st_up_applying:"⬇️ Actualitzant a la v{v}… l'app es recarrega sola en uns segons", st_up_apk:"⬇️ App {v} disponible · baixant, s'obrirà l'instal·lador",
     st_widget_hint:"📱 Widget: mantén premut l'escriptori → Widgets → Aely. Veuràs la despesa del mes i el que et queda.",
-    st_news:"Novetats", st_news_row:"Historial de novetats",
+    st_news:"Novetats", st_news_row:"Veure novetats",
     st_feedback:"Envia un suggeriment o error", st_shared:"Llar i despeses compartides",
     st_account:"El teu compte", st_privacy:"Privacitat i dades", st_delete_acc:"Esborrar el meu compte",
     st_delete_acc_sub:"S'esborraran totes les teves dades al núvol (despeses, comptes, inversions…). No es pot desfer.",
     st_delete_acc_ok:"Sí, esborrar tot", st_delete_acc_pwd:"Confirma amb la contrasenya",
-    st_delete_acc_pwd_sub:"Per seguretat, escriu la contrasenya del teu compte de Aely.",
+    st_delete_acc_pwd_sub:"Per seguretat, escriu la contrasenya del teu compte d'Aely.",
     st_delete_acc_done:"✓ Compte esborrat · dades eliminades",
     st_sync_conflict:"⚠ Un altre dispositiu ha desat canvis abans: s'ha recarregat des del núvol",
     wn_title:"Novetats", wn_current:"la teva versió",
@@ -963,10 +961,9 @@ const LANG = {
     st_trnotif:"Un avís per cada despesa apuntada", st_trnotif_hint:"Els de pressupost arriben igual",
     st_tring:"Apuntar les meves compres soles", st_tring_hint:"Trade Republic i Google Wallet d'aquest mòbil", st_tring_on:"✓ Fet · les teves compres amb la targeta de Trade Republic entraran soles en aquest compte", st_tring_off:"Apuntat de Trade Republic desactivat", st_tring_nornd:"✕ Aquest navegador no pot generar una clau segura · no s'activa (millor això que una clau endevinable)",
     st_banksync_notif:"Sincronitzar quan arribi un avís del banc", st_banksync_notif_hint:"Com a màxim cada 12 h",
-    st_aicat:"Suggerir categoria amb IA", st_aicat_hint:"Només a «Altres» · sense l'import",
     th_green:"Verd", th_dark:"Fosc", th_light:"Clar", th_blue:"Blau", th_cyber:"Cyberpunk", cur_eur:"€ Euro", cur_usd:"$ Dòlar", cur_gbp:"£ Lliura", cur_chf:"CHF Franc suís",
     rp_saved:"Informe desat a Baixades",
-    rp_saved_notif:"📊 Informe del mes desat a Baixades: {f}. Obre'l des de l'app d'Arxius o la galeria.",
+    rp_saved_notif:"{f} · Toca per obrir-lo", rp_saved_app:"Informe desat. Toca l'avís per obrir-lo.", rp_need_apk:"Per desar l'informe, actualitza l'app.", rp_share:"Compartir",
     ob_haveacc:"Ja tinc compte · Inicia sessió",
     gl_contribute_title:"Aportar a {name}", gl_contribute_from:"De quin banc surt?", gl_contribute_save:"Aportar {x}",
     v4_set_a11y:"Accessibilitat",
@@ -974,7 +971,7 @@ const LANG = {
     ts_small:"Normal", ts_normal:"Gran", ts_big:"Molt gran", ts_huge:"Enorme",
     st_reduce_motion:"Reduir animacions",
     st_contrast:"Més contrast",
-    st_theme_season:"Temàtica", st_theme_season_hint:"Colors i un detall suau de fons segons l'estació.",
+    st_theme_season:"Decoració de temporada", st_theme_season_hint:"Colors i un detall suau de fons segons l'estació.",
     th_none:"Cap", th_mundial:"Mundial 🇪🇸", th_halloween:"Halloween 🎃", th_navidad:"Nadal 🎄", th_verano:"Estiu ☀️", th_invierno:"Hivern ❄️", th_pascua:"Pasqua 🐣", th_otono:"Tardor 🍂", th_primavera:"Primavera 🌸",
     st_cur_compare_empty:"Encara no hi ha tipus de canvi. Comprova la connexió i prem reintentar.",
     st_cur_compare_retry:"Reintentar",
@@ -1110,7 +1107,7 @@ Object.assign(LANG.ca,{
   tour_next:"Següent", tour_skip:"Omet", tour_done:"Fet!",
   h_ok:"Entesos",
   // INC-0410 ca: la ayuda de la tarjeta promete lo mismo que el reparto.
-  h_reserva:"Cada regla aparta el seu import del pressupost i el suma a l'objectiu: en desar-la i cada mes. Les antigues reparteixen cada ingrés si ho confirmes.",
+  h_reserva:"Cada regla aparta el seu import del pressupost i el suma a la meta: en desar-la i cada mes. Les antigues reparteixen cada ingrés si ho confirmes.",
   // INC-0410 ca: límite de la ayuda del reparto.
   ru_interest:"Interès anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
@@ -1131,7 +1128,7 @@ Object.assign(LANG.es,{
   rp_top:"Top categorías", rp_networth:"Patrimonio", rp_footer:"hecho con Aely",
   mr_title:"Así acabó {mes}",
   mr_budget_missing:"Límite de este mes no guardado", mr_budget_none:"Este mes no tenía límite configurado", mr_budget_invalid:"Límite de este mes no disponible",
-  mr_share:"📸 Crear imagen del informe", mr_later:"Descartar", mr_shared:"✓ Informe listo para compartir",
+  mr_share:"📸 Crear imagen del informe", mr_later:"Descartar",
   mr_top:"Más gasto: {cat} ({x})", mr_saved:"Ahorraste {x}", mr_over:"Gastaste {x} más de lo que entró",
   hh_title:"Hogar compartido", hh_intro:"Cada uno ve el patrimonio conjunto, sin mezclar datos privados.",
   hh_need_cloud:"Inicia sesión para crear o unirte a un hogar.", hh_need_login:"Inicia sesión para usar el hogar compartido.",
@@ -1139,13 +1136,18 @@ Object.assign(LANG.es,{
   hh_create_go:"Crear y obtener código", hh_join_go:"Unirme", hh_default_name:"Mi hogar",
   hh_created:"✓ Hogar creado · comparte el código", hh_joined:"✓ Te has unido al hogar", hh_code_short:"Escribe el código completo",
   hh_code_bad:"Código no encontrado", hh_code_wait:"Demasiados intentos seguidos · espera unos minutos", hh_code_show:"Código invitación: {c}", hh_fused_net:"Patrimonio del hogar",
-  hh_members_n:"{n} miembro(s) con vista publicada", hh_publish:"Actualizar mi vista en el hogar", hh_pub_ok:"✓ Vista publicada",
+  hh_members_n:"{n} miembros con vista publicada", hh_members_one:"1 miembro con vista publicada", hh_publish:"Actualizar mi vista en el hogar", hh_pub_ok:"✓ Vista publicada",
   hh_pub_busy:"Publicando…", hh_pub_hint:"Los demás solo ven lo que publicas; nunca editan tus datos.",
   hh_updated:"Actualizado", hh_leave:"Salir", hh_leave_q:"¿Salir del hogar?", hh_leave_sub:"Tu vista dejará de mostrarse. Tus datos locales no se borran.",
   hh_leave_ok:"Sí, salir", hh_left:"Has salido del hogar",
   hh_rls_fix:"No se ha podido guardar en el hogar. Prueba más tarde.",
-  hh_spent_m:"Gastado este mes", hh_fixed_m:"Fijos /mes", hh_cats:"Gastos del hogar por categoría",
-  hh_fixed_top:"Sus fijos principales",
+  hh_spent_m:"Gastado este mes", hh_fixed_m:"Recibos /mes", hh_cats:"Gastos del hogar por categoría",
+  hh_fixed_top:"Sus recibos principales",
+  hh_regen:"Regenerar código", hh_regen_q:"¿Regenerar el código?", hh_regen_sub:"El código de ahora dejará de valer.",
+  hh_regen_ok:"✓ Código nuevo", hh_code_old:"Este código es antiguo: regenéralo.", hh_code_until:"hasta el {d}",
+  hh_members:"Miembros", hh_member:"Miembro", hh_kick:"Quitar", hh_kick_q:"¿Quitar a {name} del hogar?",
+  hh_kick_sub:"Su vista dejará de verse aquí. Sus datos no se borran.", hh_kick_ok:"Sí, quitar", hh_kicked:"Miembro quitado",
+  hh_kick_no:"Aún no se puede quitar a nadie. Prueba más tarde.",
   rc_title:"Recibo gordo cerca", rc_body:"{name}: {x} el día {d}",
   rc_title_tmrw:"Mañana toca recibo", rc_body_tmrw:"{name}: mañana se cobran {x}. Si algo no cuadra, aún estás a tiempo.",
   rc_body_tmrw_enough:"{name}: mañana se cobran {x}. Mínimo previsto este mes en {bank}: {saldo}.",
@@ -1168,7 +1170,7 @@ Object.assign(LANG.en,{
   rp_top:"Top categories", rp_networth:"Net worth", rp_footer:"made with Aely",
   mr_title:"How {mes} ended",
   mr_budget_missing:"This month's limit was not saved", mr_budget_none:"No limit was set for this month", mr_budget_invalid:"This month's limit is unavailable",
-  mr_share:"📸 Create report image", mr_later:"Dismiss", mr_shared:"✓ Report ready to share",
+  mr_share:"📸 Create report image", mr_later:"Dismiss",
   mr_top:"Top spend: {cat} ({x})", mr_saved:"You saved {x}", mr_over:"You spent {x} more than came in",
   hh_title:"Shared household", hh_intro:"Everyone sees the combined net worth, without mixing private data.",
   hh_need_cloud:"Sign in to create or join a household.", hh_need_login:"Sign in to use shared household.",
@@ -1176,13 +1178,18 @@ Object.assign(LANG.en,{
   hh_create_go:"Create & get code", hh_join_go:"Join", hh_default_name:"My household",
   hh_created:"✓ Household created · share the code", hh_joined:"✓ You joined the household", hh_code_short:"Enter the full code",
   hh_code_bad:"Code not found", hh_code_wait:"Too many attempts in a row · wait a few minutes", hh_code_show:"Invite code: {c}", hh_fused_net:"Household net worth",
-  hh_members_n:"{n} member(s) published", hh_publish:"Update my household view", hh_pub_ok:"✓ View published",
+  hh_members_n:"{n} members published", hh_members_one:"1 member published", hh_publish:"Update my household view", hh_pub_ok:"✓ View published",
   hh_pub_busy:"Publishing…", hh_pub_hint:"Others only see what you publish; they never edit your data.",
   hh_updated:"Updated", hh_leave:"Leave", hh_leave_q:"Leave household?", hh_leave_sub:"Your view will disappear. Local data stays yours.",
   hh_leave_ok:"Yes, leave", hh_left:"You left the household",
   hh_rls_fix:"Couldn't save to the household. Try again later.",
-  hh_spent_m:"Spent this month", hh_fixed_m:"Fixed /mo", hh_cats:"Household spending by category",
-  hh_fixed_top:"Their main fixed costs",
+  hh_spent_m:"Spent this month", hh_fixed_m:"Bills /mo", hh_cats:"Household spending by category",
+  hh_fixed_top:"Their main bills",
+  hh_regen:"New code", hh_regen_q:"Make a new code?", hh_regen_sub:"The current code will stop working.",
+  hh_regen_ok:"✓ New code", hh_code_old:"This code is old: make a new one.", hh_code_until:"until {d}",
+  hh_members:"Members", hh_member:"Member", hh_kick:"Remove", hh_kick_q:"Remove {name} from the household?",
+  hh_kick_sub:"Their view will no longer show here. Their data isn't deleted.", hh_kick_ok:"Yes, remove", hh_kicked:"Member removed",
+  hh_kick_no:"Removing members isn't available yet. Try again later.",
   rc_title:"Big bill coming", rc_body:"{name}: {x} on day {d}",
   rc_title_tmrw:"Bill due tomorrow", rc_body_tmrw:"{name}: {x} will be charged tomorrow. If something's off, there's still time.",
   rc_body_tmrw_enough:"{name}: {x} will be charged tomorrow. Lowest projected balance this month at {bank}: {saldo}.",
@@ -1205,7 +1212,7 @@ Object.assign(LANG.ca,{
   rp_top:"Top categories", rp_networth:"Patrimoni", rp_footer:"fet amb Aely",
   mr_title:"Així va acabar {mes}",
   mr_budget_missing:"Límit d'aquest mes no desat", mr_budget_none:"Aquest mes no tenia cap límit configurat", mr_budget_invalid:"Límit d'aquest mes no disponible",
-  mr_share:"📸 Crear imatge de l'informe", mr_later:"Descartar", mr_shared:"✓ Informe llest per compartir",
+  mr_share:"📸 Crear imatge de l'informe", mr_later:"Descartar",
   mr_top:"Més despesa: {cat} ({x})", mr_saved:"Has estalviat {x}", mr_over:"Has gastat {x} més del que va entrar",
   hh_title:"Llar compartida", hh_intro:"Cadascú veu el patrimoni conjunt, sense barrejar dades privades.",
   hh_need_cloud:"Inicia sessió per crear o unir-te a una llar.", hh_need_login:"Inicia sessió per usar la llar compartida.",
@@ -1213,13 +1220,18 @@ Object.assign(LANG.ca,{
   hh_create_go:"Crear i obtenir codi", hh_join_go:"Unir-me", hh_default_name:"La meva llar",
   hh_created:"✓ Llar creada · comparteix el codi", hh_joined:"✓ T'has unit a la llar", hh_code_short:"Escriu el codi complet",
   hh_code_bad:"Codi no trobat", hh_code_wait:"Massa intents seguits · espera uns minuts", hh_code_show:"Codi invitació: {c}", hh_fused_net:"Patrimoni de la llar",
-  hh_members_n:"{n} membre(s) amb vista publicada", hh_publish:"Actualitzar la meva vista", hh_pub_ok:"✓ Vista publicada",
+  hh_members_n:"{n} membres amb vista publicada", hh_members_one:"1 membre amb vista publicada", hh_publish:"Actualitzar la meva vista", hh_pub_ok:"✓ Vista publicada",
   hh_pub_busy:"Publicant…", hh_pub_hint:"Els altres només veuen el que publiques; mai editen les teves dades.",
   hh_updated:"Actualitzat", hh_leave:"Sortir", hh_leave_q:"Sortir de la llar?", hh_leave_sub:"La teva vista deixarà de mostrar-se. Les dades locals no s'esborren.",
   hh_leave_ok:"Sí, sortir", hh_left:"Has sortit de la llar",
   hh_rls_fix:"No s'ha pogut desar a la llar. Torna-ho a provar més tard.",
-  hh_spent_m:"Gastat aquest mes", hh_fixed_m:"Fixes /mes", hh_cats:"Despeses de la llar per categoria",
-  hh_fixed_top:"Els seus fixes principals",
+  hh_spent_m:"Gastat aquest mes", hh_fixed_m:"Rebuts /mes", hh_cats:"Despeses de la llar per categoria",
+  hh_fixed_top:"Els seus rebuts principals",
+  hh_regen:"Regenerar codi", hh_regen_q:"Regenerar el codi?", hh_regen_sub:"El codi d'ara deixarà de valer.",
+  hh_regen_ok:"✓ Codi nou", hh_code_old:"Aquest codi és antic: regenera'l.", hh_code_until:"fins al {d}",
+  hh_members:"Membres", hh_member:"Membre", hh_kick:"Treure", hh_kick_q:"Treure {name} de la llar?",
+  hh_kick_sub:"La seva vista deixarà de veure's aquí. Les seves dades no s'esborren.", hh_kick_ok:"Sí, treure", hh_kicked:"Membre tret",
+  hh_kick_no:"Encara no es pot treure ningú. Torna-ho a provar més tard.",
   rc_title:"Rebut gros a prop", rc_body:"{name}: {x} el dia {d}",
   rc_title_tmrw:"Demà toca rebut", rc_body_tmrw:"{name}: demà es cobren {x}. Si alguna cosa no quadra, encara ets a temps.",
   rc_body_tmrw_enough:"{name}: demà es cobren {x}. Saldo mínim previst aquest mes a {bank}: {saldo}.",
@@ -1304,9 +1316,9 @@ Object.assign(LANG.es,{
   bi_file:"📄 Elegir CSV (puedes marcar varios)", bi_paste_ph:"…o pega aquí el contenido del CSV", bi_analyze:"Analizar",
   bi_err:"No he podido leer el CSV (¿formato raro?). Pega unas líneas y dime qué columnas tiene.",
   bi_err_pnl:"Ese es el «Extracto de Pérdidas y Ganancias»: solo trae lo que YA vendiste, no lo que tienes. Necesito el «Extracto de cuenta» (el de arriba del todo en Documentos). Ojo: alguno se llama «trading-account-statement» pero por dentro es el de P&G.",
-  bi_err_fiat:"✓ Este es el extracto de tu cuenta normal en €, y lo he leído bien: de aquí saco lo que te costaron el oro y la plata, y ya me lo he guardado. Lo que falta son las ONZAS: sube ahora el de Invest → Documentos → «Materias primas» → «Extracto de cuenta» y te lo junto con esto (si ya lo habías subido antes, vuelve a subirlo: esta vez sí saldrá el coste).",
+  bi_err_fiat:"✓ De este extracto sale lo que pagaste por el oro y la plata, y ya está guardado. Falta el de Materias primas (las onzas): súbelo ahora, aunque ya lo hubieras subido.",
   met_xau:"Oro (XAU)", met_xag:"Plata (XAG)", met_xpt:"Platino (XPT)", met_xpd:"Paladio (XPD)", bi_oz:"onzas",
-  bi_metal_hint:"🥇 Materias primas: este extracto solo trae ONZAS. Lo que pagaste en € está en el extracto de tu cuenta NORMAL de Revolut (la de euros, fuera de Invest): súbelo también y te calculo el «sube/baja» solo. Si lo prefieres, escribe abajo el coste total en € y con eso me vale.",
+  bi_metal_hint:"🥇 Este extracto solo trae onzas. Para saber lo que pagaste, sube también el de tu cuenta en euros de Revolut o escribe abajo el coste total.",
   bi_metal_auto:"🥇 El coste sale de tu extracto de la cuenta en €: cada conversión a metal se casa con los euros que pusiste ese mismo momento. Si no te cuadra con tu app de Revolut, escribe abajo el coste total y manda el tuyo.",
   bi_metal_cost_ph:"Coste en € (opcional, para ver el %)",
   bi_summary:"{n} posiciones detectadas · {from} → {to}", bi_skipped:"{n} filas no reconocidas (ignoradas)",
@@ -1361,9 +1373,9 @@ Object.assign(LANG.en,{
   bi_file:"📄 Choose CSV (you can pick several)", bi_paste_ph:"…or paste the CSV content here", bi_analyze:"Analyse",
   bi_err:"Couldn't read the CSV (odd format?). Paste a few lines and tell me its columns.",
   bi_err_pnl:"That's the «Profit and Loss statement»: it only lists what you ALREADY sold, not what you hold. I need the «Account statement» (the top one under Documents). Careful: one of them is named «trading-account-statement» but is a P&L inside.",
-  bi_err_fiat:"✓ This is your normal € account statement, and I read it fine: it's where I get what your gold and silver cost you, and I've kept it. What's missing are the OUNCES: now upload Invest → Documents → «Commodities» → «Account statement» and I'll put the two together (if you'd uploaded it before, upload it again: this time the cost will show).",
+  bi_err_fiat:"✓ This statement holds what you paid for your gold and silver, and it's saved. Still missing the Commodities one (the ounces): upload it now, even if you did before.",
   met_xau:"Gold (XAU)", met_xag:"Silver (XAG)", met_xpt:"Platinum (XPT)", met_xpd:"Palladium (XPD)", bi_oz:"oz",
-  bi_metal_hint:"🥇 Commodities: this statement only carries OUNCES. What you paid in € lives in your NORMAL Revolut account statement (the euro one, outside Invest): upload that too and I'll work out the up/down myself. If you'd rather, type the total cost in € below and that'll do.",
+  bi_metal_hint:"🥇 This statement only has ounces. To know what you paid, also upload your Revolut euro account statement or type the total cost below.",
   bi_metal_auto:"🥇 The cost comes from your € account statement: each conversion to metal is matched with the euros you put in at that exact moment. If it doesn't square with your Revolut app, type the total cost below and yours wins.",
   bi_metal_cost_ph:"Cost in € (optional, to see the %)",
   bi_summary:"{n} positions detected · {from} → {to}", bi_skipped:"{n} unrecognised rows (ignored)",
@@ -1374,7 +1386,7 @@ Object.assign(LANG.en,{
   bi_usd_hint:"CSV amounts are read as €. Careful mapping to $ positions (marked).",
   bi_apply:"Apply to {n} positions", bi_apply_hint:"On apply: shares and cost are re-anchored to the statement (broker truth) and value is rescaled to the last known price. Right after, live prices refresh automatically by ticker.",
   bi_done:"✓ {n} positions re-anchored to the statement",
-  ih_title:"Import an expenses sheet",
+  ih_title:"Import a spending sheet",
   ih_intro:"Upload your expenses spreadsheet, Word file or PDF. I'll guess each column and you correct it.",
   ih_steps:["Excel (.xlsx), CSV, Word (.docx) or a PDF with real text (not a scanned photo) all work. If yours is an old .xls or .doc, open it and «Save as» → .xlsx or .docx.","You need a column with the date, one with the description and one with the amount. The rest is optional.","You check it before saving: I show you what's coming in and what you already had."],
   ih_pick:"Choose the file",
@@ -1417,9 +1429,9 @@ Object.assign(LANG.ca,{
   bi_file:"📄 Tria CSV (en pots marcar diversos)", bi_paste_ph:"…o enganxa aquí el contingut del CSV", bi_analyze:"Analitza",
   bi_err:"No he pogut llegir el CSV (format estrany?). Enganxa unes línies i digue'm quines columnes té.",
   bi_err_pnl:"Aquest és l'«Extracte de Pèrdues i Guanys»: només porta el que JA has venut, no el que tens. Necessito l'«Extracte de compte» (el de dalt de tot a Documents). Compte: algun es diu «trading-account-statement» però per dins és el de P&G.",
-  bi_err_fiat:"✓ Aquest és l'extracte del teu compte normal en €, i l'he llegit bé: d'aquí en trec el que et van costar l'or i la plata, i ja m'ho he desat. El que falta són les UNCES: puja ara el d'Invest → Documents → «Matèries primeres» → «Extracte de compte» i t'ho ajunto amb això (si ja l'havies pujat abans, torna'l a pujar: aquesta vegada sí que sortirà el cost).",
+  bi_err_fiat:"✓ D'aquest extracte surt el que vas pagar per l'or i la plata, i ja està desat. Falta el de Matèries primeres (les unces): puja'l ara, encara que ja l'haguessis pujat.",
   met_xau:"Or (XAU)", met_xag:"Plata (XAG)", met_xpt:"Platí (XPT)", met_xpd:"Pal·ladi (XPD)", bi_oz:"unces",
-  bi_metal_hint:"🥇 Matèries primeres: aquest extracte només porta UNCES. El que vas pagar en € és a l'extracte del teu compte NORMAL de Revolut (el d'euros, fora d'Invest): puja'l també i et calculo el «puja/baixa» sol. Si ho prefereixes, escriu a sota el cost total en € i amb això ja em val.",
+  bi_metal_hint:"🥇 Aquest extracte només porta unces. Per saber el que vas pagar, puja també el del teu compte en euros de Revolut o escriu a sota el cost total.",
   bi_metal_auto:"🥇 El cost surt del teu extracte del compte en €: cada conversió a metall es casa amb els euros que hi vas posar en aquell mateix moment. Si no et quadra amb la teva app de Revolut, escriu a sota el cost total i mana el teu.",
   bi_metal_cost_ph:"Cost en € (opcional, per veure el %)",
   bi_summary:"{n} posicions detectades · {from} → {to}", bi_skipped:"{n} files no reconegudes (ignorades)",
@@ -1467,11 +1479,163 @@ Object.assign(LANG.ca,{
   bi_rev_title:"Importa de Revolut (CSV)", bi_rev_steps_btn:"Com exportar el CSV de Revolut",
   bi_rev_steps:["Obre l'app de Revolut → pestanya «Invest».","«More» (Més) → «Documents».","«Compte de corretatge» → «Extracte de compte». NO agafis el de «Pèrdues i Guanys»: aquell només porta el que ja has venut.","Tens or o plata? Torna enrere i repeteix amb «Matèries primeres» → «Extracte de compte». Van en un extracte A PART: sense ell, els teus metalls no entren.","I saber quant hi guanyes? Cal un TERCER: l'extracte del teu compte NORMAL de Revolut (el d'euros, fora d'Invest). Allà hi ha els € que vas posar a cada conversió; el de Matèries primeres només porta unces.","Format «Excel», des de l'obertura del compte fins avui → «Get statement».","Al mòbil obre'l amb Google Sheets → «Fes una còpia» i descarrega'l com a CSV (o desa'l/comparteix-lo i puja'l aquí).","Puja'ls a sota tots alhora, o d'un en un: els vaig ajuntant. Es processa al teu mòbil, no es puja enlloc."],
 });
+/* Brókers por conexión: IBKR (Flex) y Kraken (solo lectura), 19/11. Una línea útil por texto.
+   Los `bx_e_*` son los códigos cerrados del servidor: nunca se enseña el texto del bróker. */
+Object.assign(LANG.es,{
+  bx_connect:"Conectar", bx_reconnect:"Volver a conectar", bx_connecting:"Conectando…", bx_connect_title:"Conectar {x}",
+  bx_steps_btn:"Cómo conseguirlos", bx_open:"Abrir {x}", bx_safe:"Solo lectura. Se guarda cifrado y puedes quitarlo cuando quieras.",
+  bx_ibkr_need:"Necesitas dos datos de IBKR: un token y el Query ID de una consulta. Se sacan una vez, desde el navegador.", bx_ibkr_a:"Token", bx_ibkr_b:"Query ID",
+  bx_ibkr_steps:["Entra en IBKR desde el navegador y ve a «Rendimiento e informes» → «Consultas Flex» (Performance & Reports → Flex Queries).","En «Consulta Flex de actividad» (Activity Flex Query) toca «+», ponle un nombre y marca «Posiciones abiertas» (Open Positions) y «Informe de efectivo» (Cash Report).","Abajo, formato XML y periodo «Último día hábil» (Last Business Day). Toca «Continuar» y «Crear».","Copia el Query ID de tu consulta: es un número que sale en sus detalles.","En «Configuración del servicio web Flex» (Flex Web Service Configuration), actívalo y toca «Generar nuevo token»: caducidad 1 año y la IP en blanco. Copia el token."],
+  bx_kraken_need:"Necesitas dos datos de Kraken: la clave API y la clave privada.", bx_kraken_a:"Clave API", bx_kraken_b:"Clave privada (Private key)",
+  bx_kraken_steps:["Entra en Kraken y ve a «Configuración» → «API» → «Crear clave API».","Marca solo «Consultar fondos» (Query Funds). No marques nada más y deja la IP en blanco.","Toca «Generar clave» y copia la clave API y la clave privada."],
+  bx_ph_paste:"Pega aquí", bx_ph_token:"Pega aquí el token", bx_ph_query:"Por ejemplo 123456",
+  bx_sub_on:"al día · {x}", bx_sub_exp:"hay que volver a conectar",
+  bx_new_one:"1 posición nueva en {x}", bx_new_n:"{n} posiciones nuevas en {x}",
+  bx_review_one:"Revisar la nueva", bx_review_n:"Revisar las {n} nuevas",
+  bx_first:"Revisa la primera lectura antes de que toque tu cartera.", bx_first_btn:"Revisar",
+  bx_sync:"Actualizar", bx_syncing:"Actualizando…", bx_done:"✓ {x} al día",
+  bx_remove:"Desconectar", bx_remove_q:"¿Desconectar {x}?", bx_remove_sub:"Tus posiciones se quedan. Borra también la clave en {x}.",
+  bx_gone_title:"Ya no están en {x}", bx_cash:"Efectivo en el bróker: {x}. Por ahora no suma a tu patrimonio.", bx_review_done:"Listo", bx_value:"Valor según {x}, con su fecha.",
+  bf_w_staked:"{x}: incluye lo que tienes en staking", bf_w_noprice:"{x}: sin precio en euros, no entra",
+  bf_cost_api_nocost:"Coste: el bróker no lo da",
+  bx_e_flex_1012:"El token ha caducado: genera otro en IBKR.", bx_e_flex_1015:"El token no es válido.",
+  bx_e_flex_1013:"El token tiene restricción de IP: déjala en blanco.", bx_e_flex_1014:"Esa query no existe o no es «Activity».",
+  bx_e_flex_1018:"Demasiadas peticiones a IBKR: prueba en un minuto.", bx_e_flex_1019:"IBKR va lento: prueba en un minuto.",
+  bx_e_flex_1025:"IBKR ha bloqueado el token: genera otro.", bx_e_flex_temp:"IBKR no responde: prueba en un rato.",
+  bx_e_flex_no_positions:"A la query le falta «Open Positions».", bx_e_flex_bad:"IBKR no ha devuelto el informe: revisa que la query sea XML.",
+  bx_e_kraken_perm:"Esta clave puede operar o retirar dinero. Crea una que solo pueda consultar.", bx_e_kraken_no_funds:"Marca «Consultar fondos» en la clave.",
+  bx_e_kraken_ip:"Quita la restricción de IP de la clave.", bx_e_kraken_otp:"Quita la verificación en dos pasos de la clave.",
+  bx_e_kraken_key:"Clave o clave privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rechazado la petición: prueba otra vez.",
+  bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
+  bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
+  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
+});
+Object.assign(LANG.en,{
+  bx_connect:"Connect", bx_reconnect:"Reconnect", bx_connecting:"Connecting…", bx_connect_title:"Connect {x}",
+  bx_steps_btn:"How to get them", bx_open:"Open {x}", bx_safe:"Read-only. Stored encrypted; remove it whenever you like.",
+  bx_ibkr_need:"You need two things from IBKR: a token and a query's Query ID. You get them once, from the browser.", bx_ibkr_a:"Token", bx_ibkr_b:"Query ID",
+  bx_ibkr_steps:["Log in to IBKR in the browser and go to «Performance & Reports» → «Flex Queries».","Under «Activity Flex Query» tap «+», give it a name and tick «Open Positions» and «Cash Report».","Below, format XML and period «Last Business Day». Tap «Continue» and «Create».","Copy your query's Query ID: a number shown in its details.","In «Flex Web Service Configuration», enable it and tap «Generate New Token»: expiry 1 year, IP blank. Copy the token."],
+  bx_kraken_need:"You need two things from Kraken: the API key and the private key.", bx_kraken_a:"API key", bx_kraken_b:"Private key",
+  bx_kraken_steps:["Log in to Kraken and go to «Settings» → «API» → «Create API key».","Tick only «Query Funds». Nothing else, and leave the IP blank.","Tap «Generate key» and copy the API key and the private key."],
+  bx_ph_paste:"Paste here", bx_ph_token:"Paste the token here", bx_ph_query:"For example 123456",
+  bx_sub_on:"up to date · {x}", bx_sub_exp:"needs reconnecting",
+  bx_new_one:"1 new position at {x}", bx_new_n:"{n} new positions at {x}",
+  bx_review_one:"Review the new one", bx_review_n:"Review the {n} new ones",
+  bx_first:"Review the first read before it touches your portfolio.", bx_first_btn:"Review",
+  bx_sync:"Update", bx_syncing:"Updating…", bx_done:"✓ {x} up to date",
+  bx_remove:"Disconnect", bx_remove_q:"Disconnect {x}?", bx_remove_sub:"Your positions stay. Delete the key at {x} too.",
+  bx_gone_title:"No longer at {x}", bx_cash:"Cash at the broker: {x}. It doesn't count towards your net worth for now.", bx_review_done:"Done", bx_value:"Value as reported by {x}, with its date.",
+  bf_w_staked:"{x}: includes what you have staked", bf_w_noprice:"{x}: no euro price, not imported",
+  bf_cost_api_nocost:"Cost: the broker doesn't give it",
+  bx_e_flex_1012:"The token has expired: generate a new one in IBKR.", bx_e_flex_1015:"The token isn't valid.",
+  bx_e_flex_1013:"The token is IP-restricted: leave the IP blank.", bx_e_flex_1014:"That query doesn't exist or isn't «Activity».",
+  bx_e_flex_1018:"Too many requests to IBKR: try in a minute.", bx_e_flex_1019:"IBKR is slow: try in a minute.",
+  bx_e_flex_1025:"IBKR has blocked the token: generate a new one.", bx_e_flex_temp:"IBKR isn't responding: try later.",
+  bx_e_flex_no_positions:"The query is missing «Open Positions».", bx_e_flex_bad:"IBKR didn't return the report: check the query is XML.",
+  bx_e_kraken_perm:"This key can trade or withdraw money. Create one that can only query.", bx_e_kraken_no_funds:"Tick «Query Funds» on the key.",
+  bx_e_kraken_ip:"Remove the key's IP restriction.", bx_e_kraken_otp:"Remove the key's two-factor check.",
+  bx_e_kraken_key:"Wrong API key or private key.", bx_e_kraken_nonce:"Kraken rejected the request: try again.",
+  bx_e_kraken_rate:"Too many requests to Kraken: try in a minute.", bx_e_kraken_temp:"Kraken isn't responding: try later.",
+  bx_e_kraken_bad:"Kraken replied something unexpected: try later.",
+  bx_e_no_key:"It can't be stored safely right now. Try later.", bx_e_rate:"Too many attempts: wait a few minutes.",
+  bx_e_expired:"It needs reconnecting.", bx_e_not_linked:"Not connected.", bx_e_error:"That didn't work. Try later."
+});
+Object.assign(LANG.ca,{
+  bx_connect:"Connectar", bx_reconnect:"Tornar a connectar", bx_connecting:"Connectant…", bx_connect_title:"Connectar {x}",
+  bx_steps_btn:"Com aconseguir-los", bx_open:"Obrir {x}", bx_safe:"Només lectura. Es desa xifrat i el pots treure quan vulguis.",
+  bx_ibkr_need:"Necessites dues dades d'IBKR: un token i el Query ID d'una consulta. Es treuen un cop, des del navegador.", bx_ibkr_a:"Token", bx_ibkr_b:"Query ID",
+  bx_ibkr_steps:["Entra a IBKR des del navegador i ves a «Rendiment i informes» → «Consultes Flex» (Performance & Reports → Flex Queries).","A «Consulta Flex d'activitat» (Activity Flex Query) toca «+», posa-li un nom i marca «Posicions obertes» (Open Positions) i «Informe d'efectiu» (Cash Report).","A sota, format XML i període «Últim dia hàbil» (Last Business Day). Toca «Continuar» i «Crear».","Copia el Query ID de la teva consulta: és un número que surt als seus detalls.","A «Configuració del servei web Flex» (Flex Web Service Configuration), activa'l i toca «Generar un token nou»: caducitat 1 any i la IP en blanc. Copia el token."],
+  bx_kraken_need:"Necessites dues dades de Kraken: la clau API i la clau privada.", bx_kraken_a:"Clau API", bx_kraken_b:"Clau privada (Private key)",
+  bx_kraken_steps:["Entra a Kraken i ves a «Configuració» → «API» → «Crear clau API».","Marca només «Consultar fons» (Query Funds). No marquis res més i deixa la IP en blanc.","Toca «Generar clau» i copia la clau API i la clau privada."],
+  bx_ph_paste:"Enganxa aquí", bx_ph_token:"Enganxa aquí el token", bx_ph_query:"Per exemple 123456",
+  bx_sub_on:"al dia · {x}", bx_sub_exp:"cal tornar a connectar",
+  bx_new_one:"1 posició nova a {x}", bx_new_n:"{n} posicions noves a {x}",
+  bx_review_one:"Revisar la nova", bx_review_n:"Revisar les {n} noves",
+  bx_first:"Revisa la primera lectura abans que toqui la teva cartera.", bx_first_btn:"Revisar",
+  bx_sync:"Actualitzar", bx_syncing:"Actualitzant…", bx_done:"✓ {x} al dia",
+  bx_remove:"Desconnectar", bx_remove_q:"Desconnectar {x}?", bx_remove_sub:"Les teves posicions es queden. Esborra també la clau a {x}.",
+  bx_gone_title:"Ja no són a {x}", bx_cash:"Efectiu al bròker: {x}. De moment no suma al teu patrimoni.", bx_review_done:"Fet", bx_value:"Valor segons {x}, amb la seva data.",
+  bf_w_staked:"{x}: inclou el que tens en staking", bf_w_noprice:"{x}: sense preu en euros, no entra",
+  bf_cost_api_nocost:"Cost: el bròker no el dona",
+  bx_e_flex_1012:"El token ha caducat: genera'n un altre a IBKR.", bx_e_flex_1015:"El token no és vàlid.",
+  bx_e_flex_1013:"El token té restricció d'IP: deixa-la en blanc.", bx_e_flex_1014:"Aquesta query no existeix o no és «Activity».",
+  bx_e_flex_1018:"Massa peticions a IBKR: prova d'aquí a un minut.", bx_e_flex_1019:"IBKR va lent: prova d'aquí a un minut.",
+  bx_e_flex_1025:"IBKR ha bloquejat el token: genera'n un altre.", bx_e_flex_temp:"IBKR no respon: prova-ho d'aquí a una estona.",
+  bx_e_flex_no_positions:"A la query li falta «Open Positions».", bx_e_flex_bad:"IBKR no ha tornat l'informe: revisa que la query sigui XML.",
+  bx_e_kraken_perm:"Aquesta clau pot operar o retirar diners. Crea'n una que només pugui consultar.", bx_e_kraken_no_funds:"Marca «Consultar fons» a la clau.",
+  bx_e_kraken_ip:"Treu la restricció d'IP de la clau.", bx_e_kraken_otp:"Treu la verificació en dos passos de la clau.",
+  bx_e_kraken_key:"Clau o clau privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rebutjat la petició: torna-ho a provar.",
+  bx_e_kraken_rate:"Massa peticions a Kraken: prova d'aquí a un minut.", bx_e_kraken_temp:"Kraken no respon: prova-ho d'aquí a una estona.",
+  bx_e_kraken_bad:"Kraken ha respost una cosa inesperada: prova-ho d'aquí a una estona.",
+  bx_e_no_key:"Ara no es pot desar de forma segura. Prova-ho més tard.", bx_e_rate:"Massa intents: espera uns minuts.",
+  bx_e_expired:"Cal tornar a connectar.", bx_e_not_linked:"No està connectat.", bx_e_error:"No s'ha pogut. Prova-ho d'aquí a una estona."
+});
+/* Brókers por fichero: DEGIRO e Interactive Brokers (18/11). Textos mínimos: una línea útil. */
+Object.assign(LANG.es,{
+  bf_steps_btn:"Cómo exportarlo", bf_file:"📄 Elegir fichero (puedes marcar varios)",
+  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Bandeja de entrada» → «Transacciones», desde que abriste la cuenta → «Exportar» → CSV.","Sube los dos, juntos o de uno en uno."],
+  bf_ibkr_steps:["Web de IBKR → «Rendimiento e informes» → «Consultas Flex».","Consulta de actividad con «Posiciones abiertas» y «Efectivo», en XML.","Ejecútala y súbela. También vale el Activity Statement en CSV."],
+  bf_err_aux:"✓ Transacciones leídas. Sube ahora Cartera.csv.",
+  bf_err_other:"Este fichero es de {x}: súbelo en su tarjeta.",
+  bf_unmatched:"Sin pareja por ISIN o ticker: elige tú.", bf_create_all:"Crear las {n} nuevas", bf_create_one:"Crear la nueva",
+  bf_cost_need_tx:"Coste: falta Transacciones.csv", bf_cost_tx_missing:"Coste: no está en Transacciones",
+  bf_cost_tx_mismatch:"Coste: las operaciones no cuadran con lo que tienes", bf_cost_tx_partial:"Coste: faltan importes en alguna compra",
+  bf_cost_no_cost:"Coste: no viene en el fichero", bf_cost_fx_today:"Coste en su moneda; en € al cambio de hoy",
+  bf_gone_title:"Ya no están en el fichero", bf_gone_mark:"Marcar",
+  bf_w_check:"⚠ {x}: cantidad × precio no cuadra con el valor", bf_w_deriv:"Derivados: {n}, no se importan",
+  bf_w_short:"Posiciones cortas: {n}, no se importan", bf_w_total:"⚠ El total en {x} no cuadra con la suma", bf_w_nocur:"⚠ {x}: sin moneda", bf_w_accounts:"Suma de {n} cuentas", bf_w_mixcur:"⚠ {x}: en dos monedas, no se importa",
+  bf_cash:"Efectivo en el fichero: {x} (no se toca)",
+  bf_value_file:"Sin precio en vivo: el valor es el del fichero, con su fecha.",
+  iv_file_on:"{date} · {x}", iv_file_gone:"ya no está", iv_gone_out:"{n} fuera del total",
+  bf_hint:"Sube el fichero de tu bróker o pega su texto. Se procesa en tu móvil, no se sube.", bf_paste_ph:"…o pega aquí su contenido",
+  bi_summary_one:"1 posición detectada · {from} → {to}", bi_apply_one:"Aplicar a 1 posición", bi_done_one:"✓ 1 posición re-anclada con el extracto"
+});
+Object.assign(LANG.en,{
+  bf_steps_btn:"How to export it", bf_file:"📄 Choose file (you can pick several)",
+  bf_degiro_steps:["DEGIRO website → «Portfolio» → «Export» → CSV.","«Inbox» → «Transactions», from account opening → «Export» → CSV.","Upload both, together or one at a time."],
+  bf_ibkr_steps:["IBKR website → «Performance & Reports» → «Flex Queries».","Activity query with «Open Positions» and «Cash Report», in XML.","Run it and upload it. The Activity Statement CSV also works."],
+  bf_err_aux:"✓ Transactions read. Now upload Portfolio.csv.",
+  bf_err_other:"This file is from {x}: upload it in its card.",
+  bf_unmatched:"No match by ISIN or ticker: you choose.", bf_create_all:"Create the {n} new ones", bf_create_one:"Create the new one",
+  bf_cost_need_tx:"Cost: Transactions.csv missing", bf_cost_tx_missing:"Cost: not in Transactions",
+  bf_cost_tx_mismatch:"Cost: trades don't match what you hold", bf_cost_tx_partial:"Cost: amounts missing in a purchase",
+  bf_cost_no_cost:"Cost: not in the file", bf_cost_fx_today:"Cost in its currency; in € at today's rate",
+  bf_gone_title:"No longer in the file", bf_gone_mark:"Mark",
+  bf_w_check:"⚠ {x}: quantity × price doesn't match the value", bf_w_deriv:"Derivatives: {n}, not imported",
+  bf_w_short:"Short positions: {n}, not imported", bf_w_total:"⚠ The {x} total doesn't match the sum", bf_w_nocur:"⚠ {x}: no currency", bf_w_accounts:"Sum of {n} accounts", bf_w_mixcur:"⚠ {x}: in two currencies, not imported",
+  bf_cash:"Cash in the file: {x} (left untouched)",
+  bf_value_file:"No live price: the value is the file's, with its date.",
+  iv_file_on:"{date} · {x}", iv_file_gone:"no longer held", iv_gone_out:"{n} left out of the total",
+  bf_hint:"Upload your broker's file or paste its text. It's processed on your phone, never uploaded.", bf_paste_ph:"…or paste its content here",
+  bi_summary_one:"1 position detected · {from} → {to}", bi_apply_one:"Apply to 1 position", bi_done_one:"✓ 1 position re-anchored to the statement"
+});
+Object.assign(LANG.ca,{
+  bf_steps_btn:"Com exportar-lo", bf_file:"📄 Tria el fitxer (en pots marcar diversos)",
+  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Safata d'entrada» → «Transaccions», des que vas obrir el compte → «Exportar» → CSV.","Puja'ls tots dos, junts o d'un en un."],
+  bf_ibkr_steps:["Web d'IBKR → «Rendiment i informes» → «Consultes Flex».","Consulta d'activitat amb «Posicions obertes» i «Efectiu», en XML.","Executa-la i puja-la. També val l'Activity Statement en CSV."],
+  bf_err_aux:"✓ Transaccions llegides. Puja ara Cartera.csv.",
+  bf_err_other:"Aquest fitxer és de {x}: puja'l a la seva targeta.",
+  bf_unmatched:"Sense parella per ISIN o ticker: tria tu.", bf_create_all:"Crea les {n} noves", bf_create_one:"Crea la nova",
+  bf_cost_need_tx:"Cost: falta Transaccions.csv", bf_cost_tx_missing:"Cost: no és a Transaccions",
+  bf_cost_tx_mismatch:"Cost: les operacions no quadren amb el que tens", bf_cost_tx_partial:"Cost: falten imports en alguna compra",
+  bf_cost_no_cost:"Cost: no ve al fitxer", bf_cost_fx_today:"Cost en la seva moneda; en € al canvi d'avui",
+  bf_gone_title:"Ja no són al fitxer", bf_gone_mark:"Marcar",
+  bf_w_check:"⚠ {x}: quantitat × preu no quadra amb el valor", bf_w_deriv:"Derivats: {n}, no s'importen",
+  bf_w_short:"Posicions curtes: {n}, no s'importen", bf_w_total:"⚠ El total en {x} no quadra amb la suma", bf_w_nocur:"⚠ {x}: sense moneda", bf_w_accounts:"Suma de {n} comptes", bf_w_mixcur:"⚠ {x}: en dues monedes, no s'importa",
+  bf_cash:"Efectiu al fitxer: {x} (no es toca)",
+  bf_value_file:"Sense preu en viu: el valor és el del fitxer, amb la seva data.",
+  iv_file_on:"{date} · {x}", iv_file_gone:"ja no hi és", iv_gone_out:"{n} fora del total",
+  bf_hint:"Puja el fitxer del teu bròker o enganxa'n el text. Es processa al teu mòbil, no es puja.", bf_paste_ph:"…o enganxa'n aquí el contingut",
+  bi_summary_one:"1 posició detectada · {from} → {to}", bi_apply_one:"Aplica a 1 posició", bi_done_one:"✓ 1 posició re-ancorada amb l'extracte"
+});
 /* Sincronización Trade Republic (beta · nativa en Android) */
 Object.assign(LANG.es,{
-  tr_title:"Conectar Trade Republic", tr_sub:"un botón · trae tus posiciones",
-  tr_hint:"Posiciones y efectivo al momento · solo lectura · conexión no oficial (puede pedir el 2FA).",
+  tr_hint:"Solo lectura · conexión no oficial.",
   tr_web_only:"Esta conexión funciona dentro de la app de Android (necesita un navegador real para el acceso seguro de TR). Ábrelo desde la app del móvil.",
+  trs_title:"No estoy recibiendo tus notificaciones de Trade Republic", trs_cta:"Revisar", trs_close:"Cerrar aviso",
+  trs_sub_lost:"{n} compras de Trade Republic han llegado por el banco y no por su aviso.", trs_sub_quiet:"Hace {n} días que no llega ningún aviso de Trade Republic, y antes llegaban casi a diario.",
+  trs_fix:"Android puede haber apagado el lector: desactiva y vuelve a activar Aely en Acceso a notificaciones, y quítale la optimización de batería.",
   na_toast:"⚠ El apunte automático de gastos está desactivado — actívalo en Ajustes",
   nt_access:"Acceso a notificaciones", nt_fix:"Activar", nt_on:"Activo", nt_off:"Sin permiso", nt_restricted_q:"¿Android no te deja?", nt_sec_read:"Lo que lee", nt_sec_tell:"Al apuntar un gasto",
   na_restricted:"Ajustes de Android › Aplicaciones › Aely › ⋮ › «Permitir ajustes restringidos», y vuelve a probar.",
@@ -1481,7 +1645,7 @@ Object.assign(LANG.es,{
   tr_code_ph:"Código de 4 dígitos", tr_verify:"Verificar", tr_verifying:"Verificando…",
   tr_sync:"Sincronizar ahora", tr_syncing:"Trayendo posiciones…",
   tr_connected:"✓ Conectado a Trade Republic",
-  tr_disconnect:"Desconectar",
+  tr_disconnect:"Quitar",
   tr_preview:"{n} posiciones traídas de Trade Republic. Revisa el mapeo y aplica:",
   tr_cash:"Efectivo en TR: {x} · al aplicar se actualiza también tu cuenta TR",
   g_edited:"✓ Gasto corregido",
@@ -1511,7 +1675,7 @@ Object.assign(LANG.es,{
 
   ob2_go:"Empezar", ob2_next:"Siguiente",
   ob2_budget_t:"¿Cuánto quieres gastar al mes?", ob2_budget_d:"Tu presupuesto para el día a día (súper, bares, caprichos…). La app te avisa antes de pasarte.",
-  tr_createnew:"➕ Crear como posición nueva", tr_apply:"Aplicar a {n} posiciones", tr_apply_hint:"Participaciones, valor y coste se ajustan a lo que dice Trade Republic ahora.",
+  tr_createnew:"+ Crear como posición nueva", tr_apply:"Aplicar a {n} posiciones", tr_apply_hint:"Participaciones, valor y coste se ajustan a lo que dice Trade Republic ahora.",
   tr_done:"✓ {n} posiciones actualizadas desde Trade Republic",
   tr_err:"No se pudo conectar con Trade Republic. Revisa teléfono/PIN o el código, e inténtalo otra vez.",
   tr_expired_re:"Tu sesión de Trade Republic caducó. Vuelve a conectar: el teléfono ya está puesto, solo falta el PIN.",
@@ -1519,8 +1683,9 @@ Object.assign(LANG.es,{
   tr_push_intro:"Abre la app de Trade Republic y aprueba el inicio de sesión.",
   tr_push_waiting:"Esperando la aprobación…", tr_push_retry:"Ya lo he aprobado",
   tr_push_pending:"Aún no llega la aprobación. Apruébalo en la app de Trade Republic y pulsa el botón.",
+  tr_open_app:"Abrir Trade Republic", tr_notif_ok:"Trade Republic conectado. Toca para volver.",
+  tr_push_expired:"La aprobación caducó. Vuelve a conectar.",
   tr_auth_intro:"Mete el código de tu app autenticadora.",
-  mi_title:"Conectar MyInvestor", mi_sub:"trae tus fondos indexados",
   mi_expired:"Tu sesión de MyInvestor caducó y no se pudo renovar sola. Vuelve a entrar (usuario recordado): contraseña y, si lo pide, el código SMS.",
   mi_hint:"Login con tu usuario de MyInvestor · la contraseña no se guarda nunca.",
   mi_need_login:"Para conectar MyInvestor primero inicia sesión en Aely (arriba, «Iniciar sesión»).",
@@ -1534,15 +1699,17 @@ Object.assign(LANG.es,{
   mi_rc_fail_gen:"🛡 No se pudo resolver el captcha en la app. Espera unas horas y reintenta desde el WiFi de casa.",
   mi_rc_rejected:"🛡 MyInvestor rechazó el captcha. Espera unas horas y reintenta desde el WiFi de casa.",
   mi_rc_badge_note:"Protegido por reCAPTCHA · aplican la privacidad y los términos de Google.",
-  mi_connected:"✓ MyInvestor conectado", mi_sync:"Sincronizar posiciones", mi_syncing:"Sincronizando…", mi_disconnect:"Desconectar",
+  mi_sync:"Sincronizar posiciones", mi_syncing:"Sincronizando…", mi_disconnect:"Quitar",
   mi_preview:"{n} posiciones encontradas. Elige a cuál de tus posiciones va cada una:",
   mi_apply:"Aplicar a {n} posiciones", mi_done:"✓ {n} posiciones actualizadas desde MyInvestor",
   mi_err:"No se pudo conectar con MyInvestor. Revisa usuario/contraseña o el código, e inténtalo otra vez.",
 });
 Object.assign(LANG.en,{
-  tr_title:"Connect Trade Republic", tr_sub:"one button · pulls your positions",
-  tr_hint:"Positions and cash in one tap · read-only · unofficial connection (may ask for 2FA).",
+  tr_hint:"Read-only · unofficial connection.",
   tr_web_only:"This connection runs inside the Android app (it needs a real browser for TR's secure login). Open it from the mobile app.",
+  trs_title:"I’m not getting your Trade Republic notifications", trs_cta:"Check", trs_close:"Dismiss",
+  trs_sub_lost:"{n} Trade Republic purchases came in through the bank instead of their notification.", trs_sub_quiet:"No Trade Republic notification for {n} days, and they used to arrive almost daily.",
+  trs_fix:"Android may have switched the reader off: turn Aely off and on again in Notification access, and remove its battery optimization.",
   na_toast:"⚠ Automatic expense capture is off — enable it in Settings",
   nt_access:"Notification access", nt_fix:"Turn on", nt_on:"On", nt_off:"No access", nt_restricted_q:"Android won’t let you?", nt_sec_read:"What it reads", nt_sec_tell:"When an expense is logged",
   na_restricted:"Android Settings › Apps › Aely › ⋮ › “Allow restricted settings”, then try again.",
@@ -1552,7 +1719,7 @@ Object.assign(LANG.en,{
   tr_code_ph:"4-digit code", tr_verify:"Verify", tr_verifying:"Verifying…",
   tr_sync:"Sync now", tr_syncing:"Pulling positions…",
   tr_connected:"✓ Connected to Trade Republic",
-  tr_disconnect:"Disconnect",
+  tr_disconnect:"Remove",
   tr_preview:"{n} positions pulled from Trade Republic. Check the mapping and apply:",
   tr_cash:"Cash in TR: {x} · applying also updates your TR account",
   g_edited:"✓ Expense fixed",
@@ -1582,8 +1749,7 @@ Object.assign(LANG.en,{
 
   ob2_go:"Start", ob2_next:"Next",
   ob2_budget_t:"How much do you want to spend per month?", ob2_budget_d:"Your day-to-day budget (groceries, eating out, treats…). The app warns you before you go over.",
-  tr_createnew:"➕ Create as a new position", tr_apply:"Apply to {n} positions", tr_apply_hint:"Shares, value and cost are set to what Trade Republic says now.",
-  mi_title:"Connect MyInvestor", mi_sub:"pulls your index funds",
+  tr_createnew:"+ Create as a new position", tr_apply:"Apply to {n} positions", tr_apply_hint:"Shares, value and cost are set to what Trade Republic says now.",
   mi_expired:"Your MyInvestor session expired and couldn't renew itself. Sign in again (username remembered): password and, if asked, the SMS code.",
   mi_hint:"Log in with your MyInvestor user · the password is never stored.",
   mi_need_login:"To connect MyInvestor, first sign in to Aely (top, «Sign in»).",
@@ -1597,7 +1763,7 @@ Object.assign(LANG.en,{
   mi_rc_fail_gen:"🛡 The captcha couldn't be solved in the app. Wait a few hours and retry from your home WiFi.",
   mi_rc_rejected:"🛡 MyInvestor rejected the captcha. Wait a few hours and retry from your home WiFi.",
   mi_rc_badge_note:"Protected by reCAPTCHA · Google's privacy policy and terms apply.",
-  mi_connected:"✓ MyInvestor connected", mi_sync:"Sync positions", mi_syncing:"Syncing…", mi_disconnect:"Disconnect",
+  mi_sync:"Sync positions", mi_syncing:"Syncing…", mi_disconnect:"Remove",
   mi_preview:"{n} positions found. Choose which of your positions each maps to:",
   mi_apply:"Apply to {n} positions", mi_done:"✓ {n} positions updated from MyInvestor",
   mi_err:"Couldn't connect to MyInvestor. Check username/password or the code, and try again.",
@@ -1608,12 +1774,16 @@ Object.assign(LANG.en,{
   tr_push_intro:"Open the Trade Republic app and approve the sign-in.",
   tr_push_waiting:"Waiting for approval…", tr_push_retry:"I've approved it",
   tr_push_pending:"The approval hasn't arrived yet. Approve it in the Trade Republic app and tap the button.",
+  tr_open_app:"Open Trade Republic", tr_notif_ok:"Trade Republic connected. Tap to go back.",
+  tr_push_expired:"The approval expired. Connect again.",
   tr_auth_intro:"Enter the code from your authenticator app.",
 });
 Object.assign(LANG.ca,{
-  tr_title:"Connecta Trade Republic", tr_sub:"un botó · porta les teves posicions",
-  tr_hint:"Posicions i efectiu a l'instant · només lectura · connexió no oficial (pot demanar el 2FA).",
+  tr_hint:"Només lectura · connexió no oficial.",
   tr_web_only:"Aquesta connexió funciona dins l'app d'Android (necessita un navegador real per a l'accés segur de TR). Obre-ho des de l'app del mòbil.",
+  trs_title:"No estic rebent les teves notificacions de Trade Republic", trs_cta:"Revisar", trs_close:"Tancar avís",
+  trs_sub_lost:"{n} compres de Trade Republic han arribat pel banc i no pel seu avís.", trs_sub_quiet:"Fa {n} dies que no arriba cap avís de Trade Republic, i abans arribaven gairebé cada dia.",
+  trs_fix:"Android pot haver apagat el lector: desactiva i torna a activar Aely a Accés a notificacions, i treu-li l'optimització de bateria.",
   na_toast:"⚠ L'apunt automàtic de despeses està desactivat — activa'l a Configuració",
   nt_access:"Accés a notificacions", nt_fix:"Activar", nt_on:"Actiu", nt_off:"Sense permís", nt_restricted_q:"Android no et deixa?", nt_sec_read:"El que llegeix", nt_sec_tell:"En apuntar una despesa",
   na_restricted:"Configuració d'Android › Aplicacions › Aely › ⋮ › «Permet configuracions restringides», i torna-ho a provar.",
@@ -1623,7 +1793,7 @@ Object.assign(LANG.ca,{
   tr_code_ph:"Codi de 4 dígits", tr_verify:"Verifica", tr_verifying:"Verificant…",
   tr_sync:"Sincronitza ara", tr_syncing:"Portant posicions…",
   tr_connected:"✓ Connectat a Trade Republic",
-  tr_disconnect:"Desconnecta",
+  tr_disconnect:"Treu",
   tr_preview:"{n} posicions portades de Trade Republic. Revisa el mapatge i aplica:",
   tr_cash:"Efectiu a TR: {x} · en aplicar s'actualitza també el teu compte TR",
   g_edited:"✓ Despesa corregida",
@@ -1653,8 +1823,7 @@ Object.assign(LANG.ca,{
 
   ob2_go:"Comença", ob2_next:"Següent",
   ob2_budget_t:"Quant vols gastar al mes?", ob2_budget_d:"El teu pressupost del dia a dia (súper, bars, capricis…). L'app t'avisa abans de passar-te.",
-  tr_createnew:"➕ Crea com a posició nova", tr_apply:"Aplica a {n} posicions", tr_apply_hint:"Participacions, valor i cost s'ajusten al que diu Trade Republic ara.",
-  mi_title:"Connecta MyInvestor", mi_sub:"porta els teus fons indexats",
+  tr_createnew:"+ Crea com a posició nova", tr_apply:"Aplica a {n} posicions", tr_apply_hint:"Participacions, valor i cost s'ajusten al que diu Trade Republic ara.",
   mi_expired:"La teva sessió de MyInvestor ha caducat i no s'ha pogut renovar sola. Torna a entrar (usuari recordat): contrasenya i, si el demana, el codi SMS.",
   mi_hint:"Login amb el teu usuari de MyInvestor · la contrasenya no es desa mai.",
   mi_need_login:"Per connectar MyInvestor primer inicia sessió a Aely (a dalt, «Inicia sessió»).",
@@ -1668,7 +1837,7 @@ Object.assign(LANG.ca,{
   mi_rc_fail_gen:"🛡 No s'ha pogut resoldre el captcha a l'app. Espera unes hores i torna-ho a provar des del WiFi de casa.",
   mi_rc_rejected:"🛡 MyInvestor ha rebutjat el captcha. Espera unes hores i torna-ho a provar des del WiFi de casa.",
   mi_rc_badge_note:"Protegit per reCAPTCHA · s'apliquen la privadesa i els termes de Google.",
-  mi_connected:"✓ MyInvestor connectat", mi_sync:"Sincronitza posicions", mi_syncing:"Sincronitzant…", mi_disconnect:"Desconnecta",
+  mi_sync:"Sincronitza posicions", mi_syncing:"Sincronitzant…", mi_disconnect:"Treu",
   mi_preview:"{n} posicions trobades. Tria a quina de les teves posicions va cada una:",
   mi_apply:"Aplica a {n} posicions", mi_done:"✓ {n} posicions actualitzades des de MyInvestor",
   mi_err:"No s'ha pogut connectar amb MyInvestor. Revisa usuari/contrasenya o el codi, i torna-ho a provar.",
@@ -1679,6 +1848,8 @@ Object.assign(LANG.ca,{
   tr_push_intro:"Obre l'app de Trade Republic i aprova l'inici de sessió.",
   tr_push_waiting:"Esperant l'aprovació…", tr_push_retry:"Ja l'he aprovat",
   tr_push_pending:"Encara no arriba l'aprovació. Aprova-ho a l'app de Trade Republic i prem el botó.",
+  tr_open_app:"Obre Trade Republic", tr_notif_ok:"Trade Republic connectat. Toca per tornar.",
+  tr_push_expired:"L'aprovació ha caducat. Torna a connectar.",
   tr_auth_intro:"Posa el codi de la teva app autenticadora.",
 });
 // meses traducidos (largos y cortos)
@@ -1692,7 +1863,7 @@ Object.assign(LANG.es,{gv5_spent_in:"gastado en {mes}", gv5_net_in:"balance de {
   gv5_more_sd:"{x} más que en {mes} a estas alturas", gv5_less_sd:"{x} menos que en {mes} a estas alturas", gv5_same_sd:"igual que en {mes} a estas alturas",
   gv5_cycle:"en tu ciclo", gv5_all:"todo el histórico",
   gv5_no_cuentan:"{x} · no cuentan", gv5_traspasos:"Traspasos", gv5_plan_open:"Abrir en Plan · {x}", gv5_end:"Hasta aquí: {d}",
-  gv5_net_sub:"gastos {g} · ingresos {i}", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
+  gv5_net_sub:"gastos {g} · ingresos {i}", gv5_net_sub_ciclo:"gastos {g} · otros ingresos {i}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
 Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {mes}",
   gv5_hasta_dia:"through day {d}", gv5_hasta:"through {d}",
   gv5_closed:"{mes} · closed", gv5_over:"{x} over", gv5_under:"{x} under",
@@ -1700,7 +1871,7 @@ Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {m
   gv5_more_sd:"{x} more than {mes} at this point", gv5_less_sd:"{x} less than {mes} at this point", gv5_same_sd:"same as {mes} at this point",
   gv5_cycle:"in your cycle", gv5_all:"all history",
   gv5_no_cuentan:"{x} · don't count", gv5_traspasos:"Transfers", gv5_plan_open:"Open in Plan · {x}", gv5_end:"That's everything: {d}",
-  gv5_net_sub:"spent {g} · income {i}", gv5_meses:"Months", gv5_periodo:"Period", gv5_p_months:"Months", gv5_p_range:"Range"});
+  gv5_net_sub:"spent {g} · income {i}", gv5_net_sub_ciclo:"spent {g} · other income {i}", gv5_favor:"in your favour", gv5_meses:"Months", gv5_periodo:"Period", gv5_p_months:"Months", gv5_p_range:"Range"});
 Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {mes}",
   gv5_hasta_dia:"fins al dia {d}", gv5_hasta:"fins al {d}",
   gv5_closed:"{mes} · tancat", gv5_over:"{x} per sobre", gv5_under:"{x} per sota",
@@ -1708,7 +1879,7 @@ Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {m
   gv5_more_sd:"{x} més que al {mes} a aquestes alçades", gv5_less_sd:"{x} menys que al {mes} a aquestes alçades", gv5_same_sd:"igual que al {mes} a aquestes alçades",
   gv5_cycle:"al teu cicle", gv5_all:"tot l'historial",
   gv5_no_cuentan:"{x} · no compten", gv5_traspasos:"Traspassos", gv5_plan_open:"Obre al Pla · {x}", gv5_end:"Fins aquí: {d}",
-  gv5_net_sub:"despeses {g} · ingressos {i}", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
+  gv5_net_sub:"despeses {g} · ingressos {i}", gv5_net_sub_ciclo:"despeses {g} · altres ingressos {i}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
 // «Es aportación a la meta X» en la ficha de un gasto y su fila gris de Metas (24/10/2026).
 Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elige la meta: el cargo deja de contar como gasto y suma a lo ahorrado.",
   f_meta_quitar:"No es una aportación", f_meta_otra:"Este cargo ya cuenta en el Plan como cuota o recibo. Cada gasto lleva una sola marca.",
@@ -1850,7 +2021,6 @@ Object.assign(LANG.es,{
   g_filters:"Filtros",
   g_filters_search:"Buscar categoría…", g_filters_cats:"Categorías", g_filters_banks:"bancos",
   g_filters_clear:"Limpiar",
-  ai_cat_btn:"✨ Sugerir categoría", ai_cat_busy:"Pensando…", ai_cat_ok:"✓ Categoría: {c}", ai_cat_none:"No hay sugerencia clara — elige a mano", ai_cat_off:"Activa «Sugerir categoría con IA» en Ajustes → Notificaciones",
   g_cycle_from:"Del {d} (cobro de {x}) a hoy",
   g_cycle_budget_hint:"La nómina abre el ciclo. Los ingresos posteriores, incluidos Bizums y alquileres, aumentan el margen; traspasos no.",
   g_cycle_filter_hint:"Este filtro va del último cobro detectado a hoy; no cambia el presupuesto mensual.",
@@ -1861,7 +2031,7 @@ Object.assign(LANG.es,{
   g_search:"Buscar comercio o categoría…",
   sub_dismiss:"No es una suscripción", sub_dismissed_ok:"Descartada · no volverá a salir aquí",
   st_gview:"Total de Gastos", st_gview_split:"Gastos e ingresos", st_gview_split_d:"Gastos en grande; ingresos y balance debajo.", st_gview_net:"Balance", st_gview_net_d:"El balance en grande; gastos e ingresos debajo. Verde si te sobra, rojo si no.", st_budget_cycle:"Ciclo de cobro",
-  sv_title:"Ahorro mensual", sv_note:"Solo planifica: no mueve dinero ni crea movimientos.", sv_saved:"Ahorro mensual guardado", sv_name_aria:"Concepto de la aportación", sv_amount_aria:"Importe al mes", sv_bank_aria:"Banco o bróker", sv_del_aria:"Quitar esta aportación", sv_add:"Añadir aportación", sv_name_ph:"Concepto (ej. MSCI World)", sv_add_short:"Añadir",
+  sv_title:"Aportación mensual", sv_note:"Solo es un plan: no mueve dinero.", sv_saved:"Aportación guardada", sv_name_aria:"Concepto de la aportación", sv_amount_aria:"Importe al mes", sv_bank_aria:"Banco o bróker", sv_del_aria:"Quitar esta aportación", sv_add:"Añadir aportación", sv_name_ph:"Concepto (ej. MSCI World)", sv_add_short:"Añadir",
   g_syncing:"Sincronizando…",
   g_lastsync:"Última sincronización: {d}", g_nosync:"Sin sincronizar todavía",
   ap_pay_card:"Tarjeta", ap_pay_cash:"Efectivo", ap_pay_transfer:"Bizum/transf.", ap_pay_aria:"Forma de pago",
@@ -1881,7 +2051,7 @@ Object.assign(LANG.es,{
   ask_ok:"Aceptar", ask_all:"Todo · {x}",
   fj_cancel:"Cancelar", 
   fj_amort:"amortiza/mes", 
-  fj_day_n:"día {d}",
+  
   fj_income:"Ingreso", fj_transfer:"Transferencia", 
 });
 Object.assign(LANG.en,{
@@ -1903,7 +2073,6 @@ Object.assign(LANG.en,{
   g_filters:"Filters",
   g_filters_search:"Search category…", g_filters_cats:"Categories", g_filters_banks:"banks",
   g_filters_clear:"Clear",
-  ai_cat_btn:"✨ Suggest category", ai_cat_busy:"Thinking…", ai_cat_ok:"✓ Category: {c}", ai_cat_none:"No clear suggestion — pick by hand", ai_cat_off:"Turn on “Suggest category with AI” in Settings → Notifications",
   g_cycle_from:"From {d} (payday, {x}) to today",
   g_cycle_budget_hint:"Pay starts the cycle. Later income, including Bizum payments and rent, raises money left; transfers do not.",
   g_cycle_filter_hint:"This filter runs from the last detected payment to today; it does not change the monthly budget.",
@@ -1913,8 +2082,8 @@ Object.assign(LANG.en,{
   g_cycle_none:"Log your pay as a 💰 income and put “Salary” in its description. Until it is recognized, your budget follows calendar months.",
   g_search:"Search merchant or category…",
   sub_dismiss:"Not a subscription", sub_dismissed_ok:"Dismissed · won't show up here again",
-  st_gview:"Expenses total", st_gview_split:"Spending & income", st_gview_split_d:"Spending up front; income and balance below.", st_gview_net:"Balance", st_gview_net_d:"Balance up front; spending and income below. Green if money's left, red if not.", st_budget_cycle:"Pay cycle",
-  sv_title:"Monthly saving", sv_note:"Planning only: it doesn't move money or create transactions.", sv_saved:"Monthly saving saved", sv_name_aria:"Contribution name", sv_amount_aria:"Amount per month", sv_bank_aria:"Bank or broker", sv_del_aria:"Remove this contribution", sv_add:"Add contribution", sv_name_ph:"Name (e.g. MSCI World)", sv_add_short:"Add",
+  st_gview:"Spending total", st_gview_split:"Spending & income", st_gview_split_d:"Spending up front; income and balance below.", st_gview_net:"Balance", st_gview_net_d:"Balance up front; spending and income below. Green if money's left, red if not.", st_budget_cycle:"Pay cycle",
+  sv_title:"Monthly contribution", sv_note:"Just a plan: it doesn't move money.", sv_saved:"Contribution saved", sv_name_aria:"Contribution name", sv_amount_aria:"Amount per month", sv_bank_aria:"Bank or broker", sv_del_aria:"Remove this contribution", sv_add:"Add contribution", sv_name_ph:"Name (e.g. MSCI World)", sv_add_short:"Add",
   g_syncing:"Syncing…",
   g_lastsync:"Last sync: {d}", g_nosync:"Not synced yet",
   ap_pay_card:"Card", ap_pay_cash:"Cash", ap_pay_transfer:"Bizum/transfer", ap_pay_aria:"Payment method",
@@ -1933,7 +2102,7 @@ Object.assign(LANG.en,{
   ask_ok:"OK", ask_all:"All · {x}",
   fj_cancel:"Cancel", 
   fj_amort:"pays off/mo", 
-  fj_day_n:"day {d}",
+  
   fj_income:"Income", fj_transfer:"Transfer", 
 });
 Object.assign(LANG.ca,{
@@ -1955,7 +2124,6 @@ Object.assign(LANG.ca,{
   g_filters:"Filtres",
   g_filters_search:"Cerca categoria…", g_filters_cats:"Categories", g_filters_banks:"bancs",
   g_filters_clear:"Netejar",
-  ai_cat_btn:"✨ Suggerir categoria", ai_cat_busy:"Pensant…", ai_cat_ok:"✓ Categoria: {c}", ai_cat_none:"No hi ha suggeriment clar — tria a mà", ai_cat_off:"Activa «Suggerir categoria amb IA» a Configuració → Notificacions",
   g_cycle_from:"Del {d} (cobrament de {x}) a avui",
   g_cycle_budget_hint:"La nòmina obre el cicle. Els ingressos posteriors, inclosos Bizums i lloguers, augmenten el marge; traspassos no.",
   g_cycle_filter_hint:"Aquest filtre va de l'últim cobrament detectat a avui; no canvia el pressupost mensual.",
@@ -1966,7 +2134,7 @@ Object.assign(LANG.ca,{
   g_search:"Cerca comerç o categoria…",
   sub_dismiss:"No és una subscripció", sub_dismissed_ok:"Descartada · no tornarà a sortir aquí",
   st_gview:"Total de Despeses", st_gview_split:"Despeses i ingressos", st_gview_split_d:"Despeses en gran; ingressos i balanç a sota.", st_gview_net:"Balanç", st_gview_net_d:"El balanç en gran; despeses i ingressos a sota. Verd si en sobra, vermell si no.", st_budget_cycle:"Cicle de cobrament",
-  sv_title:"Estalvi mensual", sv_note:"Només planifica: no mou diners ni crea moviments.", sv_saved:"Estalvi mensual desat", sv_name_aria:"Concepte de l’aportació", sv_amount_aria:"Import al mes", sv_bank_aria:"Banc o bròker", sv_del_aria:"Treu aquesta aportació", sv_add:"Afegeix aportació", sv_name_ph:"Concepte (p. ex. MSCI World)", sv_add_short:"Afegeix",
+  sv_title:"Aportació mensual", sv_note:"Només és un pla: no mou diners.", sv_saved:"Aportació desada", sv_name_aria:"Concepte de l’aportació", sv_amount_aria:"Import al mes", sv_bank_aria:"Banc o bròker", sv_del_aria:"Treu aquesta aportació", sv_add:"Afegeix aportació", sv_name_ph:"Concepte (p. ex. MSCI World)", sv_add_short:"Afegeix",
   g_syncing:"Sincronitzant…",
   g_lastsync:"Última sincronització: {d}", g_nosync:"Encara sense sincronitzar",
   ap_pay_card:"Targeta", ap_pay_cash:"Efectiu", ap_pay_transfer:"Bizum/transf.", ap_pay_aria:"Forma de pagament",
@@ -1985,7 +2153,7 @@ Object.assign(LANG.ca,{
   ask_ok:"D'acord", ask_all:"Tot · {x}",
   fj_cancel:"Cancel·la", 
   fj_amort:"amortitza/mes", 
-  fj_day_n:"dia {d}",
+  
   fj_income:"Ingrés", fj_transfer:"Transferència", 
 });
 
@@ -2009,18 +2177,17 @@ Object.assign(LANG.es,{
   pj_gain:"Ganancia estimada en {y} años", pj_hint:"Sobre lo ya invertido ({x}). La banda es ±2% sobre el interés. Estimación, no garantía.",
   pt_ob_extra:"Cuenta", pt_ob_badge:"del banco", pt_ob_stale:"sin actualizar", pt_ob_joint:"Conjunta", pt_ob_saving:"Ahorro", pt_ob_current:"Corriente",
   pt_goods:"Bienes", 
-  db_quota:"Cuota {x}/mes", db_paidoff:"Amortizado {x} ({p}%)",
-  db_pending:"Pendiente", db_delete:"Eliminar esta deuda", db_savechanges:"Guardar cambios",
-  db_concept:"Ej.: financiación del móvil", db_amount:"Importe €", db_quota_ph:"Vacía si es al 0 %", db_add:"Añadir deuda", db_newdebt:"Nueva deuda", db_addedmanual:"Añadida manualmente",
-  db_months_ph:"Plazo (meses)", db_day_ph:"Día", db_financing_hint:"Plazo en meses: la cuota se apunta sola y para al acabar. Al 0 % déjala vacía; con interés, pon la real.",
-  db_down_ph:"Entrada € (opcional)", db_balloon_ph:"Pago final € (coche)", db_balloon_tag:"(pago final)", db_balloon_hint:"Coche con pago final: pon importe financiado, pago final y plazo; la cuota sale sola.", db_balloon_line:"Pago final: {x}", db_down_line:"Entrada: {x}",
+  
+  db_pending:"Pendiente", db_delete:"Eliminar esta deuda", db_delete_short:"Eliminar", db_savechanges:"Guardar cambios",
+  db_concept:"Ej.: financiación del móvil", db_add:"Añadir deuda", db_newdebt:"Nueva deuda", db_addedmanual:"Añadida manualmente",
+  db_months_ph:"Plazo (meses)",
+  db_balloon_tag:"(pago final)", db_balloon_line:"Pago final: {x}", db_down_line:"Entrada: {x}",
   db_err_amount:"⚠ Falta el importe total de la deuda", db_err_quota:"⚠ Pon la cuota/mes o el plazo en meses", db_err_paid:"⚠ Has pagado tantas cuotas como el plazo: esa deuda ya está liquidada", db_added:"✓ Deuda añadida",
-  db_paid_ph:"Cuotas ya pagadas", db_paid_hint:"¿Ya la tienes empezada? Pon cuántas cuotas llevas pagadas y el pendiente se calcula solo.",
-  db_amortize:"Amortizar", db_amortize_prompt:"¿Cuánto amortizas de «{name}»?", db_amortize_sub:"Pendiente ahora: {x}. Lo que pongas baja el saldo y acorta el plazo, manteniendo la misma cuota.", db_amortized:"✓ Amortizado {x} · pendiente {y}", db_amortize_full:"🎉 ¡Deuda liquidada!",
+  db_amortize:"Amortizar", db_amortize_prompt:"¿Cuánto amortizas de «{name}»?", db_amortize_sub:"Pendiente ahora: {x}. Lo que pongas baja el saldo y acorta el plazo, manteniendo la misma cuota.", db_amortized:"✓ Amortizado {x} · pendiente {y}", db_amortize_changed:"La deuda ha cambiado. Vuelve a intentarlo.", db_amortize_save_first:"Guarda antes los cambios.", db_amortize_full:"🎉 ¡Deuda liquidada!",
   db_est_zero:"Saldo estimado: 0 €. Confirma si el banco ya la ha liquidado.", db_settle_q:"¿«{name}» ya está liquidada?", db_settle_sub:"Confirma el saldo real. Esta acción no crea pagos ni cambia los movimientos guardados.", db_settle_ok:"Marcar liquidada", db_settled:"✓ Liquidada. Puedes archivarla sin perder sus pagos.",
   db_archive:"Archivar deuda", db_archived:"Deuda archivada", db_archive_title:"Deudas archivadas ({n})", db_archive_hint:"Siguen guardadas para consultar los pagos vinculados.", db_unarchive:"Volver a mostrar", db_delete_q:"¿Eliminar «{name}»?", db_delete_sub:"Solo se puede eliminar si no tiene pagos vinculados.", db_delete_linked:"Esta deuda tiene pagos vinculados y no se puede eliminar. Consérvala en la lista o archívala al liquidarla.",
   da_title:"¿Cuándo amortizar?", da_sub:"simula y decide con números",
-  da_rate:"Interés anual (TAE %)", da_rate_hint:"Pon el interés para ver cuánto ahorras amortizando (0 si no tiene).", da_est:"Es una estimación: tu banco puede calcularlo distinto.",
+  da_rate:"Interés anual (TAE %)", da_rate_hint:"Pon el interés para ver cuánto ahorras amortizando (0 si no tiene).",
   da_amount:"¿Cuánto amortizarías?",
   da_cut:"Te quitas {n} cuotas: acabarías en {d} en vez de {d0}.",
   da_nocut:"Con ese importe no te quitas una cuota entera (recorta el último pago).",
@@ -2029,9 +2196,6 @@ Object.assign(LANG.es,{
   da_wait:"Cada mes que esperas, esta deuda te cuesta ≈ {x} en intereses: si vas a amortizar, cuanto antes mejor.",
   da_rate0:"Al 0 % no hay prisa por amortizar{p}: ese dinero trabaja más en tu bolsillo.",
   da_rate0_cash:" (tu efectivo remunerado da un {b}%)",
-  da_beats_cash:"Amortizar te «renta» un {a}% garantizado, más que el {b}% de tu efectivo remunerado: sale a cuenta.",
-  da_under_cash:"Ojo: tu efectivo remunerado da un {b}%, más que el {a}% de esta deuda. Matemáticamente gana el efectivo… aunque quitarte deuda también da paz.",
-  da_first:"🥇 Con varias deudas, amortiza primero la de mayor interés: «{name}» ({p}%).",
   db_amortize_cut:"Te quitas {n} cuotas.",
   lk_unlock:"Desbloquea para continuar", lk_failed:"No se pudo verificar. Inténtalo de nuevo.", lk_unlockbtn:"Desbloquear con huella", lk_cant:"No puedo desbloquear",
   lk_escape:"¿Quitar el candado de huella?", lk_escape_sub:"Solo en este dispositivo. Podrás volver a activarlo desde tu cuenta.", lk_escape_ok:"Quitar el candado",
@@ -2061,18 +2225,17 @@ Object.assign(LANG.en,{
   pj_gain:"Estimated gain in {y} years", pj_hint:"On what's already invested ({x}). The band is ±2% on the rate. Estimate, not a guarantee.",
   pt_ob_extra:"Account", pt_ob_badge:"from bank", pt_ob_stale:"not updated", pt_ob_joint:"Joint account", pt_ob_saving:"Savings", pt_ob_current:"Current account",
   pt_goods:"Property", 
-  db_quota:"Payment {x}/mo", db_paidoff:"Paid off {x} ({p}%)",
-  db_pending:"Outstanding", db_delete:"Delete this debt", db_savechanges:"Save changes",
-  db_concept:"E.g. phone financing", db_amount:"Amount €", db_quota_ph:"Empty if 0%", db_add:"Add debt", db_newdebt:"New debt", db_addedmanual:"Added manually",
-  db_months_ph:"Term (months)", db_day_ph:"Day", db_financing_hint:"Term in months: the payment logs itself and stops at the end. At 0% leave it empty; with interest, enter the real one.",
-  db_down_ph:"Down payment € (optional)", db_balloon_ph:"Final payment € (car)", db_balloon_tag:"(final payment)", db_balloon_hint:"Car with a final payment: enter financed amount, final payment and term; the payment is computed.", db_balloon_line:"Final payment: {x}", db_down_line:"Down payment: {x}",
+  
+  db_pending:"Outstanding", db_delete:"Delete this debt", db_delete_short:"Delete", db_savechanges:"Save changes",
+  db_concept:"E.g. phone financing", db_add:"Add debt", db_newdebt:"New debt", db_addedmanual:"Added manually",
+  db_months_ph:"Term (months)",
+  db_balloon_tag:"(final payment)", db_balloon_line:"Final payment: {x}", db_down_line:"Down payment: {x}",
   db_err_amount:"⚠ Missing the total debt amount", db_err_quota:"⚠ Set the payment/mo or the term in months", db_err_paid:"⚠ You've paid as many installments as the term: that debt is already settled", db_added:"✓ Debt added",
-  db_paid_ph:"Installments already paid", db_paid_hint:"Already partway through? Enter how many installments you've paid and the outstanding balance is computed for you.",
-  db_amortize:"Pay down", db_amortize_prompt:"How much of “{name}” do you pay down?", db_amortize_sub:"Outstanding now: {x}. Whatever you enter drops the balance and shortens the term, keeping the same payment.", db_amortized:"✓ Paid down {x} · outstanding {y}", db_amortize_full:"🎉 Debt settled!",
+  db_amortize:"Pay down", db_amortize_prompt:"How much of “{name}” do you pay down?", db_amortize_sub:"Outstanding now: {x}. Whatever you enter drops the balance and shortens the term, keeping the same payment.", db_amortized:"✓ Paid down {x} · outstanding {y}", db_amortize_changed:"The debt has changed. Try again.", db_amortize_save_first:"Save your changes first.", db_amortize_full:"🎉 Debt settled!",
   db_est_zero:"Estimated balance: €0. Confirm whether the bank has settled it.", db_settle_q:"Has “{name}” been settled?", db_settle_sub:"Confirm the real balance. This does not create a payment or change saved transactions.", db_settle_ok:"Mark as settled", db_settled:"✓ Settled. You can archive it without losing its payments.",
   db_archive:"Archive debt", db_archived:"Debt archived", db_archive_title:"Archived debts ({n})", db_archive_hint:"They remain saved so you can find linked payments.", db_unarchive:"Show again", db_delete_q:"Delete “{name}”?", db_delete_sub:"You can only delete a debt with no linked payments.", db_delete_linked:"This debt has linked payments and cannot be deleted. Keep it in the list or archive it once settled.",
   da_title:"When to pay down?", da_sub:"simulate and decide with numbers",
-  da_rate:"Annual interest (APR %)", da_rate_hint:"Add the interest rate to see what paying down saves (0 if none).", da_est:"This is an estimate: your bank may work it out differently.",
+  da_rate:"Annual interest (APR %)", da_rate_hint:"Add the interest rate to see what paying down saves (0 if none).",
   da_amount:"How much would you pay down?",
   da_cut:"You'd drop {n} payments: done by {d} instead of {d0}.",
   da_nocut:"That amount doesn't remove a whole payment (it trims the last one).",
@@ -2081,9 +2244,6 @@ Object.assign(LANG.en,{
   da_wait:"Every month you wait, this debt costs ≈ {x} in interest: if you're going to do it, sooner is better.",
   da_rate0:"At 0% there's no rush to pay down{p}: that money works harder in your pocket.",
   da_rate0_cash:" (your interest-bearing cash pays {b}%)",
-  da_beats_cash:"Paying down “earns” you a guaranteed {a}%, beating the {b}% on your cash: worth it.",
-  da_under_cash:"Heads-up: your cash earns {b}%, more than this debt's {a}%. The math favours the cash… though killing debt buys peace of mind too.",
-  da_first:"🥇 With several debts, pay down the highest interest first: “{name}” ({p}%).",
   db_amortize_cut:"You drop {n} payments.",
   lk_unlock:"Unlock to continue", lk_failed:"Couldn't verify. Try again.", lk_unlockbtn:"Unlock with fingerprint", lk_cant:"I can't unlock",
   lk_escape:"Remove the fingerprint lock?", lk_escape_sub:"On this device only. You can re-enable it from your account.", lk_escape_ok:"Remove lock",
@@ -2113,18 +2273,17 @@ Object.assign(LANG.ca,{
   pj_gain:"Guany estimat en {y} anys", pj_hint:"Sobre el ja invertit ({x}). La banda és ±2% sobre l'interès. Estimació, no garantia.",
   pt_ob_extra:"Compte", pt_ob_badge:"del banc", pt_ob_stale:"sense actualitzar", pt_ob_joint:"Conjunta", pt_ob_saving:"Estalvi", pt_ob_current:"Corrent",
   pt_goods:"Béns", 
-  db_quota:"Quota {x}/mes", db_paidoff:"Amortitzat {x} ({p}%)",
-  db_pending:"Pendent", db_delete:"Elimina aquest deute", db_savechanges:"Desa els canvis",
-  db_concept:"Ex.: finançament del mòbil", db_amount:"Import €", db_quota_ph:"Buida si és al 0 %", db_add:"Afegeix deute", db_newdebt:"Nou deute", db_addedmanual:"Afegida manualment",
-  db_months_ph:"Termini (mesos)", db_day_ph:"Dia", db_financing_hint:"Termini en mesos: la quota s'apunta sola i s'atura en acabar. Al 0 % deixa-la buida; amb interès, posa la real.",
-  db_down_ph:"Entrada € (opcional)", db_balloon_ph:"Pagament final € (cotxe)", db_balloon_tag:"(pagament final)", db_balloon_hint:"Cotxe amb pagament final: posa import finançat, pagament final i termini; la quota surt sola.", db_balloon_line:"Pagament final: {x}", db_down_line:"Entrada: {x}",
+  
+  db_pending:"Pendent", db_delete:"Elimina aquest deute", db_delete_short:"Elimina", db_savechanges:"Desa els canvis",
+  db_concept:"Ex.: finançament del mòbil", db_add:"Afegeix deute", db_newdebt:"Nou deute", db_addedmanual:"Afegida manualment",
+  db_months_ph:"Termini (mesos)",
+  db_balloon_tag:"(pagament final)", db_balloon_line:"Pagament final: {x}", db_down_line:"Entrada: {x}",
   db_err_amount:"⚠ Falta l'import total del deute", db_err_quota:"⚠ Posa la quota/mes o el termini en mesos", db_err_paid:"⚠ Has pagat tantes quotes com el termini: aquest deute ja està liquidat", db_added:"✓ Deute afegit",
-  db_paid_ph:"Quotes ja pagades", db_paid_hint:"Ja el tens començat? Posa quantes quotes portes pagades i el pendent es calcula sol.",
-  db_amortize:"Amortitza", db_amortize_prompt:"Quant amortitzes de «{name}»?", db_amortize_sub:"Pendent ara: {x}. El que posis baixa el saldo i escurça el termini, mantenint la mateixa quota.", db_amortized:"✓ Amortitzat {x} · pendent {y}", db_amortize_full:"🎉 Deute liquidat!",
+  db_amortize:"Amortitza", db_amortize_prompt:"Quant amortitzes de «{name}»?", db_amortize_sub:"Pendent ara: {x}. El que posis baixa el saldo i escurça el termini, mantenint la mateixa quota.", db_amortized:"✓ Amortitzat {x} · pendent {y}", db_amortize_changed:"El deute ha canviat. Torna-ho a provar.", db_amortize_save_first:"Desa abans els canvis.", db_amortize_full:"🎉 Deute liquidat!",
   db_est_zero:"Saldo estimat: 0 €. Confirma si el banc ja l'ha liquidat.", db_settle_q:"«{name}» ja està liquidat?", db_settle_sub:"Confirma el saldo real. Aquesta acció no crea pagaments ni canvia els moviments desats.", db_settle_ok:"Marca'l com a liquidat", db_settled:"✓ Liquidat. El pots arxivar sense perdre'n els pagaments.",
   db_archive:"Arxiva el deute", db_archived:"Deute arxivat", db_archive_title:"Deutes arxivats ({n})", db_archive_hint:"Continuen desats per consultar els pagaments vinculats.", db_unarchive:"Torna'l a mostrar", db_delete_q:"Vols eliminar «{name}»?", db_delete_sub:"Només es pot eliminar si no té pagaments vinculats.", db_delete_linked:"Aquest deute té pagaments vinculats i no es pot eliminar. Conserva'l a la llista o arxiva'l quan estigui liquidat.",
   da_title:"Quan amortitzar?", da_sub:"simula i decideix amb números",
-  da_rate:"Interès anual (TAE %)", da_rate_hint:"Posa l'interès per veure quant estalvies amortitzant (0 si no en té).", da_est:"És una estimació: el teu banc ho pot calcular diferent.",
+  da_rate:"Interès anual (TAE %)", da_rate_hint:"Posa l'interès per veure quant estalvies amortitzant (0 si no en té).",
   da_amount:"Quant amortitzaries?",
   da_cut:"Et treus {n} quotes: acabaries el {d} en comptes del {d0}.",
   da_nocut:"Amb aquest import no et treus una quota sencera (retalla l'últim pagament).",
@@ -2133,9 +2292,6 @@ Object.assign(LANG.ca,{
   da_wait:"Cada mes que esperes, aquest deute et costa ≈ {x} en interessos: si has d'amortitzar, com més aviat millor.",
   da_rate0:"Al 0 % no hi ha pressa per amortitzar{p}: aquests diners treballen més a la teva butxaca.",
   da_rate0_cash:" (el teu efectiu remunerat dona un {b}%)",
-  da_beats_cash:"Amortitzar et «renta» un {a}% garantit, més que el {b}% del teu efectiu remunerat: surt a compte.",
-  da_under_cash:"Compte: el teu efectiu remunerat dona un {b}%, més que l'{a}% d'aquest deute. Matemàticament guanya l'efectiu… tot i que treure't deute també dona pau.",
-  da_first:"🥇 Amb diversos deutes, amortitza primer el de més interès: «{name}» ({p}%).",
   db_amortize_cut:"Et treus {n} quotes.",
   lk_unlock:"Desbloqueja per continuar", lk_failed:"No s'ha pogut verificar. Torna-ho a provar.", lk_unlockbtn:"Desbloqueja amb empremta", lk_cant:"No puc desbloquejar",
   lk_escape:"Treure el bloqueig d'empremta?", lk_escape_sub:"Només en aquest dispositiu. Podràs tornar a activar-lo des del teu compte.", lk_escape_ok:"Treu el bloqueig",
@@ -2150,16 +2306,17 @@ Object.assign(LANG.ca,{
 /* ---- Metas de ahorro (#15) ---- */
 Object.assign(LANG.es,{
   tab_metas:"Metas", tab_logros:"Logros",
-  gl_total_sub:"de {x} en total",
+  
   gl_create:"Crear meta", gl_cancel:"Cancelar",
-  gl_name_ph:"Ej.: vacaciones", gl_target_ph:"Objetivo €", gl_saved_ph:"Ya ahorrado €", gl_deadline:"Fecha límite (opcional)", gl_deadline_none:"Sin fecha", gl_monthly_ph:"Aporte al mes € (opcional)",
-  gl_newdefault:"Mi meta",
-  gl_contribute:"+ Aportar",
+  gl_name_ph:"Ej.: vacaciones", gl_deadline_none:"Sin fecha",
+  gl_newdefault:"Mi meta", gl_kind_emergencia:"Colchón", gl_kind_libertad:"Libertad",
+  ah_mas:"Más datos", ah_debes:"Lo que debes", ah_cuota:"Cuota al mes", ah_dia_cobro:"Día de cobro", ah_plazo:"Plazo", ah_meses:"meses", ah_entrada:"Entrada", ah_pago_final:"Pago final", ah_pagadas:"Ya pagadas", ah_objetivo:"Objetivo", ah_ya_ahorrado:"Ya ahorrado", ah_al_mes:"Al mes", ah_fecha:"Fecha límite", ah_icono:"Elegir icono",
+  gl_contribute:"Aportar",
   gl_save:"Guardar cambios", gl_delete:"Eliminar meta", gl_of:"de",
   gl_eta:"A tu ritmo ({x}/mes) la cumples en {when} 🟢",
   gl_eta_ok:"Vas bien 🟢 · faltan {x}", gl_eta_behind:"Necesitas {x}/mes para llegar a tiempo 🟠",
   gl_eta_reached:"🎉 ¡Conseguida!", gl_eta_overdue:"La fecha ya pasó 🟠 · ajústala",
-  gl_done_badge:"🏅 Cumplida", gl_celebrate:"🎉 ¡Meta «{name}» cumplida!",
+  gl_celebrate:"🎉 ¡Meta «{name}» cumplida!",
   gm_levelup:"🎉 ¡Subiste al nivel {n}!", gm_badge_new:"🏅 Logro: {x}",
   gm_b_first_goal:"1ª meta cumplida", gm_b_first_underbudget:"1er mes bajo presupuesto", gm_b_first_reto:"1er reto completado", gm_b_streak_3:"Racha de 3 meses",
   gm_b_save_100:"100 € ahorrado", gm_b_save_500:"500 € ahorrado", gm_b_save_1000:"1.000 € ahorrado", gm_b_save_5000:"5.000 € ahorrado",
@@ -2169,7 +2326,7 @@ Object.assign(LANG.es,{
   sh_expenses:"Gastos del grupo", sh_noexp:"Aún no hay gastos. Añade el primero.", sh_paidby:"Pagó {who}", sh_addexp:"Añadir gasto", sh_exp:"Gasto", sh_exp_ph:"Concepto (ej. Cena)", sh_split:"¿Entre quién se reparte?",
   sh_back:"Grupos", sh_delgroup:"Borrar grupo", sh_delgroup_q:"¿Borrar este grupo y sus gastos?",
   gl_empty_t:"Aún no tienes metas", gl_first:"Crear mi primera meta", gl_empty_d:"Crea tu primera meta de ahorro y mira cómo se acerca cada mes.",
-  rr_add:"+ Añadir regla", rr_save:"Guardar regla",
+  rr_add:"Añadir ahorro", rr_save:"Guardar regla",
   // INC-0810 es: textos propios de edición de reglas, sin cambiar el contrato de alta.
   rr_edit:"Editar regla",
   rr_edit_monthly_hint:"Lo ya aportado no cambia. Si esta regla ya se aplicó este mes, los cambios se aplicarán el próximo mes.",
@@ -2181,7 +2338,7 @@ Object.assign(LANG.es,{
   // INC-0310-01 es: límite para no invalidar textos ajenos al borrado.
   rr_name_ph:"Nombre (opcional, ej. Parking recibos)",
   // INC-0410 es: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Reservar dinero de tus ingresos", rr_sub:"{n} regla(s)", rr_sub_empty:"sin reglas",
+  rr_title:"Ahorro mensual", rr_sub:"{n} reglas", rr_sub_one:"1 regla", rr_sub_empty:"sin reglas",
   rr_kind_fixed:"Importe fijo €", rr_kind_pct:"% del ingreso",
   rr_row_fixed:"{v} fijos", rr_row_pct:"{v} %",
   rr_goal_gone:"(meta borrada)",
@@ -2199,7 +2356,7 @@ Object.assign(LANG.es,{
   rr_st_noplan:"Con estas reglas no hay ningún importe que repartir. Revisa las reglas y sus metas.",
   rr_kind_pct_m:"% del presupuesto mensual",
   rr_row_fixed_m:"{v} cada mes", rr_row_pct_m:"{v} % del presupuesto, cada mes",
-  rr_m_ok:"Este mes: {x} descontados del presupuesto y aportados a la meta.",
+  rr_m_ok:"Este mes: {x} aportados",
   rr_m_base:"Este mes: —. Sin presupuesto mensual no se puede calcular el porcentaje.",
   rr_m_meta:"Este mes: —. La meta ya no está activa.",
   rr_m_none:"Este mes: —. Aún no se ha aplicado.",
@@ -2208,16 +2365,17 @@ Object.assign(LANG.es,{
 });
 Object.assign(LANG.en,{
   tab_metas:"Goals", tab_logros:"Achievements",
-  gl_total_sub:"of {x} total",
+  
   gl_create:"Create goal", gl_cancel:"Cancel",
-  gl_name_ph:"E.g. holidays", gl_target_ph:"Target €", gl_saved_ph:"Already saved €", gl_deadline:"Deadline (optional)", gl_deadline_none:"No date", gl_monthly_ph:"Monthly amount € (optional)",
-  gl_newdefault:"My goal",
-  gl_contribute:"+ Add",
+  gl_name_ph:"E.g. holidays", gl_deadline_none:"No date",
+  gl_newdefault:"My goal", gl_kind_emergencia:"Safety net", gl_kind_libertad:"Freedom",
+  ah_mas:"More details", ah_debes:"What you owe", ah_cuota:"Monthly payment", ah_dia_cobro:"Payment day", ah_plazo:"Term", ah_meses:"months", ah_entrada:"Down payment", ah_pago_final:"Final payment", ah_pagadas:"Already paid", ah_objetivo:"Goal", ah_ya_ahorrado:"Already saved", ah_al_mes:"Per month", ah_fecha:"Deadline", ah_icono:"Choose icon",
+  gl_contribute:"Add",
   gl_save:"Save changes", gl_delete:"Delete goal", gl_of:"of",
   gl_eta:"At your pace ({x}/mo) you'll hit it in {when} 🟢",
   gl_eta_ok:"On track 🟢 · {x} to go", gl_eta_behind:"You need {x}/mo to make it in time 🟠",
   gl_eta_reached:"🎉 Reached!", gl_eta_overdue:"Deadline has passed 🟠 · adjust it",
-  gl_done_badge:"🏅 Reached", gl_celebrate:"🎉 Goal “{name}” reached!",
+  gl_celebrate:"🎉 Goal “{name}” reached!",
   gm_levelup:"🎉 You reached level {n}!", gm_badge_new:"🏅 Achievement: {x}",
   gm_b_first_goal:"1st goal reached", gm_b_first_underbudget:"1st month under budget", gm_b_first_reto:"1st challenge done", gm_b_streak_3:"3-month streak",
   gm_b_save_100:"€100 saved", gm_b_save_500:"€500 saved", gm_b_save_1000:"€1,000 saved", gm_b_save_5000:"€5,000 saved",
@@ -2227,7 +2385,7 @@ Object.assign(LANG.en,{
   sh_expenses:"Group expenses", sh_noexp:"No expenses yet. Add the first one.", sh_paidby:"Paid by {who}", sh_addexp:"Add expense", sh_exp:"Expense", sh_exp_ph:"What (e.g. Dinner)", sh_split:"Split between whom?",
   sh_back:"Groups", sh_delgroup:"Delete group", sh_delgroup_q:"Delete this group and its expenses?",
   gl_empty_t:"No goals yet", gl_first:"Create my first goal", gl_empty_d:"Create your first savings goal and watch it get closer each month.",
-  rr_add:"+ Add rule", rr_save:"Save rule",
+  rr_add:"Add saving", rr_save:"Save rule",
   // INC-0810 en: textos propios de edición de reglas, sin cambiar el contrato de alta.
   rr_edit:"Edit rule",
   rr_edit_monthly_hint:"Past contributions stay unchanged. If this rule has already been applied this month, changes will apply next month.",
@@ -2239,7 +2397,7 @@ Object.assign(LANG.en,{
   // INC-0310-01 en: límite para no invalidar textos ajenos al borrado.
   rr_name_ph:"Name (optional, e.g. Bill parking)",
   // INC-0410 en: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Reserve money from your income", rr_sub:"{n} rule(s)", rr_sub_empty:"no rules",
+  rr_title:"Monthly saving", rr_sub:"{n} rules", rr_sub_one:"1 rule", rr_sub_empty:"no rules",
   rr_kind_fixed:"Fixed amount €", rr_kind_pct:"% of income",
   rr_row_fixed:"{v} fixed", rr_row_pct:"{v}%",
   rr_goal_gone:"(deleted goal)",
@@ -2257,7 +2415,7 @@ Object.assign(LANG.en,{
   rr_st_noplan:"These rules have no amount to split. Check the rules and their goals.",
   rr_kind_pct_m:"% of monthly budget",
   rr_row_fixed_m:"{v} every month", rr_row_pct_m:"{v}% of the budget, every month",
-  rr_m_ok:"This month: {x} deducted from the budget and added to the goal.",
+  rr_m_ok:"This month: {x} added",
   rr_m_base:"This month: —. Without a monthly budget the percentage can't be worked out.",
   rr_m_meta:"This month: —. The goal is no longer active.",
   rr_m_none:"This month: —. Not applied yet.",
@@ -2265,27 +2423,28 @@ Object.assign(LANG.en,{
   // INC-0410 en: límite para no invalidar textos ajenos al alta de reglas.
 });
 Object.assign(LANG.ca,{
-  tab_metas:"Objectius", tab_logros:"Assoliments",
-  gl_total_sub:"de {x} en total",
-  gl_create:"Crea objectiu", gl_cancel:"Cancel·la",
-  gl_name_ph:"Ex.: vacances", gl_target_ph:"Objectiu €", gl_saved_ph:"Ja estalviat €", gl_deadline:"Data límit (opcional)", gl_deadline_none:"Sense data", gl_monthly_ph:"Aportació al mes € (opcional)",
-  gl_newdefault:"El meu objectiu",
-  gl_contribute:"+ Aporta",
-  gl_save:"Desa els canvis", gl_delete:"Elimina objectiu", gl_of:"de",
+  tab_metas:"Metes", tab_logros:"Assoliments",
+  
+  gl_create:"Crea una meta", gl_cancel:"Cancel·la",
+  gl_name_ph:"Ex.: vacances", gl_deadline_none:"Sense data",
+  gl_newdefault:"La meva meta", gl_kind_emergencia:"Coixí", gl_kind_libertad:"Llibertat",
+  ah_mas:"Més dades", ah_debes:"El que deus", ah_cuota:"Quota al mes", ah_dia_cobro:"Dia de cobrament", ah_plazo:"Termini", ah_meses:"mesos", ah_entrada:"Entrada", ah_pago_final:"Pagament final", ah_pagadas:"Ja pagades", ah_objetivo:"Objectiu", ah_ya_ahorrado:"Ja estalviat", ah_al_mes:"Al mes", ah_fecha:"Data límit", ah_icono:"Triar icona",
+  gl_contribute:"Aporta",
+  gl_save:"Desa els canvis", gl_delete:"Elimina la meta", gl_of:"de",
   gl_eta:"Al teu ritme ({x}/mes) l'assoleixes el {when} 🟢",
   gl_eta_ok:"Vas bé 🟢 · falten {x}", gl_eta_behind:"Necessites {x}/mes per arribar a temps 🟠",
   gl_eta_reached:"🎉 Assolit!", gl_eta_overdue:"La data ja ha passat 🟠 · ajusta-la",
-  gl_done_badge:"🏅 Assolit", gl_celebrate:"🎉 Objectiu «{name}» assolit!",
+  gl_celebrate:"🎉 Meta «{name}» assolida!",
   gm_levelup:"🎉 Has pujat al nivell {n}!", gm_badge_new:"🏅 Assoliment: {x}",
-  gm_b_first_goal:"1r objectiu assolit", gm_b_first_underbudget:"1r mes sota pressupost", gm_b_first_reto:"1r repte completat", gm_b_streak_3:"Ratxa de 3 mesos",
+  gm_b_first_goal:"1a meta assolida", gm_b_first_underbudget:"1r mes sota pressupost", gm_b_first_reto:"1r repte completat", gm_b_streak_3:"Ratxa de 3 mesos",
   gm_b_save_100:"100 € estalviats", gm_b_save_500:"500 € estalviats", gm_b_save_1000:"1.000 € estalviats", gm_b_save_5000:"5.000 € estalviats",
   sh_newdefault:"Grup", sh_newgroup:"Nou grup compartit", sh_groups_title:"Despeses a mitges (viatges, esdeveniments)", sh_name_ph:"Nom (ex. Creuer)", sh_you:"Tu", sh_other_ph:"Altra persona (ex. Parella)", sh_create:"Crea grup", sh_cancel:"Cancel·la",
   sh_empty_t:"Encara no hi ha grups", sh_empty_d:"Crea un grup per repartir despeses d'un viatge, pis o esdeveniment amb altres persones.",
   sh_people:"persones", sh_people_h:"Persones", sh_addperson_ph:"Afegeix persona", sh_balances:"Qui deu a qui", sh_settled:"Tot saldat 🎉", sh_settled_short:"saldat", sh_pending:"{n} pagament(s) pendent(s)",
   sh_expenses:"Despeses del grup", sh_noexp:"Encara no hi ha despeses. Afegeix la primera.", sh_paidby:"Va pagar {who}", sh_addexp:"Afegeix despesa", sh_exp:"Despesa", sh_exp_ph:"Concepte (ex. Sopar)", sh_split:"Entre qui es reparteix?",
   sh_back:"Grups", sh_delgroup:"Esborra grup", sh_delgroup_q:"Esborrar aquest grup i les seves despeses?",
-  gl_empty_t:"Encara no tens objectius", gl_first:"Crear el meu primer objectiu", gl_empty_d:"Crea el teu primer objectiu d'estalvi i mira com s'acosta cada mes.",
-  rr_add:"+ Afegir regla", rr_save:"Desar regla",
+  gl_empty_t:"Encara no tens metes", gl_first:"Crea la meva primera meta", gl_empty_d:"Crea la teva primera meta d'estalvi i mira com s'acosta cada mes.",
+  rr_add:"Afegeix estalvi", rr_save:"Desar regla",
   // INC-0810 ca: textos propios de edición de reglas, sin cambiar el contrato de alta.
   rr_edit:"Edita la regla",
   rr_edit_monthly_hint:"Les aportacions fetes no canvien. Si aquesta regla ja s'ha aplicat aquest mes, els canvis s'aplicaran el mes vinent.",
@@ -2297,27 +2456,27 @@ Object.assign(LANG.ca,{
   // INC-0310-01 ca: límite para no invalidar textos ajenos al borrado.
   rr_name_ph:"Nom (opcional, ex. Aparcament de rebuts)",
   // INC-0410 ca: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Reservar diners dels teus ingressos", rr_sub:"{n} regla(es)", rr_sub_empty:"sense regles",
+  rr_title:"Estalvi mensual", rr_sub:"{n} regles", rr_sub_one:"1 regla", rr_sub_empty:"sense regles",
   rr_kind_fixed:"Import fix €", rr_kind_pct:"% de l'ingrés",
   rr_row_fixed:"{v} fixos", rr_row_pct:"{v} %",
-  rr_goal_gone:"(objectiu esborrat)",
+  rr_goal_gone:"(meta esborrada)",
   rr_detect_t:"💰 Ingrés detectat: {x}", rr_detect_sub:"Rebut el {d}. Segons les teves regles, aquest és el repartiment:",
   rr_remainder:"I et queden {x} per a despesa diària, sense tocar.",
   rr_apply:"Aplicar repartiment", rr_dismiss:"Ara no",
-  rr_applied_ok:"✓ Repartiment aplicat als teus objectius",
+  rr_applied_ok:"✓ Repartiment aplicat a les teves metes",
   rr_err_amount:"Escriu un import més gran que 0, per exemple 1200 o 1200,50.",
   rr_err_pct:"El percentatge ha de ser més gran que 0 i com a màxim 100.",
-  rr_err_goal:"Tria un objectiu que encara estigui actiu.",
+  rr_err_goal:"Tria una meta que encara estigui activa.",
   rr_st_pending:"Hi ha un ingrés del {d} pendent de repartir: confirma'l a l'avís de dalt.",
   rr_st_applied:"L'ingrés del {d} ja es va repartir. Les regles que afegeixis ara no canvien aquest repartiment: entren en el següent que es detecti.",
   rr_st_dismissed:"Vas dir «Ara no» al repartiment de l'ingrés del {d}. Les regles s'aplicaran al següent que es detecti.",
   rr_st_none:"Ara mateix no hi ha cap ingrés detectat per repartir. Les regles esperen el següent.",
-  rr_st_noplan:"Amb aquestes regles no hi ha cap import per repartir. Revisa les regles i els seus objectius.",
+  rr_st_noplan:"Amb aquestes regles no hi ha cap import per repartir. Revisa les regles i les seves metes.",
   rr_kind_pct_m:"% del pressupost mensual",
   rr_row_fixed_m:"{v} cada mes", rr_row_pct_m:"{v} % del pressupost, cada mes",
-  rr_m_ok:"Aquest mes: {x} descomptats del pressupost i aportats a l'objectiu.",
+  rr_m_ok:"Aquest mes: {x} aportats",
   rr_m_base:"Aquest mes: —. Sense pressupost mensual no es pot calcular el percentatge.",
-  rr_m_meta:"Aquest mes: —. L'objectiu ja no està actiu.",
+  rr_m_meta:"Aquest mes: —. La meta ja no està activa.",
   rr_m_none:"Aquest mes: —. Encara no s'ha aplicat.",
   rr_m_hint:"Cada mes, en obrir l'app, es descompta del pressupost i va a la meta.",
   // INC-0410 ca: límite para no invalidar textos ajenos al alta de reglas.
@@ -2338,7 +2497,7 @@ Object.assign(LANG.es,{
   /* Antes esto era el aviso de un BLOQUEO. Desde el 2026-08-01 TR sí se puede conectar aquí y las
      dos integraciones conviven, así que el texto explica el reparto en vez de cerrar la puerta. */
   bp_tr_ob:"suma tus movimientos (el saldo lo sigue dando el bróker)",
-  bank_syncfail:"No pude leer el saldo ahora. No reconectes: vuelve a intentarlo más tarde", bank_sync_sin_nube:"No he podido bajar tus datos de la nube, así que no he mirado el banco (para no repetir movimientos). Prueba en un momento", bank_none:"No tienes ningún banco conectado",
+  bank_syncfail:"No pude leer el saldo ahora. No reconectes: vuelve a intentarlo más tarde", bank_sync_sin_nube:"No he podido bajar tus datos de la nube, así que no he mirado el banco (para no repetir movimientos). Prueba en un momento", bank_none:"No tienes ningún banco conectado", bank_sync_ya:"Ya se están leyendo tus bancos",
   bank_syncsoft:"{bank}: el banco no respondió ahora. No hace falta reconectar; inténtalo más tarde",
   // Resultado de «↻ Sincronizar bancos» (2026-07-26). Antes salía «🏦 CaixaBank: 1.234,56 €»:
   // un número suelto sin decir qué había pasado, que además solo enseñaba el PRIMER banco aunque
@@ -2348,11 +2507,10 @@ Object.assign(LANG.es,{
   bank_upd_mov1:"1 movimiento nuevo", bank_upd_movn:"{n} movimientos nuevos",
   sync_result_title:"Resultado de la sincronización", sync_result_close:"Cerrar",
   bank_expired_re:"permiso caducado · reconéctate",
-  bank_nolink:"esta cuenta aún no está dada de alta en Enable Banking (modo restringido). Enlázala en el panel de Enable Banking y vuelve a conectar.",
-  bank_refresh:"Actualizar todos", bank_reconnect:"Reconectar",
+  bank_nolink:"esta cuenta no ha llegado del banco. Vuelve a conectar.",
+  bank_reconnect:"Reconectar",
   bank_pending:"Pendiente de autorizar en el banco",
-  bank_updated:"Saldo actualizado: {x}", bank_neversync:"Aún sin sincronizar",
-  bank_consent:"Permiso válido hasta {x}",
+  bank_neversync:"Aún sin sincronizar",
 });
 Object.assign(LANG.en,{
   bank_section:"Banks",
@@ -2366,17 +2524,16 @@ Object.assign(LANG.en,{
   bank_err_state:"That authorization doesn't match · tap Connect again from the app",
   bank_err_sin_cuenta:"The bank returned no account · check at the bank and reconnect",
   bp_tr_ob:"adds your transactions (the balance still comes from the broker)",
-  bank_syncfail:"I couldn't read the bank balance now. Do not reconnect; try again later", bank_sync_sin_nube:"I couldn't fetch your data from the cloud, so I didn't check the bank (to avoid repeating transactions). Try again in a moment", bank_none:"No bank connected",
+  bank_syncfail:"I couldn't read the bank balance now. Do not reconnect; try again later", bank_sync_sin_nube:"I couldn't fetch your data from the cloud, so I didn't check the bank (to avoid repeating transactions). Try again in a moment", bank_none:"No bank connected", bank_sync_ya:"Your banks are already being read",
   bank_syncsoft:"{bank}: the bank didn't answer just now. No need to reconnect; try again later",
   bank_upd_one:"✓ {bank} up to date · {x}", bank_upd_n:"✓ {n} banks up to date",
   bank_upd_mov1:"1 new transaction", bank_upd_movn:"{n} new transactions",
   sync_result_title:"Sync results", sync_result_close:"Close",
   bank_expired_re:"consent expired · reconnect",
-  bank_nolink:"this account isn't linked in Enable Banking yet (restricted mode). Link it in the Enable Banking control panel and reconnect.",
-  bank_refresh:"Refresh all", bank_reconnect:"Reconnect",
+  bank_nolink:"this account didn't come through from the bank. Reconnect.",
+  bank_reconnect:"Reconnect",
   bank_pending:"Pending authorization at the bank",
-  bank_updated:"Balance updated: {x}", bank_neversync:"Not synced yet",
-  bank_consent:"Consent valid until {x}",
+  bank_neversync:"Not synced yet",
 });
 Object.assign(LANG.ca,{
   bank_section:"Bancs",
@@ -2390,17 +2547,16 @@ Object.assign(LANG.ca,{
   bank_err_state:"L'autorització no encaixa · torna a prémer Connecta des de l'app",
   bank_err_sin_cuenta:"El banc no ha tornat cap compte · revisa al banc i torna a connectar",
   bp_tr_ob:"suma els teus moviments (el saldo el continua donant el bróker)",
-  bank_syncfail:"No he pogut llegir el saldo ara. No reconnectis; torna-ho a provar més tard", bank_sync_sin_nube:"No he pogut baixar les teves dades del núvol, així que no he mirat el banc (per no repetir moviments). Prova-ho d'aquí a un moment", bank_none:"No tens cap banc connectat",
+  bank_syncfail:"No he pogut llegir el saldo ara. No reconnectis; torna-ho a provar més tard", bank_sync_sin_nube:"No he pogut baixar les teves dades del núvol, així que no he mirat el banc (per no repetir moviments). Prova-ho d'aquí a un moment", bank_none:"No tens cap banc connectat", bank_sync_ya:"Ja s'estan llegint els teus bancs",
   bank_syncsoft:"{bank}: el banc no ha respost ara. No cal reconnectar; torna-ho a provar més tard",
   bank_upd_one:"✓ {bank} al dia · {x}", bank_upd_n:"✓ {n} bancs al dia",
   bank_upd_mov1:"1 moviment nou", bank_upd_movn:"{n} moviments nous",
   sync_result_title:"Resultat de la sincronització", sync_result_close:"Tanca",
   bank_expired_re:"permís caducat · reconnecta't",
-  bank_nolink:"aquest compte encara no està donat d'alta a Enable Banking (mode restringit). Enllaça'l al panell d'Enable Banking i torna a connectar.",
-  bank_refresh:"Actualitza tots", bank_reconnect:"Reconnecta",
+  bank_nolink:"aquest compte no ha arribat del banc. Torna a connectar.",
+  bank_reconnect:"Reconnecta",
   bank_pending:"Pendent d'autoritzar al banc",
-  bank_updated:"Saldo actualitzat: {x}", bank_neversync:"Encara sense sincronitzar",
-  bank_consent:"Permís vàlid fins {x}",
+  bank_neversync:"Encara sense sincronitzar",
 });
 // --- Privacidad in-app (2026-07-17: antes abría privacy.html en _blank → «muy arriba» bajo el
 // notch y «cuesta tirar para atrás». Ahora es un panel dentro de la app, con safe-area y gesto atrás). ---
@@ -2411,7 +2567,7 @@ Object.assign(LANG.es,{
   pv_s2_h:"Dónde se alojan",
   pv_s2:"Tus datos se guardan en la UE y solo tú puedes leerlos. Los extractos se leen en el móvil y no se suben.",
   pv_s3_h:"Tus derechos",
-  pv_s3:["Acceso y portabilidad: exporta tus datos en JSON desde Ajustes → Copia de seguridad.","Supresión: Ajustes → Tu cuenta → Borrar mi cuenta (pide contraseña). Borra tu usuario y todos sus datos.","Rectificación: puedes editar cualquier dato dentro de la app."],
+  pv_s3:["Acceso y portabilidad: todos tus datos se ven dentro de la app, y Ajustes → Copia de seguridad guarda una copia diaria que puedes restaurar. Si quieres una copia completa en un fichero, pídela en el correo de contacto.","Supresión: Ajustes → Tu cuenta → Borrar mi cuenta (pide contraseña). Borra tu usuario y todos sus datos.","Rectificación: puedes editar cualquier dato dentro de la app."],
   pv_s4_h:"Contacto",
   pv_s4:"Para dudas sobre privacidad: juanjo.avila.chavero@gmail.com",
 });
@@ -2422,7 +2578,7 @@ Object.assign(LANG.en,{
   pv_s2_h:"Where it lives",
   pv_s2:"Your data is stored in the EU and only you can read it. Statements are read on the phone and never uploaded.",
   pv_s3_h:"Your rights",
-  pv_s3:["Access & portability: export your data as JSON from Settings → Backup.","Erasure: Settings → Your account → Delete my account (asks for password). Removes your user and all its data.","Rectification: you can edit any data inside the app."],
+  pv_s3:["Access & portability: all your data can be seen inside the app, and Settings → Backup keeps a daily copy you can restore. If you want a full copy as a file, ask for it at the contact email.","Erasure: Settings → Your account → Delete my account (asks for password). Removes your user and all its data.","Rectification: you can edit any data inside the app."],
   pv_s4_h:"Contact",
   pv_s4:"Privacy questions: juanjo.avila.chavero@gmail.com",
 });
@@ -2433,7 +2589,7 @@ Object.assign(LANG.ca,{
   pv_s2_h:"On s'allotgen",
   pv_s2:"Les teves dades es desen a la UE i només tu les pots llegir. Els extractes es llegeixen al mòbil i no es pugen.",
   pv_s3_h:"Els teus drets",
-  pv_s3:["Accés i portabilitat: exporta les teves dades en JSON des de Configuració → Còpia de seguretat.","Supressió: Configuració → El teu compte → Esborra el meu compte (demana contrasenya). Esborra el teu usuari i totes les dades.","Rectificació: pots editar qualsevol dada dins de l'app."],
+  pv_s3:["Accés i portabilitat: totes les teves dades es veuen dins de l'app, i Configuració → Còpia de seguretat en desa una còpia diària que pots restaurar. Si en vols una còpia completa en un fitxer, demana-la al correu de contacte.","Supressió: Configuració → El teu compte → Esborra el meu compte (demana contrasenya). Esborra el teu usuari i totes les dades.","Rectificació: pots editar qualsevol dada dins de l'app."],
   pv_s4_h:"Contacte",
   pv_s4:"Dubtes sobre privacitat: juanjo.avila.chavero@gmail.com",
 });
@@ -2453,9 +2609,15 @@ Object.assign(LANG.es,{
 });
 // --- Open Banking · sección "Mis bancos" (multibanco) ---
 Object.assign(LANG.es,{
-  bp_title:"Mis bancos", bp_intro:"Solo lectura · el permiso se renueva cada ~3 meses.",
+  bp_title:"Mis bancos",
   bp_manage:"Gestionar mis bancos",
-  bp_empty:"Aún no has conectado ningún banco.", bp_add:"Conectar un banco",
+  mb_connect:"Conectar", mb_other:"Otro banco", mb_sec_cuentas:"Cuentas", mb_sec_inv:"Inversiones", mb_vacio:"Aún no hay nada conectado",
+  bk_sin_saldo:"sin saldo", mb_st_dead:"Permiso caducado", mb_st_dead_c:"● Caducado", mb_st_ses:"Sesión caducada", mb_st_off:"Sin conectar", mb_st_off_c:"● Sin conectar", mb_st_ok:"● Al día", mb_renew:"Renovar", mb_renew_long:"Renovar permiso",
+  mb_last:"Último saldo {x}", mb_quitar:"Quitar {bank}", mb_rev_csv:"Oro y acciones (CSV)", mb_refresh_aria:"Actualizar",
+  mb_rel_now:"ahora", mb_rel_min:"hace {n} min", mb_rel_h:"hace {n} h", mb_rel_ayer:"ayer", mb_rel_d:"hace {n} días",
+  mb_left_0:"caduca hoy", mb_left_1:"caduca mañana", mb_left_d:"caduca en {n} días", mb_dead_1:"caducó ayer", mb_dead_d:"caducó hace {n} días",
+  cx_renewed:"{bank} renovado", cx_connected:"{bank} conectado",
+  bp_add:"Conectar un banco",
   bp_hist_pickbank:"Elige qué banco consultar. De entrada están marcados solo los bancos de gasto diario.",
   bp_hist_btn:"Importar histórico", bp_hist_title:"Importar histórico", bp_hist_sub:"Trae los últimos meses de {banks} a Gastos. Los recibos fijos, solo si los marcas.", bp_hist_m:"{n} mes(es)", bp_hist_search:"Buscar movimientos", bp_hist_searching:"Buscando…", bp_hist_none:"No hay movimientos nuevos en ese periodo (o ya están todos apuntados). Recuerda: el banco solo deja ver ~90 días.", bp_hist_all_logged:"Cuentas compartidas por {bank}: {accounts}. Movimientos entregados: {n}, todos ya apuntados. Si falta otra cuenta, vuelve a conectar el banco y selecciónala; si aun así no aparece, el banco no la está compartiendo con Aely.", bp_hist_view_logged:"Verlos en Gastos", bp_hist_found:"{n} movimientos · marca y elige destino", bp_hist_notcard:"no es tarjeta", bp_hist_import:"Importar {n}", bp_hist_done:"✓ {n} importados", bp_hist_as_gasto:"🛒 Gasto", bp_hist_as_recibo:"🧾 Recibo", bp_hist_as_ingreso:"💰 Ingreso", bp_hist_recibo:"Recibo", bp_hist_done_g:"✓ {n} en Gastos", bp_hist_done_i:"✓ {n} ingresos", bp_hist_done_r:"✓ {n} recibos", bp_hist_dup:"ya está en tu Plan · se cuenta una sola vez",
   bp_hist_nuevos:"nuevos", bp_hist_repes:"repetidos", bp_hist_dupexist:"ya lo tienes apuntado (mismo día e importe)", bp_hist_dupmaybe:"puede que ya lo tengas (mismo importe, fecha cercana)",
@@ -2493,34 +2655,36 @@ Object.assign(LANG.es,{
   bp_hist_undo_cloud_fail:"Quitado en el móvil, pero la nube no ha confirmado el borrado. Si vuelven a aparecer, vuelve a deshacer con conexión.",
   bp_hist_f_all:"Todos", bp_hist_f_gastos:"🛒 Gastos", bp_hist_f_ingresos:"💰 Ingresos", bp_hist_f_allmonths:"Todos los meses",
   bp_hist_nofilter:"Ningún movimiento con este filtro. Prueba a quitar alguno.",
-  bp_summary_n:"{n} conectado(s)", bp_summary_exp:"⚠ {n} caducado(s) — reconéctalo", bp_summary_none:"Ninguno",
-  bp_summary_tr_dead:"⚠ Trade Republic desconectado",
+  bp_summary_n:"{n} conectados", bp_summary_n_one:"1 conectado", bp_summary_exp:"{n} caducados", bp_summary_exp_one:"1 caducado", bp_summary_none:"Ninguno",
+  bp_summary_tr_dead:"Trade Republic desconectado",
   exp_pull_invalid:"No se pudo completar la descarga. Lo guardado se conserva; vuelve a intentarlo.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
-  bp_pick_title:"Elige tu banco", bp_pick_sub:"Solo verás las cuentas que autorices.",
-  bp_search:"Buscar banco…", bp_loading:"Cargando bancos…", bp_noresults:"Ningún banco coincide.", bp_already:"ya conectado",
+  bp_search:"Buscar banco…", bp_loading:"Cargando bancos…", bp_noresults:"Ningún banco coincide.",
   bp_need_login:"Inicia sesión para conectar tu banco", bp_syncing:"Actualizando…",
-  bp_st_active:"activo", bp_st_soon:"caduca pronto", bp_st_pending:"pendiente", bp_st_expired:"caducado", bp_st_noacct:"sin cuentas",
+  bp_st_pending:"pendiente", bp_st_expired:"caducado", bp_st_noacct:"sin cuentas",
   bp_noacct_help:"Autorizaste el banco pero no llegó ninguna cuenta. En modo restringido, Enable Banking solo trae las cuentas que has dado de alta en su panel de control. Entra en el panel de Enable Banking, enlaza (whitelistea) esta cuenta y pulsa «Volver a intentar».",
   bp_retry_link:"Volver a intentar", bp_naccts:"{n} cuentas",
-  bp_remove:"Quitar", bp_remove_q:"¿Quitar {bank}?", bp_remove_yes:"Sí, quitar", bp_remove_no:"Cancelar",
-  bp_removing:"Quitando…", bp_removed:"{bank} quitado · puedes reconectarlo cuando quieras",
+  bp_removed:"{bank} quitado · puedes reconectarlo cuando quieras",
   bp_removed_acc:"{bank} quitado · su cuenta sale de Cartera. Sus movimientos se quedan todos en Gastos",
   bp_rm_title:"¿Quitar {bank}?",
-  bp_rm_sub:"Sus movimientos NO se borran: se quedan en tu historial pase lo que pase. Lo único que eliges es si siguen contando en el gasto del mes.",
+  bp_rm_sub:"Sus movimientos no se borran. Eliges si siguen contando en el gasto del mes.",
   bp_rm_keep:"Que sigan contando",
-  bp_rm_keep_sub:"Solo se corta la conexión. Tus cifras se quedan exactamente como están.",
-  bp_rm_sub_diario:"Es tu banco del día a día, así que sus compras cuentan siempre: eso no se puede cambiar quitando el banco. Sus movimientos NO se borran.",
-  bp_rm_keep_diario_sub:"Se corta la conexión y nada más. Si quieres que dejen de contar, primero cambia cuál es tu cuenta del día a día en Patrimonio.",
+  bp_rm_keep_sub:"Solo se corta la conexión.",
+  bp_rm_sub_diario:"Es tu banco del día a día: sus compras cuentan siempre. Sus movimientos no se borran.",
+  bp_rm_keep_diario_sub:"Solo se corta la conexión. Para que dejen de contar, cambia tu cuenta del día a día en Patrimonio.",
   bp_rm_stop:"Que dejen de contar",
-  bp_rm_stop_sub:"Sus compras salen del gasto del mes. Ojo: también cambia lo que ves en los meses ya pasados, porque la cifra se recalcula.",
-  bp_brokers:"Brókers",
-  bp_which:"¿Qué brókers usas? Toca para añadir o quitar.",
+  bp_rm_stop_sub:"Salen del gasto del mes, también de los meses pasados.",
 });
 Object.assign(LANG.en,{
-  bp_title:"My banks", bp_intro:"Read-only · consent renews every ~3 months.",
+  bp_title:"My banks",
   bp_manage:"Manage my banks",
-  bp_empty:"You haven't connected any bank yet.", bp_add:"Connect a bank",
+  mb_connect:"Connect", mb_other:"Other bank", mb_sec_cuentas:"Accounts", mb_sec_inv:"Investments", mb_vacio:"Nothing connected yet",
+  bk_sin_saldo:"no balance", mb_st_dead:"Consent expired", mb_st_dead_c:"● Expired", mb_st_ses:"Session expired", mb_st_off:"Not connected", mb_st_off_c:"● Not connected", mb_st_ok:"● Up to date", mb_renew:"Renew", mb_renew_long:"Renew consent",
+  mb_last:"Last balance {x}", mb_quitar:"Remove {bank}", mb_rev_csv:"Gold and stocks (CSV)", mb_refresh_aria:"Refresh",
+  mb_rel_now:"just now", mb_rel_min:"{n} min ago", mb_rel_h:"{n} h ago", mb_rel_ayer:"yesterday", mb_rel_d:"{n} days ago",
+  mb_left_0:"expires today", mb_left_1:"expires tomorrow", mb_left_d:"expires in {n} days", mb_dead_1:"expired yesterday", mb_dead_d:"expired {n} days ago",
+  cx_renewed:"{bank} renewed", cx_connected:"{bank} connected",
+  bp_add:"Connect a bank",
   bp_hist_pickbank:"Choose which bank to query. Initially, only daily-spending banks are selected.",
   bp_hist_btn:"Import history", bp_hist_title:"Import history", bp_hist_sub:"Brings recent months from {banks} into Spending. Recurring bills only if you mark them.", bp_hist_m:"{n} month(s)", bp_hist_search:"Find transactions", bp_hist_searching:"Searching…", bp_hist_none:"No new transactions in that period (or they're all logged already). Remember: the bank only shows ~90 days.", bp_hist_all_logged:"Accounts shared by {bank}: {accounts}. Transactions supplied: {n}, all already logged. If another account is missing, reconnect the bank and select it; if it still does not appear, the bank is not sharing it with Aely.", bp_hist_view_logged:"View them in Spending", bp_hist_found:"{n} transactions · check and pick destination", bp_hist_notcard:"not a card purchase", bp_hist_import:"Import {n}", bp_hist_done:"✓ {n} imported", bp_hist_as_gasto:"🛒 Spend", bp_hist_as_recibo:"🧾 Bill", bp_hist_as_ingreso:"💰 Income", bp_hist_recibo:"Bill", bp_hist_done_g:"✓ {n} in Spending", bp_hist_done_i:"✓ {n} income", bp_hist_done_r:"✓ {n} bills", bp_hist_dup:"already in your Plan · counted once",
   bp_hist_nuevos:"new", bp_hist_repes:"repeated", bp_hist_dupexist:"already logged (same day & amount)", bp_hist_dupmaybe:"you may already have it (same amount, nearby date)",
@@ -2558,34 +2722,36 @@ Object.assign(LANG.en,{
   bp_hist_undo_cloud_fail:"Removed on this phone, but the cloud did not confirm the deletion. If they come back, undo again while online.",
   bp_hist_f_all:"All", bp_hist_f_gastos:"🛒 Spending", bp_hist_f_ingresos:"💰 Income", bp_hist_f_allmonths:"All months",
   bp_hist_nofilter:"No transactions match this filter. Try removing one.",
-  bp_summary_n:"{n} connected", bp_summary_exp:"⚠ {n} expired — reconnect it", bp_summary_none:"None",
-  bp_summary_tr_dead:"⚠ Trade Republic disconnected",
+  bp_summary_n:"{n} connected", bp_summary_n_one:"1 connected", bp_summary_exp:"{n} expired", bp_summary_exp_one:"1 expired", bp_summary_none:"None",
+  bp_summary_tr_dead:"Trade Republic disconnected",
   exp_pull_invalid:"The download could not be completed. Saved transactions are kept; please try again.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
-  bp_pick_title:"Choose your bank", bp_pick_sub:"You'll only see the accounts you authorize.",
-  bp_search:"Search bank…", bp_loading:"Loading banks…", bp_noresults:"No bank matches.", bp_already:"already connected",
+  bp_search:"Search bank…", bp_loading:"Loading banks…", bp_noresults:"No bank matches.",
   bp_need_login:"Sign in to connect your bank", bp_syncing:"Refreshing…",
-  bp_st_active:"active", bp_st_soon:"expires soon", bp_st_pending:"pending", bp_st_expired:"expired", bp_st_noacct:"no accounts",
+  bp_st_pending:"pending", bp_st_expired:"expired", bp_st_noacct:"no accounts",
   bp_noacct_help:"You authorised the bank but no account came through. In restricted mode, Enable Banking only returns accounts you've registered in its control panel. Open the Enable Banking panel, link (whitelist) this account and tap «Try again».",
   bp_retry_link:"Try again", bp_naccts:"{n} accounts",
-  bp_remove:"Remove", bp_remove_q:"Remove {bank}?", bp_remove_yes:"Yes, remove", bp_remove_no:"Cancel",
-  bp_removing:"Removing…", bp_removed:"{bank} removed · you can reconnect it whenever you want",
+  bp_removed:"{bank} removed · you can reconnect it whenever you want",
   bp_removed_acc:"{bank} removed · its account leaves Wallet. All its transactions stay in Expenses",
   bp_rm_title:"Remove {bank}?",
-  bp_rm_sub:"Its transactions are NOT deleted: they stay in your history no matter what. All you choose is whether they keep counting towards this month's spending.",
+  bp_rm_sub:"Its transactions aren't deleted. You choose whether they keep counting towards this month's spending.",
   bp_rm_keep:"Keep them counting",
-  bp_rm_keep_sub:"Only the connection is cut. Your figures stay exactly as they are.",
-  bp_rm_sub_diario:"This is your everyday bank, so its purchases always count: removing the bank cannot change that. Its transactions are NOT deleted.",
-  bp_rm_keep_diario_sub:"The connection is cut and nothing else. If you want them to stop counting, first change which account is your everyday one, in Net worth.",
+  bp_rm_keep_sub:"Only the connection is cut.",
+  bp_rm_sub_diario:"This is your everyday bank: its purchases always count. Its transactions aren't deleted.",
+  bp_rm_keep_diario_sub:"Only the connection is cut. To stop them counting, change your everyday account in Net worth.",
   bp_rm_stop:"Stop them counting",
-  bp_rm_stop_sub:"Its purchases leave this month's spending. Careful: past months change too, because the figure is always recalculated.",
-  bp_brokers:"Brokers",
-  bp_which:"Which brokers do you use? Tap to add or remove.",
+  bp_rm_stop_sub:"They leave this month's spending, and past months too.",
 });
 Object.assign(LANG.ca,{
-  bp_title:"Els meus bancs", bp_intro:"Només lectura · el permís es renova cada ~3 mesos.",
+  bp_title:"Els meus bancs",
   bp_manage:"Gestiona els meus bancs",
-  bp_empty:"Encara no has connectat cap banc.", bp_add:"Connecta un banc",
+  mb_connect:"Connecta", mb_other:"Un altre banc", mb_sec_cuentas:"Comptes", mb_sec_inv:"Inversions", mb_vacio:"Encara no hi ha res connectat",
+  bk_sin_saldo:"sense saldo", mb_st_dead:"Permís caducat", mb_st_dead_c:"● Caducat", mb_st_ses:"Sessió caducada", mb_st_off:"Sense connectar", mb_st_off_c:"● Sense connectar", mb_st_ok:"● Al dia", mb_renew:"Renova", mb_renew_long:"Renova el permís",
+  mb_last:"Últim saldo {x}", mb_quitar:"Treu {bank}", mb_rev_csv:"Or i accions (CSV)", mb_refresh_aria:"Actualitza",
+  mb_rel_now:"ara", mb_rel_min:"fa {n} min", mb_rel_h:"fa {n} h", mb_rel_ayer:"ahir", mb_rel_d:"fa {n} dies",
+  mb_left_0:"caduca avui", mb_left_1:"caduca demà", mb_left_d:"caduca d'aquí a {n} dies", mb_dead_1:"va caducar ahir", mb_dead_d:"va caducar fa {n} dies",
+  cx_renewed:"{bank} renovat", cx_connected:"{bank} connectat",
+  bp_add:"Connecta un banc",
   bp_hist_pickbank:"Tria quin banc vols consultar. D'entrada, només estan marcats els bancs de despesa diària.",
   bp_hist_btn:"Importar històric", bp_hist_title:"Importar històric", bp_hist_sub:"Porta els últims mesos de {banks} a Despeses. Els rebuts fixos, només si els marques.", bp_hist_m:"{n} mes(os)", bp_hist_search:"Cerca moviments", bp_hist_searching:"Cercant…", bp_hist_none:"No hi ha moviments nous en aquest període (o ja estan tots apuntats). Recorda: el banc només deixa veure ~90 dies.", bp_hist_all_logged:"Comptes compartits per {bank}: {accounts}. Moviments lliurats: {n}, tots ja apuntats. Si falta un altre compte, torna a connectar el banc i selecciona'l; si encara no apareix, el banc no l'està compartint amb Aely.", bp_hist_view_logged:"Veure'ls a Despeses", bp_hist_found:"{n} moviments · marca i tria destinació", bp_hist_notcard:"no és targeta", bp_hist_import:"Importar {n}", bp_hist_done:"✓ {n} importats", bp_hist_as_gasto:"🛒 Despesa", bp_hist_as_recibo:"🧾 Rebut", bp_hist_as_ingreso:"💰 Ingrés", bp_hist_recibo:"Rebut", bp_hist_done_g:"✓ {n} a Despeses", bp_hist_done_i:"✓ {n} ingressos", bp_hist_done_r:"✓ {n} rebuts", bp_hist_dup:"ja és al teu Pla · es compta una sola vegada",
   bp_hist_nuevos:"nous", bp_hist_repes:"repetits", bp_hist_dupexist:"ja ho tens apuntat (mateix dia i import)", bp_hist_dupmaybe:"potser ja ho tens (mateix import, data propera)",
@@ -2623,29 +2789,25 @@ Object.assign(LANG.ca,{
   bp_hist_undo_cloud_fail:"Tret al mòbil, però el núvol no ha confirmat l'esborrat. Si tornen a aparèixer, torna a desfer amb connexió.",
   bp_hist_f_all:"Tots", bp_hist_f_gastos:"🛒 Despeses", bp_hist_f_ingresos:"💰 Ingressos", bp_hist_f_allmonths:"Tots els mesos",
   bp_hist_nofilter:"Cap moviment amb aquest filtre. Prova de treure'n algun.",
-  bp_summary_n:"{n} connectat(s)", bp_summary_exp:"⚠ {n} caducat(s) — reconnecta'l", bp_summary_none:"Cap",
-  bp_summary_tr_dead:"⚠ Trade Republic desconnectat",
+  bp_summary_n:"{n} connectats", bp_summary_n_one:"1 connectat", bp_summary_exp:"{n} caducats", bp_summary_exp_one:"1 caducat", bp_summary_none:"Cap",
+  bp_summary_tr_dead:"Trade Republic desconnectat",
   exp_pull_invalid:"No s'ha pogut completar la descàrrega. Els moviments desats es conserven; torna-ho a intentar.",
   st_ver_web:"web v{v}", st_ver_both:"web v{w} · app {a}",
-  bp_pick_title:"Tria el teu banc", bp_pick_sub:"Només veuràs els comptes que autoritzis.",
-  bp_search:"Cerca banc…", bp_loading:"Carregant bancs…", bp_noresults:"Cap banc coincideix.", bp_already:"ja connectat",
+  bp_search:"Cerca banc…", bp_loading:"Carregant bancs…", bp_noresults:"Cap banc coincideix.",
   bp_need_login:"Inicia sessió per connectar el teu banc", bp_syncing:"Actualitzant…",
-  bp_st_active:"actiu", bp_st_soon:"caduca aviat", bp_st_pending:"pendent", bp_st_expired:"caducat", bp_st_noacct:"sense comptes",
+  bp_st_pending:"pendent", bp_st_expired:"caducat", bp_st_noacct:"sense comptes",
   bp_noacct_help:"Vas autoritzar el banc però no va arribar cap compte. En mode restringit, Enable Banking només porta els comptes que has donat d'alta al seu panell de control. Entra al panell d'Enable Banking, enllaça (whitelist) aquest compte i prem «Torna-ho a provar».",
   bp_retry_link:"Torna-ho a provar", bp_naccts:"{n} comptes",
-  bp_remove:"Treu", bp_remove_q:"Treure {bank}?", bp_remove_yes:"Sí, treu", bp_remove_no:"Cancel·la",
-  bp_removing:"Traient…", bp_removed:"{bank} tret · pots reconnectar-lo quan vulguis",
+  bp_removed:"{bank} tret · pots reconnectar-lo quan vulguis",
   bp_removed_acc:"{bank} tret · el seu compte surt de Cartera. Els seus moviments es queden tots a Despeses",
   bp_rm_title:"Vols treure {bank}?",
-  bp_rm_sub:"Els seus moviments NO s'esborren: es queden al teu historial passi el que passi. L'únic que tries és si segueixen comptant en la despesa del mes.",
+  bp_rm_sub:"Els seus moviments no s'esborren. Tries si segueixen comptant en la despesa del mes.",
   bp_rm_keep:"Que segueixin comptant",
-  bp_rm_keep_sub:"Només es talla la connexió. Les teves xifres es queden exactament com estan.",
-  bp_rm_sub_diario:"És el teu banc del dia a dia, així que les seves compres compten sempre: això no es pot canviar traient el banc. Els seus moviments NO s'esborren.",
-  bp_rm_keep_diario_sub:"Es talla la connexió i res més. Si vols que deixin de comptar, primer canvia quin és el teu compte del dia a dia a Patrimoni.",
+  bp_rm_keep_sub:"Només es talla la connexió.",
+  bp_rm_sub_diario:"És el teu banc del dia a dia: les seves compres compten sempre. Els seus moviments no s'esborren.",
+  bp_rm_keep_diario_sub:"Només es talla la connexió. Perquè deixin de comptar, canvia el teu compte del dia a dia a Patrimoni.",
   bp_rm_stop:"Que deixin de comptar",
-  bp_rm_stop_sub:"Les seves compres surten de la despesa del mes. Compte: també canvia el que veus als mesos ja passats, perquè la xifra es recalcula.",
-  bp_brokers:"Brókers",
-  bp_which:"Quins bròkers fas servir? Toca per afegir o treure.",
+  bp_rm_stop_sub:"Surten de la despesa del mes, també dels mesos passats.",
 });
 Object.assign(LANG.en,{
   rec_title:"Do your bills match the bank?",
@@ -2677,19 +2839,19 @@ Object.assign(LANG.ca,{
 // --- Perfil personal (pull-down Inicio) ---
 Object.assign(LANG.es,{
   pf_title:"Tu perfil", pf_people:"Tu gente", pf_personal:"Personal", 
-  pf_add:"Añadir", pf_handle:"Usuario", pf_basic:"Información básica", pf_name:"Nombre", pf_name_ph:"Tu nombre",
+  pf_add:"Añadir", pf_basic:"Nombre del titular", pf_name_ph:"Tu nombre",
   pf_email:"Correo",
   pf_to_settings:"Ir a Ajustes", pf_shared_row:"Hogar compartido",
 });
 Object.assign(LANG.en,{
   pf_title:"Your profile", pf_people:"Your people", pf_personal:"Personal", 
-  pf_add:"Add", pf_handle:"Username", pf_basic:"Basic info", pf_name:"Name", pf_name_ph:"Your name",
+  pf_add:"Add", pf_basic:"Account holder name", pf_name_ph:"Your name",
   pf_email:"Email",
   pf_to_settings:"Go to Settings", pf_shared_row:"Shared household",
 });
 Object.assign(LANG.ca,{
   pf_title:"El teu perfil", pf_people:"La teva gent", pf_personal:"Personal", 
-  pf_add:"Afegeix", pf_handle:"Usuari", pf_basic:"Informació bàsica", pf_name:"Nom", pf_name_ph:"El teu nom",
+  pf_add:"Afegeix", pf_basic:"Nom del titular", pf_name_ph:"El teu nom",
   pf_email:"Correu",
   pf_to_settings:"Ves a Configuració", pf_shared_row:"Llar compartida",
 });
@@ -2782,6 +2944,7 @@ function dateMs(v){
 /* `dayKey` y `diaDeGasto` viven ahora en `00-core.js`, que es donde tienen que estar: no son
    traducción, son la regla de «qué día es esto» y la usan tanto las cabeceras de Gastos como el
    orden a mano. Aquí solo se usan. Ver allí el porqué de que vayan en hora LOCAL. */
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
 function relDay(d){
   const tn=new Date(); const y=new Date(); y.setDate(tn.getDate()-1);
   if(dayKey(d)===dayKey(tn)) return t("g_today");
@@ -2857,6 +3020,18 @@ function widgetBankOf(s){
   const accounts=s.accounts||[], chosen=s.settings&&s.settings.widgetBank;
   return widgetBankAccounts(s).find(function(a){ return a.ent===chosen; }) || accounts.find(function(a){ return a.spendFrom; }) || null;
 }
+/* Banco de reserva de Apuntar (decisión del dueño, 18/11/2026): sin ninguna cuenta de gasto diario
+   la baldosa salía vacía con un «+». Solo entonces se usa el banco del widget, y solo si su gasto
+   CUENTA (`expenseBankEnts`): con el `ent` puesto, un gasto de un banco que no está en esa lista pasa
+   a «otro banco» y deja de sumar al gastado, mientras que sin banco sí suma. Tampoco si el banco ya
+   no está entre las cuentas o es de inversión (rol «extra»). */
+function apuntarBancoReserva(s){
+  const accounts=(s&&s.accounts)||[];
+  if(accounts.some(function(a){ return a&&(accDaily(a)||a.spendFrom); })) return null;
+  const w=widgetBankOf(s);
+  if(!w||!w.ent||accounts.some(function(a){ return a&&a.ent===w.ent&&a.role==="extra"; })) return null;
+  return expenseBankEnts(s).indexOf(w.ent)>=0 ? w.ent : null;
+}
 Object.assign(LANG.es,{st_widget_bank:"Banco del widget",st_widget_auto:"Cuenta de gasto diario",st_widget_bank_hint:"El widget usa el saldo de este banco (sus cuentas, sumadas). El presupuesto no cambia."});
 Object.assign(LANG.en,{st_widget_bank:"Widget bank",st_widget_auto:"Daily spending account",st_widget_bank_hint:"The widget uses this bank's balance (its accounts added up). Your budget doesn't change."});
 Object.assign(LANG.ca,{st_widget_bank:"Banc del giny",st_widget_auto:"Compte de despesa diària",st_widget_bank_hint:"El giny fa servir el saldo d'aquest banc (els seus comptes, sumats). El pressupost no canvia."});
@@ -2903,6 +3078,20 @@ function expenseDeletedSet(s){
   return delSet;
 }
 function expenseCountsCash(e, s){
+  if(!expenseSaleDelSaldo(e, s)) return false;
+  /* La cuota de una deuda (`debtId`, 4.21.0) NO sale de aquí a propósito: en la cuenta de gasto
+     diario ya resta hoy como cualquier cargo (`paidNet` vale 0 ahí) y `applyBankBalances` ancla el
+     saldo contando con ella. Sacarla haría saltar el saldo hasta el siguiente anclaje — el
+     «6724 → 6681» otra vez. Solo sale del GASTADO, por categoría neutra (`CAT_NEUTRAS`). */
+  const ent=expenseBankOf(e);
+  if(!ent) return true;
+  return expenseBankEnts(s).indexOf(ent)>=0;
+}
+/* ¿Este movimiento saca dinero del saldo de su cuenta? Lo de `expenseCountsCash` menos el filtro de
+   bancos de gasto diario, que decide qué cuenta en el presupuesto y en la diaria, no si el dinero
+   salió. Lo usa el sobre de efectivo (`gastoDelSobre`), que resta sus compras también fuera de ese
+   filtro (ronda 240, P3 de la revisión de saldos). */
+function expenseSaleDelSaldo(e, s){
   if(!e) return false;
   // Posible repetido: no mueve saldo ni presupuesto hasta que él diga «son distintos».
   if(e.possibleDup) return false;
@@ -2912,18 +3101,19 @@ function expenseCountsCash(e, s){
      NINGUNA cifra, sea cual sea el rol del banco: el recibo ya resta por calendario
      (`monthNetForAccount`) y esta fila antes ni existía. Dejarla contar lo restaría dos veces
      en un banco «para todo» (medido: +importe al gastado y −importe al saldo). */
-  if(cargoDeRecibo(e, s)) return false;
-  /* La cuota de una deuda (`debtId`, 4.21.0) NO sale de aquí a propósito: en la cuenta de gasto
-     diario ya resta hoy como cualquier cargo (`paidNet` vale 0 ahí) y `applyBankBalances` ancla el
-     saldo contando con ella. Sacarla haría saltar el saldo hasta el siguiente anclaje — el
-     «6724 → 6681» otra vez. Solo sale del GASTADO, por categoría neutra (`CAT_NEUTRAS`). */
-  const ent=expenseBankOf(e);
-  if(!ent) return true;
-  return expenseBankEnts(s).indexOf(ent)>=0;
+  return !cargoDeRecibo(e, s);
+}
+/* Lo que el sobre de efectivo resta de lo suyo: sus compras que sacan dinero (`expenseSaleDelSaldo`),
+   estén o no entre los bancos de gasto diario. Antes, si él sacaba el sobre de ese filtro, ni el
+   pintado ni el cierre restaban nada y el sobre no bajaba nunca (P3 de la revisión de 240-saldos). */
+function gastoDelSobre(gastos, s){
+  let t=0;
+  (gastos||[]).forEach(function(e){ if(e && expenseBankOf(e)==="efectivo" && expenseSaleDelSaldo(e, s)) t+=(e.amount||0); });
+  return t;
 }
 /* Igual que cash, pero sin neutras (inversión/traspaso): es lo que pinta el presupuesto. */
 function expenseCountsBudget(e, s){
-  if(!e || CAT_NEUTRAS[e.category]) return false;
+  if(!e || CAT_NEUTRAS[e.category] || traspasoPropioDerivado(e,s)) return false;
   // El servidor excluye lápidas; contarlas aquí hacía saltar el gasto del widget al pagar
   // con la app cerrada (27/9/2026). No se altera cash: sus bases pueden estar ya ancladas
   // incluyendo estas filas. Las lápidas cambian por copia; el índice evita N recorridos.
@@ -2965,14 +3155,14 @@ function expenseBucket(e, s){
      «+291,25 Traspaso» salían en verde normal sin sumar. Ahora dicen «no es del día a día» / «no es
      un gasto», igual que un gasto de ese banco o una inversión. */
   if((e.amount||0)<0){
-    if(CAT_NEUTRAS[e.category]) return "neutra";
+    if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
     if(!expenseCountsCash(e, s)) return "otrobanco";
     return "ingreso";
   }
   if(e.debtId) return "deuda";        // cuota de una deuda: ya cuenta en el Plan (4.21.0)
   if(cargoDeRecibo(e, s)) return "recibo";
   if(metaDeGasto(e)) return "meta";
-  if(CAT_NEUTRAS[e.category]) return "neutra";
+  if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
   if(!expenseCountsCash(e, s)) return "otrobanco";
   return "cuenta";
 }
@@ -3047,10 +3237,12 @@ function inversionEtiqueta(s, e){
 }
 /* Redondeo y saveback estimados del mes para la tarjeta de Cartera. Sin el cargo de un recibo,
    que no es una compra: con él dentro el redondeo subía con cada recibo (4,30 → 9,50 medido).
-   Con aviso real de TR, lo que se enseña es lo avisado del mes, no la estimación. */
+   Con aviso real de TR, lo que se enseña es lo avisado del mes, no la estimación.
+   Con la misma puerta que el saldo (`expenseCountsCash`, ronda 240): la tarjeta enseñaba también
+   el redondeo de los posibles repetidos, que el saldo no resta. */
 function recompensasDelMes(state, trAcc, monthStartMs){
   if(!trAcc) return {ru:0,sb:0};
-  const monthExp=((state&&state.expenses)||[]).filter(function(e){ return dateMs(e.date)>=monthStartMs && !cargoDeRecibo(e, state); });
+  const monthExp=((state&&state.expenses)||[]).filter(function(e){ return dateMs(e.date)>=monthStartMs && expenseCountsCash(e, state); });
   const est=recompensasEstimadas(state, trAcc, monthExp, monthStartMs, false);
   const d=new Date(monthStartMs), reales=recompensasReales(state, trAcc.ent, monthStartMs, +new Date(d.getFullYear(), d.getMonth()+1, 1));
   return {ru:reales.hay.roundup?reales.roundup:est.ru, sb:reales.hay.saveback?reales.saveback:est.sb};
@@ -3084,11 +3276,14 @@ function insumosSaldoGasto(state){
     if(!accFixed(a)||Object.prototype.hasOwnProperty.call(cuentaDe,a.ent)) return;
     // La primera = `cuentaDelNetoDeBanco`. Sin id, la propia cuenta: dos sin id no lo cargan las dos.
     cuentaDe[a.ent]=a.id!=null?a.id:a;
-    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,curYear,curMonth,today);
+    // Más lo cobrado antes de su día que la lectura ya llevaba (`cobrosLeidosDelMes`, 07; H3 de la 237).
+    paidNetByBank[a.ent]=monthNetForAccount(state,a.ent,curYear,curMonth,today)+cobrosLeidosDelMes(state,a.ent,curYear,curMonth,today);
   });
   // Sin enumerar: el mapa se recorre por banco en Plan y en los tests, y la marca no es un banco.
   Object.defineProperty(paidNetByBank,"cuentaDe",{value:cuentaDe});
   const spentByBank=gastoDelMesPorBanco(thisMonthExp, trAcc&&trAcc.ent);
+  // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
+  if(accounts.some(isEfectivoEnt)){ const ms=+monthStart; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
   return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
     spentByBank:spentByBank, paidNetByBank:paidNetByBank, curMonth:curMonth, curYear:curYear, today:today,
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
@@ -3144,11 +3339,12 @@ function applyAccountRole(s, totals, id, r){
     if(rr==="fijos") return +(shown - pnNuevo).toFixed(2);
     return valueDesdeSaldo({shown:shown, injTR:ins.injTR, spentOwn:(a.ent&&ins.spentByBank[a.ent])||0, roundup:ins.roundup, monthlyInvest:ins.monthlyInvest, ambos:rr==="ambos", paidNet:pnNuevo});
   };
+  // Re-anclar para conservar lo pintado no cambia con qué reglas se ancló: la marca sigue al `value` (`conValor`, 07).
   return Object.assign({},s,{accounts:s.accounts.map(function(a){
-    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign({},a,{role:r, spendFrom:r!=="fijos", value:valueForRole(a,r,shownOf(a))}); }
-    if(r!=="fijos" && accDaily(a)) return Object.assign({},a,{role:"fijos", spendFrom:false, value:valueForRole(a,"fijos",shownOf(a))});
+    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign(conValor(a,valueForRole(a,r,shownOf(a))),{role:r, spendFrom:r!=="fijos"}); }
+    if(r!=="fijos" && accDaily(a)) return Object.assign(conValor(a,valueForRole(a,"fijos",shownOf(a))),{role:"fijos", spendFrom:false});
     const rr=accRole(a);
-    if(Math.abs(pn(a)-(fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0))>0.005) return Object.assign({},a,{value:valueForRole(a,rr,shownOf(a))});
+    if(Math.abs(pn(a)-(fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0))>0.005) return conValor(a,valueForRole(a,rr,shownOf(a)));
     return a;
   })});
 }
@@ -3183,7 +3379,7 @@ function migraNetoUnaCuenta(s){
       if(!a||!accFixed(a)||!(k[a.ent]>=2)) return a;
       if(!Object.prototype.hasOwnProperty.call(N,a.ent)) N[a.ent]=monthNetForAccount(s,a.ent,cy,cm,td);
       const d=+(k[a.ent]*N[a.ent]-(llevaNetoDeBanco(accs,a)?N[a.ent]:0)).toFixed(2);
-      return Math.abs(d)>0.005?Object.assign({},a,{value:+((a.value||0)+d).toFixed(2)}):a;
+      return Math.abs(d)>0.005?conValor(a,+((a.value||0)+d).toFixed(2)):a;
     });
   }
   s._netoUnaCuenta=true;
@@ -3204,7 +3400,7 @@ function conservaNetoDeBanco(antes, despues){
     const diff=+(paidNetDeCuenta(b,pa)-paidNetDeCuenta(a,pd)).toFixed(2);
     if(Math.abs(diff)<=0.005) return a;
     cambia=true;
-    return Object.assign({},a,{value:+((a.value||0)+diff).toFixed(2)});
+    return conValor(a,+((a.value||0)+diff).toFixed(2));
   });
   return cambia?Object.assign({},despues,{accounts:accounts}):despues;
 }
@@ -3213,10 +3409,84 @@ function conservaNetoDeBanco(antes, despues){
 // anclado al id de la cuenta TR del creador (patrón de migración por id) hasta que la semilla escriba el campo.
 function accInject(a){ if(!a) return 0; return a.inject!=null ? a.inject : (a.id==="ebj0vbh" ? CONFIG.TR_INJECTION : 0); }
 
+/* Lo que el CIERRE de un mes le resta a la cuenta de gasto diario por sus gastos: el gastado y el
+   redondeo/saveback estimados. En una función porque «son distintos» sobre un posible repetido de
+   un mes ya cerrado (`resolvePossibleDup`) tiene que desplazar el saldo justo lo que este cierre
+   habría restado con esa fila contando (ronda 240, revisión P2-A).
+   - Lo que el saldo restaba al pintarse durante el mes, ni más ni menos (`expenseCountsCash`, la
+     misma puerta que el pintado y el anclaje; ronda 240). Antes se copiaban a mano sus exclusiones
+     —el cargo de un recibo, que ya arrastra `monthNetForAccount` (12/10/2026), y el Saveback de TR
+     (16/11/2026)— y faltaba el posible repetido: el día 1 el saldo bajaba de golpe lo que estaba
+     marcado como posible repetido, que durante el mes no restaba.
+   - Cada cuenta se come SUS compras (FIN-01, 2026-09-09). Antes `spent` sumaba el mes ENTERO y se
+     lo restaba a la cuenta de gasto diario sin mirar `e.ent`: una compra pagada del sobre de
+     efectivo —o un recibo de Sabadell— bajaba Trade Republic. Mismo reparto que usa el saldo que se
+     PINTA durante el mes (`gastoDelMesPorBanco` + `saldoCuentaMostrada`, 00-core): si el cierre usa
+     otro criterio, el saldo pega un salto el día 1.
+   - El redondeo y el saveback, SOLO si la cuenta no tiene ya movimientos reales de Open Banking
+     (`obFed`, 2026-08-03): desde que TR sincroniza de verdad entran como gastos reales «inversion»
+     (`applyInvestBuy`) y simularlos aquí los contaba dos veces. El cargo de un recibo no cuenta como
+     «el banco ya trae sus movimientos» (12/10/2026, medido: 1771,72 pasaba a 1772,52).
+   - Se estiman de los MISMOS gastos que en vivo (`recompensasEstimadas`): solo su banco, y nada si
+     TR ya avisó de lo real (FIN-01, 9/9).
+   `viejo`: el cierre de antes de la 240 (`cierreConReglaVieja`), que restaba también el posible
+   repetido. Solo cambia el gastado: su redondeo ya se estimaba sin él. */
+function gastoDelCierre(s, acc, key, ay, am, viejo){
+  const delMes=(s.expenses||[]).filter(e=> mkOf(parseDate(e.date))===key);
+  const monthExp=delMes.filter(e=> expenseCountsCash(e, s));
+  const resta=viejo ? delMes.filter(e=> !cargoDeRecibo(e, s) && recompensaDe(e)!=="saveback") : monthExp;
+  const porBanco=gastoDelMesPorBanco(resta, acc.ent), spent=porBanco[acc.ent]||0;
+  // El sobre de efectivo, sus propias compras aunque no esté entre los bancos de gasto (`gastoDelSobre`, como al pintar).
+  porBanco.efectivo=gastoDelSobre(delMes, s);
+  const obFed=(s.expenses||[]).some(function(e){ return e.source==="ob" && e.ent===acc.ent && !cargoDeRecibo(e, s); });
+  const rec=obFed?{ru:0,sb:0}:recompensasEstimadas(s, acc, monthExp, +new Date(ay, am, 1), true);
+  return {spent:spent, porBanco:porBanco, obFed:obFed, ru:rec.ru, sb:rec.sb};
+}
+/* ¿Cierra esta cuenta con la regla de antes de la 240 (el posible repetido también resta)? (P2-B de la
+   revisión de 240-saldos.) Desde la 240 el ancla con la lectura del banco deja fuera del `value` el
+   posible repetido, y un `value` anclado así se marca (`anclaReglas`, 07). Si la cuenta se ancló con la
+   lectura del banco (`balSaldo`, el rastro que solo deja `applyBankBalances`) y la marca no vale, la
+   ancló un cliente anterior, con el repetido DENTRO: cerrarla con la regla nueva lo dejaría sin restar
+   nunca (+48 en el primer cierre tras actualizar). Las diarias a mano y la TR del puente se anclan con
+   `insumosSaldoGasto` (`manualBalanceWrite`, `applyTrCash`), que ya dejaba fuera el repetido antes de
+   la 240: con cualquier cliente su `value` significa lo nuevo, y cierran con la regla nueva.
+   Se decide con el `value` de antes de cerrar: la marca solo vale con él. */
+/* Lo que compra en la posición destino un dinero de recompensas (redondeo y saveback), en su moneda y al
+   precio de hoy. Lo usan el cierre (`reconcileTR`) y «son distintos» de un mes cerrado, que resta de la
+   cuenta el redondeo de la compra y lo tiene que llevar aquí, como el cierre (revisión de 240-dinero, P3:
+   si no, el patrimonio bajaba 48 en vez de 47,50). Con `eur` negativo deshace lo mismo. */
+function compraDeRecompensa(inv, eur, fx){
+  const cInv = inv.cur==="USD" ? eur/(fx||1) : eur;              // a la moneda de la inversión
+  const precio = (inv.shares>0 && inv.value>0) ? inv.value/inv.shares : 0;
+  return { cInv:cInv, precio:precio, shares:precio ? +(inv.shares + cInv/precio).toFixed(6) : inv.shares,
+    value:+((inv.value||0)+cInv).toFixed(2), cost:+((inv.cost||0)+cInv).toFixed(2) };
+}
+function cierreConReglaVieja(acc){
+  return !!acc && acc.balSaldo!=null && !anclaConReglas(acc);
+}
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
   const acc=s.accounts.find(a=>a.spendFrom);
   if(!acc) return s;
+  // Las que llegan con la marca de anclaje válida (`anclaConReglas`, 07) la conservan tras cerrar: el
+  // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
+  const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
+  /* Lo cobrado antes de su día que ya traía la lectura de la marca (`cobrosLeidosDelMes`, 07; H3 de la 237),
+     calculado ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
+     (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
+     lectura; los demás meses que se cierren de golpe no lo llevan. */
+  const devuelto=new Map();
+  conMarca.forEach(function(a){
+    const t=new Date(Date.parse(a.anclaReglas.t));
+    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, null)});
+  });
+  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
+  /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
+     Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
+     fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
+     restarlo. */
+  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
+  const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
   const now=new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
@@ -3228,45 +3498,29 @@ function reconcileTR(s){
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
-    // Sin el cargo de un recibo: `monthNetForAccount` ya lo arrastra más abajo, y con la fila
-    // dentro una cuenta «para todo» lo restaba dos veces al cruzar de mes (revisión del 12/10/2026).
-    // Tampoco el Saveback que avisa TR: no salió del efectivo (`expenseCountsCash`, 16/11/2026).
-    const monthExp=s.expenses.filter(e=> mkOf(parseDate(e.date))===key && !cargoDeRecibo(e, s) && recompensaDe(e)!=="saveback");
-    /* Cada cuenta se come SUS compras (FIN-01, 2026-09-09). Antes `spent` sumaba el mes ENTERO
-       y se lo restaba a la cuenta de gasto diario sin mirar `e.ent`: una compra pagada del sobre
-       de efectivo —o un recibo de Sabadell— bajaba Trade Republic, y el sobre no arrastraba nada
-       porque `monthNetForAccount` no mira `s.expenses`. El patrimonio total cuadraba y por eso no
-       se veía; los dos saldos por separado mentían. Mismo reparto que usa el saldo que se PINTA
-       durante el mes (`gastoDelMesPorBanco` + `saldoCuentaMostrada`, 00-core): si el cierre usa
-       otro criterio, el saldo pega un salto el día 1. */
-    const gastoPorBanco=gastoDelMesPorBanco(monthExp, acc.ent);
-    const spent=gastoPorBanco[acc.ent]||0;
-    acc.value = acc.value + accInject(acc) - spent;                 // mes cerrado: + inyección de nómina − gasto
+    const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
+    const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
+    acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
+    /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
+       repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
+       entrada lo cerró un cliente anterior (no conoce el mapa) o la regla vieja: se trata como viejo.
+       Los últimos 12: más atrás nadie resuelve repetidos. */
+    if(!viejo){
+      const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
+      const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
+      acc.cierreReglas=m;
+    }
     // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
     // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
     // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
-    if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null)).toFixed(2);
+    // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
+    // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
+    if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
     // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
     // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // SOLO si la cuenta no tiene ya movimientos reales de Open Banking (2026-08-03): desde que TR
-    // sincroniza de verdad, el round-up/saveback/aporte YA entran como gastos reales categoría
-    // "inversion" (ver `applyInvestBuy` en 08-motor-bank.js, disparado desde `importObExpenses` y
-    // `setCat`) — sumarlos aquí TAMBIÉN los contaba dos veces (una simulada, otra real).
-    // El cargo de un recibo no cuenta como «el banco ya trae sus movimientos»: esa fila antes ni
-    // existía, y con ella sola el cierre dejaba de restar el redondeo y el aporte (revisión del
-    // 12/10/2026, medido: 1771,72 pasaba a 1772,52).
-    const obFed = (s.expenses||[]).some(function(e){ return e.source==="ob" && e.ent===acc.ent && !cargoDeRecibo(e, s); });
-    if(!obFed){
-      /* El round-up y el saveback se estiman de los MISMOS gastos que en vivo. Durante el mes,
-         `11-app-main.js:1483` los calcula sobre una lista ya filtrada por `expenseCountsCash`;
-         aquí se calculaban sobre el mes ENTERO, así que al cerrar podían comerse compras con
-         tarjeta de bancos que no son de gasto diario y el saldo de TR daba un salto el día 1.
-         Divergencia vieja, encontrada al revisar FIN-01 (9/9). Misma regla en los dos sitios. */
-      const monthExpCash = monthExp.filter(function(e){ return expenseCountsCash(e, s); });
-      // Misma regla que en vivo (`recompensasEstimadas`): solo su banco, y nada si TR ya avisó de lo real
-      // (eso ya restó del efectivo y ya sumó a su posición: simularlo otra vez lo contaría dos veces).
-      const rec = recompensasEstimadas(s, acc, monthExpCash, +new Date(ay, am, 1), true);
-      const ru = rec.ru, sb = rec.sb;
+    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
+    if(!cierre.obFed){
+      const ru = cierre.ru, sb = cierre.sb;
       if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
       const contrib = ru + sb;                                       // total que entra a la inversión (€)
       /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
@@ -3278,11 +3532,8 @@ function reconcileTR(s){
       if(contrib>0 && acc.rewardInv){
         const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
         if(inv){
-          const cInv = inv.cur==="USD" ? contrib/(s.fx||1) : contrib;   // a la moneda de la inversión
-          const precio = (inv.shares>0 && inv.value>0) ? inv.value/inv.shares : 0;
-          if(precio) inv.shares = +(inv.shares + cInv/precio).toFixed(6);
-          inv.value = +((inv.value||0)+cInv).toFixed(2);
-          inv.cost  = +((inv.cost||0)+cInv).toFixed(2);
+          const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
+          inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
           ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
         }
         s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
@@ -3313,17 +3564,20 @@ function reconcileTR(s){
     s.accounts.forEach(function(a2){
       if(a2.spendFrom) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
-      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) : 0);
+      // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
+      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) + devueltoEn(a2, key) : 0);
       // El sobre de efectivo SÍ arrastra sus propias compras al cerrar: durante el mes
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
-      if(isEfectivoEnt(a2)) v -= (gastoPorBanco["efectivo"]||0);
+      if(isEfectivoEnt(a2)) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}
     guard++;
   }
+  // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
+  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
   s.trAnchor=cmKey;
   return s;
 }
@@ -3513,7 +3767,8 @@ function aplicarRecompensasTR(state, nowMs){
       // El cierre del mes anterior al aviso (o de su mismo mes) estimó este dinero: fuera, lo paga el aviso.
       const mesAviso=mkOf(new Date(ms)), mesAntes=mkOf(new Date(new Date(ms).getFullYear(), new Date(ms).getMonth()-1, 1));
       if(est && (ce.ym===mesAviso || ce.ym===mesAntes)){
-        if(k==="roundup") a.value=+((a.value||0)+est.eur).toFixed(2);
+        // Devolver la estimación del cierre no cambia con qué reglas se ancló la cuenta: la marca la sigue (`ponValor`, 07).
+        if(k==="roundup") ponValor(a, +((a.value||0)+est.eur).toFixed(2));
         // Si el puente de TR reescribió esa posición después del cierre, lo estimado ya no está en ella.
         const pos=est.inv && (s.investments||[]).find(function(i){ return i.id===est.inv; });
         if(est.inv && est.c && !(pos && pos.brokerAt && ce.at && pos.brokerAt>=ce.at)) s=reverseInvestBuy(s, est.inv, est.sh, est.c, est.eur);
@@ -4170,7 +4425,7 @@ function seedFlows(s){
   // (base = hoy − netoYaOcurrido) para que el saldo mostrado vuelva a ser el real y evolucione bien.
   if(!s._dynBalAnchored){
     const cy=new Date().getFullYear(), cm=new Date().getMonth()+1, td=new Date().getDate();
-    (s.accounts||[]).forEach(function(a){ if(!a.spendFrom && llevaNetoDeBanco(s.accounts, a)){ a.value = +(((a.value||0) - monthNetForAccount(s, a.ent, cy, cm, td))).toFixed(2); } });
+    (s.accounts||[]).forEach(function(a){ if(!a.spendFrom && llevaNetoDeBanco(s.accounts, a)) ponValor(a, +(((a.value||0) - monthNetForAccount(s, a.ent, cy, cm, td))).toFixed(2)); });
     s._dynBalAnchored=true;
   }
   // deuda dinámica: ancla el saldo actual al mes de hoy si aún no tenía ancla (vale para todos)
@@ -4267,7 +4522,8 @@ function loadState(){
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
-    const now=new Date(), s=accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))));
+    // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
+    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -4311,6 +4567,7 @@ Object.assign(LANG.es,{
   "bk_invalid_arrays": "faltan listas de datos o su formato es incorrecto",
   "bk_invalid_rows": "hay registros con formato incorrecto",
   "bk_invalid_settings": "los ajustes tienen un formato incorrecto",
+  "bk_invalid_ahorro": "el ahorro al mes tiene un formato incorrecto",
   "bk_invalid_deleted": "la lista de borrados tiene un formato incorrecto",
   "bk_invalid_duplicate_id": "hay identificadores repetidos",
   "bk_invalid_amount": "hay importes inválidos",
@@ -4374,6 +4631,7 @@ Object.assign(LANG.en,{
   "bk_invalid_arrays": "data lists are missing or malformed",
   "bk_invalid_rows": "some records are malformed",
   "bk_invalid_settings": "settings are malformed",
+  "bk_invalid_ahorro": "monthly savings are malformed",
   "bk_invalid_deleted": "the list of deletions is malformed",
   "bk_invalid_duplicate_id": "identifiers are repeated",
   "bk_invalid_amount": "some amounts are invalid",
@@ -4437,6 +4695,7 @@ Object.assign(LANG.ca,{
   "bk_invalid_arrays": "falten llistes de dades o el format és incorrecte",
   "bk_invalid_rows": "hi ha registres amb format incorrecte",
   "bk_invalid_settings": "els ajustos tenen un format incorrecte",
+  "bk_invalid_ahorro": "l'estalvi al mes té un format incorrecte",
   "bk_invalid_deleted": "la llista de baixes té un format incorrecte",
   "bk_invalid_duplicate_id": "hi ha identificadors repetits",
   "bk_invalid_amount": "hi ha imports invàlids",
@@ -4464,7 +4723,7 @@ Object.assign(LANG.ca,{
   "bk_field_assets": "Béns",
   "bk_field_debts": "Deutes",
   "bk_field_fixed": "Rebuts",
-  "bk_field_goals": "Objectius",
+  "bk_field_goals": "Metes",
   "bk_field_settings": "Configuració",
   "bk_field_deleted": "Baixes recordades",
   "bk_field_bankTx": "Moviments dels bancs",
@@ -4508,19 +4767,17 @@ Object.assign(LANG.es, {
   plan_edit_changed:"Este dato cambió o se borró. Cierra y vuelve a abrir la edición para ver la versión actual.",
   plan_edit_saved:"Cambios guardados",
   db_edit_title:"Editar deuda",
-  db_edit_named:"Editar {name}", db_day_prompt:"Sin día de cobro · ponle día",
+  db_day_prompt:"Sin día de cobro · ponle día",
   db_left_count:"Quedan {n}/{tot} cuotas",
-  db_term_hint:"Plazo total, incluidas las cuotas ya pagadas. Déjalo vacío si no lo conoces.",
   db_edit_term_confirm:"¿Guardar con el nuevo plazo?",
   db_edit_term_summary:"Plazo total: {before} → {after} meses. Cuotas pendientes: {leftBefore} → {leftAfter}.",
   db_edit_term_summary_one:"Plazo total: {before} → {after} mes. Cuotas pendientes: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Seguir editando",
   db_edit_projection_changed:"La previsión ha cambiado. Revisa los datos y vuelve a guardar para confirmarla.",
-  db_rate_edit_hint:"Vacío = interés desconocido. 0 = sin intereses. Se guarda al tocar Guardar cambios.",
   db_rate_discount_remove:"Primero quita el descuento del recibo compartido para poner una TAE positiva.",
   db_set_rate:"Añadir interés",
   gl_edit_title:"Editar meta",
-  gl_edit_named:"Editar {name}",
+  
   gl_delete_q:"¿Eliminar «{name}»?",
   gl_delete_sub:"La meta desaparecerá de la lista. Las reglas y las aportaciones anteriores se conservan."
 });
@@ -4552,19 +4809,17 @@ Object.assign(LANG.en, {
   plan_edit_changed:"This item changed or was deleted. Close and reopen the editor to see the current version.",
   plan_edit_saved:"Changes saved",
   db_edit_title:"Edit debt",
-  db_edit_named:"Edit {name}", db_day_prompt:"No payment day · set a day",
+  db_day_prompt:"No payment day · set a day",
   db_left_count:"{n}/{tot} payments left",
-  db_term_hint:"Total term, including payments already made. Leave blank if unknown.",
   db_edit_term_confirm:"Save with the new term?",
   db_edit_term_summary:"Total term: {before} → {after} months. Remaining payments: {leftBefore} → {leftAfter}.",
   db_edit_term_summary_one:"Total term: {before} → {after} month. Remaining payments: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Keep editing",
   db_edit_projection_changed:"The projection has changed. Review the details and save again to confirm it.",
-  db_rate_edit_hint:"Blank = unknown interest. 0 = no interest. Saved when you tap Save changes.",
   db_rate_discount_remove:"First remove the discount from the shared bill to set a positive APR.",
   db_set_rate:"Add interest",
   gl_edit_title:"Edit goal",
-  gl_edit_named:"Edit {name}",
+  
   gl_delete_q:"Delete “{name}”?",
   gl_delete_sub:"The goal will disappear from the list. Rules and past contributions are kept."
 });
@@ -4596,21 +4851,19 @@ Object.assign(LANG.ca, {
   plan_edit_changed:"Aquesta dada ha canviat o s’ha esborrat. Tanca i torna a obrir l’edició per veure la versió actual.",
   plan_edit_saved:"Canvis desats",
   db_edit_title:"Edita el deute",
-  db_edit_named:"Edita {name}", db_day_prompt:"Sense dia de cobrament · posa-hi dia",
+  db_day_prompt:"Sense dia de cobrament · posa-hi dia",
   db_left_count:"Queden {n}/{tot} quotes",
-  db_term_hint:"Termini total, incloses les quotes ja pagades. Deixa’l buit si no el coneixes.",
   db_edit_term_confirm:"Vols desar amb el nou termini?",
   db_edit_term_summary:"Termini total: {before} → {after} mesos. Quotes pendents: {leftBefore} → {leftAfter}.",
   db_edit_term_summary_one:"Termini total: {before} → {after} mes. Quotes pendents: {leftBefore} → {leftAfter}.",
   db_edit_term_cancel:"Continua editant",
   db_edit_projection_changed:"La previsió ha canviat. Revisa les dades i torna a desar per confirmar-la.",
-  db_rate_edit_hint:"Buit = interès desconegut. 0 = sense interessos. Es desa en tocar Desa els canvis.",
   db_rate_discount_remove:"Primer treu el descompte del rebut compartit per posar una TAE positiva.",
   db_set_rate:"Afegeix interès",
-  gl_edit_title:"Edita l’objectiu",
-  gl_edit_named:"Edita {name}",
+  gl_edit_title:"Edita la meta",
+  
   gl_delete_q:"Vols eliminar «{name}»?",
-  gl_delete_sub:"L’objectiu desapareixerà de la llista. Les regles i les aportacions anteriors es conserven."
+  gl_delete_sub:"La meta desapareixerà de la llista. Les regles i les aportacions anteriors es conserven."
 });
 // Plan › Recibos v6, tanda 5: personas, recibos compartidos, «Te deben» y «Lo descuento» (SPEC §5-§6).
 Object.assign(LANG.es,{
@@ -4742,7 +4995,7 @@ Object.assign(LANG.en,{
   fl_ya_entrado:"Already in", fl_llego_btn:"It's arrived", fl_cual:"Which payment is it?", fl_cual_tr:"Which movement is it?",
   fl_otra_forma:"I got it another way", fl_otra_forma_tr:"I moved it another way", fl_no_es:"Not this one", fl_aun_no:"Not here yet",
   fl_mov_de:"{bank} movement", fl_de_a:"from {from} to {to}", fl_otros:"Other movements in {bank}", fl_menos:"Fewer movements", fl_mas:"More movements", fl_sin_parecidos:"No movement of that amount", fl_otro_banco:"Arrived in {bank}", fl_cambiar_cuenta:"Change the account",
-  fl_sin_movs:"No movements in {bank} this month", fl_sin_mov:"No bank movement", fl_elegir:"Pick its movement", fl_llego_parcial:"{x} of {y} in", fl_cuenta_dia:"Your balance counts it on the {d}", fl_enlazado_toast:"{name} linked",
+  fl_sin_movs:"No movements in {bank} this month", fl_sin_mov:"No bank movement", fl_elegir:"Pick its movement", fl_llego_parcial:"{x} of {y} in", fl_cuenta_dia:"Your balance counts it on day {d}", fl_enlazado_toast:"{name} linked",
   fl_entrado_toast:"{name} moves to Already in", fl_vuelve_toast:"{name} is back in Still to come in",
 fl_t_name:"What comes in?", fl_t_name_tr:"What do you move?", fl_name_ph:"Salary, pension…",
   fl_t_amount:"How much?", fl_t_when:"When?", fl_t_to:"Which account does it go into?", fl_t_from:"Which account does it leave?", fl_t_dest:"Which account does it go to?",
@@ -4757,4 +5010,352 @@ Object.assign(LANG.ca,{
 fl_t_name:"Què entra?", fl_t_name_tr:"Què mous?", fl_name_ph:"Nòmina, pensió…",
   fl_t_amount:"Quant?", fl_t_when:"Quan?", fl_t_to:"A quin compte entra?", fl_t_from:"De quin compte surt?", fl_t_dest:"A quin compte va?",
   fl_t_edit:"Editar", fl_r_to:"Entra a", fl_r_from:"Surt de", fl_r_dest:"Va a", fl_s_nomina:"Nòmina", fl_s_pension:"Pensió"
+});
+/* Plan › barra de reparto, hoja «A dónde va tu sueldo», Deudas y Metas nuevas (prototipo aprobado). */
+Object.assign(LANG.es,{
+  rpt_libre_hasta:"Libre hasta hoy",
+  rpt_todo:"Todo asignado",
+  rpt_faltan:"Te faltan",
+  rpt_wait:"Falta tu nómina",
+  rpt_si_gastas_sobra:"Si gastas los {x} que quedan, sobrarían",
+  rpt_si_gastas_falta:"Si gastas los {x} que quedan, faltarían",
+  rpt_gas_pasa:"Tu presupuesto de Gastos pasa de {a} a {b}",
+  rpt_sheet_title:"A dónde va tu sueldo",
+  rpt_entran:"Entran este mes",
+  rpt_sobran:"Te sobran",
+  rpt_rec:"Recibos",
+  rpt_deu:"Deudas",
+  rpt_met:"Metas",
+  rpt_aho:"Ahorro",
+  rpt_gas:"Gastos",
+  rpt_n_rec:"{n} recibos",
+  rpt_n_rec_1:"1 recibo",
+  rpt_n_cuotas:"{n} cuotas",
+  rpt_n_cuotas_1:"1 cuota",
+  rpt_n_ritmo:"{n} con ritmo",
+  rpt_plan_mensual:"Plan mensual",
+  bud_ahorro_mes:"Ahorro al mes",
+  bolsa_emergencia:"Emergencia", bolsa_inversion:"Inversión", bolsa_otros:"Otros", bolsa_propia:"Propio",
+  bolsa_sel:"Apartado", sv_sin_banco:"Sin banco",
+  rpt_gastado_hasta_hoy:"Gastado hasta hoy",
+  rpt_sobre_pres:"{x} sobre presupuesto",
+  rpt_de_x:"{a} de {b}",
+  rpt_gastado:"Gastado",
+  rpt_presupuesto:"Presupuesto",
+  rpt_de_mas:"De más",
+  rpt_quedan:"Quedan",
+  rpt_invertido:"Invertido este mes",
+  rpt_traspaso:"Traspaso propio · no suma",
+  rpt_ver_reparto:"Ver reparto",
+  rpt_chip:"A dónde va tu sueldo",
+  rpt_volver:"Volver",
+  rpt_resta_t:"Restar del presupuesto",
+  rpt_resta_s:"{x} al mes",
+  rpt_salen:"{x} salen de tu presupuesto de Gastos",
+  rpt_te_pasas:"Con esto te pasas {x} del presupuesto",
+  rpt_te_pasarias:"Te pasarías {x} del presupuesto",
+  rpt_sin_pres:"Sin presupuesto",
+  rpt_esc_aria:"Cómo baja tu cuota",
+  rpt_esc_hoy:"Hoy · {x}/mes",
+  rpt_esc_desde:"Desde {m} · {name} · −{x}/mes",
+  rpt_esc_final:"pago final {x} en {m}",
+  rpt_hoy:"Hoy",
+  rpt_datos:"Datos",
+  rpt_eliminar:"Eliminar",
+  rpt_d_hero:"Este mes pagas",
+  rpt_d_sub:"{a} pagados · faltan {b}",
+  rpt_d_debes:"Debes",
+  rpt_d_acaba_antes:"Acaba antes",
+  rpt_d_por_pagar:"Por pagar",
+  rpt_d_pagado:"Ya pagado",
+  rpt_d_terminadas:"Terminadas",
+  rpt_d_sin_cuota:"Sin cuota este mes",
+  rpt_d_falta_dia:"Falta el día",
+  rpt_d_dia:"día",
+  rpt_d_ultima:"Última cuota · acaba {m}",
+  rpt_d_quedan:"Quedan {n} · acaba {m}",
+  rpt_d_acaba:"Acaba {m}",
+  rpt_d_dia_acaba:"Día {d} · acaba {m}",
+  rpt_d_amortizado:"Pendiente · {p}% amortizado",
+  rpt_d_dia_cobro:"Día de cobro",
+  rpt_d_poner_dia:"Poner día",
+  rpt_d_cuota:"Cuota",
+  rpt_d_cuotas:"Cuotas",
+  rpt_d_n_de:"{n} de {tot}",
+  rpt_d_acaba_k:"Acaba",
+  rpt_d_pago_final:"Pago final",
+  rpt_d_interes:"Interés",
+  rpt_d_sin_interes:"Sin interés",
+  rpt_m_de:"de {x} · {p}%",
+  rpt_m_de_solo:"de {x}",
+  rpt_m_de_total:"de {x}",
+  rpt_m_estado:"Estado",
+  rpt_m_sin_prevision:"Sin previsión",
+  rpt_m_faltan:"Faltan",
+  rpt_m_al_mes:"Al mes",
+  rpt_m_sin_ritmo:"Sin ritmo",
+  rpt_m_fecha:"Fecha",
+  rpt_m_sin_fecha:"Sin fecha",
+  rpt_m_desde_gastos:"Desde Gastos",
+  rpt_m_banco:"Banco",
+  rpt_m_apartas:"Apartas",
+  rpt_m_mes:"/mes",
+  rpt_m_a_tiempo_falta:"Para llegar a tiempo",
+  rpt_m_fecha_pasada:"Fecha pasada",
+  rpt_m_n_metas:"{n} metas",
+  rpt_m_n_metas_1:"1 meta",
+  rpt_m_a_tiempo:"A tiempo",
+  rpt_m_todas:"Todas",
+  rpt_m_en_marcha:"En marcha",
+  rpt_m_conseguidas:"Conseguidas"
+});
+Object.assign(LANG.en,{
+  rpt_libre_hasta:"Free so far",
+  rpt_todo:"All assigned",
+  rpt_faltan:"You are short",
+  rpt_wait:"Your paycheck is missing",
+  rpt_si_gastas_sobra:"Spend the {x} left and you'd keep",
+  rpt_si_gastas_falta:"Spend the {x} left and you'd be short",
+  rpt_gas_pasa:"Your Spending budget goes from {a} to {b}",
+  rpt_sheet_title:"Where your pay goes",
+  rpt_entran:"Coming in this month",
+  rpt_sobran:"You have left",
+  rpt_rec:"Bills",
+  rpt_deu:"Debts",
+  rpt_met:"Goals",
+  rpt_aho:"Savings",
+  rpt_gas:"Spending",
+  rpt_n_rec:"{n} bills",
+  rpt_n_rec_1:"1 bill",
+  rpt_n_cuotas:"{n} instalments",
+  rpt_n_cuotas_1:"1 instalment",
+  rpt_n_ritmo:"{n} with a pace",
+  rpt_plan_mensual:"Monthly plan",
+  bud_ahorro_mes:"Savings per month",
+  bolsa_emergencia:"Emergency", bolsa_inversion:"Investing", bolsa_otros:"Other", bolsa_propia:"Own",
+  bolsa_sel:"Pot", sv_sin_banco:"No bank",
+  rpt_gastado_hasta_hoy:"Spent so far",
+  rpt_sobre_pres:"{x} over budget",
+  rpt_de_x:"{a} of {b}",
+  rpt_gastado:"Spent",
+  rpt_presupuesto:"Budget",
+  rpt_de_mas:"Over",
+  rpt_quedan:"Left",
+  rpt_invertido:"Invested this month",
+  rpt_traspaso:"Own transfer · not counted",
+  rpt_ver_reparto:"See breakdown",
+  rpt_chip:"Where your pay goes",
+  rpt_volver:"Back",
+  rpt_resta_t:"Take off the budget",
+  rpt_resta_s:"{x} a month",
+  rpt_salen:"{x} come out of your Spending budget",
+  rpt_te_pasas:"That puts you {x} over budget",
+  rpt_te_pasarias:"You would go {x} over budget",
+  rpt_sin_pres:"No budget",
+  rpt_esc_aria:"How your instalment goes down",
+  rpt_esc_hoy:"Today · {x}/mo",
+  rpt_esc_desde:"From {m} · {name} · −{x}/mo",
+  rpt_esc_final:"final payment {x} in {m}",
+  rpt_hoy:"Today",
+  rpt_datos:"Details",
+  rpt_eliminar:"Delete",
+  rpt_d_hero:"You pay this month",
+  rpt_d_sub:"{a} paid · {b} to go",
+  rpt_d_debes:"You owe",
+  rpt_d_acaba_antes:"Ends first",
+  rpt_d_por_pagar:"To pay",
+  rpt_d_pagado:"Already paid",
+  rpt_d_terminadas:"Finished",
+  rpt_d_sin_cuota:"No instalment this month",
+  rpt_d_falta_dia:"Day missing",
+  rpt_d_dia:"day",
+  rpt_d_ultima:"Last instalment · ends {m}",
+  rpt_d_quedan:"{n} left · ends {m}",
+  rpt_d_acaba:"Ends {m}",
+  rpt_d_dia_acaba:"Day {d} · ends {m}",
+  rpt_d_amortizado:"Outstanding · {p}% paid off",
+  rpt_d_dia_cobro:"Charge day",
+  rpt_d_poner_dia:"Set day",
+  rpt_d_cuota:"Instalment",
+  rpt_d_cuotas:"Instalments",
+  rpt_d_n_de:"{n} of {tot}",
+  rpt_d_acaba_k:"Ends",
+  rpt_d_pago_final:"Final payment",
+  rpt_d_interes:"Interest",
+  rpt_d_sin_interes:"No interest",
+  rpt_m_de:"of {x} · {p}%",
+  rpt_m_de_solo:"of {x}",
+  rpt_m_de_total:"of {x}",
+  rpt_m_estado:"Status",
+  rpt_m_sin_prevision:"No forecast",
+  rpt_m_faltan:"Left",
+  rpt_m_al_mes:"Per month",
+  rpt_m_sin_ritmo:"No pace",
+  rpt_m_fecha:"Date",
+  rpt_m_sin_fecha:"No date",
+  rpt_m_desde_gastos:"From Spending",
+  rpt_m_banco:"Bank",
+  rpt_m_apartas:"You set aside",
+  rpt_m_mes:"/mo",
+  rpt_m_a_tiempo_falta:"To get there on time",
+  rpt_m_fecha_pasada:"Date passed",
+  rpt_m_n_metas:"{n} goals",
+  rpt_m_n_metas_1:"1 goal",
+  rpt_m_a_tiempo:"On time",
+  rpt_m_todas:"All",
+  rpt_m_en_marcha:"In progress",
+  rpt_m_conseguidas:"Achieved"
+});
+Object.assign(LANG.ca,{
+  rpt_libre_hasta:"Lliure fins avui",
+  rpt_todo:"Tot assignat",
+  rpt_faltan:"Et falten",
+  rpt_wait:"Falta la teva nòmina",
+  rpt_si_gastas_sobra:"Si gastes els {x} que queden, en sobrarien",
+  rpt_si_gastas_falta:"Si gastes els {x} que queden, en faltarien",
+  rpt_gas_pasa:"El teu pressupost de Despeses passa de {a} a {b}",
+  rpt_sheet_title:"On va el teu sou",
+  rpt_entran:"Entren aquest mes",
+  rpt_sobran:"Et sobren",
+  rpt_rec:"Rebuts",
+  rpt_deu:"Deutes",
+  rpt_met:"Metes",
+  rpt_aho:"Estalvi",
+  rpt_gas:"Despeses",
+  rpt_n_rec:"{n} rebuts",
+  rpt_n_rec_1:"1 rebut",
+  rpt_n_cuotas:"{n} quotes",
+  rpt_n_cuotas_1:"1 quota",
+  rpt_n_ritmo:"{n} amb ritme",
+  rpt_plan_mensual:"Pla mensual",
+  bud_ahorro_mes:"Estalvi al mes",
+  bolsa_emergencia:"Emergència", bolsa_inversion:"Inversió", bolsa_otros:"Altres", bolsa_propia:"Pròpia",
+  bolsa_sel:"Guardiola", sv_sin_banco:"Sense banc",
+  rpt_gastado_hasta_hoy:"Gastat fins avui",
+  rpt_sobre_pres:"{x} sobre el pressupost",
+  rpt_de_x:"{a} de {b}",
+  rpt_gastado:"Gastat",
+  rpt_presupuesto:"Pressupost",
+  rpt_de_mas:"De més",
+  rpt_quedan:"Queden",
+  rpt_invertido:"Invertit aquest mes",
+  rpt_traspaso:"Traspàs propi · no suma",
+  rpt_ver_reparto:"Veure repartiment",
+  rpt_chip:"On va el teu sou",
+  rpt_volver:"Tornar",
+  rpt_resta_t:"Restar del pressupost",
+  rpt_resta_s:"{x} al mes",
+  rpt_salen:"{x} surten del teu pressupost de Despeses",
+  rpt_te_pasas:"Amb això te'n passes {x} del pressupost",
+  rpt_te_pasarias:"Te'n passaries {x} del pressupost",
+  rpt_sin_pres:"Sense pressupost",
+  rpt_esc_aria:"Com baixa la teva quota",
+  rpt_esc_hoy:"Avui · {x}/mes",
+  rpt_esc_desde:"Des de {m} · {name} · −{x}/mes",
+  rpt_esc_final:"pagament final {x} el {m}",
+  rpt_hoy:"Avui",
+  rpt_datos:"Dades",
+  rpt_eliminar:"Elimina",
+  rpt_d_hero:"Aquest mes pagues",
+  rpt_d_sub:"{a} pagats · falten {b}",
+  rpt_d_debes:"Deus",
+  rpt_d_acaba_antes:"Acaba abans",
+  rpt_d_por_pagar:"Per pagar",
+  rpt_d_pagado:"Ja pagat",
+  rpt_d_terminadas:"Acabades",
+  rpt_d_sin_cuota:"Sense quota aquest mes",
+  rpt_d_falta_dia:"Falta el dia",
+  rpt_d_dia:"dia",
+  rpt_d_ultima:"Última quota · acaba {m}",
+  rpt_d_quedan:"Queden {n} · acaba {m}",
+  rpt_d_acaba:"Acaba {m}",
+  rpt_d_dia_acaba:"Dia {d} · acaba {m}",
+  rpt_d_amortizado:"Pendent · {p}% amortitzat",
+  rpt_d_dia_cobro:"Dia de cobrament",
+  rpt_d_poner_dia:"Posa dia",
+  rpt_d_cuota:"Quota",
+  rpt_d_cuotas:"Quotes",
+  rpt_d_n_de:"{n} de {tot}",
+  rpt_d_acaba_k:"Acaba",
+  rpt_d_pago_final:"Pagament final",
+  rpt_d_interes:"Interès",
+  rpt_d_sin_interes:"Sense interès",
+  rpt_m_de:"de {x} · {p}%",
+  rpt_m_de_solo:"de {x}",
+  rpt_m_de_total:"de {x}",
+  rpt_m_estado:"Estat",
+  rpt_m_sin_prevision:"Sense previsió",
+  rpt_m_faltan:"Falten",
+  rpt_m_al_mes:"Al mes",
+  rpt_m_sin_ritmo:"Sense ritme",
+  rpt_m_fecha:"Data",
+  rpt_m_sin_fecha:"Sense data",
+  rpt_m_desde_gastos:"Des de Despeses",
+  rpt_m_banco:"Banc",
+  rpt_m_apartas:"Reserves",
+  rpt_m_mes:"/mes",
+  rpt_m_a_tiempo_falta:"Per arribar a temps",
+  rpt_m_fecha_pasada:"Data passada",
+  rpt_m_n_metas:"{n} metes",
+  rpt_m_n_metas_1:"1 meta",
+  rpt_m_a_tiempo:"A temps",
+  rpt_m_todas:"Totes",
+  rpt_m_en_marcha:"En marxa",
+  rpt_m_conseguidas:"Aconseguides"
+});
+/* Metas › «Lo básico»: el colchón y la Libertad con objetivo calculado (diseño de Metas, trozo 7). */
+Object.assign(LANG.es,{
+  mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
+  mb_n_meses:"{n} meses",
+  mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
+  mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
+  mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
+  mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar",
+  // «Lo básico» en filas y su ficha (maqueta 29/11).
+  mb_fila_c:"de {x} · {n} meses", mb_lib_cubre:"Ya cubre {n} meses de gastos", mb_lib_cubre_1:"Ya cubre 1 mes de gastos",
+  mb_lib_big:"meses de tus gastos ya cubiertos", mb_lib_big_1:"mes de tus gastos ya cubierto", mb_lib_siguiente:"Siguiente: {h} · faltan {x}", mb_lib_sig:"siguiente: {h}", mb_lib_libre:"la libertad", mb_n_anos:"{n} años",
+  mb_lib_no_llega:"A este ritmo no llega. En {n} años necesitarías {x}/mes", mb_al_mes_media:"Lo que llega a tu cartera, media de {n} meses",
+  mb_lib_camino:"{p} del camino", mb_c_cuanto:"Cuánto quieres tener", mb_l_cuanto:"Cuánto sacarías al año", mb_c_cuentas:"Cuentas que cuentan",
+  mb_c_tope:"Lo que pase de {x} no cuenta aquí.", mb_c_sin_tope:"Cuando haya un mes de gastos, lo que pase del objetivo no contará.",
+  mb_c_marca:"Marca dónde guardas el colchón y su saldo contará solo.", mb_c_sin_cambio:"{n} sin cambio a euros · no suman"
+});
+Object.assign(LANG.en,{
+  mb_basico:"The basics", mb_libertad_t:"Financial freedom",
+  mb_n_meses:"{n} months",
+  mb_tasa_ayuda:"What you could withdraw each year without running out", mb_provisional:"provisional",
+  mb_sin_gasto_c:"We'll work it out after a month of spending", mb_sin_gasto_l:"We'll work it out after a month of spending",
+  mb_ver_proy:"See projection ›", mb_de:"of {x}",
+  mb_puesto:"Put in by you", mb_mercado:"The market", mb_regalo:"Saveback and rewards", mb_en_cartera:"In your portfolio",
+  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_mes_vacio:"No data for {m}", mb_banco_fuera:"{b} not counted: not a daily spending bank", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
+  mb_falta_cambio_1:"Missing the exchange rate for 1 position · approximate", mb_falta_cambio:"Missing the exchange rate for {n} positions · approximate",
+  mb_falta_precio_1:"1 position without a price · not counted", mb_falta_precio:"{n} positions without a price · not counted",
+  mb_oferta_t:"From your budget", mb_oferta:"Create goal “{name}” with {x}/month", mb_descartar:"Dismiss",
+  mb_fila_c:"of {x} · {n} months", mb_lib_cubre:"Already covers {n} months of spending", mb_lib_cubre_1:"Already covers 1 month of spending",
+  mb_lib_big:"months of your spending already covered", mb_lib_big_1:"month of your spending already covered", mb_lib_siguiente:"Next: {h} · {x} to go", mb_lib_sig:"next: {h}", mb_lib_libre:"freedom", mb_n_anos:"{n} years",
+  mb_lib_no_llega:"At this pace you won't get there. In {n} years you'd need {x}/mo", mb_al_mes_media:"What reaches your portfolio, {n}-month average",
+  mb_lib_camino:"{p} of the way", mb_c_cuanto:"How much you want to have", mb_l_cuanto:"How much you'd take out each year", mb_c_cuentas:"Accounts that count",
+  mb_c_tope:"Anything above {x} doesn't count here.", mb_c_sin_tope:"Once there's a month of spending, anything above the target won't count.",
+  mb_c_marca:"Tick where you keep your safety net and its balance will count by itself.", mb_c_sin_cambio:"{n} without a euro rate · not counted"
+});
+Object.assign(LANG.ca,{
+  mb_basico:"El bàsic", mb_libertad_t:"Llibertat financera",
+  mb_n_meses:"{n} mesos",
+  mb_tasa_ayuda:"El que podries retirar cada any sense esgotar-lo", mb_provisional:"provisional",
+  mb_sin_gasto_c:"El calcularem quan tinguis un mes de despeses", mb_sin_gasto_l:"La calcularem quan tinguis un mes de despeses",
+  mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
+  mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
+  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
+  mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
+  mb_falta_precio_1:"1 posició sense preu · no suma", mb_falta_precio:"{n} posicions sense preu · no sumen",
+  mb_oferta_t:"Del teu pressupost", mb_oferta:"Crea la meta «{name}» amb {x}/mes", mb_descartar:"Descarta",
+  mb_fila_c:"de {x} · {n} mesos", mb_lib_cubre:"Ja cobreix {n} mesos de despeses", mb_lib_cubre_1:"Ja cobreix 1 mes de despeses",
+  mb_lib_big:"mesos de les teves despeses ja coberts", mb_lib_big_1:"mes de les teves despeses ja cobert", mb_lib_siguiente:"Següent: {h} · en falten {x}", mb_lib_sig:"següent: {h}", mb_lib_libre:"la llibertat", mb_n_anos:"{n} anys",
+  mb_lib_no_llega:"A aquest ritme no hi arribes. En {n} anys necessitaries {x}/mes", mb_al_mes_media:"El que arriba a la cartera, mitjana de {n} mesos",
+  mb_lib_camino:"{p} del camí", mb_c_cuanto:"Quant vols tenir", mb_l_cuanto:"Quant en trauries cada any", mb_c_cuentas:"Comptes que compten",
+  mb_c_tope:"El que passi de {x} no compta aquí.", mb_c_sin_tope:"Quan hi hagi un mes de despeses, el que passi de l'objectiu no comptarà.",
+  mb_c_marca:"Marca on guardes el coixí i el seu saldo comptarà sol.", mb_c_sin_cambio:"{n} sense canvi a euros · no sumen"
 });

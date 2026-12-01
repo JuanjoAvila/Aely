@@ -181,8 +181,10 @@ test("mes de fin de la prueba: el adeudo sin nombre casa en su día de siempre y
   assert.equal(pagado(19),true,"el día en que acaba la prueba");
   assert.equal(pagado(15),true);assert.equal(pagado(14),false,"cinco días antes del fin");
   assert.equal(pagado(29,30),true);assert.equal(pagado(30,30),false,"cinco días después de su día");
-  // Sigue exigiendo el céntimo exacto y que sea un adeudo.
-  assert.equal(pagado(25,27,{amount:10.01}),false);
+  // Y que sea un adeudo (el redondeo del banco, abajo).
+  // Sin nombre, más allá del redondeo del banco (`CENTIMOS_REDONDEO`, feedback 1/12/2026) no casa solo.
+  assert.equal(pagado(25,27,{amount:10.01}),true,"un céntimo es redondeo");
+  assert.equal(pagado(25,27,{amount:10.15}),false);
   assert.equal(pagado(25,27,{concept:"TRANSFERENCIA"}),false);
   // El mes siguiente, la ventana de siempre: solo alrededor del 25.
   const nov=(dia)=>c.fixedPaymentState(Object.assign(estado([e]),{bankTx:[adeudo(dia,{date:"2026-11-"+String(dia).padStart(2,"0")})]}),e,Y,11,30).paid;
@@ -244,8 +246,8 @@ test("dos recibos en su mes de fin de prueba: un cargo sin nombre no paga los do
 test("cobró distinto el mes de fin de la prueba: también se pregunta si llega en su día de siempre",()=>{
   const e=r("d",25,{pruebaHasta:"2026-10-19"});
   const con=(dia)=>{
-    const t=adeudo(dia,{id:"b"+dia,amount:10.06});
-    return Object.assign(estado([e]),{bankTx:[t],expenses:[{id:"e"+dia,extId:t.id,ent:"sabadell",date:t.date+"T12:00:00.000Z",amount:10.06,merchant:t.merchant,obName:t.merchant,source:"ob",status:"BOOK",category:"otros"}]});
+    const t=adeudo(dia,{id:"b"+dia,amount:10.16});
+    return Object.assign(estado([e]),{bankTx:[t],expenses:[{id:"e"+dia,extId:t.id,ent:"sabadell",date:t.date+"T12:00:00.000Z",amount:10.16,merchant:t.merchant,obName:t.merchant,source:"ob",status:"BOOK",category:"otros"}]});
   };
   const x=c.fixedPaymentCobroDistinto(con(25),e,Y,M,27);
   assert.equal(x&&x.id,"e25","en su día de siempre");

@@ -3,7 +3,7 @@
 // red lenta o sin conexión) y a la vez descarga la versión fresca en segundo plano.
 // La versión nueva queda cacheada y se ve en el SIGUIENTE arranque — mismo comportamiento
 // de actualización que antes (sin recargas a media sesión), pero sin esperar a la red.
-const VERSION = "4.26.110-2026-10-09-798226ce";
+const VERSION = "4.26.110-2026-10-09-2b8d5e3d";
 const CACHE = "micartera-" + VERSION;
 const SHELL = [
   "./", "./index.html", "./manifest.json",
@@ -56,6 +56,11 @@ self.addEventListener("fetch", (e) => {
   const bare = "./" + url.pathname.replace(/^\//, "");
   const isJson = url.pathname.endsWith(".json");
   const isNav = e.request.mode === "navigate";
+  /* Una URL con CUALQUIER parámetro en la query salvo `v` (el cache-bust) -el enlace mágico, la vuelta
+     del banco, la recuperación de contraseña, apikey, otp...- NO se guarda en la caché con su clave: el token quedaría en disco tras caducar. Se
+     sirve igual (el shell no lleva el token) y se cachea solo la ruta limpia (H3 de la revisión E2).*/
+  let conToken = false;
+  url.searchParams.forEach(function (_v, k) { if (k !== "v") conToken = true; });
   e.respondWith(
     caches.match(e.request, { ignoreSearch: true }).then((cached) => {
       const fresh = fetch(e.request)
@@ -64,7 +69,7 @@ self.addEventListener("fetch", (e) => {
             const forReq = res.clone();
             const forBare = res.clone();
             caches.open(CACHE).then((c) => {
-              c.put(e.request, forReq);
+              if (!conToken) c.put(e.request, forReq);
               c.put(bare, forBare).catch(function () {});
             });
           }

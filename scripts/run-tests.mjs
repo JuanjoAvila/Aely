@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { trozoUnit } from "./unit-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -28,7 +29,8 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
    de Actions corre solo su trozo y `--shard=i/N` reparte beta-sources o los e2e entre varios.
    Sin `--part` todo sigue como siempre: `npm test` en local no cambia.
      all           build + unitarios + Deno + e2e (lo de siempre)
-     unit          build + unitarios SIN beta-sources + Deno
+     unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
+                   scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
      beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
      e2e           build + e2e funcionales (con --shard, el trozo i de N de Playwright)
      e2e-perf      build + e2e de rendimiento, con un worker */
@@ -45,18 +47,12 @@ if (!PARTS.includes(part)) { console.error("--part tiene que ser " + PARTS.join(
 const shardOk = /^(\d+)\/(\d+)$/.exec(shard);
 if (shard && (!shardOk || +shardOk[1] < 1 || +shardOk[1] > +shardOk[2])) { console.error("--shard va como i/N con 1 ≤ i ≤ N (llegó «" + shard + "»)"); process.exit(2); }
 // Un trozo sin --part no tiene sentido: «la suite entera, pero un octavo» sería un verde a medias.
-if (shard && !["beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=beta-sources o --part=e2e"); process.exit(2); }
+if (shard && !["unit", "beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources o --part=e2e"); process.exit(2); }
+// --list: dice qué pasos correría este trozo (JSON) y sale sin build ni tests. Lo usa
+// tests/ci-rapida.test.mjs para comprobar que la unión de los trozos es la suite entera.
+const listOnly = process.argv.includes("--list");
 if (part !== "all") console.log("── trozo: " + part + (shard ? " " + shard : "") + " ──");
 
-if (plan.build !== false) {
-  console.log("── build-app ──");
-  const started = performance.now();
-  const build = spawnSync("node", ["scripts/build-app.mjs"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
-  recordTime("build-app", started);
-  if (build.status !== 0) process.exit(1);
-} else {
-  console.log("── build-app ── (omitido)");
-}
 
 const steps = [
   ["sec02-edge-limits-replay", ["node", "tests/sec02-edge-limits-replay.test.mjs"]],
@@ -64,6 +60,7 @@ const steps = [
   ["ingest-native-phase1", ["node", "tests/ingest-native-phase1.test.mjs"]],
   ["fixed-ispaidin", ["node", "tests/fixed-ispaidin.test.mjs"]],
   ["recibos-manual-pausa", ["node", "tests/recibos-manual-pausa.test.mjs"]],
+  ["tr-notis-sordo", ["node", "tests/tr-notis-sordo.test.mjs"]],
   ["pro03-receipt-eve-forecast", ["node", "tests/pro03-receipt-eve-forecast.test.mjs"]],
   ["pr297-r2-plan-sync", ["node", "--test", "--test-concurrency=1", "tests/pr297-r2-plan-sync.test.mjs"]],
   ["fin04-commit", ["node", "--test", "--test-concurrency=1", "tests/fin04-commit.test.mjs"]],
@@ -75,15 +72,18 @@ const steps = [
   ["countup-no-baja", ["node", "--test", "tests/countup-no-baja.test.mjs"]],
   ["avatar-iniciales", ["node", "--test", "tests/avatar-iniciales.test.mjs"]],
   ["ux16-ajustador", ["node", "--test", "tests/ux16-ajustador.test.mjs"]],
+  ["vibracion-fija", ["node", "--test", "tests/vibracion-fija.test.mjs"]],
   ["inicio-deuda-futura", ["node", "--test", "tests/inicio-deuda-futura.test.mjs"]],
   ["fin37-debt-startday-once", ["node", "tests/fin37-debt-startday-once.test.mjs"]],
   ["run-deno-tests", ["node", "tests/run-deno-tests.test.mjs"]],
   ["inicio-grafica-reservas", ["node", "tests/inicio-grafica-reservas.test.mjs"]],
+  ["grafica-1m-ultimo-dia", ["node", "tests/grafica-1m-ultimo-dia.test.mjs"]],
   ["patrimonio-serie-oraculo", ["node", "tests/patrimonio-serie-oraculo.test.mjs"]],
   ["compras-identicas-ids", ["node", "--test", "tests/compras-identicas-ids.test.mjs"]],
   ["deudas-metas-edicion", ["node", "tests/deudas-metas-edicion.test.mjs"]],
   ["deudas-metas-revision", ["node", "tests/deudas-metas-revision.test.mjs", "--mutations"]],
   ["deudas-plazo-cuota", ["node", "tests/deudas-plazo-cuota.test.mjs"]],
+  ["deudas-fin-mes", ["node", "--test", "--test-concurrency=1", "tests/deudas-fin-mes.test.mjs"]],
   ["deudas-mes-madrid", ["node", "--test", "--test-concurrency=1", "tests/deudas-mes-madrid.test.mjs"]],
   ["deudas-alargar-plazo", ["node", "tests/deudas-alargar-plazo.test.mjs"]],
   ["deudas-lo-descuento", ["node", "tests/deudas-lo-descuento.test.mjs"]],
@@ -107,8 +107,17 @@ const steps = [
   ["debt-payment-state", ["node", "tests/debt-payment-state.test.mjs"]],
   ["plazos-deuda", ["node", "tests/plazos-deuda.test.mjs"]],
   ["deuda-ultima-cuota", ["node", "tests/deuda-ultima-cuota.test.mjs"]],
+  ["deuda-ultima-cuota-sin-cargo", ["node", "tests/deuda-ultima-cuota-sin-cargo.test.mjs"]],
+  ["cobros-parciales", ["node", "tests/cobros-parciales.test.mjs"]],
+  ["recibos-centimos", ["node", "tests/recibos-centimos.test.mjs"]],
   ["amortizar-centimos", ["node", "tests/amortizar-centimos.test.mjs"]],
+  ["amortizar-resto-vencida", ["node", "tests/amortizar-resto-vencida.test.mjs"]],
+  ["red-viva", ["node", "tests/red-viva.test.mjs"]],
   ["deudas-fin-centimos", ["node", "tests/deudas-fin-centimos.test.mjs"]],
+  ["din05-dia-31", ["node", "tests/din05-dia-31.test.mjs"]],
+  ["backfill-lotes", ["node", "tests/backfill-lotes.test.mjs"]],
+  ["f10-actualizar-en-curso", ["node", "tests/f10-actualizar-en-curso.test.mjs"]],
+  ["din06-te-deben-remates", ["node", "tests/din06-te-deben-remates.test.mjs"]],
   ["deuda-ultima-marca", ["node", "tests/deuda-ultima-marca.test.mjs"]],
   ["payment-evidence-ui", ["node", "tests/payment-evidence-ui.test.mjs"]],
   ["payment-presentation", ["node", "tests/payment-presentation.test.mjs"]],
@@ -124,6 +133,7 @@ const steps = [
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
   ["help-assistant", ["node", "tests/help-assistant.test.mjs"]],
   ["guard-privacy", ["node", "scripts/guard-privacy.mjs"]],
+  ["pre-push-historial", ["node", "--test", "--test-concurrency=1", "tests/pre-push-historial.test.mjs"]],
   ["check-syntax", ["node", "scripts/check-syntax.mjs"]],
   ["pure-logic-notes", ["node", "tests/pure-logic-notes.test.mjs"]],
   ["beta-source-parse", ["node", "tests/beta-source-parse.test.mjs"]],
@@ -143,6 +153,8 @@ const steps = [
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
+  ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
+  ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
   // La suite de Pages puede durar más que el antiguo tope de diez minutos del promote.
   ["wait-promote-deploy", ["node", "tests/wait-promote-deploy.test.mjs"]],
   // El espejo de la memoria en docs/memoria/ tiene que ir al día: es lo único que ve una sesión
@@ -180,6 +192,8 @@ const steps = [
   ["fin19-cross-bank-identity", ["node", "--test", "--test-concurrency=1", "tests/fin19-cross-bank-identity.test.mjs"]],
   // La categoría que él elige no la deshace un pull ni la palabra clave del servidor (INC-0210-02).
   ["categoria-manual-persistente", ["node", "tests/categoria-manual-persistente.test.mjs"]],
+  // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
+  ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
   ["no-lock-icons", ["node", "tests/no-lock-icons.test.mjs"]],
   ["webdebug-guard", ["node", "tests/webdebug-guard.test.mjs"]],
@@ -208,6 +222,18 @@ const steps = [
   ["ob-hueco-sync", ["node", "tests/ob-hueco-sync.test.mjs"]],
   ["ob-hueco-recuperado", ["node", "tests/ob-hueco-recuperado.test.mjs"]],
   ["reserva-dinero", ["node", "tests/reserva-dinero.test.mjs"]],
+  ["metas-ahorro-mensual", ["node", "tests/metas-ahorro-mensual.test.mjs"]],
+  ["ahorro-bolsas", ["node", "tests/ahorro-bolsas.test.mjs"]],
+  ["metas-migracion", ["node", "tests/metas-migracion.test.mjs"]],
+  ["plan-reparto-ahorromes", ["node", "tests/plan-reparto-ahorromes.test.mjs"]],
+  ["gasto-real-medio", ["node", "tests/gasto-real-medio.test.mjs"]],
+  ["meta-objetivo", ["node", "tests/meta-objetivo.test.mjs"]],
+  ["meta-libertad-cartera", ["node", "tests/meta-libertad-cartera.test.mjs"]],
+  ["datos-inversion-frescura", ["node", "tests/datos-inversion-frescura.test.mjs"]],
+  ["colchon-efectivo", ["node", "tests/colchon-efectivo.test.mjs"]],
+  ["libertad-meta", ["node", "tests/libertad-meta.test.mjs"]],
+  ["meta-libertad-aportacion", ["node", "tests/meta-libertad-aportacion.test.mjs"]],
+  ["metas-dinero-revision", ["node", "tests/metas-dinero-revision.test.mjs"]],
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],
   ["goals-three-way", ["node", "--test", "tests/goals-three-way.test.mjs"]],
   ["goals-review-remates", ["node", "--test", "tests/goals-review-remates.test.mjs"]],
@@ -226,9 +252,18 @@ const steps = [
   ["presupuesto-categoria", ["node", "tests/presupuesto-categoria.test.mjs"]],
   ["month-window", ["node", "tests/month-window.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
+  ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
+  ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
+  ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],
+  ["plan-fin-deuda", ["node", "tests/plan-fin-deuda.test.mjs"]],
+  ["plan-cerrado-interruptor", ["node", "tests/plan-cerrado-interruptor.test.mjs"]],
+  ["presupuesto-deudas-servidor", ["node", "tests/presupuesto-deudas-servidor.test.mjs"]],
   ["cuotas-deudas", ["node", "tests/cuotas-deudas.test.mjs"]],
   ["meta-aportacion", ["node", "tests/meta-aportacion.test.mjs"]],
   ["widget-coherente", ["node", "tests/widget-coherente.test.mjs"]],
+  ["traspaso-propio-derivado", ["node", "tests/traspaso-propio-derivado.test.mjs"]],
+  ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
+  ["ciclo-ingreso-recurrente", ["node", "tests/ciclo-ingreso-recurrente.test.mjs"]],
   ["widget-arbitraje", ["node", "tests/widget-arbitraje.test.mjs"]],
   ["native-event-debounce", ["node", "tests/native-event-debounce.test.mjs"]],
   ["pro03-native-precomputed-alert", ["node", "tests/pro03-native-precomputed-alert.test.mjs"]],
@@ -242,6 +277,7 @@ const steps = [
   ["expense-transfer-rename", ["node", "--test", "--test-concurrency=1", "tests/expense-transfer-rename.test.mjs"]],
   ["divisa-original", ["node", "tests/divisa-original.test.mjs"]],
   ["wallet-notis", ["node", "tests/wallet-notis.test.mjs"]],
+  ["ingest-comercio-numerico", ["node", "tests/ingest-comercio-numerico.test.mjs"]],
   ["invest-category", ["node", "tests/invest-category.test.mjs"]],
   ["recompensas-tr", ["node", "tests/recompensas-tr.test.mjs"]],
   ["tr-monthly-invest-confirm", ["node", "tests/tr-monthly-invest-confirm.test.mjs"]],
@@ -271,6 +307,10 @@ const steps = [
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
   ["recibos-238-fijos-dobles", ["node", "--test", "tests/recibos-238-fijos-dobles.test.mjs"]],
+  ["recibos-240-saldo", ["node", "--test", "tests/recibos-240-saldo.test.mjs"]],
+  ["saldos-240", ["node", "--test", "tests/saldos-240.test.mjs"]],
+  ["dinero-240-clientes", ["node", "--test", "tests/dinero-240-clientes.test.mjs"]],
+  ["valor-con-marca", ["node", "--test", "tests/valor-con-marca.test.mjs"]],
   ["recibos-prueba-permanencia", ["node", "--test", "tests/recibos-prueba-permanencia.test.mjs"]],
   ["recibos-renombrar", ["node", "tests/recibos-renombrar.test.mjs"]],
   ["recibos-t4-book-edit-state", ["node", "--test", "tests/recibos-t4-book-edit-state.test.mjs"]],
@@ -280,6 +320,7 @@ const steps = [
   ["recibo-un-cargo-un-recibo", ["node", "tests/recibo-un-cargo-un-recibo.test.mjs"]],
   ["fin27-book-charge-month", ["node", "tests/fin27-book-charge-month.test.mjs"]],
   ["fin27-balance-reanchor", ["node", "tests/fin27-balance-reanchor.test.mjs"]],
+  ["ob-quitar-cuenta", ["node", "tests/ob-quitar-cuenta.test.mjs"]],
   ["recibos-bajas-y-union", ["node", "tests/recibos-bajas-y-union.test.mjs"]],
   ["recibos-meses-a-mano", ["node", "tests/recibos-meses-a-mano.test.mjs"]],
   ["recibos-pausa-cifra", ["node", "--test", "tests/recibos-pausa-cifra.test.mjs"]],
@@ -288,11 +329,18 @@ const steps = [
   ["cuentas-clave-repetida", ["node", "--test", "tests/cuentas-clave-repetida.test.mjs"]],
   ["hist-pagos-mensuales", ["node", "tests/hist-pagos-mensuales.test.mjs"]],
   ["revo-metales-coste", ["node", "tests/revo-metales-coste.test.mjs"]],
+  ["broker-motor", ["node", "tests/broker-motor.test.mjs"]],
+  ["broker-degiro", ["node", "tests/broker-degiro.test.mjs"]],
+  ["broker-ibkr", ["node", "tests/broker-ibkr.test.mjs"]],
+  ["broker-api", ["node", "tests/broker-api.test.mjs"]],
   ["parsers-revolut", ["node", "tests/parsers/revolut.test.mjs"]],
   ["motor-debt", ["node", "tests/motor-debt.test.mjs"]],
   ["reconcile-bank", ["node", "tests/reconcile-bank.test.mjs"]],
   ["onboarding", ["node", "tests/onboarding.test.mjs"]],
   ["expense-bank", ["node", "tests/expense-bank.test.mjs"]],
+  ["apuntar-banco-reserva", ["node", "tests/apuntar-banco-reserva.test.mjs"]],
+  ["recibo-precio-descuento", ["node", "--test", "tests/recibo-precio-descuento.test.mjs"]],
+  ["hogar-endurecido", ["node", "tests/hogar-endurecido.test.mjs"]],
   ["saldo-por-banco", ["node", "tests/saldo-por-banco.test.mjs"]],
   ["traspaso-abona-destino", ["node", "tests/traspaso-abona-destino.test.mjs"]],
   ["ingresos-como-recibos", ["node", "tests/ingresos-como-recibos.test.mjs"]],
@@ -314,6 +362,8 @@ const steps = [
   ["myinvestor-user-initiated", ["node", "tests/myinvestor-user-initiated.test.mjs"]],
   ["cartel-reconectar", ["node", "tests/cartel-reconectar.test.mjs"]],
   ["bank-callback-msg", ["node", "tests/bank-callback-msg.test.mjs"]],
+  ["ronda-e2-nucleo", ["node", "tests/ronda-e2-nucleo.test.mjs"]],
+  ["seg-e2-h", ["node", "tests/seg-e2-h.test.mjs"]],
   ["categorize-limitador", ["node", "tests/categorize-limitador.test.mjs"]],
   ["categorize-handler", ["node", "tests/categorize-handler.test.mjs"]],
   ["seguridad-hogar-eventos", ["node", "tests/seguridad-hogar-eventos.test.mjs"]],
@@ -331,6 +381,7 @@ const steps = [
   ["tr-open-banking", ["node", "tests/tr-open-banking.test.mjs"]],
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
   ["tr-emparejado-automatico", ["node", "tests/tr-emparejado-automatico.test.mjs"]],
+  ["gemelo-deuda", ["node", "--test", "tests/gemelo-deuda.test.mjs"]],
   ["tr-emparejado-revision", ["node", "tests/tr-emparejado-revision.test.mjs"]],
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
   ["ob-iguales-ordinal", ["node", "tests/ob-iguales-ordinal.test.mjs"]],
@@ -347,6 +398,7 @@ const steps = [
   ["inv-dashboard", ["node", "tests/inv-dashboard.test.mjs"]],
   ["financing", ["node", "tests/financing.test.mjs"]],
   ["updates", ["node", "tests/updates.test.mjs"]],
+  ["ota-firma", ["node", "tests/ota-firma.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).
@@ -394,6 +446,15 @@ const denoEnLista = [
   "supabase/functions/bank-disconnect/lifecycle.test.ts",
   "supabase/functions/bank-callback/generation-fence.test.ts",
   "supabase/functions/_shared/imports-fijos.test.ts",
+  "supabase/functions/_shared/eb-revocar.test.ts",
+  "supabase/functions/delete-account/revocacion.test.ts",
+  "supabase/functions/_shared/errores-cerrados.test.ts",
+  "supabase/functions/_shared/ratelimit-ip.test.ts",
+  // Brókers por API (19/11): firma de Kraken contra el ejemplo oficial, códigos de Flex y que una
+  // clave que pueda mover dinero no se guarde nunca.
+  "supabase/functions/_shared/brokers/kraken.test.ts",
+  "supabase/functions/_shared/brokers/ibkr.test.ts",
+  "supabase/functions/_shared/brokers/handlers.test.ts",
 ];
 const buscaDeno = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
   .flatMap((d) => d.isDirectory() ? buscaDeno(dir + "/" + d.name)
@@ -410,10 +471,31 @@ let failed = false;
 const planSteps = plan.steps === "all" || !plan.steps
   ? steps
   : steps.filter(([name]) => plan.steps.includes(name));
+const unitSteps = planSteps.filter(([name]) => name !== "beta-sources");
+// El bloque Deno cuenta como un paso más del reparto («ingest-deno»): va entero en un solo trozo.
+const denoEnPlan = plan.deno !== false;
+const unitMios = part === "unit" && shard
+  ? new Set(trozoUnit([...unitSteps.map(([name]) => name), ...(denoEnPlan ? ["ingest-deno"] : [])], shard))
+  : null;
 const runSteps = part === "all" ? planSteps
-  : part === "unit" ? planSteps.filter(([name]) => name !== "beta-sources")
+  : part === "unit" ? unitSteps.filter(([name]) => !unitMios || unitMios.has(name))
   : part === "beta-sources" ? planSteps.filter(([name]) => name === "beta-sources")
   : [];
+const runDeno = denoEnPlan && (part === "all" || (part === "unit" && (!unitMios || unitMios.has("ingest-deno"))));
+if (listOnly) {
+  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno }));
+  process.exit(0);
+}
+
+if (plan.build !== false) {
+  console.log("── build-app ──");
+  const started = performance.now();
+  const build = spawnSync("node", ["scripts/build-app.mjs"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+  recordTime("build-app", started);
+  if (build.status !== 0) process.exit(1);
+} else {
+  console.log("── build-app ── (omitido)");
+}
 if (part === "beta-sources" && !runSteps.length) console.log("\n── beta-sources ── (el plan no lo pide)");
 for (const [name, cmd] of runSteps) {
   console.log(`\n── ${name}${name === "beta-sources" && shard ? " " + shard : ""} ──`);
@@ -428,7 +510,7 @@ for (const [name, cmd] of runSteps) {
   }
 }
 
-if (plan.deno !== false && (part === "all" || part === "unit")) {
+if (runDeno) {
   console.log("\n── ingest-deno ──");
   const denoTests = denoEnLista;
   for (const testFile of denoTests) {
@@ -447,7 +529,7 @@ if (plan.deno !== false && (part === "all" || part === "unit")) {
       ? ["test", "--cached-only", "--no-lock", "--no-prompt", "--node-modules-dir=none", "--allow-read=supabase/functions,src/modules", "--fail-fast=1", testFile]
       : /myinvestor-(counter|token-race)\.test|bank-callback\/generation-fence\.test/.test(testFile)
       ? ["test", "--node-modules-dir=none", "--allow-read=supabase/functions", ...(testFile.includes("generation-fence.test") ? ["--fail-fast=1"] : []), testFile]
-      : testFile.includes("imports-fijos.test")
+      : /imports-fijos\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test/.test(testFile)
       ? ["test", "--allow-read=supabase/functions", testFile]
       : testFile.includes("crypto.test")
       ? ["test", "--allow-env", testFile]
