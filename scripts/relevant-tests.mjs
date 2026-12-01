@@ -24,6 +24,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { UNIT_SHARDS } from "./unit-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -41,6 +42,9 @@ export const CORE = [
   "playwright.config.mjs",
   "scripts/e2e-serve-cierra.cjs",
   "scripts/run-tests.mjs",
+  // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
+  // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
+  "scripts/unit-shards.mjs", "scripts/suite-verificada.mjs",
   // Reparar el guardián de revisión tras un CI fallido no puede publicar la unión
   // pendiente sólo con Node y saltarse sus pantallas (publicador109, 8/10/2026).
   "tests/beta-veredictos.test.mjs",
@@ -1029,7 +1033,16 @@ export function planFromFiles(files) {
    aparte para los de rendimiento, que se miden con un worker y sin vecinos. Un plan acotado a tres
    specs no levanta ocho Chromium para nada. */
 export const E2E_SHARDS = 8;
-export const BETA_SOURCES_SHARDS = 4;
+// 4 → 8 (1/12/2026): con 4, el trozo más lento de un plan completo llegaba a 36 min (run 45759256790)
+// y era el cuello de toda la CI de beta. Los unitarios van en UNIT_SHARDS trozos (scripts/unit-shards.mjs).
+export const BETA_SOURCES_SHARDS = 8;
+export { UNIT_SHARDS };
+/* ¿Es la suite ENTERA? Lo imprime el job «plan» como «plan-completo=si»: el promote y el deploy de
+   Pages (scripts/suite-verificada.mjs) solo se saltan su suite si el run verde de ese árbol lo dice. */
+export function planCompleto(plan) {
+  return !!plan && plan.build !== false && plan.deno !== false && plan.playwright !== false
+    && plan.e2e === "all" && (plan.steps === "all" || !plan.steps);
+}
 export function ciJobs(plan, specsEnDisco) {
   const steps = plan.steps === "all" || !plan.steps ? "all" : plan.steps;
   const betaSources = steps === "all" || steps.includes("beta-sources");
@@ -1042,7 +1055,8 @@ export function ciJobs(plan, specsEnDisco) {
     e2e.push({ part: "e2e-perf", shard: "" });
   }
   const bs = betaSources ? Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_SHARDS) : [];
-  return { unit, betaSources, bs, e2e };
+  const unitShards = unit ? Array.from({ length: UNIT_SHARDS }, (_, i) => (i + 1) + "/" + UNIT_SHARDS) : [];
+  return { unit, unitShards, betaSources, bs, e2e };
 }
 
 export function filesFromGit(before, sha) {
@@ -1074,6 +1088,7 @@ function printPlan(plan) {
   console.log("  build=" + plan.build + "  deno=" + plan.deno + "  playwright=" + plan.playwright);
   console.log("  steps: " + steps);
   console.log("  e2e: " + e2e);
+  console.log("plan-completo=" + (planCompleto(plan) ? "si" : "no"));
 }
 
 const self = fileURLToPath(import.meta.url);
@@ -1110,9 +1125,10 @@ if (self.toLowerCase() === invoked.toLowerCase()) {
     // El plan entero en una línea: cada job lo vuelve a escribir en su máquina en vez de recalcularlo.
     fs.appendFileSync(ghOut, "plan=" + JSON.stringify(plan) + "\n");
     fs.appendFileSync(ghOut, "unit=" + jobs.unit + "\n");
+    fs.appendFileSync(ghOut, "unit_shards=" + JSON.stringify(jobs.unitShards) + "\n");
     fs.appendFileSync(ghOut, "beta_sources=" + JSON.stringify(jobs.bs) + "\n");
     fs.appendFileSync(ghOut, "e2e=" + JSON.stringify(jobs.e2e) + "\n");
-    console.log("  CI: unit=" + jobs.unit + "  beta-sources=" + jobs.bs.length + " trozos  e2e=" + jobs.e2e.length + " jobs");
+    console.log("  CI: unit=" + jobs.unitShards.length + " trozos  beta-sources=" + jobs.bs.length + " trozos  e2e=" + jobs.e2e.length + " jobs");
   }
   const summary = process.env.GITHUB_STEP_SUMMARY;
   if (summary) {

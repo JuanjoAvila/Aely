@@ -215,6 +215,7 @@ jobs:
       plan: ${{ steps.plan.outputs.plan }}
       deno: ${{ steps.plan.outputs.deno }}
       unit: ${{ steps.plan.outputs.unit }}
+      unit_shards: ${{ steps.plan.outputs.unit_shards }}
       beta_sources: ${{ steps.plan.outputs.beta_sources }}
       e2e: ${{ steps.plan.outputs.e2e }}
     steps:
@@ -239,14 +240,22 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: node scripts/relevant-tests.mjs --ci
 
+  # Unitarios en trozos (1/12/2026): en una sola máquina eran 27 min y el cuello de la CI. El reparto
+  # es por peso medido (scripts/unit-shards.mjs) y la unión de los trozos es la suite entera
+  # (tests/ci-rapida.test.mjs lo comprueba con `run-tests --list`).
   unit:
     needs: plan
-    if: needs.plan.outputs.unit == 'true'
+    if: needs.plan.outputs.unit == 'true' && needs.plan.outputs.unit_shards != '[]' && needs.plan.outputs.unit_shards != ''
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.unit_shards) }}
     concurrency:
-      group: beta-tests-unit
+      group: beta-tests-unit-${{ strategy.job-index }}
       cancel-in-progress: true
+    name: unit (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -260,12 +269,12 @@ jobs:
         if: needs.plan.outputs.deno == 'true'
         with:
           deno-version: v2.x
-      - name: Unitarios y Deno (sin beta-sources)
+      - name: Unitarios y Deno (sin beta-sources), un trozo
         env:
           PLAN: ${{ needs.plan.outputs.plan }}
         run: |
           printf '%s' "$PLAN" > relevant-plan.json
-          node scripts/run-tests.mjs --plan relevant-plan.json --part unit
+          node scripts/run-tests.mjs --plan relevant-plan.json --part unit --shard ${{ matrix.shard }}
 
   beta-sources:
     needs: plan

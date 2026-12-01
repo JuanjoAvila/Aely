@@ -44,8 +44,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  promote:
+  # SUBIDAS EN ≤5 MIN (1/12/2026, orden suya). Antes el paso «Tests» repetía TODA la suite en serie
+  # en este mismo job: 9393 s (~2,6 h, run 46659395118), y luego el deploy de Pages la repetía otra
+  # vez. Ahora:
+  #   1. `verificar` fija el SHA exacto de beta que se va a subir y pregunta a la API si la CI de
+  #      beta ya pasó la suite ENTERA en verde sobre ese mismo árbol (scripts/suite-verificada.mjs:
+  #      todos los jobs en success, todas las matrices completas y el plan «plan-completo=si»).
+  #   2. Si sí, los trozos de suite de aquí se saltan. Si no (o la API falla: ante la duda se
+  #      prueba), corren TODOS, en trozos paralelos como la CI de beta (~20 min, no 2,6 h).
+  #   3. `promote` solo arranca si (1) dijo verificada o si todos los trozos salieron verdes, y
+  #      sube EXACTAMENTE ese SHA (no lo que haya en origin/beta en ese momento: si alguien empuja
+  #      a beta mientras tanto, lo nuevo no se cuela sin probar).
+  verificar:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.sha.outputs.sha }}
+      verificada: ${{ steps.ver.outputs.verificada }}
     steps:
       - name: Comprobar la confirmación
         if: ${{ inputs.confirmar != 'SUBIR' }}
@@ -64,6 +79,7 @@ jobs:
           fetch-depth: 0
 
       - name: ¿Hay algo que subir?
+        id: sha
         run: |
           git fetch origin main beta
           if [ -z "$(git log origin/main..origin/beta --oneline)" ]; then
@@ -73,32 +89,142 @@ jobs:
             echo '::error::la rama beta no tiene nada que main no tenga ya. Nada que promocionar.'
             exit 1
           fi
-          echo "### Se va a subir a producción" >> $GITHUB_STEP_SUMMARY
-          git log origin/main..origin/beta --oneline >> $GITHUB_STEP_SUMMARY
+          # ⚠ `refs/remotes/origin/beta` y no `beta` a secas: existe también un TAG `beta` (la
+          # release rodante de pruebas) y git se quedaría con el tag (ver la nota del 2026-07-28).
+          SHA=$(git rev-parse refs/remotes/origin/beta)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          # El deploy de Pages lee esta línea del log (scripts/suite-verificada.mjs --promote-run).
+          echo "beta-sha=$SHA"
+          echo "### Se va a subir a producción (beta $SHA)" >> $GITHUB_STEP_SUMMARY
+          git log origin/main..$SHA --oneline >> $GITHUB_STEP_SUMMARY
 
-      # Los mismos tests que el deploy: que una beta esté probada a mano no exime de la suite.
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
-      # ⚠ `git checkout beta` A SECAS NO VALE: la release rodante de pruebas crea un **tag**
-      # llamado `beta`, así que el nombre es ambiguo y git se queda con el TAG. Esto estuvo
-      # ejecutando los tests contra un árbol de hace semanas (detectado el 2026-07-28: la
-      # promoción fallaba por una prueba que ya estaba arreglada en la rama). O sea que la red de
-      # seguridad no miraba lo que se iba a publicar. `-B ... origin/beta` es inequívoco.
-      - name: Tests
+
+      - name: ¿La CI de beta ya pasó la suite entera sobre este árbol?
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/suite-verificada.mjs --sha "${{ steps.sha.outputs.sha }}"
+
+  # Los mismos tests que el deploy: que una beta esté probada a mano no exime de la suite. Solo si
+  # la CI de beta no la dejó ya en verde para este árbol. La suite entera (sin --plan), en trozos.
+  # docs-frescura mira la rama chequeada; el workflow_dispatch nace en `main` y si no forzamos
+  # GITHUB_REF_NAME=beta exige un bump absurdo de toda la ronda beta.
+  unit:
+    needs: verificar
+    if: needs.verificar.outputs.verificada != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los mismos trozos que UNIT_SHARDS en scripts/unit-shards.mjs.
+        shard: ["1/3", "2/3", "3/3"]
+    name: unit (${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.verificar.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        with:
+          deno-version: v2.x
+      - name: Unitarios y Deno, un trozo
         run: |
-          git checkout -B beta origin/beta
           git log -1 --oneline
-          # docs-frescura mira la rama chequeada; el workflow_dispatch nace en `main` y si no
-          # forzamos esto, GITHUB_REF_NAME=main exige un bump absurdo de toda la ronda beta.
-          echo "GITHUB_REF_NAME=beta" >> "$GITHUB_ENV"
+          npm ci
+          GITHUB_REF_NAME=beta node scripts/run-tests.mjs --part unit --shard ${{ matrix.shard }}
+
+  beta-sources:
+    needs: verificar
+    if: needs.verificar.outputs.verificada != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los mismos trozos que BETA_SOURCES_SHARDS en scripts/relevant-tests.mjs.
+        shard: ["1/8", "2/8", "3/8", "4/8", "5/8", "6/8", "7/8", "8/8"]
+    name: beta-sources (${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.verificar.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: beta-sources, un trozo
+        run: |
+          npm ci
+          GITHUB_REF_NAME=beta node scripts/run-tests.mjs --part beta-sources --shard ${{ matrix.shard }}
+
+  e2e:
+    needs: verificar
+    if: needs.verificar.outputs.verificada != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        # Los mismos trozos que E2E_SHARDS en scripts/relevant-tests.mjs, más rendimiento aparte.
+        include:
+          - { part: e2e, shard: "1/8" }
+          - { part: e2e, shard: "2/8" }
+          - { part: e2e, shard: "3/8" }
+          - { part: e2e, shard: "4/8" }
+          - { part: e2e, shard: "5/8" }
+          - { part: e2e, shard: "6/8" }
+          - { part: e2e, shard: "7/8" }
+          - { part: e2e, shard: "8/8" }
+          - { part: e2e-perf, shard: "" }
+    name: ${{ matrix.part }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ needs.verificar.outputs.sha }}
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: e2e, un trozo
+        env:
+          PART: ${{ matrix.part }}
+          SHARD: ${{ matrix.shard }}
+        run: |
           npm ci
           # Borrar SOLO el .list no basta: la imagen del runner trae la fuente tambien en
           # formato deb822 (.sources). Se quita cualquier fuente que apunte a dl.google.com.
           sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
           sudo grep -rl "dl.google.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
           npx playwright install chromium --with-deps
-          node scripts/run-tests.mjs
+          GITHUB_REF_NAME=beta node scripts/run-tests.mjs --part "$PART" ${SHARD:+--shard "$SHARD"}
+
+  promote:
+    needs: [verificar, unit, beta-sources, e2e]
+    # `always()` para evaluar la condición aunque los trozos se hayan saltado (verificada) o
+    # fallado. Sube solo si: verificar en verde Y (la CI de beta ya lo probó O todos los trozos de
+    # aquí salieron verdes). Un trozo rojo, cancelado o saltado sin verificar → no se sube nada.
+    if: >-
+      always() && needs.verificar.result == 'success' && (
+        needs.verificar.outputs.verificada == 'true' || (
+          needs.unit.result == 'success' && needs.beta-sources.result == 'success' && needs.e2e.result == 'success'))
+    runs-on: ubuntu-latest
+    env:
+      BETA_SHA: ${{ needs.verificar.outputs.sha }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
 
       # 2026-08-17: `6644d4fa` (APK 41) se hizo en `main` y no volvió a `beta`. Un promote vacío
       # hace `merge -X theirs origin/beta` y habría pintado apk.json 40 / 4.16.2 encima de la 41
@@ -109,9 +235,9 @@ jobs:
         run: |
           git fetch origin main beta
           main_code=$(git show origin/main:android/app/build.gradle | grep -m1 'versionCode' | grep -oE '[0-9]+')
-          beta_code=$(git show origin/beta:android/app/build.gradle | grep -m1 'versionCode' | grep -oE '[0-9]+')
+          beta_code=$(git show "$BETA_SHA":android/app/build.gradle | grep -m1 'versionCode' | grep -oE '[0-9]+')
           main_ver=$(git show origin/main:VERSION | tr -d '[:space:]')
-          beta_ver=$(git show origin/beta:VERSION | tr -d '[:space:]')
+          beta_ver=$(git show "$BETA_SHA":VERSION | tr -d '[:space:]')
           echo "APK versionCode  main=$main_code  beta=$beta_code"
           echo "VERSION          main=$main_ver  beta=$beta_ver"
           if [ -z "$main_code" ] || [ -z "$beta_code" ]; then
@@ -174,7 +300,7 @@ jobs:
           if [ -z "$TANDAS" ]; then
             # Preferir beta en conflictos: main a veces tiene cherry-picks parciales
             # (4.12.3/4.12.4) que chocan con la ronda entera (falló el promote 5/8).
-            git merge --no-ff -X theirs origin/beta -m "Promocionar beta a producción (probada y aprobada en el móvil)"
+            git merge --no-ff -X theirs "$BETA_SHA" -m "Promocionar beta a producción (probada y aprobada en el móvil)"
           else
             echo "$TANDAS" | tr ',' '\n' | while read -r T; do
               [ -n "$T" ] || continue
@@ -190,7 +316,6 @@ jobs:
               git merge --no-ff "origin/tanda/$T" -m "Promocionar tanda «$T» a producción (probada y aprobada en el móvil)"
             done
           fi
-          git push origin main
 
       - name: Cherry-pick de commits sueltos (parche urgente)
         if: ${{ inputs.commits != '' }}
@@ -239,7 +364,19 @@ jobs:
           printf '%s' "$NUEVA" > VERSION
           git add VERSION
           git commit -m "release($NUEVA): parche urgente — commits sueltos de beta, sin esperar al resto de la ronda"
-          git push origin main
+
+      # UN MERGE PUEDE ROMPER LA SINTAXIS (memoria promote-merge-theirs): `-X theirs` resuelve los
+      # conflictos a ciegas y puede dejar un módulo que no parsea aunque beta y main parsearan por
+      # separado. La suite ya probó beta, no el resultado del merge: esto mira el resultado ANTES de
+      # empujar nada. Si falla, main no se toca.
+      - name: Sintaxis del resultado del merge (antes de empujar)
+        run: |
+          git log -1 --oneline
+          npm ci
+          npm run test:syntax
+
+      - name: Empujar main
+        run: git push origin main
 
       # ⚠ ESTE PASO NO SOBRA: un push hecho con el GITHUB_TOKEN del propio workflow **NO dispara
       # otros workflows** (protección de GitHub contra bucles infinitos). O sea que el `push` de
@@ -251,6 +388,8 @@ jobs:
         timeout-minutes: 55
         env:
           GH_TOKEN: ${{ github.token }}
+          # El deploy se salta su suite si este run ya la pasó en verde sobre el mismo árbol.
+          PROMOTE_RUN_ID: ${{ github.run_id }}
         run: node scripts/wait-promote-deploy.mjs
 
       - name: Resumen

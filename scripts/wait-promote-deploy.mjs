@@ -84,7 +84,10 @@ async function main() {
   const run = await waitPromotedDeploy({
     sha, version,
     listRuns: async () => (await api(endpoint)).workflow_runs,
-    dispatch: () => command("gh", ["workflow", "run", "deploy.yml", "--ref", "main"]),
+    // Con el id del promote, el deploy se salta su suite si este run ya la pasó sobre el mismo
+    // árbol (scripts/suite-verificada.mjs --promote-run). Sin él, la corre entera como siempre.
+    dispatch: () => command("gh", ["workflow", "run", "deploy.yml", "--ref", "main",
+      ...(/^\d+$/.test(process.env.PROMOTE_RUN_ID || "") ? ["-f", "promote_run=" + process.env.PROMOTE_RUN_ID] : [])]),
     getRun: id => api(`repos/${repo}/actions/runs/${id}`),
     getPage: async () => {
       const base = `https://${repo.split("/")[0].toLowerCase()}.github.io/${repo.split("/")[1]}/`;

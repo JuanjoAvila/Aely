@@ -3,6 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { trozoUnit } from "./unit-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -28,7 +29,8 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
    de Actions corre solo su trozo y `--shard=i/N` reparte beta-sources o los e2e entre varios.
    Sin `--part` todo sigue como siempre: `npm test` en local no cambia.
      all           build + unitarios + Deno + e2e (lo de siempre)
-     unit          build + unitarios SIN beta-sources + Deno
+     unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
+                   scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
      beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
      e2e           build + e2e funcionales (con --shard, el trozo i de N de Playwright)
      e2e-perf      build + e2e de rendimiento, con un worker */
@@ -45,18 +47,12 @@ if (!PARTS.includes(part)) { console.error("--part tiene que ser " + PARTS.join(
 const shardOk = /^(\d+)\/(\d+)$/.exec(shard);
 if (shard && (!shardOk || +shardOk[1] < 1 || +shardOk[1] > +shardOk[2])) { console.error("--shard va como i/N con 1 ≤ i ≤ N (llegó «" + shard + "»)"); process.exit(2); }
 // Un trozo sin --part no tiene sentido: «la suite entera, pero un octavo» sería un verde a medias.
-if (shard && !["beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=beta-sources o --part=e2e"); process.exit(2); }
+if (shard && !["unit", "beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources o --part=e2e"); process.exit(2); }
+// --list: dice qué pasos correría este trozo (JSON) y sale sin build ni tests. Lo usa
+// tests/ci-rapida.test.mjs para comprobar que la unión de los trozos es la suite entera.
+const listOnly = process.argv.includes("--list");
 if (part !== "all") console.log("── trozo: " + part + (shard ? " " + shard : "") + " ──");
 
-if (plan.build !== false) {
-  console.log("── build-app ──");
-  const started = performance.now();
-  const build = spawnSync("node", ["scripts/build-app.mjs"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
-  recordTime("build-app", started);
-  if (build.status !== 0) process.exit(1);
-} else {
-  console.log("── build-app ── (omitido)");
-}
 
 const steps = [
   ["sec02-edge-limits-replay", ["node", "tests/sec02-edge-limits-replay.test.mjs"]],
@@ -157,6 +153,7 @@ const steps = [
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
+  ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
   // La suite de Pages puede durar más que el antiguo tope de diez minutos del promote.
   ["wait-promote-deploy", ["node", "tests/wait-promote-deploy.test.mjs"]],
@@ -474,10 +471,31 @@ let failed = false;
 const planSteps = plan.steps === "all" || !plan.steps
   ? steps
   : steps.filter(([name]) => plan.steps.includes(name));
+const unitSteps = planSteps.filter(([name]) => name !== "beta-sources");
+// El bloque Deno cuenta como un paso más del reparto («ingest-deno»): va entero en un solo trozo.
+const denoEnPlan = plan.deno !== false;
+const unitMios = part === "unit" && shard
+  ? new Set(trozoUnit([...unitSteps.map(([name]) => name), ...(denoEnPlan ? ["ingest-deno"] : [])], shard))
+  : null;
 const runSteps = part === "all" ? planSteps
-  : part === "unit" ? planSteps.filter(([name]) => name !== "beta-sources")
+  : part === "unit" ? unitSteps.filter(([name]) => !unitMios || unitMios.has(name))
   : part === "beta-sources" ? planSteps.filter(([name]) => name === "beta-sources")
   : [];
+const runDeno = denoEnPlan && (part === "all" || (part === "unit" && (!unitMios || unitMios.has("ingest-deno"))));
+if (listOnly) {
+  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno }));
+  process.exit(0);
+}
+
+if (plan.build !== false) {
+  console.log("── build-app ──");
+  const started = performance.now();
+  const build = spawnSync("node", ["scripts/build-app.mjs"], { cwd: root, stdio: "inherit", shell: process.platform === "win32" });
+  recordTime("build-app", started);
+  if (build.status !== 0) process.exit(1);
+} else {
+  console.log("── build-app ── (omitido)");
+}
 if (part === "beta-sources" && !runSteps.length) console.log("\n── beta-sources ── (el plan no lo pide)");
 for (const [name, cmd] of runSteps) {
   console.log(`\n── ${name}${name === "beta-sources" && shard ? " " + shard : ""} ──`);
@@ -492,7 +510,7 @@ for (const [name, cmd] of runSteps) {
   }
 }
 
-if (plan.deno !== false && (part === "all" || part === "unit")) {
+if (runDeno) {
   console.log("\n── ingest-deno ──");
   const denoTests = denoEnLista;
   for (const testFile of denoTests) {

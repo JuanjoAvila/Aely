@@ -3,13 +3,19 @@ name: Deploy a GitHub Pages
 on:
   push:
     branches: [main]
-  workflow_dispatch: {}   # permite lanzarlo a mano desde la pestaña Actions
+  workflow_dispatch:      # permite lanzarlo a mano desde la pestaña Actions
+    inputs:
+      promote_run:
+        description: 'Id del run del promote que ya pasó la suite (lo rellena el promote; vacío = lo normal)'
+        required: false
+        default: ''
 
 # Permisos mínimos para publicar en Pages
 permissions:
   contents: read
   pages: write
   id-token: write
+  actions: read   # scripts/suite-verificada.mjs: leer los runs de la CI de beta y sus logs
 
 # Un despliegue a la vez; no canceles el que esté en curso
 concurrency:
@@ -26,10 +32,26 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20
+      # NO REPETIR LA SUITE SI YA ESTÁ VERDE PARA ESTE ÁRBOL (1/12/2026, orden suya: subidas ≤5 min).
+      # Este job la corría entera en serie (~2,5-3 h) sobre un main que, tras un promote, suele ser
+      # byte a byte el árbol de beta que la CI ya probó entero. Se salta solo si
+      # scripts/suite-verificada.mjs lo demuestra (mismo árbol + run verde con plan completo, o el
+      # promote que lanzó esto pasó la suite él mismo); si no, o si la API falla, corre como siempre.
+      - name: ¿Suite ya verificada para este árbol?
+        id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PROMOTE_RUN: ${{ inputs.promote_run }}
+        run: node scripts/suite-verificada.mjs --sha HEAD ${PROMOTE_RUN:+--promote-run "$PROMOTE_RUN"}
       - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: steps.ver.outputs.verificada != 'true'
         with:
           deno-version: v2.x
+      - name: Privacidad (siempre)
+        if: steps.ver.outputs.verificada == 'true'
+        run: node scripts/guard-privacy.mjs
       - name: Tests + privacidad
+        if: steps.ver.outputs.verificada != 'true'
         run: |
           npm ci
           # Borrar SOLO el .list no basta: la imagen del runner trae la fuente tambien en
