@@ -7117,7 +7117,8 @@ const sourceBeta273=sourceAt("826040391e82559ac9318e6b647a238d9e4d6b25");
 // 4.26.274 (01/12/2026): sobre la 4.26.273, en `claude/cuadre-274`: lo que quedaba de `claude/recibos-centimos` tras b4c03a096
 // (05222cf6f..41288001b): Deudas cuenta lo cobrado a trozos y lo que cobró el banco, la última cuota admite hasta el 1 % de
 // ajuste, «¿Te llega?» separa la parte de otros por banco y Inicio cuenta cada meta con las cifras de Plan (`metaTarjeta`).
-// Nota sin tanda nueva. Registro: solo beta-266 suma `metaTarjeta` tras `metaVista`. Sin APK nueva.
+// Nota sin tanda nueva. Registro: beta-266 suma `metaTarjeta` tras `metaVista`, y beta-247 el redondeo del banco
+// (`debtPaymentState` lo usa desde 89a8850c1 para las piezas a mano). Sin APK nueva.
 test("Catálogo274 abre la nota 4.26.274 sin tanda nueva, declara las vivas que cambian con el cuadre, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta273("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta273("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
@@ -7139,7 +7140,13 @@ test("Catálogo274 abre la nota 4.26.274 sin tanda nueva, declara las vivas que 
   const esperado=structuredClone(integrated),F9="src/modules/09-tab-debts-goals.js",w=esperado["beta-266"].web;
   const i=w.findIndex(u=>u.file===F9&&u.function==="metaVista");
   assert.ok(i>=0,"beta-266 ya vigilaba metaVista");w.splice(i+1,0,{file:F9,function:"metaTarjeta"});
-  assert.deepEqual(registro,esperado,"el registro solo suma metaTarjeta en beta-266");
+  // El pago con varias piezas a mano (89a8850c1) hace que `debtPaymentState` llame a `centimosRedondeo` y lea CENTIMOS_REDONDEO:
+  // beta-247 era el único alcance que llega a `debtPaymentState` sin ellos. Los suma al final, como los 127 de la 273.
+  const M8="src/modules/08-motor-bank.js",w7=esperado["beta-247"].web;
+  assert.ok(w7.some(u=>u.function==="debtPaymentState")&&!w7.some(u=>u.function==="centimosRedondeo"),"beta-247 llegaba al pago sin el redondeo");
+  w7.push({file:M8,function:"centimosRedondeo"},{file:M8,data:"CENTIMOS_REDONDEO"});
+  assert.deepEqual(Object.keys(esperado).filter(k=>(esperado[k].web||[]).some(u=>u.function==="debtPaymentState")&&!esperado[k].web.some(u=>u.function==="centimosRedondeo")),[],"todo alcance que llega al pago vigila el redondeo");
+  assert.deepEqual(registro,esperado,"el registro suma metaTarjeta en beta-266 y el redondeo en beta-247");
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta273(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   // El cuadre toca el reparto (17), Plan › Deudas y Metas (18), la tarjeta de Inicio (03), «¿Te llega?» (08/14) y el pago de

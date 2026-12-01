@@ -225854,6 +225854,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
