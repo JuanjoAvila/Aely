@@ -7112,6 +7112,47 @@ const sourceBeta271=sourceAt("1a79a63356b3519dd18e6244f01171a659d89a97");
 const sourceCierre271=sourceAt("61e451f041a0ed6b07b92af19f9026c1170adeb9");
 // La 272 servida (cabeza de beta antes de la 273): 31ec1481d, el cierre de la 272 con su evidencia. Catálogo272 pasa a histórico con la 273.
 const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
+// La 273 servida (cabeza de beta antes de la 274): 826040391, el cierre de la 273 con su evidencia. Catálogo273 pasa a histórico con la 274.
+const sourceBeta273=sourceAt("826040391e82559ac9318e6b647a238d9e4d6b25");
+// 4.26.274 (01/12/2026): sobre la 4.26.273, en `claude/cuadre-274`: lo que quedaba de `claude/recibos-centimos` tras b4c03a096
+// (05222cf6f..41288001b): Deudas cuenta lo cobrado a trozos y lo que cobró el banco, la última cuota admite hasta el 1 % de
+// ajuste, «¿Te llega?» separa la parte de otros por banco y Inicio cuenta cada meta con las cifras de Plan (`metaTarjeta`).
+// Nota sin tanda nueva. Registro: solo beta-266 suma `metaTarjeta` tras `metaVista`. Sin APK nueva.
+test("Catálogo274 abre la nota 4.26.274 sin tanda nueva, declara las vivas que cambian con el cuadre, lo que cambia el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta273("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta273("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.273");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|metaTarjeta|otrosByBank|pagadoC|faltaC|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,5,lang+": cinco puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: solo beta-266 suma la función que comparten la tarjeta de Inicio y la ficha de Plan, tras metaVista.
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const esperado=structuredClone(integrated),F9="src/modules/09-tab-debts-goals.js",w=esperado["beta-266"].web;
+  const i=w.findIndex(u=>u.file===F9&&u.function==="metaVista");
+  assert.ok(i>=0,"beta-266 ya vigilaba metaVista");w.splice(i+1,0,{file:F9,function:"metaTarjeta"});
+  assert.deepEqual(registro,esperado,"el registro solo suma metaTarjeta en beta-266");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta273(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // El cuadre toca el reparto (17), Plan › Deudas y Metas (18), la tarjeta de Inicio (03), «¿Te llega?» (08/14) y el pago de
+  // una cuota con varias piezas a mano (`debtPaymentState`, 08), que vigilan doce de las trece: vuelven a pedir revisión.
+  // beta-246 no lo alcanza.
+  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-245","beta-244","beta-243","dinero-242"],"cambian las que vigilan el motor de recibos y deudas");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.273 (01/12/2026): sobre la 4.26.272, en `claude/menta-273`: el borde menta del salto a una deuda cuelga de `.rpt-row` (antes de la
 // `.v4-debt-card` que ya no se pinta) y fuera `useEditable`, sin llamada ni descriptor. Las otras siete sin llamada (relDay,
 // occAmount, oneoffPast, gemeloGrupo, billsCountAll, billsGroupMonthly, billGlyph) se quedan: las citan descriptores aprobados y
@@ -7124,9 +7165,9 @@ const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 // bump: por eso esta versión) y 54 reglas CSS sin uso fuera (0f3ad13e5). Nota sin tanda nueva y registro intacto. Contra lo
 // servido (1a79a6335) ninguna viva cambia de huella: el CSS quitado no es ancla de nadie. Contra el cierre de la 271
 // (61e451f04) cambian las diez que vigilan `cuotaTrozoCasa`. Sin APK nueva.
-test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, declara las vivas que cambian con el motor de recibos, lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo273 histórico abre la nota 4.26.273 sin tanda nueva, declara las vivas que cambian con el motor de recibos, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta272("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta272("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta273(f));
   assert.equal(before[0].v,"4.26.272");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

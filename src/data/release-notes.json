@@ -1,5 +1,38 @@
 [
   {
+    "v": "4.26.274",
+    "d": "2026-12-01",
+    "t": {
+      "es": "Deudas, recibos y metas con las mismas cuentas en todas partes",
+      "en": "Debts, bills and goals with the same numbers everywhere",
+      "ca": "Deutes, rebuts i metes amb els mateixos comptes a tot arreu"
+    },
+    "items": {
+      "es": [
+        "Deudas enseña lo que ya has pagado de cada cuota y lo que falta, también cuando el banco la cobra en dos veces.",
+        "La última cuota de un pago a plazos, como la del gimnasio, ya se da por pagada aunque el banco cobre unos céntimos de más.",
+        "«¿Te llega?» separa lo que es tuyo de la parte que pagan otros en un recibo compartido.",
+        "Las metas salen con las mismas cifras en Inicio y en Plan.",
+        "Los recibos pagados en dos veces solo cuentan como pagados si entre los dos suman la cuota."
+      ],
+      "en": [
+        "Debts shows how much of each installment you have already paid and how much is left, also when the bank charges it in two goes.",
+        "The last installment of a payment plan, like the gym one, now counts as paid even if the bank charges a few cents more.",
+        "“Will it cover?” separates what is yours from the part others pay on a bill you split.",
+        "Goals show the same figures on Home and in Plan.",
+        "Bills paid in two goes only count as paid if together they add up to the installment."
+      ],
+      "ca": [
+        "Deutes mostra el que ja has pagat de cada quota i el que falta, també quan el banc la cobra en dues vegades.",
+        "L’última quota d’un pagament a terminis, com la del gimnàs, ja es dona per pagada encara que el banc cobri uns cèntims de més.",
+        "«T’arriba?» separa el que és teu de la part que paguen altres en un rebut compartit.",
+        "Les metes surten amb les mateixes xifres a Inici i a Pla.",
+        "Els rebuts pagats en dues vegades només compten com a pagats si entre tots dos sumen la quota."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.273",
     "d": "2026-12-01",
     "t": {
