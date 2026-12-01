@@ -3266,13 +3266,6 @@
   .mb-prov{display:inline-block;padding:0 8px;border-radius:10px;font-style:normal;font-size:11px;font-weight:700;letter-spacing:.02em;color:var(--tan);background:color-mix(in srgb,var(--tan) 14%,transparent);vertical-align:2px;}
   html[data-theme="light"] .mb-prov{color:#82600A;}
   .mb-fade{animation:mbfade .18s ease-out both;}
-  /* Anillo de la Libertad en la fila (maqueta 29/11): una barra al 1 % no se mueve nunca; el anillo va de hito en hito de meses cubiertos. */
-  .mb-ring{position:relative;width:44px;height:44px;display:grid;place-items:center;}
-  .mb-ring>svg{position:absolute;inset:0;}
-  .mb-ring circle{fill:none;stroke-width:4;}
-  .mb-ring-t{stroke:var(--track);}
-  .mb-ring-v{stroke:var(--mint);stroke-linecap:round;transition:stroke-dasharray .6s cubic-bezier(.2,.8,.2,1);}
-  .mb-ring>span{position:relative;font-family:'Fraunces',Georgia,serif;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
   /* Qué cuentas forman el colchón: casilla de 22 px y fila entera tocable (48 px), saldo a la derecha. */
   .mb-cuentas{margin-top:6px;}
   .mb-chk{width:100%;display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;column-gap:12px;min-height:48px;padding:6px 0;border:0;border-top:1px solid var(--line-soft);background:none;color:inherit;font:inherit;font-size:14px;font-weight:600;text-align:left;cursor:pointer;}
@@ -3310,10 +3303,10 @@
   .mb-proy{display:block;margin:6px auto 0;}
   html.hugetext .mb-chip{font-size:12.5px;white-space:normal;line-height:1.15;}
   html.reduce-motion .mb-fade{animation:none;}
-  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on,html.reduce-motion .mb-ring-v,html.reduce-motion .mb-chk>i{transition:none;}
+  html.reduce-motion .mb-bar>i,html.reduce-motion .mb-chip-on,html.reduce-motion .mb-chk>i{transition:none;}
   @media (prefers-reduced-motion:reduce){
     .mb-fade{animation:none;}
-    .mb-ring-v,.mb-chk>i{transition:none;}
+    .mb-chk>i{transition:none;}
     .mb-bar>i,.mb-chip-on{transition:none;}
   }
   /* Cascada de «A dónde va tu sueldo»: lo que entra, menos cada destino, y el resultado en grande. */
@@ -3475,19 +3468,6 @@
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}
   /* El editor mensual conserva su cifra compacta; el ritmo que estrenó aquí ya es el común. */
   .v4-budget-sheet .v4-ob-stepper .serif{font-size:clamp(36px,11vw,42px);letter-spacing:-1px;min-width:4.1ch;}
-  /* Ahorro por bolsas: una fila que se despliega; cada bolsa, nombre e importe con −/+. */
-  .v4-bud-aho{margin-top:14px;}
-  /* Ahorro al mes de un campo (diseño de Metas, 29/11/2026): la fila con su raya arriba y el enlace a Metas, pequeño, debajo. */
-  .v4-bud-aho-uno{border-top:1px solid var(--line-soft);}
-  .v4-bud-aho-uno .v4-bol-step input{width:7em;}
-  .v4-bud-metas{display:block;min-height:44px;margin:0 0 4px auto;padding:0;border:0;background:none;color:var(--mint-ink,var(--mint));font:inherit;font-weight:700;font-size:13.5px;cursor:pointer;}
-  .v4-bud-metas:focus-visible{outline:2px solid var(--mint);outline-offset:2px;border-radius:6px;}
-  .v4-bol-row{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 10px;padding:7px 0;border-bottom:1px solid var(--line-soft);}
-  .v4-bol-nm small{display:block;font-size:12px;font-weight:500;color:var(--muted);}
-  .v4-bol-campo{display:flex;align-items:center;gap:3px;height:44px;padding:0 9px;border:1px solid var(--line-soft);border-radius:12px;background:var(--sur);}
-  .v4-bol-campo:focus-within{border-color:var(--mint);}
-  .v4-bol-campo i{font-style:normal;color:var(--muted);font-size:14px;}
-  .v4-bud-aho input:focus,.v4-bud-aho .v4-bol-campo input:focus-visible{outline:none;}
   .v4-bol-fold{display:grid;grid-template-rows:0fr;opacity:0;visibility:hidden;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s .3s;}
   .v4-bol-fold.open{grid-template-rows:1fr;opacity:1;visibility:visible;transition:grid-template-rows .3s var(--ease),opacity .2s ease,visibility 0s;}
   .v4-bol-fold>div{overflow:hidden;min-height:0;}
@@ -3499,11 +3479,6 @@
   .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
   @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
   @media (prefers-reduced-motion:reduce){.v4-bol-fold,.v4-bol-fold.open{transition-duration:.01ms !important;transition-delay:0s !important;}.v4-bol-fold.aely-entra{animation:none;}}
-  /* Título e importes se desplazan; Guardar queda siempre a la vista. */
-  .v4-sheet.v4-budget-sheet:has(>.v4-sheet-body){padding-bottom:calc(36px + var(--safe-bottom));}
-  /* Lo que sigue por debajo se funde en vez de quedar rebanado contra el botón. */
-  .v4-budget-sheet>.v4-sheet-body{padding-bottom:40px;scroll-padding:28px 0 40px;-webkit-mask-image:linear-gradient(#000 calc(100% - 40px),transparent);mask-image:linear-gradient(#000 calc(100% - 40px),transparent);}
-  .v4-budget-sheet>.v4-sheet-body.bajado{-webkit-mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(transparent,#000 28px,#000 calc(100% - 40px),transparent);}
   /* El campo nunca más estrecho que «12500,75 €»: con letra grande el «€» se comía el último dígito (26/11).
      Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
   .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
@@ -3516,12 +3491,6 @@
   }
   .aely-sv-eur i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none;}
   .aely-savings-edit-line .ex-del{opacity:.9;}
-  .v4-bol-nm{flex:1 1 110px;min-width:0;font-weight:700;font-size:15px;overflow-wrap:anywhere;}
-  .v4-bol-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.35;}
-  .v4-bol-row>b{font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt,17px);font-weight:550;font-variant-numeric:tabular-nums;white-space:nowrap;margin-left:auto;}
-  .v4-bol-step{display:flex;align-items:center;gap:4px;margin-left:auto;}
-  .v4-bol-step button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font:inherit;font-size:22px;font-weight:700;cursor:pointer;}
-  .v4-bol-step input{width:4.6em;height:40px;min-width:0;padding:0;border:0;background:none;color:var(--text);font:inherit;font-size:16px;font-weight:700;text-align:right;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`

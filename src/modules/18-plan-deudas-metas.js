@@ -96,8 +96,8 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
         r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
   }
   if(vista==="aho"){
-    /* El ahorro al mes es `ahorroMes` (se fija en la hoja de Presupuesto de Inicio); debajo, el plan por bróker de siempre
-       (`SavingsPlanCard`, `state.aportaciones`), que ya no es el ahorro sino de dónde sale lo invertido. */
+    /* El ahorro al mes es la suma del plan por bróker y banco (`SavingsPlanCard`, `state.aportaciones`), como antes del
+       «Ahorro al mes» de la hoja del presupuesto (quitado el 30/11/2026 por orden del dueño). */
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
@@ -463,17 +463,20 @@ function mbViejoDia(state){
 // Meses con un decimal y coma de la casa: «3,5».
 function mbMeses(n){ return String(n).replace(".",numDecSep()); }
 /* «Lo básico» en FILAS (maqueta 29/11, puntos 2, 3 y 5): las dos tarjetas gordas rompían el ritmo de la pantalla y sus chips
-   en verde lleno parecían la acción principal. Ahora son la misma fila que «En marcha» (`RptFila`): el colchón con su nivel
-   y la Libertad con un anillo de los meses de gasto que ya cubre (una barra al 1 % no se mueve nunca). La cifra va en el color
-   del texto en las dos; los ajustes (meses, tasa, cuentas) viven en la ficha. Sin crear, tocar la fila la crea con lo de
-   por defecto y abre la ficha: crear sigue siendo un toque suyo, nunca sucede solo. */
-function MbAnillo({pct,texto}){
-  const r=19, c=2*Math.PI*r, w=Math.max(0,Math.min(100,pct||0));
-  return React.createElement("span",{className:"mb-ring"},
-    React.createElement("svg",{viewBox:"0 0 44 44",width:44,height:44,"aria-hidden":"true"},
-      React.createElement("circle",{cx:22,cy:22,r:r,className:"mb-ring-t"}),
-      React.createElement("circle",{cx:22,cy:22,r:r,className:"mb-ring-v",strokeDasharray:(c*w/100)+" "+c,transform:"rotate(-90 22 22)"})),
-    React.createElement("span",{"data-testid":"mb-lib-anillo"},texto));
+   en verde lleno parecían la acción principal. Ahora son la misma fila que «En marcha» (`RptFila`), con la misma ficha
+   cuadrada de nivel. La cifra va en el color del texto en las dos; los ajustes (meses, tasa, cuentas) viven en la ficha.
+   Sin crear, tocar la fila la crea con lo de por defecto y abre la ficha: crear sigue siendo un toque suyo, nunca sucede solo. */
+// «6 meses», «2 años» o «la libertad». Los hitos en años son múltiplos de 12 (`LIB_HITOS`).
+function mbHito(lm){
+  if(lm.libre) return t("mb_lib_libre");
+  return lm.siguiente>=24&&lm.siguiente%12===0?tf("mb_n_anos",{n:lm.siguiente/12}):tf("mb_n_meses",{n:lm.siguiente});
+}
+/* La Libertad lleva la ficha cuadrada con % del colchón (`RptMetaNivel`), con el % hacia el siguiente hito: el aro con
+   «3,5 m» rompía la fila (dueño, 30/11/2026: «rompe la estética de lo del % tan bonico del resto de metas»). */
+function MbNivelLib({lm}){
+  if(lm&&lm.siguiente==null) return React.createElement("div",{className:"rpt-lvl full","data-testid":"mb-lib-nivel"},rptIcon("check",22));
+  if(!lm||!(lm.pct>0)) return React.createElement("div",{className:"rpt-lvl empty","data-testid":"mb-lib-nivel"},lm?React.createElement("span",null,"0%"):rptIcon("plus",18));
+  return React.createElement("div",{className:"rpt-lvl","data-testid":"mb-lib-nivel"},React.createElement("i",{style:{height:lm.pct+"%"}}),React.createElement("span",null,lm.pct+"%"));
 }
 function MbFila({kind,g,state,totals,h}){
   const lib=kind==="libertad";
@@ -484,9 +487,9 @@ function MbFila({kind,g,state,totals,h}){
   const titulo=t(lib?"gl_kind_libertad":"gl_kind_emergencia");
   let l, sub;
   if(lib){
-    const lm=libertadMeses(saved,state);
-    l=React.createElement(MbAnillo,{pct:lm&&lm.siguiente?lm.meses*100/lm.siguiente:0,texto:lm?tf("mb_lib_m",{n:mbMeses(lm.meses)}):"—"});
-    sub=gm.mes==null?t("mb_sin_gasto_l"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)}):"—";
+    const lm=libertadMeses(saved,state,undefined,metaTasaDe(probe));
+    l=React.createElement(MbNivelLib,{lm:lm});
+    sub=gm.mes==null?t("mb_sin_gasto_l"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)})+(lm.siguiente!=null?" · "+tf("mb_lib_sig",{h:mbHito(lm)}):""):"—";
   }else{
     l=React.createElement(RptMetaNivel,{g:probe,gv:gv});
     sub=obj==null?t("mb_sin_gasto_c"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
@@ -570,7 +573,10 @@ function MbFicha({g,state,totals,h,onClose}){
   // En Libertad `gv.monthly` ya es lo que aportas al bróker (o el «Al mes» que él fijó): `metaRitmoMensual` lo devuelve tal cual.
   const ritmo=metaRitmoMensual(state,lib?gv:g);
   const eta=obj>0?goalEta(gv,metaRitmoMensual(state,lib?gv:g)):null;
-  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
+  // Libertad a cientos de años vista: sin fecha, con lo que haría falta al mes para llegar (`libertadEstado`).
+  const le=lib&&obj>0&&!gv.done?libertadEstado(obj-saved,ritmo):null;
+  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):le&&!le.llega?tf("mb_lib_no_llega",{n:LIB_HORIZONTE_MESES/12,x:eur0(le.necesario)})
+    :(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
   const raro=(gm.meses||[]).filter(function(f){ return f.atipico; }).map(function(f){ return monthLong(f.m-1); });
   // Lo que se quedó fuera de la media se dice: un mes sin datos y el banco cuyo gasto no cuenta (rev-metas-dinero H3/H4).
   const vacio=(gm.vacios||[]).map(function(f){ return monthLong(f.m-1); });
@@ -585,13 +591,13 @@ function MbFicha({g,state,totals,h,onClose}){
   const tipos=["fondo","etf","acciones","materias"].filter(function(k){ return porTipo[k]>0; });
   const kvSub=function(k,v,s,test){ return React.createElement("div",{className:"rpt-kv mb-kv2",key:k,"data-testid":test||undefined},
     React.createElement("span",null,k,s&&React.createElement("small",null,s)),React.createElement("b",null,v)); };
-  const lm=lib?libertadMeses(saved,state):null;
+  const lm=lib?libertadMeses(saved,state,undefined,metaTasaDe(g)):null;
   const sel=lib?metaTasaDe(g):metaMesesDe(g);
   // Libertad: lo grande son los meses que ya cubre y el siguiente hito corto; el % del camino entero queda pequeño debajo.
   const cabeza=lib?[
     React.createElement("div",{className:"rpt-big",key:"m","data-testid":"mb-lib-meses",style:{marginTop:8}},lm?mbMeses(lm.meses):"—"),
     React.createElement("div",{className:"rpt-hs",key:"s"},lm?t(lm.meses===1?"mb_lib_big_1":"mb_lib_big"):t("mb_sin_gasto_l")),
-    lm&&lm.siguiente&&React.createElement("p",{className:"mb-nota",key:"h","data-testid":"mb-lib-siguiente"},tf("mb_lib_siguiente",{n:lm.siguiente,x:eur0(lm.faltan)})),
+    lm&&lm.siguiente&&React.createElement("p",{className:"mb-nota",key:"h","data-testid":"mb-lib-siguiente"},tf("mb_lib_siguiente",{h:mbHito(lm),x:eur0(lm.faltan)})),
     React.createElement("p",{className:"mb-ayuda",key:"c","data-testid":"mb-lib-camino"},
       obj!=null?tf("mb_lib_camino",{p:mbPct(Math.floor(pct*10)/10)})+" · ":null,
       React.createElement("span",{"data-testid":"goal-saved"},eur0(saved)),obj!=null?" "+tf("mb_de",{x:mbObj(obj)}):null)]
@@ -614,7 +620,7 @@ function MbFicha({g,state,totals,h,onClose}){
       lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
       lib&&p&&kvSub(t("mb_mercado"),React.createElement("span",{className:p.mercado<0?"neg":"pos"},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))),null,"mb-mercado"),
       lib&&p&&p.regalo>0?kvSub(t("mb_regalo"),eur0(p.regalo),null,"mb-regalo"):null,
-      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.previsto&&a.mes>0?t("mb_previsto"):null,"mb-al-mes"):null,
+      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.previsto&&a.mes>0?t("mb_previsto"):a.n>0&&a.mes>0?tf("mb_al_mes_media",{n:a.n}):null,"mb-al-mes"):null,
       !lib?rptKv(t("rpt_m_al_mes"),ritmo>0?eur0(ritmo):t("rpt_m_sin_ritmo")):null,
       !lib&&rem>0?rptKv(t("rpt_m_faltan"),mbObj(rem)):null,
       !lib&&gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null),

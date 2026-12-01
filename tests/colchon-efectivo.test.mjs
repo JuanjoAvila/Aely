@@ -57,7 +57,7 @@ t("un saldo en otra moneda sin cambio no suma y se cuenta como desconocido", ()=
 
 t("Libertad: meses de gasto que ya cubre la cartera, a la baja, y el siguiente hito", ()=>{
   const l=c.libertadMeses(3550,st(),AHORA);
-  assert.deepEqual({...l},{meses:3.5,siguiente:6,faltan:2450});
+  assert.deepEqual({...l},{meses:3.5,siguiente:6,libre:false,faltan:2450,pct:59});
   assert.equal(c.libertadMeses(0,st(),AHORA).meses,0);
   assert.equal(c.libertadMeses(1000,st({expenses:[]}),AHORA),null,"sin gasto medido, «—»");
 });

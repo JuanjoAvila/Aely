@@ -1,6 +1,8 @@
-// EL PLAN LEE `ahorroMes` (diseño de Metas, 29/11/2026): la fila Ahorro de la cascada es el ahorro al mes fijado; sin
-// fijar (null), la cifra de antes al céntimo (los casos de `ahorro-bolsas.test.mjs`). Lo invertido cubre el ahorro igual
-// que antes: nunca lo apartado en emergencia o en las propias. Cifras inventadas (el repo es público). TZ=UTC.
+// EL PLAN YA NO LEE `ahorroMes` (30/11/2026): del 29 al 30/11 la fila Ahorro de la cascada era el «Ahorro al mes» de la
+// hoja del presupuesto. El dueño lo quitó («que se deje como estaba antes») y la fila vuelve a ser la suma del plan por
+// bróker y banco (`state.aportaciones`), con lo invertido cubriéndola como siempre (nunca lo apartado en emergencia o en
+// las propias). `ahorroMes` sigue guardado en su estado: tenga lo que tenga, la cascada no cambia ni un céntimo.
+// Cifras inventadas (el repo es público). TZ=UTC.
 import assert from "node:assert/strict";
 import {cargarMotor,base,mov} from "./helpers/plan-reparto-fixture.mjs";
 
@@ -16,40 +18,35 @@ const rep=(aps,ahorroMes,invertido)=>{
   return c.planReparto(s,{});
 };
 const fila=r=>[r.aho,r.qAho,r.ahoExtra];
+// Sin fijar, fijado por encima, por debajo, a cero o con basura: lo mismo.
+const valores=[undefined,null,600,599.99,50,0,"600",-5,NaN];
 
-test("sin fijar (null o sin campo): la cifra de antes, al céntimo",()=>{
-  for(const am of [undefined,null]){
-    assert.deepEqual(fila(rep(viejo,am,400)),[40000,0,14950]);
-    assert.deepEqual(fila(rep(mix,am)),[33025,33025,0]);
-    assert.deepEqual(fila(rep(mix,am,350)),[48025,13025,15000]);
+test("Ahorro es la suma de las aportaciones, al céntimo, tenga lo que tenga ahorroMes",()=>{
+  for(const am of valores){
+    assert.equal(rep(viejo,am).ahoPlan,25050,String(am));
+    assert.deepEqual(fila(rep(viejo,am)),[25050,25050,0],String(am));
   }
 });
-test("fijado: Ahorro es ahorroMes, no la suma de las aportaciones",()=>{
-  assert.deepEqual(fila(rep(viejo,600)),[60000,60000,0]);
-  assert.equal(rep(viejo,600).ahoPlan,60000);
-  assert.deepEqual(fila(rep(viejo,599.99)),[59999,59999,0]);
-});
-test("lo invertido cubre el ahorro fijado y lo de más sale aparte",()=>{
-  assert.deepEqual(fila(rep(viejo,600,400)),[60000,20000,0]);
-  assert.deepEqual(fila(rep(viejo,600,800)),[80000,0,20000]);
+test("lo invertido cubre la suma y lo de más sale aparte, como antes del «Ahorro al mes»",()=>{
+  for(const am of valores){
+    assert.deepEqual(fila(rep(viejo,am,400)),[40000,0,14950],String(am));
+    assert.deepEqual(fila(rep(viejo,am,100)),[25050,15050,0],String(am));
+  }
 });
 test("invertir no cubre lo apartado en emergencia ni en las propias",()=>{
-  assert.deepEqual(fila(rep(mix,600,350)),[60000,25000,0]);
-  // Con un ahorro menor que lo apartado, lo invertido es todo de más.
-  assert.deepEqual(fila(rep(mix,50,350)),[40000,5000,35000]);
+  for(const am of valores){
+    assert.deepEqual(fila(rep(mix,am)),[33025,33025,0],String(am));
+    assert.deepEqual(fila(rep(mix,am,350)),[48025,13025,15000],String(am));
+  }
 });
-test("cero fijado es cero, no la suma de siempre",()=>{
-  assert.deepEqual(fila(rep(viejo,0)),[0,0,0]);
-  assert.deepEqual(fila(rep(viejo,0,100)),[10000,0,10000]);
-});
-test("la cascada cuadra: total y libre llevan el ahorro fijado",()=>{
-  const a=rep(viejo,null), b=rep(viejo,600);
-  assert.equal(b.total-a.total,60000-25050);
-  if(a.libre!=null) assert.equal(a.libre-b.libre,60000-25050);
-  assert.equal(b.trozos.find(x=>x.k==="aho").c,60000);
-});
-test("un valor que no es número >= 0 no se fija: vale la suma",()=>{
-  for(const am of ["600",-5,NaN]) assert.equal(rep(viejo,am).aho,25050);
+test("la cascada entera no se mueve: total, libre y el trozo de Ahorro",()=>{
+  const a=rep(viejo,null);
+  for(const am of valores){
+    const b=rep(viejo,am);
+    assert.equal(b.total,a.total,String(am));
+    assert.equal(b.libre,a.libre,String(am));
+    assert.equal(b.trozos.find(x=>x.k==="aho").c,25050,String(am));
+  }
 });
 console.log("\n"+total+" ok, "+fallos+" fallos");
 if(fallos) process.exit(1);

@@ -813,9 +813,10 @@ function bolsasDeAhorro(aps){
   return fijas.slice(0,2).concat(propias,fijas.slice(2));
 }
 function bolsaNombre(b){ return b.kind==="propia"?(b.name||t("d_saving")):t("bolsa_"+b.kind); }
-/* AHORRO AL MES, UN NÚMERO (diseño de Metas, 29/11/2026): `state.ahorroMes` en € (null = sin fijar). El reparto pasa a
-   Metas y `aportaciones` se queda como el plan por bróker de Cartera, así que el ahorro deja de ser su suma. Sin fijar,
-   la suma de siempre: un estado sin migrar (o la nube de una versión anterior) da la misma cifra. Devuelve céntimos. */
+/* AHORRO AL MES, UN NÚMERO (diseño de Metas, 29/11/2026): `state.ahorroMes` en € (null = sin fijar). Desde el 30/11/2026
+   ninguna pantalla lo lee ni lo escribe (el dueño quitó el campo de la hoja del presupuesto: el ahorro se lleva en Metas),
+   pero el dato es suyo y no se borra: la migración y su validación siguen, para que una copia con él no se lea dañada y
+   la nube de la versión anterior no lo pierda. Devuelve céntimos. */
 function ahorroMesFijado(s){ const v=s&&s.ahorroMes; return typeof v==="number"&&isFinite(v)&&v>=0; }
 function ahorroMesCts(s){
   if(ahorroMesFijado(s)) return bolsaCts(s.ahorroMes);

@@ -226622,10 +226622,6 @@
       },
       {
         "file": "src/modules/09-tab-debts-goals.js",
-        "function": "ahorroTexto"
-      },
-      {
-        "file": "src/modules/09-tab-debts-goals.js",
         "function": "SavingsPlanCard"
       },
       {
@@ -226643,22 +226639,7 @@
       },
       {
         "file": "src/shell.html",
-        "from": "  .v4-bud-aho{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  .v4-bol-row{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
         "from": "  .v4-bol-fold{",
-        "to": "}"
-      },
-      {
-        "file": "src/shell.html",
-        "from": "  .v4-bol-step button{",
         "to": "}"
       },
       {
@@ -232310,12 +232291,6 @@
         "includeTo": true
       },
       {
-        "file": "src/shell.html",
-        "from": "  /* Ahorro al mes de un campo (diseño de Metas, 29/11/2026)",
-        "to": "  .v4-bud-metas:focus-visible{",
-        "includeTo": true
-      },
-      {
         "file": "src/modules/11-app-main.js",
         "from": "  // INC-0410 guardado: de aquí al límite está cuándo y qué estado se escribe en disco. Cambiarlo invalida las revisiones que prometen conservar algo al cerrar o recargar.",
         "to": "  // INC-0410 guardado: límite."
@@ -234209,12 +234184,24 @@
         "function": "libertadMeses"
       },
       {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "data": "LIB_HORIZONTE_MESES"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
+        "function": "libertadEstado"
+      },
+      {
         "file": "src/modules/18-plan-deudas-metas.js",
         "function": "mbMeses"
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",
-        "function": "MbAnillo"
+        "function": "mbHito"
+      },
+      {
+        "file": "src/modules/18-plan-deudas-metas.js",
+        "function": "MbNivelLib"
       },
       {
         "file": "src/modules/18-plan-deudas-metas.js",

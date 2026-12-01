@@ -3609,85 +3609,35 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
     React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
 }
 
-/* «Ahorro al mes» es UN número (`state.ahorroMes`, diseño de Metas 29/11/2026): un campo, y el reparto se hace en Metas
-   (el enlace de debajo guarda, cierra la hoja con su bajada de siempre y abre Plan › Metas). `ahorroCts` = lo que vale
-   ahora (sin fijar, la suma de las aportaciones); solo se escribe si se toca. Sin `onSaveAhorro` no sale. */
-function BudgetSheet({open, budget, ahorroCts, onClose, onSave, onSaveAhorro, onMetas}){
+/* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
+   («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
+   `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
+function BudgetSheet({open, budget, onClose, onSave}){
   const [b,setB]=useState(budget||700);
-  const [aho,setAho]=useState(null);         // texto escrito en «Ahorro al mes»; null = sin tocar
-  const [kb,setKb]=useState(null);           // teclado superpuesto: {pad,alto}
-  const [foco,setFoco]=useState(false);      // con foco se escribe sin punto de millar
-  /* Al abrir, todo vuelve a su estado inicial ANTES del primer pintado. La hoja no se desmonta al cerrarse, así que
-     conserva lo de la vez anterior: reiniciarlo en un efecto lo pintaba un instante (la cifra escrita) y luego saltaba
-     a lo suyo: el parpadeo. Actualizar el estado durante el render lo evita. */
+  /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
+     en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
   const [vistaAbierta,setVistaAbierta]=useState(!!open);
   if(!!open!==vistaAbierta){
     setVistaAbierta(!!open);
-    if(open){ setAho(null); setFoco(false); setB(Math.max(100, Math.round(budget||700))); }
+    if(open) setB(Math.max(100, Math.round(budget||700)));
   }
-  // Un cambio de presupuesto que llega por sync no borra lo escrito en el ahorro.
   useEffect(function(){ if(open) setB(Math.max(100, Math.round(budget||700))); },[open,budget]);
   const swipe=useSheetSwipe(!!open, onClose,{closeMs:320,snapMs:300,
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
-  // Si el teclado tapa la ventana sin encogerla, la hoja sube lo que tapa; el campo escrito queda a la vista.
-  useEffect(function(){
-    const vv=window.visualViewport;
-    if(!open||!vv) return undefined;
-    let tm=0;
-    const mira=function(){
-      const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
-      const pad=Math.max(0,window.innerHeight-(vv.height+vv.offsetTop));
-      setKb(pad>80?{pad:Math.round(pad/zoom),alto:Math.round((vv.height-8)/zoom)}:null);
-      clearTimeout(tm);
-      tm=setTimeout(function(){
-        const el=document.activeElement, hoja=swipe.sheetRef.current;
-        if(el&&el.tagName==="INPUT"&&hoja&&hoja.contains(el)) el.scrollIntoView({block:"nearest",behavior:mcReduced()?"auto":"smooth"});
-      },120);
-    };
-    vv.addEventListener("resize",mira); vv.addEventListener("scroll",mira);
-    return function(){ clearTimeout(tm); setKb(null); vv.removeEventListener("resize",mira); vv.removeEventListener("scroll",mira); };
-  },[open]);
   if(!open) return null;
-  const actual=Math.max(0,ahorroCts||0)/100;
-  const raw=aho!=null?aho:ahorroEditable(actual);
-  const visto=!foco&&/\d/.test(raw)?ahorroTexto(ahorroImporteDe(raw)):raw;
-  const nombre=t("bud_ahorro_mes");
-  const guarda=function(){
-    onSave(b);
-    if(onSaveAhorro&&aho!=null){ const c=Math.round(Math.max(0,ahorroImporteDe(aho))*100); if(c!==Math.round(actual*100)) onSaveAhorro(c/100); }
-  };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
-      React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); },
-          style:kb?{marginBottom:kb.pad,maxHeight:kb.alto,paddingBottom:12}:undefined}, swipe.sheetTouch),
+      React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
-        // Desplazada, también se funde por arriba: el texto no se rebana bajo el asa.
-        React.createElement("div",{className:"v4-sheet-body",onScroll:function(e){ e.currentTarget.classList.toggle("bajado",e.currentTarget.scrollTop>1); }},
-        React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:14}}, t("v4_budget_sheet")),
+        React.createElement("div",{className:"serif",style:{fontSize:22,fontWeight:550,marginBottom:8}}, t("v4_budget_sheet")),
+        React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"0 0 18px"}}, t("v4_budget_sheet_h")),
         React.createElement("div",{className:"v4-ob-stepper"},
           React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setB(function(x){ return Math.max(100,x-50); }); }},"−"),
           React.createElement("div",{className:"serif num"}, eur0(b)),
           React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
         ),
-        // Habla del presupuesto: va pegado a él, no encima del ahorro.
-        React.createElement("p",{style:{color:"var(--muted)",fontSize:13.5,lineHeight:1.45,margin:"10px 0 0",textAlign:"center"}}, t("v4_budget_sheet_h")),
-        onSaveAhorro&&React.createElement("div",{className:"v4-bud-aho","data-testid":"budget-ahorro"},
-          React.createElement("div",{className:"v4-bol-row v4-bud-aho-uno"},
-            React.createElement("span",{className:"v4-bol-nm"},React.createElement("span",{className:"v4-bol-t"},nombre)),
-            React.createElement("span",{className:"v4-bol-step"},
-              React.createElement("button",{type:"button","aria-label":"− "+nombre,onClick:function(){ setAho(ahorroEditable(Math.max(0,ahorroImporteDe(raw)-50))); }},"−"),
-              React.createElement("span",{className:"v4-bol-campo"},
-                React.createElement("input",{className:"num","aria-label":nombre,"data-testid":"budget-ahorro-campo",inputMode:"decimal",value:visto,placeholder:"0",
-                  // El valor sin formato se pone antes de seleccionar: si lo pintara React después, se perdería la selección.
-                  onFocus:function(e){ e.target.value=raw; e.target.select(); setFoco(true); },onBlur:function(){ setFoco(false); },onChange:function(e){ setAho(e.target.value); }}),
-                React.createElement("i",{"aria-hidden":"true"},"€")),
-              React.createElement("button",{type:"button","aria-label":"+ "+nombre,onClick:function(){ setAho(ahorroEditable(ahorroImporteDe(raw)+50)); }},"+"))),
-          onMetas&&React.createElement("button",{type:"button",className:"v4-bud-metas","data-testid":"budget-ahorro-metas",
-            onClick:function(){ guarda(); swipe.close(function(){ onClose(); onMetas(); }); }},
-            t("bud_repartir_metas"),React.createElement("span",{"aria-hidden":"true"}," ›")))
-        ),
-        React.createElement("button",{className:"v4-cta",style:{marginTop:0},onClick:function(){ guarda(); swipe.close(); }}, t("save"))
+        React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
 }

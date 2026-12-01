@@ -1103,11 +1103,6 @@ function ahorroEditable(v){
   const n=+v.toFixed(2);
   return (n%1?n.toFixed(2):String(n)).replace(".",numDecSep());
 }
-// Campo SIN foco: además, con punto de millar; con foco se escribe sin él.
-function ahorroTexto(v){
-  const dec=numDecSep(), p=ahorroEditable(v).split(dec);
-  return p[0].replace(/\B(?=(\d{3})+(?!\d))/g,dec===","?".":",")+(p[1]?dec+p[1]:"");
-}
 /* APORTACIÓN MENSUAL a bancos y brókers (`state.aportaciones`). Vivía en Metas como «Ahorro
    mensual», junto a las reglas que sí apartan dinero para cada meta, y se confundían (dueño,
    18/11/2026). No va a ninguna meta: alimenta la proyección de Inversiones y reconoce la salida al
@@ -1655,16 +1650,40 @@ function colchonEfectivo(g, state, tope){
 /* LIBERTAD QUE SE MUEVE (maqueta 29/11, punto 5): una barra al 1 % no se mueve nunca. Se cuenta cuántos
    meses de tu gasto cubre ya la cartera, con el MISMO gasto que su objetivo (sin las cuotas que se
    acaban), y el siguiente hito corto. A la baja, con un decimal: nunca dice que cubre más de lo que
-   cubre. → {meses, siguiente, faltan} o null sin gasto medido. */
-const LIB_HITOS=[3,6,12,24,36,60,120,180,240,300,360];
-function libertadMeses(saved, state, nowMs){
+   cubre. El % de la fila es hacia ese hito (3,5 de 6 meses = 58 %), no hacia el camino entero: con
+   el 1,1 % del total la ficha cuadrada parecía vacía y no se movía (dueño, 30/11/2026).
+   Hitos: 3 y 6 meses son los del colchón (lo primero que se entiende); 1 y 2 años, un parón largo
+   (un sabático, un cambio de trabajo); 3 años, y luego cada 5 años, porque más allá un hito de meses
+   tardaría tanto que no se movería. El último es la libertad entera, que depende de la tasa (al 4 %,
+   300 meses; al 3 %, 400): los hitos que la pasan no se enseñan.
+   → {meses, siguiente (meses del hito, o null cumplida), libre (el siguiente es la libertad entera),
+   faltan €, pct entero hacia el siguiente} o null sin gasto medido. */
+const LIB_HITOS=[3,6,12,24,36,60,120,180,240];
+function libertadMeses(saved, state, nowMs, tasa){
   const gm=gastoRealMedio(state, nowMs);
   if(gm.mes==null) return null;
   const vivirC=Math.max(0, Math.round(gm.mes*100)-Math.round(gm.finMes*100));
   if(!(vivirC>0)) return null;
+  // El total al céntimo como `metaObjetivo`: la fila no puede dar la libertad por cumplida con un objetivo distinto.
+  const totalM=1200/metaTasaDe({tasa:tasa}), totalC=Math.round(vivirC*12*100/metaTasaDe({tasa:tasa}));
   const sC=Math.max(0, Math.round((saved||0)*100)), meses=Math.floor(sC*10/vivirC)/10;
-  const sig=LIB_HITOS.find(function(h){ return h>meses; })||null;
-  return {meses:meses, siguiente:sig, faltan:sig==null?0:Math.max(0, sig*vivirC-sC)/100};
+  if(sC>=totalC) return {meses:meses, siguiente:null, libre:false, faltan:0, pct:100};
+  const h=LIB_HITOS.find(function(x){ return x<totalM&&x*vivirC>sC; });
+  const sigC=h!=null?h*vivirC:totalC;
+  return {meses:meses, siguiente:h!=null?h:totalM, libre:h==null, faltan:(sigC-sC)/100, pct:Math.floor(sC*100/sigC)};
+}
+/* ESTADO DE LA LIBERTAD A TU RITMO (dueño, 30/11/2026: «lo cumplo en abr 2762, what?»). 743.500 € a 83 €/mes
+   son 745 años: una fecha así no dice nada y no se puede hacer nada con ella. Más allá de 40 años (una vida
+   de trabajo; la app no sabe tu edad, así que no se mira la jubilación) no se da fecha: se dice que a este
+   ritmo no llega y cuánto haría falta al mes para llegar en esos 40 años. Sin mercado, como la previsión de
+   siempre: la app no modela rentabilidad y no se inventa una. PURA, en céntimos.
+   → {llega, meses, necesario €} o null sin nada que prever (cumplida o sin ritmo). */
+const LIB_HORIZONTE_MESES=480;
+function libertadEstado(rem, ritmo){
+  const remC=Math.round((rem||0)*100), rC=Math.round((ritmo||0)*100);
+  if(!(remC>0)||!(rC>0)) return null;
+  const meses=Math.ceil(remC/rC);
+  return {llega:meses<=LIB_HORIZONTE_MESES, meses:meses, necesario:Math.ceil(remC/LIB_HORIZONTE_MESES)/100};
 }
 /* La meta tal como se PINTA (barra, «X de Y», previsión con `goalEta`): objetivo calculado y, en
    Libertad, lo ahorrado = la cartera y el ritmo = lo que aportas (si él no fijó uno). El colchón no

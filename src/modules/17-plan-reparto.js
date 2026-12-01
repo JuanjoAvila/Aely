@@ -235,15 +235,15 @@ function planReparto(state, o){
   });
   Object.keys(hecho).forEach(function(id){ if(!abiertas[id]) metC+=Math.max(0,hecho[id]); });
   /* ---- Ahorro: aportaciones planificadas o inversión real, sin lo que ya va a una meta ---- */
-  // Lo planificado es `ahorroMes` (diseño de Metas, 29/11/2026); sin fijar, la suma de las aportaciones de siempre.
-  const ahoPlan=ahorroMesFijado(state)?repCts(state.ahorroMes):(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
+  /* Lo planificado es la suma de las aportaciones (el plan por bróker y banco). Del 29 al 30/11/2026 mandaba `ahorroMes`,
+     el «Ahorro al mes» de la hoja del presupuesto; el dueño lo quitó («que se deje como estaba antes») y lo que se aparta
+     para metas ya va en su fila, «Metas», con sus reglas. `ahorroMes` se queda guardado, pero no se lee. */
+  const ahoPlan=(state.aportaciones||[]).reduce(function(a,x){ return a+repCts(x&&x.amount); },0);
   /* Lo invertido este mes cubre «Inversión» y «Otros»; lo que sobre, las filas de emergencia o propias cuyo banco es un
      bróker (es el mismo dinero: no cuenta dos veces), y lo que a otra fila le llegó de un bróker al repartir en este
      periodo (`vieneVigente`).
      Las demás van aparte. Sin bolsas marcadas, la cuenta es la de siempre: max(plan, invertido). `bolsas` + `ahoExtra`
      suman la fila al céntimo. */
-  /* Con `ahorroMes`, lo que una inversión puede cubrir es el ahorro entero menos lo apartado en filas de emergencia y
-     propias (nunca menos de cero). Sin fijar, ahoPlan es la suma de las filas y sale lo de siempre: las de «Inversión» y «Otros». */
   const ahoNoInv=Math.min(ahoPlan,(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){ return a+repCts(x.amount); },0));
   const ahoInv=ahoPlan-ahoNoInv;
   const ahoBroker=(state.aportaciones||[]).filter(function(x){ return x&&!bolsaInvierte(x); }).reduce(function(a,x){

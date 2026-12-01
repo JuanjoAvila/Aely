@@ -210,9 +210,10 @@ test("«Entran este mes» suma los ingresos reales del mes que no bajan lo gasta
   await page.keyboard.press("Escape");
 });
 
-// Diseño de Metas (29/11/2026): Ahorro es `ahorroMes` (al cargar, la suma de las aportaciones) y ya no se despliega en
-// bolsas. Un toque abre su hoja; el plan por bróker sigue ahí, pero cambiarlo ya no es cambiar el ahorro.
-test("la fila Ahorro abre su hoja con el ahorro al mes; el plan por bróker ya no lo mueve", async ({ page }) => {
+// Ahorro es la suma del plan por bróker (30/11/2026: fuera el «Ahorro al mes» de la hoja del presupuesto, que del 29 al
+// 30/11 lo fijaba aparte y dejaba este plan sin efecto). Un toque abre su hoja; cambiar el plan es cambiar el ahorro, y
+// lo que sobra baja lo mismo. No se despliega en bolsas.
+test("la fila Ahorro abre su hoja con el plan por bróker y cambiarlo mueve el ahorro y lo que sobra", async ({ page }) => {
   await abrePlan(page, base(3000));
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
@@ -228,8 +229,8 @@ test("la fila Ahorro abre su hoja con el ahorro al mes; el plan por bróker ya n
   await det.locator("[data-savings-save]").click();
   await det.locator(".rpt-sback").click();
   const despues = await lee(page);
-  expect(despues.filas.find((f) => f.k === "aho").c).toBe(20000);
-  expect(despues.cifra * despues.signo).toBe(antes.cifra * antes.signo);
+  expect(despues.filas.find((f) => f.k === "aho").c).toBe(30000);
+  expect(despues.cifra * despues.signo).toBe(antes.cifra * antes.signo - 10000);
   await page.keyboard.press("Escape");
 });
 

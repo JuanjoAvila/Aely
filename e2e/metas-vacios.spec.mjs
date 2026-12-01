@@ -33,7 +33,7 @@ test("sin gastos ni inversiones: la fila dice que espera, sin ajustes ni cifra i
   await expect(b.getByTestId("mb-sub-libertad")).toHaveText("La calcularemos cuando tengas un mes de gastos");
   await expect(b.locator(".mb-chips")).toHaveCount(0);
   await expect(b.getByTestId("mb-cifra-libertad")).toHaveText("—");
-  await expect(b.getByTestId("mb-lib-anillo")).toHaveText("—");
+  await expect(b.getByTestId("mb-lib-nivel")).toHaveClass(/empty/);
   await expect(page.locator(".v4-goal-first")).toBeVisible();
   await expect(page.getByTestId("metas-ofertas")).toHaveCount(0);
   await foto(page, b, "metas-vacio");
@@ -46,7 +46,9 @@ test("con dos meses cerrados el objetivo sale provisional; sin inversiones, la f
   await expect(c.getByTestId("mb-sub-emergencia")).toContainText("de 5.400 € · 6 meses");
   const l = page.getByTestId("mb-libertad");
   await expect(l.getByTestId("mb-cifra-libertad")).toHaveText("0 €");
-  await expect(l.getByTestId("mb-lib-anillo")).toHaveText("0 m");
+  await expect(l.getByTestId("mb-lib-nivel")).toHaveText("0%");
+  // Con dos meses cerrados el gasto es provisional y la fila lo dice al final, como el colchón.
+  await expect(l.getByTestId("mb-sub-libertad")).toHaveText("Ya cubre 0 meses de gastos · siguiente: 3 meses · provisional");
   await foto(page, page.getByTestId("metas-basico"), "metas-provisional");
   await l.click();
   const f = page.getByTestId("plan-meta-ficha");
@@ -55,7 +57,7 @@ test("con dos meses cerrados el objetivo sale provisional; sin inversiones, la f
   await expect(page.locator('.botnav-tab[data-tour="cartera"]')).toHaveClass(/active/);
 });
 
-test("movimiento reducido: ni anillo, ni barra, ni chip animados; la cifra aparece ya entera", async ({ page }) => {
+test("movimiento reducido: ni nivel, ni barra, ni chip animados; la cifra aparece ya entera", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await abre(page, { expenses: [3, 4, 5, 6, 7, 8].map((m) => mes(m, 1000)),
     accounts: estado.accounts.concat([{ id: "ah", ent: "openbank", name: "Cuenta ahorro", value: 600, role: "fijos" }]),
@@ -63,7 +65,9 @@ test("movimiento reducido: ni anillo, ni barra, ni chip animados; la cifra apare
   const b = page.getByTestId("metas-basico");
   // Sin animación, el primer fotograma ya trae la cifra real (sin conteo desde 0).
   await expect(b.getByTestId("mb-cifra-libertad")).toHaveText("30.000 €", { timeout: 1 });
-  expect(await b.locator(".mb-ring-v").evaluate((e) => getComputedStyle(e).transitionDuration)).toBe("0s");
+  // 30.000 € con 1.000 €/mes: 30 meses, camino de los 3 años (36) → 83 %.
+  await expect(b.getByTestId("mb-lib-nivel")).toHaveText("83%");
+  expect(await b.locator('[data-testid="mb-lib-nivel"]>i').evaluate((e) => parseFloat(getComputedStyle(e).transitionDuration))).toBeLessThan(0.001);
   await b.getByTestId("mb-emergencia").click();
   const f = page.getByTestId("plan-meta-ficha");
   // 600 € de la cuenta de ahorro sobre 6.000 €: la barra al 10 %, ya puesta.

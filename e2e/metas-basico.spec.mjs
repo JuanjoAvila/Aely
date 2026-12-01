@@ -106,13 +106,14 @@ test("libertad: la fila cuenta los meses que ya cubre la cartera, la ficha da el
   const l = page.getByTestId("mb-libertad");
   await expect(l.getByTestId("mb-cifra-libertad")).toHaveText("12.000 €");
   // 12.000 € de cartera con 1.000 €/mes de gasto: 12 meses cubiertos.
-  await expect(l.getByTestId("mb-lib-anillo")).toHaveText("12 m");
-  await expect(l.getByTestId("mb-sub-libertad")).toHaveText("Ya cubre 12 meses de gastos");
+  // La misma ficha cuadrada con % que el colchón, hacia el siguiente hito (2 años): 12 de 24 = 50 %.
+  await expect(l.getByTestId("mb-lib-nivel")).toHaveText("50%");
+  await expect(l.getByTestId("mb-sub-libertad")).toHaveText("Ya cubre 12 meses de gastos · siguiente: 2 años");
   await l.click();
   await expect.poll(async () => (await metas(page)).filter((g) => g.kind === "libertad").map((g) => g.tasa)).toEqual([4]);
   const f = ficha(page);
   await expect(f.getByTestId("mb-lib-meses")).toHaveText("12");
-  await expect(f.getByTestId("mb-lib-siguiente")).toHaveText("Siguiente: 24 meses · faltan 12.000 €");
+  await expect(f.getByTestId("mb-lib-siguiente")).toHaveText("Siguiente: 2 años · faltan 12.000 €");
   await expect(f.getByTestId("mb-lib-camino")).toHaveText("4 % del camino · 12.000 € de 300.000 €");
   await expect(f.getByTestId("goal-saved")).toHaveText("12.000 €");
   await expect(f.getByTestId("mb-puesto")).toContainText("10.400 €");
@@ -129,6 +130,26 @@ test("libertad: la fila cuenta los meses que ya cubre la cartera, la ficha da el
   await foto(page, f, "metas-ficha-libertad");
   // La Libertad no suma a la cabecera de Metas (aplastaría el resto).
   await expect(page.getByTestId("goals-summary")).not.toContainText("400.000");
+});
+
+/* 30/11 (dueño): «lo cumplo en abr 2762, what?» y el aro «3,5 m» rompía la fila. Con 3.500 € de cartera y 1.000 €/mes de
+   gasto la fila lleva la ficha cuadrada al 58 % del siguiente hito (6 meses); con 83 €/mes de ritmo para 296.500 € (casi
+   300 años) la ficha no da fecha: dice que no llega y lo que haría falta para llegar en 40 años (296.500 / 480 = 618 €). */
+test("libertad: % hacia el siguiente hito en la fila y, a un ritmo que no llega, sin año absurdo en la ficha", async ({ page }) => {
+  await abre(page, { investments: [{ id: "f1", name: "Fondo indexado MSCI World", value: 3500, cost: 3000, cur: "EUR", ent: "myinvestor" }],
+    goals: [{ id: "lib", kind: "libertad", tasa: 4, name: "Libertad", emoji: "🌅", target: 0, saved: 0, monthly: 83, deadline: null, done: false }] });
+  const l = page.getByTestId("mb-libertad");
+  await expect(l.getByTestId("mb-lib-nivel")).toHaveText("58%");
+  await expect(l.getByTestId("mb-lib-nivel").locator("i")).toHaveAttribute("style", /height: 58%/);
+  await expect(l.getByTestId("mb-sub-libertad")).toHaveText("Ya cubre 3,5 meses de gastos · siguiente: 6 meses");
+  await expect(l.locator(".mb-ring")).toHaveCount(0);
+  await l.click();
+  const f = ficha(page);
+  await expect(f.getByTestId("mb-lib-siguiente")).toHaveText("Siguiente: 6 meses · faltan 2.500 €");
+  await expect(f).toContainText("A este ritmo no llega. En 40 años necesitarías 618 €/mes");
+  // Ningún año de cuatro cifras más allá de 2100 en la ficha.
+  expect(await f.innerText()).not.toMatch(/\b(2[1-9]\d\d|[3-9]\d{3})\b/);
+  await foto(page, f, "metas-ficha-libertad-no-llega");
 });
 
 // 29/11: el aviso «datos del …» solo miraba la consulta de cotizaciones; si los brókers habían

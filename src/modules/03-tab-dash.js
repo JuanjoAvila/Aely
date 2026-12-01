@@ -501,10 +501,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         )
       )
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,ahorroCts:ahorroMesCts(state),onSaveAhorro:function(v){
-        // Un número (`state.ahorroMes`); las aportaciones de Cartera no se tocan. El reparto, en Metas.
-        set(function(s){ return Object.assign({},s,{ahorroMes:v}); });
-      },onMetas:onGoPlan&&function(){ onGoPlan("metas"); },onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
