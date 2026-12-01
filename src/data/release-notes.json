@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.273",
+    "d": "2026-12-01",
+    "t": {
+      "es": "El borde que señala la deuda vuelve a verse",
+      "en": "The outline that points to a debt is back",
+      "ca": "Torna a veure's la vora que assenyala el deute"
+    },
+    "items": {
+      "es": [
+        "Al ir a una deuda desde Inicio, Recibos o un aviso, vuelve a verse el borde verde que la señala un momento.",
+        "La app ocupa un poco menos."
+      ],
+      "en": [
+        "When you jump to a debt from Home, Bills or an alert, the green outline that briefly points to it shows again.",
+        "The app takes up a little less space."
+      ],
+      "ca": [
+        "Quan vas a un deute des d’Inici, Rebuts o un avís, torna a veure’s la vora verda que l’assenyala un moment.",
+        "L’app ocupa una mica menys."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.272",
     "d": "2026-12-01",
     "t": {
