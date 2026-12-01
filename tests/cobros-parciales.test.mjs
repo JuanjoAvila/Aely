@@ -192,5 +192,25 @@ test("deuda saldada: última cuota de 174,48 cobrada a 175,17 y enlazada por el 
   assert.equal(nov30.debtPaymentState(base({debts:[gym]}),gym,2026,11,30).paid,false);
 });
 
+// Deudas leía «pagada sí/no» del reparto: con 195 cobrados decía «0,00 pagados», y cobrada a 660,90
+// decía 660 (cuadre de la 4.26.273). Lo pagado y lo que falta salen de `debtPaymentState`, como Recibos.
+test("reparto: con 195 de 660, la deuda lleva 195 pagados y 465 por pagar (lo que lee Deudas)",()=>{
+  const s=marcar(dic,estado([trozo1]));
+  const x=dic.planReparto(s,{}).deudas.find(d=>d.id==="pc");
+  assert.ok(x,"la cuota está en el periodo");
+  assert.equal(x.pagada,false);
+  assert.equal(x.pagadoC,19500);
+  assert.equal(x.faltaC,46500);
+  assert.equal(cts(x.parcial.pagado),19500);
+});
+test("reparto: cobrada a 660,90 enlazada a mano, lo pagado es lo que cobró el banco y no falta nada",()=>{
+  const x0=cargo("cm","2026-12-01T10:00:00.000Z",660.9,{category:"deudas",debtId:"pc",debtManual:true});
+  const s=estado([x0]);
+  const x=dic.planReparto(s,{}).deudas.find(d=>d.id==="pc");
+  assert.equal(x.pagada,true);
+  assert.equal(x.pagadoC,66090);
+  assert.equal(x.faltaC,0);
+});
+
 if(fallos){ console.log(`cobros-parciales: ${fallos} fallan`); process.exit(1); }
 console.log(`cobros-parciales: ${total} pruebas OK`);

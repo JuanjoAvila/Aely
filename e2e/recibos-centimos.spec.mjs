@@ -49,3 +49,16 @@ test("ficha del cargo de 465,90 → «Recibo» ofrece la hipoteca a medias → e
   await expect(recibos(page).getByTestId("plan-paid").locator('[data-recibo="debt_hp"]')).toHaveCount(1);
   await expect(recibos(page).getByTestId("plan-due").locator('[data-recibo="debt_hp"]')).toHaveCount(0);
 });
+
+/* DEUDAS CUENTA LO COBRADO, COMO RECIBOS (cuadre de la 4.26.273). Con 195 de 660,85 cobrados, Deudas decía
+   «0,00 pagados · faltan 660,85» y la fila pedía la cuota entera: leía solo «pagada sí/no». */
+test("Deudas con 195 de 660,85: «195,00 pagados · faltan 465,85» y la fila dice lo que falta", async ({ page }) => {
+  await abre(page, [novEntera, trozo1]);
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
+  await expect(page.getByTestId("debts-pagados")).toHaveText(/195,00.*pagados · faltan 465,85/);
+  await expect(page.getByTestId("debts-suma-pend")).toContainText("465,85");
+  const fila = page.locator('[data-sec="pend"] [data-debt-id="hp"]');
+  await expect(fila).toContainText("Pagado 195,00 € de 660,85 €");
+  await expect(fila).toContainText("465,85");
+});

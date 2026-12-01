@@ -212,9 +212,15 @@ function planReparto(state, o){
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
       deuC+=q.propia+bl; nDeu++;
-      // A trozos, queda por pagar lo que falta, no la cuota entera: el resto ya salió del banco.
-      if(!pagada) deuQ+=st.parcial?Math.max(0,q.propia+bl-repCts(st.parcial.pagado)):q.propia+bl;
-      deudas.push({id:d.id,c:q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true});
+      /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
+         del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
+         195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
+         banco no lleva la parte que sale dentro del recibo. */
+      const todo=q.propia+bl, pagadoC=pagada?(st.paidAmount>0&&!(q.desc>0)?repCts(st.paidAmount):todo):(st.parcial?Math.min(todo,repCts(st.parcial.pagado)):0);
+      const faltaC=pagada?0:repCts(cuotaFaltaDe(todo/100,st.parcial));
+      deuQ+=faltaC;
+      deudas.push({id:d.id,c:q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
+        parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null});
     });
   });
   const resD=reservaDeudasPeriodo(state,P);

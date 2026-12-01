@@ -221,6 +221,9 @@ export const E2E_MAP = [
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  // Deudas lee lo pagado y lo que falta del reparto (17 → 18), con la regla de Recibos (cuadre 4.26.273).
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
