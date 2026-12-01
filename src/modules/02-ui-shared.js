@@ -3272,18 +3272,28 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
      su máximo (a 393 y 412 sí; a 360 no). La misma medida de filas enteras que la ficha. */
   const [filasAuto,setFilasAuto]=useState(1);
   const kbFilasRef=useRef(!!kb), kbCambioRef=useRef(0), filasAntesRef=useRef(null), kbBordeRef=useRef(!!kb);
+  /* Las filas con las que la hoja ya desbordó: no se vuelve a ellas hasta que cambie lo que cabe
+     (columnas, categorías, teclado o el alto de la pantalla). Sin este tope, una fila que «sobraba»
+     por 2 px y desbordaba por 3 subía y bajaba sin fin dentro del layout effect y la app caía al
+     pulsar «+» (React #185, QA 4.26.272 con letra Pequeña a 393×727, 1/12/2026). */
+  const filasTopeRef=useRef(null), filasTopeClaveRef=useRef("");
   useLayoutEffect(function(){
     if(!catRowsMax||todasEnFila) return undefined;
+    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb].join("|");
+    if(filasTopeClaveRef.current!==clave){ filasTopeClaveRef.current=clave; filasTopeRef.current=null; }
     const mide=function(){
       const body=bodyRef.current, hoja=body&&body.parentElement; if(!hoja) return;
+      const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
+      // La baldosa en las mismas unidades que la hoja (sin el zoom de la letra): medida con zoom, a
+      // letra Pequeña la fila parecía más baja de lo que de verdad ocupa.
       const tile=body.querySelector(".v4-ficha-cats .v4-ficha-cat");
-      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height;
-      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/(parseFloat(getComputedStyle(document.body).zoom)||1);
+      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height/zoom;
+      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/zoom;
       setFilasAuto(function(v){
-        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1;
-        if(desborda&&v>1) return v-1;
+        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1, tope=filasTopeRef.current;
+        if(desborda&&v>1){ filasTopeRef.current=v; return v-1; }
         // Escribiendo el concepto no se ganan filas: aparecerían de golpe con la hoja ya quieta.
-        if(!desborda&&v<catRowsMax&&sobra>=fila&&!kb) return v+1;
+        if(!desborda&&v<catRowsMax&&(tope==null||v+1<tope)&&sobra>=fila&&!kb) return v+1;
         return v;
       });
     };
@@ -3301,8 +3311,10 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     const resto=function(){ return 400-(Date.now()-kbCambioRef.current); };
     const cuando=function(){ clearTimeout(tm); if(resto()>0) tm=setTimeout(mide,resto()); else mide(); };
     cuando();
-    window.addEventListener("resize",cuando);
-    return function(){ clearTimeout(tm); window.removeEventListener("resize",cuando); };
+    // Otra pantalla (o girar el móvil) puede volver a dar sitio: el tope se olvida.
+    const alCambiarAlto=function(){ filasTopeRef.current=null; cuando(); };
+    window.addEventListener("resize",alCambiarAlto);
+    return function(){ clearTimeout(tm); window.removeEventListener("resize",alCambiarAlto); };
   },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept]);
   /* El borde de la hoja no parte por la mitad lo que hay detrás (crítico de la v5: en Apuntar a 393,
      la línea «gastado en septiembre · …»; y en la ficha, el total a 360 o un movimiento a 412). Si el

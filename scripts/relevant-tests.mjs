@@ -379,6 +379,13 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/apuntar-teclado-real.spec.mjs"] },
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/apuntar-teclado-real.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/apuntar-teclado-real.spec.mjs"] },
+  // Caídas de la 4.26.272 (QA con datos reales): Apuntar (+) con letra Pequeña no entra en bucle de filas,
+  // y Gastos → Filtros → «Todo» aguanta una deuda archivada que restaba del presupuesto.
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/caidas-273.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/caidas-273.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/caidas-273.spec.mjs"] },
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/caidas-273.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/caidas-273.spec.mjs"] },
   // Cerrar Tus recibos de un desliz y seguir hacia otra pestaña sin que el carrusel se desplace de
   // lado (vídeo del dueño, 11/11): el foco que vuelve a «Todos» y el gesto de pestañas.
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/tus-recibos-cierre.spec.mjs"] },

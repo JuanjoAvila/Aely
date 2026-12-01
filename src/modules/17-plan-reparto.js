@@ -97,6 +97,10 @@ function reservaDeudasPeriodo(state, P){
    contar dos veces. Sin ningún interruptor encendido no toca nada (misma cifra que siempre). */
 function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   if(!repHayInterruptor(state)) return {euros:0,sinContar:null};
+  /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
+     presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
+     caía con «Invalid time value» (QA 4.26.272, 1/12/2026). */
+  if(!isFinite(startMs)) return {euros:0,sinContar:null};
   const P=repPeriodoDe(startMs,cycleStart||null,nowMs);
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.

@@ -255,6 +255,7 @@ const steps = [
   ["month-window", ["node", "tests/month-window.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
   ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
+  ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
   ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],
   ["plan-fin-deuda", ["node", "tests/plan-fin-deuda.test.mjs"]],
   ["plan-cerrado-interruptor", ["node", "tests/plan-cerrado-interruptor.test.mjs"]],
