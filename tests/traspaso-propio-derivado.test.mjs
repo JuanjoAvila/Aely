@@ -62,6 +62,14 @@ function suite(c){
     assert.equal(+b.income.toFixed(2),0);
     assert.equal(+b.shown.toFixed(2),3.2);
   });
+  // Desde el fallo del 01/12 un ingreso grande genérico (≥200 €) tampoco suma en el ciclo: un traspaso
+  // propio pequeño es el que sigue diciendo si la llegada se aparta por ser traspaso.
+  caso("Mi ciclo: la llegada de un traspaso pequeño tampoco suma",()=>{
+    const s=estado([NOMINA,Object.assign({},SALE,{amount:150}),Object.assign({},ENTRA,{amount:-150}),CAFE]); s.settings.budgetCycle=true;
+    const b=c.monthBudgetStats(s);
+    assert.equal(b.cycle,true);
+    assert.equal(+b.income.toFixed(2),0);
+  });
   caso("el ciclo informativo no se ancla al traspaso",()=>{
     const s=estado([ENTRA,SALE,NOMINA]);
     const p=c.lastPaydayOf(s.expenses,AHORA,c.expenseDeletedSet(s),c.noEsTraspasoDerivado(s));

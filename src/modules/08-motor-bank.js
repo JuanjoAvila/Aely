@@ -5342,6 +5342,10 @@ function budgetRowSigned(e, state, period, delSet){
   // balance elegido por el dueño, incluso si superan las compras del período.
   if(period.cycle && e.amount<0){
     if(CAT_NEUTRAS[e.category] || e.possibleDup || expenseIsTombstoned(e,delSet) || traspasoPropioDerivado(e,state)) return 0;
+    /* Un ingreso grande genérico que no abre el ciclo (`esIngresoGrandeDeCiclo`) no devuelve margen y
+       tampoco suma aquí: si sumara, la cabecera de Gastos y los días saldrían «+496 € a tu favor» con
+       un margen que lo aparta (fallo 01/12/2026, 600 € de TR). UNA regla para el margen y la cifra. */
+    if(esIngresoGrandeDeCiclo(e,state,period.cycle.inc)) return 0;
     return e.amount;
   }
   // El gasto conserva la selección de bancos diarios; el mes natural y el widget no cambian.
@@ -5427,6 +5431,13 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     // Viaja como traspaso (neutra allí también), sin tocar el servidor (01/12/2026).
     else if(CAT_HOGAR_IN[e.category]) traspasos.push(keyOfExpense(e));
     if(resDeu.sinContar&&resDeu.sinContar.has(e)) return;
+    /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
+       ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
+       2026-11-28). `budgetRowSigned` ya no lo suma (ni al margen ni a la cifra); sus claves
+       viajan al widget para que ingest decida lo mismo sin adivinar. Una devolución que queda en
+       la categoría del gasto («super», «ropa»…) sí devuelve margen aunque pase de 200 €. */
+    if(period.cycle && e.amount<0 && e!==period.cycle.inc && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
+      && !traspasoPropioDerivado(e,state) && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ grandes.push(keyOfExpense(e)); return; }
     const v=budgetRowSigned(e, state, period, delSet);
     if(v>0) spent+=v;
     else if(v<0){
@@ -5437,12 +5448,6 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
         if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
-      /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
-         ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
-         2026-11-28). Va con la nómina y no devuelve margen. Una devolución que queda en la
-         categoría del gasto («super», «ropa»…) sí lo devuelve aunque pase de 200 €. Sus claves
-         viajan al widget para que ingest decida lo mismo sin adivinar. */
-      else if(period.cycle && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ nomina-=v; grandes.push(keyOfExpense(e)); }
     }
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;

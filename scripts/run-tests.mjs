@@ -372,6 +372,7 @@ const steps = [
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
+  ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
   ["hogar-aportacion", ["node", "tests/hogar-aportacion.test.mjs"]],
   ["apk-sin-token-ingest", ["node", "tests/apk-sin-token-ingest.test.mjs"]],
   ["sugerencia-apuntar", ["node", "tests/sugerencia-apuntar.test.mjs"]],
