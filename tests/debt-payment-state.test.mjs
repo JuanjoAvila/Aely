@@ -115,6 +115,16 @@ test("la exacta manda: otra marcada a mano con otro importe no deshace el pago",
   const s=state({expenses:[expense,{...expense,id:"charge-b",merchant:"Otro",obName:"Otro",amount:15,debtManual:true}]});
   assert.equal(pending(s).length,0);assert.equal(c.debtPaymentState(s,debt,y,m,2).expense.id,expense.id);
 });
+/* Las piezas a mano solo pagan si su suma casa con la cuota dentro del redondeo del banco (CI de la 4.26.273: 59 + 15
+   pagaban una cuota de 60). 100 + 75,17 de una cuota de 175,17 sí la pagan; 100 + 75 también (17 céntimos no: queda pendiente). */
+test("piezas a mano: 100 + 75,17 pagan la cuota de 175,17; 59 + 15 no pagan la de 60",()=>{
+  const d={...debt,monthly:175.17},trozo=(id,amount)=>({...expense,id,merchant:"Otro "+id,obName:"Otro "+id,amount,debtManual:true});
+  const s=state({debts:[d],expenses:[trozo("p1",100),trozo("p2",75.17)]});
+  assert.equal(pending(s,d).length,0,"suman la cuota al céntimo");assert.equal(c.debtPaymentState(s,d,y,m,2).paidAmount,175.17);
+  assert.equal(pending(state({debts:[d],expenses:[trozo("p1",100),trozo("p2",75)]}),d).length,1,"17 céntimos cortos: no es redondeo");
+  assert.equal(pending(state({expenses:[trozo("p1",59),trozo("p2",15)]})).length,1,"74 por una de 60: se pasan, no pagan");
+  assert.equal(c.debtPaymentState(state({expenses:[trozo("p1",59),trozo("p2",15)]}),debt,y,m,2).paid,false);
+});
 test("dos marcadas a mano sin la exacta no eligen por orden",()=>assert.equal(pending(state({expenses:[{...expense,amount:59,debtManual:true},{...expense,id:"charge-b",merchant:"Otro",obName:"Otro",amount:15,debtManual:true}]})).length,1));
 /* El enlace automático por NOMBRE (`cuotaCasa`, rama porNombre) o por el comercio aprendido
    (`cuotaAlias`) pasa por la pasada real del motor: el `debtId` no lo pone el test. */

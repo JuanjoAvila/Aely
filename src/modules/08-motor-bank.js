@@ -1326,19 +1326,24 @@ function debtPaymentState(s,d,y,m,today){
      465,90 enlazado a mano pagaba la cuota él solo y escondía el trozo, y dos filas a mano sin ninguna
      al céntimo no pagaban nada. Una fila a mano SOLA sigue pagando la cuota con lo que cobró el banco
      (decisión de la 4.26.200); con más piezas en el mes se suman todas y paga si llegan, contando lo de
-     más como lo que es (`paidAmount`). */
+     más como lo que es (`paidAmount`). Pero VARIAS piezas a mano solo pagan si su suma CASA con la cuota
+     dentro del redondeo del banco (`centimosRedondeo`): 59 + 15 marcadas a mano daban por pagada una
+     cuota de 60 (CI de la 4.26.273). Si se pasan, se quedan fuera y la cuota sigue como sin ellas; si
+     se quedan cortas, cuentan como lo pagado hasta ahora. Una sola a mano junto a los trozos del banco
+     sigue la regla de arriba: la eligió él para esa cuota. */
   var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
   var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
     return !!p&&p.key===y+"-"+m;
   });
-  if(trozos.length||manuales.length>1) trozos=trozos.concat(manuales);
+  var conMano=trozos.concat(manuales),aMano=manuales.length>1&&conMano.reduce(function(a,r){ return a+Math.round(r.amount*100); },0)<=Math.round(target*100)+CENTIMOS_REDONDEO;
+  if(aMano||trozos.length&&manuales.length===1) trozos=conMano;
   trozos.sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
   if(trozos.length){
     var cts=trozos.reduce(function(a,r){ return a+Math.round(Number(r.amount)*100); },0),tc=Math.round(target*100);
     var ult=trozos[trozos.length-1],ultMes=String(ult.date).slice(0,7)===ym;
-    if(cts>=tc||recAmtClose(target,cts/100)) return {paid:true,day:ultMes?recDay(ult.date):day,paidBank:expenseBankOf(ult),paidAmount:cts/100,expense:ult};
+    if(aMano?centimosRedondeo(target,cts/100):cts>=tc||recAmtClose(target,cts/100)) return {paid:true,day:ultMes?recDay(ult.date):day,paidBank:expenseBankOf(ult),paidAmount:cts/100,expense:ult};
     return {paid:false,day:day,paidBank:null,paidAmount:null,expense:null,parcial:{pagado:cts/100,falta:(tc-cts)/100,cuota:target,filas:trozos}};
   }
   // La ÚLTIMA cuota solo la paga un cargo real (`debtUltimaViva`, 07): su día pasado sin cobro es una
