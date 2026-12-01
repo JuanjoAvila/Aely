@@ -77,3 +77,21 @@ Plan › Recibos › Todos › **Personas** (con quién compartes un recibo, «T
 no es el Hogar: no usa sus tablas ni su sincronización. Las personas viven dentro de los recibos
 (`reparto` en `state.fixed`, viaja en `app_state`). El resumen que publica «Actualizar mi vista»
 no cambia: el total de fijos sigue siendo tu parte de cada recibo, como antes.
+
+## Modo viaje (VIAJE-01, `src/modules/19-viaje.js`)
+
+Misma pantalla, debajo de los grupos: **«✈ Crear viaje»** (nombre, ida, vuelta y con quién). Un
+viaje es un grupo de `state.shared` con `viaje:{desde,hasta,yo,pagos[],descartados[],cerrado}`;
+viaja en `app_state` como el resto de grupos, sin tablas ni migración.
+
+- **Gastos**: el banco propone los cargos de tus cuentas entre la ida y la vuelta (fuera cuotas,
+  recibos, metas, traspasos e inversiones) y las devoluciones. Nada entra sin «Añadir N al viaje»;
+  lo añadido guarda `bankId` y no se vuelve a proponer. Importe = lo que cobró el banco en euros;
+  la divisa original (`origAmount`/`origCur`) solo se enseña.
+- **Saldos / Cierre**: `viajeSaldos` en céntimos (los saldos suman 0 exacto; el céntimo suelto va a
+  los primeros de la lista). Un Bizum que nombra a alguien del viaje (mismas vallas que «Te deben»,
+  `debenNombre`) se propone hasta 30 días después de volver; «Es del viaje» lo apunta como pago y
+  baja lo pendiente. Cerrar con saldos pendientes los deja apuntados en el viaje (no pasan a Deudas).
+- **Sin tocar cifras de la app**: los gastos del viaje siguen contando entero en Gastos y el Bizum
+  sigue siendo ingreso. Contar solo «tu parte» y sacar el Bizum de ingresos es la fase 2, con
+  revisión de dinero.
