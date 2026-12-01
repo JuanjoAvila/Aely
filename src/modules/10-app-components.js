@@ -1026,7 +1026,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     return React.createElement("span",{className:"nw"}, st.at?bkHace(st.at):t("bank_neversync"));
   };
   const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); setFicha(""); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
-  const masNuevo=(links||[]).reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
+  /* Las conexiones a las que él ya quitó todas sus cuentas en Cartera no son bancos activos
+     (`bankLinkSinCuentas`, 1/12/2026): salen abajo, aparte, con su botón para quitar la conexión. */
+  const activos=(links||[]).filter(function(l){ return !bankLinkSinCuentas(state,l); });
+  const huerfanos=(links||[]).filter(function(l){ return bankLinkSinCuentas(state,l); });
+  const masNuevo=activos.reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
   const obEnts={}; (links||[]).forEach(function(l){ const e=entFromAspsp(l.aspsp_name); if(e) obEnts[e]=1; });
   const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut); });
 
@@ -1163,9 +1167,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-list"},
-      (links||[]).map(function(l){
+    activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
+    activos.length>0 && React.createElement("div",{className:"bk-list"},
+      activos.map(function(l){
         const ent=entFromAspsp(l.aspsp_name), st=estado(l), sal=saldoDe(l);
         // El banco que venías a arreglar (desde el sync o el banner): resaltado y centrado.
         const isFocus=!!focusAspsp && l.aspsp_name===focusAspsp;
@@ -1216,6 +1220,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     // IBKR y Kraken por conexión (4.26.246): sus tarjetas y su hoja de alta viven en `BrokerApiSection`
     // (06), que atiende también las baldosas de Conectar. Sin tarjetas de fichero.
     React.createElement(BrokerApiSection,{state:state,set:set,brokersOn:brokersOn,openBank:bxOpen,setOpenBank:setBxOpen}),
+    /* SIN CUENTAS EN CARTERA: la conexión sigue viva en el banco aunque él quitara sus cuentas.
+       Una fila apagada y «Quitar conexión», que es el `remove` de la ficha (pregunta antes y no
+       borra movimientos). */
+    huerfanos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_huerf")),
+    huerfanos.length>0 && React.createElement("div",{className:"bk-list","data-bk-huerfano":""},
+      huerfanos.map(function(l){
+        return React.createElement("div",{key:l.aspsp_name,"data-aspsp":l.aspsp_name,className:"bk-row bk-huerf"},
+          hueco(entFromAspsp(l.aspsp_name),{},44,bankLabel(l.aspsp_name)),
+          React.createElement("div",{className:"bk-tx"},
+            React.createElement("div",{className:"bk-top"},
+              React.createElement("span",{className:"bk-nm"}, bankLabel(l.aspsp_name))),
+            React.createElement("div",{className:"bk-act"},
+              React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-quitar-conexion",disabled:!!busy,onClick:function(e){ if(e) e.stopPropagation(); remove(l.aspsp_name); }}, busy===l.aspsp_name?"…":t("mb_quitar_conex")))));
+      })),
     /* «¿Cuadran tus recibos con el banco?» vive aquí, que es donde se busca lo del banco.
        Sin datos del banco no pinta nada. */
     React.createElement("div",{"data-bank-reconcile":""}, React.createElement(Reconcile,{state:state,set:set})),

@@ -2602,6 +2602,23 @@ function hideBankAccount(s, mark){
   if(obAccountHidden(s, m)) return s;
   return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
 }
+/* ¿LE QUEDA ALGUNA CUENTA EN CARTERA A ESTA CONEXIÓN? (1/12/2026). Quitar las cuentas en Cartera
+   las esconde (arriba), pero la conexión con el banco (`bank_links`, el permiso de Enable Banking)
+   sigue viva, y Mis bancos la pintaba como banco activo con «—» («Quité las cuentas en cartera pero
+   … aún aparecen la Caixa y Revolut»). Cierto solo si él escondió cuentas de ese banco y no queda
+   ninguna a la vista: un banco recién conectado y aún sin leer no escondió nada y sigue saliendo. */
+function bankLinkSinCuentas(s, l){
+  if(!s||!l) return false;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const vivaOb=(s.obAccounts||[]).some(function(o){ return o && String(o.aspsp||"").toLowerCase()===nm && !obAccountHidden(s,o); });
+  const vivaAcc=!!ent && (s.accounts||[]).some(function(a){ return a && a.ent===ent && (a.bankIban||a.bankUid); });
+  if(vivaOb||vivaAcc) return false;
+  const ocultas=((s.settings||{}).obHidden)||[];
+  if(!ocultas.length) return false;
+  const conId=(Array.isArray(l.accounts)?l.accounts:[]).filter(function(a){ return a && (a.uid||a.iban); });
+  if(conId.length) return conId.every(function(a){ return obAccountHidden(s,{key:a.uid||a.iban, iban:a.iban||null}); });
+  return !!ent && ocultas.some(function(h){ return h && h.ent===ent; });
+}
 function removeObAccount(s, key){
   const o=(s.obAccounts||[]).find(function(x){ return x.key===key; });
   if(!o) return s;

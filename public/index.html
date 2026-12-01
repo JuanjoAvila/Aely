@@ -2796,6 +2796,12 @@
   .bk-act{margin-top:8px;}
   .bk-renew{min-height:44px;border-radius:14px;padding:0 18px;border:none;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;
     background:linear-gradient(160deg,var(--mint-hi),var(--mint));color:var(--on-mint);}
+  /* Conexión sin cuentas en Cartera: fila apagada, nombre y «Quitar conexión» en coral a la derecha. */
+  .bk-huerf{cursor:default;} .bk-huerf:active{background:none;}
+  .bk-huerf .bk-slot{opacity:.55;} .bk-huerf .bk-nm{color:var(--muted);}
+  .bk-huerf .bk-tx{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}
+  .bk-huerf .bk-act{margin-top:0;margin-left:auto;}
+  .bk-huerf .bk-renew{background:none;border:1px solid var(--line-soft);color:var(--coral);}
   html.hugetext .bk-top{flex-direction:column;align-items:flex-start;}
   html.hugetext .bk-am{margin-left:0;}
   /* Sin saldo («—») no merece un renglón propio con Enorme: se queda a la derecha del nombre (filtro de diseño D2, 24/11). */
@@ -10998,7 +11004,7 @@ Object.assign(LANG.es,{
 Object.assign(LANG.es,{
   bp_title:"Mis bancos",
   bp_manage:"Gestionar mis bancos",
-  mb_connect:"Conectar", mb_other:"Otro banco", mb_sec_cuentas:"Cuentas", mb_sec_inv:"Inversiones", mb_vacio:"Aún no hay nada conectado",
+  mb_connect:"Conectar", mb_other:"Otro banco", mb_sec_cuentas:"Cuentas", mb_sec_inv:"Inversiones", mb_sec_huerf:"Sin cuentas en Cartera", mb_quitar_conex:"Quitar conexión", mb_vacio:"Aún no hay nada conectado",
   bk_sin_saldo:"sin saldo", mb_st_dead:"Permiso caducado", mb_st_dead_c:"● Caducado", mb_st_ses:"Sesión caducada", mb_st_off:"Sin conectar", mb_st_off_c:"● Sin conectar", mb_st_ok:"● Al día", mb_renew:"Renovar", mb_renew_long:"Renovar permiso",
   mb_last:"Último saldo {x}", mb_quitar:"Quitar {bank}", mb_rev_csv:"Oro y acciones (CSV)", mb_refresh_aria:"Actualizar",
   mb_rel_now:"ahora", mb_rel_min:"hace {n} min", mb_rel_h:"hace {n} h", mb_rel_ayer:"ayer", mb_rel_d:"hace {n} días",
@@ -27586,6 +27592,23 @@ function hideBankAccount(s, mark){
   if(obAccountHidden(s, m)) return s;
   return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
 }
+/* ¿LE QUEDA ALGUNA CUENTA EN CARTERA A ESTA CONEXIÓN? (1/12/2026). Quitar las cuentas en Cartera
+   las esconde (arriba), pero la conexión con el banco (`bank_links`, el permiso de Enable Banking)
+   sigue viva, y Mis bancos la pintaba como banco activo con «—» («Quité las cuentas en cartera pero
+   … aún aparecen la Caixa y Revolut»). Cierto solo si él escondió cuentas de ese banco y no queda
+   ninguna a la vista: un banco recién conectado y aún sin leer no escondió nada y sigue saliendo. */
+function bankLinkSinCuentas(s, l){
+  if(!s||!l) return false;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const vivaOb=(s.obAccounts||[]).some(function(o){ return o && String(o.aspsp||"").toLowerCase()===nm && !obAccountHidden(s,o); });
+  const vivaAcc=!!ent && (s.accounts||[]).some(function(a){ return a && a.ent===ent && (a.bankIban||a.bankUid); });
+  if(vivaOb||vivaAcc) return false;
+  const ocultas=((s.settings||{}).obHidden)||[];
+  if(!ocultas.length) return false;
+  const conId=(Array.isArray(l.accounts)?l.accounts:[]).filter(function(a){ return a && (a.uid||a.iban); });
+  if(conId.length) return conId.every(function(a){ return obAccountHidden(s,{key:a.uid||a.iban, iban:a.iban||null}); });
+  return !!ent && ocultas.some(function(h){ return h && h.ent===ent; });
+}
 function removeObAccount(s, key){
   const o=(s.obAccounts||[]).find(function(x){ return x.key===key; });
   if(!o) return s;
@@ -37193,7 +37216,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     return React.createElement("span",{className:"nw"}, st.at?bkHace(st.at):t("bank_neversync"));
   };
   const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); setFicha(""); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
-  const masNuevo=(links||[]).reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
+  /* Las conexiones a las que él ya quitó todas sus cuentas en Cartera no son bancos activos
+     (`bankLinkSinCuentas`, 1/12/2026): salen abajo, aparte, con su botón para quitar la conexión. */
+  const activos=(links||[]).filter(function(l){ return !bankLinkSinCuentas(state,l); });
+  const huerfanos=(links||[]).filter(function(l){ return bankLinkSinCuentas(state,l); });
+  const masNuevo=activos.reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
   const obEnts={}; (links||[]).forEach(function(l){ const e=entFromAspsp(l.aspsp_name); if(e) obEnts[e]=1; });
   const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut); });
 
@@ -37330,9 +37357,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-list"},
-      (links||[]).map(function(l){
+    activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
+    activos.length>0 && React.createElement("div",{className:"bk-list"},
+      activos.map(function(l){
         const ent=entFromAspsp(l.aspsp_name), st=estado(l), sal=saldoDe(l);
         // El banco que venías a arreglar (desde el sync o el banner): resaltado y centrado.
         const isFocus=!!focusAspsp && l.aspsp_name===focusAspsp;
@@ -37383,6 +37410,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     // IBKR y Kraken por conexión (4.26.246): sus tarjetas y su hoja de alta viven en `BrokerApiSection`
     // (06), que atiende también las baldosas de Conectar. Sin tarjetas de fichero.
     React.createElement(BrokerApiSection,{state:state,set:set,brokersOn:brokersOn,openBank:bxOpen,setOpenBank:setBxOpen}),
+    /* SIN CUENTAS EN CARTERA: la conexión sigue viva en el banco aunque él quitara sus cuentas.
+       Una fila apagada y «Quitar conexión», que es el `remove` de la ficha (pregunta antes y no
+       borra movimientos). */
+    huerfanos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_huerf")),
+    huerfanos.length>0 && React.createElement("div",{className:"bk-list","data-bk-huerfano":""},
+      huerfanos.map(function(l){
+        return React.createElement("div",{key:l.aspsp_name,"data-aspsp":l.aspsp_name,className:"bk-row bk-huerf"},
+          hueco(entFromAspsp(l.aspsp_name),{},44,bankLabel(l.aspsp_name)),
+          React.createElement("div",{className:"bk-tx"},
+            React.createElement("div",{className:"bk-top"},
+              React.createElement("span",{className:"bk-nm"}, bankLabel(l.aspsp_name))),
+            React.createElement("div",{className:"bk-act"},
+              React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-quitar-conexion",disabled:!!busy,onClick:function(e){ if(e) e.stopPropagation(); remove(l.aspsp_name); }}, busy===l.aspsp_name?"…":t("mb_quitar_conex")))));
+      })),
     /* «¿Cuadran tus recibos con el banco?» vive aquí, que es donde se busca lo del banco.
        Sin datos del banco no pinta nada. */
     React.createElement("div",{"data-bank-reconcile":""}, React.createElement(Reconcile,{state:state,set:set})),
@@ -38485,7 +38526,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="fa89e970d4b9d751077c8f1a8603c2405391bfd094c270103971c54a249e2bc4";
+var _rnSha="fd514a6ccf30281e85777365e9adac09e8cd6745f906791f7a842fab67150b8b";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

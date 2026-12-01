@@ -2611,7 +2611,7 @@ Object.assign(LANG.es,{
 Object.assign(LANG.es,{
   bp_title:"Mis bancos",
   bp_manage:"Gestionar mis bancos",
-  mb_connect:"Conectar", mb_other:"Otro banco", mb_sec_cuentas:"Cuentas", mb_sec_inv:"Inversiones", mb_vacio:"Aún no hay nada conectado",
+  mb_connect:"Conectar", mb_other:"Otro banco", mb_sec_cuentas:"Cuentas", mb_sec_inv:"Inversiones", mb_sec_huerf:"Sin cuentas en Cartera", mb_quitar_conex:"Quitar conexión", mb_vacio:"Aún no hay nada conectado",
   bk_sin_saldo:"sin saldo", mb_st_dead:"Permiso caducado", mb_st_dead_c:"● Caducado", mb_st_ses:"Sesión caducada", mb_st_off:"Sin conectar", mb_st_off_c:"● Sin conectar", mb_st_ok:"● Al día", mb_renew:"Renovar", mb_renew_long:"Renovar permiso",
   mb_last:"Último saldo {x}", mb_quitar:"Quitar {bank}", mb_rev_csv:"Oro y acciones (CSV)", mb_refresh_aria:"Actualizar",
   mb_rel_now:"ahora", mb_rel_min:"hace {n} min", mb_rel_h:"hace {n} h", mb_rel_ayer:"ayer", mb_rel_d:"hace {n} días",
@@ -2678,7 +2678,7 @@ Object.assign(LANG.es,{
 Object.assign(LANG.en,{
   bp_title:"My banks",
   bp_manage:"Manage my banks",
-  mb_connect:"Connect", mb_other:"Other bank", mb_sec_cuentas:"Accounts", mb_sec_inv:"Investments", mb_vacio:"Nothing connected yet",
+  mb_connect:"Connect", mb_other:"Other bank", mb_sec_cuentas:"Accounts", mb_sec_inv:"Investments", mb_sec_huerf:"No accounts in Portfolio", mb_quitar_conex:"Remove connection", mb_vacio:"Nothing connected yet",
   bk_sin_saldo:"no balance", mb_st_dead:"Consent expired", mb_st_dead_c:"● Expired", mb_st_ses:"Session expired", mb_st_off:"Not connected", mb_st_off_c:"● Not connected", mb_st_ok:"● Up to date", mb_renew:"Renew", mb_renew_long:"Renew consent",
   mb_last:"Last balance {x}", mb_quitar:"Remove {bank}", mb_rev_csv:"Gold and stocks (CSV)", mb_refresh_aria:"Refresh",
   mb_rel_now:"just now", mb_rel_min:"{n} min ago", mb_rel_h:"{n} h ago", mb_rel_ayer:"yesterday", mb_rel_d:"{n} days ago",
@@ -2745,7 +2745,7 @@ Object.assign(LANG.en,{
 Object.assign(LANG.ca,{
   bp_title:"Els meus bancs",
   bp_manage:"Gestiona els meus bancs",
-  mb_connect:"Connecta", mb_other:"Un altre banc", mb_sec_cuentas:"Comptes", mb_sec_inv:"Inversions", mb_vacio:"Encara no hi ha res connectat",
+  mb_connect:"Connecta", mb_other:"Un altre banc", mb_sec_cuentas:"Comptes", mb_sec_inv:"Inversions", mb_sec_huerf:"Sense comptes a Cartera", mb_quitar_conex:"Treu la connexió", mb_vacio:"Encara no hi ha res connectat",
   bk_sin_saldo:"sense saldo", mb_st_dead:"Permís caducat", mb_st_dead_c:"● Caducat", mb_st_ses:"Sessió caducada", mb_st_off:"Sense connectar", mb_st_off_c:"● Sense connectar", mb_st_ok:"● Al dia", mb_renew:"Renova", mb_renew_long:"Renova el permís",
   mb_last:"Últim saldo {x}", mb_quitar:"Treu {bank}", mb_rev_csv:"Or i accions (CSV)", mb_refresh_aria:"Actualitza",
   mb_rel_now:"ara", mb_rel_min:"fa {n} min", mb_rel_h:"fa {n} h", mb_rel_ayer:"ahir", mb_rel_d:"fa {n} dies",

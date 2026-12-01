@@ -2796,6 +2796,12 @@
   .bk-act{margin-top:8px;}
   .bk-renew{min-height:44px;border-radius:14px;padding:0 18px;border:none;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;
     background:linear-gradient(160deg,var(--mint-hi),var(--mint));color:var(--on-mint);}
+  /* Conexión sin cuentas en Cartera: fila apagada, nombre y «Quitar conexión» en coral a la derecha. */
+  .bk-huerf{cursor:default;} .bk-huerf:active{background:none;}
+  .bk-huerf .bk-slot{opacity:.55;} .bk-huerf .bk-nm{color:var(--muted);}
+  .bk-huerf .bk-tx{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}
+  .bk-huerf .bk-act{margin-top:0;margin-left:auto;}
+  .bk-huerf .bk-renew{background:none;border:1px solid var(--line-soft);color:var(--coral);}
   html.hugetext .bk-top{flex-direction:column;align-items:flex-start;}
   html.hugetext .bk-am{margin-left:0;}
   /* Sin saldo («—») no merece un renglón propio con Enorme: se queda a la derecha del nombre (filtro de diseño D2, 24/11). */
