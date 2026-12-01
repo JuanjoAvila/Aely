@@ -2118,6 +2118,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -4157,6 +4165,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -6026,6 +6042,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -7074,6 +7098,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaEsTrozo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -8903,6 +8935,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -10772,6 +10812,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -13433,6 +13481,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -16989,6 +17045,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -18700,6 +18764,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -20554,6 +20626,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -21469,6 +21549,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ]
   },
@@ -23343,6 +23431,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -28491,6 +28587,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -31094,6 +31198,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -33185,6 +33297,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -34265,6 +34385,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "KW"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -35725,6 +35853,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -38257,6 +38393,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -40126,6 +40270,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -41697,6 +41849,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -43551,6 +43711,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaFaltaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -45479,6 +45647,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -47043,6 +47219,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -49333,6 +49517,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -51076,6 +51268,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -53876,6 +54076,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -55768,6 +55976,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -57578,6 +57794,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -60113,6 +60337,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -61458,6 +61690,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -64381,6 +64621,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -66469,6 +66717,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -68497,6 +68753,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -70203,6 +70467,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -71529,6 +71801,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -72843,6 +73123,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -74242,6 +74530,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -75770,6 +76066,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -76868,6 +77172,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -78300,6 +78612,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -79986,6 +80306,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -82049,6 +82377,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -83319,6 +83655,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -84845,6 +85189,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -86462,6 +86814,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -87918,6 +88278,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -89531,6 +89899,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -91737,6 +92113,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -93380,6 +93764,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -94840,6 +95232,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -96417,6 +96817,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -97318,6 +97726,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -98559,6 +98975,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -101346,6 +101770,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -104324,6 +104756,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -106254,6 +106694,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -107722,6 +108170,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -108969,6 +109425,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -110430,6 +110894,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -111876,6 +112348,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -113923,6 +114403,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -115244,6 +115732,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -116622,6 +117118,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -118116,6 +118620,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -120126,6 +120638,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -122461,6 +122981,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -124432,6 +124960,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -126398,6 +126934,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -128360,6 +128904,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -130059,6 +130611,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -132090,6 +132650,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -134128,6 +134696,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -136105,6 +136681,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -138146,6 +138730,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -138697,6 +139289,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -139714,6 +140314,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -142052,6 +142660,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -144374,6 +144990,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -146372,6 +146996,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -148225,6 +148857,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -150156,6 +150796,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -151564,6 +152212,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "edge": [
@@ -153751,6 +154407,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -155275,6 +155939,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -156574,6 +157246,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -157527,6 +158207,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -159287,6 +159975,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -160592,6 +161288,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -163169,6 +163873,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -165287,6 +165999,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -167373,6 +168093,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -168154,6 +168882,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "native": [
@@ -170037,6 +170773,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -171222,6 +171966,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -173035,6 +173787,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -174944,6 +175704,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -176538,6 +177306,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -178556,6 +179332,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -179806,6 +180590,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -181317,6 +182109,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -183181,6 +183981,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -185274,6 +186082,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -187344,6 +188160,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -189426,6 +190250,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -192067,6 +192899,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -194732,6 +195572,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -197444,6 +198292,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -199878,6 +200734,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -202557,6 +203421,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -204476,6 +205348,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -206968,6 +207848,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -208693,6 +209581,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -210496,6 +211392,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "removeObAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -211908,6 +212812,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -213666,6 +214578,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -215064,6 +215984,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -217032,6 +217960,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -218665,6 +219601,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -220162,6 +221106,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -222836,6 +223788,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -226903,6 +227863,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -228718,6 +229686,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -230610,6 +231586,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -232429,6 +233413,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -234292,6 +235284,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -236494,6 +237494,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true
@@ -237789,6 +238797,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "centimosRedondeo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
       }
     ],
     "unidades": true

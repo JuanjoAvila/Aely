@@ -7116,7 +7116,8 @@ const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 // `.v4-debt-card` que ya no se pinta) y fuera `useEditable`, sin llamada ni descriptor. Las otras siete sin llamada (relDay,
 // occAmount, oneoffPast, gemeloGrupo, billsCountAll, billsGroupMonthly, billGlyph) se quedan: las citan descriptores aprobados y
 // recortarlos lo prohíben los catálogos históricos. El registro solo reancla deuda-ir-suave. Con las caídas (01aa88c85), los
-// recibos con el redondeo del banco (hasta b4c03a096) y Metas (897ee222d), doce de las trece vivas cambian de huella.
+// recibos con el redondeo del banco (hasta b4c03a096) y Metas (897ee222d), doce de las trece vivas cambian de huella, y los
+// 127 alcances que llegan al redondeo suman `centimosRedondeo` y `CENTIMOS_REDONDEO`.
 // 4.26.272 (01/12/2026): sobre la 4.26.271, en `claude/adelgaza-272` (sobre la beta 1a79a6335): la cuota a trozos solo ata
 // un cargo por nombre con TODAS las palabras de quién cobra y un mínimo frente a la cuota (1a79a6335, publicado en beta sin
 // bump: por eso esta versión) y 54 reglas CSS sin uso fuera (0f3ad13e5). Nota sin tanda nueva y registro intacto. Contra lo
@@ -7143,7 +7144,16 @@ test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, declara las vivas que 
   const esperado=structuredClone(integrated);
   const u=esperado["deuda-ir-suave"].web.find(x=>x.from===".v4-undo-toast,.v4-debt-card.v4-foco::after{");
   assert.ok(u,"deuda-ir-suave: tenía el ancla del resalte viejo");u.from=".v4-undo-toast,.rpt-row.v4-foco::after{";
-  assert.deepEqual(registro,esperado,"el registro solo reancla el resalte");
+  // El redondeo del banco: los 127 alcances que llegan a quien lo usa (fixedPaymentPorImporte, fixedPaymentCobroDistinto,
+  // cuotaTrozoCasa) suman al final la función y su dato; sin ellos, cambiar los diez céntimos no movía su huella.
+  const M="src/modules/08-motor-bank.js",usan=["fixedPaymentPorImporte","fixedPaymentCobroDistinto","cuotaTrozoCasa"];
+  let suman=0;
+  for(const d of Object.values(esperado)){
+    if(!(d.web||[]).some(x=>usan.includes(x.function)))continue;
+    suman++;d.web.push({file:M,function:"centimosRedondeo"},{file:M,data:"CENTIMOS_REDONDEO"});
+  }
+  assert.equal(suman,127,"los alcances que llegan al redondeo");
+  assert.deepEqual(registro,esperado,"el registro reancla el resalte y suma el redondeo del banco");
   assert.equal(/useEditable/.test(source("scripts/beta-sources.json")),false,"useEditable no lo cita nadie");
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta272(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
