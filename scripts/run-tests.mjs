@@ -373,6 +373,7 @@ const steps = [
   ["myinvestor-sync-outcomes", ["node", "tests/myinvestor-sync-outcomes.test.mjs"]],
   ["myinvestor-keepalive", ["node", "tests/myinvestor-keepalive.test.mjs"]],
   ["myinvestor-user-initiated", ["node", "tests/myinvestor-user-initiated.test.mjs"]],
+  ["brokers-sesiones", ["node", "tests/brokers-sesiones.test.mjs"]],
   ["cartel-reconectar", ["node", "tests/cartel-reconectar.test.mjs"]],
   ["bank-callback-msg", ["node", "tests/bank-callback-msg.test.mjs"]],
   ["ronda-e2-nucleo", ["node", "tests/ronda-e2-nucleo.test.mjs"]],
