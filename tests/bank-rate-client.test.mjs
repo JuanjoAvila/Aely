@@ -79,6 +79,8 @@ function runnerProbe({ missingFile = false, missingStep = false } = {}) {
     let runner = read("scripts/run-tests.mjs");
     if (missingStep) runner = runner.replace(/^.*\["bank-rate-contracts",.*\r?\n/m, "");
     fs.writeFileSync(path.join(temp, "scripts/run-tests.mjs"), runner);
+    // Copia tambien los modulos locales que importa el runner (p. ej. unit-shards.mjs).
+    for (const m of runner.matchAll(/from\s+"\.\/([\w.-]+\.mjs)"/g)) fs.writeFileSync(path.join(temp, "scripts", m[1]), read("scripts/" + m[1]));
     if (!missingFile) fs.writeFileSync(path.join(temp, "tests/bank-rate-contracts.test.mjs"), 'console.log("SEC02_ENTRY_EXECUTED");\n');
     fs.writeFileSync(path.join(temp, "plan.json"), JSON.stringify({ build: false, deno: false, playwright: false, e2e: "none", steps: ["bank-rate-contracts"] }));
     const r = spawnSync(process.execPath, ["scripts/run-tests.mjs", "--plan", "plan.json"], { cwd: temp, encoding: "utf8" });
