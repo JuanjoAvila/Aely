@@ -2062,17 +2062,19 @@ function BetaReviewPanel({onClose, showToast}){
   ));
 }
 
+// Fondo a pantalla completa y columna central de los paneles de Ajustes (Actividad, Compartido, Opinión, Copias,
+// Conversor e Importar hoja): eran seis copias del mismo objeto, una en cada panel, y se pagaban seis veces en la descarga.
+const PANEL_WRAP={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"},
+  PANEL_INNER={maxWidth:480,margin:"0 auto"};
 function ActivityPanel({events, onReload, onClose}){
   const [flt,setFlt]=useState("all");   // all | error | feedback
   useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
   const chip=function(on){ return {background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)",borderRadius:20,padding:"6px 13px",fontSize:12.5,fontWeight:700,cursor:"pointer"}; };
   const nErr=(events||[]).filter(function(ev){ return ev.kind==="error"; }).length;
   const nFb=(events||[]).filter(function(ev){ return ev.kind==="feedback"; }).length;
   const nBeta=(events||[]).filter(function(ev){ return ev.kind==="beta"; }).length;   // veredictos de beta probada en el móvil
   const list=(events||[]).filter(function(ev){ return flt==="all" || ev.kind===flt; });
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"👁 Actividad"}),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}},
       events===null ? "Cargando…" : ((events||[]).length+" eventos · "+nErr+" error(es) · solo tú ves esto")),
@@ -2136,9 +2138,7 @@ function PrivacyPanel({onClose}){
    de pantalla propia que ActivityPanel/PrivacyPanel. */
 function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
   useBackClose(true, onClose);
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"🏠 "+t("st_shared")}),
     React.createElement(Shared,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail})
   ));
@@ -2165,10 +2165,8 @@ function FeedbackPanel({state, set, showToast, onClose}){
     setFb("");
   };
   const delNote=function(id){ set(function(s){ return Object.assign({},s,{verNotes:(s.verNotes||[]).filter(function(n){ return n.id!==id; })}); }); };
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
   const inp={width:"100%",minHeight:96,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:14,fontFamily:"'Manrope',sans-serif",boxSizing:"border-box",resize:"vertical"};
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:t("wn_fb_title")}),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("wn_fb_hint")),
     React.createElement("textarea",{style:inp,placeholder:t("wn_fb_ph"),value:fb,onChange:function(e){ setFb(e.target.value); }}),
@@ -2206,13 +2204,11 @@ function AutoBackupsPanel({state, showToast, uid, onClose}){
     }).catch(function(e){ if(mounted.current) showToast(errTxt(e)); })
       .finally(function(){ if(mounted.current) setBusy(""); });
   };
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
   const dayRow={display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"12px 14px",borderRadius:12,border:"1px solid var(--line)",marginBottom:8};
   const fmtDay=function(d){ try{ return new Date(d+"T12:00:00").toLocaleDateString(loc(),{weekday:"short",day:"2-digit",month:"short"}); }catch(e){ return d; } };
-  if(preview) return React.createElement("div",{className:"bk-preview",style:wrap},
+  if(preview) return React.createElement("div",{className:"bk-preview",style:PANEL_WRAP},
     React.createElement(BackupRecoveryPreview,{snapshot:preview.data,current:state,day:preview.day,onClose:function(){ setPreview(null); }}));
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:t("bk_auto_title")}),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:14}}, t("bk_auto_hint")),
     days===null && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,padding:"18px 2px"}}, t("bp_loading")),
@@ -2447,8 +2443,6 @@ function CurConverterPanel({state, onClose, refreshFx}){
   const [q,setQ]=useState("");
   useEffect(function(){ if(refreshFx) refreshFx(); },[]);   // al entrar, tipos al día (igual que el acordeón antes)
   const normQ=function(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); };
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
   const inp={width:"100%",padding:"10px 13px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:16,boxSizing:"border-box"};
   const segBtn=function(on){ return {padding:"7px 10px",borderRadius:20,fontSize:12.5,fontWeight:700,cursor:"pointer",background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)"}; };
   const tbl=fxTableOf(state);
@@ -2479,7 +2473,7 @@ function CurConverterPanel({state, onClose, refreshFx}){
     if(!(one>0)) return null;
     return "1 "+(CUR_SYM[from]||from)+" = "+NF.format(one)+" "+(CUR_SYM[to]||to);
   })();
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"🔁 "+t("st_cur_convert")}),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("st_cur_convert_hint")),
     !hasRates
