@@ -696,8 +696,7 @@ public class TradeRepublicPlugin extends Plugin {
         String log;
         synchronized (TrKeepalive.LOCK) { log = prefs().getString(TrKeepalive.P_LOG, ""); }
         if (log != null && !log.isEmpty()) {
-            for (String line : log.split("
-")) {
+            for (String line : log.split("\n")) {
                 Object[] f = TrKeepalive.parseLine(line);
                 if (f == null) continue;
                 JSObject e = new JSObject();
