@@ -590,7 +590,7 @@ function fixedPaymentAdeudo(tx,c){
 }
 function fixedPaymentPorImporte(s,c,tx){
   var ds=String(tx&&tx.date||"").slice(0,10),d=recDay(ds),amount=Number(tx&&tx.amount);
-  if(!c||c.day==null||d==null||!tx||tx.ent!==c.bank||!(amount>0)||Math.round(Number(c.amount)*100)!==Math.round(amount*100)||!(d>=(c.dMin!=null?c.dMin:c.day)-CUOTA_DIAS&&d<=(c.dMax!=null?c.dMax:c.day)+CUOTA_DIAS)) return false;
+  if(!c||c.day==null||d==null||!tx||tx.ent!==c.bank||!(amount>0)||!centimosRedondeo(c.amount,amount)||!(d>=(c.dMin!=null?c.dMin:c.day)-CUOTA_DIAS&&d<=(c.dMax!=null?c.dMax:c.day)+CUOTA_DIAS)) return false;
   if(!fixedPaymentAdeudo(tx,c)) return false;
   /* Fuera de su ventana de siempre (lo ensanchado del mes de fin de la prueba) el cargo es suyo solo si
      no lo casa otro en la SUYA: dos suscripciones de 10 € en el mismo banco, la sin prueba cobrando el
@@ -599,7 +599,7 @@ function fixedPaymentPorImporte(s,c,tx){
      está en su mes de fin de prueba, su ventana ancha también lo veta: con dos así, un cargo sin nombre del
      25 pagaba los dos (revisión de la 225, P1); ahora no es de ninguno, como cualquier empate. */
   if(Math.abs(d-c.day)>CUOTA_DIAS&&fixedPaymentContenders(s,+ds.slice(0,4),+ds.slice(5,7)).some(function(o){
-    return !(o.kind==="fixed"&&o.id===c.id)&&o.bank===tx.ent&&o.day!=null&&(Math.abs(d-o.day)<=CUOTA_DIAS||o.dMax!==o.dMin&&d>=o.dMin-CUOTA_DIAS&&d<=o.dMax+CUOTA_DIAS)&&Math.round(Number(o.amount)*100)===Math.round(amount*100);
+    return !(o.kind==="fixed"&&o.id===c.id)&&o.bank===tx.ent&&o.day!=null&&(Math.abs(d-o.day)<=CUOTA_DIAS||o.dMax!==o.dMin&&d>=o.dMin-CUOTA_DIAS&&d<=o.dMax+CUOTA_DIAS)&&centimosRedondeo(o.amount,amount);
   })) return false;
   var idx=fixedPaymentFilasBanco(s),dia=Date.parse(ds+"T00:00:00Z")/864e5,cents=Math.round(amount*100);
   var filas=(tx.id!=null&&String(tx.id)!==""?idx.ref.get(tx.ent+"|"+tx.id)||[]:[]).concat(idx.identity.get(fixedPaymentIdentity(tx.ent,tx))||[]);
@@ -672,7 +672,7 @@ function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
   var mes=fixedPaymentCobroDistintoMes(s,y,m,today),tc=Math.round(target*100);
   var pre=mes.baratas.filter(function(x){
     var amount=Number(x.amount),d=recDay(x.date);
-    return expenseBankOf(x)===bank&&Math.round(amount*100)!==tc&&fixedPaymentImporteParecido(target,amount)&&d>=(self.dMin!=null?self.dMin:self.day)-CUOTA_DIAS&&d<=(self.dMax!=null?self.dMax:self.day)+CUOTA_DIAS;
+    return expenseBankOf(x)===bank&&!centimosRedondeo(tc/100,amount)&&fixedPaymentImporteParecido(target,amount)&&d>=(self.dMin!=null?self.dMin:self.day)-CUOTA_DIAS&&d<=(self.dMax!=null?self.dMax:self.day)+CUOTA_DIAS;
   });
   if(!pre.length||!fixedPaymentUnique(s,e)||fixedPaymentStoredProof(s,e,y,m)) return null;
   var conNombre=function(texto){ return recNameMatch(e.name,texto); };
@@ -715,7 +715,7 @@ function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
     /* Un rival al céntimo cuenta en todo el mes: el cargo adelantado de OTRO recibo con su día a +5
        se proponía para este (revisión del 9/11). El parecido, al doble de la ventana de casar. */
     if(rivales.some(function(c){
-      return recNameMatch(c.name,txLike.merchant)||Math.round(Number(c.amount)*100)===cents||fixedPaymentRivalPorImporte(s,c,txLike)||
+      return recNameMatch(c.name,txLike.merchant)||centimosRedondeo(c.amount,cents/100)||fixedPaymentRivalPorImporte(s,c,txLike)||
         fixedPaymentImporteParecido(Number(c.amount),amount)&&c.day!=null&&Math.abs(d-c.day)<=2*CUOTA_DIAS;
     })||otrosBancos.some(function(c){ return fixedPaymentExpenseRows(s,recNorm(c.name),ym,c.amount).indexOf(x)>=0; })) return false;
     return fixedExpenseEligible(s,x,e,y,m,today);
@@ -1322,11 +1322,19 @@ function debtPaymentState(s,d,y,m,today){
      haya pasado su día: con un trozo cobrado ya se sabe que el banco no la ha cobrado entera, y darla por
      pagada por la fecha dejaba 465 € sin cobrar fuera de Plan. No toca el saldo de la deuda: ese baja por
      calendario (`debtBalance`), así que los trozos no lo descuentan dos veces. */
-  var trozos=x?[]:(s.expenses||[]).filter(function(r){
+  /* Y LO QUE ÉL ENLAZA A MANO SE SUMA A LOS TROZOS (feedback 1/12/2026): con 195 € ya atados, el cargo de
+     465,90 enlazado a mano pagaba la cuota él solo y escondía el trozo, y dos filas a mano sin ninguna
+     al céntimo no pagaban nada. Una fila a mano SOLA sigue pagando la cuota con lo que cobró el banco
+     (decisión de la 4.26.200); con más piezas en el mes se suman todas y paga si llegan, contando lo de
+     más como lo que es (`paidAmount`). */
+  var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
+  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
     return !!p&&p.key===y+"-"+m;
-  }).sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
+  });
+  if(trozos.length||manuales.length>1) trozos=trozos.concat(manuales);
+  trozos.sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
   if(trozos.length){
     var cts=trozos.reduce(function(a,r){ return a+Math.round(Number(r.amount)*100); },0),tc=Math.round(target*100);
     var ult=trozos[trozos.length-1],ultMes=String(ult.date).slice(0,7)===ym;
@@ -3026,6 +3034,13 @@ function recNameMatch(a,b){
   return ta.some(function(w){ return tb.indexOf(w)>=0; });
 }
 // igual importe si difiere < max(0,50€, 2%)
+/* EL REDONDEO DEL BANCO (feedback 1/12/2026): la hipoteca de 660,85 se cobró en 195,00 + 465,90 (cinco
+   céntimos de más) y el IBI de 166,60 a 166,61. Por importe sin nombre se exigía el céntimo, y por
+   cinco céntimos ni el trozo se ataba ni el IBI se daba por pagado. Diez céntimos FIJOS y no un %: con
+   el 0,1 % una cuota de 660 bailaría 66 céntimos, y eso ya no es redondeo; lo que baile más sigue
+   yendo a «Para revisar» o a la ficha. */
+const CENTIMOS_REDONDEO=10;
+function centimosRedondeo(a,b){ return Math.abs(Math.round(Number(a)*100)-Math.round(Number(b)*100))<=CENTIMOS_REDONDEO; }
 function recAmtClose(a,b){ return Math.abs(a-b) <= Math.max(0.5, 0.02*Math.max(Math.abs(a),Math.abs(b))); }
 // pareja "creíble" cuando solo casa el nombre: el importe no puede ser disparatado
 // (evita emparejar YouTube Premium 4,33 con un cargo genérico de 25,99 — feedback 2026-07-06)
@@ -4642,8 +4657,10 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
     const xm=dateMs(x.date);
     if(isFinite(xm) && !x.debtManual && cuotaEsTrozo(c.importe, Number(x.amount)) && cuotaMesParcial(d, xm).key===c.key) cts+=Math.round(Number(x.amount)*100);
   });
+  // Hasta la cuota y el redondeo del banco (`CENTIMOS_REDONDEO`): 195 + 465,90 de 660,85 cierra la
+  // cuota; lo que se pase de eso ya no es su trozo.
   const cts2=cts+Math.round(e.amount*100);
-  return cts2<=Math.round(c.importe*100) ? { key:k } : null;
+  return cts2<=Math.round(c.importe*100)+CENTIMOS_REDONDEO ? { key:k } : null;
 }
 /* ¿Este cargo es la cuota de la deuda `d`? La MISMA regla para la pasada y para el importador del
    histórico (`histClassifyCandidates`) — [[misma-regla-en-dos-sitios]]. → {key, score} o null. */
@@ -4796,6 +4813,24 @@ function marcarCuotaAMano(s, expenseId, debtId){
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
+}
+/* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
+   («Pagado 195 de 660,85 · faltan 465,85») y él la busca en la baldosa «Recibo» del cargo, pero allí solo
+   salían los recibos fijos: «no me deja enlazarlo». Se ofrecen las cuotas sin pagar o a medias del mes de
+   ese cargo (el del vencimiento más cercano), por la misma puerta que la baldosa «Deuda»
+   (`marcarCuotaAMano`). Una ya pagada no se ofrece aquí: para cambiarla está «Deuda». → [{d, falta}]. */
+function cuotasEnlazablesAMano(s, x){
+  if(!s || !x || !(Number(x.amount)>0) || x.possibleDup) return [];
+  const ms=dateMs(String(x.date||"").slice(0,10));
+  if(!isFinite(ms)) return [];
+  const hoy=new Date();
+  return ((s.debts||[]).filter(function(d){ return d && d.id && x.debtId!==d.id; })).map(function(d){
+    const c=cuotaCargoCercano(d, ms), p=c.key.split("-"), y=+p[0], m=+p[1];
+    if(c.dias>CUOTA_ALIAS_DIAS || !(c.importe>0) || !debtCuotaDelPlazo(d, d.id+"|"+c.key)) return null;
+    const today=y===hoy.getFullYear()&&m===hoy.getMonth()+1 ? hoy.getDate() : (y*12+m<hoy.getFullYear()*12+hoy.getMonth()+1 ? new Date(y,m,0).getDate() : 0);
+    const partes=debtCuotaPartes(s, d, y, m, today);
+    return partes.paid ? null : { d:d, falta:partes.falta };
+  }).filter(Boolean);
 }
 /* «Sí, es la cuota» desde la ficha de la deuda en Recibos (feedback 2026-11-28): cuota de 158,53 y el
    banco cobra 158,60 cada mes. Confirmar un mes y que el anterior siga dudando obligaba a ir mes a mes

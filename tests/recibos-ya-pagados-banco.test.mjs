@@ -34,7 +34,9 @@ test("cargo exacto del banco del recibo: pasa a «Ya pagados» con fecha e impor
 });
 
 test("importe: sin el nombre, al céntimo (como cuotaCasa); con el nombre, la tolerancia de siempre",()=>{
-  assert.equal(st(estado({bankTx:[cargo({amount:54.31})]})).paid,false,"un céntimo distinto sin nombre no es su cargo");
+  // Un céntimo es redondeo del banco (feedback 1/12/2026, el IBI de 166,60 cobrado a 166,61): `CENTIMOS_REDONDEO`.
+  assert.equal(st(estado({bankTx:[cargo({amount:54.31})]})).paid,true,"un céntimo de más sin nombre sí es su cargo");
+  assert.equal(st(estado({bankTx:[cargo({amount:54.45})]})).paid,false,"quince céntimos sin nombre ya no");
   const comunidad=Object.assign({},luz,{id:"com",name:"Comunidad"});
   const r=st(estado({fixed:[comunidad],bankTx:[cargo({merchant:"COMUNIDAD SINTETICA",amount:54.60})]}));
   assert.equal(r.paid,true);assert.equal(r.paidAmount,54.60,"Ya pagados enseña lo cobrado");

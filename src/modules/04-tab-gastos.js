@@ -3480,6 +3480,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   });
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
   const receiptPuntuales=(state.oneoffs||[]).filter(vetadoAqui);
+  // Las cuotas por pagar o a medias también se buscan aquí: en Plan salen entre los recibos (feedback 1/12/2026).
+  const receiptCuotas=!isIncome&&!exp.reciboId&&!reciboDe?cuotasEnlazablesAMano(state,exp):[];
   /* Lo de debajo de las categorías, en UNA fila de baldosas como las de categoría (16/11: las filas
      «Paga un recibo · No ›» primero y los chips en dos filas desiguales después «no me molan nada»).
      Cada baldosa dice qué es o, si ya tiene algo, el qué («Luz», la nota…), se marca como la
@@ -3497,7 +3499,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   };
   // Con marca de recibo el chip sale siempre: si no, «No es este recibo» quedaba inalcanzable
   // cuando la marca venía de un puntual o la categoría era neutra.
-  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||receiptPuntuales.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
+  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||receiptPuntuales.length>0||receiptCuotas.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
   const conDeuda=!isIncome&&(exp.debtId||debtOptions.length>0);
   /* «Es aportación a una meta» (24/10/2026). Sale en los cargos del banco que pueden llevarla y en
      los que ya la llevan (si no, quitarla no tendría camino). En una cuota o un recibo se ve, pero
@@ -3507,7 +3509,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const paneles={
     receipt:conRecibo&&React.createElement("div",{className:"v4-ficha-adjust-open","data-testid":"exp-receipt-options"},
         // Sin nada que elegir, una sola línea: la de que no hay recibos (antes iban las dos frases).
-        (receiptOptions.length>0||receiptPuntuales.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
+        (receiptOptions.length>0||receiptPuntuales.length>0||receiptCuotas.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
         React.createElement("div",{className:"v4-chips wrap"},
           // Un cargo marcado ya es de un recibo aunque no tenga vínculo a mano: primero se deshace
           // (es lo que pide el aviso de la retirada), y solo entonces se ofrece confirmar otro.
@@ -3517,8 +3519,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
           !receiptLinked&&!reciboDe&&receiptOptions.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
             onClick:function(){ setReceipt(exp,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
           !receiptLinked&&!reciboDe&&receiptPuntuales.map(function(o){ return React.createElement("button",{key:o.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+o.id,
-            onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); })),
-        !paymentRelation&&!receiptLinked&&!reciboDe&&!receiptOptions.length&&!receiptPuntuales.length&&React.createElement("div",{className:"hint"},t("f_receipt_none")),
+            onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); }),
+          receiptCuotas.map(function(q){ return React.createElement("button",{key:"debt-"+q.d.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-debt-"+q.d.id,
+            onClick:function(){ setCuota(exp,q.d.id); }},DEUDA_CAT.icon+" "+(String(q.d.name||"").trim()||catName("deudas"))+" · "+tf("pr6_parcial_falta",{c:eur(q.falta)})); })),
+        !paymentRelation&&!receiptLinked&&!reciboDe&&!receiptOptions.length&&!receiptPuntuales.length&&!receiptCuotas.length&&React.createElement("div",{className:"hint"},t("f_receipt_none")),
         (mcChannel()==="beta"||diagDebug)&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-receipt-diag",style:{fontSize:12,padding:"4px 10px",marginTop:8},
           onClick:function(){ copiarTexto(reciboDiagText(state,exp),showToast); }},t("f_receipt_diag"))),
     note:React.createElement("div",{className:"v4-ficha-adjust-open"},
