@@ -49,12 +49,26 @@ test("una regla a una meta ya cumplida no da ritmo",()=>{
   assert.equal(c.metaRitmoMensual(Object.assign(estado([regla({value:100})]),{goals:[hecha,otra]}),hecha),0);
 });
 // Las dos pantallas que enseñan la previsión piden el ritmo de CADA meta, no el total del bróker.
+// Desde la 4.26.274 la tarjeta de Inicio y la ficha de Plan sacan la previsión de `metaTarjeta` (09), para que la misma
+// meta no diga dos cosas: se exige que las dos la lean de ahí, que `metaTarjeta` pase a goalEta el ritmo de
+// metaRitmoMensual (y que con reglas dé lo mismo que llamarla a mano), y que el resto de llamadas siga con metaRitmoMensual.
 test("Metas e Inicio llaman a goalEta con metaRitmoMensual",()=>{
+  const v09=read("src/modules/09-tab-debts-goals.js"), i9=v09.indexOf("function metaTarjeta(");
+  assert.ok(i9>=0,"metaTarjeta existe");
+  const mt=v09.slice(i9,v09.indexOf("\nfunction ",i9+1)>0?v09.indexOf("\nfunction ",i9+1):undefined);
+  assert.match(mt,/\britmo=metaRitmoMensual\(state,/,"metaTarjeta: el ritmo es metaRitmoMensual");
+  const eta=mt.match(/goalEta\([^;]*?\)/g)||[];
+  assert.deepEqual(eta.map(x=>x.replace(/\s/g,"")),["goalEta(gv,ritmo)"],"metaTarjeta: una sola previsión y con ese ritmo");
   for(const f of ["src/modules/18-plan-deudas-metas.js","src/modules/03-tab-dash.js"]){
-    const llamadas=read(f).match(/goalEta\([^;]*?\)/g)||[];
-    assert.ok(llamadas.length>0,f);
-    for(const x of llamadas) assert.match(x,/metaRitmoMensual\(state,/,f+": "+x);
+    const src=read(f);
+    for(const x of src.match(/goalEta\([^;]*?\)/g)||[]) assert.match(x,/metaRitmoMensual\(state,/,f+": "+x);
+    assert.match(src,/\bmt=metaTarjeta\(g0?,state,totals\)/,f+": lee metaTarjeta");
   }
+  assert.match(read("src/modules/03-tab-dash.js"),/\beta=mt\.noLlega\|\|mt\.eta&&mt\.eta\.text;/,"Inicio: la previsión es la de metaTarjeta");
+  assert.match(read("src/modules/18-plan-deudas-metas.js"),/\beta=mt\.eta;/,"Plan: la previsión es la de metaTarjeta");
+  assert.ok((read("src/modules/18-plan-deudas-metas.js").match(/goalEta\([^;]*?\)/g)||[]).length>0,"Plan sigue llamando a goalEta en la lista");
+  const s=estado([regla({value:100})]), m=c.metaTarjeta(meta,s,null);
+  assert.equal(m.ritmo,100); assert.equal(m.eta.text,c.goalEta(m.gv,ritmo(s)).text);
 });
 // «Aportación mensual» (state.aportaciones) se edita en Cartera › Inversiones, ya no en Metas.
 test("la tarjeta de aportaciones vive en Inversiones y no en Metas",()=>{
