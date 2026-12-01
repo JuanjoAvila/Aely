@@ -64,4 +64,6 @@ cobra y mínimo frente a la cuota (1a79a6335, publicado en beta sin bump) y las 
   `revisar-beta` cuenta la 272.
 - Registro sin cambios: la huella de `auth-disposal(-fit)` no se toca.
 - Sin APK: `git diff --stat 61e451f04` no toca `android/`; `build.gradle` y `apk.json` siguen en 4.26.270 / 66.
-- Verificación tras el commit: ver la línea de EXIT de abajo. `beta-sources` completo lanzado como `bs-272b`.
+- Verificación tras el commit 15ecae7f9 (EXIT real de node): docs-frescura 0, presupuesto-rendimiento 0, i18n-keys 0,
+  test:syntax 0, auth-disposal 0, auth-disposal-fit 0, cobros-parciales 0. `beta-sources` completo lanzado como `bs-272b`
+  (primeros ✓ en su log; resultado final pendiente).
