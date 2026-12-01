@@ -16,10 +16,13 @@ async function open(page,overrides={},realTimers=false,detail=false){
   if(detail){
     const f=overrides.fixed?.[0]||bill;
     // «Ya no lo tengo» vive en avisos de recibos que han dejado de llegar (o han subido).
+    // El relleno no comparte palabra con la deuda: desde la 4.26.271 un cargo menor que la cuota y
+    // con una palabra suya («sintético») se ata como trozo de esa cuota (`cuotaTrozoCasa`), y atarlo
+    // sube `debtLinkRevision` al arrancar, antes de quitar nada; eso no es lo que mide este Deshacer.
     overrides={expenses:[
       {id:'last-bill',date:'2026-07-20',amount:f.bankAmount||f.amount,merchant:f.name,ent:'sabadell',source:'ob',reciboId:f.id},
-      {id:'aug-other',date:'2026-08-02',amount:1,merchant:'Otro sintético',ent:'sabadell',source:'ob'},
-      {id:'sep-other',date:'2026-09-02',amount:1,merchant:'Otro sintético',ent:'sabadell',source:'ob'}
+      {id:'aug-other',date:'2026-08-02',amount:1,merchant:'Comercio ajeno',ent:'sabadell',source:'ob'},
+      {id:'sep-other',date:'2026-09-02',amount:1,merchant:'Comercio ajeno',ent:'sabadell',source:'ob'}
     ],...overrides};
   }
   await seedLoggedInDashboard(page,{__seedOnce:true,lastBackup:'2026-10-18',bankTx:[],debts:[debt],fixed:[bill],flows:[],oneoffs:[],expenses:[],accounts:[{id:'bank',ent:'sabadell',role:'fijos',value:3000}],settings:{autoPrices:false,theme:'green',lang:'es',simpleMode:false,expenseBanks:['sabadell']},...overrides});
