@@ -206,7 +206,7 @@ function ViajeView({state, set, g, onBack, onDelete}){
         }),
         React.createElement("button",{type:"button",className:"btn btn-primary btn-block vj-main","data-act":"viaje-anadir",disabled:!marcados.length,onClick:anadir},
           marcados.length?tf("vj_add_n",{n:marcados.length}):t("vj_pick")),
-        React.createElement("div",{className:"vj-lock"}, "🔒 "+t("vj_private"))),
+        React.createElement("div",{className:"vj-lock"}, t("vj_private"))),
       React.createElement("div",{key:"gh",className:"v4-sec-h vj-sec"}, t("vj_gastos_h")),
       React.createElement("div",{key:"g",className:"v4-card vj-card","data-testid":"viaje-gastos"},
         gastos.length===0&&React.createElement("div",{className:"hint"}, t("vj_none")),
