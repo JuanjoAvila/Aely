@@ -7104,15 +7104,95 @@ const sourceBeta267=sourceAt("8ff3c730b688e7d1597617ad766466e839f8d85b");
 const sourceBeta268=sourceAt("6a9ac041b11f39b3db602749044de195659713dd");
 // La 269 servida (cabeza de beta antes de la 270): c1d84d18e. Catálogo269 pasa a histórico con la 270.
 const sourceBeta269=sourceAt("c1d84d18e2bff2c6e7e1cce71272a61e4620d7bd");
+// La 270 servida (cabeza de beta antes de la 271): 22bd70b4f, ya con la APK 66. Catálogo270 pasa a histórico con la 271.
+const sourceBeta270=sourceAt("22bd70b4f2f634f8c617d7e890c37fbcadc282b0");
+// 4.26.271 (01/12/2026): sobre la 4.26.270 (22bd70b4f), en `claude/integra-271`, cuatro ramas que salían de la 269: quitar
+// cualquier cuenta conectada (b82cf2529), Libertad sin año absurdo y la hoja del presupuesto sin «Ahorro al mes» (802e67c1c),
+// la gráfica 1M sin escalón falso (087ea133f) y la cuota cobrada a trozos (f7ebc0fd0). Nota sin tanda nueva. Registro:
+// beta-260 deja de citar lo que se quitó de la hoja del presupuesto (el CSS del campo y `ahorroTexto`) y beta-266 el CSS del
+// campo y `MbAnillo`, y suma `LIB_HORIZONTE_MESES`/`libertadEstado` tras `libertadMeses` y `mbHito`/`MbNivelLib` tras
+// `mbMeses`; los 123 alcances que ya alcanzaban las reglas de la cuota a trozos las suman AL FINAL. Lo demás intacto (se
+// comprueba). Las trece vivas cambian de huella (la cuota a trozos toca el motor que vigilan todas; la Libertad, además,
+// beta-266/265/260/248/245) y vuelven a pedir revisión: así se diseñó, un OK no vale para un código distinto. Sin APK nueva.
+const COBROS_PARCIALES=new Set(["cuotaFaltaDe","cuotaEsTrozo","cuotaMesParcial","cuotaTrozoCasa","cuotaNumeros","planMesDeCiclo","budgetPeriodOf","recAmtClose"]
+  .map(n=>"src/modules/08-motor-bank.js#"+n).concat(["src/modules/01-i18n.js#inicioDeMesMs"],
+  ["MC_TZ","_mcInicioMesTz","_mcInicioMesYmFmt","_mcInicioMesDiaFmt","_mcInicioMesByYm"].map(n=>"src/modules/01-i18n.js@"+n)));
+test("Catálogo271 abre la nota 4.26.271 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta270("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta270("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.270");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|obHidden|debtId|ahorroMes|hito|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,5,lang+": cinco puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta270(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,vivas,"la cuota a trozos toca el motor que vigilan las trece: todas vuelven a pedir revisión");
+  // Primero la cola de la cuota a trozos: solo crece al final y solo con sus reglas. Lo que ya vigilaba el alcance en la 270
+  // no es cola aunque se llame igual (inicio-mes-futuro ya cerraba con `budgetPeriodOf`).
+  const clave=u=>u.file+(u.function?"#"+u.function:"@"+u.data);
+  const sinCola={};let crecen=0;
+  for(const [id,sc] of Object.entries(registro)){
+    const antes=new Set(integrated[id].web.map(u=>JSON.stringify(u))),ahora=sc.web;
+    let corte=ahora.length;
+    while(corte>0&&COBROS_PARCIALES.has(clave(ahora[corte-1]))&&!antes.has(JSON.stringify(ahora[corte-1])))corte--;
+    if(corte<ahora.length)crecen++;
+    sinCola[id]=Object.assign({},sc,{web:ahora.slice(0,corte)});
+  }
+  assert.equal(crecen,123,"los alcances que ya alcanzaban la cuota a trozos");
+  // Después lo de la Libertad y la hoja del presupuesto, solo en beta-260 y beta-266.
+  const f9="src/modules/09-tab-debts-goals.js",f18="src/modules/18-plan-deudas-metas.js",sh="src/shell.html";
+  const quita=(id,fuera)=>{
+    const antes=integrated[id].web,sin=antes.filter(u=>!fuera.some(x=>JSON.stringify(x)===JSON.stringify(u)));
+    assert.equal(antes.length-sin.length,fuera.length,id+": lo retirado estaba");
+    return sin;
+  };
+  const sin260=quita("beta-260",[{file:f9,function:"ahorroTexto"},{file:sh,from:"  .v4-bud-aho{",to:"}"},{file:sh,from:"  .v4-bol-row{",to:"}"},{file:sh,from:"  .v4-bol-step button{",to:"}"}]);
+  assert.deepEqual(sinCola["beta-260"].web,sin260,"beta-260: solo sale lo quitado de la hoja del presupuesto");
+  const sin266=quita("beta-266",[{file:sh,from:"  /* Ahorro al mes de un campo (diseño de Metas, 29/11/2026)",to:"  .v4-bud-metas:focus-visible{",includeTo:true},{file:f18,function:"MbAnillo"}]);
+  const esperado=[];
+  for(const u of sin266){
+    esperado.push(u);
+    if(u.file===f9&&u.function==="libertadMeses")esperado.push({file:f9,data:"LIB_HORIZONTE_MESES"},{file:f9,function:"libertadEstado"});
+    if(u.file===f18&&u.function==="mbMeses")esperado.push({file:f18,function:"mbHito"},{file:f18,function:"MbNivelLib"});
+  }
+  assert.equal(esperado.length,sin266.length+4,"beta-266: libertadMeses y mbMeses estaban");
+  assert.deepEqual(sinCola["beta-266"].web,esperado,"beta-266: lo nuevo de la Libertad junto a lo suyo");
+  assert.ok(registro["beta-266"].web.some(u=>u.file===sh&&u.from&&u.from.startsWith("  /* Metas › «Lo básico» (diseño de Metas, trozo 7)")),"beta-266 sigue llevando el CSS de Metas");
+  sinCola["beta-260"].web=integrated["beta-260"].web;sinCola["beta-266"].web=integrated["beta-266"].web;
+  assert.deepEqual(sinCola,integrated,"lo demás del registro, intacto");
+  // El registro entero (con su cola) vigila todo lo que alcanzan beta-260 y beta-266.
+  const fns=logicFunctions(source),dat=logicData(source);
+  for(const id of ["beta-260","beta-266"]){
+    const propio={web:registro[id].web};
+    for(const f of scopeDependencies(propio,source,fns))assert.ok(propio.web.some(u=>u.file===f.file&&u.function===f.name),id+": dependencia vigilada: "+f.name);
+    for(const d of scopeDataDependencies(propio,source,fns,dat))assert.ok(propio.web.some(u=>u.file===d.file&&u.data===d.name),id+": dato vigilado: "+d.name);
+  }
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.270 (30/11/2026): sobre la 4.26.269 (c1d84d18e), en `claude/integra-270`: el aviso de TR ya casado a una cuota
 // empareja con el «Movimiento» genérico del banco (f65a2d08a) y el lector de notificaciones se re-enlaza si ColorOS lo mata,
 // con aviso en Gastos si sigue sordo (326eb6098; lo nativo necesita APK). Nota sin tanda nueva; las trece vivas intactas
 // (sus huellas cambian porque el motor que vigilan cambia, y vuelven a pedir revisión). Registro: los 120 alcances que llegan a
 // `debtPaymentState` suman al final `gemeloBancoDeCuota` (08), su prueba de pago nueva; lo demás intacto (se comprueba).
 // Sin APK nueva en este commit: `build.gradle` y `apk.json` siguen en la 64 hasta `release:apk`.
-test("Catálogo270 abre la nota 4.26.270 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y anuncia la APK 66",()=>{
+test("Catálogo270 histórico abre la nota 4.26.270 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y anuncia la APK 66",()=>{
   const before=JSON.parse(sourceBeta269("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta269("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta270(f));
   assert.equal(before[0].v,"4.26.269");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

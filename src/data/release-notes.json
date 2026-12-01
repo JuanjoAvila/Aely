@@ -1,5 +1,38 @@
 [
   {
+    "v": "4.26.271",
+    "d": "2026-12-01",
+    "t": {
+      "es": "Quitar cuentas, Libertad más clara y cuotas cobradas a trozos",
+      "en": "Remove accounts, clearer Freedom and installments charged in parts",
+      "ca": "Treure comptes, Llibertat més clara i quotes cobrades a trossos"
+    },
+    "items": {
+      "es": [
+        "Cualquier cuenta conectada se puede quitar desde su ficha en Cartera, también las que no tienen un uso asignado. Sus movimientos se quedan como estaban.",
+        "En Metas, la libertad financiera dice cuánto falta para el siguiente paso y ya no da fechas de dentro de siglos: si a este ritmo se tardarían más de 40 años, dice cuánto habría que apartar al mes para llegar.",
+        "La hoja del presupuesto del mes vuelve a ser solo el presupuesto, sin la fila de ahorro.",
+        "La gráfica del mes en Inicio ya no pega saltos que no han pasado el último día ni al dar de alta un bien.",
+        "Si el banco cobra una cuota en varios cargos, se juntan en la misma cuota y se ve cuánto falta por cobrar; Inicio, Recibos y el Plan dan la misma cifra."
+      ],
+      "en": [
+        "Any connected account can be removed from its card in Portfolio, including those with no use assigned. Its transactions stay as they were.",
+        "In Goals, financial freedom shows how far the next step is and no longer gives dates centuries away: if at this pace it would take more than 40 years, it tells you how much to set aside each month to get there.",
+        "The monthly budget sheet is just the budget again, without the savings row.",
+        "The month chart on Home no longer jumps on the last day or when you add an asset, when nothing really changed.",
+        "If the bank charges an installment in several parts, they add up to the same installment and you can see what is still to be charged; Home, Bills and the Plan show the same figure."
+      ],
+      "ca": [
+        "Qualsevol compte connectat es pot treure des de la seva fitxa a Cartera, també els que no tenen cap ús assignat. Els seus moviments es queden com estaven.",
+        "A Metes, la llibertat financera diu quant falta per al següent pas i ja no dona dates d’aquí a segles: si a aquest ritme es trigarien més de 40 anys, diu quant caldria apartar cada mes per arribar-hi.",
+        "El full del pressupost del mes torna a ser només el pressupost, sense la fila d’estalvi.",
+        "La gràfica del mes a Inici ja no fa salts que no han passat l’últim dia ni en donar d’alta un bé.",
+        "Si el banc cobra una quota en diversos càrrecs, s’ajunten a la mateixa quota i es veu quant falta per cobrar; Inici, Rebuts i el Pla donen la mateixa xifra."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.270",
     "d": "2026-11-30",
     "t": {
