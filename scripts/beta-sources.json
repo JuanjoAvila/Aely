@@ -36245,6 +36245,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -38789,6 +38797,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -50289,6 +50305,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -54928,6 +54952,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -58710,6 +58742,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -61353,6 +61393,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -66009,6 +66057,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -68105,6 +68161,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -70149,6 +70213,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -71863,6 +71935,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -73197,6 +73277,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -74519,6 +74607,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -75930,6 +76026,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -77470,6 +77574,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -78576,6 +78688,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -80016,6 +80136,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -81742,6 +81870,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -83821,6 +83957,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -85099,6 +85243,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -86637,6 +86789,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -88294,6 +88454,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -89758,6 +89926,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "native": [
@@ -91383,6 +91559,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -93625,6 +93809,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -95280,6 +95472,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -96748,6 +96948,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "native": [
@@ -98337,6 +98545,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -100527,6 +100743,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -103426,6 +103650,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -106512,6 +106744,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -108458,6 +108698,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -109934,6 +110182,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "native": [
@@ -111213,6 +111469,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -112706,6 +112970,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -114160,6 +114432,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -116275,6 +116555,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -117604,6 +117892,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -118998,6 +119294,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -120500,6 +120804,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -122526,6 +122838,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -124877,6 +125197,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -126864,6 +127192,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -128846,6 +129182,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -130824,6 +131168,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -136669,6 +137021,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -138662,6 +139022,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -140719,6 +141087,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -144669,6 +145045,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -147007,6 +147391,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -149021,6 +149413,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -150890,6 +151290,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -152837,6 +153245,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -154313,6 +154729,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "edge": [
@@ -156520,6 +156944,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -158052,6 +158484,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -159359,6 +159799,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "native": [
@@ -162100,6 +162548,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -163413,6 +163869,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -166014,6 +166478,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -168148,6 +168620,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -170244,6 +170724,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -172940,6 +173428,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -176018,6 +176514,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -179569,6 +180073,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -181607,6 +182119,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -182865,6 +183385,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -184384,6 +184912,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -188393,6 +188929,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -190479,6 +191023,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -192577,6 +193129,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -195254,6 +195814,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -197955,6 +198523,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -200707,6 +201283,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -203177,6 +203761,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -205896,6 +206488,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -207855,6 +208455,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -210367,6 +210975,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -212100,6 +212716,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -213939,6 +214563,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -215367,6 +215999,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -217133,6 +217773,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -218547,6 +219195,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -220539,6 +221195,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -222208,6 +222872,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -223721,6 +224393,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -226427,6 +227107,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -232437,6 +233125,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -234341,6 +235037,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -236176,6 +236880,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -238051,6 +238763,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -240269,6 +240989,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
@@ -241572,6 +242300,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSesionRow"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
       }
     ],
     "unidades": true
