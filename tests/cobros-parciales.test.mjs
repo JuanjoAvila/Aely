@@ -91,9 +91,33 @@ test("con 195 de 660: Inicio y sus totales tampoco la dan por pagada; 195 cobrad
 test("por el nombre solo no se ata un cargo que se llama como un recibo del Plan (el seguro del coche no es trozo del préstamo)",()=>{
   const seguro=cargo("sg","2026-12-02T10:00:00.000Z",171.55,{merchant:"LINEA DIRECTA SEGURO COCHE",obName:"LINEA DIRECTA SEGURO COCHE"});
   const sinRecibo=estado([seguro]);
-  assert.equal(dic.cuotasDeDeudaPorMarcar(sinRecibo).filter(a=>a.e.id==="sg").length,1,"sin recibo que se llame así, «coche» basta");
+  // «coche» es lo financiado, no quien cobra: no basta ni sin recibo que se llame así (taller, parking…).
+  assert.equal(dic.cuotasDeDeudaPorMarcar(sinRecibo).filter(a=>a.e.id==="sg").length,0,"«coche» solo no ata");
   const conRecibo=Object.assign({},sinRecibo,{fixed:[{id:"sc",name:"Seguro coche",amount:172.05,day:12,account:"sabadell"}]});
   assert.equal(dic.cuotasDeDeudaPorMarcar(conRecibo).filter(a=>a.e.id==="sg").length,0,"se llama como el recibo: no se adivina");
+});
+// Una deuda de 210 € con un relleno de 1 € que comparte una palabra genérica: no es un trozo (lo-descuento-undo).
+const sintetico={id:"ps",name:"Préstamo sintético",value:6000,monthly:210,months:30,day:20,asOf:NOV-2,account:"sabadell"};
+const relleno=(id,date,amount,merchant)=>({id:id,date:date,amount:amount,merchant:merchant,ent:"sabadell",source:"ob"});
+test("un cargo de 1 € «Otro sintético» NO se ata a «Préstamo sintético» por una palabra suelta",()=>{
+  const s=base({debts:[sintetico],expenses:base().expenses.concat([relleno("r1","2026-11-22T10:00:00.000Z",1,"Otro sintético")])});
+  assert.equal(dic.cuotasDeDeudaPorMarcar(s).filter(a=>a.e.id==="r1").length,0);
+});
+test("por el nombre ata solo con la palabra que dice quién cobra, y no un cargo de calderilla",()=>{
+  const cet={id:"ce",name:"Préstamo Cetelem sintético",value:6000,monthly:210,months:30,day:20,asOf:NOV-2,account:"sabadell"};
+  const con=(e)=>dic.cuotasDeDeudaPorMarcar(base({debts:[cet],expenses:base().expenses.concat([e])})).filter(a=>a.e.id===e.id).length;
+  assert.equal(con(relleno("k1","2026-11-22T10:00:00.000Z",80,"CETELEM ADEUDO")),1,"«cetelem» identifica");
+  assert.equal(con(relleno("k2","2026-11-22T10:00:00.000Z",1,"CETELEM ADEUDO")),0,"1 € de 210 no es un trozo");
+  assert.equal(con(relleno("k3","2026-11-22T10:00:00.000Z",80,"OTRO PRESTAMO SINTETICO")),0,"sin «cetelem» no ata");
+});
+test("el caso real sigue: 195 € «PRESTAMOS ADEUDO CUOTA N.807756» casa por el número aunque el nombre no diga nada",()=>{
+  const s=estado([trozo1]);
+  assert.equal(dic.cuotasDeDeudaPorMarcar(s).map(a=>a.e.id+">"+a.debtId).join(","),"t1>pc");
+  // Y por el comercio aprendido para esa deuda, sin cargo anterior con número.
+  const sinNum=base({debts:[prestamo],expenses:base().expenses.concat([cargo("t9","2026-11-30T10:00:00.000Z",195,{merchant:"Cobro sintético",obName:"Cobro sintético"})])});
+  const ak=dic.cuotaAliasKey(sinNum.expenses.find(x=>x.id==="t9"));
+  assert.equal(dic.cuotasDeDeudaPorMarcar(sinNum).filter(a=>a.e.id==="t9").length,0,"sin alias ni número no se adivina");
+  assert.equal(dic.cuotasDeDeudaPorMarcar(Object.assign({},sinNum,{cuotaAlias:{[ak]:"pc"}})).filter(a=>a.e.id==="t9").length,1,"con alias, sí");
 });
 test("llega el segundo trozo de 465: se ata también y la cuota queda pagada por 660, sin duplicar",()=>{
   let s=marcar(dic,estado([trozo1]));

@@ -4614,10 +4614,23 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
   const nums=cuotaNumeros(e);
   const fuerte=!!(ak && alias[ak]===d.id) ||
     nums.length>0 && suyas.some(function(x){ return cuotaNumeros(x).some(function(n){ return nums.indexOf(n)>=0; }); });
-  /* Por el nombre solo, si el cargo no se llama también como un recibo del Plan. Un trozo no tiene
-     importe que lo delate, y «LINEA DIRECTA SEGURO COCHE» casa por «coche» con «Préstamo coche»: el
-     seguro de 171,55 salía de Gastos como trozo de la cuota (recibo-invariante, amplio #155, 1/12/2026). */
-  const porNombre=!fuerte && recNameMatch(d.name||"", merchant) &&
+  /* Por el nombre solo: TODAS las palabras de la deuda que dicen QUIÉN cobra, y que el cargo no se llame
+     también como un recibo del Plan. Fuera las del trámite (préstamo, cuota, adeudo…) y las de LO
+     financiado (coche, casa, piso…): con una palabra suelta, «Préstamo sintético» ataba como trozo un
+     cargo de 1 € «Otro sintético» (lo-descuento-undo, 1/12/2026), y «LINEA DIRECTA SEGURO COCHE» casaba
+     por «coche» con «Préstamo coche» —el seguro de 171,55 salía de Gastos (recibo-invariante, amplio #155)—;
+     «coche» también lo dicen el taller o el parking. Lo que queda (Cetelem, Cofidis, el prestamista) sí
+     identifica; una deuda sin palabras así solo se ata por número de préstamo o alias aprendido.
+     Y un mínimo frente a la cuota, 5 % o 10 € (lo que sea menos): el banco parte la cuota cuando no llega
+     el saldo, en trozos de peso (195 de 660, un 30 %); 1 € contra una cuota de 210 es una comisión o un
+     redondeo, no un trozo. El «o 10 €» deja pasar trozos normales de cuotas grandes. */
+  const vacias=("prestamo prestamos cuota cuotas adeudo adeudos recibo recibos pago pagos cargo cargos financiacion "+
+    "financiado credito creditos deuda deudas plazo plazos mensual mensualidad amortizacion sintetico sintetica "+
+    "otro otra otros otras banco cuenta transferencia compra coche moto casa piso hipoteca vivienda muebles reforma "+
+    "estudios").split(" ");
+  const clave=recTokens(d.name||"").filter(function(w){ return !/\d/.test(w) && vacias.indexOf(w)<0; }), tm=recTokens(merchant);
+  const porNombre=!fuerte && clave.length>0 && clave.every(function(w){ return tm.indexOf(w)>=0; }) &&
+    e.amount>=Math.min(10, 0.05*c.importe) &&
     !((s&&s.fixed)||[]).some(function(f){ return f && recNameMatch(f.name||"", merchant); });
   if(!fuerte && !porNombre) return null;
   // Con la cuota ya cobrada entera ese mes, otro cargo menor no es un trozo suyo.
