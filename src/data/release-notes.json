@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.272",
+    "d": "2026-12-01",
+    "t": {
+      "es": "Cuotas a trozos con más cuidado",
+      "en": "More careful with installments paid in parts",
+      "ca": "Quotes a trossos amb més cura"
+    },
+    "items": {
+      "es": [
+        "Las cuotas cobradas en varios pagos se reconocen con más cuidado: un cargo pequeño de otro comercio ya no se confunde con un trozo de tu préstamo.",
+        "La app ocupa un poco menos."
+      ],
+      "en": [
+        "Installments charged in several payments are recognised more carefully: a small charge from another shop is no longer mistaken for part of your loan.",
+        "The app takes up a little less space."
+      ],
+      "ca": [
+        "Les quotes cobrades en diversos pagaments es reconeixen amb més cura: un càrrec petit d’un altre comerç ja no es confon amb un tros del teu préstec.",
+        "L’app ocupa una mica menys."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.271",
     "d": "2026-12-01",
     "t": {

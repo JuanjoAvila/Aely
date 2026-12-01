@@ -51,3 +51,17 @@ Se dejaron a propósito, porque son anclas de alcances del registro de tandas: `
 - Bug visual latente, NO tocado: `14-v4-screens.js:314` añade `v4-foco` a la tarjeta de la deuda, pero el CSS solo existe como `.v4-debt-card.v4-foco` y esa clase ya no se pinta: el resalte menta no se ve.
 - Funciones sin llamada en la app pero vigiladas por tests o tandas (quitarlas obliga a tocar tests y huellas): `bolsasAplica` (~5,4 KB, sustituida en metas 3/3), `useEditable` (~1 KB), `billGlyph` (~0,9 KB), `billsCountAll`, `billsGroupMonthly`, `bolsaNombre`, `relDay`, `oneoffPast`, `occAmount`, `gemeloGrupo`. En total ~9 KB fuente.
 - `--bg2` y `--ok` del tema no se leen (~0,1 KB); están en las líneas de temas, se dejaron.
+
+## Cierre de la 4.26.272 (bump)
+
+Sobre la punta 0f3ad13e5 (beta 1a79a6335 + adelgazado). Entra: la cuota a trozos con nombre solo por las palabras de quién
+cobra y mínimo frente a la cuota (1a79a6335, publicado en beta sin bump) y las 54 reglas CSS fuera (0f3ad13e5).
+
+- Bump 4.26.272 en `VERSION`, `package.json` y `package-lock.json`; nota es/en/ca (dos puntos, sin tanda); CHANGELOG,
+  ROADMAP (estado, cabecera y tabla) y README «Estado actual».
+- `tests/beta-sources.test.mjs`: Catálogo272 nuevo (contra lo servido, 1a79a6335: registro idéntico y ninguna viva cambia
+  de huella; contra el cierre de la 271, 61e451f04: cambian las diez que vigilan `cuotaTrozoCasa`). Catálogo271 a histórico.
+  `revisar-beta` cuenta la 272.
+- Registro sin cambios: la huella de `auth-disposal(-fit)` no se toca.
+- Sin APK: `git diff --stat 61e451f04` no toca `android/`; `build.gradle` y `apk.json` siguen en 4.26.270 / 66.
+- Verificación tras el commit: ver la línea de EXIT de abajo. `beta-sources` completo lanzado como `bs-272b`.

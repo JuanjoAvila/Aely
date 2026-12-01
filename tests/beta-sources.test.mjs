@@ -7106,6 +7106,45 @@ const sourceBeta268=sourceAt("6a9ac041b11f39b3db602749044de195659713dd");
 const sourceBeta269=sourceAt("c1d84d18e2bff2c6e7e1cce71272a61e4620d7bd");
 // La 270 servida (cabeza de beta antes de la 271): 22bd70b4f, ya con la APK 66. Catálogo270 pasa a histórico con la 271.
 const sourceBeta270=sourceAt("22bd70b4f2f634f8c617d7e890c37fbcadc282b0");
+// La 271 servida (cabeza de beta antes de la 272): 1a79a6335, que ya llevaba sin bump el arreglo de la cuota a trozos. El
+// cierre de la 271 fue 61e451f04. Catálogo271 pasa a histórico con la 272.
+const sourceBeta271=sourceAt("1a79a63356b3519dd18e6244f01171a659d89a97");
+const sourceCierre271=sourceAt("61e451f041a0ed6b07b92af19f9026c1170adeb9");
+// 4.26.272 (01/12/2026): sobre la 4.26.271, en `claude/adelgaza-272` (sobre la beta 1a79a6335): la cuota a trozos solo ata
+// un cargo por nombre con TODAS las palabras de quién cobra y un mínimo frente a la cuota (1a79a6335, publicado en beta sin
+// bump: por eso esta versión) y 54 reglas CSS sin uso fuera (0f3ad13e5). Nota sin tanda nueva y registro intacto. Contra lo
+// servido (1a79a6335) ninguna viva cambia de huella: el CSS quitado no es ancla de nadie. Contra el cierre de la 271
+// (61e451f04) cambian las diez que vigilan `cuotaTrozoCasa`. Sin APK nueva.
+test("Catálogo272 abre la nota 4.26.272 sin tanda nueva, deja intactas las trece vivas y el registro, y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta271("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta271("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.271");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|alias|debtId|\d+\.\d+\.\d+/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,2,lang+": dos puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"el registro, intacto");
+  const L=["web","native","edge"];
+  const cambian=(viejo,reg)=>vivas.filter(id=>betaRevision(id,f=>nl(viejo(f)),L,reg[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian(sourceBeta271,integrated),[],"contra lo servido, el CSS quitado no mueve ninguna huella");
+  assert.deepEqual(cambian(sourceCierre271,JSON.parse(sourceCierre271("scripts/beta-sources.json"))),
+    ["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-245","beta-244","beta-243","dinero-242"],
+    "contra el cierre de la 271, las que vigilan cuotaTrozoCasa");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.271 (01/12/2026): sobre la 4.26.270 (22bd70b4f), en `claude/integra-271`, cuatro ramas que salían de la 269: quitar
 // cualquier cuenta conectada (b82cf2529), Libertad sin año absurdo y la hoja del presupuesto sin «Ahorro al mes» (802e67c1c),
 // la gráfica 1M sin escalón falso (087ea133f) y la cuota cobrada a trozos (f7ebc0fd0). Nota sin tanda nueva. Registro:
@@ -7119,9 +7158,9 @@ const COBROS_PARCIALES=new Set(["cuotaFaltaDe","cuotaEsTrozo","cuotaMesParcial",
   .map(n=>"src/modules/08-motor-bank.js#"+n).concat(["src/modules/01-i18n.js#inicioDeMesMs"],
   ["MC_TZ","_mcInicioMesTz","_mcInicioMesYmFmt","_mcInicioMesDiaFmt","_mcInicioMesByYm"].map(n=>"src/modules/01-i18n.js@"+n)));
 const QUITAR_CUENTA=new Set(["obAccountHidden","hideBankAccount","removeObAccount"].map(n=>"src/modules/08-motor-bank.js#"+n));
-test("Catálogo271 abre la nota 4.26.271 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo271 histórico abre la nota 4.26.271 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta270("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta270("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta271(f));
   assert.equal(before[0].v,"4.26.270");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
