@@ -231,7 +231,7 @@ const MUTANTES=[
   ["08-motor-bank.js","if(!x||x.possibleDup||x.autoGemelo||","if(!x||x.autoGemelo||"],
   ["08-motor-bank.js","expenseIsTombstoned(e,delSet) || traspasoPropioDerivado(e,state)) return 0;","expenseIsTombstoned(e,delSet)) return 0;"],
   ["01-i18n.js","if(!e || CAT_NEUTRAS[e.category] || traspasoPropioDerivado(e,s)) return false;","if(!e || CAT_NEUTRAS[e.category]) return false;"],
-  ["01-i18n.js","if((e.amount||0)<0){\n    if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return \"neutra\";","if((e.amount||0)<0){\n    if(CAT_NEUTRAS[e.category]) return \"neutra\";"],
+  ["01-i18n.js","if(CAT_HOGAR_IN[e.category]) return \"ingreso\";\n    if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return \"neutra\";","if(CAT_HOGAR_IN[e.category]) return \"ingreso\";\n    if(CAT_NEUTRAS[e.category]) return \"neutra\";"],
   ["08-motor-bank.js","function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }","function noEsTraspasoDerivado(s){ return function(){ return true; }; }"],
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if("],
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if(x.debtId||x.goalId||x.metaPend||"],
