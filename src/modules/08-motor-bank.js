@@ -538,7 +538,7 @@ function fixedPaymentContenders(s,y,m){
 function fixedPaymentContender(f,y,m){
   var day=cleanDay(dayIn(f,m,y)),hab=f.pruebaHasta?cleanDay(dayIn(Object.assign({},f,{pruebaHasta:null}),m,y)):null;
   if(day==null||hab==null||hab<day) hab=day;
-  return {id:f.id,kind:"fixed",name:f.name,category:f.category,bank:accOf(f),amount:fixedCargoBanco(f,m,y),day:day,dMin:day,dMax:hab};
+  return {id:f.id,kind:"fixed",name:f.name,category:f.category,bank:accOf(f),amount:fixedBancoIn(f,m,y),day:day,dMin:day,dMax:hab};
 }
 /* EL CARGO DEL RECIBO SIN SU NOMBRE (queja del 8/11/2026: «Ya pagados» no se enlazaba con lo que
    le cobra el banco). Sabadell manda como comercio el acreedor SEPA o el concepto del adeudo, que
@@ -667,7 +667,7 @@ function fixedPaymentCobroDistintoMes(s,y,m,today){
 }
 function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
   if(!e||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)||fixedMarcadoAMano(e,y,m)!=null) return null;
-  var self=fixedPaymentContender(e,y,m),target=fixedCargoBanco(e,m,y),bank=accOf(e);
+  var self=fixedPaymentContender(e,y,m),target=fixedBancoIn(e,m,y),bank=accOf(e);
   if(self.day==null||self.day>today||!(target>0)) return null;
   var mes=fixedPaymentCobroDistintoMes(s,y,m,today),tc=Math.round(target*100);
   var pre=mes.baratas.filter(function(x){
@@ -857,7 +857,7 @@ function fixedPaymentProof(s,e,y,m,today){
     var index=fixedPaymentExpenses(s,String(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
-    var target=fixedCargoBanco(e,m,y);
+    var target=fixedBancoIn(e,m,y);
     // La atribución queda ligada al id. Para comprobar ambigüedad conservamos el nombre
     // que identificó el BOOK al vincularlo, nunca el rótulo que se está editando ahora.
     var owner=e,owners=s;
@@ -888,7 +888,7 @@ function fixedPaymentProof(s,e,y,m,today){
   return p;
 }
 function fixedExpenseEligible(s,x,e,y,m,today){
-  var target=fixedCargoBanco(e,m,y);
+  var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
@@ -942,7 +942,7 @@ function fixedPaymentBookDate(s,p){
         // No usar fixedPaymentProof aquí: vuelve a pedir esta fecha. El aporte ajeno necesita
         // su contrato propio, identidad bancaria y estado firmes antes de compartir el mes.
         if(q&&q.kind==="book"&&q.bank===accOf(f)&&occursIn(f,M,Number(String(q.chargeDate).slice(0,4)))&&fixedPaymentModelMatches(q,f,M)&&
-          q.identity===fixedPaymentIdentity(q.bank,q)&&q.amount>0&&recNameMatch(name,q.merchant)&&recAmtClose(fixedCargoBanco(f,M,Number(String(q.chargeDate).slice(0,4))),q.amount)&&
+          q.identity===fixedPaymentIdentity(q.bank,q)&&q.amount>0&&recNameMatch(name,q.merchant)&&recAmtClose(fixedBancoIn(f,M,Number(String(q.chargeDate).slice(0,4))),q.amount)&&
           !reciboVetado(s,f.id,q.identity)&&fixedPaymentFeedClear(s,q.identity)&&
           (s.accounts||[]).filter(function(a){ return a.ent===q.bank&&accFixed(a); }).length===1&&
           (s.bankTx||[]).filter(function(tx){ return tx.ent===q.bank&&q.key===tx.ent+"|"+tx.id; }).length<=1) add(q);
@@ -1181,7 +1181,7 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
 }
 function fixedPaymentState(s,e,y,m,today){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
-  var target=fixedCargoBanco(e,m,y);
+  var target=fixedBancoIn(e,m,y);
   var bank=accOf(e),delMes=(s.bankTx||[]).filter(function(tx){
     if(!tx||tx.ent!==bank||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK") return false;
     var ds=fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)),d=recDay(ds);
@@ -1476,7 +1476,7 @@ function reciboDiagText(s,x){
   out.push("EXTRACTO misma identidad: "+(txs.length?txs.map(function(tx){ return "id:"+(tx.id||"-")+" acc:"+cola(tx.acc)+" status:"+(tx.status||"-")+(tx.possibleDup?" dup":""); }).join(" | "):"ninguno")+" · extracto total "+(s.bankTx||[]).length);
   (s.fixed||[]).forEach(function(f){
     if(!occursIn(f,m,y)) return;
-    var st=fixedPaymentState(s,f,y,m,today),target=fixedCargoBanco(f,m,y);
+    var st=fixedPaymentState(s,f,y,m,today),target=fixedBancoIn(f,m,y);
     // La key y la identidad de la prueba solo si es de ESTE cargo o de su ref: de otros recibos
     // saldrían referencias y comercios de otros gastos, y para el chat basta con el motivo.
     var suya=!!st.proof&&(st.proof.identity===identity||!!x.extId&&st.proof.key===st.proof.bank+"|"+x.extId);
@@ -1621,12 +1621,7 @@ const REPARTO_VIAS=["bizum","transfer","debt"];
 /* Lo que sale del banco por un recibo ese mes: el importe entero en un compartido. UNA regla para
    el recorrido de «¿Te llega?», lo pendiente por banco de Plan y el previsto a fin de mes de
    `totals` (ficha de cuenta y asistente): antes este último restaba tu parte (rev. t5, R2). */
-function fixedCargoBanco(e,m,y){
-  // Un mes de antes del corte del hogar cobró el bruto de entonces, no el de ahora (01/12/2026).
-  const c=repartoCorteIn(e,y,m);
-  if(c&&!fixedSoloMes(e,y,m)) return c.bank;
-  return e.bankAmount>0?Number(e.bankAmount):occAmountIn(e,m,y);
-}
+function fixedCargoBanco(e,m,y){ return e.bankAmount>0?Number(e.bankAmount):occAmountIn(e,m,y); }
 function repartoAdmite(e){ return !!e&&!hasSchedule(e)&&e.freq!=="año"&&e.freq!=="anual"; }
 // Una lista de partes que cuadra al céntimo con tu parte (`mia`) y lo que cobra el banco.
 function repartoLista(r,mia,banco){
@@ -5942,7 +5937,7 @@ function hogarDelMes(s, y, m){
     if(!f||!f.hogar||!occursIn(f,m,y)||fixedSinCobroIn(f,y,m)) return;
     const reales=vivos.filter(function(e){ return e.reciboId===f.id&&Number(e.amount)>0&&!e.possibleDup&&delMes(e); });
     const real=reales.reduce(function(a,e){ return a+Number(e.amount); },0);
-    const v=reales.length?real:fixedCargoBanco(f,m,y);
+    const v=reales.length?real:fixedBancoIn(f,m,y);
     if(!(v>0)) return;
     recibos+=v; fijos.push({id:f.id, name:f.name, amount:+v.toFixed(2), real:!!reales.length});
   });

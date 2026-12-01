@@ -742,6 +742,13 @@ function repartoCorteIn(e,y,m){
   if(y*12+m>Number(k[1])*12+Number(k[2])) return null;
   return {amt:Number(e.repartoAmount), bank:Number(e.repartoBankAmount)>0?Number(e.repartoBankAmount):Number(e.repartoAmount)};
 }
+/* Lo que cobró el banco por un recibo ESE mes, con el corte del hogar (01/12/2026): un mes de antes
+   del corte cobró el bruto de entonces. Para casar cargos y lo previsto de meses pasados. */
+function fixedBancoIn(e,m,y){
+  const c=repartoCorteIn(e,y,m);
+  if(c&&!fixedSoloMes(e,y,m)) return c.bank;
+  return fixedCargoBanco(e,m,y);
+}
 function occAmountIn(e,m,y){
   const o=fixedSoloMes(e,y,m);
   if(o&&typeof o.amt==="number"&&isFinite(o.amt)&&o.amt>=0) return o.amt;
@@ -960,7 +967,7 @@ function fixedCobradoAntesDeLeer(s,e,y,m,t,r){
   if(!(r>0)) return null;
   const l=new Date(r);
   if(l.getFullYear()*12+l.getMonth()+1!==y*12+m) return null;
-  const target=fixedCargoBanco(e,m,y);
+  const target=fixedBancoIn(e,m,y);
   if(!puedeHaberloCobrado(s,e,y,m,t,target,l.getDate())) return null;
   const d=diaDelCargoQuePaga(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
   return d>=1&&d<=l.getDate()?d:null;

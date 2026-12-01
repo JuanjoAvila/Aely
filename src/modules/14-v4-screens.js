@@ -553,7 +553,7 @@ function planRecibosAvisos(s, pack, proof, y, m, today){
      nombre. No se da por pagado: se pregunta (`fixedPaymentCobroDistinto` pone las vallas). */
   pack.pendingBills.forEach(function(x){
     const f=reciboDe(x.id), cargo=f&&fixedPaymentCobroDistinto(s,f,y,m,today,true);
-    if(cargo) out[x.id]={rv:"cand",cobrado:Number(cargo.amount),previsto:fixedCargoBanco(f,m,y),cargo:cargo};
+    if(cargo) out[x.id]={rv:"cand",cobrado:Number(cargo.amount),previsto:fixedBancoIn(f,m,y),cargo:cargo};
   });
   // Mes a mes y no recibo a recibo: el índice de gastos se rehace al cambiar de mes y con veinte
   // mil movimientos recorrerlo una vez por recibo y mes se notaría en el móvil.
@@ -2250,7 +2250,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     return reciboCargosElegibles(base,f,y,m,today).filter(function(x){ return !(rechazo&&fila&&x.id===fila.id); });
   },[paso,base,f,y,m,today,rechazo,fila]);
   const bank=f?accOf(f):row.bank;
-  const target=f?fixedCargoBanco(f,m,y):Math.abs(row.amount);
+  const target=f?fixedBancoIn(f,m,y):Math.abs(row.amount);
   const dayF=f?dayIn(f,m,y):row.day;
   const dms=function(x){ return dateMs(String(x.date).slice(0,10)); };
   // Lista para ELEGIR a mano, más ancha a propósito que el casado automático (SPEC §2.6.3):

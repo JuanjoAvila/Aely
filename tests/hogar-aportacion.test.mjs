@@ -90,17 +90,17 @@ t("(b) el corte solo corre si la convivencia está activa y sobre lo elegido", (
 
 t("(b) desde diciembre el recibo es entero y del hogar; noviembre y antes, igual que eran", () => {
   const s = cli.convivenciaActivar(base({ fixed: [movil, ytm, luz] }), { persona: "Laura", importe: 600, desde: "2026-12-01" });
-  const antesNov = s.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedCargoBanco(f, 11, 2026)]);
-  const antesOct = s.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedCargoBanco(f, 10, 2026)]);
+  const antesNov = s.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedBancoIn(f, 11, 2026)]);
+  const antesOct = s.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedBancoIn(f, 10, 2026)]);
   const out = cli.convivenciaCortarRepartos(s, [{ kind: "fixed", id: "f1" }]);
   const f1 = out.fixed.find((f) => f.id === "f1");
   assert.equal(f1.hogar, true);
   assert.equal(f1.repartoHasta, "2026-11-30");
   assert.equal(cli.occAmountIn(f1, 12, 2026), 30, "diciembre: entero");
-  assert.equal(cli.fixedCargoBanco(f1, 12, 2026), 30);
+  assert.equal(cli.fixedBancoIn(f1, 12, 2026), 30);
   assert.equal(cli.occAmountIn(f1, 1, 2027), 30);
-  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedCargoBanco(f, 11, 2026)]), antesNov, "noviembre no cambia");
-  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedCargoBanco(f, 10, 2026)]), antesOct, "octubre no cambia");
+  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 11, 2026), cli.fixedBancoIn(f, 11, 2026)]), antesNov, "noviembre no cambia");
+  assert.deepEqual(out.fixed.map((f) => [cli.occAmountIn(f, 10, 2026), cli.fixedBancoIn(f, 10, 2026)]), antesOct, "octubre no cambia");
   assert.equal(out.fixed.find((f) => f.id === "f2").bankAmount, 17, "lo no elegido sigue a medias");
   // Deshacer: vuelve exactamente a como estaba.
   const des = cli.convivenciaDeshacerCorte(out);
