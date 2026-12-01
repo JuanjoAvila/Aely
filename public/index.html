@@ -13105,6 +13105,28 @@ Object.assign(LANG.es,{
 });
 
 
+// Modo viaje (VIAJE-01, 19-viaje.js).
+Object.assign(LANG.es,{
+  vj_create:"Crear viaje", vj_badge:"Viaje", vj_name_ph:"Nombre del viaje (p. ej. Londres)", vj_from:"Desde", vj_to:"Hasta",
+  vj_people_ph:"Con quién (separado por comas)", vj_me_name:"Yo", vj_you:"Tú", vj_people:"{n} personas",
+  vj_tab_gastos:"Gastos", vj_tab_saldos:"Saldos", vj_tab_cierre:"Cierre",
+  vj_total:"Total del viaje", vj_n_gastos:"{n} gastos", vj_bank_h:"Del banco", vj_bank_n:"{n} propuestos",
+  vj_add_n:"Añadir {n} al viaje", vj_pick:"Elige algo que añadir", vj_private:"Solo tú los ves hasta añadirlos",
+  vj_refund:"Devolución", vj_gastos_h:"Gastos", vj_none:"Aún no hay gastos en el viaje.",
+  vj_paid_you:"Pagaste tú", vj_paid_by:"Pagó {who}", vj_all:"los {n}", vj_some:"{a} de {n}",
+  vj_add_manual:"Añadir gasto", vj_remove:"Quitar del viaje", vj_split:"Entre",
+  vj_your_part:"Tu parte", vj_put_owed:"Has puesto {a} · te deben {b}", vj_put_owe:"Has puesto {a} · debes {b}", vj_put_even:"Has puesto {a} · estás en paz",
+  vj_per_person:"Por persona", vj_sum:"Suma {x}", vj_put:"Puso {x}",
+  vj_to_collect:"Te quedan por cobrar", vj_to_pay:"Te queda por pagar", vj_detected:"Detectado en tu banco",
+  vj_is_trip_q:"¿Es de este viaje?", vj_is_trip:"Es del viaje", vj_not_trip:"No es del viaje",
+  vj_who_pays:"Quién paga a quién", vj_between:"Entre ellos", vj_pending:"Pendiente", vj_all_settled:"Todo saldado.",
+  vj_mark_paid_q:"¿{from} ya ha pagado {x} a {to}?", vj_mark_paid:"Marcar pagado",
+  vj_close:"Cerrar viaje", vj_close_q:"¿Cerrar el viaje?", vj_close_sub:"Podrás reabrirlo cuando quieras.",
+  vj_close_pending:"Quedan {x} por cobrar o pagar: se quedan apuntados en el viaje.",
+  vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida."
+});
+
+
 /* ============================================================
    ICONOS
    ============================================================ */
@@ -36760,28 +36782,6 @@ function SheetImport({state, set, onClose, showToast, goGastos}){
    Todo en CÉNTIMOS: los saldos suman 0 exacto y el reparto de 1.100,80 entre 3 no pierde ni gana
    un céntimo (el `sharedBalances` de siempre reparte en euros con decimales y redondea al final).
    ============================================================ */
-Object.assign(LANG.es,{
-  vj_create:"Crear viaje", vj_badge:"Viaje", vj_name_ph:"Nombre del viaje (p. ej. Londres)", vj_from:"Desde", vj_to:"Hasta",
-  vj_people_ph:"Con quién (separado por comas)", vj_me_name:"Yo", vj_you:"Tú", vj_people:"{n} personas",
-  vj_tab_gastos:"Gastos", vj_tab_saldos:"Saldos", vj_tab_cierre:"Cierre",
-  vj_total:"Total del viaje", vj_n_gastos:"{n} gastos", vj_bank_h:"Del banco", vj_bank_n:"{n} propuestos",
-  vj_add_n:"Añadir {n} al viaje", vj_pick:"Elige algo que añadir", vj_private:"Solo tú los ves hasta añadirlos",
-  vj_refund:"Devolución", vj_gastos_h:"Gastos", vj_none:"Aún no hay gastos en el viaje.",
-  vj_paid_you:"Pagaste tú", vj_paid_by:"Pagó {who}", vj_all:"los {n}", vj_some:"{a} de {n}",
-  vj_add_manual:"Añadir gasto", vj_remove:"Quitar del viaje", vj_split:"Entre",
-  vj_your_part:"Tu parte", vj_put_owed:"Has puesto {a} · te deben {b}", vj_put_owe:"Has puesto {a} · debes {b}", vj_put_even:"Has puesto {a} · estás en paz",
-  vj_per_person:"Por persona", vj_sum:"Suma {x}", vj_put:"Puso {x}",
-  vj_to_collect:"Te quedan por cobrar", vj_to_pay:"Te queda por pagar", vj_detected:"Detectado en tu banco",
-  vj_is_trip_q:"¿Es de este viaje?", vj_is_trip:"Es del viaje", vj_not_trip:"No es del viaje",
-  vj_who_pays:"Quién paga a quién", vj_between:"Entre ellos", vj_pending:"Pendiente", vj_all_settled:"Todo saldado.",
-  vj_mark_paid_q:"¿{from} ya ha pagado {x} a {to}?", vj_mark_paid:"Marcar pagado", vj_paid_ok:"Pagado",
-  vj_close:"Cerrar viaje", vj_close_q:"¿Cerrar el viaje?", vj_close_sub:"Podrás reabrirlo cuando quieras.",
-  vj_close_pending:"Quedan {x} por cobrar o pagar: se quedan apuntados en el viaje.",
-  vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida."
-});
-
-
-
 function vjCents(x){ return Math.round((Number(x)||0)*100); }
 function vjDayMs(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN; }
 const VJ_DIA=86400000;

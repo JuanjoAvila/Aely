@@ -11,64 +11,6 @@
    Todo en CÉNTIMOS: los saldos suman 0 exacto y el reparto de 1.100,80 entre 3 no pierde ni gana
    un céntimo (el `sharedBalances` de siempre reparte en euros con decimales y redondea al final).
    ============================================================ */
-Object.assign(LANG.es,{
-  vj_create:"Crear viaje", vj_badge:"Viaje", vj_name_ph:"Nombre del viaje (p. ej. Londres)", vj_from:"Desde", vj_to:"Hasta",
-  vj_people_ph:"Con quién (separado por comas)", vj_me_name:"Yo", vj_you:"Tú", vj_people:"{n} personas",
-  vj_tab_gastos:"Gastos", vj_tab_saldos:"Saldos", vj_tab_cierre:"Cierre",
-  vj_total:"Total del viaje", vj_n_gastos:"{n} gastos", vj_bank_h:"Del banco", vj_bank_n:"{n} propuestos",
-  vj_add_n:"Añadir {n} al viaje", vj_pick:"Elige algo que añadir", vj_private:"Solo tú los ves hasta añadirlos",
-  vj_refund:"Devolución", vj_gastos_h:"Gastos", vj_none:"Aún no hay gastos en el viaje.",
-  vj_paid_you:"Pagaste tú", vj_paid_by:"Pagó {who}", vj_all:"los {n}", vj_some:"{a} de {n}",
-  vj_add_manual:"Añadir gasto", vj_remove:"Quitar del viaje", vj_split:"Entre",
-  vj_your_part:"Tu parte", vj_put_owed:"Has puesto {a} · te deben {b}", vj_put_owe:"Has puesto {a} · debes {b}", vj_put_even:"Has puesto {a} · estás en paz",
-  vj_per_person:"Por persona", vj_sum:"Suma {x}", vj_put:"Puso {x}",
-  vj_to_collect:"Te quedan por cobrar", vj_to_pay:"Te queda por pagar", vj_detected:"Detectado en tu banco",
-  vj_is_trip_q:"¿Es de este viaje?", vj_is_trip:"Es del viaje", vj_not_trip:"No es del viaje",
-  vj_who_pays:"Quién paga a quién", vj_between:"Entre ellos", vj_pending:"Pendiente", vj_all_settled:"Todo saldado.",
-  vj_mark_paid_q:"¿{from} ya ha pagado {x} a {to}?", vj_mark_paid:"Marcar pagado", vj_paid_ok:"Pagado",
-  vj_close:"Cerrar viaje", vj_close_q:"¿Cerrar el viaje?", vj_close_sub:"Podrás reabrirlo cuando quieras.",
-  vj_close_pending:"Quedan {x} por cobrar o pagar: se quedan apuntados en el viaje.",
-  vj_closed:"Cerrado", vj_reopen:"Reabrir viaje", vj_dates_bad:"La fecha de vuelta va antes que la de ida."
-});
-Object.assign(LANG.en,{
-  vj_create:"Create trip", vj_badge:"Trip", vj_name_ph:"Trip name (e.g. London)", vj_from:"From", vj_to:"To",
-  vj_people_ph:"Who with (comma separated)", vj_me_name:"Me", vj_you:"You", vj_people:"{n} people",
-  vj_tab_gastos:"Expenses", vj_tab_saldos:"Balances", vj_tab_cierre:"Settle",
-  vj_total:"Trip total", vj_n_gastos:"{n} expenses", vj_bank_h:"From your bank", vj_bank_n:"{n} suggested",
-  vj_add_n:"Add {n} to the trip", vj_pick:"Pick something to add", vj_private:"Only you see them until you add them",
-  vj_refund:"Refund", vj_gastos_h:"Expenses", vj_none:"No expenses in this trip yet.",
-  vj_paid_you:"You paid", vj_paid_by:"{who} paid", vj_all:"all {n}", vj_some:"{a} of {n}",
-  vj_add_manual:"Add expense", vj_remove:"Remove from trip", vj_split:"Split between",
-  vj_your_part:"Your share", vj_put_owed:"You put in {a} · you're owed {b}", vj_put_owe:"You put in {a} · you owe {b}", vj_put_even:"You put in {a} · you're even",
-  vj_per_person:"Per person", vj_sum:"Sum {x}", vj_put:"Put in {x}",
-  vj_to_collect:"Still to collect", vj_to_pay:"Still to pay", vj_detected:"Spotted in your bank",
-  vj_is_trip_q:"Is it from this trip?", vj_is_trip:"It's from the trip", vj_not_trip:"Not from the trip",
-  vj_who_pays:"Who pays whom", vj_between:"Between them", vj_pending:"Pending", vj_all_settled:"All settled.",
-  vj_mark_paid_q:"Has {from} already paid {x} to {to}?", vj_mark_paid:"Mark as paid", vj_paid_ok:"Paid",
-  vj_close:"Close trip", vj_close_q:"Close the trip?", vj_close_sub:"You can reopen it whenever you like.",
-  vj_close_pending:"{x} still to collect or pay: it stays noted in the trip.",
-  vj_closed:"Closed", vj_reopen:"Reopen trip", vj_dates_bad:"The return date is before the departure date."
-});
-Object.assign(LANG.ca,{
-  vj_create:"Crea un viatge", vj_badge:"Viatge", vj_name_ph:"Nom del viatge (p. ex. Londres)", vj_from:"Des de", vj_to:"Fins a",
-  vj_people_ph:"Amb qui (separat per comes)", vj_me_name:"Jo", vj_you:"Tu", vj_people:"{n} persones",
-  vj_tab_gastos:"Despeses", vj_tab_saldos:"Saldos", vj_tab_cierre:"Tancament",
-  vj_total:"Total del viatge", vj_n_gastos:"{n} despeses", vj_bank_h:"Del banc", vj_bank_n:"{n} proposats",
-  vj_add_n:"Afegeix-ne {n} al viatge", vj_pick:"Tria què vols afegir", vj_private:"Només tu els veus fins que els afegeixes",
-  vj_refund:"Devolució", vj_gastos_h:"Despeses", vj_none:"Encara no hi ha despeses al viatge.",
-  vj_paid_you:"Has pagat tu", vj_paid_by:"Ha pagat {who}", vj_all:"els {n}", vj_some:"{a} de {n}",
-  vj_add_manual:"Afegeix una despesa", vj_remove:"Treu del viatge", vj_split:"Entre",
-  vj_your_part:"La teva part", vj_put_owed:"Has posat {a} · et deuen {b}", vj_put_owe:"Has posat {a} · deus {b}", vj_put_even:"Has posat {a} · estàs en pau",
-  vj_per_person:"Per persona", vj_sum:"Suma {x}", vj_put:"Ha posat {x}",
-  vj_to_collect:"Et queden per cobrar", vj_to_pay:"Et queda per pagar", vj_detected:"Detectat al teu banc",
-  vj_is_trip_q:"És d'aquest viatge?", vj_is_trip:"És del viatge", vj_not_trip:"No és del viatge",
-  vj_who_pays:"Qui paga a qui", vj_between:"Entre ells", vj_pending:"Pendent", vj_all_settled:"Tot saldat.",
-  vj_mark_paid_q:"{from} ja ha pagat {x} a {to}?", vj_mark_paid:"Marca com a pagat", vj_paid_ok:"Pagat",
-  vj_close:"Tanca el viatge", vj_close_q:"Vols tancar el viatge?", vj_close_sub:"El pots tornar a obrir quan vulguis.",
-  vj_close_pending:"Queden {x} per cobrar o pagar: es queden apuntats al viatge.",
-  vj_closed:"Tancat", vj_reopen:"Torna a obrir el viatge", vj_dates_bad:"La data de tornada és abans que la d'anada."
-});
-
 function vjCents(x){ return Math.round((Number(x)||0)*100); }
 function vjDayMs(iso){ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(String(iso||"")); return m?new Date(+m[1],+m[2]-1,+m[3]).getTime():NaN; }
 const VJ_DIA=86400000;
