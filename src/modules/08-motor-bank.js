@@ -1580,6 +1580,16 @@ function planChargesMonth(s,m,y,today){
   var by={};
   // Por banco, lo que sale del banco: igual que el recorrido de «¿Te llega?» (`pendingWalkEvents`).
   pb.forEach(function(x){ var b=x.bank||"sabadell"; by[b]=(by[b]||0)+(x.bankAmt!=null?x.bankAmt:Math.abs(x.amount)); });
+  /* De eso, lo que es de otros en un recibo compartido (cargo del banco − tu parte). La cabecera de
+     Recibos suma tu parte y la hoja «¿Te llega?» restaba el cargo entero en la misma fila: no
+     cuadraban por la parte de otros (feedback 1/12/2026). Solo recibos: en una cuota con «Lo
+     descuento» es al revés (tu parte supera lo que cobra el banco) y eso no es dinero de otros. */
+  var ot={};
+  pb.forEach(function(x){
+    if(String(x.id).indexOf("fixed_")!==0||x.bankAmt==null) return;
+    var d=Math.round((x.bankAmt-Math.abs(x.amount))*100)/100;
+    if(d>0){ var b=x.bank||"sabadell"; ot[b]=Math.round(((ot[b]||0)+d)*100)/100; }
+  });
   var pt=pb.reduce(function(s,x){ return s+Math.abs(x.amount); },0);
   var qt=qb.reduce(function(s,x){ return s+Math.abs(x.amount); },0);
   var tp=r.filter(function(x){ return x.kind==="transfer"&&!x.paid; });
@@ -1589,7 +1599,7 @@ function planChargesMonth(s,m,y,today){
   return {
     pendingBills:pb, paidBills:qb,
     pendingBillsTotal:pt, paidBillsTotal:qt,
-    pendingByBank:by,
+    pendingByBank:by, otrosByBank:ot,
     transfersPending:tp, incomePending:ip, flowsDone:fd
   };
 }

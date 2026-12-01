@@ -18,6 +18,8 @@ function motorA(iso){
   class Reloj extends Date{constructor(...a){super(...(a.length?a:[AHORA]));}static now(){return AHORA;}}
   const c=createLogicSandbox({Date:Reloj});
   vm.runInNewContext(extractPureLogicSource(read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js)),c);
+  // La hoja «¿Te llega?» (planRecibosBancos) vive en 14, fuera de la lógica pura.
+  vm.runInNewContext(read("src/modules/14-v4-screens.js"),c);
   return c;
 }
 const dic=motorA("2026-12-01T11:00:00Z");   // martes 1/12, 12:00 Madrid: el día de la cuota
@@ -116,5 +118,18 @@ test("IBI: dos recibos a un céntimo del cargo empatan y no paga ninguno (no se 
   assert.equal(dic.fixedPaymentState(s,otro,2026,12,1).paid,false);
 });
 
+test("recibo compartido: «Recibos que faltan» suma tu parte, como la cabecera, y la de otros va aparte",()=>{
+  // Feedback 1/12/2026: «¿Te llega?» restaba el cargo entero (65) y la cabecera tu parte (30).
+  const agua={id:"ag",name:"Agua",amount:30,bankAmount:65,day:25,freq:"mes",account:"sabadell",reparto:[{id:"p1",n:"Ana",via:"bizum",amt:35}]};
+  const luz={id:"lz",name:"Luz",amount:40,day:20,freq:"mes",account:"sabadell"};
+  const s=base({fixed:[agua,luz],debts:[],expenses:[]});
+  const p=dic.planChargesMonth(s,12,2026,1);
+  assert.equal(cts(p.pendingBillsTotal),7000);
+  assert.equal(cts(p.pendingByBank.sabadell),10500,"lo que sale del banco: el agua entera");
+  assert.equal(cts(p.otrosByBank.sabadell),3500,"la parte de otros, aparte");
+  const b=dic.planRecibosBancos({},p,null).find(x=>x.bank==="sabadell");
+  assert.equal(cts(b.pend),7000,"la fila de recibos cuadra con la cabecera");
+  assert.equal(cts(b.otros),3500);
+});
 if(fallos){ console.log(`recibos-centimos: ${fallos} fallan`); process.exit(1); }
 console.log(`recibos-centimos: ${total} pruebas OK`);

@@ -105,3 +105,24 @@ test("«¿Te llega?»: el alquiler sin cobro que ya resta «Tienes hoy» no se r
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
   await expect(page.locator('.page-live button.v4-mov[data-account-id="cxa"]')).toContainText("681,00 €");
 });
+
+test("«¿Te llega?»: el agua compartida cuenta tu parte en «Recibos que faltan» y la de otros en su fila", async ({ page }) => {
+  // Feedback 1/12/2026: la cabecera de Recibos suma tu parte (30 €) y la hoja restaba el cargo entero
+  // (65 €) en la misma fila. Los 35 € de diferencia son de otros: el banco los cobra igual, así que
+  // siguen bajando el mínimo, pero van aparte para que «Recibos que faltan» cuadre con la cabecera.
+  const recibos = await abreRecibos(page, (s) => {
+    const agua = s.fixed.find((x) => x.id === "agua");
+    agua.bankAmount = 65; agua.reparto = [{ id: "p1", n: "Ana", via: "bizum", amt: 35 }];
+  });
+  await expect(recibos.getByTestId("plan-summary").locator(".pr6-big")).toHaveText("94,90 €");
+  await recibos.getByTestId("plan-llega").click();
+  const hoja = page.getByTestId("llega-sheet");
+  const sab = hoja.locator('[data-testid="llega-banco"][data-bank="sabadell"]');
+  await expect(sab).toContainText("Recibos que faltan− 30,00 €");
+  await expect(sab).toContainText("Parte de otros− 35,00 €");
+  // El banco cobra los 65 €: 845,74 − 65 = 780,74 el 25, como antes.
+  await expect(sab.getByTestId("llega-cifra")).toHaveText("lo más justo, el 25780,74 €");
+  const cxa = hoja.locator('[data-testid="llega-banco"][data-bank="caixabank"]');
+  await expect(cxa).toContainText("Recibos que faltan− 64,90 €");
+  await expect(cxa.getByText("Parte de otros")).toHaveCount(0);
+});

@@ -681,7 +681,9 @@ function planRecibosBancos(totals, pack, gasto){
     const sinRestar=evs.reduce(function(s,e){ return e.sinRestar?s-e.amt:s; },0);
     // Sin cobro pero ya restado del «Tienes hoy» por calendario: se devuelve en su fila (revisión 237, H2).
     const yaRestado=evs.reduce(function(s,e){ return e.yaRestado?s+e.amt:s; },0);
-    const b={bank:bank, known:false, bal:null, pend:Number(pack.pendingByBank[bank])||0, sinRestar:sinRestar, yaRestado:yaRestado, min:null, minDay:null, shortDay:null, falta:0,
+    // `pend` es tu parte, la de la cabecera de Recibos; lo de otros que cobra el banco va en `otros`.
+    const otros=Number((pack.otrosByBank||{})[bank])||0;
+    const b={bank:bank, known:false, bal:null, pend:(Number(pack.pendingByBank[bank])||0)-otros, otros:otros, sinRestar:sinRestar, yaRestado:yaRestado, min:null, minDay:null, shortDay:null, falta:0,
       flows:evs.filter(function(e){ return e.id!=null&&(e.kind==="income"||e.kind==="transfer")&&e.day<=ultimo; })};
     /* `minByBank` arranca en `bankBal[b]||0` también para un banco sin cuenta: con un recibo en
        un banco que no tienes dado de alta salía «Falta 200 €» inventado (revisión 28/10/2026).
@@ -1893,6 +1895,7 @@ function LlegaSheet({state, set, totals, pack, onClose, ensayo}){
         React.createElement("div",Object.assign({className:"pr6-fold-in pr6-ll-det"},teclado?{"aria-hidden":"true",inert:""}:null),
           fila("hoy",t("pr6_tienes_hoy"),b.known?eur(b.bal):"—"),
           fila("rec",t("pr6_faltan_recibos"),"− "+eur(b.pend)),
+          b.otros>0.005&&fila("otros",t("pr6_parte_otros"),"− "+eur(b.otros)),
           b.sinRestar>0.005&&fila("sinr",t("pr6_sin_restar"),"− "+eur(b.sinRestar)),
           b.yaRestado>0.005&&fila("yares",t("pr6_ya_restado"),"+ "+eur(b.yaRestado)),
           b.flows.map(flujoRow),
