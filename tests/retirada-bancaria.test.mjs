@@ -200,7 +200,7 @@ function handlerEnv(initial){
     // Lo que el handler real consulta desde que el cargo de un recibo entra en Gastos (12/10/2026).
     fixedPaymentManualLinkWarnings:ctx.fixedPaymentManualLinkWarnings,cargoDeRecibo:ctx.cargoDeRecibo,reciboNoDe:ctx.reciboNoDe,reciboNoIdentidad:ctx.reciboNoIdentidad,admiteMarcaDe:ctx.admiteMarcaDe,reponerCargoDeRecibo:ctx.reponerCargoDeRecibo,
     quitarRecibo:ex=>env.set(s=>{const r=ctx.quitarCargoDeRecibo(s,ex.id);return r?r.state:s;}),
-    accOf:vm.runInContext("accOf",ctx),occAmountIn:ctx.occAmountIn,entOf:vm.runInContext("entOf",ctx),fmtIsoCorto:x=>x,
+    accOf:vm.runInContext("accOf",ctx),occAmountIn:ctx.occAmountIn,fixedBancoIn:vm.runInContext("fixedBancoIn",ctx),entOf:vm.runInContext("entOf",ctx),fmtIsoCorto:x=>x,
     state:initial,withdrawalState:ref,withdrawalPending:pending,setWithdrawalStatus:x=>statuses.push(x),sourceActionPending:{current:{}},
     askConfirm:()=>new Promise(resolve=>{resolveDialog=resolve;}),showToast:x=>toasts.push(x),t:x=>x,tf:x=>x,eur:x=>String(x),
     set:update=>{current=update(current);ref.current=current;},ReactDOM:{flushSync:fn=>fn()},mcSandbox:()=>false};

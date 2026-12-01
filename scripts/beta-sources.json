@@ -2154,6 +2154,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "TRASPASO_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -4201,6 +4209,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -6078,6 +6090,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -7134,6 +7150,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "native": [
@@ -8971,6 +9047,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -10848,6 +10928,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -13517,6 +13601,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -17081,6 +17169,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -18800,6 +18948,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -20662,6 +20814,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -21585,6 +21741,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ]
   },
@@ -23467,6 +23627,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -24499,6 +24667,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -25536,6 +25708,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -26532,6 +26708,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -28627,6 +28807,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "edge": [
@@ -31238,6 +31442,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -33337,6 +33549,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -34425,6 +34645,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -38433,6 +38657,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -40310,6 +40538,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -41893,6 +42125,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -43755,6 +44047,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -45719,6 +46015,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "TRASPASO_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -47295,6 +47599,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -49593,6 +49957,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -51344,6 +51768,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -54156,6 +54584,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -56056,6 +56544,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -57874,6 +58366,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -60421,6 +60917,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -61774,6 +62330,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -64705,6 +65321,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -68837,6 +69513,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -74614,6 +75298,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -76150,6 +76838,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -80394,6 +81086,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -82465,6 +83181,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -86906,6 +87630,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -89991,6 +90739,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -92209,6 +92961,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -93860,6 +94636,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -96913,6 +97693,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -97822,6 +98606,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -99075,6 +99867,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -99176,6 +99988,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "renameAvisoVisible"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -101870,6 +102686,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -104856,6 +105732,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -106794,6 +107730,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -109529,6 +110473,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -111002,6 +111966,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -114511,6 +115495,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -117226,6 +118270,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "edge": [
@@ -120746,6 +121794,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -123089,6 +124145,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -125068,6 +126132,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -127042,6 +128114,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -129012,6 +130092,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -130719,6 +131807,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -132762,6 +133854,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -134808,6 +135924,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -136793,6 +137913,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -138842,6 +139970,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -140426,6 +141562,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -142772,6 +143916,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -145102,6 +146254,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -147108,6 +148268,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -148969,6 +150137,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -150908,6 +152084,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -152324,6 +153508,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "edge": [
@@ -154519,6 +155763,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -158319,6 +159571,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -160087,6 +161347,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -161933,6 +163197,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "INGRESO_GENERICO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -163985,6 +165257,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -166111,6 +167391,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -168199,6 +169487,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -168988,6 +170284,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "native": [
@@ -170879,6 +172179,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -172072,6 +173380,66 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarMesDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aporteHogarPrueba"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convDiaKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYm"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convYmNum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaEnMes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaImporteEn"
       }
     ],
     "unidades": true
@@ -173893,6 +175261,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -175814,6 +177186,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -177416,6 +178812,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -179442,6 +180842,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -184095,6 +185503,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -186196,6 +187628,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -188274,6 +189714,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -190364,6 +191812,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -193017,6 +194473,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -195694,6 +197174,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -198418,6 +199922,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -200864,6 +202392,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -203555,6 +205107,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -205486,6 +207062,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -207986,6 +209582,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -211534,6 +213138,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankLinkSinCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -212954,6 +214562,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -216126,6 +217738,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -218102,6 +219718,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -221256,6 +222880,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
       }
     ],
     "unidades": true
@@ -223946,6 +225574,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -228045,6 +229681,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -229872,6 +231516,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONVIVENCIA_DEF"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_DIA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CONV_YM_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "convivenciaDe"
       }
     ],
     "unidades": true
@@ -231772,6 +233440,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -233599,6 +235271,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -235470,6 +237150,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
@@ -237684,6 +239368,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_HOGAR_IN"
       }
     ],
     "unidades": true
