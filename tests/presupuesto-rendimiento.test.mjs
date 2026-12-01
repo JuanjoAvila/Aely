@@ -572,7 +572,11 @@ const PRESUPUESTO = {
   // BAJADO otra vez en la 4.26.273 (01/12/2026): fuera `useEditable`, que no se llamaba ni la cita ningún descriptor (las otras
   // siete sin llamada siguen: las vigila el registro de tandas): 2.257.198 → 2.256.605 B minificado (2203,7 KiB) y 606,8 KiB gzip.
   // Tope a lo medido + ~2,3 KiB (sellado de CI y aire): 2206.
-  minificado: 2206 * 1024,
+  // SUBIDO 1 KiB en la misma 4.26.273: entran dos caídas con datos reales (Apuntar con letra Pequeña y Gastos «Todo»), los
+  // recibos con el redondeo del banco y su enlace a mano, y la cabecera de Metas con lo que suma. 2.256.605 → 2.258.751 B
+  // (2205,8 KiB) y 607,4 KiB gzip. Es arreglo de caídas y de dinero, no grasa; el tope se queda en el de la 272, 2207, sin
+  // pasarlo (1,2 KiB de aire para el sellado de CI).
+  minificado: 2207 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.

@@ -7115,13 +7115,14 @@ const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 // 4.26.273 (01/12/2026): sobre la 4.26.272, en `claude/menta-273`: el borde menta del salto a una deuda cuelga de `.rpt-row` (antes de la
 // `.v4-debt-card` que ya no se pinta) y fuera `useEditable`, sin llamada ni descriptor. Las otras siete sin llamada (relDay,
 // occAmount, oneoffPast, gemeloGrupo, billsCountAll, billsGroupMonthly, billGlyph) se quedan: las citan descriptores aprobados y
-// recortarlos lo prohíben los catálogos históricos. El registro solo reancla deuda-ir-suave; ninguna viva cambia de huella.
+// recortarlos lo prohíben los catálogos históricos. El registro solo reancla deuda-ir-suave. Con las caídas (01aa88c85), los
+// recibos con el redondeo del banco (hasta b4c03a096) y Metas (897ee222d), doce de las trece vivas cambian de huella.
 // 4.26.272 (01/12/2026): sobre la 4.26.271, en `claude/adelgaza-272` (sobre la beta 1a79a6335): la cuota a trozos solo ata
 // un cargo por nombre con TODAS las palabras de quién cobra y un mínimo frente a la cuota (1a79a6335, publicado en beta sin
 // bump: por eso esta versión) y 54 reglas CSS sin uso fuera (0f3ad13e5). Nota sin tanda nueva y registro intacto. Contra lo
 // servido (1a79a6335) ninguna viva cambia de huella: el CSS quitado no es ancla de nadie. Contra el cierre de la 271
 // (61e451f04) cambian las diez que vigilan `cuotaTrozoCasa`. Sin APK nueva.
-test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, declara las vivas que cambian con el motor de recibos, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta272("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta272("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
   assert.equal(before[0].v,"4.26.272");
@@ -7133,7 +7134,7 @@ test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, deja intactas las trec
   assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
   const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|menta|foco|debtId|\d+\.\d+\.\d+/i;
   for(const lang of ["es","en","ca"]){
-    assert.equal(notes[0].items[lang].length,2,lang+": dos puntos familiares");
+    assert.equal(notes[0].items[lang].length,5,lang+": cinco puntos familiares, las caídas primero");
     for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
   }
   // Registro: solo se reancla el resalte de deuda-ir-suave. Las funciones sin llamada que cita algún descriptor siguen en el código.
@@ -7146,7 +7147,9 @@ test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, deja intactas las trec
   assert.equal(/useEditable/.test(source("scripts/beta-sources.json")),false,"useEditable no lo cita nadie");
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta272(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
-  assert.deepEqual(cambian,[],"ninguna viva cita el resalte ni useEditable: ninguna vuelve a pedir revisión");
+  // El resalte y useEditable no los cita nadie, pero el redondeo del banco (centimosRedondeo, 08) y el enlace a mano de una cuota
+  // tocan el motor de recibos y deudas que vigilan doce de las trece: vuelven a pedir revisión. beta-246 no lo alcanza.
+  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-245","beta-244","beta-243","dinero-242"],"cambian las que vigilan el motor de recibos y deudas");
   // Sin Java nuevo: sigue la APK 66 que salió con la 270.
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");

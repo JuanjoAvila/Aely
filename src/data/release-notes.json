@@ -3,22 +3,31 @@
     "v": "4.26.273",
     "d": "2026-12-01",
     "t": {
-      "es": "El borde que señala la deuda vuelve a verse",
-      "en": "The outline that points to a debt is back",
-      "ca": "Torna a veure's la vora que assenyala el deute"
+      "es": "Apuntar y filtrar sin cierres, y recibos que casan aunque bailen unos céntimos",
+      "en": "Adding and filtering without crashes, and bills that match even a few cents off",
+      "ca": "Apuntar i filtrar sense tancaments, i rebuts que casen encara que ballin uns cèntims"
     },
     "items": {
       "es": [
-        "Al ir a una deuda desde Inicio, Recibos o un aviso, vuelve a verse el borde verde que la señala un momento.",
-        "La app ocupa un poco menos."
+        "Apuntar un gasto ya no se cierra de golpe con la letra pequeña.",
+        "Filtrar los gastos por «Todo» ya no hace que la app se cierre.",
+        "Los recibos que el banco cobra con unos céntimos de diferencia, o en dos veces, se enlazan solos, y también se pueden enlazar a mano desde «Paga un recibo».",
+        "Metas explica qué suma el total ahorrado: el colchón y cuántas metas.",
+        "Al ir a una deuda desde Inicio, Recibos o un aviso, vuelve a verse el borde verde que la señala un momento."
       ],
       "en": [
-        "When you jump to a debt from Home, Bills or an alert, the green outline that briefly points to it shows again.",
-        "The app takes up a little less space."
+        "Adding an expense no longer closes suddenly with small text.",
+        "Filtering expenses by “All” no longer makes the app close.",
+        "Bills the bank charges a few cents off, or in two goes, are linked on their own, and you can also link them yourself from “Pays a bill”.",
+        "Goals explains what the total saved adds up: the safety cushion and how many goals.",
+        "When you jump to a debt from Home, Bills or an alert, the green outline that briefly points to it shows again."
       ],
       "ca": [
-        "Quan vas a un deute des d’Inici, Rebuts o un avís, torna a veure’s la vora verda que l’assenyala un moment.",
-        "L’app ocupa una mica menys."
+        "Apuntar una despesa ja no es tanca de cop amb la lletra petita.",
+        "Filtrar les despeses per «Tot» ja no fa que l’app es tanqui.",
+        "Els rebuts que el banc cobra amb uns cèntims de diferència, o en dues vegades, s’enllacen sols, i també es poden enllaçar a mà des de «Paga un rebut».",
+        "Metes explica què suma el total estalviat: el coixí i quantes metes.",
+        "Quan vas a un deute des d’Inici, Rebuts o un avís, torna a veure’s la vora verda que l’assenyala un moment."
       ]
     },
     "tandas": []

@@ -16314,18 +16314,28 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
      su máximo (a 393 y 412 sí; a 360 no). La misma medida de filas enteras que la ficha. */
   const [filasAuto,setFilasAuto]=useState(1);
   const kbFilasRef=useRef(!!kb), kbCambioRef=useRef(0), filasAntesRef=useRef(null), kbBordeRef=useRef(!!kb);
+  /* Las filas con las que la hoja ya desbordó: no se vuelve a ellas hasta que cambie lo que cabe
+     (columnas, categorías, teclado o el alto de la pantalla). Sin este tope, una fila que «sobraba»
+     por 2 px y desbordaba por 3 subía y bajaba sin fin dentro del layout effect y la app caía al
+     pulsar «+» (React #185, QA 4.26.272 con letra Pequeña a 393×727, 1/12/2026). */
+  const filasTopeRef=useRef(null), filasTopeClaveRef=useRef("");
   useLayoutEffect(function(){
     if(!catRowsMax||todasEnFila) return undefined;
+    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb].join("|");
+    if(filasTopeClaveRef.current!==clave){ filasTopeClaveRef.current=clave; filasTopeRef.current=null; }
     const mide=function(){
       const body=bodyRef.current, hoja=body&&body.parentElement; if(!hoja) return;
+      const zoom=parseFloat(getComputedStyle(document.body).zoom)||1;
+      // La baldosa en las mismas unidades que la hoja (sin el zoom de la letra): medida con zoom, a
+      // letra Pequeña la fila parecía más baja de lo que de verdad ocupa.
       const tile=body.querySelector(".v4-ficha-cats .v4-ficha-cat");
-      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height;
-      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/(parseFloat(getComputedStyle(document.body).zoom)||1);
+      if(tile) filaAltoRef.current=tile.getBoundingClientRect().height/zoom;
+      const max=parseFloat(getComputedStyle(hoja).maxHeight)||0, alto=hoja.getBoundingClientRect().height/zoom;
       setFilasAuto(function(v){
-        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1;
-        if(desborda&&v>1) return v-1;
+        const fila=filaAltoRef.current+6, sobra=max-alto, desborda=body.scrollHeight-body.clientHeight>1, tope=filasTopeRef.current;
+        if(desborda&&v>1){ filasTopeRef.current=v; return v-1; }
         // Escribiendo el concepto no se ganan filas: aparecerían de golpe con la hoja ya quieta.
-        if(!desborda&&v<catRowsMax&&sobra>=fila&&!kb) return v+1;
+        if(!desborda&&v<catRowsMax&&(tope==null||v+1<tope)&&sobra>=fila&&!kb) return v+1;
         return v;
       });
     };
@@ -16343,8 +16353,10 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     const resto=function(){ return 400-(Date.now()-kbCambioRef.current); };
     const cuando=function(){ clearTimeout(tm); if(resto()>0) tm=setTimeout(mide,resto()); else mide(); };
     cuando();
-    window.addEventListener("resize",cuando);
-    return function(){ clearTimeout(tm); window.removeEventListener("resize",cuando); };
+    // Otra pantalla (o girar el móvil) puede volver a dar sitio: el tope se olvida.
+    const alCambiarAlto=function(){ filasTopeRef.current=null; cuando(); };
+    window.addEventListener("resize",alCambiarAlto);
+    return function(){ clearTimeout(tm); window.removeEventListener("resize",alCambiarAlto); };
   },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept]);
   /* El borde de la hoja no parte por la mitad lo que hay detrás (crítico de la v5: en Apuntar a 393,
      la línea «gastado en septiembre · …»; y en la ficha, el total a 360 o un movimiento a 412). Si el
@@ -20656,6 +20668,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   });
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
   const receiptPuntuales=(state.oneoffs||[]).filter(vetadoAqui);
+  // Las cuotas por pagar o a medias también se buscan aquí: en Plan salen entre los recibos (feedback 1/12/2026).
+  const receiptCuotas=!isIncome&&!exp.reciboId&&!reciboDe?cuotasEnlazablesAMano(state,exp):[];
   /* Lo de debajo de las categorías, en UNA fila de baldosas como las de categoría (16/11: las filas
      «Paga un recibo · No ›» primero y los chips en dos filas desiguales después «no me molan nada»).
      Cada baldosa dice qué es o, si ya tiene algo, el qué («Luz», la nota…), se marca como la
@@ -20673,7 +20687,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   };
   // Con marca de recibo el chip sale siempre: si no, «No es este recibo» quedaba inalcanzable
   // cuando la marca venía de un puntual o la categoría era neutra.
-  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||receiptPuntuales.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
+  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||receiptPuntuales.length>0||receiptCuotas.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
   const conDeuda=!isIncome&&(exp.debtId||debtOptions.length>0);
   /* «Es aportación a una meta» (24/10/2026). Sale en los cargos del banco que pueden llevarla y en
      los que ya la llevan (si no, quitarla no tendría camino). En una cuota o un recibo se ve, pero
@@ -20683,7 +20697,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const paneles={
     receipt:conRecibo&&React.createElement("div",{className:"v4-ficha-adjust-open","data-testid":"exp-receipt-options"},
         // Sin nada que elegir, una sola línea: la de que no hay recibos (antes iban las dos frases).
-        (receiptOptions.length>0||receiptPuntuales.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
+        (receiptOptions.length>0||receiptPuntuales.length>0||receiptCuotas.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
         React.createElement("div",{className:"v4-chips wrap"},
           // Un cargo marcado ya es de un recibo aunque no tenga vínculo a mano: primero se deshace
           // (es lo que pide el aviso de la retirada), y solo entonces se ofrece confirmar otro.
@@ -20693,8 +20707,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
           !receiptLinked&&!reciboDe&&receiptOptions.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
             onClick:function(){ setReceipt(exp,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
           !receiptLinked&&!reciboDe&&receiptPuntuales.map(function(o){ return React.createElement("button",{key:o.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+o.id,
-            onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); })),
-        !paymentRelation&&!receiptLinked&&!reciboDe&&!receiptOptions.length&&!receiptPuntuales.length&&React.createElement("div",{className:"hint"},t("f_receipt_none")),
+            onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); }),
+          receiptCuotas.map(function(q){ return React.createElement("button",{key:"debt-"+q.d.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-debt-"+q.d.id,
+            onClick:function(){ setCuota(exp,q.d.id); }},DEUDA_CAT.icon+" "+(String(q.d.name||"").trim()||catName("deudas"))+" · "+tf("pr6_parcial_falta",{c:eur(q.falta)})); })),
+        !paymentRelation&&!receiptLinked&&!reciboDe&&!receiptOptions.length&&!receiptPuntuales.length&&!receiptCuotas.length&&React.createElement("div",{className:"hint"},t("f_receipt_none")),
         (mcChannel()==="beta"||diagDebug)&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-receipt-diag",style:{fontSize:12,padding:"4px 10px",marginTop:8},
           onClick:function(){ copiarTexto(reciboDiagText(state,exp),showToast); }},t("f_receipt_diag"))),
     note:React.createElement("div",{className:"v4-ficha-adjust-open"},
@@ -25555,7 +25571,7 @@ function fixedPaymentAdeudo(tx,c){
 }
 function fixedPaymentPorImporte(s,c,tx){
   var ds=String(tx&&tx.date||"").slice(0,10),d=recDay(ds),amount=Number(tx&&tx.amount);
-  if(!c||c.day==null||d==null||!tx||tx.ent!==c.bank||!(amount>0)||Math.round(Number(c.amount)*100)!==Math.round(amount*100)||!(d>=(c.dMin!=null?c.dMin:c.day)-CUOTA_DIAS&&d<=(c.dMax!=null?c.dMax:c.day)+CUOTA_DIAS)) return false;
+  if(!c||c.day==null||d==null||!tx||tx.ent!==c.bank||!(amount>0)||!centimosRedondeo(c.amount,amount)||!(d>=(c.dMin!=null?c.dMin:c.day)-CUOTA_DIAS&&d<=(c.dMax!=null?c.dMax:c.day)+CUOTA_DIAS)) return false;
   if(!fixedPaymentAdeudo(tx,c)) return false;
   /* Fuera de su ventana de siempre (lo ensanchado del mes de fin de la prueba) el cargo es suyo solo si
      no lo casa otro en la SUYA: dos suscripciones de 10 € en el mismo banco, la sin prueba cobrando el
@@ -25564,7 +25580,7 @@ function fixedPaymentPorImporte(s,c,tx){
      está en su mes de fin de prueba, su ventana ancha también lo veta: con dos así, un cargo sin nombre del
      25 pagaba los dos (revisión de la 225, P1); ahora no es de ninguno, como cualquier empate. */
   if(Math.abs(d-c.day)>CUOTA_DIAS&&fixedPaymentContenders(s,+ds.slice(0,4),+ds.slice(5,7)).some(function(o){
-    return !(o.kind==="fixed"&&o.id===c.id)&&o.bank===tx.ent&&o.day!=null&&(Math.abs(d-o.day)<=CUOTA_DIAS||o.dMax!==o.dMin&&d>=o.dMin-CUOTA_DIAS&&d<=o.dMax+CUOTA_DIAS)&&Math.round(Number(o.amount)*100)===Math.round(amount*100);
+    return !(o.kind==="fixed"&&o.id===c.id)&&o.bank===tx.ent&&o.day!=null&&(Math.abs(d-o.day)<=CUOTA_DIAS||o.dMax!==o.dMin&&d>=o.dMin-CUOTA_DIAS&&d<=o.dMax+CUOTA_DIAS)&&centimosRedondeo(o.amount,amount);
   })) return false;
   var idx=fixedPaymentFilasBanco(s),dia=Date.parse(ds+"T00:00:00Z")/864e5,cents=Math.round(amount*100);
   var filas=(tx.id!=null&&String(tx.id)!==""?idx.ref.get(tx.ent+"|"+tx.id)||[]:[]).concat(idx.identity.get(fixedPaymentIdentity(tx.ent,tx))||[]);
@@ -25637,7 +25653,7 @@ function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
   var mes=fixedPaymentCobroDistintoMes(s,y,m,today),tc=Math.round(target*100);
   var pre=mes.baratas.filter(function(x){
     var amount=Number(x.amount),d=recDay(x.date);
-    return expenseBankOf(x)===bank&&Math.round(amount*100)!==tc&&fixedPaymentImporteParecido(target,amount)&&d>=(self.dMin!=null?self.dMin:self.day)-CUOTA_DIAS&&d<=(self.dMax!=null?self.dMax:self.day)+CUOTA_DIAS;
+    return expenseBankOf(x)===bank&&!centimosRedondeo(tc/100,amount)&&fixedPaymentImporteParecido(target,amount)&&d>=(self.dMin!=null?self.dMin:self.day)-CUOTA_DIAS&&d<=(self.dMax!=null?self.dMax:self.day)+CUOTA_DIAS;
   });
   if(!pre.length||!fixedPaymentUnique(s,e)||fixedPaymentStoredProof(s,e,y,m)) return null;
   var conNombre=function(texto){ return recNameMatch(e.name,texto); };
@@ -25680,7 +25696,7 @@ function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
     /* Un rival al céntimo cuenta en todo el mes: el cargo adelantado de OTRO recibo con su día a +5
        se proponía para este (revisión del 9/11). El parecido, al doble de la ventana de casar. */
     if(rivales.some(function(c){
-      return recNameMatch(c.name,txLike.merchant)||Math.round(Number(c.amount)*100)===cents||fixedPaymentRivalPorImporte(s,c,txLike)||
+      return recNameMatch(c.name,txLike.merchant)||centimosRedondeo(c.amount,cents/100)||fixedPaymentRivalPorImporte(s,c,txLike)||
         fixedPaymentImporteParecido(Number(c.amount),amount)&&c.day!=null&&Math.abs(d-c.day)<=2*CUOTA_DIAS;
     })||otrosBancos.some(function(c){ return fixedPaymentExpenseRows(s,recNorm(c.name),ym,c.amount).indexOf(x)>=0; })) return false;
     return fixedExpenseEligible(s,x,e,y,m,today);
@@ -26287,11 +26303,19 @@ function debtPaymentState(s,d,y,m,today){
      haya pasado su día: con un trozo cobrado ya se sabe que el banco no la ha cobrado entera, y darla por
      pagada por la fecha dejaba 465 € sin cobrar fuera de Plan. No toca el saldo de la deuda: ese baja por
      calendario (`debtBalance`), así que los trozos no lo descuentan dos veces. */
-  var trozos=x?[]:(s.expenses||[]).filter(function(r){
+  /* Y LO QUE ÉL ENLAZA A MANO SE SUMA A LOS TROZOS (feedback 1/12/2026): con 195 € ya atados, el cargo de
+     465,90 enlazado a mano pagaba la cuota él solo y escondía el trozo, y dos filas a mano sin ninguna
+     al céntimo no pagaban nada. Una fila a mano SOLA sigue pagando la cuota con lo que cobró el banco
+     (decisión de la 4.26.200); con más piezas en el mes se suman todas y paga si llegan, contando lo de
+     más como lo que es (`paidAmount`). */
+  var manuales=exactas.length?[]:rows.filter(function(r){ return r.debtManual; });
+  var trozos=x&&!x.debtManual?[]:(s.expenses||[]).filter(function(r){
     if(r.debtManual||!base(r)||!cuotaEsTrozo(target,Number(r.amount))) return false;
     var p=cuotaMesParcial(d,dateMs(String(r.date).slice(0,10)));
     return !!p&&p.key===y+"-"+m;
-  }).sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
+  });
+  if(trozos.length||manuales.length>1) trozos=trozos.concat(manuales);
+  trozos.sort(function(a,b){ return dateMs(String(a.date).slice(0,10))-dateMs(String(b.date).slice(0,10)); });
   if(trozos.length){
     var cts=trozos.reduce(function(a,r){ return a+Math.round(Number(r.amount)*100); },0),tc=Math.round(target*100);
     var ult=trozos[trozos.length-1],ultMes=String(ult.date).slice(0,7)===ym;
@@ -27991,6 +28015,13 @@ function recNameMatch(a,b){
   return ta.some(function(w){ return tb.indexOf(w)>=0; });
 }
 // igual importe si difiere < max(0,50€, 2%)
+/* EL REDONDEO DEL BANCO (feedback 1/12/2026): la hipoteca de 660,85 se cobró en 195,00 + 465,90 (cinco
+   céntimos de más) y el IBI de 166,60 a 166,61. Por importe sin nombre se exigía el céntimo, y por
+   cinco céntimos ni el trozo se ataba ni el IBI se daba por pagado. Diez céntimos FIJOS y no un %: con
+   el 0,1 % una cuota de 660 bailaría 66 céntimos, y eso ya no es redondeo; lo que baile más sigue
+   yendo a «Para revisar» o a la ficha. */
+const CENTIMOS_REDONDEO=10;
+function centimosRedondeo(a,b){ return Math.abs(Math.round(Number(a)*100)-Math.round(Number(b)*100))<=CENTIMOS_REDONDEO; }
 function recAmtClose(a,b){ return Math.abs(a-b) <= Math.max(0.5, 0.02*Math.max(Math.abs(a),Math.abs(b))); }
 // pareja "creíble" cuando solo casa el nombre: el importe no puede ser disparatado
 // (evita emparejar YouTube Premium 4,33 con un cargo genérico de 25,99 — feedback 2026-07-06)
@@ -29607,8 +29638,10 @@ function cuotaTrozoCasa(s, d, e, ms, ya){
     const xm=dateMs(x.date);
     if(isFinite(xm) && !x.debtManual && cuotaEsTrozo(c.importe, Number(x.amount)) && cuotaMesParcial(d, xm).key===c.key) cts+=Math.round(Number(x.amount)*100);
   });
+  // Hasta la cuota y el redondeo del banco (`CENTIMOS_REDONDEO`): 195 + 465,90 de 660,85 cierra la
+  // cuota; lo que se pase de eso ya no es su trozo.
   const cts2=cts+Math.round(e.amount*100);
-  return cts2<=Math.round(c.importe*100) ? { key:k } : null;
+  return cts2<=Math.round(c.importe*100)+CENTIMOS_REDONDEO ? { key:k } : null;
 }
 /* ¿Este cargo es la cuota de la deuda `d`? La MISMA regla para la pasada y para el importador del
    histórico (`histClassifyCandidates`) — [[misma-regla-en-dos-sitios]]. → {key, score} o null. */
@@ -29761,6 +29794,24 @@ function marcarCuotaAMano(s, expenseId, debtId){
   const ak=cuotaAliasKey(orig);
   if(ak){ out.cuotaAlias=Object.assign({}, s.cuotaAlias||{}); out.cuotaAlias[ak]=d.id; }
   return { state:Object.assign({}, s, out), e:e };
+}
+/* LAS CUOTAS QUE LA FICHA OFRECE EN «RECIBO» (feedback 1/12/2026). La hipoteca sale en Plan → Recibos
+   («Pagado 195 de 660,85 · faltan 465,85») y él la busca en la baldosa «Recibo» del cargo, pero allí solo
+   salían los recibos fijos: «no me deja enlazarlo». Se ofrecen las cuotas sin pagar o a medias del mes de
+   ese cargo (el del vencimiento más cercano), por la misma puerta que la baldosa «Deuda»
+   (`marcarCuotaAMano`). Una ya pagada no se ofrece aquí: para cambiarla está «Deuda». → [{d, falta}]. */
+function cuotasEnlazablesAMano(s, x){
+  if(!s || !x || !(Number(x.amount)>0) || x.possibleDup) return [];
+  const ms=dateMs(String(x.date||"").slice(0,10));
+  if(!isFinite(ms)) return [];
+  const hoy=new Date();
+  return ((s.debts||[]).filter(function(d){ return d && d.id && x.debtId!==d.id; })).map(function(d){
+    const c=cuotaCargoCercano(d, ms), p=c.key.split("-"), y=+p[0], m=+p[1];
+    if(c.dias>CUOTA_ALIAS_DIAS || !(c.importe>0) || !debtCuotaDelPlazo(d, d.id+"|"+c.key)) return null;
+    const today=y===hoy.getFullYear()&&m===hoy.getMonth()+1 ? hoy.getDate() : (y*12+m<hoy.getFullYear()*12+hoy.getMonth()+1 ? new Date(y,m,0).getDate() : 0);
+    const partes=debtCuotaPartes(s, d, y, m, today);
+    return partes.paid ? null : { d:d, falta:partes.falta };
+  }).filter(Boolean);
 }
 /* «Sí, es la cuota» desde la ficha de la deuda en Recibos (feedback 2026-11-28): cuota de 158,53 y el
    banco cobra 158,60 cada mes. Confirmar un mes y que el anterior siga dudando obligaba a ir mes a mes
@@ -34314,6 +34365,10 @@ function reservaDeudasPeriodo(state, P){
    contar dos veces. Sin ningún interruptor encendido no toca nada (misma cifra que siempre). */
 function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   if(!repHayInterruptor(state)) return {euros:0,sinContar:null};
+  /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
+     presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
+     caía con «Invalid time value» (QA 4.26.272, 1/12/2026). */
+  if(!isFinite(startMs)) return {euros:0,sinContar:null};
   const P=repPeriodoDe(startMs,cycleStart||null,nowMs);
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
@@ -34547,8 +34602,12 @@ function deudasEscalera(state, nowMs){
 /* Lo de arriba de Metas: lo que apartas al mes y lo que te falta para llegar a tiempo. La previsión de
    cada meta es la de siempre (`goalEta` con `metaRitmoMensual`); aquí solo se suma. */
 function metasResumen(state){
-  let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0;
+  let ritmo=0, ahorrado=0, objetivo=0, hueco=0, vencidas=0, conFecha=0, colchon=false, metas=0;
   (state&&state.goals||[]).forEach(function(g){
+    // Qué entra en la suma, para decirlo junto a la cifra: «9.132 de 18.544» con el Colchón en 8.157 y la Libertad en
+    // 8.748 justo debajo no casaba a simple vista (dueño, 01/12).
+    if(g&&metaKindDe(g)==="emergencia") colchon=true;
+    else if(g&&!metaKindDe(g)) metas++;
     // La Libertad no suma a la cabecera: con cientos de miles de objetivo aplastaría el resto de metas (diseño de
     // Metas §6). El colchón sí, con su objetivo calculado; sin gasto medido aún solo cuenta lo ahorrado.
     if(!g||metaKindDe(g)==="libertad") return;
@@ -34565,7 +34624,7 @@ function metasResumen(state){
     if(dl!=null&&dl<=0) vencidas++;
     else if(dl!=null) hueco+=Math.max(0,Math.ceil(repCts(goalRemaining(gv))/dl)-r);
   });
-  return {ritmo:ritmo,ahorrado:ahorrado,objetivo:objetivo,hueco:hueco,vencidas:vencidas,conFecha:conFecha};
+  return {ritmo:ritmo,ahorrado:ahorrado,objetivo:objetivo,hueco:hueco,vencidas:vencidas,conFecha:conFecha,colchon:colchon,metas:metas};
 }
 
 /* EL ICONO SALE DEL NOMBRE (no lo elige nadie). Por palabra entera: «casa» a secas no es la hipoteca (una
@@ -34982,9 +35041,13 @@ function RptMetasVista({state,set,totals,goals,h,tabs,onAdd,onInfo,onOferta}){
       am:gv.saved>0?eur0(gv.saved):eur0(g.target||0),amCls:gv.saved>0?"":"q",onClick:function(){ h.abrir(g); },attrs:{"data-goal-id":g.id,"data-act":"goal-open"}});
   };
   const sv=res.ahorrado, tg=res.objetivo;
+  // Tras «de X», qué suma: el Colchón entra con su efectivo y la Libertad no (su objetivo aplastaría al resto); sin
+  // decirlo, «9.132 de 18.544» no casaba con las dos cifras de «Lo básico» justo debajo (dueño, 01/12). En la MISMA
+  // línea: una segunda alargaba esta cabecera y las pestañas saltaban al cambiar de Recibos a Metas.
+  const queSuma=[res.colchon?t("gl_kind_emergencia"):null,res.metas>0?rptPl(res.metas,t("rpt_m_n_metas_1"),tf("rpt_m_n_metas",{n:res.metas})):null].filter(Boolean).join(" + ");
   const f2=res.hueco>0?[t("rpt_m_a_tiempo_falta"),"+"+rptC0(res.hueco)+t("rpt_m_mes")]:res.vencidas>0?[t("rpt_m_fecha_pasada"),rptPl(res.vencidas,t("rpt_m_n_metas_1"),tf("rpt_m_n_metas",{n:res.vencidas}))]:res.conFecha>0?[t("rpt_m_a_tiempo"),t("rpt_m_todas")]:[t("rpt_m_fecha"),t("rpt_m_sin_fecha")];
   return React.createElement("div",{className:"rpt"},
-    React.createElement(RptHero,{onInfo:onInfo,testid:"goals-summary",titulo:t("v4_goals_hero"),cifra:rptC0(sv),tono:"verde",sub:tf("rpt_m_de_total",{x:rptC0(tg)}),
+    React.createElement(RptHero,{onInfo:onInfo,testid:"goals-summary",titulo:t("v4_goals_hero"),cifra:rptC0(sv),tono:"verde",sub:[tf("rpt_m_de_total",{x:rptC0(tg)}),queSuma&&React.createElement("span",{key:"q","data-testid":"goals-que-suma"}," · "+queSuma)],
       accion:onAdd&&React.createElement(RptAnadir,{act:"goal-new",label:t("v4_goal_new"),onClick:onAdd}),
       celdas:[{l:t("rpt_m_apartas"),v:rptC0(res.ritmo)+t("rpt_m_mes")},{l:f2[0],v:f2[1],cls:res.hueco>0||res.vencidas>0?"warn":res.conFecha>0?"ok":""}]}),
     tabs,
@@ -38397,7 +38460,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="9b1674a88821c573525c48217c188ed936dd02b27d66ffd580d496179ec7bf69";
+var _rnSha="d873424cab32ed4a6ce407fbbbcaf71424ff0923b265ffe365c8b23b7fff0ffe";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
