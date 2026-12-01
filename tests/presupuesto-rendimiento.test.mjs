@@ -569,10 +569,10 @@ const PRESUPUESTO = {
   // nadie (las tarjetas viejas de Deudas y Metas, la barra partida del reparto, los formularios `dbx-form` y `af-wrap` sustituidos
   // por las hojas nuevas): 2.261.657 → 2.257.222 B minificado (2204,3 KiB) y 607,0 KiB gzip. Tope a lo medido + ~1 KiB del sellado
   // de CI + ~1,5 KiB de aire: 2207. El gzip se queda en 609, que ya iba justo.
-  // BAJADO otra vez en la 4.26.273 (01/12/2026): fuera las funciones que la app ya no llamaba (`useEditable`, `billGlyph`,
-  // `relDay`, `billsCountAll`, `billsGroupMonthly`, `oneoffPast`, `occAmount`, `gemeloGrupo`): 2.257.198 → 2.254.920 B
-  // minificado (2202,1 KiB) y 606,2 KiB gzip. Tope a lo medido + ~2,5 KiB (sellado de CI y aire): 2205.
-  minificado: 2205 * 1024,
+  // BAJADO otra vez en la 4.26.273 (01/12/2026): fuera `useEditable`, que no se llamaba ni la cita ningún descriptor (las otras
+  // siete sin llamada siguen: las vigila el registro de tandas): 2.257.198 → 2.256.605 B minificado (2203,7 KiB) y 606,8 KiB gzip.
+  // Tope a lo medido + ~2,3 KiB (sellado de CI y aire): 2206.
+  minificado: 2206 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.

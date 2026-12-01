@@ -3252,6 +3252,8 @@ function gemeloDatos(e){
   }
   gemeloDatosCache.set(e,d); return d;
 }
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
+function gemeloGrupo(e){ const d=gemeloDatos(e); return d.grupo+"|"+d.dia; }
 function gemeloCompatible(a,b,ventana){ const x=gemeloDatos(a),y=gemeloDatos(b); return !!x.grupo&&x.grupo===y.grupo&&Math.abs(x.dia-y.dia)<=ventana; }
 function gemeloMismosCampos(a,b){
   return a===b||!!(a&&b&&a.id===b.id&&a.date===b.date&&a.amount===b.amount&&a.ent===b.ent&&a.source===b.source&&a.extId===b.extId&&a.obName===b.obName&&a.obOrd===b.obOrd&&a.merchant===b.merchant&&a.reciboId===b.reciboId&&a.debtId===b.debtId&&a.pending===b.pending&&a.possibleDup===b.possibleDup&&a.possibleDupOf===b.possibleDupOf&&a.autoGemelo===b.autoGemelo&&a.gemeloNuevo===b.gemeloNuevo&&a.gemeloSeparado===b.gemeloSeparado);
@@ -7151,6 +7153,14 @@ function billsHeroTotal(state, totals, curMonth, curYear){
   const cuotas=(state.debts||[]).reduce(function(a,d){ return a+(debtActiveIn(d,curYear,curMonth)?debtCuotaIn(d,curYear,curMonth):0); },0);
   return serv+cuotas+desc;
 }
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
+function billsCountAll(state, curMonth, curYear){
+  const one=(state.oneoffs||[]).filter(function(o){ return oneoffOccurs(o,curYear,curMonth); }).length;
+  return (state.fixed||[]).length
+    +(state.debts||[]).filter(debtActive).length
+    +(state.flows||[]).filter(function(f){ return !flowOncePast(f,curYear,curMonth); }).length
+    +one;
+}
 function billsGroupRows(state, group, curMonth, curYear){
   if(group==="serv"){
     return (state.fixed||[]).slice().sort(function(a,b){ return fixedMonthlyOf(b)-fixedMonthlyOf(a); })
@@ -7201,6 +7211,10 @@ function recibosSolapes(state){
       nombres:recibos.map(function(e){ return e.name; }), mensual:c/100});
   });
   return out;
+}
+// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
+function billsGroupMonthly(state, group, curMonth, curYear){
+  return billsGroupRows(state,group,curMonth,curYear).reduce(function(a,r){ return a+(r.paused?0:Math.abs(Number(r.monthly)||0)); },0);
 }
 function fixedPaymentDerivedDay(s,status){
   const proof=status.proof;
