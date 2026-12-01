@@ -111,6 +111,7 @@ const steps = [
   ["cobros-parciales", ["node", "tests/cobros-parciales.test.mjs"]],
   ["recibos-centimos", ["node", "tests/recibos-centimos.test.mjs"]],
   ["amortizar-centimos", ["node", "tests/amortizar-centimos.test.mjs"]],
+  ["viaje", ["node", "tests/viaje.test.mjs"]],
   ["amortizar-resto-vencida", ["node", "tests/amortizar-resto-vencida.test.mjs"]],
   ["red-viva", ["node", "tests/red-viva.test.mjs"]],
   ["deudas-fin-centimos", ["node", "tests/deudas-fin-centimos.test.mjs"]],

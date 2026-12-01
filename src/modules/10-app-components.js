@@ -3594,7 +3594,10 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const toggleParts=function(p){ setEForm(function(f){ const has=f.parts.indexOf(p)>=0; return Object.assign({},f,{parts:has?f.parts.filter(function(x){return x!==p;}):f.parts.concat([p])}); }); };
 
   const open=groups.find(function(g){return g.id===openId;});
+  const [creandoViaje,setCreandoViaje]=useState(false);
 
+  // Un grupo con fechas es un viaje (VIAJE-01): pantalla propia, con lo del banco y saldos en céntimos.
+  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
   if(open){
     const bb=sharedBalances(open);
     return React.createElement("div",null,
@@ -3657,10 +3660,13 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
     React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
     groups.length===0 && !addingG && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
-    groups.map(function(g){ const bb=sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
+    groups.map(function(g){
+      // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
+      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
       React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
       React.createElement("div",{style:{flex:1,minWidth:0}},
         React.createElement("div",{className:"sh-name"}, g.name),
+        g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
         React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
       React.createElement("span",{className:"sh-arrow"}, "›")
     ); }),
@@ -3673,7 +3679,10 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
             React.createElement("input",{className:"af-in",placeholder:t("sh_other_ph"),value:gForm.p2,onChange:function(e){ setGForm(Object.assign({},gForm,{p2:e.target.value})); }})),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:addGroup}, t("sh_create")),
           React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingG(false); }}, t("sh_cancel")))
-      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup"))
+      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup")),
+    creandoViaje
+      ? React.createElement(ViajeCrear,{set:set,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
+      : !addingG&&React.createElement("button",{className:"btn btn-ghost btn-block","data-act":"viaje-nuevo",style:{marginTop:8},onClick:function(){ setCreandoViaje(true); }}, "✈ "+t("vj_create"))
   );
 }
 
