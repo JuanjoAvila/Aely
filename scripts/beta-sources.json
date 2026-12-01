@@ -16977,6 +16977,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -18684,6 +18696,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaMesParcial"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -41677,6 +41693,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -47019,6 +47039,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "edge": [
@@ -49305,6 +49329,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "edge": [
@@ -53844,6 +53872,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "edge": [
@@ -60077,6 +60109,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -61410,6 +61446,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -64329,6 +64377,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "edge": [
@@ -84781,6 +84833,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -101278,6 +101342,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -104252,6 +104320,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true
@@ -153667,6 +153739,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -197348,6 +197432,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -204368,6 +204464,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -206848,6 +206956,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -210364,6 +210484,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "hideBankAccount"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "removeObAccount"
       }
     ],
     "unidades": true
@@ -216896,6 +217028,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cuotaNumeros"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obAccountHidden"
       }
     ],
     "unidades": true

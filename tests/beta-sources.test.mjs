@@ -7111,12 +7111,14 @@ const sourceBeta270=sourceAt("22bd70b4f2f634f8c617d7e890c37fbcadc282b0");
 // la gráfica 1M sin escalón falso (087ea133f) y la cuota cobrada a trozos (f7ebc0fd0). Nota sin tanda nueva. Registro:
 // beta-260 deja de citar lo que se quitó de la hoja del presupuesto (el CSS del campo y `ahorroTexto`) y beta-266 el CSS del
 // campo y `MbAnillo`, y suma `LIB_HORIZONTE_MESES`/`libertadEstado` tras `libertadMeses` y `mbHito`/`MbNivelLib` tras
-// `mbMeses`; los 123 alcances que ya alcanzaban las reglas de la cuota a trozos las suman AL FINAL. Lo demás intacto (se
-// comprueba). Las trece vivas cambian de huella (la cuota a trozos toca el motor que vigilan todas; la Libertad, además,
+// `mbMeses`; los 123 alcances que ya alcanzaban las reglas de la cuota a trozos las suman AL FINAL y, detrás, los 18 que
+// llegan a lo que esconde una cuenta quitada (`obAccountHidden`; 8 de ellos, además, `hideBankAccount`/`removeObAccount`).
+// Lo demás intacto (se comprueba). Las trece vivas cambian de huella (la cuota a trozos toca el motor que vigilan todas; la Libertad, además,
 // beta-266/265/260/248/245) y vuelven a pedir revisión: así se diseñó, un OK no vale para un código distinto. Sin APK nueva.
 const COBROS_PARCIALES=new Set(["cuotaFaltaDe","cuotaEsTrozo","cuotaMesParcial","cuotaTrozoCasa","cuotaNumeros","planMesDeCiclo","budgetPeriodOf","recAmtClose"]
   .map(n=>"src/modules/08-motor-bank.js#"+n).concat(["src/modules/01-i18n.js#inicioDeMesMs"],
   ["MC_TZ","_mcInicioMesTz","_mcInicioMesYmFmt","_mcInicioMesDiaFmt","_mcInicioMesByYm"].map(n=>"src/modules/01-i18n.js@"+n)));
+const QUITAR_CUENTA=new Set(["obAccountHidden","hideBankAccount","removeObAccount"].map(n=>"src/modules/08-motor-bank.js#"+n));
 test("Catálogo271 abre la nota 4.26.271 sin tanda nueva, deja intactas las trece vivas, declara lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta270("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta270("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
@@ -7137,18 +7139,23 @@ test("Catálogo271 abre la nota 4.26.271 sin tanda nueva, deja intactas las trec
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta270(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   assert.deepEqual(cambian,vivas,"la cuota a trozos toca el motor que vigilan las trece: todas vuelven a pedir revisión");
-  // Primero la cola de la cuota a trozos: solo crece al final y solo con sus reglas. Lo que ya vigilaba el alcance en la 270
-  // no es cola aunque se llame igual (inicio-mes-futuro ya cerraba con `budgetPeriodOf`).
+  // Primero las colas: la de la cuota a trozos y, detrás, la de quitar una cuenta. Solo crecen al final y solo con sus
+  // reglas. Lo que ya vigilaba el alcance en la 270 no es cola aunque se llame igual (inicio-mes-futuro ya cerraba con
+  // `budgetPeriodOf`).
   const clave=u=>u.file+(u.function?"#"+u.function:"@"+u.data);
-  const sinCola={};let crecen=0;
+  const sinCola={};let cobros=0,quitar=0;
   for(const [id,sc] of Object.entries(registro)){
-    const antes=new Set(integrated[id].web.map(u=>JSON.stringify(u))),ahora=sc.web;
+    const antes=new Set(integrated[id].web.map(u=>JSON.stringify(u))),ahora=sc.web,nueva=u=>!antes.has(JSON.stringify(u));
     let corte=ahora.length;
-    while(corte>0&&COBROS_PARCIALES.has(clave(ahora[corte-1]))&&!antes.has(JSON.stringify(ahora[corte-1])))corte--;
-    if(corte<ahora.length)crecen++;
+    while(corte>0&&QUITAR_CUENTA.has(clave(ahora[corte-1]))&&nueva(ahora[corte-1]))corte--;
+    if(corte<ahora.length)quitar++;
+    const tras=corte;
+    while(corte>0&&COBROS_PARCIALES.has(clave(ahora[corte-1]))&&nueva(ahora[corte-1]))corte--;
+    if(corte<tras)cobros++;
     sinCola[id]=Object.assign({},sc,{web:ahora.slice(0,corte)});
   }
-  assert.equal(crecen,123,"los alcances que ya alcanzaban la cuota a trozos");
+  assert.equal(cobros,123,"los alcances que ya alcanzaban la cuota a trozos");
+  assert.equal(quitar,18,"los alcances que llegan a lo que esconde una cuenta quitada");
   // Después lo de la Libertad y la hoja del presupuesto, solo en beta-260 y beta-266.
   const f9="src/modules/09-tab-debts-goals.js",f18="src/modules/18-plan-deudas-metas.js",sh="src/shell.html";
   const quita=(id,fuera)=>{
