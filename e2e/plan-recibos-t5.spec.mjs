@@ -48,10 +48,12 @@ test("tu parte en Plan, la cuota con lo que se descuenta y lo que sale del banco
   await expect(fila(recibos, "fixed_yt")).toContainText("te han pagado 0 de 5");
   await expect(fila(recibos, "debt_mama")).toContainText("pagas 197 € + 53 € de Pepephone");
   await expect(fila(recibos, "debt_mama")).toContainText("250,00 €");
-  // «¿Te llega?» cuenta lo que cobra el banco: 85 + 30 + 50 + 197 = 362 → quedan 2.638.
+  // «¿Te llega?» cuenta lo que cobra el banco: 85 + 30 + 50 + 197 = 362 → quedan 2.638. Tu parte, 327 como
+  // la cabecera; los 35 de otros (63 + 25 − los 53 que descuentas de Mamá), en su fila (feedback 1/12/2026).
   await recibos.getByTestId("plan-llega").click();
   const sab = page.getByTestId("llega-sheet").locator('[data-testid="llega-banco"][data-bank="sabadell"]');
-  await expect(sab).toContainText("Recibos que faltan− 362,00 €");
+  await expect(sab).toContainText("Recibos que faltan− 327,00 €");
+  await expect(sab).toContainText("Parte de otros− 35,00 €");
   await expect(sab.getByTestId("llega-cifra")).toHaveText("lo más justo, el 222.638,00 €");
   await page.keyboard.press("Escape");
   await page.goBack();

@@ -1580,16 +1580,14 @@ function planChargesMonth(s,m,y,today){
   var by={};
   // Por banco, lo que sale del banco: igual que el recorrido de «¿Te llega?» (`pendingWalkEvents`).
   pb.forEach(function(x){ var b=x.bank||"sabadell"; by[b]=(by[b]||0)+(x.bankAmt!=null?x.bankAmt:Math.abs(x.amount)); });
-  /* De eso, lo que es de otros en un recibo compartido (cargo del banco − tu parte). La cabecera de
-     Recibos suma tu parte y la hoja «¿Te llega?» restaba el cargo entero en la misma fila: no
-     cuadraban por la parte de otros (feedback 1/12/2026). Solo recibos: en una cuota con «Lo
-     descuento» es al revés (tu parte supera lo que cobra el banco) y eso no es dinero de otros. */
-  var ot={};
-  pb.forEach(function(x){
-    if(String(x.id).indexOf("fixed_")!==0||x.bankAmt==null) return;
-    var d=Math.round((x.bankAmt-Math.abs(x.amount))*100)/100;
-    if(d>0){ var b=x.bank||"sabadell"; ot[b]=Math.round(((ot[b]||0)+d)*100)/100; }
-  });
+  /* De eso, lo que es de otros (cargo del banco − tu parte, por banco). La cabecera de Recibos suma tu
+     parte y la hoja «¿Te llega?» restaba el cargo entero en la misma fila: no cuadraban por la parte de
+     otros de los compartidos (feedback 1/12/2026). Por banco y no por recibo: la parte que «Lo
+     descuento» de una cuota ya la cuenta esa cuota como tuya. Si en un banco tu parte pasa de lo que
+     cobra (lo descontado de un recibo de otro banco), no hay parte de otros que enseñar ahí. */
+  var mia={}, ot={};
+  pb.forEach(function(x){ var b=x.bank||"sabadell"; mia[b]=(mia[b]||0)+Math.abs(x.amount); });
+  Object.keys(by).forEach(function(b){ var d=Math.round((by[b]-(mia[b]||0))*100)/100; if(d>0) ot[b]=d; });
   var pt=pb.reduce(function(s,x){ return s+Math.abs(x.amount); },0);
   var qt=qb.reduce(function(s,x){ return s+Math.abs(x.amount); },0);
   var tp=r.filter(function(x){ return x.kind==="transfer"&&!x.paid; });
