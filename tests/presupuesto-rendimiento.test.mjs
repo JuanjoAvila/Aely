@@ -563,7 +563,9 @@ const PRESUPUESTO = {
   // 4.26.266 (29/11/2026): Metas («Lo básico» con colchón y Libertad, fichas, ahorro al mes de un número, revisión de dinero)
   // y el aviso de sesión caducada de brókers, en tres idiomas: 2197 / 604 KiB medidos en local (la sellada pesa ~1 KiB más).
   // Es producto pedido y sin grasa que recortar; mismo mandato del 11/10. Aire como en la 262 (~9 / ~5 KiB).
-  minificado: 2206 * 1024,
+  // 4.26.271 (01/12/2026): cinco cambios pedidos (quitar cuenta con su registro, Libertad, gráfica de 1M, cobros a trozos y su
+  // registro) dejan la build en 2208 KiB minificado, 2 KiB sobre el tope; sin código muerto que recortar. Mismo mandato del 11/10.
+  minificado: 2212 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
