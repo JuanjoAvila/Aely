@@ -11,7 +11,7 @@ const H=3600e3, NOW=Date.UTC(2026,11,1,12,0,0);
 
 const sesionRow=Function(core.slice(core.indexOf("const SESION_KINDS="),core.indexOf("function mcSentryEvent("))+"return mcSesionRow;")();
 const miSlice=src.slice(src.indexOf("const MI_APP_HDR="),src.indexOf("function MyInvestorSync("));
-const trSlice=src.slice(src.indexOf("let _trKaDrain=null;"),src.indexOf("function trDiagFields("));
+const trSlice=src.slice(src.indexOf("const _kaDrain={};"),src.indexOf("function trDiagFields("));
 
 function mundo(opts){
   opts=opts||{};

@@ -1076,7 +1076,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             /* IBKR y Kraken por API (rama brokers-api): sus baldosas solo salen si esa conexión
                existe en el bundle, y la abren por evento (`mc-open-broker-api`), así esta pantalla no
                depende de su código ni deja botones muertos sin ella. */
-            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].map(function(b){
+            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),

@@ -197,7 +197,7 @@ function brokerSesionWatch(){
   _brkWatch=true;
   const tick=function(){
     if(document.visibilityState&&document.visibilityState!=="visible") return;
-    trKeepaliveDrain();
+    trKeepaliveDrain(); dgKeepaliveDrain();
     if(!miCredsBridge()||!cloud.enabled()) return;
     const st=miRelState();
     if(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry})!=="relogin") return;
@@ -572,21 +572,23 @@ function trLogFailure(origin, code, diag, res){
 /* Registro del keepalive nativo de TR (pieza 3): el worker apunta cada tick (y el puente cada
    login bueno) en una cola del móvil; aquí se sube a app_events (kind tr_keepalive) y solo tras
    guardarse se borra del móvil. Sirve para medir cuánto vive de verdad una sesión. */
-let _trKaDrain=null;
-function trKeepaliveDrain(){
-  const b=trBridge();
-  if(_trKaDrain||!b||typeof b.keepaliveLog!=="function"||!cloud.logSesion) return Promise.resolve(false);
-  _trKaDrain=Promise.resolve(b.keepaliveLog()).then(function(r){
+const _kaDrain={};
+function kaDrain(kind, b){
+  if(_kaDrain[kind]||!b||typeof b.keepaliveLog!=="function"||!cloud.logSesion) return Promise.resolve(false);
+  _kaDrain[kind]=Promise.resolve(b.keepaliveLog()).then(function(r){
     const evs=(r&&Array.isArray(r.events))?r.events:[];
     if(!evs.length) return true;
     const rows=evs.map(function(e){ return {message:e.kind, outcome:e.outcome, http:e.http, t:e.t}; });
-    return Promise.resolve(cloud.logSesion("tr_keepalive", rows)).then(function(ok){
+    return Promise.resolve(cloud.logSesion(kind, rows)).then(function(ok){
       if(!ok) return false;
       return Promise.resolve(b.keepaliveAck({until:r.until})).then(function(){ return true; });
     });
-  }).catch(function(){ return false; }).then(function(x){ _trKaDrain=null; return x; });
-  return _trKaDrain;
+  }).catch(function(){ return false; }).then(function(x){ delete _kaDrain[kind]; return x; });
+  return _kaDrain[kind];
 }
+function trKeepaliveDrain(){ return kaDrain("tr_keepalive", trBridge()); }
+// DEGIRO (pieza 7): el mismo registro, de su worker nativo (dg_login/dg_ping/dg_relogin).
+function dgKeepaliveDrain(){ return kaDrain("dg_keepalive", typeof dgBridge==="function"?dgBridge():null); }
 function trDiagFields(diag){
   const out={snapshotAge:"unknown"};
   if(!diag||typeof diag!=="object") return out;
@@ -911,7 +913,10 @@ function TRSync({state, set, totals}){
    `runBrokerSync` sola (App), y lo nuevo se queda propuesto aquí hasta que se revisa. */
 var BRK_API_UI={
   ibkr:{ need:"bx_ibkr_need", steps:"bx_ibkr_steps", a:"bx_ibkr_a", b:"bx_ibkr_b", bMode:"numeric", phA:"bx_ph_token", phB:"bx_ph_query", url:"https://www.interactivebrokers.com/" },
-  kraken:{ need:"bx_kraken_need", steps:"bx_kraken_steps", a:"bx_kraken_a", b:"bx_kraken_b", bMode:"text", phA:"bx_ph_paste", phB:"bx_ph_paste", url:"https://www.kraken.com/" }
+  kraken:{ need:"bx_kraken_need", steps:"bx_kraken_steps", a:"bx_kraken_a", b:"bx_kraken_b", bMode:"text", phA:"bx_ph_paste", phB:"bx_ph_paste", url:"https://www.kraken.com/" },
+  // DEGIRO (pieza 7): login en el móvil. Código de 2FA si lo pide; la semilla y «Recordar» son opcionales.
+  degiro:{ need:"bx_degiro_need", steps:"bx_degiro_steps", a:"bx_degiro_a", b:"bx_degiro_b", bMode:"text", bType:"password", phA:"bx_degiro_a", phB:"bx_degiro_b",
+    c:"bx_degiro_c", d:"bx_degiro_d", remember:"bx_degiro_rem", safe:"bx_degiro_safe", url:"https://trader.degiro.nl/" }
 };
 /* Hoja de alta (filtro de diseño 19/11): `.tabsheet` como el resto de hojas de la casa, cabecera
    con la ✕ a la derecha, cuerpo que DESPLAZA y el botón fijo abajo. En la primera versión el botón
@@ -919,7 +924,7 @@ var BRK_API_UI={
    plegados en una línea: quien ya tiene la clave no tiene por qué leerlos. */
 function BrokerApiSheet({ent, onClose, onDone}){
   const ui=BRK_API_UI[ent];
-  const [a,setA]=useState(""), [b,setB]=useState("");
+  const [a,setA]=useState(""), [b,setB]=useState(""), [c,setC]=useState(""), [d,setD]=useState(""), [rem,setRem]=useState(false);
   const [busy,setBusy]=useState(false), [err,setErr]=useState("");
   const [steps,setSteps]=useState(false);
   const sh=useSheetSwipe(true, onClose, {nativeScroll:true});
@@ -927,17 +932,17 @@ function BrokerApiSheet({ent, onClose, onDone}){
   const go=function(){
     if(busy) return;
     setBusy(true); setErr("");
-    cloud.brokerConnect(ent, a.trim(), b.trim()).then(function(r){
+    brkConnect(ent, {a:a.trim(), b:ui.bType?b:b.trim(), c:c.trim(), d:d.trim(), remember:rem}).then(function(r){
       setBusy(false);
-      if(r&&r.ok&&r.sync){ setA(""); setB(""); onDone(r.sync); return; }
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
     }).catch(function(){ setBusy(false); setErr(t("bx_e_error")); });
   };
   // Título con el nombre corto («Conectar IBKR»): el largo partía en tres renglones con letra Enorme.
   const label=entOf(ent).short||entOf(ent).label;
-  const campo=function(k, lab, ph, mode, val, setVal){
+  const campo=function(k, lab, ph, mode, val, setVal, type){
     return React.createElement("label",{className:"bx-field"}, t(lab),
-      React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
+      React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,type:type||"text",autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
   };
   return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
     React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
@@ -954,11 +959,15 @@ function BrokerApiSheet({ent, onClose, onDone}){
           (t(ui.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i}, st); })),
         steps && React.createElement("a",{className:"bx-open",href:ui.url,target:"_blank",rel:"noopener noreferrer"}, tf("bx_open",{x:entOf(ent).short||label})+" ↗"),
         campo("a", ui.a, ui.phA, "text", a, setA),
-        campo("b", ui.b, ui.phB, ui.bMode, b, setB),
+        campo("b", ui.b, ui.phB, ui.bMode, b, setB, ui.bType),
+        ui.c && campo("c", ui.c, ui.c, "numeric", c, setC),
+        ui.d && campo("d", ui.d, ui.d, "text", d, setD),
+        ui.remember && React.createElement("label",{className:"bx-field",style:{flexDirection:"row",alignItems:"center",gap:8}},
+          React.createElement("input",{type:"checkbox",checked:rem,"data-bx":"rem",onChange:function(e){ setRem(e.target.checked); }}), t(ui.remember)),
         err && React.createElement("div",{className:"alarmbox",role:"alert"}, err)),
       React.createElement("div",{className:"bx-foot"},
         React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bx-connect",disabled:busy||!a.trim()||!b.trim(),onClick:go}, busy?t("bx_connecting"):t("bx_connect")),
-        React.createElement("div",{className:"hint bx-safe"}, t("bx_safe"))))
+        React.createElement("div",{className:"hint bx-safe"}, t(ui.safe||"bx_safe"))))
   ), document.body);
 }
 /* Tarjeta: el logo de la casa (`Mono`, el mismo de las filas de bancos), el nombre y UNA cosa a la
@@ -998,14 +1007,14 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
   const sync=function(){
     if(busy) return;
     setBusy("sync"); setErr(""); setMsg("");
-    cloud.brokerSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
+    brkSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
       .catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
   };
   const disconnect=function(){
     askConfirm({ title:tf("bx_remove_q",{x:label}), sub:tf("bx_remove_sub",{x:label}), ok:t("bx_remove"), danger:true }).then(function(yes){
       if(!yes) return;
       setBusy("rm");
-      cloud.brokerDisconnect(ent).then(function(){ setBusy(""); reload(); }).catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+      brkDisconnect(ent).then(function(){ setBusy(""); reload(); }).catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
     });
   };
   const fmt=function(x){ try{ return new Date(x).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } };
@@ -1090,13 +1099,14 @@ function BrokerApiSection({state, set, brokersOn, openBank, setOpenBank}){
   },[]);
   const reload=function(){
     if(!cloud.enabled()){ setLinks([]); return; }
-    Promise.resolve(cloud.brokerLinks()).then(function(r){ setLinks(Array.isArray(r)?r:[]); }).catch(function(){ setLinks([]); });
+    brkLinks().then(function(r){ setLinks(Array.isArray(r)?r:[]); }).catch(function(){ setLinks([]); });
   };
   useEffect(reload,[]);
   if(!cloud.enabled()) return null;
   return React.createElement(React.Fragment,null, BRK_API.map(function(ent){
     const link=(links||[]).find(function(l){ return l.broker===ent; })||null;
     const pedida=!!pide && pide.ent===ent;
+    if(ent==="degiro" && !dgBridge()) return null;   // solo en la APK con el plugin (web o APK vieja: fichero)
     if(!link && !pedida && (brokersOn||[]).indexOf(ent)<0) return null;
     const k="bx:"+ent;
     return React.createElement(BrokerApiCard,{key:ent, ent:ent, state:state, set:set, link:link, reload:reload, pide:pedida?pide.n:0,

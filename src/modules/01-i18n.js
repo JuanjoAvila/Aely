@@ -1510,6 +1510,8 @@ Object.assign(LANG.es,{
   bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
   bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
   bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_degiro_need:"Entra con tu usuario y contraseña de DEGIRO. Va del móvil a DEGIRO, sin pasar por nosotros.", bx_degiro_steps:["Usuario y contraseña: los de la web de DEGIRO.","Código: el de tu app de autenticación, si DEGIRO te lo pide.","Clave de la app de códigos (opcional): la que te dio DEGIRO al activar el 2FA. Con ella y «Recordar», el móvil vuelve a entrar solo."], bx_degiro_a:"Usuario", bx_degiro_b:"Contraseña", bx_degiro_c:"Código de 6 cifras (si lo pide)", bx_degiro_d:"Clave de tu app de códigos (opcional)", bx_degiro_rem:"Recordar en este móvil para no volver a entrar", bx_degiro_safe:"Solo lectura. Si eliges recordar, se guarda cifrado solo en este móvil.",
+  bx_e_dg_totp:"DEGIRO pide el código de 6 cifras.", bx_e_dg_inapp:"DEGIRO pide aprobarlo en su app. Usa el código de 6 cifras.", bx_e_dg_rejected:"DEGIRO no acepta ese usuario o contraseña.", bx_e_dg_captcha:"DEGIRO pide una comprobación. Entra una vez en su web y vuelve a probar.", bx_e_dg_input:"Revisa los datos: el código son 6 cifras.", bx_e_dg_net:"No se ha podido hablar con DEGIRO. Prueba en un rato.",
   bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
 });
 Object.assign(LANG.en,{
@@ -1541,6 +1543,8 @@ Object.assign(LANG.en,{
   bx_e_kraken_rate:"Too many requests to Kraken: try in a minute.", bx_e_kraken_temp:"Kraken isn't responding: try later.",
   bx_e_kraken_bad:"Kraken replied something unexpected: try later.",
   bx_e_no_key:"It can't be stored safely right now. Try later.", bx_e_rate:"Too many attempts: wait a few minutes.",
+  bx_degiro_need:"Sign in with your DEGIRO username and password. It goes from your phone to DEGIRO, not through us.", bx_degiro_steps:["Username and password: the ones for the DEGIRO website.","Code: from your authenticator app, if DEGIRO asks.","Authenticator key (optional): the one DEGIRO gave you when enabling 2FA. With it and «Remember», the phone signs in again by itself."], bx_degiro_a:"Username", bx_degiro_b:"Password", bx_degiro_c:"6-digit code (if asked)", bx_degiro_d:"Authenticator key (optional)", bx_degiro_rem:"Remember on this phone so I don't sign in again", bx_degiro_safe:"Read-only. If you choose remember, it is stored encrypted on this phone only.",
+  bx_e_dg_totp:"DEGIRO asks for the 6-digit code.", bx_e_dg_inapp:"DEGIRO wants approval in its app. Use the 6-digit code.", bx_e_dg_rejected:"DEGIRO does not accept that username or password.", bx_e_dg_captcha:"DEGIRO wants a check. Sign in once on its website and try again.", bx_e_dg_input:"Check the details: the code is 6 digits.", bx_e_dg_net:"Couldn't reach DEGIRO. Try later.",
   bx_e_expired:"It needs reconnecting.", bx_e_not_linked:"Not connected.", bx_e_error:"That didn't work. Try later."
 });
 Object.assign(LANG.ca,{
@@ -1572,6 +1576,8 @@ Object.assign(LANG.ca,{
   bx_e_kraken_rate:"Massa peticions a Kraken: prova d'aquí a un minut.", bx_e_kraken_temp:"Kraken no respon: prova-ho d'aquí a una estona.",
   bx_e_kraken_bad:"Kraken ha respost una cosa inesperada: prova-ho d'aquí a una estona.",
   bx_e_no_key:"Ara no es pot desar de forma segura. Prova-ho més tard.", bx_e_rate:"Massa intents: espera uns minuts.",
+  bx_degiro_need:"Entra amb el teu usuari i contrasenya de DEGIRO. Va del mòbil a DEGIRO, sense passar per nosaltres.", bx_degiro_steps:["Usuari i contrasenya: els de la web de DEGIRO.","Codi: el de la teva app d'autenticació, si DEGIRO te'l demana.","Clau de l'app de codis (opcional): la que et va donar DEGIRO en activar el 2FA. Amb ella i «Recordar», el mòbil torna a entrar sol."], bx_degiro_a:"Usuari", bx_degiro_b:"Contrasenya", bx_degiro_c:"Codi de 6 xifres (si el demana)", bx_degiro_d:"Clau de la teva app de codis (opcional)", bx_degiro_rem:"Recordar en aquest mòbil per no tornar a entrar", bx_degiro_safe:"Només lectura. Si tries recordar, es desa xifrat només en aquest mòbil.",
+  bx_e_dg_totp:"DEGIRO demana el codi de 6 xifres.", bx_e_dg_inapp:"DEGIRO demana aprovar-ho a la seva app. Fes servir el codi de 6 xifres.", bx_e_dg_rejected:"DEGIRO no accepta aquest usuari o contrasenya.", bx_e_dg_captcha:"DEGIRO demana una comprovació. Entra un cop a la seva web i torna a provar.", bx_e_dg_input:"Revisa les dades: el codi són 6 xifres.", bx_e_dg_net:"No s'ha pogut parlar amb DEGIRO. Prova-ho d'aquí a una estona.",
   bx_e_expired:"Cal tornar a connectar.", bx_e_not_linked:"No està connectat.", bx_e_error:"No s'ha pogut. Prova-ho d'aquí a una estona."
 });
 /* Brókers por fichero: DEGIRO e Interactive Brokers (18/11). Textos mínimos: una línea útil. */

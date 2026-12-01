@@ -242,7 +242,8 @@ function mcLogEvent(kind,message,detail){
    usuario, ni texto de la API. `at` es la hora real del evento (el de TR se sube al abrir la app). */
 const SESION_KINDS={
   tr_keepalive:{messages:["tr_login","tr_refresh"], outcomes:["ok","expired","waf","net","server","other"]},
-  mi_relogin:{messages:["mi_relogin","mi_login"], outcomes:["ok","otp","captcha","rejected","net","http","store_failed","no_creds","manual"]}
+  mi_relogin:{messages:["mi_relogin","mi_login"], outcomes:["ok","otp","captcha","rejected","net","http","store_failed","no_creds","manual"]},
+  dg_keepalive:{messages:["dg_login","dg_ping","dg_relogin"], outcomes:["ok","expired","totp","inapp","rejected","captcha","waf","net","server","other","no_creds"]}
 };
 function mcSesionRow(kind, ev){
   const k=SESION_KINDS[kind]; if(!k||!ev||typeof ev!=="object") return null;

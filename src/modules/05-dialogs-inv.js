@@ -999,12 +999,12 @@ function brkApplyFile(s, ent, positions, map, goneMark, at, src){
      ya no está (solo lo que puso esta conexión). Una posición NUEVA no se crea sola: se propone
      (`pend`) y se revisa con la misma vista previa. Decisión del dueño, 19/11.
    · Solo con una lectura COMPLETA (`ok` y `snapshot`): una parcial no marca nada. */
-var BRK_API=["ibkr","kraken"];
+var BRK_API=["ibkr","kraken","degiro"];
 // IBKR da el cierre del último día hábil: más de dos veces al día no trae nada nuevo.
-var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000 };
+var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000, degiro:30*60*1000 };
 var BRK_API_CODES=["flex_1012","flex_1015","flex_1013","flex_1014","flex_1018","flex_1019","flex_1025","flex_temp","flex_no_positions","flex_bad",
   "kraken_perm","kraken_no_funds","kraken_ip","kraken_otp","kraken_key","kraken_nonce","kraken_rate","kraken_temp","kraken_bad",
-  "no_key","rate","expired","not_linked"];
+  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net"];
 /** Código cerrado del servidor → clave de texto. Lo desconocido, al genérico: nunca un texto del bróker. */
 function brkApiErr(code){ return BRK_API_CODES.indexOf(code)>=0?"bx_e_"+code:"bx_e_error"; }
 /* Respuesta de broker-connect/-sync → lo mismo que sale de un fichero. IBKR manda su XML tal cual
@@ -1025,6 +1025,7 @@ function brkApiSnapshot(res){
     const st=brkXmlTags(xml,"FlexStatement")[0]||{};
     return { positions:[], present:[], cash:[], warnings:[], skipped:0, dividends:0, fees:0, from:null, to:brkIsoDate(st.todate||"")||null, snapshot:true };
   }
+  if(res.broker==="degiro") return dgParsePortfolio(res.update, res.info, res.asOf);
   if(res.broker!=="kraken"||!Array.isArray(res.positions)) return null;
   const present=(Array.isArray(res.present)?res.present:[]).map(String);
   const positions=[];
@@ -1037,6 +1038,87 @@ function brkApiSnapshot(res){
   });
   return { positions:positions, present:present, cash:Array.isArray(res.cash)?res.cash:[], warnings:Array.isArray(res.warnings)?res.warnings:[],
     skipped:0, dividends:0, fees:0, from:null, to:/^\d{4}-\d{2}-\d{2}$/.test(String(res.asOf||""))?res.asOf:null, snapshot:true };
+}
+/* ---- DEGIRO por login nativo (pieza 7, 01/12/2026) ----
+   Sin API oficial: el móvil entra como su web (plugin `Degiro`, HTTP nativo: el fetch del WebView no
+   puede por CORS), guarda el sessionId y lo mantiene vivo con un worker; si el usuario lo acepta,
+   clave + semilla TOTP cifradas en el Keystore para volver a entrar solo. Aquí solo llega la cartera
+   en bruto (`update` + `info` de DEGIRO) y se convierte en lo mismo que sale de un fichero, así la
+   tarjeta, la vista previa y `brkApiAuto` son las de IBKR/Kraken. Nada pasa por el servidor. */
+function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?p:null; }catch(e){ return null; } }
+var DG_CODE={ totp:"dg_totp", inapp:"dg_inapp", rejected:"dg_rejected", captcha:"dg_captcha", waf:"rate", bad_input:"dg_input", expired:"expired", no_creds:"expired" };
+function dgCode(o){ return DG_CODE[o]||"dg_net"; }
+/** Estado del móvil → una fila como las de `broker_links`, para que `brkApiEstado` diga lo mismo:
+ *  caducada = «datos del…», último intento fallido = «sin actualizar desde…», nunca «al día». */
+function dgLink(st){
+  if(!st||!st.connected) return null;
+  const iso=function(ms){ return Number(ms)>0?new Date(Number(ms)).toISOString():null; };
+  const dead=Number(st.deadAt)>0;
+  return { broker:"degiro", status:dead?"expired":"active", last_sync:iso(st.syncAt), last_code:!dead&&st.code?dgCode(st.code):null, meta:{} };
+}
+function dgSyncRes(r){
+  if(r&&r.outcome==="ok") return { ok:true, broker:"degiro", snapshot:true, update:r.update, info:r.info, asOf:isoLocal() };
+  const why=r&&r.relogin&&r.relogin!=="ok"?r.relogin:(r&&r.outcome);
+  return { ok:false, broker:"degiro", code:dgCode(why), authExpired:!!r&&r.outcome==="expired" };
+}
+function dgVals(row){ const o={}; (row&&Array.isArray(row.value)?row.value:[]).forEach(function(f){ if(f&&f.name) o[f.name]=f.value; }); return o; }
+/* Cartera de DEGIRO (`/trading/secure/v5/update?portfolio=0` + `/product_search/.../products/info`).
+   Cada fila trae id, tipo, participaciones y precio en la moneda del producto; nombre, ISIN y
+   moneda vienen del `info`. Lo que no cuadre (sin moneda, cantidad o precio raros) queda «presente»:
+   no se marca como vendido. Las cerradas vienen con 0 participaciones: esas sí se van. El efectivo
+   (filas CASH) no entra todavía. */
+function dgParsePortfolio(updateJson, infoJson, asOf){
+  let up, info;
+  try{ up=typeof updateJson==="string"?JSON.parse(updateJson):updateJson; info=typeof infoJson==="string"?JSON.parse(infoJson||"{}"):(infoJson||{}); }catch(e){ return null; }
+  const rows=up&&up.portfolio&&up.portfolio.value;
+  if(!Array.isArray(rows)) return null;
+  const prods=(info&&info.data)||{}, positions=[], present=[];
+  rows.forEach(function(row){
+    const v=dgVals(row), id=String(row&&row.id!=null?row.id:(v.id||""));
+    if(v.positionType!=="PRODUCT"||!/^\d{1,15}$/.test(id)) return;
+    const q=Number(v.size);
+    if(q===0) return;
+    const p=prods[id]||{}, price=Number(v.price), be=Number(v.breakEvenPrice);
+    const cur=/^[A-Z]{3}$/.test(String(p.currency||""))?p.currency:null;
+    const sym=String(p.symbol||id);
+    if(!(q>0)||!(price>0)||!isFinite(q*price)||!cur){ present.push(sym); return; }
+    const cost=be>0&&isFinite(be)?+(be*q).toFixed(2):null;
+    positions.push({ key:"dg:"+id, isin:/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(p.isin||""))?p.isin:null, sym:sym, exch:null,
+      name:String(p.name||sym), shares:q, cur:cur, valueHint:+(q*price).toFixed(2), price:price,
+      cost:cost, costEur:null, costWhy:cost==null?"api_nocost":null, buys:0, sells:0 });
+  });
+  return { positions:positions, present:present, cash:[], warnings:[], skipped:0, dividends:0, fees:0, from:null,
+    to:/^\d{4}-\d{2}-\d{2}$/.test(String(asOf||""))?asOf:null, snapshot:true };
+}
+/* Un solo sitio sabe de dónde sale cada bróker: IBKR/Kraken del servidor, DEGIRO del móvil. */
+function brkLinks(){
+  const dg=dgBridge();
+  const srv=cloud.enabled()&&cloud.brokerLinks?Promise.resolve(cloud.brokerLinks()).catch(function(){ return []; }):Promise.resolve([]);
+  const nat=dg?Promise.resolve(dg.status()).catch(function(){ return null; }):Promise.resolve(null);
+  return Promise.all([srv,nat]).then(function(a){
+    const l=(Array.isArray(a[0])?a[0]:[]).filter(function(x){ return x&&x.broker!=="degiro"; }), d=dgLink(a[1]);
+    return d?l.concat([d]):l;
+  });
+}
+function brkSync(ent, manual){
+  if(ent!=="degiro") return cloud.brokerSync(ent, manual);
+  const dg=dgBridge();
+  return dg?Promise.resolve(dg.sync()).then(dgSyncRes):Promise.resolve({ok:false, code:"not_linked"});
+}
+/** `f` = {a, b, c, d, remember}: IBKR/Kraken usan a y b; DEGIRO usuario, clave, código y semilla. */
+function brkConnect(ent, f){
+  if(ent!=="degiro") return cloud.brokerConnect(ent, f.a, f.b);
+  const dg=dgBridge();
+  if(!dg) return Promise.resolve({ok:false, code:"not_linked"});
+  return Promise.resolve(dg.login({username:f.a, password:f.b, otp:f.c||"", seed:f.d||"", remember:f.remember===true})).then(function(r){
+    if(!r||r.outcome!=="ok") return {ok:false, code:dgCode(r&&r.outcome)};
+    return brkSync("degiro", true).then(function(sync){ return {ok:true, sync:sync}; });
+  });
+}
+function brkDisconnect(ent){
+  if(ent!=="degiro") return cloud.brokerDisconnect(ent);
+  const dg=dgBridge();
+  return dg?Promise.resolve(dg.logout()):Promise.resolve({ok:true});
 }
 /* Qué dice la cabecera de la tarjeta (pieza 5, 01/12). El token Flex caduca y Flex solo lo dice
    ya muerto: el servidor guarda la fecha estimada (`tokenExpiresAt`; enlaces viejos: alta + 365 d)

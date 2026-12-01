@@ -1453,6 +1453,7 @@ function App(){
     if(!opts.soloMi && bridge && bridge.status){
       // Sube lo que el keepalive de fondo apuntó con la app cerrada (pieza 3). Aparte: no frena el sync.
       if(typeof trKeepaliveDrain==="function") trKeepaliveDrain();
+      if(typeof dgKeepaliveDrain==="function") dgKeepaliveDrain();
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -1507,17 +1508,17 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && typeof brkLinks==="function" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
       });
-      if(apiDue.length) jobs.push(Promise.resolve(cloud.brokerLinks()).then(function(rows){
+      if(apiDue.length) jobs.push(brkLinks().then(function(rows){
         return Promise.all((rows||[]).filter(function(l){ return apiDue.indexOf(l.broker)>=0; }).map(function(l){
           const name=entOf(l.broker).label;
           if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
           tried++;
-          return cloud.brokerSync(l.broker, opts.manual===true).then(function(res){
+          return brkSync(l.broker, opts.manual===true).then(function(res){
             if(res&&res.authExpired){ expiredB.push(name); return; }
             const parsed=brkApiSnapshot(res);
             if(!parsed){ if(opts.manual) soft.push(name); return; }
