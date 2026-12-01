@@ -616,18 +616,18 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         onTouchStart:function(e){ e.stopPropagation(); },
         onTouchMove:function(e){ e.stopPropagation(); }},
         goals.map(function(g0){
-          // Con lo marcado desde Gastos, como en Plan → Metas: la misma meta no puede decir dos cifras.
-          const g=metaConAportes(g0,state);
-          const pct=goalPct(g); const eta=goalEta(g, metaRitmoMensual(state,g0));
+          // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
+          const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
+          const eta=mt.le&&!mt.le.llega?{text:tf("mb_lib_no_llega",{n:LIB_HORIZONTE_MESES/12,x:eur0(mt.le.necesario)})}:mt.eta||{text:""};
           return React.createElement("div",Object.assign({key:g.id,className:"v4-goal v4-tocable","data-inicio-meta":g.id,"aria-label":g.name},
               tocable(function(){ if(onGoPlan) onGoPlan("metas",{goalId:g.id}); })),
             React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10}},
               React.createElement("span",{style:{fontSize:28}}, g.emoji||"🎯"),
               React.createElement("div",{style:{flex:1,minWidth:0}},
                 React.createElement("div",{style:{fontWeight:800,fontSize:15.5}}, g.name),
-                React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, eur0(g.saved||0)+" "+t("gl_of")+" "+eur0(g.target||0))
+                React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, eur0(g.saved||0)+" "+t("gl_of")+" "+(mt.obj==null?"—":eur0(mt.obj)))
               ),
-              React.createElement("div",{className:"serif num v4-goal-pct",style:{fontWeight:600,fontSize:18}}, Math.round(pct)+"%")
+              React.createElement("div",{className:"serif num v4-goal-pct",style:{fontWeight:600,fontSize:18}}, mt.obj==null?"—":Math.round(pct)+"%")
             ),
             React.createElement("div",{className:"bar"}, React.createElement("i",{style:{width:pct+"%"}})),
             eta.text && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)"}}, eta.text)

@@ -61,3 +61,25 @@ t("Libertad: meses de gasto que ya cubre la cartera, a la baja, y el siguiente h
   assert.equal(c.libertadMeses(0,st(),AHORA).meses,0);
   assert.equal(c.libertadMeses(1000,st({expenses:[]}),AHORA),null,"sin gasto medido, «—»");
 });
+
+// Inicio pintaba la misma meta con `metaConAportes` y Plan con `metaVista`: «de 16.000 · 51 %» frente a «de 10.600 ·
+// 77 %», y la Libertad «8.748 de 0 € · ¡Conseguida!» frente a «8.745 · 91 %» (feedback 1/12/2026). `metaTarjeta` es lo que
+// leen las dos: objetivo, lo ahorrado, el % y la previsión.
+t("metaTarjeta: el colchón con cuentas marcadas dice lo de Plan (efectivo, objetivo calculado, %)", ()=>{
+  const m=c.metaTarjeta(colchon({cuentas:["a:h"],target:16000,monthly:150}),st(),null,AHORA);
+  assert.equal(m.gv.saved,4500); assert.equal(m.obj,6000); assert.equal(Math.round(m.pct),75);
+  assert.match(m.eta.text,/150/,"«A tu ritmo» con el importe que él fijó en la meta, como la ficha de Plan");
+});
+t("metaTarjeta: la Libertad con target 0 guardado no sale «¡Conseguida!»; sin gasto medido, sin objetivo", ()=>{
+  const lib={id:"lib",kind:"libertad",tasa:4,saved:0,target:0,name:"Libertad"};
+  const m=c.metaTarjeta(lib,st(),{},AHORA);
+  assert.equal(m.obj,300000); assert.notEqual(m.gv.done,true);
+  assert.ok(!m.eta||!/Conseguida/.test(m.eta.text));
+  const s=c.metaTarjeta(lib,st({expenses:[]}),{},AHORA);
+  assert.equal(s.obj,null); assert.equal(s.pct,0); assert.equal(s.eta,null);
+});
+t("metaTarjeta: una meta normal es la de siempre (metaConAportes + goalEta)", ()=>{
+  const g={id:"v",name:"Viaje",target:3000,saved:600,monthly:200};
+  const m=c.metaTarjeta(g,st(),null,AHORA);
+  assert.equal(m.obj,3000); assert.equal(m.pct,20); assert.equal(m.eta.text,c.goalEta(g,200).text);
+});

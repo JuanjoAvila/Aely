@@ -235552,6 +235552,10 @@
       },
       {
         "file": "src/modules/09-tab-debts-goals.js",
+        "function": "metaTarjeta"
+      },
+      {
+        "file": "src/modules/09-tab-debts-goals.js",
         "function": "goalEditDraft"
       },
       {

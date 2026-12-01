@@ -224,3 +224,31 @@ test("cabecera de Metas: dice qué suma y cuadra con las metas de debajo", async
   expect(await s.locator(".rpt-hs").evaluate((e) => e.getBoundingClientRect().height < 2 * parseFloat(getComputedStyle(e).fontSize))).toBe(true);
   await foto(page, s, "metas-cabecera-que-suma");
 });
+
+test("Inicio cuenta el colchón y la Libertad igual que Plan: mismo objetivo, lo ahorrado y %", async ({ page }) => {
+  // Feedback 1/12/2026: Inicio leía el objetivo guardado (16.000 € el colchón, 0 € la Libertad → «¡Conseguida!») y
+  // Plan el calculado del gasto. Colchón 6 meses = 6.000 € con 4.500 € en la cuenta de ahorro (75 %); Libertad al
+  // 4 % = 300.000 € con 12.000 € de cartera (4 %).
+  const goals = [{ id: "col", kind: "emergencia", name: "Colchón", emoji: "🛟", meses: 6, target: 16000, saved: 700, monthly: 150 },
+    { id: "lib", kind: "libertad", name: "Libertad", emoji: "🌅", tasa: 4, target: 0, saved: 0 }];
+  await installFixtureClock(page);
+  await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
+  await seedLoggedInDashboard(page, Object.assign({}, estado, { goals,
+    accounts: estado.accounts.concat([{ id: "ah", ent: "openbank", name: "Cuenta ahorro", value: 4500, role: "fijos" }]) }));
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await dismissNews(page);
+  const col = page.locator('.page-live [data-inicio-meta="col"]'), lib = page.locator('.page-live [data-inicio-meta="lib"]');
+  await expect(col).toContainText("4.500 € de 6.000 €");
+  await expect(col.locator(".v4-goal-pct")).toHaveText("75%");
+  await expect(lib).toContainText("12.000 € de 300.000 €");
+  await expect(lib.locator(".v4-goal-pct")).toHaveText("4%");
+  await expect(lib).not.toContainText("Conseguida");
+  await page.locator('.botnav-tab[data-tour="plan"]').click();
+  await page.locator('.v4-seg-btn[data-seg="metas"]').click();
+  await page.getByTestId("mb-emergencia").click();
+  const f = ficha(page);
+  await expect(f.getByTestId("goal-saved")).toHaveText("4.500 €");
+  await expect(f.locator(".rpt-hs")).toHaveText("de 6.000 € · 75%");
+});
