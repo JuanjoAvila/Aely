@@ -2126,6 +2126,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "INGRESO_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "INVERSION_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "TRASPASO_CAT"
       }
     ],
     "unidades": true
@@ -28595,6 +28623,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "edge": [
@@ -45655,6 +45687,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "INGRESO_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "INVERSION_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "TRASPASO_CAT"
       }
     ],
     "unidades": true
@@ -54084,6 +54144,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "edge": [
@@ -60345,6 +60409,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -80314,6 +80382,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -86822,6 +86894,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -92121,6 +92197,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -98983,6 +99063,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -109433,6 +109517,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -110902,6 +110990,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -132658,6 +132750,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -175712,6 +175808,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -183989,6 +184089,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -192907,6 +193011,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -195580,6 +195688,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -198300,6 +198412,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -200742,6 +200858,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -203429,6 +203549,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -205356,6 +205480,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true
@@ -229694,6 +229822,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotasEnlazablesAMano"
       }
     ],
     "unidades": true

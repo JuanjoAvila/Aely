@@ -7117,7 +7117,8 @@ const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 // occAmount, oneoffPast, gemeloGrupo, billsCountAll, billsGroupMonthly, billGlyph) se quedan: las citan descriptores aprobados y
 // recortarlos lo prohíben los catálogos históricos. El registro solo reancla deuda-ir-suave. Con las caídas (01aa88c85), los
 // recibos con el redondeo del banco (hasta b4c03a096) y Metas (897ee222d), doce de las trece vivas cambian de huella, y los
-// 127 alcances que llegan al redondeo suman `centimosRedondeo` y `CENTIMOS_REDONDEO`.
+// 127 alcances que llegan al redondeo suman `centimosRedondeo` y `CENTIMOS_REDONDEO`; los 21 que llegan a la ficha del cargo,
+// `cuotasEnlazablesAMano`.
 // 4.26.272 (01/12/2026): sobre la 4.26.271, en `claude/adelgaza-272` (sobre la beta 1a79a6335): la cuota a trozos solo ata
 // un cargo por nombre con TODAS las palabras de quién cobra y un mínimo frente a la cuota (1a79a6335, publicado en beta sin
 // bump: por eso esta versión) y 54 reglas CSS sin uso fuera (0f3ad13e5). Nota sin tanda nueva y registro intacto. Contra lo
@@ -7153,6 +7154,17 @@ test("Catálogo273 abre la nota 4.26.273 sin tanda nueva, declara las vivas que 
     suman++;d.web.push({file:M,function:"centimosRedondeo"},{file:M,data:"CENTIMOS_REDONDEO"});
   }
   assert.equal(suman,127,"los alcances que llegan al redondeo");
+  // Y los que llegan a la ficha del cargo (ExpenseDetailSheet) suman las cuotas que ofrece «Paga un recibo»; los dos que no
+  // alcanzaban sus categorías, también catName, catOf y las categorías fijas que lee el botón de la cuota.
+  const C="src/modules/00-core.js",ficha=["inc-3009-01-cargos","feature-0310-01-movilidad","recibos-cargo-unico","recibo-cargo-en-gastos",
+    "tr-empareja-sin-preguntar","plan-por-confirmar-prestamo-youtube","youtube-enlazar-recibo","renombrar-y-notas-seguras","youtube-diagnostico",
+    "youtube-ficha-reconoce","youtube-r4","gastos-v5-ciclos-metas-inversiones","traspaso-propio-confirmado","traspaso-ingreso-manual",
+    "plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","beta-249"];
+  for(const id of ficha){
+    esperado[id].web.push({file:M,function:"cuotasEnlazablesAMano"});
+    if(id==="inc-3009-01-cargos"||id==="recibos-cargo-unico")esperado[id].web.push({file:C,function:"catName"},{file:C,function:"catOf"},
+      {file:C,data:"DEUDA_CAT"},{file:C,data:"INGRESO_CAT"},{file:C,data:"INVERSION_CAT"},{file:C,data:"TRASPASO_CAT"});
+  }
   assert.deepEqual(registro,esperado,"el registro reancla el resalte y suma el redondeo del banco");
   assert.equal(/useEditable/.test(source("scripts/beta-sources.json")),false,"useEditable no lo cita nadie");
   const L=["web","native","edge"];
