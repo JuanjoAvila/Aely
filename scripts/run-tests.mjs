@@ -249,6 +249,7 @@ const steps = [
   ["inicio-deps-ajustes", ["node", "tests/inicio-deps-ajustes.test.mjs"]],
   ["inicio-mismo-dia", ["node", "tests/inicio-mismo-dia.test.mjs"]],
   ["inicio-transito-intereses", ["node", "tests/inicio-transito-intereses.test.mjs"]],
+  ["patrimonio-traspaso-broker", ["node", "tests/patrimonio-traspaso-broker.test.mjs"]],
   ["cuenta-parte-mia", ["node", "tests/cuenta-parte-mia.test.mjs"]],
   ["informe-mes", ["node", "tests/informe-mes.test.mjs"]],
   ["jarvis-resumen", ["node", "tests/jarvis-resumen.test.mjs"]],

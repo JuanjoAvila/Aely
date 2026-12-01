@@ -1783,9 +1783,17 @@ function netWorthSeries(state, options){
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
     // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 6460a3a4).
     if(!plan&&transfer&&matches.some(p=>owned[p.ent])) return;
+    /* #342 (01/12/2026): si el bróker tiene su cuenta en la app reconstruida por movimientos y la
+       llegada de este importe está en ellos (±3 días, sin pareja de traspaso: p. ej. la fila
+       «Movimiento» de TR que quedó en «ingreso»), esa cuenta ya la suma. La salida no es enlace al
+       bróker: resta como cualquier salida. Antes quedaba neutra y el patrimonio subía dos veces. */
+    const llegaA=function(ent){
+      return !!flowBanks[ent]&&e.amount>0&&(byAmount[Math.abs(Math.round(e.amount*100))]||[]).some(function(b){
+        return b.bank===ent&&b.expense.amount<0&&!b.ownTransfer&&Math.abs(b.civil-row.civil)<=3; });
+    };
     const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
-      return (e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name));
+      return ((e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name)))&&!llegaA(i.ent);
     });
     // La categoría no prueba que el dinero siga en el patrimonio registrado: sin otra
     // pata propia, enlace a bróker o aportación periódica, es una salida (decisión 14/10).
