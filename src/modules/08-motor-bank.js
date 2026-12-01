@@ -168,6 +168,8 @@ function flowFilaLibre(x,deleted){
    sale del que lo manda. */
 function flowFilaEncaja(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
+  // La aportación del hogar y su previsión solo se casan entre ellas (01/12/2026).
+  if(f.kind==="income"&&!!f.hogar!==!!CAT_HOGAR_IN[x.category]) return false;
   if(f.kind==="income") return a<0&&b===flowBancoEntra(f)&&x.category!=="traspaso";
   if(f.kind==="transfer") return a<0&&!!f.to&&b===f.to||a>0&&b===flowBancoSale(f);
   return false;
@@ -180,7 +182,7 @@ function flowFilaEncaja(f,x){
    nada: el ancla del saldo exige el banco que lo recibe (`flowEnlazar`). */
 function flowFilaOtroBanco(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
-  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"
+  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"&&!!f.hogar===!!CAT_HOGAR_IN[x.category]
     &&Math.round(-a*100)===Math.round(Number(f.amount)*100);
 }
 function flowFilaEncajaO(f,x){ return flowFilaEncaja(f,x)||flowFilaOtroBanco(f,x); }
@@ -5366,7 +5368,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
   const quien=[e.merchant,e.obName].filter(Boolean).join(" ");
   const a=Math.abs(e.amount);
   // (a) Un flujo de ingreso periódico de Plan con ese pagador.
-  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&f.name&&recNameMatch(f.name,quien); })) return true;
+  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&f.name&&recNameMatch(f.name,quien); })) return true;
   // (b) El mismo concepto e importe (±5 %) en al menos dos meses anteriores distintos.
   const nombre=recNorm(e.merchant||e.obName);
   if(!nombre || INGRESO_GENERICO.test(nombre)) return false;
@@ -5856,7 +5858,10 @@ function convivenciaDe(s){
     texto:String(m.texto||"").trim(),
     tol:tol>=0&&tol<1?tol:CONVIVENCIA_DEF.tol,
     cats:Array.isArray(c.cats)?c.cats.filter(function(x){ return typeof x==="string"&&x; }):CONVIVENCIA_DEF.cats,
-    historial:Array.isArray(c.historial)?c.historial.filter(function(h){ return h&&CONV_DIA_RE.test(String(h.desde||""))&&Number(h.importe)>0; }):[]
+    historial:Array.isArray(c.historial)?c.historial.filter(function(h){ return h&&CONV_DIA_RE.test(String(h.desde||""))&&Number(h.importe)>0; }):[],
+    // Textos aprendidos al decir «sí, es la aportación» en el aviso, y los movimientos a los que dijo que no.
+    aprendidos:Array.isArray(m.aprendidos)?m.aprendidos.filter(function(x){ return typeof x==="string"&&x.trim(); }):[],
+    no:Array.isArray(c.no)?c.no.filter(function(x){ return typeof x==="string"&&x; }):[]
   };
 }
 // ¿Ese mes hay convivencia? (entre el mes de `desde` y el de `hasta`, los dos incluidos)
@@ -5881,25 +5886,96 @@ function convDiaKey(v){ const d=parseDate(v); return d.getFullYear()+"-"+String(
    al anterior. Nunca la nómina. */
 function aporteHogarMes(s, tx){
   const c=convivenciaDe(s);
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  const texto=p.texto===null?/\b(transferencia|transfer|bizum)\b/.test(p.nombre):p.texto;
+  return texto&&p.mes?p.mes:null;
+}
+// Lo que se sabe de un ingreso frente a la convivencia: si casa el texto (null = no hay texto ni
+// persona configurados), y el mes al que iría por importe (null = fuera de ±tol). null = ni se mira.
+function aporteHogarPrueba(s, c, tx){
   if(!c||!tx||!(Number(tx.amount)<0)) return null;
   const dia=convDiaKey(tx.date);
   if(dia<c.desde||(c.hasta&&dia>c.hasta)) return null;
   const d=parseDate(tx.date), y=d.getFullYear(), m=d.getMonth()+1;
   const nombre=recNorm([tx.merchant,tx.obName,tx.concept,tx.note].join(" "));
-  const clave=recNorm(c.texto||c.persona);
-  if(clave){ if((" "+nombre+" ").indexOf(" "+clave+" ")<0&&nombre.indexOf(clave)<0) return null; }
-  else if(!/\b(transferencia|transfer|bizum)\b/.test(nombre)) return null;
   if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(nombre)) return null;
+  const claves=[c.texto||c.persona].concat(c.aprendidos).map(recNorm).filter(Boolean);
+  const casa=function(k){ return (" "+nombre+" ").indexOf(" "+k+" ")>=0||nombre.indexOf(k)>=0; };
+  const texto=claves.length?claves.some(casa):null;
   const imp=Math.abs(Number(tx.amount));
   const cerca=function(esp){ return esp>0&&Math.abs(imp-esp)<=esp*c.tol+0.005; };
+  let mes=null;
   // Mes anterior: pagó tarde (primeros días) y ese mes aún no tiene su aportación.
   const py=m===1?y-1:y, pm=m===1?12:m-1;
   if(d.getDate()<=CONVIVENCIA_DEF.diaTarde&&convivenciaEnMes(c,py,pm)&&cerca(convivenciaImporteEn(c,py,pm))){
     const prev=convYm(py,pm);
     const yaTiene=(s.expenses||[]).some(function(e){ return e&&e!==tx&&CAT_HOGAR_IN[e.category]&&!e.possibleDup&&aporteHogarMesDe(e)===prev; });
-    if(!yaTiene) return prev;
+    if(!yaTiene) mes=prev;
   }
-  return cerca(convivenciaImporteEn(c,y,m))?convYm(y,m):null;
+  if(!mes&&cerca(convivenciaImporteEn(c,y,m))) mes=convYm(y,m);
+  return {texto:texto, mes:mes, nombre:nombre, ym:convYm(y,m)};
+}
+/* «¿ES LA APORTACIÓN DEL HOGAR?» Un ingreso que no entró solo como aportación pero se le parece:
+   casa el texto configurado con otro importe, o trae el importe esperado con otro texto. Devuelve
+   el mes al que iría (si es por texto con otro importe, el de su fecha), o null. No pregunta por la
+   nómina, ni por lo que ya dijo que no, ni por lo que ya es aportación. */
+function aporteHogarDuda(s, tx){
+  const c=convivenciaDe(s);
+  if(!c||!tx||tx.category!=="ingreso"||tx.possibleDup) return null;
+  if(c.no.indexOf(keyOfExpense(tx))>=0) return null;
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  if(p.texto===true&&!p.mes) return {mes:p.ym, motivo:"importe"};
+  if(p.mes&&p.texto!==true) return {mes:p.mes, motivo:"texto"};
+  return null;
+}
+// Los ingresos de ese mes (y, m = 1-12) que merecen la pregunta, del más reciente al más antiguo.
+function aporteHogarDudas(s, y, m){
+  if(!convivenciaDe(s)) return [];
+  const del=expenseDeletedSet(s);
+  return (s.expenses||[]).filter(function(e){
+    if(!e||expenseIsTombstoned(e,del)) return false;
+    const d=parseDate(e.date);
+    return d.getFullYear()===y&&d.getMonth()+1===m&&!!aporteHogarDuda(s,e);
+  }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
+}
+/* «Sí, es la aportación»: la fila pasa a Aportación hogar con su mes y se aprende su texto (el
+   comercio u ordenante), para que la siguiente entre sola. La categoría en la nube la sube quien
+   llama (`cloud.setExpenseCat`), como cualquier cambio de categoría. */
+function aporteHogarConfirmar(s, expId){
+  const c=convivenciaDe(s);
+  const ex=c&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const duda=aporteHogarDuda(s, ex);
+  const d=parseDate(ex.date);
+  const mes=duda?duda.mes:convYm(d.getFullYear(),d.getMonth()+1);
+  const expenses=s.expenses.map(function(e){
+    if(e!==ex) return e;
+    const upd=Object.assign({}, e, {category:APORTE_HOGAR_CAT.id, hogarMes:mes});
+    const stale=catStaleAfter(e, APORTE_HOGAR_CAT.id);
+    if(stale&&stale.length) upd.catStale=stale; else delete upd.catStale;
+    delete upd.catAckAt;
+    return upd;
+  });
+  const conv=Object.assign({}, s.convivencia);
+  // Se aprende el texto solo si es la duda por texto (el importe ya casaba) y no es genérico.
+  const aprende=recNorm(ex.obName||ex.merchant);
+  if(duda&&duda.motivo==="texto"&&aprende&&!INGRESO_GENERICO.test(aprende)){
+    const mm=Object.assign({}, conv.matcher||{});
+    const prev=Array.isArray(mm.aprendidos)?mm.aprendidos:[];
+    if(prev.indexOf(aprende)<0) mm.aprendidos=prev.concat([aprende]).slice(-8);
+    conv.matcher=mm;
+  }
+  return Object.assign({}, s, {expenses:expenses, convivencia:conv});
+}
+// «No, no es»: ese movimiento deja de preguntar (viaja con la configuración, no con la fila).
+function aporteHogarDescartar(s, expId){
+  const ex=s&&s.convivencia&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const k=keyOfExpense(ex), prev=Array.isArray(s.convivencia.no)?s.convivencia.no:[];
+  if(prev.indexOf(k)>=0) return s;
+  return Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {no:prev.concat([k]).slice(-60)})});
 }
 // El mes de una aportación ya apuntada: el que le puso el emparejador (o él), o el de su fecha.
 function aporteHogarMesDe(e){
@@ -5974,12 +6050,53 @@ function convivenciaActivar(s, cfg){
   if(!Array.isArray(c.historial)) c.historial=[];
   if(!Array.isArray(c.migracion)) c.migracion=[];
   if(c.hasta===undefined) c.hasta=null;
-  return Object.assign({}, s, {convivencia:c});
+  const out=Object.assign({}, s, {convivencia:c});
+  // Si ya la prevé Plan, la previsión sigue al importe nuevo.
+  return convivenciaFlujo(out)?convivenciaPrever(out, convivenciaFlujo(out).to):out;
 }
-// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra.
+// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra salvo la previsión de Plan
+// (es lo que se espera que entre, y ya no va a entrar).
 function convivenciaTerminar(s, hasta){
   if(!s||!s.convivencia||!CONV_DIA_RE.test(String(hasta||""))) return s;
-  return Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  const out=Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  return convivenciaQuitarPrevision(out);
+}
+/* LA APORTACIÓN EN PLAN: una entrada mensual `{kind:"income", hogar:true}` para que el saldo previsto
+   del banco cuente con ella. `hogar:true` la saca de lo que es tuyo: no es candidata a nómina ni abre
+   Mi ciclo (`nominaFlowsOf`), no suma al margen de la nómina, y solo la acredita una fila de
+   Aportación hogar (`flowFilaEncaja`). Una sola: ponerla otra vez la actualiza. */
+const CONV_FLUJO_ID="hogar_aporte";
+function convivenciaFlujo(s){ return ((s&&s.flows)||[]).find(function(f){ return f&&f.hogar&&f.id===CONV_FLUJO_ID; })||null; }
+function convivenciaPrever(s, banco){
+  const c=convivenciaDe(s);
+  if(!c) return s;
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const imp=convivenciaImporteEn(c,y,m)||c.importe;
+  const prev=convivenciaFlujo(s);
+  const f=Object.assign({}, prev||{}, {id:CONV_FLUJO_ID, kind:"income", hogar:true, amount:imp,
+    name:prev&&prev.name||(c.persona?tf("cv_flujo_de",{n:c.persona}):t("cat_hogar_aporte")), to:banco||(prev&&prev.to)||"sabadell"});
+  if(f.day==null&&!f.when) f.when="first";
+  const flows=prev?(s.flows||[]).map(function(x){ return x===prev?f:x; }):(s.flows||[]).concat([f]);
+  return Object.assign({}, s, {flows:flows});
+}
+function convivenciaQuitarPrevision(s){
+  if(!convivenciaFlujo(s)) return s;
+  return Object.assign({}, s, {flows:s.flows.filter(function(f){ return !(f&&f.hogar&&f.id===CONV_FLUJO_ID); })});
+}
+// El banco donde suele entrar: el de la última aportación apuntada, o null.
+function convivenciaBancoHabitual(s){
+  let best=null;
+  (s.expenses||[]).forEach(function(e){ if(e&&CAT_HOGAR_IN[e.category]&&(!best||dateMs(e.date)>dateMs(best.date))) best=e; });
+  return best?expenseBankOf(best):null;
+}
+/* COPIA EN LA NUBE ANTES DEL CORTE (`state_backups`, la misma de cada día): si el corte saliera mal,
+   se restaura desde Ajustes › Copias. Sin nube, en el banco de pruebas o con un estado de otra
+   cuenta no hay copia que hacer ("sin-nube"); deshacer sigue valiendo (`convivencia.migracion`).
+   Si la nube falla, rechaza: quien llama pregunta antes de cortar sin copia. */
+function convivenciaCopiaAntes(uid, s, nube){
+  const c=nube||cloud;
+  if(!uid||!s||s._historyOwner!==uid||mcSandbox()||!c.enabled()) return Promise.resolve("sin-nube");
+  return Promise.resolve().then(function(){ return c.backupState(uid, s); }).then(function(){ return "ok"; });
 }
 // Lo que el asistente ofrece cortar: recibos y puntuales que pagas a medias, y grupos a medias abiertos.
 function convivenciaCandidatos(s){
@@ -7186,7 +7303,7 @@ function AffordSim({state, set, totals, bancos, bank, amt, dw, meses, plazos}){
   const nM=meses;
   const quota=plazos&&nM ? +(((amt-dw)/nM).toFixed(2)) : 0;
   // ¿Te cabe la cuota CADA MES? margen libre = nómina − fijos − presupuesto variable.
-  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once)?(f.amount||0):0); },0);
+  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once&&!f.hogar)?(f.amount||0):0); },0);
   /* Lo fijo de cada mes es la cifra de «Se te van cada mes» de Tus recibos (`billsHeroTotal`): con
      `totals.fijosMensual` un pausado seguía contando y salían dos cifras de lo mismo (revisión 218, P2-a). */
   const fijosM=billsHeroTotal(state,totals,totals.curMonth,totals.curYear);

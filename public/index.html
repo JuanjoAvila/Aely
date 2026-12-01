@@ -10900,7 +10900,7 @@ Object.assign(LANG.es,{
   gm_b_save_100:"100 € ahorrado", gm_b_save_500:"500 € ahorrado", gm_b_save_1000:"1.000 € ahorrado", gm_b_save_5000:"5.000 € ahorrado",
   sh_newdefault:"Grupo", sh_newgroup:"Nuevo grupo compartido", sh_groups_title:"Gastos a medias (viajes, eventos)", sh_name_ph:"Nombre (ej. Crucero)", sh_you:"Tú", sh_other_ph:"Otra persona (ej. Pareja)", sh_create:"Crear grupo", sh_cancel:"Cancelar",
   sh_empty_t:"Aún no hay grupos", sh_empty_d:"Crea un grupo para repartir gastos de un viaje, piso o evento con otras personas.",
-  cv_title:"Aportación fija del hogar", cv_activar:"Aportación fija del hogar", cv_persona_ph:"Quién la pone", cv_texto_ph:"Texto de la transferencia (concepto u ordenante)", cv_cats:"Gastos sueltos que son del hogar", cv_save:"Guardar", cv_saved:"Guardado", cv_mes_title:"Hogar este mes", cv_gastos:"Gastos del hogar", cv_aporte:"Aportación", cv_aporte_de:"Pone {n}", cv_esperado:"{x} esperados, aún no ha llegado", cv_falta:"Faltan {x} por llegar", cv_coste:"Te cuesta a ti", cv_sobra:"Te sobran", cv_cubre:"Cubre el {p} %", cv_fuera:"Este mes no hay convivencia", cv_ajustes:"Ajustes", cv_cut_btn:"Recibos a medias", cv_cut_title:"Pasar recibos a medias al hogar", cv_cut_hint:"Desde el {desde} cuentan enteros y son del hogar. Lo de antes no cambia.", cv_cut_none:"No hay nada a medias", cv_cut_apply:"Aplicar", cv_cut_done:"Hecho. Se puede deshacer", cv_undo:"Deshacer", cv_undo_done:"Deshecho", cv_grupo_cerrado:"Cerrado desde el {desde}: solo queda saldar lo pendiente", sh_people:"personas", sh_people_h:"Personas", sh_addperson_ph:"Añadir persona", sh_balances:"Quién debe a quién", sh_settled:"Todo saldado 🎉", sh_settled_short:"saldado", sh_pending:"{n} pago(s) pendiente(s)",
+  cv_title:"Aportación fija del hogar", cv_activar:"Aportación fija del hogar", cv_persona_ph:"Quién la pone", cv_texto_ph:"Texto de la transferencia (concepto u ordenante)", cv_cats:"Gastos sueltos que son del hogar", cv_save:"Guardar", cv_saved:"Guardado", cv_mes_title:"Hogar este mes", cv_gastos:"Gastos del hogar", cv_aporte:"Aportación", cv_aporte_de:"Pone {n}", cv_esperado:"{x} esperados, aún no ha llegado", cv_falta:"Faltan {x} por llegar", cv_coste:"Te cuesta a ti", cv_sobra:"Te sobran", cv_cubre:"Cubre el {p} %", cv_fuera:"Este mes no hay convivencia", cv_ajustes:"Ajustes", cv_cut_btn:"Recibos a medias", cv_cut_title:"Pasar recibos a medias al hogar", cv_cut_hint:"Desde el {desde} cuentan enteros y son del hogar. Lo de antes no cambia.", cv_cut_none:"No hay nada a medias", cv_cut_apply:"Aplicar", cv_cut_done:"Hecho. Se puede deshacer", cv_undo:"Deshacer", cv_undo_done:"Deshecho", cv_duda_q:"¿Es la aportación del hogar?", cv_duda_q_imp:"¿Es la aportación del hogar? Trae otro importe", cv_duda_si:"Sí, es la aportación", cv_duda_no:"No", cv_duda_si_done:"Apuntada como aportación del hogar", cv_prever:"Prever en Plan", cv_prever_quitar:"Quitar de Plan", cv_prever_done:"La aportación ya cuenta en el saldo previsto", cv_prever_off:"Quitada de Plan", cv_flujo_de:"Aportación hogar · {n}", cv_banco:"Banco donde entra", cv_copia_err:"No se pudo guardar la copia en la nube. ¿Cortar igualmente? Se puede deshacer", cv_copia_ok:"Copia guardada. Hecho, se puede deshacer", cv_grupo_cerrado:"Cerrado desde el {desde}: solo queda saldar lo pendiente", sh_people:"personas", sh_people_h:"Personas", sh_addperson_ph:"Añadir persona", sh_balances:"Quién debe a quién", sh_settled:"Todo saldado 🎉", sh_settled_short:"saldado", sh_pending:"{n} pago(s) pendiente(s)",
   sh_expenses:"Gastos del grupo", sh_noexp:"Aún no hay gastos. Añade el primero.", sh_paidby:"Pagó {who}", sh_addexp:"Añadir gasto", sh_exp:"Gasto", sh_exp_ph:"Concepto (ej. Cena)", sh_split:"¿Entre quién se reparte?",
   sh_back:"Grupos", sh_delgroup:"Borrar grupo", sh_delgroup_q:"¿Borrar este grupo y sus gastos?",
   gl_empty_t:"Aún no tienes metas", gl_first:"Crear mi primera meta", gl_empty_d:"Crea tu primera meta de ahorro y mira cómo se acerca cada mes.",
@@ -17218,7 +17218,7 @@ function budgetPaydayOf(state, nowMs, expenses){
 }
 // Los ingresos periódicos de Plan que pueden ser una nómina. Se calculan una vez por recorrido.
 function nominaFlowsOf(state){
-  return (state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&Number(f.amount)>=200; });
+  return (state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&Number(f.amount)>=200; });
 }
 /* ¿Este ingreso es la nómina? La MISMA identificación que abre Mi ciclo (`budgetPaydayOf`), sin
    su ventana de 45 días: el mes natural la usa para dejar la nómina fuera de lo que devuelve
@@ -19453,7 +19453,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           const next=Object.assign({},current);delete next[key];return next;
         });});
       },
-      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso
+      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, setApp:set
     }),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
@@ -20426,7 +20426,7 @@ function expensePaymentLabelUI(state,e,kind,relation){
   var rows=(kind==="debt"?state.debts||[]:(state.fixed||[]).concat(state.oneoffs||[])).filter(function(x){return x&&x.id===id;});
   return rows.length===1&&String(rows[0].name||"").trim()?tf("f_link_unconfirmed",{name:rows[0].name}):"—";
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -20621,6 +20621,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
     parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
     duplicate,paired,reciboAviso,
+    // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
+    exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),
     sourceActionStatus&&sourceActionStatus.id===exp.id&&React.createElement("div",{role:"status","data-testid":"exp-source-save-status"},React.createElement("div",null,t(sourceActionStatus.status==="pending"?"f_source_pending":"f_source_save_error")),sourceActionStatus.status==="error"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-source-refresh",onClick:function(){refreshSourceAction().catch(function(){});}},t("f_source_refresh"))),
     !parDerivado&&incomePlan&&incomeOffer===incomePlan&&React.createElement("div",{"data-testid":"exp-income-own-controls"},
       incomePlan.category==="ingreso"&&React.createElement("div",{className:"hint"},t("f_incomeown_income_hint")),
@@ -25172,6 +25174,8 @@ function flowFilaLibre(x,deleted){
    sale del que lo manda. */
 function flowFilaEncaja(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
+  // La aportación del hogar y su previsión solo se casan entre ellas (01/12/2026).
+  if(f.kind==="income"&&!!f.hogar!==!!CAT_HOGAR_IN[x.category]) return false;
   if(f.kind==="income") return a<0&&b===flowBancoEntra(f)&&x.category!=="traspaso";
   if(f.kind==="transfer") return a<0&&!!f.to&&b===f.to||a>0&&b===flowBancoSale(f);
   return false;
@@ -25184,7 +25188,7 @@ function flowFilaEncaja(f,x){
    nada: el ancla del saldo exige el banco que lo recibe (`flowEnlazar`). */
 function flowFilaOtroBanco(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
-  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"
+  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"&&!!f.hogar===!!CAT_HOGAR_IN[x.category]
     &&Math.round(-a*100)===Math.round(Number(f.amount)*100);
 }
 function flowFilaEncajaO(f,x){ return flowFilaEncaja(f,x)||flowFilaOtroBanco(f,x); }
@@ -30370,7 +30374,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
   const quien=[e.merchant,e.obName].filter(Boolean).join(" ");
   const a=Math.abs(e.amount);
   // (a) Un flujo de ingreso periódico de Plan con ese pagador.
-  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&f.name&&recNameMatch(f.name,quien); })) return true;
+  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&f.name&&recNameMatch(f.name,quien); })) return true;
   // (b) El mismo concepto e importe (±5 %) en al menos dos meses anteriores distintos.
   const nombre=recNorm(e.merchant||e.obName);
   if(!nombre || INGRESO_GENERICO.test(nombre)) return false;
@@ -30860,7 +30864,10 @@ function convivenciaDe(s){
     texto:String(m.texto||"").trim(),
     tol:tol>=0&&tol<1?tol:CONVIVENCIA_DEF.tol,
     cats:Array.isArray(c.cats)?c.cats.filter(function(x){ return typeof x==="string"&&x; }):CONVIVENCIA_DEF.cats,
-    historial:Array.isArray(c.historial)?c.historial.filter(function(h){ return h&&CONV_DIA_RE.test(String(h.desde||""))&&Number(h.importe)>0; }):[]
+    historial:Array.isArray(c.historial)?c.historial.filter(function(h){ return h&&CONV_DIA_RE.test(String(h.desde||""))&&Number(h.importe)>0; }):[],
+    // Textos aprendidos al decir «sí, es la aportación» en el aviso, y los movimientos a los que dijo que no.
+    aprendidos:Array.isArray(m.aprendidos)?m.aprendidos.filter(function(x){ return typeof x==="string"&&x.trim(); }):[],
+    no:Array.isArray(c.no)?c.no.filter(function(x){ return typeof x==="string"&&x; }):[]
   };
 }
 // ¿Ese mes hay convivencia? (entre el mes de `desde` y el de `hasta`, los dos incluidos)
@@ -30885,25 +30892,96 @@ function convDiaKey(v){ const d=parseDate(v); return d.getFullYear()+"-"+String(
    al anterior. Nunca la nómina. */
 function aporteHogarMes(s, tx){
   const c=convivenciaDe(s);
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  const texto=p.texto===null?/\b(transferencia|transfer|bizum)\b/.test(p.nombre):p.texto;
+  return texto&&p.mes?p.mes:null;
+}
+// Lo que se sabe de un ingreso frente a la convivencia: si casa el texto (null = no hay texto ni
+// persona configurados), y el mes al que iría por importe (null = fuera de ±tol). null = ni se mira.
+function aporteHogarPrueba(s, c, tx){
   if(!c||!tx||!(Number(tx.amount)<0)) return null;
   const dia=convDiaKey(tx.date);
   if(dia<c.desde||(c.hasta&&dia>c.hasta)) return null;
   const d=parseDate(tx.date), y=d.getFullYear(), m=d.getMonth()+1;
   const nombre=recNorm([tx.merchant,tx.obName,tx.concept,tx.note].join(" "));
-  const clave=recNorm(c.texto||c.persona);
-  if(clave){ if((" "+nombre+" ").indexOf(" "+clave+" ")<0&&nombre.indexOf(clave)<0) return null; }
-  else if(!/\b(transferencia|transfer|bizum)\b/.test(nombre)) return null;
   if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(nombre)) return null;
+  const claves=[c.texto||c.persona].concat(c.aprendidos).map(recNorm).filter(Boolean);
+  const casa=function(k){ return (" "+nombre+" ").indexOf(" "+k+" ")>=0||nombre.indexOf(k)>=0; };
+  const texto=claves.length?claves.some(casa):null;
   const imp=Math.abs(Number(tx.amount));
   const cerca=function(esp){ return esp>0&&Math.abs(imp-esp)<=esp*c.tol+0.005; };
+  let mes=null;
   // Mes anterior: pagó tarde (primeros días) y ese mes aún no tiene su aportación.
   const py=m===1?y-1:y, pm=m===1?12:m-1;
   if(d.getDate()<=CONVIVENCIA_DEF.diaTarde&&convivenciaEnMes(c,py,pm)&&cerca(convivenciaImporteEn(c,py,pm))){
     const prev=convYm(py,pm);
     const yaTiene=(s.expenses||[]).some(function(e){ return e&&e!==tx&&CAT_HOGAR_IN[e.category]&&!e.possibleDup&&aporteHogarMesDe(e)===prev; });
-    if(!yaTiene) return prev;
+    if(!yaTiene) mes=prev;
   }
-  return cerca(convivenciaImporteEn(c,y,m))?convYm(y,m):null;
+  if(!mes&&cerca(convivenciaImporteEn(c,y,m))) mes=convYm(y,m);
+  return {texto:texto, mes:mes, nombre:nombre, ym:convYm(y,m)};
+}
+/* «¿ES LA APORTACIÓN DEL HOGAR?» Un ingreso que no entró solo como aportación pero se le parece:
+   casa el texto configurado con otro importe, o trae el importe esperado con otro texto. Devuelve
+   el mes al que iría (si es por texto con otro importe, el de su fecha), o null. No pregunta por la
+   nómina, ni por lo que ya dijo que no, ni por lo que ya es aportación. */
+function aporteHogarDuda(s, tx){
+  const c=convivenciaDe(s);
+  if(!c||!tx||tx.category!=="ingreso"||tx.possibleDup) return null;
+  if(c.no.indexOf(keyOfExpense(tx))>=0) return null;
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  if(p.texto===true&&!p.mes) return {mes:p.ym, motivo:"importe"};
+  if(p.mes&&p.texto!==true) return {mes:p.mes, motivo:"texto"};
+  return null;
+}
+// Los ingresos de ese mes (y, m = 1-12) que merecen la pregunta, del más reciente al más antiguo.
+function aporteHogarDudas(s, y, m){
+  if(!convivenciaDe(s)) return [];
+  const del=expenseDeletedSet(s);
+  return (s.expenses||[]).filter(function(e){
+    if(!e||expenseIsTombstoned(e,del)) return false;
+    const d=parseDate(e.date);
+    return d.getFullYear()===y&&d.getMonth()+1===m&&!!aporteHogarDuda(s,e);
+  }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
+}
+/* «Sí, es la aportación»: la fila pasa a Aportación hogar con su mes y se aprende su texto (el
+   comercio u ordenante), para que la siguiente entre sola. La categoría en la nube la sube quien
+   llama (`cloud.setExpenseCat`), como cualquier cambio de categoría. */
+function aporteHogarConfirmar(s, expId){
+  const c=convivenciaDe(s);
+  const ex=c&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const duda=aporteHogarDuda(s, ex);
+  const d=parseDate(ex.date);
+  const mes=duda?duda.mes:convYm(d.getFullYear(),d.getMonth()+1);
+  const expenses=s.expenses.map(function(e){
+    if(e!==ex) return e;
+    const upd=Object.assign({}, e, {category:APORTE_HOGAR_CAT.id, hogarMes:mes});
+    const stale=catStaleAfter(e, APORTE_HOGAR_CAT.id);
+    if(stale&&stale.length) upd.catStale=stale; else delete upd.catStale;
+    delete upd.catAckAt;
+    return upd;
+  });
+  const conv=Object.assign({}, s.convivencia);
+  // Se aprende el texto solo si es la duda por texto (el importe ya casaba) y no es genérico.
+  const aprende=recNorm(ex.obName||ex.merchant);
+  if(duda&&duda.motivo==="texto"&&aprende&&!INGRESO_GENERICO.test(aprende)){
+    const mm=Object.assign({}, conv.matcher||{});
+    const prev=Array.isArray(mm.aprendidos)?mm.aprendidos:[];
+    if(prev.indexOf(aprende)<0) mm.aprendidos=prev.concat([aprende]).slice(-8);
+    conv.matcher=mm;
+  }
+  return Object.assign({}, s, {expenses:expenses, convivencia:conv});
+}
+// «No, no es»: ese movimiento deja de preguntar (viaja con la configuración, no con la fila).
+function aporteHogarDescartar(s, expId){
+  const ex=s&&s.convivencia&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const k=keyOfExpense(ex), prev=Array.isArray(s.convivencia.no)?s.convivencia.no:[];
+  if(prev.indexOf(k)>=0) return s;
+  return Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {no:prev.concat([k]).slice(-60)})});
 }
 // El mes de una aportación ya apuntada: el que le puso el emparejador (o él), o el de su fecha.
 function aporteHogarMesDe(e){
@@ -30978,12 +31056,53 @@ function convivenciaActivar(s, cfg){
   if(!Array.isArray(c.historial)) c.historial=[];
   if(!Array.isArray(c.migracion)) c.migracion=[];
   if(c.hasta===undefined) c.hasta=null;
-  return Object.assign({}, s, {convivencia:c});
+  const out=Object.assign({}, s, {convivencia:c});
+  // Si ya la prevé Plan, la previsión sigue al importe nuevo.
+  return convivenciaFlujo(out)?convivenciaPrever(out, convivenciaFlujo(out).to):out;
 }
-// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra.
+// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra salvo la previsión de Plan
+// (es lo que se espera que entre, y ya no va a entrar).
 function convivenciaTerminar(s, hasta){
   if(!s||!s.convivencia||!CONV_DIA_RE.test(String(hasta||""))) return s;
-  return Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  const out=Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  return convivenciaQuitarPrevision(out);
+}
+/* LA APORTACIÓN EN PLAN: una entrada mensual `{kind:"income", hogar:true}` para que el saldo previsto
+   del banco cuente con ella. `hogar:true` la saca de lo que es tuyo: no es candidata a nómina ni abre
+   Mi ciclo (`nominaFlowsOf`), no suma al margen de la nómina, y solo la acredita una fila de
+   Aportación hogar (`flowFilaEncaja`). Una sola: ponerla otra vez la actualiza. */
+const CONV_FLUJO_ID="hogar_aporte";
+function convivenciaFlujo(s){ return ((s&&s.flows)||[]).find(function(f){ return f&&f.hogar&&f.id===CONV_FLUJO_ID; })||null; }
+function convivenciaPrever(s, banco){
+  const c=convivenciaDe(s);
+  if(!c) return s;
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const imp=convivenciaImporteEn(c,y,m)||c.importe;
+  const prev=convivenciaFlujo(s);
+  const f=Object.assign({}, prev||{}, {id:CONV_FLUJO_ID, kind:"income", hogar:true, amount:imp,
+    name:prev&&prev.name||(c.persona?tf("cv_flujo_de",{n:c.persona}):t("cat_hogar_aporte")), to:banco||(prev&&prev.to)||"sabadell"});
+  if(f.day==null&&!f.when) f.when="first";
+  const flows=prev?(s.flows||[]).map(function(x){ return x===prev?f:x; }):(s.flows||[]).concat([f]);
+  return Object.assign({}, s, {flows:flows});
+}
+function convivenciaQuitarPrevision(s){
+  if(!convivenciaFlujo(s)) return s;
+  return Object.assign({}, s, {flows:s.flows.filter(function(f){ return !(f&&f.hogar&&f.id===CONV_FLUJO_ID); })});
+}
+// El banco donde suele entrar: el de la última aportación apuntada, o null.
+function convivenciaBancoHabitual(s){
+  let best=null;
+  (s.expenses||[]).forEach(function(e){ if(e&&CAT_HOGAR_IN[e.category]&&(!best||dateMs(e.date)>dateMs(best.date))) best=e; });
+  return best?expenseBankOf(best):null;
+}
+/* COPIA EN LA NUBE ANTES DEL CORTE (`state_backups`, la misma de cada día): si el corte saliera mal,
+   se restaura desde Ajustes › Copias. Sin nube, en el banco de pruebas o con un estado de otra
+   cuenta no hay copia que hacer ("sin-nube"); deshacer sigue valiendo (`convivencia.migracion`).
+   Si la nube falla, rechaza: quien llama pregunta antes de cortar sin copia. */
+function convivenciaCopiaAntes(uid, s, nube){
+  const c=nube||cloud;
+  if(!uid||!s||s._historyOwner!==uid||mcSandbox()||!c.enabled()) return Promise.resolve("sin-nube");
+  return Promise.resolve().then(function(){ return c.backupState(uid, s); }).then(function(){ return "ok"; });
 }
 // Lo que el asistente ofrece cortar: recibos y puntuales que pagas a medias, y grupos a medias abiertos.
 function convivenciaCandidatos(s){
@@ -32190,7 +32309,7 @@ function AffordSim({state, set, totals, bancos, bank, amt, dw, meses, plazos}){
   const nM=meses;
   const quota=plazos&&nM ? +(((amt-dw)/nM).toFixed(2)) : 0;
   // ¿Te cabe la cuota CADA MES? margen libre = nómina − fijos − presupuesto variable.
-  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once)?(f.amount||0):0); },0);
+  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once&&!f.hogar)?(f.amount||0):0); },0);
   /* Lo fijo de cada mes es la cifra de «Se te van cada mes» de Tus recibos (`billsHeroTotal`): con
      `totals.fijosMensual` un pausado seguía contando y salían dos cifras de lo mismo (revisión 218, P2-a). */
   const fijosM=billsHeroTotal(state,totals,totals.curMonth,totals.curYear);
@@ -38672,7 +38791,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="2ec61fc858d63e284ba99d7865e199b51e7fb97b14793446e75ff509c9bed585";
+var _rnSha="257bdd5159ff06a942b00c44155bc93b087f44c76b06fc2067e533e72c93ded1";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -39779,27 +39898,67 @@ function sharedBalances(g){
 /* «HOGAR ESTE MES» + la aportación fija (convivencia, 01/12/2026). Arriba en Compartido. Sin
    convivencia, solo un botón para configurarla; activar no toca nada de lo que ya hay. El paso de
    los recibos a medias al hogar es un asistente aparte, con casillas y deshacer. Lógica: 08. */
-function HogarMesCard({state, set, showToast}){
+/* «Sí, es la aportación» (aviso de la ficha y de la tarjeta): la fila cambia y aprende el texto
+   (`aporteHogarConfirmar`, 08), y la categoría sube a la tabla como cualquier cambio de categoría. */
+function aporteHogarSi(set, ex, showToast){
+  set(function(s){ return aporteHogarConfirmar(s, ex.id); });
+  if(cloud.enabled()) cloud.setExpenseCat(ex, APORTE_HOGAR_CAT.id).then(function(n){
+    if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, ex, APORTE_HOGAR_CAT.id, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+  }).catch(function(){});
+  if(showToast) showToast(t("cv_duda_si_done"));
+}
+function aporteHogarNo(set, ex){ set(function(s){ return aporteHogarDescartar(s, ex.id); }); }
+// El aviso en sí: una línea y dos botones. Lo pinta la ficha del movimiento y «Hogar este mes».
+function AporteHogarAviso({state, set, ex, showToast, conNombre}){
+  const duda=aporteHogarDuda(state, ex);
+  if(!duda) return null;
+  return React.createElement("div",{className:"hint","data-testid":"cv-duda",style:{margin:"0 0 12px",padding:"10px 12px",borderRadius:12,background:"var(--surface-2)"}},
+    React.createElement("div",{style:{marginBottom:8}},
+      (conNombre?(ex.merchant||ex.obName||"—")+" · "+eur(Math.abs(ex.amount))+" · ":"")+t(duda.motivo==="importe"?"cv_duda_q_imp":"cv_duda_q")),
+    React.createElement("div",{className:"v4-chips wrap"},
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-si",onClick:function(){ aporteHogarSi(set, ex, showToast); }},t("cv_duda_si")),
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-no",onClick:function(){ aporteHogarNo(set, ex); }},t("cv_duda_no"))));
+}
+function HogarMesCard({state, set, showToast, uid:userId}){
   const conv=convivenciaDe(state);
   const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
   const [form,setForm]=useState(null);
   const [wiz,setWiz]=useState(null);
+  const [cortando,setCortando]=useState(false);
   const cfg=state.convivencia||{};
+  const bancos=(function(){ const seen={}, out=[]; (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&a.ent!=="efectivo"&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } }); return out; })();
   const abrirForm=function(){
     const mm=cfg.matcher||{};
+    const fl=convivenciaFlujo(state);
     setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
-      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice()});
+      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
+      banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
   };
   const guardar=function(){
     const imp=parseFloat(String(form.importe).replace(",","."));
     if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
-    set(function(s){ return convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})}); });
+    set(function(s){
+      let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
+      const fl=convivenciaFlujo(n);
+      if(fl&&form.banco&&fl.to!==form.banco) n=convivenciaPrever(n, form.banco);
+      return n;
+    });
     setForm(null); if(showToast) showToast(t("cv_saved"));
   };
+  // Antes de cortar, copia del estado en la nube (`convivenciaCopiaAntes`); si falla, se pregunta.
   const aplicar=function(){
     const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
-    if(sel.length) set(function(s){ return convivenciaCortarRepartos(s,sel); });
-    setWiz(null); if(sel.length&&showToast) showToast(t("cv_cut_done"));
+    if(!sel.length){ setWiz(null); return; }
+    if(cortando) return;
+    setCortando(true);
+    const cortar=function(msg){ set(function(s){ return convivenciaCortarRepartos(s,sel); }); setWiz(null); setCortando(false); if(showToast) showToast(t(msg)); };
+    convivenciaCopiaAntes(userId, state).then(function(r){ cortar(r==="ok"?"cv_copia_ok":"cv_cut_done"); }, function(){
+      askConfirm({title:t("cv_cut_title"), sub:t("cv_copia_err"), ok:t("cv_cut_apply")}).then(function(yes){ if(yes) cortar("cv_cut_done"); else setCortando(false); });
+    });
+  };
+  const prever=function(on){
+    set(function(s){ return on?convivenciaPrever(s, cfg.banco||convivenciaBancoHabitual(s)||bancos[0]):convivenciaQuitarPrevision(s); });
+    if(showToast) showToast(t(on?"cv_prever_done":"cv_prever_off"));
   };
   const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
   if(form){
@@ -39811,6 +39970,8 @@ function HogarMesCard({state, set, showToast}){
         React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
       React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
       React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
+      bancos.length>0&&React.createElement("select",{className:"af-in","data-testid":"cv-banco","aria-label":t("cv_banco"),style:{marginTop:8},value:form.banco,onChange:function(e){ setForm(Object.assign({},form,{banco:e.target.value})); }},
+        bancos.map(function(b){ return React.createElement("option",{key:b,value:b},entOf(b).label); })),
       React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
       React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
@@ -39827,11 +39988,13 @@ function HogarMesCard({state, set, showToast}){
         React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
         React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
         x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:aplicar}, t("cv_cut_apply")),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:cortando,onClick:aplicar}, t("cv_cut_apply")),
       React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
   }
   const h=hogarDelMes(state,y,m);
   const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
+  const dudas=h?aporteHogarDudas(state,y,m).slice(0,3):[];
+  const prevista=!!convivenciaFlujo(state);
   const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
   return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
     React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
@@ -39844,8 +40007,10 @@ function HogarMesCard({state, set, showToast}){
         :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
       h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
       :React.createElement("div",{className:"hint"}, t("cv_fuera")),
+    dudas.length>0&&React.createElement("div",{style:{marginTop:8}}, dudas.map(function(e){ return React.createElement(AporteHogarAviso,{key:e.id,state:state,set:set,ex:e,showToast:showToast,conNombre:true}); })),
     React.createElement("div",{className:"af-row",style:{marginTop:8}},
       React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
+      React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-prever",onClick:function(){ prever(!prevista); }}, t(prevista?"cv_prever_quitar":"cv_prever")),
       hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
       hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
 }
@@ -39944,7 +40109,7 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
 
   // Vista de lista de grupos
   return React.createElement("div",null,
-    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast}),
+    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast,uid:userId}),
     React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
     React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
     groups.length===0 && !addingG && React.createElement("div",{className:"empty"},

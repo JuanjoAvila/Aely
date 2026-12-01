@@ -3440,27 +3440,67 @@ function sharedBalances(g){
 /* «HOGAR ESTE MES» + la aportación fija (convivencia, 01/12/2026). Arriba en Compartido. Sin
    convivencia, solo un botón para configurarla; activar no toca nada de lo que ya hay. El paso de
    los recibos a medias al hogar es un asistente aparte, con casillas y deshacer. Lógica: 08. */
-function HogarMesCard({state, set, showToast}){
+/* «Sí, es la aportación» (aviso de la ficha y de la tarjeta): la fila cambia y aprende el texto
+   (`aporteHogarConfirmar`, 08), y la categoría sube a la tabla como cualquier cambio de categoría. */
+function aporteHogarSi(set, ex, showToast){
+  set(function(s){ return aporteHogarConfirmar(s, ex.id); });
+  if(cloud.enabled()) cloud.setExpenseCat(ex, APORTE_HOGAR_CAT.id).then(function(n){
+    if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, ex, APORTE_HOGAR_CAT.id, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+  }).catch(function(){});
+  if(showToast) showToast(t("cv_duda_si_done"));
+}
+function aporteHogarNo(set, ex){ set(function(s){ return aporteHogarDescartar(s, ex.id); }); }
+// El aviso en sí: una línea y dos botones. Lo pinta la ficha del movimiento y «Hogar este mes».
+function AporteHogarAviso({state, set, ex, showToast, conNombre}){
+  const duda=aporteHogarDuda(state, ex);
+  if(!duda) return null;
+  return React.createElement("div",{className:"hint","data-testid":"cv-duda",style:{margin:"0 0 12px",padding:"10px 12px",borderRadius:12,background:"var(--surface-2)"}},
+    React.createElement("div",{style:{marginBottom:8}},
+      (conNombre?(ex.merchant||ex.obName||"—")+" · "+eur(Math.abs(ex.amount))+" · ":"")+t(duda.motivo==="importe"?"cv_duda_q_imp":"cv_duda_q")),
+    React.createElement("div",{className:"v4-chips wrap"},
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-si",onClick:function(){ aporteHogarSi(set, ex, showToast); }},t("cv_duda_si")),
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-no",onClick:function(){ aporteHogarNo(set, ex); }},t("cv_duda_no"))));
+}
+function HogarMesCard({state, set, showToast, uid:userId}){
   const conv=convivenciaDe(state);
   const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
   const [form,setForm]=useState(null);
   const [wiz,setWiz]=useState(null);
+  const [cortando,setCortando]=useState(false);
   const cfg=state.convivencia||{};
+  const bancos=(function(){ const seen={}, out=[]; (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&a.ent!=="efectivo"&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } }); return out; })();
   const abrirForm=function(){
     const mm=cfg.matcher||{};
+    const fl=convivenciaFlujo(state);
     setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
-      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice()});
+      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
+      banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
   };
   const guardar=function(){
     const imp=parseFloat(String(form.importe).replace(",","."));
     if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
-    set(function(s){ return convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})}); });
+    set(function(s){
+      let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
+      const fl=convivenciaFlujo(n);
+      if(fl&&form.banco&&fl.to!==form.banco) n=convivenciaPrever(n, form.banco);
+      return n;
+    });
     setForm(null); if(showToast) showToast(t("cv_saved"));
   };
+  // Antes de cortar, copia del estado en la nube (`convivenciaCopiaAntes`); si falla, se pregunta.
   const aplicar=function(){
     const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
-    if(sel.length) set(function(s){ return convivenciaCortarRepartos(s,sel); });
-    setWiz(null); if(sel.length&&showToast) showToast(t("cv_cut_done"));
+    if(!sel.length){ setWiz(null); return; }
+    if(cortando) return;
+    setCortando(true);
+    const cortar=function(msg){ set(function(s){ return convivenciaCortarRepartos(s,sel); }); setWiz(null); setCortando(false); if(showToast) showToast(t(msg)); };
+    convivenciaCopiaAntes(userId, state).then(function(r){ cortar(r==="ok"?"cv_copia_ok":"cv_cut_done"); }, function(){
+      askConfirm({title:t("cv_cut_title"), sub:t("cv_copia_err"), ok:t("cv_cut_apply")}).then(function(yes){ if(yes) cortar("cv_cut_done"); else setCortando(false); });
+    });
+  };
+  const prever=function(on){
+    set(function(s){ return on?convivenciaPrever(s, cfg.banco||convivenciaBancoHabitual(s)||bancos[0]):convivenciaQuitarPrevision(s); });
+    if(showToast) showToast(t(on?"cv_prever_done":"cv_prever_off"));
   };
   const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
   if(form){
@@ -3472,6 +3512,8 @@ function HogarMesCard({state, set, showToast}){
         React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
       React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
       React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
+      bancos.length>0&&React.createElement("select",{className:"af-in","data-testid":"cv-banco","aria-label":t("cv_banco"),style:{marginTop:8},value:form.banco,onChange:function(e){ setForm(Object.assign({},form,{banco:e.target.value})); }},
+        bancos.map(function(b){ return React.createElement("option",{key:b,value:b},entOf(b).label); })),
       React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
       React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
@@ -3488,11 +3530,13 @@ function HogarMesCard({state, set, showToast}){
         React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
         React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
         x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
-      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:aplicar}, t("cv_cut_apply")),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:cortando,onClick:aplicar}, t("cv_cut_apply")),
       React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
   }
   const h=hogarDelMes(state,y,m);
   const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
+  const dudas=h?aporteHogarDudas(state,y,m).slice(0,3):[];
+  const prevista=!!convivenciaFlujo(state);
   const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
   return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
     React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
@@ -3505,8 +3549,10 @@ function HogarMesCard({state, set, showToast}){
         :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
       h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
       :React.createElement("div",{className:"hint"}, t("cv_fuera")),
+    dudas.length>0&&React.createElement("div",{style:{marginTop:8}}, dudas.map(function(e){ return React.createElement(AporteHogarAviso,{key:e.id,state:state,set:set,ex:e,showToast:showToast,conNombre:true}); })),
     React.createElement("div",{className:"af-row",style:{marginTop:8}},
       React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
+      React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-prever",onClick:function(){ prever(!prevista); }}, t(prevista?"cv_prever_quitar":"cv_prever")),
       hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
       hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
 }
@@ -3605,7 +3651,7 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
 
   // Vista de lista de grupos
   return React.createElement("div",null,
-    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast}),
+    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast,uid:userId}),
     React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
     React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
     groups.length===0 && !addingG && React.createElement("div",{className:"empty"},

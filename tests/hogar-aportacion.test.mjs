@@ -159,4 +159,93 @@ t("(c) si sube el importe, el historial manda desde su mes", () => {
   assert.equal(cli.hogarDelMes(s, 2027, 3).esperado, 650);
 });
 
+
+/* ---------- (d) «¿Es la aportación del hogar?» ---------- */
+t("(d) pregunta por un ingreso que se le parece y no por la nómina ni por lo que ya entró solo", () => {
+  const s = base({ convivencia: CONV });
+  const porImporte = fila(2026, 12, 3, -600, "BIZUM DE PEPE", "ingreso");
+  const porTexto = fila(2026, 12, 4, -450, "TRANSFERENCIA LAURA GARCIA", "ingreso");
+  const nomina = fila(2026, 12, 5, -600, "NOMINA EMPRESA", "ingreso");
+  const exacta = fila(2026, 12, 6, -600, "TRANSFERENCIA LAURA GARCIA", "ingreso");
+  const ya = fila(2026, 12, 7, -600, "LAURA GARCIA", "hogar_aporte");
+  assert.equal(cli.aporteHogarMes(s, porImporte), null, "el importe solo no la marca");
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, porImporte))), { mes: "2026-12", motivo: "texto" });
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, porTexto))), { mes: "2026-12", motivo: "importe" });
+  assert.equal(cli.aporteHogarDuda(s, nomina), null);
+  assert.equal(cli.aporteHogarMes(s, exacta), "2026-12");
+  assert.equal(cli.aporteHogarDuda(s, exacta), null, "la que casa entra sola, sin preguntar");
+  assert.equal(cli.aporteHogarDuda(s, ya), null);
+  assert.equal(cli.aporteHogarDuda(base(), porImporte), null, "sin convivencia no pregunta");
+  const conTodo = Object.assign({}, s, { expenses: [porImporte, porTexto, nomina, ya] });
+  assert.deepEqual(cli.aporteHogarDudas(conTodo, 2026, 12).map((e) => e.id), [porTexto.id, porImporte.id]);
+});
+
+t("(d) «sí» la apunta con su mes y aprende el texto; «no» deja de preguntar", () => {
+  const otro = fila(2026, 12, 3, -600, "BIZUM DE PEPE", "ingreso");
+  const s = base({ convivencia: CONV, expenses: [otro] });
+  const si = cli.aporteHogarConfirmar(s, otro.id);
+  const e = si.expenses[0];
+  assert.equal(e.category, "hogar_aporte");
+  assert.equal(e.hogarMes, "2026-12");
+  assert.equal(cli.hogarDelMes(si, 2026, 12).aporte, 600);
+  assert.deepEqual(Array.from(si.convivencia.matcher.aprendidos), ["bizum de pepe"]);
+  assert.equal(si.convivencia.matcher.texto, "LAURA GARCIA", "el texto configurado no se pisa");
+  // El mes siguiente, la misma transferencia entra sola.
+  assert.equal(cli.aporteHogarMes(si, fila(2027, 1, 15, -600, "BIZUM DE PEPE", "ingreso")), "2027-01");
+  // Un texto genérico no se aprende (casaría cualquier transferencia).
+  const gen = fila(2026, 12, 3, -600, "TRANSFERENCIA RECIBIDA", "ingreso");
+  const s2 = cli.aporteHogarConfirmar(base({ convivencia: CONV, expenses: [gen] }), gen.id);
+  assert.equal(s2.expenses[0].category, "hogar_aporte");
+  assert.equal((s2.convivencia.matcher.aprendidos || []).length, 0);
+  // «No»: ese movimiento ya no pregunta, y la fila no cambia.
+  const no = cli.aporteHogarDescartar(s, otro.id);
+  assert.equal(no.expenses[0], otro);
+  assert.equal(cli.aporteHogarDuda(no, otro), null);
+  assert.equal(cli.aporteHogarDudas(no, 2026, 12).length, 0);
+});
+
+/* ---------- (e) previsión en Plan ---------- */
+t("(e) la previsión entra en Plan una vez, sigue al importe y no es nómina", () => {
+  const s0 = base({ convivencia: CONV, flows: [{ id: "nom", kind: "income", name: "Nómina", amount: 2000, to: "trade_republic", when: "last" }] });
+  let s = cli.convivenciaPrever(s0, "trade_republic");
+  s = cli.convivenciaPrever(s, "trade_republic");
+  const hog = s.flows.filter((f) => f.hogar);
+  assert.equal(hog.length, 1, "una sola previsión");
+  assert.equal(hog[0].kind, "income");
+  assert.equal(hog[0].amount, 600);
+  assert.equal(hog[0].to, "trade_republic");
+  assert.deepEqual(cli.nominaFlowsOf(s).map((f) => f.id), ["nom"], "no es candidata a nómina");
+  // Solo la acredita una fila de Aportación hogar, y a la nómina no.
+  const aporte = fila(2026, 12, 2, -600, "LAURA GARCIA", "hogar_aporte");
+  const ingreso = fila(2026, 12, 2, -600, "OTRA COSA", "ingreso");
+  assert.equal(cli.flowFilaEncaja(hog[0], aporte), true);
+  assert.equal(cli.flowFilaEncaja(hog[0], ingreso), false);
+  assert.equal(cli.flowFilaEncaja(s.flows[0], aporte), false);
+  // Cambiar el importe en Ajustes la actualiza; terminar la convivencia la quita.
+  const sube = cli.convivenciaActivar(s, { importe: 650 });
+  assert.equal(sube.flows.filter((f) => f.hogar)[0].amount, 650);
+  const fin = cli.convivenciaTerminar(sube, "2027-06-30");
+  assert.equal(fin.flows.filter((f) => f.hogar).length, 0);
+  assert.equal(fin.flows.length, 1);
+  assert.equal(cli.convivenciaQuitarPrevision(s).flows.length, 1);
+});
+
+/* ---------- (f) copia antes del corte ---------- */
+const copias = [];
+const nube = (falla) => ({ enabled: () => true, backupState: (uid, st) => { if (falla) return Promise.reject(new Error("x")); copias.push({ uid, st }); return Promise.resolve(); } });
+{
+  const s = base({ convivencia: CONV, _historyOwner: "u1", fixed: [{ id: "f1", name: "Luz", amount: 30, bankAmount: 60 }] });
+  try {
+    assert.equal(await cli.convivenciaCopiaAntes("u1", s, nube(false)), "ok");
+    assert.equal(copias.length, 1);
+    assert.equal(copias[0].st.fixed[0].bankAmount, 60, "la copia es del antes");
+    assert.equal(await cli.convivenciaCopiaAntes("u2", s, nube(false)), "sin-nube", "estado de otra cuenta: no se copia");
+    assert.equal(await cli.convivenciaCopiaAntes(null, s, nube(false)), "sin-nube");
+    assert.equal(await cli.convivenciaCopiaAntes("u1", s, { enabled: () => false }), "sin-nube");
+    await assert.rejects(cli.convivenciaCopiaAntes("u1", s, nube(true)));
+    assert.equal(copias.length, 1);
+    console.log("  ✓ (f) antes del corte se guarda copia del estado en la nube; sin nube no, y si falla se avisa");
+  } catch (e) { fallos++; console.error(`  ✗ (f) copia antes del corte\n    ${e && e.message}`); }
+}
+
 if (fallos) { console.error(`hogar-aportacion: ${fallos} fallo(s)`); process.exit(1); }
