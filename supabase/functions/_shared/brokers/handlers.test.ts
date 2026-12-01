@@ -128,6 +128,26 @@ Deno.test("connect: errores con nombre de IBKR, sin guardar", async () => {
   assert.equal((await (await sinSeccion.connect(sinSeccion.req({ broker: "ibkr", a: TOKEN, b: QID }))).json()).code, "flex_no_positions");
 });
 
+Deno.test("IBKR caducidad (pieza 5): connect guarda la fecha del token; sync la rellena y apunta cuándo murió", async () => {
+  const m = montar();
+  assert.equal((await (await m.connect(m.req({ broker: "ibkr", a: TOKEN, b: QID }))).json()).ok, true);
+  const up = m.writes.find((w) => w.op === "upsert")!;
+  assert.equal((up.payload!.meta as Row).tokenExpiresAt, "2027-11-19T10:00:00.000Z");
+  // Enlace de antes de la pieza 5 (sin fecha): la primera lectura buena la calcula desde connectedAt.
+  const viejo = montar({ row: { ...fila("ibkr", TOKEN, QID), meta: { connectedAt: "2026-11-20T08:00:00.000Z" } } });
+  assert.equal((await (await viejo.sync(viejo.req({ broker: "ibkr" }))).json()).ok, true);
+  assert.equal((viejo.writes[0].payload!.meta as Row).tokenExpiresAt, "2027-11-20T08:00:00.000Z");
+  // 1025 (bloqueado) caduca igual que 1012 y guarda cuándo, para decir «datos del…» y no «al día».
+  for (const c of ["1012", "1025"]) {
+    const k = montar({ row: { ...fila("ibkr", TOKEN, QID), meta: { accounts: 1 } }, ibkr: [fail(c)] });
+    const j = await (await k.sync(k.req({ broker: "ibkr" }))).json();
+    assert.deepEqual([j.authExpired, j.code], [true, "flex_" + c]);
+    const w = k.writes.find((x) => x.op === "update")!;
+    assert.equal(w.payload!.status, "expired");
+    assert.deepEqual(w.payload!.meta, { accounts: 1, expiredAt: "2026-11-19T10:00:00.000Z" });
+  }
+});
+
 Deno.test("entrada inválida, sin sesión o con el freno agotado: ningún efecto", async () => {
   for (const body of [{ broker: "binance", a: KEY, b: SECRET }, { broker: "ibkr", a: TOKEN, b: "no-numero" }, { broker: "kraken", a: KEY }, { broker: "kraken", a: KEY, b: SECRET, extra: 1 }, { broker: "kraken", a: "<script>", b: SECRET }]) {
     const m = montar();

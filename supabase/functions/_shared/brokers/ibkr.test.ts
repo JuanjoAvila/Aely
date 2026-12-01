@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { ibkrCheckXml, ibkrCode, ibkrFetchStatement, ibkrStatementUrl, ibkrTokenMuerto } from "./ibkr.ts";
+import { ibkrCheckXml, ibkrCode, ibkrFetchStatement, ibkrStatementUrl, ibkrTokenCaduca, ibkrTokenMuerto } from "./ibkr.ts";
 
 /* IBKR Flex Web Service (fase 2). Respuestas SINTÉTICAS con la forma de la doc oficial
    (SendRequest / GetStatement, v3); ni un token ni una cuenta de nadie. */
@@ -81,4 +81,16 @@ Deno.test("el XML tiene que ser una Activity con Open Positions (vacía vale, au
   assert.equal(ibkrCheckXml(XML.replace(/<OpenPositions>.*<\/OpenPositions>/, "<OpenPositions />")).ok, true);
   assert.deepEqual(ibkrCheckXml(XML.replace(/<OpenPositions>.*<\/OpenPositions>/, "<CashReport />")), { ok: false, code: "flex_no_positions" });
   assert.deepEqual(ibkrCheckXml("<html>no</html>"), { ok: false, code: "flex_bad" });
+});
+
+/* Pieza 5 (01/12): el token Flex caduca (los pasos piden 1 año) y la API no avisa hasta que ya ha
+   muerto. Se guarda la fecha estimada al conectar para avisar antes; 1025 (bloqueado) también es
+   un token muerto: antes se reintentaba cada 12 h y la tarjeta seguía diciendo «al día». */
+Deno.test("caducidad del token: 365 días desde que se conectó; 1025 es token muerto", () => {
+  assert.equal(ibkrTokenCaduca("2026-12-01T10:00:00.000Z"), "2027-12-01T10:00:00.000Z");
+  assert.equal(ibkrTokenCaduca(Date.UTC(2026, 11, 1, 10)), "2027-12-01T10:00:00.000Z");
+  assert.equal(ibkrTokenCaduca("no-fecha"), null);
+  assert.equal(ibkrTokenCaduca(null), null);
+  assert.equal(ibkrTokenMuerto("flex_1025"), true);
+  assert.equal(ibkrTokenMuerto("flex_1018"), false);
 });

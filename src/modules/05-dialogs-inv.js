@@ -1038,6 +1038,27 @@ function brkApiSnapshot(res){
   return { positions:positions, present:present, cash:Array.isArray(res.cash)?res.cash:[], warnings:Array.isArray(res.warnings)?res.warnings:[],
     skipped:0, dividends:0, fees:0, from:null, to:/^\d{4}-\d{2}-\d{2}$/.test(String(res.asOf||""))?res.asOf:null, snapshot:true };
 }
+/* Qué dice la cabecera de la tarjeta (pieza 5, 01/12). El token Flex caduca y Flex solo lo dice
+   ya muerto: el servidor guarda la fecha estimada (`tokenExpiresAt`; enlaces viejos: alta + 365 d)
+   y aquí se avisa 15 días antes. Caducado o con la última lectura fallida, NUNCA «al día»: antes
+   salía «al día · 3 nov» con datos de semanas. `local` = state.brokerApi[ent] (pend, asOf). */
+var BRK_TOKEN_AVISO_D=15;
+function brkApiEstado(link, local, now){
+  if(!link) return null;
+  const m=link.meta||{}, dato=(local&&local.asOf)||link.last_sync;
+  const muerta=function(k){ return dato?{k:k, x:dato, warn:true}:{k:"bx_sub_exp", warn:true}; };
+  if(link.status!=="active") return muerta("bx_sub_exp_at");
+  const exp=Date.parse(m.tokenExpiresAt||"")||(Date.parse(m.connectedAt||"")+365*864e5);
+  if(isFinite(exp) && link.broker==="ibkr"){
+    const d=Math.ceil((exp-now)/864e5);
+    if(d<=0) return muerta("bx_tok_gone");
+    if(d<=BRK_TOKEN_AVISO_D) return {k:d===1?"bx_tok_1":"bx_tok_soon", n:d, warn:true};
+  }
+  if(link.last_code) return link.last_sync?{k:"bx_sub_stale", x:link.last_sync, warn:true}:{k:brkApiErr(link.last_code), warn:true};
+  const pend=(local&&local.pend)||[];
+  if(pend.length) return {k:pend.length===1?"bx_new_one":"bx_new_n", n:pend.length};
+  return link.last_sync?{k:"bx_sub_on", x:link.last_sync}:null;
+}
 function brkApiMeta(s, ent, meta){
   const o=Object.assign({},s.brokerApi||{}); o[ent]=meta;
   return Object.assign({},s,{brokerApi:o});

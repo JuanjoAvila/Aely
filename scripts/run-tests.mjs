@@ -345,6 +345,7 @@ const steps = [
   ["broker-degiro", ["node", "tests/broker-degiro.test.mjs"]],
   ["broker-ibkr", ["node", "tests/broker-ibkr.test.mjs"]],
   ["broker-api", ["node", "tests/broker-api.test.mjs"]],
+  ["ibkr-caducidad", ["node", "tests/ibkr-caducidad.test.mjs"]],
   ["parsers-revolut", ["node", "tests/parsers/revolut.test.mjs"]],
   ["motor-debt", ["node", "tests/motor-debt.test.mjs"]],
   ["reconcile-bank", ["node", "tests/reconcile-bank.test.mjs"]],

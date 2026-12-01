@@ -1011,9 +1011,11 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
   const fmt=function(x){ try{ return new Date(x).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } };
   const activa=st==="active";
   // Mientras se revisa la primera lectura la cabecera no dice nada: lo dice la vista previa.
-  const sub=preview||!link?null
-    : (activa?(pend.length?tf(pend.length===1?"bx_new_one":"bx_new_n",{n:pend.length,x:short}):(link.last_sync?tf("bx_sub_on",{x:fmt(link.last_sync)}):null))
-    : t("bx_sub_exp"));
+  // Lo decide `brkApiEstado` (pieza 5): aviso del token, caducada con la fecha de los datos, etc.
+  const est=preview?null:brkApiEstado(link, meta, Date.now());
+  const fx=function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(String(x||""))?new Date(x+"T12:00").toLocaleDateString(loc(),{day:"numeric",month:"short"}):fmt(x); };
+  const sub=est?tf(est.k,{n:est.n,x:est.k.indexOf("bx_new")===0?short:fx(est.x)}):null;
+  const tok=!!est&&est.k.indexOf("bx_tok")===0;
   // Se pliega solo lo conectado. Durante la vista previa no: ahí se está decidiendo algo y la flecha
   // invitaba a cerrarlo a medias.
   const plegable=!!link&&!preview;
@@ -1022,7 +1024,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     React.createElement(Mono,{ent:ent,size:40}),
     React.createElement("div",{className:"bx-card-t"},
       React.createElement("div",{className:"nm"}, label),
-      sub && React.createElement("div",{className:"meta"+(activa?"":" bx-warn")}, sub)),
+      sub && React.createElement("div",{className:"meta"+(est.warn?" bx-warn":"")}, sub)),
     !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
     plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
   const cardProps={className:"bx-card","data-broker-api":ent};
@@ -1048,6 +1050,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
   } else if(activa){
     body=React.createElement(React.Fragment,null,
       (!meta||!Array.isArray(meta.known)) && React.createElement("div",{className:"hint",style:{marginTop:0}}, t("bx_first")),
+      tok && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:44,marginBottom:8},"data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_reconnect")),
       pend.length>0 && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:44,marginBottom:8},"data-act":"bx-review",
         onClick:function(){ openPreview({positions:pend, present:[], cash:[], warnings:[], snapshot:false, to:meta.asOf||null}); }},
         tf(pend.length===1?"bx_review_one":"bx_review_n",{n:pend.length})),
