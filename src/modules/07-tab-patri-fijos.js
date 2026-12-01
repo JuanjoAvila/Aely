@@ -1075,7 +1075,7 @@ function debtCuotasDesdeAncla(d){ const anchor=(typeof d.asOf==="number")?d.asOf
    siempre; 1.199,99 en 7 cobraba 1.200,01. En céntimos, la última amortiza lo que falta: principal
    (value − pago final) − (n − 1) × amort. Devuelve cuánto se aparta de `amort` (céntimos, con signo).
    null = no aplica: sin plazo, o un saldo que el plazo no cubre ni de lejos (más de un céntimo por
-   cuota de diferencia, dato heredado): eso no es redondeo y darlo por pagado sería inventar. Una
+   cuota ni el 1 % de la cuota de diferencia, dato heredado): eso no es redondeo y darlo por pagado sería inventar. Una
    última parcial tras amortizar (350 con cuota 100 → 100, 100, 100 y 50) sí aplica. */
 function debtUltimaAjuste(d){
   if(!d||d.months==null||!(d.months>=1)) return null;
@@ -1086,7 +1086,10 @@ function debtUltimaAjuste(d){
   const n=d.months, A=Math.round(debtAmort(d)*100), P=Math.round((Number(d.value)||0)*100)-Math.round((Number(d.balloon)||0)*100);
   if(!(A>0)||!(P>0)) return null;
   const last=P-(n-1)*A;
-  return last>0&&last<=A+n?last-A:null;
+  /* Tope: un céntimo por cuota o el 1 % de la cuota, lo mayor. Solo con n céntimos el gimnasio de 5 × 174,48 con
+     0,69 de más se quedaba en 174,48 y dejaba 0,69 debidos para siempre (cuadre de la 4.26.273). Más que eso
+     sigue sin ser redondeo. */
+  return last>0&&last<=A+Math.max(n,Math.round(A/100))?last-A:null;
 }
 // Saldo tras `n` cuotas pagadas. Con el ajuste de la última, acabado el plazo no queda nada.
 function debtBalanceAfter(d, n){

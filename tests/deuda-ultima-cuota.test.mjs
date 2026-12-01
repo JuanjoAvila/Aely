@@ -178,5 +178,20 @@ test("cambiar lo que baja una vencida con TAE (sin plazo recalculable) no infla 
   assert.equal(cts(c.debtBalance(s.debts[0])),10000,"sigue debiendo 100");
 });
 
+/* EL GIMNASIO (cuadre de la 4.26.273): cuota de 174,48 y una última con 0,69 de más. El tope eran n céntimos
+   (5 en 5 cuotas): la última se quedaba en 174,48 y dejaba 0,69 debidos para siempre. Ahora la última puede
+   llevar hasta el 1 % de la cuota; más que eso sigue sin ser redondeo. */
+test("gimnasio: última cuota con 0,69 de más (menos del 1 %) la lleva la última y la deuda acaba en 0",()=>{
+  const d={id:"gym",name:"Gimnasio sintético",value:873.09,original:873.09,monthly:174.48,months:5,day:1,account:"sabadell",asOf:ahora-4};
+  assert.equal(c.debtUltimaAjuste(d),69);
+  const u=ym(d.asOf+4);
+  assert.equal(cts(c.debtCuotaIn(d,u.y,u.m)),17517,"la última cuota es 175,17");
+  assert.equal(c.debtBalanceAfter(d,5),0,"acabado el plazo no queda nada");
+});
+test("gimnasio: más del 1 % de la cuota no es redondeo (sigue sin ajustar)",()=>{
+  const d={id:"gym",name:"Gimnasio sintético",value:874.40,original:874.40,monthly:174.48,months:5,day:1,account:"sabadell",asOf:ahora-4};
+  assert.equal(c.debtUltimaAjuste(d),null);
+});
+
 if(fallos){ console.log(`deuda-ultima-cuota: ${fallos} fallan`); process.exit(1); }
 console.log(`deuda-ultima-cuota: ${total} pruebas OK`);

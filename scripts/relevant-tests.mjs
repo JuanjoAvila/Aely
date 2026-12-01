@@ -224,6 +224,8 @@ export const E2E_MAP = [
   // Deudas lee lo pagado y lo que falta del reparto (17 → 18), con la regla de Recibos (cuadre 4.26.273).
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  // La última cuota con su ajuste (`debtUltimaAjuste`, 07) es la que dice el aviso de Inicio (cuadre 4.26.273).
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/ultima-cuota-descartar.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
