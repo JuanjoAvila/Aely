@@ -147,6 +147,15 @@ public class TradeRepublicPlugin extends Plugin {
                 }
                 if (wasVerify && res.optBoolean("ok", false)) {
                     prefs().edit().putBoolean("connected", true).apply();   // sesión TR establecida
+                    // Pieza 3 (01/12/2026): login bueno al registro (mide login→caída) y keepalive
+                    // con la app cerrada a partir de ahora.
+                    logKeepalive(TrKeepalive.K_LOGIN, TrKeepalive.OK, 200);
+                    TrKeepaliveScheduler.ensure(getContext());
+                }
+                // Cualquier respuesta buena demuestra sesión viva: fuera la marca de 401 y la espera.
+                if (res.optBoolean("ok", false)) {
+                    prefs().edit().remove(TrKeepalive.P_DEAD).remove(TrKeepalive.P_FAILS)
+                        .remove(TrKeepalive.P_BACKOFF).apply();
                 }
                 // NUNCA desconecta por un sync fallido (arrancar la app en frío a menudo
                 // devolvía AUTHENTICATION/401 momentáneo y borraba connected → OTP otra vez).
@@ -407,6 +416,8 @@ public class TradeRepublicPlugin extends Plugin {
     private String track(PluginCall call) {
         String id = String.valueOf(System.nanoTime());
         pending.put(id, call);
+        // El keepalive de fondo no lanza su refresh mientras el puente está rotando la sesión.
+        prefs().edit().putLong(TrKeepalive.P_BUSY, System.currentTimeMillis()).apply();
         call.setKeepAlive(true);   // la respuesta llega asíncrona por el puente
         // Red de seguridad: si una recarga se come el contexto JS y nada responde, resolvemos
         // con error en vez de dejar el botón girando para siempre. 90 s: el peor camino en frío
@@ -652,7 +663,10 @@ public class TradeRepublicPlugin extends Plugin {
     @PluginMethod
     public void logout(PluginCall call) {
         prefs().edit().putBoolean("connected", false)
-            .remove("cookieSnap").remove("cookieSnapNames").remove("cookieSnapAt").apply();  // fuera la sesión guardada
+            .remove("cookieSnap").remove("cookieSnapNames").remove("cookieSnapAt")  // fuera la sesión guardada
+            .remove(TrKeepalive.P_DEAD).remove(TrKeepalive.P_FAILS).remove(TrKeepalive.P_BACKOFF)
+            .remove(TrKeepalive.P_BUSY).remove(TrKeepalive.P_LOG).apply();
+        TrKeepaliveScheduler.cancel(getContext());
         CookieManager cm = CookieManager.getInstance();
         cm.removeAllCookies(null);
         cm.flush();
@@ -662,6 +676,53 @@ public class TradeRepublicPlugin extends Plugin {
         JSObject r = new JSObject();
         r.put("ok", true);
         call.resolve(r);
+    }
+
+    // ---- Registro del keepalive (pieza 3) ------------------------------------------
+    // La web lo sube a app_events al abrir (kind tr_keepalive) y confirma con keepaliveAck.
+    // Solo t, tipo, resultado y HTTP: ni cookies ni nombres de cookie.
+    private void logKeepalive(String kind, String outcome, int http) {
+        synchronized (TrKeepalive.LOCK) {
+            SharedPreferences p = prefs();
+            p.edit().putString(TrKeepalive.P_LOG, TrKeepalive.appendLog(p.getString(TrKeepalive.P_LOG, ""),
+                System.currentTimeMillis(), kind, outcome, http)).commit();
+        }
+    }
+
+    @PluginMethod
+    public void keepaliveLog(PluginCall call) {
+        com.getcapacitor.JSArray events = new com.getcapacitor.JSArray();
+        long until = 0;
+        String log;
+        synchronized (TrKeepalive.LOCK) { log = prefs().getString(TrKeepalive.P_LOG, ""); }
+        if (log != null && !log.isEmpty()) {
+            for (String line : log.split("
+")) {
+                Object[] f = TrKeepalive.parseLine(line);
+                if (f == null) continue;
+                JSObject e = new JSObject();
+                e.put("t", (long) f[0]); e.put("kind", (String) f[1]);
+                e.put("outcome", (String) f[2]); e.put("http", (int) f[3]);
+                events.put(e);
+                until = Math.max(until, (long) f[0]);
+            }
+        }
+        JSObject r = new JSObject();
+        r.put("events", events);
+        r.put("until", until);
+        r.put("deadAt", prefs().getLong(TrKeepalive.P_DEAD, 0));
+        call.resolve(r);
+    }
+
+    @PluginMethod
+    public void keepaliveAck(PluginCall call) {
+        long until = 0;
+        try { Long u = call.getLong("until"); if (u != null) until = u; } catch (Exception ignored) {}
+        synchronized (TrKeepalive.LOCK) {
+            SharedPreferences p = prefs();
+            p.edit().putString(TrKeepalive.P_LOG, TrKeepalive.ackLog(p.getString(TrKeepalive.P_LOG, ""), until)).commit();
+        }
+        call.resolve();
     }
 
     // ---- utilidades -----------------------------------------------------------------

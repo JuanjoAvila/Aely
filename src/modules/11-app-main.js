@@ -1451,6 +1451,8 @@ function App(){
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
     // `soloMi`: la ficha de MyInvestor lee solo MyInvestor (fallo 4 de la 277).
     if(!opts.soloMi && bridge && bridge.status){
+      // Sube lo que el keepalive de fondo apuntó con la app cerrada (pieza 3). Aparte: no frena el sync.
+      if(typeof trKeepaliveDrain==="function") trKeepaliveDrain();
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -1482,6 +1484,10 @@ function App(){
     // MyInvestor — Edge Function (funciona en web y en app). `soloTr`: la vuelta de conectar un banco.
     if(!opts.soloTr && cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
+        // Relogin silencioso (pieza 4, opt-in): a las 9 h del login o si ya caducó, antes de avisar.
+        const rel=(typeof miSilentRelogin==="function"&&r&&(r.status==="expired"||r.status==="active"))?miSilentRelogin(r.status):null;
+        return Promise.resolve(rel).then(function(x){ return x&&x.ok?Object.assign({},r,{status:"active"}):r; });
+      }).then(function(r){
         if(r&&r.status==="expired"){
           signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
@@ -1972,6 +1978,7 @@ function App(){
       mcScheduleIdle(function(){
         if(off||brokerBootOwner.current===uid||!sessionRef.current||sessionRef.current.user.id!==uid||cloudReadRef.current!==read||!read.ready||!read.valid)return;
         brokerBootOwner.current=uid;runBrokerSync();
+        if(typeof brokerSesionWatch==="function") brokerSesionWatch();   // piezas 3-4: registro TR y relogin MI con la app abierta
       });
     });
     return function(){off=true;};

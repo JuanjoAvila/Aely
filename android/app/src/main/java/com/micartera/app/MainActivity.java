@@ -33,6 +33,7 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(MiCarteraPlugin.class);       // antes de super.onCreate (así lo pide Capacitor)
         registerPlugin(TradeRepublicPlugin.class);   // puente TR (beta)
+        registerPlugin(MiCredsPlugin.class);         // MyInvestor: relogin silencioso con clave cifrada (opt-in)
         registerPlugin(AelyHapticsPlugin.class);     // UX16: ajuste táctil del sistema
         super.onCreate(savedInstanceState);
         /* La barra fina que Android dibuja en el borde pertenece a la WebView, no a los scrollers
@@ -99,6 +100,8 @@ public class MainActivity extends BridgeActivity {
         OtaCheckScheduler.ensure(this);
         // Avisos de recibos «la víspera» con la app cerrada (APK 29, 2026-07-18).
         AlertCheckScheduler.ensure(this);
+        // Keepalive de Trade Republic con la app cerrada (pieza 3, 01/12/2026). Solo si TR está conectado.
+        TrKeepaliveScheduler.ensure(this);
     }
 
     @Override
