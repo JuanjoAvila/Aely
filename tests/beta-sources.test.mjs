@@ -7110,7 +7110,7 @@ const sourceBeta269=sourceAt("c1d84d18e2bff2c6e7e1cce71272a61e4620d7bd");
 // (sus huellas cambian porque el motor que vigilan cambia, y vuelven a pedir revisión). Registro: los 120 alcances que llegan a
 // `debtPaymentState` suman al final `gemeloBancoDeCuota` (08), su prueba de pago nueva; lo demás intacto (se comprueba).
 // Sin APK nueva en este commit: `build.gradle` y `apk.json` siguen en la 64 hasta `release:apk`.
-test("Catálogo270 abre la nota 4.26.270 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y no toca la APK",()=>{
+test("Catálogo270 abre la nota 4.26.270 sin tanda nueva, deja intactas las trece vivas, declara lo que crece el registro y anuncia la APK 66",()=>{
   const before=JSON.parse(sourceBeta269("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta269("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
   assert.equal(before[0].v,"4.26.269");
@@ -7137,7 +7137,12 @@ test("Catálogo270 abre la nota 4.26.270 sin tanda nueva, deja intactas las trec
     assert.ok(integrated[id].web.some(u=>u.function==="debtPaymentState")||scopeDependencies(integrated[id],source,fns).some(f=>f.name==="debtPaymentState"),id+": llega a debtPaymentState");
   }
   const apk=JSON.parse(source("public/apk.json"));
-  assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
+  // La APK 66 sale con la web 4.26.270 (lo nativo acumulado desde la 64; la 65 fue la de beta de la 263, sin release): apk.json la anuncia sin perder las revisiones nativas de la 64.
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270");
+  assert.ok(apk.url.endsWith("/releases/download/v4.26.270/Aely-4.26.270.apk"),"apunta al asset real");
+  assert.match(apk.sha256,/^[0-9a-f]{64}$/);
+  assert.ok(Object.keys(apk.revisiones||{}).length>=16,"conserva las revisiones nativas de la 64");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle anuncia la APK 66");
   const built=betaNotes(notes,source,registro);
   assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
 });
