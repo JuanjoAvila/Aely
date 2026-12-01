@@ -682,7 +682,7 @@ function planRecibosBancos(totals, pack, gasto){
     // Sin cobro pero ya restado del «Tienes hoy» por calendario: se devuelve en su fila (revisión 237, H2).
     const yaRestado=evs.reduce(function(s,e){ return e.yaRestado?s+e.amt:s; },0);
     // `pend` es tu parte, la de la cabecera de Recibos; lo de otros que cobra el banco va en `otros`.
-    const otros=Number((pack.otrosByBank||{})[bank])||0;
+    const otros=Number(pack.otrosByBank[bank])||0;
     const b={bank:bank, known:false, bal:null, pend:(Number(pack.pendingByBank[bank])||0)-otros, otros:otros, sinRestar:sinRestar, yaRestado:yaRestado, min:null, minDay:null, shortDay:null, falta:0,
       flows:evs.filter(function(e){ return e.id!=null&&(e.kind==="income"||e.kind==="transfer")&&e.day<=ultimo; })};
     /* `minByBank` arranca en `bankBal[b]||0` también para un banco sin cuenta: con un recibo en

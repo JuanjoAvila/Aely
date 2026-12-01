@@ -618,7 +618,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
         goals.map(function(g0){
           // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
           const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
-          const eta=mt.le&&!mt.le.llega?{text:tf("mb_lib_no_llega",{n:LIB_HORIZONTE_MESES/12,x:eur0(mt.le.necesario)})}:mt.eta||{text:""};
+          const eta=mt.noLlega||mt.eta&&mt.eta.text;
           return React.createElement("div",Object.assign({key:g.id,className:"v4-goal v4-tocable","data-inicio-meta":g.id,"aria-label":g.name},
               tocable(function(){ if(onGoPlan) onGoPlan("metas",{goalId:g.id}); })),
             React.createElement("div",{style:{display:"flex",alignItems:"center",gap:10}},
@@ -630,7 +630,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               React.createElement("div",{className:"serif num v4-goal-pct",style:{fontWeight:600,fontSize:18}}, mt.obj==null?"—":Math.round(pct)+"%")
             ),
             React.createElement("div",{className:"bar"}, React.createElement("i",{style:{width:pct+"%"}})),
-            eta.text && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)"}}, eta.text)
+            eta && React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)"}}, eta)
           );
         })
       )

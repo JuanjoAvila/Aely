@@ -1710,11 +1710,12 @@ function metaVista(g, state, totals, nowMs){
 /* Una meta tal como la cuentan Inicio y la ficha de Plan: lo ahorrado, el objetivo (null = «—»), el % y la previsión.
    Inicio leía `metaConAportes` y Plan `metaVista`, y la misma meta decía dos objetivos (colchón «de 16.000 · 51 %»
    frente a «de 10.600 · 77 %»; Libertad «de 0 € · ¡Conseguida!» frente a «91 %», feedback 1/12/2026). Sin objetivo
-   no hay previsión: `goalEta` con objetivo 0 diría «conseguida». En Libertad el ritmo es lo que aportas (`gv.monthly`). */
+   no hay previsión: `goalEta` con objetivo 0 diría «conseguida». En Libertad el ritmo es lo que aportas (`gv.monthly`).
+   Libertad a cientos de años vista: sin fecha, `noLlega` dice lo que haría falta al mes (`libertadEstado`). */
 function metaTarjeta(g, state, totals, nowMs){
   const lib=metaKindDe(g)==="libertad", gv=metaVista(g, state, totals, nowMs);
   const obj=gv.sinObjetivo?null:(Number(gv.target)||0), saved=gv.saved||0, pct=obj>0?Math.min(100,saved/obj*100):0;
-  const ritmo=metaRitmoMensual(state, lib?gv:g);
+  const ritmo=metaRitmoMensual(state, lib?gv:g), le=lib&&obj>0&&!gv.done?libertadEstado(obj-saved, ritmo):null;
   return {gv:gv, obj:obj, pct:pct, ritmo:ritmo, eta:obj>0?goalEta(gv, ritmo):null,
-    le:lib&&obj>0&&!gv.done?libertadEstado(obj-saved, ritmo):null};
+    noLlega:le&&!le.llega?tf("mb_lib_no_llega",{n:LIB_HORIZONTE_MESES/12,x:eur0(le.necesario)}):null};
 }

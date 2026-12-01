@@ -573,13 +573,12 @@ function MbCuentas({g,ef,obj,h}){
 }
 function MbFicha({g,state,totals,h,onClose}){
   const kind=metaKindDe(g), lib=kind==="libertad";
-  // Las mismas cifras que la tarjeta de Inicio (`metaTarjeta`). Libertad a cientos de años vista: `le`, sin fecha.
+  // Las mismas cifras que la tarjeta de Inicio (`metaTarjeta`), también el «no llega» de la Libertad.
   const mt=metaTarjeta(g,state,totals), gv=mt.gv, gm=gastoRealMedio(state), p=gv.cartera, a=gv.aportacion;
   const listo=useMbListo();
   const cierra=useRef(null);
-  const obj=mt.obj, saved=gv.saved||0, pct=mt.pct, ritmo=mt.ritmo, eta=mt.eta, le=mt.le;
-  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):le&&!le.llega?tf("mb_lib_no_llega",{n:LIB_HORIZONTE_MESES/12,x:eur0(le.necesario)})
-    :(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
+  const obj=mt.obj, saved=gv.saved||0, pct=mt.pct, ritmo=mt.ritmo, eta=mt.eta;
+  const estado=gv.sinObjetivo?t(lib?"mb_sin_gasto_l":"mb_sin_gasto_c"):mt.noLlega||(rptSinPunto(eta&&eta.text)||t("rpt_m_sin_prevision"))+(lib&&!gv.done&&ritmo>0?" · "+t("mb_sin_mercado"):"");
   const raro=(gm.meses||[]).filter(function(f){ return f.atipico; }).map(function(f){ return monthLong(f.m-1); });
   // Lo que se quedó fuera de la media se dice: un mes sin datos y el banco cuyo gasto no cuenta (rev-metas-dinero H3/H4).
   const vacio=(gm.vacios||[]).map(function(f){ return monthLong(f.m-1); });
