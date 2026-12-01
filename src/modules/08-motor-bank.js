@@ -5906,7 +5906,8 @@ function aporteHogarPrueba(s, c, tx){
   const nombre=recNorm([tx.merchant,tx.obName,tx.concept,tx.note].join(" "));
   if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(nombre)) return null;
   const claves=[c.texto||c.persona].concat(c.aprendidos).map(recNorm).filter(Boolean);
-  const casa=function(k){ return (" "+nombre+" ").indexOf(" "+k+" ")>=0||nombre.indexOf(k)>=0; };
+  // Palabra completa: «Ana» no casa dentro de «Mariana» ni de «Banana» (fallo 01/12/2026).
+  const casa=function(k){ return (" "+nombre+" ").indexOf(" "+k+" ")>=0; };
   const texto=claves.length?claves.some(casa):null;
   const imp=Math.abs(Number(tx.amount));
   const cerca=function(esp){ return esp>0&&Math.abs(imp-esp)<=esp*c.tol+0.005; };
@@ -5924,15 +5925,22 @@ function aporteHogarPrueba(s, c, tx){
 /* «¿ES LA APORTACIÓN DEL HOGAR?» Un ingreso que no entró solo como aportación pero se le parece:
    casa el texto configurado con otro importe, o trae el importe esperado con otro texto. Devuelve
    el mes al que iría (si es por texto con otro importe, el de su fecha), o null. No pregunta por la
-   nómina, ni por lo que ya dijo que no, ni por lo que ya es aportación. */
+   nómina, ni por lo que ya dijo que no, ni por lo que ya es aportación.
+   Fallo 01/12/2026: los 600 € entraron como TRASPASO (el servidor no conoce el hogar) y él los
+   pasó a ingreso y les puso nombre. Por eso también pregunta por una entrada en «traspaso» que no
+   es un traspaso propio (`traspasoPropioDerivado`), y cuando casan texto e importe («ambos»): si
+   sigue sin ser aportación es que no entró por `aporteHogarMarca` o que él la editó, y nada
+   automático pisa su edición. «Sí» solo cambia la categoría de esa misma fila. */
 function aporteHogarDuda(s, tx){
   const c=convivenciaDe(s);
-  if(!c||!tx||tx.category!=="ingreso"||tx.possibleDup) return null;
+  if(!c||!tx||tx.possibleDup||!(Number(tx.amount)<0)) return null;
+  if(tx.category!=="ingreso"&&!(tx.category==="traspaso"&&!traspasoPropioDerivado(tx,s))) return null;
   if(c.no.indexOf(keyOfExpense(tx))>=0) return null;
   const p=aporteHogarPrueba(s, c, tx);
   if(!p) return null;
   if(p.texto===true&&!p.mes) return {mes:p.ym, motivo:"importe"};
   if(p.mes&&p.texto!==true) return {mes:p.mes, motivo:"texto"};
+  if(p.mes&&p.texto===true) return {mes:p.mes, motivo:"ambos"};
   return null;
 }
 // Los ingresos de ese mes (y, m = 1-12) que merecen la pregunta, del más reciente al más antiguo.

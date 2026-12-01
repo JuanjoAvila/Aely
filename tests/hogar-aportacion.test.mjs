@@ -173,7 +173,9 @@ t("(d) pregunta por un ingreso que se le parece y no por la nómina ni por lo qu
   assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, porTexto))), { mes: "2026-12", motivo: "importe" });
   assert.equal(cli.aporteHogarDuda(s, nomina), null);
   assert.equal(cli.aporteHogarMes(s, exacta), "2026-12");
-  assert.equal(cli.aporteHogarDuda(s, exacta), null, "la que casa entra sola, sin preguntar");
+  // La que casa entra sola por `aporteHogarMarca`; si sigue en «ingreso» es que entró por otra vía o él la
+  // editó: se pregunta, nunca se cambia sola (fallo 01/12/2026).
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, exacta))), { mes: "2026-12", motivo: "ambos" });
   assert.equal(cli.aporteHogarDuda(s, ya), null);
   assert.equal(cli.aporteHogarDuda(base(), porImporte), null, "sin convivencia no pregunta");
   const conTodo = Object.assign({}, s, { expenses: [porImporte, porTexto, nomina, ya] });
@@ -202,6 +204,62 @@ t("(d) «sí» la apunta con su mes y aprende el texto; «no» deja de preguntar
   assert.equal(no.expenses[0], otro);
   assert.equal(cli.aporteHogarDuda(no, otro), null);
   assert.equal(cli.aporteHogarDudas(no, 2026, 12).length, 0);
+});
+
+/* ---------- (g) el caso real del 01/12: entró como traspaso y él la editó ---------- */
+// 600 € en el banco del día a día, sin nombre («Movimiento»), en «traspaso» porque el servidor no conoce el
+// hogar. Él la pasó a «ingreso» y la renombró «Recibo de Ana». Nombres inventados.
+const CONV_ANA = { activa: true, persona: "Ana", importe: 600, desde: "2026-12-01", hasta: null, matcher: { tol: 0.15 }, cats: ["super"], historial: [] };
+const llegada = (extra = {}) => fila(2026, 12, 1, -600, "Movimiento", "traspaso",
+  Object.assign({ id: "tr600", obName: "Movimiento", source: "ob" }, extra));
+const editada = () => llegada({ category: "ingreso", merchant: "Recibo de Ana", note: "lo de casa" });
+function baseDos(expenses) {
+  return base({ convivencia: CONV_ANA, expenses,
+    accounts: [{ id: "a1", ent: "trade_republic", role: "diario", value: 2000 }, { id: "a2", ent: "sabadell", role: "fijos", value: 4000 }],
+    settings: { expenseBanks: ["trade_republic"], profile: { fullName: "Juan Ejemplo" } } });
+}
+t("(g) una entrada en «traspaso» que no es un traspaso propio también pregunta", () => {
+  const s = baseDos([llegada()]);
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, s.expenses[0]))), { mes: "2026-12", motivo: "texto" });
+  assert.deepEqual(cli.aporteHogarDudas(s, 2026, 12).map((e) => e.id), ["tr600"]);
+});
+t("(g) la fila que él editó («Recibo de Ana», ingreso) pregunta aunque casen nombre e importe", () => {
+  const s = baseDos([editada()]);
+  assert.deepEqual(JSON.parse(JSON.stringify(cli.aporteHogarDuda(s, s.expenses[0]))), { mes: "2026-12", motivo: "ambos" });
+});
+t("(g) «sí» cambia la categoría de ESA fila: sin duplicar, con su nombre y su nota", () => {
+  const s = baseDos([editada(), fila(2026, 12, 1, 0.85, "Super Ejemplo", "super")]);
+  const si = cli.aporteHogarConfirmar(s, "tr600");
+  assert.equal(si.expenses.length, 2, "no inserta otra fila");
+  const e = si.expenses.find((x) => x.id === "tr600");
+  assert.equal(e.category, "hogar_aporte");
+  assert.equal(e.hogarMes, "2026-12");
+  assert.equal(e.merchant, "Recibo de Ana", "respeta su nombre");
+  assert.equal(e.note, "lo de casa", "y su nota");
+  assert.equal(e.obName, "Movimiento");
+  assert.equal(e.source, "ob", "misma fila de banco");
+  assert.equal((si.convivencia.matcher.aprendidos || []).length, 0, "«Movimiento» es genérico: no se aprende");
+  assert.equal(cli.aporteHogarDuda(si, e), null, "ya no pregunta");
+  assert.equal(cli.hogarDelMes(si, 2026, 12).aporte, 600);
+  // Desde la llegada sin editar (en traspaso), igual: misma fila, nada que aprender.
+  const s2 = cli.aporteHogarConfirmar(baseDos([llegada()]), "tr600");
+  assert.equal(s2.expenses.length, 1);
+  assert.equal(s2.expenses[0].category, "hogar_aporte");
+  assert.equal(s2.expenses[0].merchant, "Movimiento");
+});
+t("(g) un traspaso propio de 600 € entre sus bancos no pregunta", () => {
+  const sale = fila(2026, 12, 1, 600, "TRANSFERENCIA A JUAN EJEMPLO", "traspaso", { id: "sal600", ent: "sabadell", status: "BOOK" });
+  const entra = llegada({ status: "BOOK" });
+  const s = baseDos([sale, entra]);
+  assert.equal(cli.traspasoPropioDerivado(entra, s), true, "la pareja es suya");
+  assert.equal(cli.aporteHogarDuda(s, entra), null);
+});
+t("(g) la persona casa por palabra completa: «Ana» no casa dentro de «Mariana»", () => {
+  const s = baseDos([]);
+  const otra = fila(2026, 12, 3, -450, "BIZUM DE MARIANA", "ingreso");
+  assert.equal(cli.aporteHogarDuda(s, otra), null, "ni texto ni importe");
+  assert.equal(cli.aporteHogarMes(s, fila(2026, 12, 3, -600, "TRANSFERENCIA DE MARIANA", "ingreso")), null, "no entra sola");
+  assert.equal(cli.aporteHogarMes(s, fila(2026, 12, 3, -600, "TRANSFERENCIA DE ANA", "ingreso")), "2026-12");
 });
 
 /* ---------- (e) previsión en Plan ---------- */
