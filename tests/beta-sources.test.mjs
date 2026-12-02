@@ -7114,14 +7114,62 @@ const sourceCierre271=sourceAt("61e451f041a0ed6b07b92af19f9026c1170adeb9");
 const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 // La 273 servida (cabeza de beta antes de la 274): 826040391, el cierre de la 273 con su evidencia. Catálogo273 pasa a histórico con la 274.
 const sourceBeta273=sourceAt("826040391e82559ac9318e6b647a238d9e4d6b25");
+// La 274 servida (cabeza de beta antes de la 275): 86250246f, la 274 con su registro del redondeo y el CI rápido. Catálogo274 pasa a histórico con la 275.
+const sourceBeta274=sourceAt("86250246f480654551636ad5e1311112f47c0910");
+// 4.26.275 (02/12/2026): sobre la 4.26.274, en `claude/bancos-limpios`: Mis bancos separa las conexiones cuyas cuentas él
+// quitó de Cartera (`bankLinkSinCuentas`, 08) en «Sin cuentas en Cartera» con «Quitar conexión», y fuera la tarjeta
+// «¿Cuadran tus recibos con el banco?» (`Reconcile`, 08 y su pintado en 10). Nota sin tanda nueva. Registro: los siete alcances
+// que vigilan `BankPanel` suman `bankLinkSinCuentas` (y `obAccountHidden` los que no lo tenían) y plan-recibos-t6 suelta el
+// ancla del alta de `Reconcile`. Sin APK nueva.
+test("Catálogo275 abre la nota 4.26.275 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta274("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta274("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.274");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|bankLinkSinCuentas|Reconcile|obHidden|bank_links|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,2,lang+": dos puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: sin descriptores nuevos; quien vigila BankPanel suma lo que ahora llama (bankLinkSinCuentas y obAccountHidden),
+  // al final, y plan-recibos-t6 pierde el ancla del alta de Reconcile, que ya no existe.
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const esperado=structuredClone(integrated),M8="src/modules/08-motor-bank.js";
+  const conBankPanel=Object.keys(esperado).filter(k=>(esperado[k].web||[]).some(u=>u.function==="BankPanel"));
+  assert.deepEqual(conBankPanel.sort(),["bancos-acuse-reconexion","bancos-sin-hueco","beta-243","beta-245","beta-246","beta-247","dinero-238"],"los siete que vigilan BankPanel");
+  for(const k of ["bancos-acuse-reconexion","bancos-sin-hueco","beta-243","beta-245","beta-246","beta-247","dinero-238"]){
+    const w=esperado[k].web;w.push({file:M8,function:"bankLinkSinCuentas"});
+    if(!w.some(u=>u.function==="obAccountHidden"))w.push({file:M8,function:"obAccountHidden"});
+  }
+  const t6=esperado["plan-recibos-t6"].web,j=t6.findIndex(u=>u.file===M8&&typeof u.from==="string"&&u.from.includes("conMesDeAlta({id:uid(),name:nc.merchant"));
+  assert.ok(j>=0,"plan-recibos-t6 anclaba el alta de Reconcile");t6.splice(j,1);
+  assert.deepEqual(registro,esperado,"el registro suma lo que llama Mis bancos y suelta el ancla de Reconcile");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta274(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Mis bancos (BankPanel, 10) y el motor que lo alimenta (08) solo los vigilan cuatro de las trece vivas: vuelven a pedir
+  // revisión. Quitar Reconcile no mueve a ninguna otra.
+  assert.deepEqual(cambian,["beta-247","beta-246","beta-245","beta-243"],"cambian las que vigilan Mis bancos");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.274 (01/12/2026): sobre la 4.26.273, en `claude/cuadre-274`: lo que quedaba de `claude/recibos-centimos` tras b4c03a096
 // (05222cf6f..41288001b): Deudas cuenta lo cobrado a trozos y lo que cobró el banco, la última cuota admite hasta el 1 % de
 // ajuste, «¿Te llega?» separa la parte de otros por banco y Inicio cuenta cada meta con las cifras de Plan (`metaTarjeta`).
 // Nota sin tanda nueva. Registro: beta-266 suma `metaTarjeta` tras `metaVista`, y beta-247 el redondeo del banco
 // (`debtPaymentState` lo usa desde 89a8850c1 para las piezas a mano). Sin APK nueva.
-test("Catálogo274 abre la nota 4.26.274 sin tanda nueva, declara las vivas que cambian con el cuadre, lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo274 histórico abre la nota 4.26.274 sin tanda nueva, declara las vivas que cambian con el cuadre, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta273("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta273("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta274(f));
   assert.equal(before[0].v,"4.26.273");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

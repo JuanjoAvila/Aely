@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.275",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Mis bancos, solo con los bancos que usas",
+      "en": "My banks, only with the banks you use",
+      "ca": "Els meus bancs, només amb els bancs que fas servir"
+    },
+    "items": {
+      "es": [
+        "Mis bancos ya no muestra los bancos cuyas cuentas quitaste de Cartera; quedan aparte por si quieres quitar la conexión.",
+        "Desaparece «¿Cuadran tus recibos con el banco?» de Mis bancos."
+      ],
+      "en": [
+        "My banks no longer shows banks whose accounts you removed from Portfolio; they are set aside in case you want to remove the connection.",
+        "“Do your bills match the bank?” is gone from My banks."
+      ],
+      "ca": [
+        "Els meus bancs ja no mostra els bancs dels quals vas treure els comptes de Cartera; queden a part per si vols treure la connexió.",
+        "Desapareix «Quadren els teus rebuts amb el banc?» d’Els meus bancs."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.274",
     "d": "2026-12-01",
     "t": {
