@@ -129,11 +129,16 @@ const FILTROS = [
   [/\bES\d{22}\b/g, "ES·· ···· ···· ···· ···· ····", "IBAN"],
   [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "···@···", "correo"],
   [/\+34\s?\d{9}\b/g, "+34 ··· ··· ···", "teléfono"],
+  // El token de ingest acabó publicado en docs y el espejo lo volvía a sacar de la memoria
+  // local (2026-12-02). Cualquier `?token=` o `INGEST_TOKEN = …` con valor real sale tachado.
+  [/([?&]token=)(?!<)[A-Za-z0-9_-]{6,}/g, "$1<INGEST_TOKEN>", "token de ingest"],
+  [/(INGEST_TOKEN\s*[=:]\s*`?)(?!<)[A-Za-z0-9_-]{6,}/g, "$1<INGEST_TOKEN>", "token de ingest"],
 ];
 /* Red de seguridad: si algo de esto sobrevive al filtro, no se publica nada. */
 const PROHIBIDO = [
   [/^[ \t]*originSessionId\s*:/mi, "metadatos de sesión local"],
   [/\bES\d{22}\b/, "un IBAN"],
+  [/[?&]token=(?!<)[A-Za-z0-9_-]{6,}|INGEST_TOKEN\s*[=:]\s*`?(?!<)[A-Za-z0-9_-]{6,}/, "un token de ingest"],
   [/\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/, "un correo"],
   [/\bES(?:[ -]*\d){22}\b/, "un IBAN separado"],
   [/\b[a-z]:[\\/]|\\\\[^\s\\]+\\/i, "una ruta absoluta de Windows"],
