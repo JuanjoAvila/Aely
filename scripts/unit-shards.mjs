@@ -51,13 +51,14 @@ export function parseShard(shard) {
  * @param {string[]} names
  * @param {number} n
  * @param {Record<string, number>} [pesos]
+ * @param {number} [defecto] peso de lo que no está en la tabla (los e2e usan el suyo)
  * @returns {string[][]}
  */
-export function repartoUnit(names, n, pesos = PESOS) {
+export function repartoUnit(names, n, pesos = PESOS, defecto = PESO_DEFECTO) {
   if (!Number.isInteger(n) || n < 1) throw new Error("repartoUnit: n tiene que ser un entero ≥ 1");
   const dup = names.find((x, k) => names.indexOf(x) !== k);
   if (dup) throw new Error("repartoUnit: nombre repetido «" + dup + "»");
-  const peso = (x) => (Object.hasOwn(pesos, x) ? pesos[x] : PESO_DEFECTO);
+  const peso = (x) => (Object.hasOwn(pesos, x) ? pesos[x] : defecto);
   const orden = names.map((x, k) => [x, k]).sort((a, b) => peso(b[0]) - peso(a[0]) || a[1] - b[1]);
   const carga = Array(n).fill(0);
   const dueno = new Map();
@@ -73,11 +74,11 @@ export function repartoUnit(names, n, pesos = PESOS) {
 }
 
 /** Los nombres que le tocan al trozo «i/N». Sin shard, todos. */
-export function trozoUnit(names, shard, pesos = PESOS) {
+export function trozoUnit(names, shard, pesos = PESOS, defecto = PESO_DEFECTO) {
   if (!shard) return names.slice();
   const p = parseShard(shard);
   if (!p) throw new Error("shard inválido «" + shard + "» (va como i/N)");
-  return repartoUnit(names, p.n, pesos)[p.i - 1];
+  return repartoUnit(names, p.n, pesos, defecto)[p.i - 1];
 }
 
 /* BETA-SOURCES EN VARIOS PROCESOS CUANDO VA ENTERO (2/12/2026). El deploy de Pages de la 4.26.274

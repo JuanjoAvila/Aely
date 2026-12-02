@@ -44,7 +44,7 @@ export const CORE = [
   "scripts/run-tests.mjs",
   // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
   // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
-  "scripts/unit-shards.mjs", "scripts/suite-verificada.mjs",
+  "scripts/unit-shards.mjs", "scripts/e2e-shards.mjs", "scripts/suite-verificada.mjs",
   // Reparar el guardián de revisión tras un CI fallido no puede publicar la unión
   // pendiente sólo con Node y saltarse sus pantallas (publicador109, 8/10/2026).
   "tests/beta-veredictos.test.mjs",

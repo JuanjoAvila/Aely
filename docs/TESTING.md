@@ -1260,8 +1260,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   no corre ninguno es rojo. Los dos inventarios de mutantes («cada llamada de lógica…» y «cada
   dato leído…») recorren todo el registro y solo el de lógica eran 22 de los 38 min en local:
   corren en todos los trozos y cada uno muta solo los alcances que le tocan, con el recuento
-  mínimo (561 / 160) contado sobre el total · `e2e` = e2e funcionales con `--shard` de Playwright
-  (`--pass-with-no-tests`: un plan de tres specs deja shards vacíos y eso es verde) · `e2e-perf` =
+  mínimo (561 / 160) contado sobre el total · `e2e` = e2e funcionales; con `--shard` el trozo lo
+  decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
+  de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
+  (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
   los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
   `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 8).
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba

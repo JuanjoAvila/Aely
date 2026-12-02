@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
+import { trozoE2E } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -32,7 +33,7 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
      unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
                    scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
      beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
-     e2e           build + e2e funcionales (con --shard, el trozo i de N de Playwright)
+     e2e           build + e2e funcionales (con --shard, su trozo por peso: scripts/e2e-shards.mjs)
      e2e-perf      build + e2e de rendimiento, con un worker */
 function argOf(name) {
   const eq = process.argv.find((a) => a.startsWith(name + "="));
@@ -602,11 +603,12 @@ if (!e2ePart) {
   // daba 108/109 ms en dos completas y pasaba aislado (15/9). Medir después conserva
   // el umbral real; los funcionales siguen en paralelo y ningún caso del plan se pierde.
   const isPerf = p => p.replaceAll("\\", "/").endsWith("/tr-emparejado-rendimiento.spec.mjs") || p.replaceAll("\\", "/").endsWith("/dashboard-memo-profile.spec.mjs") || p.replaceAll("\\", "/").endsWith("/inicio-v42-rendimiento.spec.mjs") || /(?:^|\/)rendimiento(?:-(?:tabs|sostenido))?\.spec\.mjs$/.test(p.replaceAll("\\", "/"));
-  // En un trozo, un shard puede quedarse sin specs (plan acotado a pocos ficheros): eso es un
-  // verde legítimo, no un «No tests found». Rendimiento NUNCA se trocea: va en su propio job.
+  // El trozo lo decide scripts/e2e-shards.mjs por peso medido, no `--shard` de Playwright (que
+  // reparte por número de tests y dejaba un trozo con el doble de tiempo que otro, #535). Un trozo
+  // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
+  // Rendimiento NUNCA se trocea: va en su propio job.
   const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", specs.filter(p => !isPerf(p)),
-      shard ? ["--shard=" + shard, "--pass-with-no-tests"] : []]] : []),
+    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), []]] : []),
     ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
   ];
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");
