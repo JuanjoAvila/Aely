@@ -42,8 +42,11 @@ t("sin avisos o sin filas, nada", () => {
 
 const src = fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8");
 t("los DOS retornos del banco (APK y web) limpian el cartel antes del sync", () => {
-  assert.ok(/limpiaCartelReconectado\(\);\s*runBankSync\(\{manual:true\}\);/.test(src), "vuelta por la APK (bank|ok)");
-  assert.ok(/bankJustConnected\.current=false; limpiaCartelReconectado\(\); runBankSync/.test(src), "vuelta por la web (?bank=ok)");
+  assert.ok(/limpiaCartelReconectado\(\); leeTrasConectar\(\); \}/.test(src), "vuelta por la APK (bank|ok)");
+  assert.ok(/bankJustConnected\.current=false; limpiaCartelReconectado\(\); leeTrasConectar\(\)/.test(src), "vuelta por la web (?bank=ok)");
+  // Desde la 278 las dos vuelven por `leeTrasConectar`, que relee también el puente de TR: el
+  // banco tiene que seguir leyéndose PRIMERO y a mano, o el cartel caería sin sync detrás.
+  assert.ok(/leeTrasConectar=function\(\)\{\s*return Promise\.resolve\(runBankSync\(\{manual:true\}\)\)/.test(src), "leeTrasConectar lee el banco primero");
 });
 
 if (fallos) { console.error(`cartel-reconectar: ${fallos} fallo(s)`); process.exit(1); }

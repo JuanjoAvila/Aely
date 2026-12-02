@@ -4293,7 +4293,7 @@ function mcLogText(raw){
     .slice(0,2000);
 }
 // Las puertas que escriben un gasto en la nube (`subirGasto` / `borrarGastoNube`).
-const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill"];
+const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill","noti-publicidad"];
 function mcLogEvent(kind,message,detail){
   const m=String(message||"");
   if(kind==="error"&&m==="ob_absorbed"){
@@ -39043,7 +39043,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="0b28bf33c2176553a177adc2431ad26b85e666610a8386f941848a82f8d51285";
+var _rnSha="684d0d6b9c48e125571c6b7ae1c4e5ec69237ef6bdf65905ce0ff8f37052c928";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

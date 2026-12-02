@@ -179,7 +179,7 @@ function mcLogText(raw){
     .slice(0,2000);
 }
 // Las puertas que escriben un gasto en la nube (`subirGasto` / `borrarGastoNube`).
-const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill"];
+const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill","noti-publicidad"];
 function mcLogEvent(kind,message,detail){
   const m=String(message||"");
   if(kind==="error"&&m==="ob_absorbed"){
