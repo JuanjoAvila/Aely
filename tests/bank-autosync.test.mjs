@@ -177,7 +177,9 @@ test("App lanza la sola con opts.auto, tras el pull, en idle y fuera del modo pr
 });
 test("la sola calla sus fallos: el banner de bancos ya los enseña", () => {
   const sync = cut(main, "  const runBankSync=function(opts){", "  /* EL ACUSE SE GUARDA");
-  assert.match(sync, /if\(!opts\.auto\) avisaSync\(opts\.manual\?opts:null, "⚠ "\+msg\)/);
+  // A mano el banco caído sale en su fila de `filasSyncBancos` (4.26.277), no en un aviso aparte.
+  assert.match(sync, /if\(!opts\.auto && !opts\.manual\) avisaSync\(null, "⚠ "\+msg\)/);
+  assert.match(sync, /if\(opts\.manual && links\.length\)\{\s*filasSyncBancos\(/);
   assert.match(sync, /if\(opts\.manual\) avisaSync\(opts,[\s\S]*else if\(!opts\.auto\) mcSiRedViva\(/);
 });
 
