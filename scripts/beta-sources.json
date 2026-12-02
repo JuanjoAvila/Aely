@@ -17321,6 +17321,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "admiteMarcaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -19056,6 +19076,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -21853,6 +21885,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ]
   },
@@ -23743,6 +23787,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -28947,6 +29003,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "edge": [
@@ -31566,6 +31634,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -33673,6 +33753,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -47999,6 +48091,110 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "incomeOwnTransferPending"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ownTransferCents"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "admiteMarcaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "edge": [
@@ -55092,6 +55288,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "edge": [
@@ -61517,6 +61725,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -70165,6 +70381,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -81754,6 +81982,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -83833,6 +84073,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -88298,6 +88550,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -93629,6 +93893,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -99258,6 +99534,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -103430,6 +103718,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "admiteMarcaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -106516,6 +106812,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "admiteMarcaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -108462,6 +108778,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -116279,6 +116607,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "edge": [
@@ -122526,6 +122866,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -124877,6 +125229,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -126864,6 +127240,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -128846,6 +129234,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -130824,6 +131224,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -134611,6 +135023,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -138662,6 +139086,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -140719,6 +141155,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -142311,6 +142759,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -144665,6 +145125,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -147003,6 +147487,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -149017,6 +149525,110 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -150886,6 +151498,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -156616,6 +157240,110 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -158148,6 +158876,106 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowBancoEntra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -160424,6 +161252,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -166110,6 +166950,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -168244,6 +169096,110 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -170340,6 +171296,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -171133,6 +172101,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "native": [
@@ -173032,6 +174012,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -176110,6 +177102,106 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowBancoEntra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -178055,6 +179147,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -181695,6 +182799,110 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -184472,6 +185680,106 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowBancoEntra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -186372,6 +187680,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -188481,6 +189801,110 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "expenseCountsBudget"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
       }
     ],
     "unidades": true
@@ -190567,6 +191991,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -192665,6 +194101,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
       }
     ],
     "unidades": true
@@ -195342,6 +196790,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -198043,6 +199515,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -200791,6 +202287,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desenlazarCargoAMano"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "desmarcarCargoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
@@ -203281,6 +204801,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargosEnlazados"
       }
     ],
     "unidades": true
