@@ -88,7 +88,7 @@ t("solo service_role; security definer siempre con search_path", () => {
 
 t("cron idempotente y con nombre propio", () => {
   const un = code.indexOf("cron.unschedule('aely-retencion-purga')");
-  const sc = code.indexOf("cron.schedule(\n  'aely-retencion-purga'");
+  const sc = code.search(/cron\.schedule\(\s*'aely-retencion-purga'/);
   assert.ok(un >= 0 && sc > un, "desprogramar antes de programar");
   const otros = fs.readdirSync(migDir).filter((f) => f !== file)
     .map((f) => fs.readFileSync(path.join(migDir, f), "utf8"));
