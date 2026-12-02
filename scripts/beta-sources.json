@@ -130617,7 +130617,8 @@
           "setExpenseDup",
           "logEvent",
           "addExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "deleteExpense"
         ]
       },
       {
