@@ -5400,6 +5400,48 @@ function mcSandbox(){
 }
 function mcStateKey(){ return mcSandbox()? STATE_KEY_TEST : STATE_KEY_REAL; }
 
+/* Portabilidad RGPD (art. 20): solo EXPORTAR, nunca reimportar a mano (retirado 2026-08-04:
+   el import sobrescribía el estado entero; lo arriesgado era eso, no tener una copia legible).
+   Se redactan campos con token/secret/password/key en el nombre; el export nunca vuelve a meter
+   sesiones ni claves en el fichero. */
+const MC_EXPORT_SCHEMA=1;
+function mcExportSensitiveKey(name){
+  const k=String(name||"");
+  if(/token|secret|password|passwd/i.test(k)) return true;
+  if(/^key$/i.test(k)) return true;
+  // p. ej. apiKey, refresh_token, private_key — sin pillar «monkey» ni «category».
+  if(/(?:^|_)(?:[a-z]*_)?(?:api[_-]?)?key(?:$|_)/i.test(k)) return true;
+  if(/(?:^|_)(?:access|refresh|private|public|session|auth)[_-]?key/i.test(k)) return true;
+  return false;
+}
+function mcRedactForExport(val){
+  if(val==null) return val;
+  const t=typeof val;
+  if(t==="string"||t==="number"||t==="boolean") return val;
+  if(Array.isArray(val)) return val.map(mcRedactForExport);
+  if(t!=="object") return val;
+  const out={};
+  Object.keys(val).forEach(function(key){
+    if(mcExportSensitiveKey(key)) return;
+    out[key]=mcRedactForExport(val[key]);
+  });
+  return out;
+}
+function mcBuildUserExport(){
+  const key=mcStateKey();
+  const raw=mcLoadRaw(key);
+  if(!raw||typeof raw!=="object") throw new Error("export_empty");
+  let clone;
+  try{ clone=JSON.parse(JSON.stringify(raw)); }catch(e){ throw new Error("export_json"); }
+  return {
+    schema:MC_EXPORT_SCHEMA,
+    exportedAt:new Date().toISOString(),
+    appVersion:CONFIG.APP_VERSION,
+    stateKey:key,
+    state:mcRedactForExport(clone)
+  };
+}
+
 /* ⚠ MODO INICIAL ≠ BANCO DE PRUEBAS (11/9, SEGUNDO rechazo suyo: «sigue sin funcionar»).
    El banco de pruebas normal SIGUE LEYENDO de la nube a propósito —«probar con datos de verdad es
    justo la gracia»—, y eso es correcto para él. Pero es incompatible con «ver la app como recién
@@ -10265,6 +10307,10 @@ const LANG = {
     st_mode_hint:"Plan solo con recibos: sin deudas ni metas.",
     settings:"Ajustes", language:"Idioma", theme:"Tema de color", currency:"Moneda en pantalla",
     save:"Guardar", backup:"Copia de seguridad", st_imports:"Importaciones",
+    st_export_data:"Descargar mis datos", st_export_data_row:"Descargar mis datos",
+    st_export_data_hint:"Genera un fichero JSON con tu cartera, gastos, deudas, metas y hogar. No incluye contraseñas ni tokens.",
+    st_export_data_confirm:"Se descargará un fichero JSON con todos tus datos de la app (cuentas, gastos, deudas, metas, hogar…). No lleva contraseñas ni tokens de sesión.",
+    st_export_data_ok:"⬇️ Descargar", st_export_data_done:"✓ Copia descargada",
     eb_title:"Algo se ha torcido", eb_msg:"La app ha tenido un error al dibujar. Tus datos están a salvo. Descarga una copia por si acaso y recarga.", eb_export:"⬇️ Descargar copia de seguridad", eb_export_fail:"No se pudo descargar la copia. Recarga y prueba otra vez.", err_generic:"No ha salido bien. Prueba otra vez.", err_offline:"Sin conexión. Prueba otra vez.", err_login:"Correo o contraseña incorrectos.", err_pass:"Contraseña incorrecta.", err_registered:"Ese correo ya tiene cuenta.", err_unconfirmed:"Confirma el correo antes de entrar.", err_cloud_off:"Nube no disponible.", err_cloud_format:"La nube trae datos raros: se quedan los de este móvil.", err_cloud_pull:"No se ha podido traer lo de la nube. Lo de este móvil sigue aquí.", au_bio_need:"Configura primero la huella o el bloqueo de pantalla del móvil.", au_bio_nosupport:"Este móvil no permite usar la huella aquí.", pr_no_tickers:"Ninguna inversión tiene precio automático.", pr_login:"Inicia sesión para actualizar precios.", pr_updating:"Actualizando precios…", pr_none:"No han llegado precios. Prueba más tarde.", nav_aria:"Navegación", eb_reload:"🔄 Recargar la app",
     off_pill:"📴 Sin conexión · se guarda y sincroniza al volver",
     upd_ready:"✨ Nueva versión · toca para actualizar",
@@ -10978,7 +11024,7 @@ Object.assign(LANG.es,{
   pv_s2_h:"Dónde se alojan",
   pv_s2:"Tus datos se guardan en la UE y solo tú puedes leerlos. Los extractos se leen en el móvil y no se suben.",
   pv_s3_h:"Tus derechos",
-  pv_s3:["Acceso y portabilidad: todos tus datos se ven dentro de la app, y Ajustes → Copia de seguridad guarda una copia diaria que puedes restaurar. Si quieres una copia completa en un fichero, pídela en el correo de contacto.","Supresión: Ajustes → Tu cuenta → Borrar mi cuenta (pide contraseña). Borra tu usuario y todos sus datos.","Rectificación: puedes editar cualquier dato dentro de la app."],
+  pv_s3:["Acceso y portabilidad: todos tus datos se ven dentro de la app. Ajustes → Copia de seguridad guarda una copia diaria que puedes restaurar, y Ajustes → Descargar mis datos genera un fichero JSON completo (sin contraseñas ni tokens).","Supresión: Ajustes → Tu cuenta → Borrar mi cuenta (pide contraseña). Borra tu usuario y todos sus datos.","Rectificación: puedes editar cualquier dato dentro de la app."],
   pv_s4_h:"Contacto",
   pv_s4:"Para dudas sobre privacidad: juanjo.avila.chavero@gmail.com",
 });
@@ -13573,6 +13619,33 @@ function saveMonthReport(blob, fname, showToast){
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
   say(t("rp_saved"));
+}
+/* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
+   (`saveToDownloads`); en navegador, `<a download>` con blob. */
+function mcDownloadJsonFile(text,fname,showToast){
+  const blob=new Blob([text],{type:"application/json;charset=utf-8"});
+  const say=function(m){ if(showToast) showToast(m); };
+  const nat=natPlugin();
+  if(nat&&typeof nat.saveToDownloads==="function"){
+    const rd=new FileReader();
+    rd.onerror=function(){ say(errTxt()); };
+    rd.onload=function(){
+      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+        .then(function(){
+          return nat.saveToDownloads({name:fname,mime:"application/json",data:String(rd.result||""),
+            title:t("st_export_data_done"),body:fname});
+        })
+        .then(function(){ say(t("st_export_data_done")); },
+          function(e){ say(errTxt(e)); });
+    };
+    rd.readAsDataURL(blob);
+    return;
+  }
+  if(nat){ say(t("rp_need_apk")); return; }
+  const u=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
+  say(t("st_export_data_done"));
 }
 
 /* ============================================================
@@ -38409,7 +38482,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1a6e3441ce8846917a8f4a94660791d4c6225d1e8fd4e55b9f4eaac50fa9087c";
+var _rnSha="7ec4b12b78879d04633393fe324b1ae805ac49394509a03cbc4ad2d5bf450251";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -39219,6 +39292,22 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        fichero manual era una vía paralela que además podía sobrescribir el estado entero de golpe. */
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
+    ),
+    grp("userdata","📤",t("st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t("st_export_data_row"),null,function(){
+        askConfirm({title:t("st_export_data"),sub:t("st_export_data_confirm"),ok:t("st_export_data_ok"),cancel:t("au_close")})
+          .then(function(ok){
+            if(!ok) return;
+            try{
+              const pack=mcBuildUserExport();
+              const data=JSON.stringify(pack,null,2);
+              const fname="aely-datos-"+new Date().toISOString().slice(0,10)+".json";
+              mcDownloadJsonFile(data,fname,showToast);
+              try{ cloud.enabled()&&cloud.logUso("export_backup"); }catch(e){}
+            }catch(e){ showToast(errTxt(e)); }
+          });
+      }),
+      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
       totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
