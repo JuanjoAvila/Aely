@@ -408,7 +408,7 @@ function PlanBills({state, set, totals, charges, evidence, manageOpen, setManage
     if(x.kind==="income") return tf("v4s_row_income",{bank:entOf(x.bank).label});
     if(x.kind==="transfer"){
       var toEnt=x.to||null;
-      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&a.role==="extra"; }));
+      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&accInversion(a); }));
       return inv?tf("v4s_row_invest",{bank:entOf(toEnt).label}):tf("v4s_row_to",{bank:entOf(toEnt||x.bank).label});
     }
     if(x.kind==="debt"||x.kind==="balloon") return tf("v4s_row_debt",{name:x.name})+(x.paidBank&&x.paidBank!==x.bank?" · "+entOf(x.paidBank).label:"");

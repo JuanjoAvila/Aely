@@ -1120,9 +1120,9 @@ Object.assign(LANG.es,{
   ac_rename:"Renombrar", ac_manual_sub:"{bank} · la llevas a mano", ac_synced_sub:"{bank} · se actualiza sola", ac_balance_today:"SALDO DE HOY",
   ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Conectar banco", ac_sync_now:"↻ Sincronizar ahora", ac_reconnect:"⚠ Reconectar", ac_role_q:"¿Para qué la usas?",
-  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
+  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Solo para invertir: ni recibos ni día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
   st_stale:"datos del {day}",
-  rl_fijos:"Recibos", rl_diario:"Diario",
+  rl_fijos:"Recibos", rl_diario:"Diario", rl_inversion:"Inversiones",
   ob_imported:"🏦 {n} compras con tarjeta añadidas a Gastos",
   rp_btn:"📸 Informe del mes (imagen)", rp_spent:"Gastado este mes", rp_of_budget:"de {b} de presupuesto ({p}%)",
   rp_top:"Top categorías", rp_networth:"Patrimonio", rp_footer:"hecho con Aely",
@@ -1162,9 +1162,9 @@ Object.assign(LANG.en,{
   ac_rename:"Rename", ac_manual_sub:"{bank} · you keep it by hand", ac_synced_sub:"{bank} · updates itself", ac_balance_today:"BALANCE TODAY",
   ac_delta_month:"↑ {x} this month", ac_delta_month_down:"↓ {x} this month", ac_eom:"end of month: {x}", ac_spark_from:"14 days ago", ac_spark_to:"today", ac_spark_new:"chart from today",
   ac_fix_balance:"✏️ Fix balance", ac_connect:"🔗 Connect bank", ac_sync_now:"↻ Sync now", ac_reconnect:"⚠ Reconnect", ac_role_q:"What do you use it for?",
-  ac_role_fijos:"For the bills", ac_role_fijos_d:"Power, phone and rent come out of here.", ac_role_diario:"For day to day", ac_role_diario_d:"This is the card you pay groceries and bars with.", ac_role_ambos:"Both", ac_role_ambos_d:"Bills and day to day come out of here.", ac_last_movs:"Latest from this account", ac_last_bank:"Latest from {bank}", ac_see_all:"See all ›", ac_change_sign:"Change sign",
+  ac_role_fijos:"For the bills", ac_role_fijos_d:"Power, phone and rent come out of here.", ac_role_diario:"For day to day", ac_role_diario_d:"This is the card you pay groceries and bars with.", ac_role_ambos:"Both", ac_role_ambos_d:"Bills and day to day come out of here.", ac_role_inversion:"For investing", ac_role_inversion_d:"Only for investing: no bills, no day to day.", ac_last_movs:"Latest from this account", ac_last_bank:"Latest from {bank}", ac_see_all:"See all ›", ac_change_sign:"Change sign",
   st_stale:"data from {day}",
-  rl_fijos:"Bills", rl_diario:"Daily",
+  rl_fijos:"Bills", rl_diario:"Daily", rl_inversion:"Investing",
   ob_imported:"🏦 {n} card purchases added to Spending",
   rp_btn:"📸 Month report (image)", rp_spent:"Spent this month", rp_of_budget:"of {b} budget ({p}%)",
   rp_top:"Top categories", rp_networth:"Net worth", rp_footer:"made with Aely",
@@ -1204,9 +1204,9 @@ Object.assign(LANG.ca,{
   ac_rename:"Reanomenar", ac_manual_sub:"{bank} · la portes a mà", ac_synced_sub:"{bank} · s'actualitza sola", ac_balance_today:"SALDO D'AVUI",
   ac_delta_month:"↑ {x} aquest mes", ac_delta_month_down:"↓ {x} aquest mes", ac_eom:"a final de mes: {x}", ac_spark_from:"fa 14 dies", ac_spark_to:"avui", ac_spark_new:"gràfic des d'avui",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Connectar banc", ac_sync_now:"↻ Sincronitzar ara", ac_reconnect:"⚠ Reconnectar", ac_role_q:"Per a què la fas servir?",
-  ac_role_fijos:"Per als rebuts", ac_role_fijos_d:"D'aquí surten la llum, el mòbil i el lloguer.", ac_role_diario:"Per al dia a dia", ac_role_diario_d:"Amb aquesta pagues el súper i els bars.", ac_role_ambos:"Les dues coses", ac_role_ambos_d:"Rebuts i dia a dia surten d'aquí.", ac_last_movs:"L'últim d'aquest compte", ac_last_bank:"L'últim de {bank}", ac_see_all:"Veure-ho tot ›", ac_change_sign:"Canviar el signe",
+  ac_role_fijos:"Per als rebuts", ac_role_fijos_d:"D'aquí surten la llum, el mòbil i el lloguer.", ac_role_diario:"Per al dia a dia", ac_role_diario_d:"Amb aquesta pagues el súper i els bars.", ac_role_ambos:"Les dues coses", ac_role_ambos_d:"Rebuts i dia a dia surten d'aquí.", ac_role_inversion:"Per a inversions", ac_role_inversion_d:"Només per invertir: ni rebuts ni dia a dia.", ac_last_movs:"L'últim d'aquest compte", ac_last_bank:"L'últim de {bank}", ac_see_all:"Veure-ho tot ›", ac_change_sign:"Canviar el signe",
   st_stale:"dades del {day}",
-  rl_fijos:"Rebuts", rl_diario:"Diari",
+  rl_fijos:"Rebuts", rl_diario:"Diari", rl_inversion:"Inversions",
   ob_imported:"🏦 {n} compres amb targeta afegides a Despeses",
   rp_btn:"📸 Informe del mes (imatge)", rp_spent:"Gastat aquest mes", rp_of_budget:"de {b} de pressupost ({p}%)",
   rp_top:"Top categories", rp_networth:"Patrimoni", rp_footer:"fet amb Aely",
@@ -2963,11 +2963,20 @@ function nominaYaEntro(now){                                        // ¿ya pas�
    "fijos"  → lleva recibos/cuotas/nómina (comportamiento banco de siempre).
    "diario" → de aquí sale el gasto variable del día a día (el spendFrom de siempre, TR).
    "ambos"  → UNA cuenta para todo (gente que usa un solo banco): recibos Y gasto diario.
+   "inversion" → SOLO para invertir (petición suya, 2/12/2026: «MyInvestor solo la utilizo para
+            inversiones y Revolut también»). Ni recibos (no carga el neto del banco ni se ofrece
+            para domiciliar) ni gasto diario (sus compras no cuentan). Su saldo SÍ sigue en el
+            patrimonio y en el líquido: es dinero suyo parado en el bróker, y las posiciones van
+            aparte en `investments`, así que no se cuenta dos veces. Se ancla como una de recibos
+            sin neto: lo pintado es `value` tal cual.
    `spendFrom` se mantiene sincronizado con el rol (diario/ambos → true) para que todo el
    motor existente siga funcionando sin tocar cada find(a=>a.spendFrom). Solo puede haber
    UNA cuenta diario/ambos a la vez (la UI degrada las demás a fijos). */
 function accRole(a){ return (a&&a.role) || (a&&a.spendFrom ? "diario" : "fijos"); }
 function accDaily(a){ const r=accRole(a); return r==="diario"||r==="ambos"; }   // gasto variable sale de aquí
+// «extra» ya lo leían como cuenta de inversión el banco de reserva de Apuntar y el traspaso a
+// inversión (14): se sigue respetando igual, la ficha solo escribe «inversion».
+function accInversion(a){ const r=a&&a.role; return r==="inversion"||r==="extra"; }
 // El sobre y las cuentas familiares no se ofrecen como elección de banco del widget.
 function widgetBankAccounts(s){
   return (s.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a) && a.ent!=="familia"; });
@@ -2981,12 +2990,12 @@ function widgetBankOf(s){
    la baldosa salía vacía con un «+». Solo entonces se usa el banco del widget, y solo si su gasto
    CUENTA (`expenseBankEnts`): con el `ent` puesto, un gasto de un banco que no está en esa lista pasa
    a «otro banco» y deja de sumar al gastado, mientras que sin banco sí suma. Tampoco si el banco ya
-   no está entre las cuentas o es de inversión (rol «extra»). */
+   no está entre las cuentas o es de inversión (`accInversion`). */
 function apuntarBancoReserva(s){
   const accounts=(s&&s.accounts)||[];
   if(accounts.some(function(a){ return a&&(accDaily(a)||a.spendFrom); })) return null;
   const w=widgetBankOf(s);
-  if(!w||!w.ent||accounts.some(function(a){ return a&&a.ent===w.ent&&a.role==="extra"; })) return null;
+  if(!w||!w.ent||accounts.some(function(a){ return a&&a.ent===w.ent&&accInversion(a); })) return null;
   return expenseBankEnts(s).indexOf(w.ent)>=0 ? w.ent : null;
 }
 Object.assign(LANG.es,{st_widget_bank:"Banco del widget",st_widget_auto:"Cuenta de gasto diario",st_widget_bank_hint:"El widget usa el saldo de este banco (sus cuentas, sumadas). El presupuesto no cambia."});
@@ -3277,9 +3286,13 @@ function applyAccountRole(s, totals, id, r){
      rol de una puede pasárselo a su hermana del mismo banco: esa también se re-ancla, o su saldo
      saltaría el importe de los recibos ya cobrados sin haber tocado nada en ella. */
   const fijoTras=function(rr){ return rr==="fijos"||rr==="ambos"; };
+  /* Diaria = diario/ambos, no «todo lo que no sea fijos»: con la opción «Para inversiones» (2/12/2026)
+     esa resta le quitaba el gasto diario a TR al marcar MyInvestor, y le ponía `spendFrom` a una
+     cuenta cuyas compras no cuentan. La de inversión se ancla como una de recibos (sin neto). */
+  const diariaTras=function(rr){ return rr==="diario"||rr==="ambos"; };
   const rolTras=function(a){
     if(a.id===id) return r;
-    if(r!=="fijos" && accDaily(a)) return "fijos";     // solo puede haber UNA cuenta de gasto diario
+    if(diariaTras(r) && accDaily(a)) return "fijos";     // solo puede haber UNA cuenta de gasto diario
     return accRole(a);
   };
   /* ⚠ TODO LO QUE BAILA CON EL ROL SE SACA DEL ESTADO DE DESPUÉS, con la MISMA función que usa
@@ -3291,18 +3304,18 @@ function applyAccountRole(s, totals, id, r){
      No más copias: el estado con el rol nuevo (value intacto) pasa por la misma regla. */
   const sTras=Object.assign({},s,{accounts:(s.accounts||[]).map(function(a){
     const rr=rolTras(a);
-    return rr===accRole(a) ? a : Object.assign({},a,{role:rr, spendFrom:rr!=="fijos"});
+    return rr===accRole(a) ? a : Object.assign({},a,{role:rr, spendFrom:diariaTras(rr)});
   })});
   const ins=insumosSaldoGasto(sTras);
   const valueForRole=function(a,rr,shown){
     const pnNuevo=fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0;
-    if(rr==="fijos") return +(shown - pnNuevo).toFixed(2);
+    if(!diariaTras(rr)) return +(shown - pnNuevo).toFixed(2);
     return valueDesdeSaldo({shown:shown, injTR:ins.injTR, spentOwn:(a.ent&&ins.spentByBank[a.ent])||0, roundup:ins.roundup, monthlyInvest:ins.monthlyInvest, ambos:rr==="ambos", paidNet:pnNuevo});
   };
   // Re-anclar para conservar lo pintado no cambia con qué reglas se ancló: la marca sigue al `value` (`conValor`, 07).
   return Object.assign({},s,{accounts:s.accounts.map(function(a){
-    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign(conValor(a,valueForRole(a,r,shownOf(a))),{role:r, spendFrom:r!=="fijos"}); }
-    if(r!=="fijos" && accDaily(a)) return Object.assign(conValor(a,valueForRole(a,"fijos",shownOf(a))),{role:"fijos", spendFrom:false});
+    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign(conValor(a,valueForRole(a,r,shownOf(a))),{role:r, spendFrom:diariaTras(r)}); }
+    if(diariaTras(r) && accDaily(a)) return Object.assign(conValor(a,valueForRole(a,"fijos",shownOf(a))),{role:"fijos", spendFrom:false});
     const rr=accRole(a);
     if(Math.abs(pn(a)-(fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0))>0.005) return conValor(a,valueForRole(a,rr,shownOf(a)));
     return a;

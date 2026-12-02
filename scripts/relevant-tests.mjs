@@ -263,6 +263,10 @@ export const E2E_MAP = [
   // Quitar cualquier cuenta conectada desde su ficha (30/11/2026): el botón vive en 07 y el aviso de reconectar en 10.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
+  // «Para inversiones» en la ficha de cuenta (2/12/2026): la opción vive en 07 y el rol en 01; 08 promociona las de Open Banking.
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
   // Textos que contradecían la pantalla (auditoría 14/11/2026): portada de Plan sencillo, «libres
   // de» del ciclo, metas en Inicio sencillo, <html lang>, tipo de cambio y candado sin diálogo nativo.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/textos-claros.spec.mjs"] },

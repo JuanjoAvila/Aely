@@ -2659,19 +2659,21 @@ function promoteObAccount(s, totals, key, role, id){
   if(bal==null) return s;
   // Va al final: si el banco ya tiene una cuenta de recibos, el neto lo sigue cargando esa
   // (`cuentaDelNetoDeBanco`) y esta enseña su saldo tal cual (ronda 238).
-  const lleva=!cuentaDelNetoDeBanco(s.accounts, o.ent);
+  // Una de inversión no carga el neto de recibos de su banco: entra con el saldo tal cual.
+  const inversion=role==="inversion";
+  const lleva=!inversion&&!cuentaDelNetoDeBanco(s.accounts, o.ent);
   const base=+((bal - (lleva ? monthNetForAccount(s, o.ent, now.getFullYear(), now.getMonth()+1, now.getDate()) : 0)).toFixed(2));
   const name=((s.obLabels||{})[o.key]) || niceObName(o);
   /* Conserva la clave de orden de la fila OB: elegir un rol no debe mandar de golpe la cuenta al
      final de Cartera justo después de haberla colocado (rechazo CaixaBank 2026-09-16). */
-  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:"fijos", spendFrom:false,
+  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:inversion?"inversion":"fijos", spendFrom:false,
     accountOrderKey:"ob:"+o.key };
   if(o.iban) acc.bankIban=o.iban;                            // el sync del banco la re-ancla por IBAN
   else if(o.key) acc.bankUid=String(o.key);
   if(o.balanceAt) acc.balanceAt=o.balanceAt;
   if(o.stale) acc.balanceStale=true;
   let ns=Object.assign({},s,{ accounts:(s.accounts||[]).concat([acc]), obAccounts:(s.obAccounts||[]).filter(function(x){ return x.key!==key; }) });
-  if(role && role!=="fijos") ns=applyAccountRole(ns, totals, acc.id, role);
+  if(role && role!=="fijos" && !inversion) ns=applyAccountRole(ns, totals, acc.id, role);
   /* Si era la última OB, el orden mixto ya contiene toda la lista: alinear `accounts` aquí evita
      que lectores antiguos vean el orden previo hasta el siguiente arrastre. No cambia sus datos. */
   const saved=((ns.settings||{}).accountListOrder)||[];
@@ -2817,7 +2819,8 @@ function applyBankBalances(s, links){
         // demás del mismo banco enseñan su `value` y se anclan al saldo tal cual (ronda 238).
         const netoMes=llevaNetoDeBanco(accounts, a) ? monthNetForAccount(s, ent, cy, cm, td) : 0;
         let newBase;
-        if(role==="fijos"){
+        // Una de inversión (o el «extra» viejo) también: no lleva neto (`llevaNetoDeBanco`), base = saldo.
+        if(!accDaily(a)){
           // Pintado: value + paidNet. paidNet = monthNetForAccount → base = bal − monthNet.
           newBase=+((bal - netoMes).toFixed(2));
         } else {

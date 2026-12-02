@@ -57,9 +57,10 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   /* Las tres opciones con su FRASE. Eran tres chips sueltos y la explicación vivía en letra
      pequeña al final de la tarjeta, así que había que bajar a buscarla para saber qué hacía cada
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
-     ser la cuenta principal (eso es TR). */
+     ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
+     para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"]];
+    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
@@ -430,6 +431,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
       if(dy) return t("rl_diario");
       if(fx) return t("rl_fijos");
+      if(accInversion(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).
@@ -469,7 +471,13 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         const hasPrimary=(s.accounts||[]).some(function(x){ return accDaily(x); });
         let ns=s;
         if(r==="fijos"){
-          if(isPrimary) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          if(isPrimary||accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
+        }
+        /* Inversión: el rol va en la cuenta (sea o no la diaria) y su banco sale de los de gasto
+           diario, o sus compras seguirían sumando al presupuesto por `expenseBanks`. */
+        if(r==="inversion"){
+          ns=applyAccountRole(ns, totals, a.id, "inversion");
           return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
         }
         if(r==="diario"){
@@ -477,16 +485,21 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             ns=applyAccountRole(ns, totals, a.id, "diario");
             return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
           }
+          // Como EXTRA el rol de la cuenta no cambia: una de inversión vuelve antes a recibos, o
+          // seguiría pintándose «Para inversiones» con el banco ya contando.
+          if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
           return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:add(dOnly,a.ent)});
         }
         if(isPrimary || !hasPrimary){
           ns=applyAccountRole(ns, totals, a.id, "ambos");
           return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
         }
+        if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
         return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
       });
     };
     const rolVistaOf=function(a){
+      if(accInversion(a)) return "inversion";
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
       if(dy&&fx) return "ambos";
       if(dy) return "diario";

@@ -2162,6 +2162,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -4217,6 +4221,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -6102,6 +6110,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -7226,6 +7238,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -9067,6 +9083,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -10952,6 +10972,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -13625,6 +13649,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -17285,6 +17313,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -20890,6 +20922,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -21817,6 +21853,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ]
   },
@@ -24743,6 +24783,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -28911,6 +28955,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "edge": [
@@ -40626,6 +40674,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -44183,6 +44235,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "native": [
@@ -46155,6 +46211,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -62810,6 +62870,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -81674,6 +81738,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -86565,6 +86633,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -88218,6 +88290,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -118918,6 +118994,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "edge": [
@@ -142231,6 +142311,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -156432,6 +156516,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -172848,6 +172936,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -181511,6 +181603,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -200607,6 +200703,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -205792,6 +205892,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -207747,6 +207851,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -210255,6 +210363,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -213823,6 +213935,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -215247,6 +215363,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -218423,6 +218543,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -223593,6 +223717,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -230454,6 +230582,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
