@@ -194,6 +194,10 @@ export const E2E_MAP = [
   ...["08-motor-bank", "10-app-components", "14-v4-screens", "01-i18n"]
     .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] }; }),
   { file: "src/shell.html", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] },
+  // Permiso del banco a punto de caducar (2/12): aviso en Cartera, fuera de Mis bancos.
+  ...["02-ui-shared", "14-v4-screens", "08-motor-bank", "01-i18n"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },

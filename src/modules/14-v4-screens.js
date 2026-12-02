@@ -4867,6 +4867,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
+    React.createElement(AvisosCaducidadBanco,{state:state,onReconnect:onReconnectBank}),
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:

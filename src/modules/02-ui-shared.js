@@ -184,6 +184,9 @@ function HelpTip({text}){
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
   const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
+  if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
+    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
   return {
     titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
     sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
@@ -197,10 +200,10 @@ function avisoBancoTxt(is){
    tarjeta de ~105 px con párrafo y botón a todo el ancho: con dos bancos caídos las cuentas
    quedaban fuera de la primera pantalla de Cartera. La explicación sigue ahí, plegada: se abre
    tocando la fila (o su «?»). El «Reconectar» llama a lo mismo que antes, solo cambia dónde va. */
-function AvisosBanco({issues, onReconnect}){
+function AvisosBanco({issues, onReconnect, tono}){
   const [abierto,setAbierto]=useState(null);
   if(!issues||!issues.length) return null;
-  return React.createElement("div",{className:"v4-card v4-bank-issues"},
+  return React.createElement("div",{className:"v4-card v4-bank-issues"+(tono?" "+tono:"")},
     issues.map(function(is){
       const x=avisoBancoTxt(is), open=abierto===is.aspsp;
       return React.createElement("div",{key:"bi_"+is.aspsp,className:"v4-bank-issue"+(open?" open":"")},
@@ -216,6 +219,40 @@ function AvisosBanco({issues, onReconnect}){
         React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!open},
           React.createElement("div",null,React.createElement("p",null,x.sub))));
     }));
+}
+/* EL PERMISO DEL BANCO CADUCA PRONTO (2/12/2026). Solo se veía dentro de Mis bancos, y a Trade
+   Republic le quedaban 4 días sin que Cartera dijera nada: si caduca, el saldo se queda congelado
+   hasta que alguien entra a mirar. Va en Cartera, con la misma fila que el permiso caducado pero
+   en `--tan` (avisa sin alarmar), y solo la última semana: en Mis bancos se avisa desde 14 días,
+   aquí una fila de dos semanas acabaría siendo ruido que no se lee. Inicio no se toca. */
+const BK_AVISO_CADUCA_DIAS=7;
+function bancosQueCaducan(state, links, ahora){
+  const caidos=(state.bankIssues||[]).map(function(i){ return i&&i.aspsp; });
+  return (links||[]).filter(function(l){
+    // Lo caducado ya lo avisa `bankIssues`; sin cuentas en Cartera, aquí no hay nada que perder.
+    return l && l.status==="active" && l.valid_until && caidos.indexOf(l.aspsp_name)<0 && !bankLinkSinCuentas(state,l);
+  }).map(function(l){
+    return { aspsp:l.aspsp_name, ent:entFromAspsp(l.aspsp_name)||null, kind:"soon",
+      dias:Math.round((new Date(l.valid_until).getTime()-ahora)/86400000) };
+  }).filter(function(x){ return Number.isFinite(x.dias) && x.dias<=BK_AVISO_CADUCA_DIAS; });
+}
+function AvisosCaducidadBanco({state, onReconnect}){
+  const [links,setLinks]=useState(null);
+  useEffect(function(){
+    if(!cloud.enabled()) return;
+    let vivo=true;
+    // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
+    // cada sync o al renovar, que es cuando la fecha puede cambiar.
+    const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
+      .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
+    const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
+    lee();
+    window.addEventListener("mc-bank-links-changed",lee);
+    window.addEventListener("mc-bank-links",h);
+    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+  },[]);
+  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
+  return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
    ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
