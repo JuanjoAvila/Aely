@@ -1574,8 +1574,10 @@ function settingsDeps(settings, keys){
    guardián (`tests/inicio-deps-ajustes.test.mjs`) muta cada uno y busca los que falten.
    `accountBalanceHistory` y `settings` van aparte (`netWorthHistoryKey`, `settingsDeps`).
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
-   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
+   `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
+   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 function stateDeps(state, keys){
   const s=state||{};
@@ -1716,7 +1718,20 @@ function netWorthSeries(state, options){
   // La categoría sola no acredita un traspaso propio: dos patas únicas, opuestas,
   // en bancos presentes y cercanas. Repetir el importe meses después no vuelve ambiguo ese par.
   Object.keys(byAmount).forEach(function(key){
-    const group=byAmount[key];if(!group.some(p=>p.cents<0))return;
+    const all=byAmount[key];if(!all.some(p=>p.cents<0))return;
+    /* #342 (02/12/2026): primero los pares que ya reconoce Gastos (`traspasoPropioDerivado`, 08), con
+       su misma ventana y su mismo día. Aquí había otro emparejado que exigía «traspaso» en una pata:
+       la llegada de TR en «ingreso» con la salida en «otros» era traspaso en Gastos y en Mi ciclo, y
+       la gráfica pintaba 2.050 € de más el día que el dinero estaba en las dos cuentas. Una sola
+       regla; si en la serie el par no sale único, sigue el emparejado de siempre. */
+    const der=all.filter(p=>traspasoPropioDerivado(p.expense,state));
+    der.forEach(function(a){
+      if(a.mate)return;
+      const b=der.filter(p=>p!==a&&!p.mate&&p.bank!==a.bank&&p.cents===-a.cents&&Math.abs(diaCivilDe(p.expense)-diaCivilDe(a.expense))<=TRASPASO_VENTANA_DIAS);
+      if(b.length!==1)return;
+      a.ownTransfer=b[0].bank;b[0].ownTransfer=a.bank;a.mate=b[0];b[0].mate=a;
+    });
+    const group=der.length?all.filter(p=>!p.mate):all;
     const hinted=group.filter(p=>p.expense.category==="traspaso");if(!hinted.length)return;
     group.sort((a,b)=>a.ms-b.ms);const mates=new Map();
     hinted.forEach(a=>{

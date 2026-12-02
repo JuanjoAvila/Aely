@@ -62714,6 +62714,102 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ownTransferCents"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "incomeOwnTransferPending"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowBancoEntra"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
       }
     ],
     "unidades": true
@@ -63487,6 +63583,114 @@
       {
         "file": "src/modules/00-core.js",
         "function": "aportacionesEnDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioDerivado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "diaCivilDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "ownTransferCents"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasosPropiosCalc"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPalabras"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "incomeOwnTransferPending"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoPropioClave"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoEntradaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoSalidaApta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoDelTitular"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "traspasoTextoNeutro"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowBancoEntra"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "recAmtClose"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catRuleKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "catKey"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "aNombreDelTitular"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "entOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_CAT_RULES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasosPropiosCache"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DEBEN_PALABRAS_NO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_A_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_SOLO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_DE_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_COLA_RE"
       }
     ],
     "unidades": true
