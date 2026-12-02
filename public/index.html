@@ -1316,7 +1316,8 @@
   .pr6-cand{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--line-soft);background:var(--surface-2);
     color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s ease;}
   .pr6-cand.on{border-color:var(--mint);}
-  .pr6-cand.pend{cursor:default;opacity:.62;border-style:dashed;}
+  .pr6-cand.pend{border-style:dashed;}
+  div.pr6-cand.pend{cursor:default;opacity:.62;}
   .pr6-cand-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
   .pr6-cand-n{font-size:15px;font-weight:700;overflow-wrap:break-word;}
   /* Con Enorme el importe baja bajo el nombre (la fila envuelve) y el nombre nunca se parte a mitad de
@@ -6391,8 +6392,11 @@ const cloud = (function(){
     // anterior a la ventana de siempre (INC-2709-06); una función vieja ignora el campo. No es
     // `dateFrom`: eso abriría el histórico de solo lectura, que no toca saldos.
     // Cada lectura, a mano o sola, entra en el tope diario de la sola (`bankAutoToca`, 08).
-    async bankSync(body){
-      if(!sb) throw new Error("nube no disponible"); bankAutoCuenta();
+    // `aspsps`: solo esos bancos (la ficha de una cuenta en Cartera); sin él, todos.
+    async bankSync(body, aspsps){
+      if(!sb) throw new Error("nube no disponible");
+      const uno=Array.isArray(aspsps)&&aspsps.length>0; bankAutoCuenta(uno);
+      if(uno) body=Object.assign({},body,{aspsps:aspsps});
       const {data,error}=await sb.functions.invoke('bank-sync',{ body });
       if(error){ if(bankRateLimited(error)) bankAutoPausa(); throw error; }
       if(!data || !data.ok){ if(data&&data.error==="rate_limit") bankAutoPausa(); throw new Error((data&&data.error)||"sync falló"); }
@@ -8982,6 +8986,25 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
 /* Mezcla el pull con lo local: refresca campos de claves ya vistas y solo AÑADE las nuevas.
    Nunca elimina una clave que solo exista en local (contención 4.18.6 / FIN-07). */
 function esFilaDeBanco(e){ return e.source==="ob" || e.source==="ob-hist"; }
+/* PUBLICIDAD QUE EL LECTOR DE NOTIS APUNTÓ COMO GASTO (fallo 5 de la 277, 02/12/2026). TR mandó
+   «Invita a tus amigos… y obtén un 4,07 % TAE» y el servidor lo dio por gasto de 4,07 €. El
+   servidor ya lo descarta (`RE_PROMO` de ingest_logic); esto quita el que ya se coló. Solo filas
+   de notificación (nunca del banco ni a mano) cuyo concepto es promoción Y habla de un
+   porcentaje: las dos cosas a la vez, para no tocar un «BAR GANADEROS» ni un «TIN TIN SHOP».
+   Se quitan como un borrado (lápida + nube), así que tampoco vuelven con el pull. */
+function esPublicidadDeNoti(e){
+  if(!e || (e.source!=="macrodroid" && e.source!=="wallet")) return false;
+  const t=String((e.merchant||"")+" "+(e.note||"")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return /\b(invita|invite|obten|amigos|friends)\b/.test(t) && /%|\b(tae|tin)\b/.test(t);
+}
+/* → {state, quitados}. Sin nada que quitar devuelve el MISMO estado (no reescribe el histórico). */
+function quitaPublicidadNoti(s){
+  const list=(s&&s.expenses)||[], quitados=list.filter(esPublicidadDeNoti);
+  if(!quitados.length) return {state:s, quitados:quitados};
+  let next=Object.assign({},s,{expenses:list.filter(function(e){ return quitados.indexOf(e)<0; })});
+  quitados.forEach(function(e){ next=Object.assign(next,lapidaPon(next,expenseDeletionKey(e))); });
+  return {state:next, quitados:quitados};
+}
 /* El nombre forma parte de la clave histórica, pero no crea otra fila con el MISMO UUID.
    En copias locales antiguas conserva por separado la última edición y la última nota humana;
    sin reloj, prefiere la copia viva y, a igualdad, la última. Un importe o referencia
@@ -10144,7 +10167,7 @@ const LANG = {
     pr6_cargo_de:"cargo de {bank}", pr6_se_cobra:"Se cobra el {d} · {bank}", pr6_se_cobra_v:"Se cobra el {d} · {bank}", pr6_este_ano:"Este año {x}",
     pr6_ya_pagado_btn:"Ya está pagado", pr6_no_es_este:"No es este recibo", pr6_es_este:"Sí, es este", pr6_editar:"Editar",
     pr6_cual_cargo:"¿Cuál es el cargo?", pr6_con_cual:"¿Con cuál se pagó?", pr6_buscar_cargo:"Buscar por nombre o importe",
-    pr6_otros_cargos:"Otros cargos de {bank}", pr6_menos_cargos:"Menos cargos", pr6_sin_cargos:"Sin cargos de {bank} este mes", pr6_pend_banco:"Pendiente del banco · podrás elegirlo al confirmarse",pr6_sin_resultados:"Nada con «{q}»",
+    pr6_otros_cargos:"Otros cargos de {bank}", pr6_menos_cargos:"Menos cargos", pr6_sin_cargos:"Sin cargos de {bank} este mes", pr6_pend_banco:"Pendiente del banco · podrás elegirlo al confirmarse",pr6_pend_tocar:"Pendiente del banco · tócalo para darlo por pagado",pr6_sin_resultados:"Nada con «{q}»",
     pr6_aun_no:"Aún no se ha cobrado", pr6_marcar_a_mano:"Lo pagué de otra forma", pr6_a_mano:"Marcado a mano", pr6_a_mano_sub:"marcado a mano", pr6_a_mano_toast:"{name} marcado a mano", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} pasa a Ya pagados", pr6_undo_cambio:"No se pudo deshacer: ha cambiado mientras tanto", pr6_pagado_toast:"{name} pagado", pr6_vuelve_toast:"{name} vuelve a Por pagar", pr6_revisar_toast:"{name} pasa a Para revisar", pr6_sin_cargo:"Sin cargo del banco", pr6_link_fail:"No se ha podido enlazar ese cargo",
     pr6_fantasma:"Hace {n} meses que no se cobra", pr6_ha_subido:"Ha subido {x}", pr6_esperabas:"Esperabas {x}",
     pr6_nota_late:"Tocaba el {d} y no ha llegado", pr6_nota_diff:"Cobró {x} · esperabas {y}", pr6_nota_up:"Antes {x}",
@@ -23965,7 +23988,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
     // Caducada sin aviso pendiente: sincronizar no la arregla, hay que volver a dar permiso al banco.
     if(caducada&&typeof onReconnectBank==="function"){ onReconnectBank(a.aspsp); return; }
-    if(typeof onBankSync==="function") onBankSync();
+    // Solo el banco de esta cuenta (fallo 4 de la 277): el botón de arriba de Cartera sigue leyendo todos.
+    if(typeof onBankSync==="function") onBankSync({soloBanco:true, ent:a.ent||null, aspsp:a.aspsp||null});
   };
   const verTodos=function(){
     const nav=document.querySelector('.botnav-tab[data-tour="gastos"]');
@@ -27777,6 +27801,7 @@ function saldoLoMandaPuenteNativo(s, ent){
 }
 // Función PURA: {state, changed, synced:[{ent,bal}], obAccounts:[]}.
 function applyBankBalances(s, links){
+  const solo=obSoloDe(links);
   if(!s || !Array.isArray(links) || !links.length) return { state:s, changed:false, synced:[], obAccounts:(s&&s.obAccounts)||[] };
   const now=new Date(), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
   const accounts=(s.accounts||[]).slice();
@@ -27933,6 +27958,19 @@ function applyBankBalances(s, links){
     });
     if(!contributed && !failed) keepStale();
   });
+  /* Leído un solo banco, `obAccounts` no se rehace desde cero: las cuentas de los demás se quedan
+     como estaban y en su sitio, y las del leído entran donde estaban las suyas. */
+  if(solo){
+    const rep={}, nuevas=obAccts.splice(0);
+    links.forEach(function(l){ rep[String((l&&l.aspsp)||"").toLowerCase()]=1; });
+    let puestas=false;
+    (s.obAccounts||[]).forEach(function(o){
+      const k=String(o&&o.aspsp||"").toLowerCase();
+      if(!rep[k]&&!solo.set[k]) obAccts.push(o);
+      else if(!puestas){ puestas=true; nuevas.forEach(function(x){ obAccts.push(x); }); }
+    });
+    if(!puestas) nuevas.forEach(function(x){ obAccts.push(x); });
+  }
   // Las que él quitó en la ficha no vuelven por mucho que el banco las siga mandando.
   if(((s.settings||{}).obHidden||[]).length){
     for(let i=obAccts.length-1;i>=0;i--) if(obAccountHidden(s, obAccts[i])) obAccts.splice(i,1);
@@ -28302,8 +28340,15 @@ function categoryOfBankTx(tx){
 }
 // Aplana los movimientos enlazados conservando bancos; el diario aplica su ventana de fechas.
 const obPendingResponses=new WeakMap();
+/* Qué banco se pidió en una lectura de UNO solo (`bancoSoloDe`), colgado de la respuesta igual que
+   `obPendingResponses`: así `flattenBankTx` y `applyBankBalances` saben que lo que no viene no se
+   ha quitado, sin que cambie cómo los llama nadie. */
+const obSoloResponses=new WeakMap();
+function obSoloMarca(links, solo){ if(solo&&links&&typeof links==="object") obSoloResponses.set(links, solo); return links; }
+function obSoloDe(links){ return (links&&typeof links==="object"&&obSoloResponses.get(links))||null; }
 function flattenBankTx(links, previous){
   previous=Array.isArray(previous)?previous:[];
+  const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
   (links||[]).forEach(function(lk){
@@ -28359,6 +28404,10 @@ function flattenBankTx(links, previous){
     });
     out.length=0; kept.concat(fresh).forEach(function(x){ out.push(x); });
   }
+  // Leído UN solo banco (`bancoSoloDe`), los demás no vienen en la respuesta y eso no significa
+  // que se hayan quitado: su extracto se queda tal cual. Sin esto, sincronizar Sabadell desde su
+  // ficha vaciaba el extracto del resto (fallo 4 de la 277).
+  else if(solo) previous.forEach(function(x){ if(x&&!reported[x.ent]&&!solo.ents[x.ent]) out.push(x); });
   out.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   // El servidor ya acota por cuenta. Un tope GLOBAL de 150 dejaba fuera un banco entero
   // si otro tenía más actividad reciente, antes incluso de llegar a importObExpenses.
@@ -31703,11 +31752,24 @@ function bankAutoToca(reg, lastOk, now){
   if(!ref) return false;
   return now-ref>=BANK_AUTO_GAP_MS || ref-now>BANK_AUTO_GAP_MS;
 }
-function bankAutoAnota(reg, now){
+/* `solo`: la lectura de UN banco (su ficha en Cartera) entra en el tope del día, pero no mueve la
+   hora: si contara como lectura general, la sola de los demás bancos esperaría otras 6 h sin
+   haberlos leído nadie (retoque del fallo 4 de la 277). */
+function bankAutoAnota(reg, now, solo){
   reg=bankAutoLimpio(reg);
   const hoy=bankAutoDia(now);
-  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:now, pausa:reg.pausa};
+  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:solo?reg.at:now, pausa:reg.pausa};
 }
+/* La última lectura de TODOS los bancos. `lastBankSync` se sella en cualquier lectura porque es la
+   marca del acuse; cuando la última fue de un solo banco, `lastBankSoloAt` coincide con ella y la
+   general es la que había antes (`lastBankAll`). Si luego lee todo otro móvil, aunque sea de una
+   versión que no conoce estos campos, `lastBankSync` deja de coincidir y vuelve a mandar ella. */
+function bankUltimaGeneral(s){
+  s=s||{};
+  const solo=Number(s.lastBankSoloAt)||0;
+  return solo&&solo===Number(s.lastBankSync) ? (Number(s.lastBankAll)||0) : s.lastBankSync;
+}
+function bankSelloSolo(prev, at){ return {lastBankSoloAt:at, lastBankAll:Number(bankUltimaGeneral(prev))||0}; }
 function bankAutoPara(reg, now){ return Object.assign(bankAutoLimpio(reg),{pausa:bankAutoDia(now)}); }
 /* Lo que el banco contestó en ESTA lectura: cupo agotado o permiso rechazado. Un enlace que ya
    estaba caducado no cuenta: la Edge no lo consulta, así que no gasta nada y no debe apagar la
@@ -31721,7 +31783,7 @@ function bankAutoFrena(links){
 }
 function bankAutoLee(){ try{ return bankAutoLimpio(JSON.parse(localStorage.getItem("_bankAutoSync")||"{}")); }catch(e){ return bankAutoLimpio(null); } }
 function bankAutoGuarda(reg){ try{ localStorage.setItem("_bankAutoSync",JSON.stringify(reg)); }catch(e){} }
-function bankAutoCuenta(){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now())); }
+function bankAutoCuenta(solo){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now(),solo)); }
 function bankAutoPausa(){ bankAutoGuarda(bankAutoPara(bankAutoLee(),Date.now())); }
 /* UN BANCO POR PETICION (17/9/2026). `bank-sync` tiene un reloj global de 60 s. Al poner los
    enlaces en cola para no provocar 429, el segundo heredaba lo que hubiese dejado el primero:
@@ -32316,6 +32378,28 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
   const resto=Object.keys(movs).reduce(function(n,k){ return n+movs[k]; },0);
   if(resto) out.push("✓ "+(resto===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:resto})));
   return out;
+}
+/* UN SOLO BANCO DESDE SU FICHA (fallo 4 de la 277: «tocar un banco → sincronizar → sincroniza
+   TODOS»). El servidor filtra por `aspsps` desde el 16/9; aquí salen los nombres de ESE banco de
+   las filas de `bank_links`. Si ninguna casa, null y se leen todos como siempre: mejor eso que un
+   botón que no hace nada. `set` va en minúsculas, que es como compara el servidor. */
+function bancoSoloDe(dbLinks, sel){
+  if(!sel||(!sel.ent&&!sel.aspsp)) return null;
+  const asp=String(sel.aspsp||"").trim().toLowerCase(), names=[], set={}, ents={};
+  (dbLinks||[]).forEach(function(l){
+    const nm=String((l&&l.aspsp_name)||"").trim(), k=nm.toLowerCase(), e=nm?entFromAspsp(nm):null;
+    if(!nm||set[k]||!((asp&&k===asp)||(sel.ent&&e===sel.ent))) return;
+    set[k]=1; names.push(nm); if(e) ents[e]=1;
+  });
+  return names.length ? {aspsps:names, set:set, ents:ents} : null;
+}
+// Con un solo banco leído, los avisos de los demás siguen siendo verdad: solo se rehacen los suyos.
+function bankIssuesTrasLeer(prevIssues, links, dbLinks){
+  const nuevos=bankIssuesOf(links, dbLinks), solo=obSoloDe(links);
+  if(!solo) return nuevos;
+  return (prevIssues||[]).filter(function(i){
+    return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
+  }).concat(nuevos);
 }
 function bankIssuesOf(links, dbLinks){
   const out=(links||[]).filter(function(l){
@@ -37769,7 +37853,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),
           React.createElement("div",{className:"bk-life-l"}, st.dias<0?bkCaducado(-st.dias):bkCaduca(st.dias))),
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
-        roto && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, st.noAcct?t("bp_retry_link"):t("mb_renew_long")),
+        /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
+           que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, st.noAcct?t("bp_retry_link"):t("mb_renew_long")),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
         React.createElement("button",{type:"button",className:"bk-del","data-act":"bk-quitar",disabled:!!busy,onClick:function(){ const n=fl.aspsp_name; fs.close(); remove(n); }},
@@ -38957,7 +39043,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1022cf7d8fa8d45e9e22ba0d74c4b13a1f54592c8c2316637641d8265cba6e36";
+var _rnSha="378f5f0d4bdbbf39fa5c51084775ce0d1e317f7b9ea5e5ab41520d5c2e6db310";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -43056,14 +43142,17 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))),
       React.createElement("span",{className:"pr6-ring","aria-hidden":"true"},"✓"));
   };
-  // Sin botón ni anillo: se ve que el cargo ha llegado, pero no se puede elegir hasta que el banco lo confirme.
+  /* Un pendiente no prueba el pago (NO-GO 3/10), así que no se ENLAZA: tocarlo lo da por pagado a
+     mano, que es su palabra y no una prueba; cuando el banco lo confirme se enlaza como siempre. Antes
+     era una fila muerta y el recibo se quedaba sin poder darse por pagado (beta 4.26.277, 2/12/2026).
+     Con «No es este recibo» no: ahí el recibo ya va enlazado y marcarlo a mano no lo desenlazaría. */
   const pendRow=function(x){
     const b=expenseBankOf(x);
-    return React.createElement("div",{key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id},
+    return React.createElement(rechazo?"div":"button",{type:rechazo?undefined:"button",key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id,onClick:rechazo?undefined:marcarAMano},
       React.createElement(Mono,{ent:b,size:38}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-        React.createElement("span",{className:"pr6-cand-s"}, t("pr6_pend_banco"))),
+        React.createElement("span",{className:"pr6-cand-s"}, t(rechazo?"pr6_pend_banco":"pr6_pend_tocar"))),
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))));
   };
   // Cabecera y estado del pago.
@@ -45525,10 +45614,11 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
   // con selección parcial enseña la suma de lo marcado (sin deudas — no aplican a un subconjunto).
   const heroLab=allOn ? t(simple?"v4_money_total":"d_networth")
     : t("v4_sel_partial")+" · "+active.map(function(x){ return x.lab; }).join(" + ");
-  const doBankSync=function(){
+  // La ficha de una cuenta pasa `{soloBanco}`; el botón de arriba pasa el evento del clic, que no cuenta.
+  const doBankSync=function(sel){
     if(!onBankSync||bankBusy) return;
     setBankBusy(true);
-    Promise.resolve(onBankSync()).finally(function(){ setBankBusy(false); });
+    Promise.resolve(onBankSync(sel&&sel.soloBanco?sel:undefined)).finally(function(){ setBankBusy(false); });
   };
   const heroTarget=allOn ? (totals.netWorth||0) : active.reduce(function(a,x){ return a+x.v; },0);
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una
@@ -47516,7 +47606,11 @@ function App(){
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
         const base=Object.assign({},prev,{expenses: igual?prev.expenses:next, gemelos:cloudGemelos.length?fusionarGemelos(prev.gemelos,cloudGemelos):prev.gemelos, lastSync:Date.now()});
-        const rec=reconcileObDupes(fixMovInvasion(base));
+        // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
+        // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
+        const promo=quitaPublicidadNoti(base);
+        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
+        const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
@@ -47845,18 +47939,24 @@ function App(){
       return syncCloudExpenses().then(function(){ pullOkRef.current=Promise.resolve(true); return true; },
         function(){ return false; });
     });
+    /* `opts.solo` = {ent, aspsp}: la ficha de UNA cuenta en Cartera lee solo su banco (fallo 4 de
+       la 277). Hacen falta las filas de `bank_links` ANTES de llamar, para sacar el nombre que
+       filtra el servidor; de ahí en adelante `solo` hace que lo de los demás bancos se conserve. */
+    let solo=null;
     const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
+      return opts.solo ? pDb.then(function(db){ solo=bancoSoloDe(db, opts.solo); }) : null;
+    }).then(function(){
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
          le toca (`ack`) y aquí se devuelve el de la pulsación anterior, que se guardó en este
          dispositivo cuando sus filas ya estaban en disco (`obAckLoad`, 00-core). `acks` va
          siempre, aunque esté vacío: es lo que le dice al servidor que espere al acuse en vez
          de avanzar por su cuenta. */
-      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}), pDb]);
+      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
-      const res=par[0], dbLinks=par[1]||[];
-      const links=(res&&res.links)||[];
+      const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
+      const links=obSoloMarca((res&&res.links)||[], solo);
       // Telemetría (caso CaixaBank 2026-07-11): banco que sincroniza «bien» (ok!==false) pero no
       // trae NINGUNA cuenta con saldo utilizable → invisible para el usuario (ni rol ni patrimonio).
       // Se canta a app_events con el detalle por cuenta para poder diagnosticarlo desde Actividad.
@@ -47936,7 +48036,7 @@ function App(){
            que hoy no dio saldo conserva la hora del que sigue en pantalla. */
         const balAt=Object.assign({},prev.obBalAt);
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
-        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesOf(links, dbLinks), obBalAt:balAt });
+        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
@@ -48049,7 +48149,7 @@ function App(){
     // Se decide DESPUÉS del pull: `lastBankSync` viaja en la nube y otro móvil puede haber leído ya.
     const toca=function(){
       const s=stateRef.current||{};
-      return !parado && document.visibilityState!=="hidden" && !!s.hasBankLink && !mcSandbox() && bankAutoToca(bankAutoLee(), s.lastBankSync, Date.now());
+      return !parado && document.visibilityState!=="hidden" && !!s.hasBankLink && !mcSandbox() && bankAutoToca(bankAutoLee(), bankUltimaGeneral(s), Date.now());
     };
     const intenta=function(){
       if(!toca()) return;
@@ -48162,9 +48262,14 @@ function App(){
     else try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:true, ack:ack}})); }catch(e){}
   };
   /* Botón «Actualizar» (Cartera y Ajustes): bancos y brókers a la vez, y UN aviso con todo. */
-  const sincronizarAMano=function(){
-    const col=[];
-    return Promise.all([runBankSync({manual:true, collect:col}), runBrokerSync({manual:true, collect:col})]).then(function(){
+  /* Con `sel` ({soloBanco, ent, aspsp}, la ficha de una cuenta) solo ese banco: «tocar un banco →
+     sincronizar» leía todos (fallo 4 de la 277). De los brókers, solo si la cuenta es de uno. */
+  const sincronizarAMano=function(sel){
+    const col=[], uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
+    const brk=!uno ? runBrokerSync({manual:true, collect:col})
+      : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
+        : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
+    return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
       const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
     });
   };
@@ -48178,7 +48283,8 @@ function App(){
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
-    if(bridge && bridge.status){
+    // `soloMi`: la ficha de MyInvestor lee solo MyInvestor (fallo 4 de la 277).
+    if(!opts.soloMi && bridge && bridge.status){
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -48207,8 +48313,8 @@ function App(){
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
     }
-    // MyInvestor — Edge Function (funciona en web y en app)
-    if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
+    // MyInvestor — Edge Function (funciona en web y en app). `soloTr`: la vuelta de conectar un banco.
+    if(!opts.soloTr && cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
           signalMiStatus(true);
@@ -48229,7 +48335,7 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
@@ -48491,12 +48597,21 @@ function App(){
   /* LA VUELTA DEL BANCO, igual para la APK (`bank|…`) y la web (`?bank=…`).
      Solo cuenta si este móvil salió a conectar hace poco (`bankVueltaAdmite`, SEG-16): un `ok`
      que abra otra web o app no pinta nada ni gasta una lectura del banco. */
+  /* El saldo de TR lo manda el puente nativo, no la lectura del banco. Al volver de renovar TR solo
+     se leía el banco: el permiso nuevo traía el atraso de movimientos y el saldo pintado se desviaba
+     hasta pulsar «Sincronizar», que sí relee el puente (beta 4.26.277, 2/12/2026). */
+  const leeTrasConectar=function(){
+    return Promise.resolve(runBankSync({manual:true})).then(function(){
+      if(!saldoLoMandaPuenteNativo(stateRef.current,"trade_republic")||typeof trBridge!=="function"||!trBridge()) return;
+      return runBrokerSync({manual:true,soloTr:true});
+    });
+  };
   const bancoConectado=function(){
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
     // Sin sesión todavía (arranque en frío): la lectura sale del efecto de `uid`, más abajo.
-    if(sessionRef.current){ limpiaCartelReconectado(); runBankSync({manual:true}); }
+    if(sessionRef.current){ limpiaCartelReconectado(); leeTrasConectar(); }
     else bankJustConnected.current=true;
   };
   /* En una carga en frío la sesión aún no está en `sessionRef`: se espera a que `getSession` conteste
@@ -48673,7 +48788,7 @@ function App(){
   // era una consulta al abrir y consumía el cupo sin tocar ningún botón.
   useEffect(function(){
     if(!uid) return;
-    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); runBankSync({manual:true}); return; }
+    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); leeTrasConectar(); return; }
   },[uid, state.hasBankLink]);
 
   // Y lo mismo para los brókers que SÍ sincronizan solos (TR nativo + MyInvestor): al abrir,

@@ -7123,15 +7123,52 @@ const sourceBeta274=sourceAt("86250246f480654551636ad5e1311112f47c0910");
 const sourceBeta275=sourceAt("5c100ba93626be9550adfa69f881b1f4397cf05b");
 // La 276 servida (cabeza de beta antes de la 277): 8144fe2d6, la 276 con la aportación del hogar y #342. Catálogo276 pasa a histórico con la 277.
 const sourceBeta276=sourceAt("8144fe2d644336ff50ed53bf6ee0f4c35e991a89");
+// La 277 servida (cabeza de beta antes de la 278): c34a8fb8f, la 277 con Mis bancos = Cartera. Catálogo277 pasa a histórico con la 278.
+const sourceBeta277=sourceAt("c34a8fb8f04bb0bef4ac3fc062523b56e45ed4c3");
+// 4.26.278 (02/12/2026): sobre la 4.26.277, en `claude/fallos-277`: los cinco fallos que se vieron en la 277. La ficha de Mis
+// bancos ofrece «Renovar permiso» también si caduca pronto; el cargo pendiente de «¿Cuál es el cargo?» da el recibo por pagado
+// a mano; renovar TR relee el puente (`leeTrasConectar`); la ficha de una cuenta sincroniza solo su banco (`aspsps`,
+// `obSoloMarca`) sin aplazar la lectura sola de los demás (`bankUltimaGeneral`), y la publicidad de TR no es gasto
+// (`ingest_logic`, sin desplegar, y `quitaPublicidadNoti` en el cliente). Nota sin tanda nueva. Registro intacto. Sin APK nueva.
+test("Catálogo278 abre la nota 4.26.278 sin tanda nueva, declara las vivas que cambian con los cinco fallos, deja el registro igual y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta277("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta277("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.277");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|obBalAt|puente|bank-sync|bank_links|aspsp|macrodroid|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,5,lang+": cinco puntos familiares, uno por fallo");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: ni descriptores nuevos ni anclas movidas. Los cinco arreglos cambian funciones que los alcances ya vigilan.
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"el registro no cambia");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta277(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Las trece vuelven a pedir revisión: todas llegan a la sync de bancos (`runBankSync`, `flattenBankTx`, `applyBankBalances`,
+  // la lectura sola) o al pull de gastos, que es donde caen los arreglos 2, 4 y 5.
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas llegan a la sync de bancos o al pull de gastos");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.277 (02/12/2026): sobre la 4.26.276, en `claude/saldos-banco-cartera`: Mis bancos pinta el saldo de cada banco con
 // la misma función que Cartera (`saldoDeBancoEnlazado` → `saldoCuentaMostrada`) y fecha el de TR con la lectura del puente
 // (`horaSaldoDeBanco`; `saldoLeidoDelBanco` ya no suma `obBalAt` cuando manda el puente); la sync a mano da una fila por banco
 // (`filasSyncBancos`); Cartera avisa del permiso que caduca (`AvisosCaducidadBanco`, 02); `bank-sync` reparte los 60 s de la
 // lectura a demanda (sin desplegar). Nota sin tanda nueva. Registro: dos reanclas del aviso de la sync a mano y el cierre de
 // lectores de lo nuevo al final de cada alcance que llega a ello. Sin APK nueva.
-test("Catálogo277 abre la nota 4.26.277 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo277 histórico abre la nota 4.26.277 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta276("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta276("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta277(f));
   assert.equal(before[0].v,"4.26.276");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

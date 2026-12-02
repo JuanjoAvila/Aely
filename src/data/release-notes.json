@@ -1,5 +1,38 @@
 [
   {
+    "v": "4.26.278",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Arreglos en bancos, recibos y avisos",
+      "en": "Fixes for banks, bills and notifications",
+      "ca": "Arranjaments en bancs, rebuts i avisos"
+    },
+    "items": {
+      "es": [
+        "En Mis bancos, un banco cuyo permiso está a punto de caducar ofrece «Renovar permiso», no solo «Quitar».",
+        "En «¿Cuál es el cargo?» de un recibo, un cargo que el banco aún tiene pendiente se puede tocar para dar el recibo por pagado.",
+        "Al renovar el permiso de Trade Republic, al volver sale ya el saldo correcto, sin tener que sincronizar.",
+        "En Cartera, sincronizar desde la ficha de un banco actualiza solo ese banco, y los demás se siguen actualizando solos a su hora.",
+        "Los anuncios de Trade Republic que llegan como notificación («invita a tus amigos…») ya no se quedan apuntados como gasto."
+      ],
+      "en": [
+        "In My banks, a bank whose consent is about to expire offers “Renew consent”, not just “Remove”.",
+        "In a bill’s “Which charge is it?”, a charge the bank still has pending can be tapped to mark the bill as paid.",
+        "After renewing Trade Republic’s consent, the right balance shows up as soon as you come back, without syncing.",
+        "In Portfolio, syncing from a bank’s card updates only that bank, and the others keep updating on their own at their usual time.",
+        "Trade Republic ads that arrive as notifications (“invite your friends…”) are no longer kept as an expense."
+      ],
+      "ca": [
+        "A Els meus bancs, un banc amb el permís a punt de caducar ofereix «Renova el permís», no només «Treu».",
+        "A «Quin és el càrrec?» d’un rebut, un càrrec que el banc encara té pendent es pot tocar per donar el rebut per pagat.",
+        "En renovar el permís de Trade Republic, en tornar ja surt el saldo correcte, sense haver de sincronitzar.",
+        "A Cartera, sincronitzar des de la fitxa d’un banc actualitza només aquest banc, i els altres es continuen actualitzant sols a la seva hora.",
+        "Els anuncis de Trade Republic que arriben com a notificació («convida els teus amics…») ja no es queden apuntats com a despesa."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.277",
     "d": "2026-12-02",
     "t": {
