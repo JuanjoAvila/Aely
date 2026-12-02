@@ -966,7 +966,9 @@ también exige guardar filas sin id del prefijo antiguo completo antes de su acu
 el siguiente trozo; repetirlo conserva el máximo de iguales, sin sumar la caché. El Deno compartido
 `enablebanking.test.ts` amplía límites, repetición,100 filas, fallo del proveedor y timeout.
 `e2e/bancos-descarga-incompleta.spec.mjs` está en `E2E_MAP` de08: abre el sync manual y comprueba
-el aviso DOM y la conservación local en es/en/ca. Su registro no acredita una ejecución:
+el aviso DOM y la conservación local en es/en/ca, y que cada banco conectado tenga su fila aunque no
+re-ancle saldo (el efectivo de TR con el puente del bróker, 2/12; `filasSyncBancos` en
+`tests/sync-manual-un-aviso.test.mjs`). Su registro no acredita una ejecución:
 la entrega documenta por separado si la CI llegó a Chromium.
 
 Lectura bancaria 4.25.4: `tests/bank-sync-paging.test.mjs` ejecuta el handler real con BD y proveedor

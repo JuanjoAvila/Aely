@@ -7178,6 +7178,67 @@ function listaAvisosSync(list){
   });
   return out;
 }
+/* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
+   decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
+   palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
+   re-anclaba una cuenta (`synced`), y el de TR no ancla nada cuando su saldo lo pone el puente del
+   bróker (`saldoLoMandaPuenteNativo`). Tampoco salía nadie con otro banco a medias, y con dos al
+   día se juntaban en «2 bancos al día». Aquí cada banco de la respuesta y de `bank_links` sale en
+   su fila: al día con su saldo, al día sin saldo y por qué, o el aviso de lo que falló.
+   `issues` = `bankIssuesOf`, `warnings` = `bankReadWarnings` sin filtrar. */
+function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
+  const out=[], bancos=[], porNombre={};
+  const add=function(name, lk){
+    const k=String(name||"").trim().toLowerCase(); if(!k) return;
+    if(!porNombre[k]){ porNombre[k]={name:String(name).trim(), ent:entFromAspsp(name), lk:null}; bancos.push(porNombre[k]); }
+    if(lk) porNombre[k].lk=lk;
+  };
+  (links||[]).forEach(function(l){ if(l) add(l.aspsp, l); });
+  (dbLinks||[]).forEach(function(l){ if(l) add(l.aspsp_name, null); });
+  const movs={};
+  (added||[]).forEach(function(e){ const b=e&&(typeof expenseBankOf==="function"?expenseBankOf(e):e.ent); if(b) movs[b]=(movs[b]||0)+1; });
+  const conMovs=function(msg, ent){
+    const n=ent?movs[ent]||0:0; if(ent) delete movs[ent];
+    return n ? msg+" · "+(n===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:n})) : msg;
+  };
+  const deEnt={};   // una entidad con dos enlaces solo da una vez su saldo
+  bancos.forEach(function(b){
+    const label=b.ent?entOf(b.ent).label:b.name, k=b.name.toLowerCase(), lk=b.lk;
+    const is=(issues||[]).find(function(i){ return i && String(i.aspsp||"").toLowerCase()===k; });
+    const ws=(warnings||[]).filter(function(w){ return w && (w.ent===(b.ent||b.name)); });
+    const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
+    const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
+    if(kind){
+      out.push("⚠ "+tf(kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      return;
+    }
+    const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
+    avisos.forEach(function(w){ out.push("⚠ "+tf(w.key,{bank:label})); });
+    // Un aviso que no sea «quedan movimientos antiguos» ya dice lo que pasó: «al día» lo contradiría.
+    if(avisos.some(function(w){ return w.key!=="bank_read_pending"; })) return;
+    if(ok.length){
+      if(deEnt[b.ent]) return; deEnt[b.ent]=1;
+      const bal=ok.reduce(function(n,x){ return n+(Number(x.bal)||0); },0);
+      out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(bal)}), b.ent));
+      return;
+    }
+    if(!lk){ out.push("⚠ "+tf("bank_upd_no_leido",{bank:label})); return; }
+    if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
+    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){ out.push(conMovs(tf("bank_upd_puente",{bank:label}), b.ent)); return; }
+    // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
+    let leido=null;
+    (Array.isArray(lk.accounts)?lk.accounts:[]).forEach(function(a){
+      if(!a || (lk.accountPhases===1 ? a.balanceOk===false : a.ok===false)) return;
+      const v=pickBankBalance(a.balances); if(v!=null) leido=(leido||0)+v;
+    });
+    if(leido!=null){ out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(leido)}), b.ent)); return; }
+    if(!avisos.length) out.push(conMovs("⚠ "+tf("bank_upd_sin_saldo",{bank:label}), b.ent));
+  });
+  // Lo que entró de un banco sin fila propia no se pierde del resumen.
+  const resto=Object.keys(movs).reduce(function(n,k){ return n+movs[k]; },0);
+  if(resto) out.push("✓ "+(resto===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:resto})));
+  return out;
+}
 function bankIssuesOf(links, dbLinks){
   const out=(links||[]).filter(function(l){
     return l && l.ok===false && (l.expired || l.noacct || l.pending);
