@@ -996,12 +996,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   };
   // Lo que el banco aporta hoy a la cartera: sus cuentas leídas (y las promocionadas a «Tus
   // cuentas», que llevan su IBAN). Si no se conoce, «—»: un caducado no desaparece del mapa.
+  // Con los mismos insumos que `shownAcc` de Cartera, para que los dos números no se lleven la contraria.
+  const tt=totals||{};
   const saldoDe=function(l){
-    const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
-    const cs=(state.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; })
-      .concat((state.accounts||[]).filter(function(a){ return a&&a.bankIban&&ent&&a.ent===ent; }));
-    if(!cs.length) return null;
-    return cs.reduce(function(t,o){ return t+(toEurAmt(Number(o.value)||0,o.cur||"EUR",state)||0); },0);
+    return saldoDeBancoEnlazado(state, l, { injTR:tt.injTR||0, spentByBank:tt.spentByBank||{}, paidNetByBank:tt.paidNetByBank||{},
+      roundup:tt.roundupThisMonth||0, monthlyInvest:tt.monthlyInvestThisMonth||0 });
   };
   /* Anillo SOLO cuando hay que hacer algo (filtro de diseño 19/11): caducado, punteado en coral;
      caduca pronto, un arco `--tan` con lo que le queda de 90 días. Al día, el logo limpio. */

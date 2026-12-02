@@ -174,6 +174,8 @@ const steps = [
   // que avisar. Los tres sustos de CaixaBank del 11/9.
   ["quitar-banco-y-pendiente", ["node", "tests/quitar-banco-y-pendiente.test.mjs"]],
   ["bancos-sin-cuentas", ["node", "tests/bancos-sin-cuentas.test.mjs"]],
+  // Mis bancos y Cartera, mismo saldo por cuenta (Mis bancos sumaba la base del anclaje, 2/12).
+  ["mis-bancos-saldo", ["node", "tests/mis-bancos-saldo.test.mjs"]],
   ["mis-bancos-sin-conciliacion", ["node", "tests/mis-bancos-sin-conciliacion.test.mjs"]],
   // El día se agrupa en hora local, no en UTC: si no, el mismo día sale DOS veces de cabecera.
   // Se relanza solo con TZ=Europe/Madrid — en una máquina en UTC el fallo es invisible.

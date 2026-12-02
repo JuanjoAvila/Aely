@@ -2604,6 +2604,25 @@ function hideBankAccount(s, mark){
   if(obAccountHidden(s, m)) return s;
   return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
 }
+/* LO QUE UNA CONEXIÓN APORTA HOY, CON EL MISMO NÚMERO QUE CARTERA (2/12/2026). Mis bancos sumaba
+   el `value` crudo de las cuentas de «Tus cuentas», y ese `value` no es un saldo: es la BASE que
+   deja el anclaje (saldo leído − neto del mes, 08 `re-ancla`), sobre la que Cartera pinta
+   `saldoCuentaMostrada`. Captura suya del 2/12: Sabadell 3.626,11 € en Mis bancos y 753,67 € en
+   Cartera (−2.872,44 de recibos y traspasos del mes); Trade Republic 7.080,66 € frente a 8.645,66 €.
+   Las extra del banco (`obAccounts`) sí llevan el saldo tal cual, como en su fila de Cartera.
+   `ins` = los insumos de `shownAcc` (07): injTR, spentByBank, paidNetByBank, roundup, monthlyInvest.
+   null = el banco no tiene ninguna cuenta leída (la fila enseña «—»). */
+function saldoDeBancoEnlazado(s, l, ins){
+  if(!s||!l) return null;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const ob=(s.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; });
+  // `bankUid` también: una cuenta anclada sin IBAN es igual de suya (misma regla que `bankLinkSinCuentas`).
+  const own=ent ? (s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&(a.bankIban||a.bankUid); }) : [];
+  if(!ob.length && !own.length) return null;
+  const aEur=function(v,cur){ return toEurAmt(Number(v)||0,cur||"EUR",s)||0; };
+  return ob.reduce(function(t,o){ return t+aEur(o.value,o.cur); },0)
+    + own.reduce(function(t,a){ return t+aEur(saldoCuentaMostrada(a, ins||{}),a.cur); },0);
+}
 /* ¿LE QUEDA ALGUNA CUENTA EN CARTERA A ESTA CONEXIÓN? (1/12/2026). Quitar las cuentas en Cartera
    las esconde (arriba), pero la conexión con el banco (`bank_links`, el permiso de Enable Banking)
    sigue viva, y Mis bancos la pintaba como banco activo con «—» («Quité las cuentas en cartera pero
