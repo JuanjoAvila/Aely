@@ -587,7 +587,10 @@ const PRESUPUESTO = {
   // SUBIDO en la 4.26.278 (02/12/2026): los cinco fallos de la 277 (renovar desde Mis bancos, cargo pendiente del recibo,
   // TR al renovar, sincronizar un solo banco sin aplazar los demás y la publicidad de TR fuera de los gastos). Producto
   // pedido, ~+3,5 KiB sobre la 277: mide ~2233 KiB minificado y ~616 KiB gzip. Mismo aire que la 277: 2235 / 618.
-  minificado: 2235 * 1024,
+  // SUBIDO en la 4.26.280 (02/12/2026): los tres fallos de la cuenta de la pareja (nómina con céntimos, traspaso a TR
+  // sin IBAN y recibo enlazado a mano que no suma al presupuesto). Lógica de dinero, ~+2 KiB: mide ~2237 KiB
+  // minificado y sigue en ~616 KiB gzip. Mismo aire que la 278: 2239 (el gzip no se toca).
+  minificado: 2239 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
