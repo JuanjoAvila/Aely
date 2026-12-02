@@ -134,7 +134,7 @@ t("docs/RETENCION.md y privacy es/en/ca dicen los mismos plazos", () => {
     assert.ok(sec, `${f}: falta la sección id="retencion"`);
     assert.match(sec[0], new RegExp("\\b" + P.app_events.dias + "\\b"), `${f}: plazo de diagnóstico`);
     assert.match(sec[0], new RegExp("\\b" + P.state_backups.dias + "\\b"), `${f}: plazo de copias`);
-    assert.match(sec[0], new RegExp("\b" + RATE_DIAS + "\b"), `${f}: plazo de registros anti-abuso (prune_rate_limits)`);
-    assert.match(sec[0], new RegExp("\b" + P.lapidas_renombre_log.dias + "\b"), `${f}: plazo de lapidas_renombre_log`);
+    assert.match(sec[0], new RegExp("\\b" + RATE_DIAS + "\\b"), `${f}: plazo de registros anti-abuso (prune_rate_limits)`);
+    assert.match(sec[0], new RegExp("\\b" + P.lapidas_renombre_log.dias + "\\b"), `${f}: plazo de lapidas_renombre_log`);
   }
 });
