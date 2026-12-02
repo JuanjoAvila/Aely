@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.276",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Hogar: la aportación de la pareja, a la vista",
+      "en": "Home: the partner’s contribution, in plain sight",
+      "ca": "Llar: l’aportació de la parella, a la vista"
+    },
+    "items": {
+      "es": [
+        "La aportación de la pareja al hogar se apunta como ingreso «Aportación pareja», aparte de la nómina, y la app pregunta cuando un ingreso parece serlo.",
+        "Al pasar dinero del banco a un bróker que está en la app, el patrimonio ya no lo cuenta dos veces."
+      ],
+      "en": [
+        "The partner’s contribution to the home is recorded as “Partner contribution” income, separate from the salary, and the app asks when an income looks like one.",
+        "Moving money from the bank to a broker that is in the app no longer counts twice in net worth."
+      ],
+      "ca": [
+        "L’aportació de la parella a la llar s’apunta com a ingrés «Aportació parella», a part de la nòmina, i l’app pregunta quan un ingrés ho sembla.",
+        "En passar diners del banc a un bròquer que és a l’app, el patrimoni ja no els compta dues vegades."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.275",
     "d": "2026-12-02",
     "t": {

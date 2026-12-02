@@ -2248,7 +2248,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       bucketSel:bucketSel, setBucketSel:setBucketSel,
       bankOpts:bankOpts, diarioEnts:diarioEnts, debts:state.debts,
       preset:preset, setPreset:ponPreset, presetDef:presetDef, periodoExtra:periodoExtra,
-      masGastadas:masGastadas, nVer:filtered.length, lastSync:state.lastSync
+      masGastadas:masGastadas, nVer:filtered.length, lastSync:state.lastSync, conHogar:!!state.convivencia
     }),
     React.createElement(ExpenseDetailSheet,{
       exp:detailId?(state.expenses||[]).find(function(e){ return e.id===detailId; }):null,
@@ -3089,7 +3089,7 @@ function filterSelLabel(id, debts){
    «Restablecer» arriba y un solo botón abajo que dice cuántos movimientos va a enseñar. Los
    filtros se aplican al tocarlos, como siempre: el botón solo cierra, y su número es el de la
    lista que queda debajo (`nVer`), no una cuenta aparte que pudiera no cuadrar con ella. */
-function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, bucketSel, setBucketSel, bankOpts, diarioEnts, debts, preset, setPreset, presetDef, periodoExtra, masGastadas, nVer, lastSync}){
+function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, bucketSel, setBucketSel, bankOpts, diarioEnts, debts, preset, setPreset, presetDef, periodoExtra, masGastadas, nVer, lastSync, conHogar}){
   const swipe=useSheetSwipe(!!open, onClose);
   useBackClose(!!open, swipe.close);
   const [qCat,setQCat]=useState("");
@@ -3107,7 +3107,10 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   /* `deudas` sigue siendo la marca interna que evita contar dos veces la cuota, pero no se pinta
      como categoría normal: cada deuda del Plan tiene su filtro propio (feedback 24/9). */
   const debtList=(debts||[]).filter(function(d){ return d && d.id; });
-  const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT,APORTE_HOGAR_CAT]);
+  /* «Aportación pareja» solo existe para quien ha configurado la convivencia (02/12/2026): al resto de
+     la familia le sobraría una categoría que nunca va a tener. Basta con que la haya configurado alguna
+     vez (aunque ya no esté activa), para poder seguir filtrando las aportaciones que quedaron. */
+  const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT],conHogar?[APORTE_HOGAR_CAT]:[]);
   const needle=qCat.trim().toLowerCase();
   const cats=needle
     ? allCats.filter(function(c){ return catName(c.id).toLowerCase().indexOf(needle)!==-1 || c.id.indexOf(needle)!==-1; })

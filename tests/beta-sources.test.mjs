@@ -7116,14 +7116,66 @@ const sourceBeta272=sourceAt("31ec1481ddbda9c948191ad4d16d27edb3303e84");
 const sourceBeta273=sourceAt("826040391e82559ac9318e6b647a238d9e4d6b25");
 // La 274 servida (cabeza de beta antes de la 275): 86250246f, la 274 con su registro del redondeo y el CI rápido. Catálogo274 pasa a histórico con la 275.
 const sourceBeta274=sourceAt("86250246f480654551636ad5e1311112f47c0910");
+// La 275 servida (cabeza de beta antes de la 276): 5c100ba93, la 275 con Mis bancos limpio. Catálogo275 pasa a histórico con la 276.
+const sourceBeta275=sourceAt("5c100ba93626be9550adfa69f881b1f4397cf05b");
+// 4.26.276 (02/12/2026): sobre la 4.26.275, en `claude/hogar-aportacion`: la aportación fija de la pareja (bloque CONVIVENCIA
+// de 08: aviso, previsión en Plan, corte de repartos y copia antes del corte) entra como ingreso «Aportación pareja» fuera de
+// nómina, ciclo y titular; la cabecera de Mi ciclo no suma el ingreso grande que el margen aparta, y #342: el traspaso del
+// banco a un bróker no suma dos veces en `netWorthSeries` y `bank-sync` registra los campos de las filas «Movimiento».
+// Nota sin tanda nueva. Registro: solo añadidos (lo del hogar en los alcances que ya llegan a él). Sin APK nueva.
+test("Catálogo276 abre la nota 4.26.276 sin tanda nueva, declara las vivas que cambian con el hogar, lo que suma el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta275("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta275("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.275");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|CONVIVENCIA|hogar_aporte|netWorthSeries|bank-sync|Movimiento|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,2,lang+": dos puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: sin descriptores nuevos ni retirados, nada se quita ni se reordena; cada lista de antes sigue entera y en su
+  // orden dentro de la nueva, y lo añadido es solo lo del hogar (categoría en 00 y bloque CONVIVENCIA en 08).
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const M0="src/modules/00-core.js",M8="src/modules/08-motor-bank.js",k=u=>JSON.stringify(u);
+  const hogar=new Set([{file:M0,data:"APORTE_HOGAR_CAT"},{file:M0,data:"CAT_HOGAR_IN"},{file:M8,data:"CONVIVENCIA_DEF"},{file:M8,data:"CONV_DIA_RE"},{file:M8,data:"CONV_YM_RE"},
+    ...["aporteHogarMarca","aporteHogarMes","aporteHogarMesDe","aporteHogarPrueba","convDiaKey","convYm","convYmNum","convivenciaDe","convivenciaEnMes","convivenciaImporteEn"].map(f=>({file:M8,function:f}))].map(k));
+  let sumados=0;const tocados=new Set();
+  for(const id of Object.keys(registro))for(const L of Object.keys(registro[id])){
+    const antes=integrated[id][L],ahora=registro[id][L];
+    if(!Array.isArray(ahora)){assert.deepEqual(ahora,antes,id+"."+L+" intacto");continue;}
+    let i=0;const extra=[];
+    for(const u of ahora){if(i<antes.length&&k(u)===k(antes[i]))i++;else extra.push(k(u));}
+    assert.equal(i,antes.length,id+"."+L+": lo de antes sigue entero y en orden");
+    for(const x of extra)assert.ok(hogar.has(x),id+"."+L+": solo se suma lo del hogar: "+x);
+    if(extra.length){sumados+=extra.length;tocados.add(id);}
+  }
+  assert.equal(sumados,422,"422 entradas del hogar");assert.equal(tocados.size,107,"en los 107 alcances que llegan a él");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta275(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // El hogar toca el motor (08), la categoría (00), el pintado (10) y Plan, y #342 la serie del patrimonio (02): las trece
+  // vivas alcanzan algo de eso, así que su código cambia y vuelven a pedir revisión.
+  assert.deepEqual(cambian,vivas,"cambian las trece vivas: todas llegan a lo que toca el hogar");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.275 (02/12/2026): sobre la 4.26.274, en `claude/bancos-limpios`: Mis bancos separa las conexiones cuyas cuentas él
 // quitó de Cartera (`bankLinkSinCuentas`, 08) en «Sin cuentas en Cartera» con «Quitar conexión», y fuera la tarjeta
 // «¿Cuadran tus recibos con el banco?» (`Reconcile`, 08 y su pintado en 10). Nota sin tanda nueva. Registro: los siete alcances
 // que vigilan `BankPanel` suman `bankLinkSinCuentas` (y `obAccountHidden` los que no lo tenían) y plan-recibos-t6 suelta el
 // ancla del alta de `Reconcile`. Sin APK nueva.
-test("Catálogo275 abre la nota 4.26.275 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
+test("Catálogo275 histórico abre la nota 4.26.275 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta274("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta274("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta275(f));
   assert.equal(before[0].v,"4.26.274");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
