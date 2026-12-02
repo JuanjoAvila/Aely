@@ -4872,6 +4872,25 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
 /* Mezcla el pull con lo local: refresca campos de claves ya vistas y solo AÑADE las nuevas.
    Nunca elimina una clave que solo exista en local (contención 4.18.6 / FIN-07). */
 function esFilaDeBanco(e){ return e.source==="ob" || e.source==="ob-hist"; }
+/* PUBLICIDAD QUE EL LECTOR DE NOTIS APUNTÓ COMO GASTO (fallo 5 de la 277, 02/12/2026). TR mandó
+   «Invita a tus amigos… y obtén un 4,07 % TAE» y el servidor lo dio por gasto de 4,07 €. El
+   servidor ya lo descarta (`RE_PROMO` de ingest_logic); esto quita el que ya se coló. Solo filas
+   de notificación (nunca del banco ni a mano) cuyo concepto es promoción Y habla de un
+   porcentaje: las dos cosas a la vez, para no tocar un «BAR GANADEROS» ni un «TIN TIN SHOP».
+   Se quitan como un borrado (lápida + nube), así que tampoco vuelven con el pull. */
+function esPublicidadDeNoti(e){
+  if(!e || (e.source!=="macrodroid" && e.source!=="wallet")) return false;
+  const t=String((e.merchant||"")+" "+(e.note||"")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return /\b(invita|invite|obten|amigos|friends)\b/.test(t) && /%|\b(tae|tin)\b/.test(t);
+}
+/* → {state, quitados}. Sin nada que quitar devuelve el MISMO estado (no reescribe el histórico). */
+function quitaPublicidadNoti(s){
+  const list=(s&&s.expenses)||[], quitados=list.filter(esPublicidadDeNoti);
+  if(!quitados.length) return {state:s, quitados:quitados};
+  let next=Object.assign({},s,{expenses:list.filter(function(e){ return quitados.indexOf(e)<0; })});
+  quitados.forEach(function(e){ next=Object.assign(next,lapidaPon(next,expenseDeletionKey(e))); });
+  return {state:next, quitados:quitados};
+}
 /* El nombre forma parte de la clave histórica, pero no crea otra fila con el MISMO UUID.
    En copias locales antiguas conserva por separado la última edición y la última nota humana;
    sin reloj, prefiere la copia viva y, a igualdad, la última. Un importe o referencia

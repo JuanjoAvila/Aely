@@ -241,6 +241,19 @@ const COMPRA_TARJETA = /\b(has gastado|has pagado|gastaste|pagaste|vas a pagar|v
    RESUMEN semanal («you spent … in total») se apuntaban como gasto de verdad. Se mira en la
    `frase` (sin el comercio de detrás del « en »/« at »), así que una tienda «DEVOLUCIONES SL» no
    se pierde. «devolución» suelta NO está: es palabra de comercio y de concepto; solo los verbos. */
+/* PUBLICIDAD NO ES UN GASTO (fallo 5 de la 277, 02/12/2026). TR mandó «Invita a tus amigos a
+   Trade Republic y obtén un 4,07 % TAE (4 % TIN)…» y se apuntó un gasto de 4,07 € con ese
+   concepto: lo que no era ruido salía gasto por defecto, y el único número era un porcentaje.
+   Dos reglas, cualquiera basta: frase de promoción (en la frase, nunca en el comercio de detrás
+   del « en ») o ningún importe que no sea un porcentaje. */
+const RE_PROMO = /\b(invita(?:r)?|invite|amigos?|friends?|obten|obtener|oferta|ofertas|gana|ganar|consigue|regalo|promocion|sorteo|tae|tin)\b/;
+const RE_PORCENTAJE = /\d+(?:[.,]\d+)?\s*%/g;
+function soloPorcentajes(texto: string): boolean {
+  const t = texto || "";
+  if (!RE_PORCENTAJE.test(t)) return false;
+  RE_PORCENTAJE.lastIndex = 0;
+  return !/\d/.test(t.replace(RE_PORCENTAJE, ""));
+}
 const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
@@ -295,6 +308,9 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      («ACCIONES SOLIDARIAS», «Refund Shop»). */
   const negado = norm(limpiarTexto(texto).replace(TRAS_EN, "en")).match(RE_GASTO_NEGADO);
   if (negado) return { tipo: "ignorado", motivo: "gasto-negado:" + negado[1] };
+  const promo = frase.match(RE_PROMO);
+  if (promo) return { tipo: "ignorado", motivo: "promo:" + promo[1] };
+  if (soloPorcentajes(texto)) return { tipo: "ignorado", motivo: "importe-porcentaje" };
   return { tipo: "gasto", motivo: null };
 }
 

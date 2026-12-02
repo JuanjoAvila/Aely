@@ -772,7 +772,11 @@ function App(){
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
         const base=Object.assign({},prev,{expenses: igual?prev.expenses:next, gemelos:cloudGemelos.length?fusionarGemelos(prev.gemelos,cloudGemelos):prev.gemelos, lastSync:Date.now()});
-        const rec=reconcileObDupes(fixMovInvasion(base));
+        // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
+        // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
+        const promo=quitaPublicidadNoti(base);
+        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
+        const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
