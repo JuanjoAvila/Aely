@@ -199,8 +199,9 @@ await test("aviso de tramo pendiente conserva el actualizado; corte del proveedo
   const a=main.indexOf("      const bankLabelOf=function(l)"),b=main.indexOf("      // ── BANCO SIN CONECTAR",a);assert.ok(a>=0&&b>a);
   for(const mode of ["pending","provider_error"]){
     const r=await scenario(mode),messages=[];
-    new Function("links","dbLinks","opts","preview","obAdded","avisaSync","bankIssuesOf","bankReadWarnings","bankRateRemember","tf","t","eur","entOf","entFromAspsp",main.slice(a,b))(
-      r.data.links,[],{manual:true},{synced:[{ent:"caixabank",bal:100}]},[],(_opts,text)=>messages.push(text),...["bankIssuesOf","bankReadWarnings","bankRateRemember","tf","t","eur","entOf","entFromAspsp"].map(name=>vm.runInContext(name,ctx))
+    // Desde la 4.26.277 el resumen a mano sale de `filasSyncBancos` (una fila por banco) y lee el estado.
+    new Function("links","dbLinks","opts","preview","obAdded","avisaSync","stateRef","bankIssuesOf","bankReadWarnings","bankRateRemember","filasSyncBancos","tf","t","eur","entOf","entFromAspsp",main.slice(a,b))(
+      r.data.links,[],{manual:true},{synced:[{ent:"caixabank",bal:100}]},[],(_opts,text)=>messages.push(text),{current:{accounts:[]}},...["bankIssuesOf","bankReadWarnings","bankRateRemember","filasSyncBancos","tf","t","eur","entOf","entFromAspsp"].map(name=>vm.runInContext(name,ctx))
     );
     assert.equal(messages.some(text=>text.startsWith("✓ ")),mode==="pending");
     assert.ok(messages.some(text=>text.includes(ctx.tf(mode==="pending"?"bank_read_pending":"bank_read_interrupted",{bank:"CaixaBank"}))));

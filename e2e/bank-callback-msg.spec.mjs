@@ -66,7 +66,11 @@ test("★ back.html no pinta msg inventado y reenvía solo error", async ({ page
 /* SEG-16 y SEG-02 (ronda E2): la vuelta del banco solo cuenta si este móvil salió a conectar, y
  * en modo confirmación el banco no queda conectado hasta que la app canjea el token. */
 const TOKEN = "A".repeat(20) + "-_" + "b".repeat(21);
-const SYNC_OK = { data: { ok: true, links: [{ aspsp: "CaixaBank", ok: true, accounts: [] }] }, error: null };
+// Con su saldo: desde la 4.26.277 el resultado da una fila por banco, y un banco «ok» sin cuentas
+// sale como «saldo no leído» (⚠), que no es lo que pasa al volver de conectar uno de verdad.
+// Y la lectura tarda (`fn:bank-sync`): al instante su fila llegaba en el mismo pintado que
+// «Banco conectado» y el aviso no llegaba a existir en el DOM.
+const SYNC_OK = { data: { ok: true, links: [{ aspsp: "CaixaBank", ok: true, accounts: [{ uid: "c1", ok: true, balances: [{ type: "ITAV", amount: "100.00" }] }] }] }, error: null };
 const conectado = (page) => expect.poll(() => page.evaluate(() => window.__avisos || [])).toContainEqual(expect.stringMatching(/Banco conectado/));
 const invocadas = (page, nombre) => page.evaluate((n) => (window.__e2eInvokes || []).filter((i) => i.name === n), nombre);
 const marca = (page) => page.addInitScript(() => {
@@ -76,7 +80,7 @@ const marca = (page) => page.addInitScript(() => {
 });
 async function abre(page, url, fns) {
   await seedLoggedInDashboard(page, { hasBankLink: true, __cloudRows: { bank_links: [{ id: "l1", aspsp_name: "CaixaBank", status: "active" }] },
-    __cloudFns: Object.assign({ "bank-sync": SYNC_OK }, fns || {}) });
+    __cloudFns: Object.assign({ "bank-sync": SYNC_OK }, fns || {}), __cloudDelays: { "fn:bank-sync": 400 } });
   // Todos los avisos que salen: el de la lectura de después pisa enseguida a «Banco conectado».
   await page.addInitScript(() => {
     window.__avisos = [];

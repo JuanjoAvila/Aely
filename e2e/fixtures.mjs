@@ -353,6 +353,9 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
         functions: { invoke: async (nombre, opts) => {
           const rec = window.__e2eInvokes || (window.__e2eInvokes = []);
           rec.push({ name: nombre, body: (opts && opts.body) || null });
+          // `__cloudDelays["fn:<nombre>"]`: la función Edge contesta tarde, como el banco de verdad.
+          // Al instante, React junta en un solo pintado el aviso de antes y el resultado de después.
+          if (cloudDelays["fn:" + nombre]) await new Promise((r) => setTimeout(r, cloudDelays["fn:" + nombre]));
           if (window.__monthlyFeed && nombre === "bank-sync") return window.__monthlyFeed;
           return cloudFns[nombre] || { data: {}, error: null };
         } },

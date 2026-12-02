@@ -1644,7 +1644,11 @@ for(const lang of ["es","en","ca"])test(`cola publicada: no vuelve a pedir las c
   // Dos tandas sintéticas montan el panel entero cuatro veces cada una: ~17 s con la máquina libre y
   // el CI (2 workers, la suite entera en paralelo) la dejó en los 60 s del límite, dos intentos seguidos
   // (run 41170325532). Es coste de montaje, no una espera por algo que no llega: se triplica el límite.
-  test.slow();
+  // Y crece con el registro: `betaDelivery` calcula la huella de CADA alcance de beta-sources.json
+  // (183 en la 4.26.277, ~60 s en Node con la máquina libre). En la 4.26.276 el CI pasó de los 180 s
+  // en es y en, también al reintentar (run 46852872283): se dobla otra vez en vez de recortar lo que
+  // comprueba. Acelerarlo de verdad es tocar beta-source-code.mjs, que mueve huellas publicadas.
+  test.setTimeout(360_000);
   await abrirRevisionBeta(page,lang);
   // El retiro113 modifica sólo los dos guiones sustituidos: el histórico112 queda fijado
   // por Git, y la copia autorizada113 es un oráculo literal independiente del build.
