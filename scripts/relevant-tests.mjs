@@ -1119,6 +1119,8 @@ if (self.toLowerCase() === invoked.toLowerCase()) {
     fs.appendFileSync(ghOut, "playwright=" + plan.playwright + "\n");
     fs.appendFileSync(ghOut, "deno=" + plan.deno + "\n");
     fs.appendFileSync(ghOut, "reason=" + plan.reason.replace(/\r|\n/g, " ") + "\n");
+    // Lo lee el paso «Plan: suite entera» de beta.yml (scripts/suite-verificada.mjs mira su conclusión).
+    fs.appendFileSync(ghOut, "completo=" + (planCompleto(plan) ? "si" : "no") + "\n");
     const specsEnDisco = fs.readdirSync(path.join(root, "e2e"), { recursive: true })
       .filter((p) => String(p).endsWith(".spec.mjs")).length;
     const jobs = ciJobs(plan, specsEnDisco);

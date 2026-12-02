@@ -240,6 +240,14 @@ jobs:
           GITHUB_SHA: ${{ github.sha }}
         run: node scripts/relevant-tests.mjs --ci
 
+      # scripts/suite-verificada.mjs (promote y deploy) sabe que el plan fue la suite entera porque
+      # este paso sale «success» y no «skipped» en la API de jobs. Antes lo buscaba solo en el LOG
+      # del job, y en la CI de la 4.26.274 esa lectura falló: nunca reconoció un run verde.
+      # ⚠ No cambiar el nombre sin cambiar PASO_PLAN_COMPLETO en suite-verificada.mjs.
+      - name: "Plan: suite entera"
+        if: steps.plan.outputs.completo == 'si'
+        run: echo "plan-completo=si"
+
   # Unitarios en trozos (1/12/2026): en una sola máquina eran 27 min y el cuello de la CI. El reparto
   # es por peso medido (scripts/unit-shards.mjs) y la unión de los trozos es la suite entera
   # (tests/ci-rapida.test.mjs lo comprueba con `run-tests --list`).

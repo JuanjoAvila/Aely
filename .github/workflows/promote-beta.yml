@@ -98,6 +98,11 @@ jobs:
           echo "### Se va a subir a producción (beta $SHA)" >> $GITHUB_STEP_SUMMARY
           git log origin/main..$SHA --oneline >> $GITHUB_STEP_SUMMARY
 
+      # El deploy de Pages lee el commit probado del NOMBRE de este paso en la API de jobs
+      # (scripts/suite-verificada.mjs --promote-run); la línea «beta-sha=» del log queda de respaldo.
+      - name: "beta-sha ${{ steps.sha.outputs.sha }}"
+        run: echo "beta-sha=${{ steps.sha.outputs.sha }}"
+
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 20

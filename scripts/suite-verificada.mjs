@@ -57,6 +57,46 @@ export function planLogCompleto(log) {
   return /(^|\s)plan-completo=si\s*$/m.test(String(log || ""));
 }
 
+/* PRUEBAS POR LOS PASOS, NO POR EL LOG (2/12/2026). En la promoción de la 4.26.274 el promote y el
+   deploy no reconocieron la CI de beta verde del mismo SHA (run 46762459854): leer el LOG de un job
+   falló dentro de Actions y el error se tragaba. La API de jobs (la misma llamada que ya trae los
+   jobs) da cada paso con su nombre y su conclusión: beta.yml tiene el paso «Plan: suite entera»
+   que solo corre con el plan completo, y el promote un paso llamado «beta-sha <sha>». */
+export const PASO_PLAN_COMPLETO = "Plan: suite entera";
+
+/** @returns {boolean|null} true/false según el paso; null si el job no lo tiene (run viejo → log). */
+export function planPorPasos(job) {
+  const paso = (job && Array.isArray(job.steps) ? job.steps : []).find((s) => s.name === PASO_PLAN_COMPLETO);
+  return paso ? paso.conclusion === "success" : null;
+}
+
+/** El commit que probó el «verificar» del promote, del nombre de su paso «beta-sha <sha>». */
+export function shaDePasos(job) {
+  for (const s of (job && Array.isArray(job.steps) ? job.steps : [])) {
+    const m = /^beta-sha ([0-9a-f]{40})$/.exec(String(s.name || ""));
+    if (m && s.conclusion === "success") return m[1];
+  }
+  return null;
+}
+
+/** Log de un job: la API contesta 302 a un almacén externo; se sigue a mano y SIN el token. */
+export async function descargarLog(repo, jobId, token, fetchImpl = fetch) {
+  const r = await fetchImpl(`https://api.github.com/repos/${repo}/actions/jobs/${jobId}/logs`, {
+    redirect: "manual",
+    headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+    signal: AbortSignal.timeout(30000),
+  });
+  if (r.status >= 300 && r.status < 400) {
+    const to = r.headers.get("location");
+    if (!to) throw new Error("log del job " + jobId + ": HTTP " + r.status + " sin Location");
+    const b = await fetchImpl(to, { signal: AbortSignal.timeout(60000) });
+    if (!b.ok) throw new Error("log del job " + jobId + ": almacén HTTP " + b.status);
+    return b.text();
+  }
+  if (!r.ok) throw new Error("log del job " + jobId + ": HTTP " + r.status);
+  return r.text();
+}
+
 /**
  * @param {{ treeObjetivo: string, runs: any[], treeDe: (sha:string)=>Promise<string|null>,
  *           jobsDe: (runId:number)=>Promise<any[]>, logDe: (jobId:number)=>Promise<string>,
@@ -74,8 +114,15 @@ export async function buscarVerificada({ treeObjetivo, runs, treeDe, jobsDe, log
     const v = veredictoJobs(jobs);
     if (!v.ok) { motivo = "run " + run.id + ": " + v.motivo; log(motivo); continue; }
     const plan = jobs.find((j) => j.name === "plan");
-    const planLog = await logDe(plan.id).catch(() => "");
-    if (!planLogCompleto(planLog)) { motivo = "run " + run.id + ": el plan no era la suite entera"; log(motivo); continue; }
+    let completo = planPorPasos(plan);
+    let porque = "el paso «" + PASO_PLAN_COMPLETO + "» no salió success";
+    if (completo === null) {
+      // Run anterior al paso: queda el log. Si no se puede leer se dice POR QUÉ (en la 4.26.274 ese
+      // fallo se tragaba y parecía un plan recortado).
+      try { completo = planLogCompleto(await logDe(plan.id)); porque = "el log del plan no dice plan-completo=si"; }
+      catch (e) { completo = false; porque = "no se pudo leer el log del plan (" + (e && e.message || e) + ")"; }
+    }
+    if (!completo) { motivo = "run " + run.id + ": " + porque; log(motivo); continue; }
     return { verificada: true, run, motivo: "run " + run.id + " verde con la suite entera" };
   }
   return { verificada: false, motivo };
@@ -113,12 +160,20 @@ async function main() {
     const api = async (p) => JSON.parse(await command("gh", ["api", p]));
     const runs = (await api(`repos/${repo}/actions/workflows/beta.yml/runs?branch=beta&status=success&per_page=50`)).workflow_runs;
     const treeObjetivo = await treeDe(sha);
+    // Log de respaldo (runs sin los pasos): fetch con la redirección a mano; si no, `gh api`.
+    const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || "";
+    const logDe = async (id) => {
+      let primero = null;
+      if (token) { try { return await descargarLog(repo, id, token); } catch (e) { primero = e; } }
+      try { return await command("gh", ["api", `repos/${repo}/actions/jobs/${id}/logs`]); }
+      catch (e) { throw new Error((primero ? primero.message + "; " : "") + "gh api: " + String(e.stderr || e.message).trim().split("\n")[0]); }
+    };
     r = await buscarVerificada({
       treeObjetivo,
       runs,
       treeDe,
       jobsDe: async (id) => (await api(`repos/${repo}/actions/runs/${id}/jobs?filter=latest&per_page=100`)).jobs,
-      logDe: (id) => command("gh", ["api", `repos/${repo}/actions/jobs/${id}/logs`]),
+      logDe,
       log: (s) => console.log("  · " + s),
     });
     const k = process.argv.indexOf("--promote-run");
@@ -128,7 +183,10 @@ async function main() {
       const jobs = (await api(`repos/${repo}/actions/runs/${promoteRun}/jobs?filter=latest&per_page=100`)).jobs;
       const v = veredictoPromote(run, jobs);
       const ver = v.ok ? jobs.find((j) => j.name === "verificar") : null;
-      const probado = ver ? shaDelLog(await command("gh", ["api", `repos/${repo}/actions/jobs/${ver.id}/logs`]).catch(() => "")) : null;
+      let probado = ver ? shaDePasos(ver) : null;
+      if (ver && !probado) {
+        probado = shaDelLog(await logDe(ver.id).catch((e) => { console.log("  · log del verificar del promote: " + e.message); return ""; }));
+      }
       const treeProbado = probado ? await treeDe(probado).catch(() => null) : null;
       if (v.ok && treeProbado === treeObjetivo) r = { verificada: true, run, motivo: "el promote " + run.id + " probó este mismo árbol en verde" };
       else r = { verificada: false, motivo: r.motivo + "; promote " + promoteRun + ": " + (v.ok ? "árbol distinto o sin beta-sha" : v.motivo) };
