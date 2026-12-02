@@ -2360,14 +2360,17 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))),
       React.createElement("span",{className:"pr6-ring","aria-hidden":"true"},"✓"));
   };
-  // Sin botón ni anillo: se ve que el cargo ha llegado, pero no se puede elegir hasta que el banco lo confirme.
+  /* Un pendiente no prueba el pago (NO-GO 3/10), así que no se ENLAZA: tocarlo lo da por pagado a
+     mano, que es su palabra y no una prueba; cuando el banco lo confirme se enlaza como siempre. Antes
+     era una fila muerta y el recibo se quedaba sin poder darse por pagado (beta 4.26.277, 2/12/2026).
+     Con «No es este recibo» no: ahí el recibo ya va enlazado y marcarlo a mano no lo desenlazaría. */
   const pendRow=function(x){
     const b=expenseBankOf(x);
-    return React.createElement("div",{key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id},
+    return React.createElement(rechazo?"div":"button",{type:rechazo?undefined:"button",key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id,onClick:rechazo?undefined:marcarAMano},
       React.createElement(Mono,{ent:b,size:38}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-        React.createElement("span",{className:"pr6-cand-s"}, t("pr6_pend_banco"))),
+        React.createElement("span",{className:"pr6-cand-s"}, t(rechazo?"pr6_pend_banco":"pr6_pend_tocar"))),
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))));
   };
   // Cabecera y estado del pago.
