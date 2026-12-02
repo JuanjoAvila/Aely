@@ -376,6 +376,7 @@ const steps = [
   ["categorize-handler", ["node", "tests/categorize-handler.test.mjs"]],
   ["seguridad-hogar-eventos", ["node", "tests/seguridad-hogar-eventos.test.mjs"]],
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
+  ["retencion", ["node", "tests/retencion.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
   ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
