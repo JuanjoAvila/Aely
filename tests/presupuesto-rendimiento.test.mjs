@@ -581,7 +581,10 @@ const PRESUPUESTO = {
   // banco a un bróker que no suma dos veces). Producto pedido, sin grasa que recortar: son ~+25 / ~+7 KiB sobre la 275 (2200 / 606).
   // Sobre beta 5c100ba93 mide 2.278.623 B minificado (2225,2 KiB) y 627.780 B gzip (613,1 KiB). Tope a lo medido + ~1 KiB
   // del sellado de CI + ~1,5 KiB de aire, como en la 272: 2228 / 615.
-  minificado: 2228 * 1024,
+  // SUBIDO en la 4.26.277 (02/12/2026): Mis bancos con el saldo de Cartera, el resultado de la sync banco a banco y el
+  // aviso de permiso que caduca en Cartera, con sus textos en tres idiomas. Producto pedido: ~+4,3 / ~+1,3 KiB sobre la 276.
+  // Sobre beta 8144fe2d6 mide 2.283.040 B minificado (2229,5 KiB) y 629.134 B gzip (614,4 KiB). Mismo criterio: 2232 / 617.
+  minificado: 2232 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
@@ -624,7 +627,7 @@ const PRESUPUESTO = {
   // Ronda 238 (17/11): el neto de un banco con dos cuentas de recibos lo carga una sola, y reordenar, borrar o
   // cambiar de rol conserva el saldo de la hermana. 541.541 → 542.097 B gzip (+556), 401 por encima. Es lógica
   // de dinero (un recibo restado varias veces del «Tienes hoy»); SUBE (mandato 11/10) a 530 KiB, 623 B de aire.
-  gzip: 615 * 1024, // 02/12 (4.26.276, hogar y #342: 613,1 KiB locales; ver el comentario de minificado). 29/11 (4.26.266, Metas y sesión caducada de brókers: 604 KiB locales; ver el comentario de minificado). 28/11 (4.26.262, H7 y bolsas: 594,6 KiB sellados, al 100 %; ver el comentario de minificado). 24/11 (4.26.255: 587 KiB medidos con la build sellada, 1 KiB de aire; antes 588 sin aire). 22/11 (4.26.252, E2 H1/H3/H4; antes 586 en la 251). 21/11 (CI sellada pesa ~1 KiB mas que la local): ver el comentario de minificado (Plan A y sin conexión, 21/11/2026, integración 250); antes 571 KiB en la 249.
+  gzip: 617 * 1024, // 02/12 (4.26.277, Mis bancos, sync banco a banco y aviso de caducidad: 614,4 KiB locales; ver el comentario de minificado). 02/12 (4.26.276, hogar y #342: 613,1 KiB locales; ver el comentario de minificado). 29/11 (4.26.266, Metas y sesión caducada de brókers: 604 KiB locales; ver el comentario de minificado). 28/11 (4.26.262, H7 y bolsas: 594,6 KiB sellados, al 100 %; ver el comentario de minificado). 24/11 (4.26.255: 587 KiB medidos con la build sellada, 1 KiB de aire; antes 588 sin aire). 22/11 (4.26.252, E2 H1/H3/H4; antes 586 en la 251). 21/11 (CI sellada pesa ~1 KiB mas que la local): ver el comentario de minificado (Plan A y sin conexión, 21/11/2026, integración 250); antes 571 KiB en la 249.
   bloqueantes: 3,           // medido 2026-07-25: 3 (supabase-js + las dos fuentes precargadas)
 };
 

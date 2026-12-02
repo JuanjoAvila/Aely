@@ -7,6 +7,7 @@
 - **Aviso de caducidad en Cartera (1963bda73).** `AvisosCaducidadBanco` (02) bajo `AvisosBanco`: permiso a 7 días o menos (`BK_AVISO_CADUCA_DIAS`), sin los caídos ni los bancos sin cuentas en Cartera, con «Renovar» (`reconnectBank`). e2e `bancos-caduca-aviso`.
 - **`bank-sync`: la lectura a demanda reparte los 60 s (1a7b44545, a0417f4e7).** `demandAccountDeadline` (demand-window.ts) reparte el plazo (60 s − 5 s de margen) entre las cuentas que quedan; TR con una cuenta pasa de 15 s a ~55 s. Porqué: el «ha tardado demasiado» de TR es `readReason time_limit` con el tope fijo de 15 s. Test Deno `demand-deadline`; `h2-account-phases` al día. Sin desplegar (ver arriba).
 - **Registro beta.** Repinadas las dos anclas del aviso de la sync a mano (`readWarnings.some(` y «// Resultado por banco» ya no existen) y cada alcance suma al final el cierre de lectores de las funciones nuevas (7ee904599).
+- **Peso.** El tope de `presupuesto-rendimiento` sube lo justo (2232 / 617 KiB; medido 2229,5 / 614,4) por Mis bancos, el resultado banco a banco y el aviso de caducidad con sus textos en tres idiomas.
 
 ## [4.26.276] — 2026-12-02 · Candidata de beta: la aportación de la pareja como ingreso «Aportación pareja» y el traspaso del banco a un bróker que ya no suma dos veces en el patrimonio
 
