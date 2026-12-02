@@ -8233,7 +8233,13 @@ function ownTransferDay(e){
 function ownTransferAccount(s,e){
   if(!e||!e.obAcc||!e.ent)return null;
   const a=(s.accounts||[]).filter(function(x){return x&&x.ent===e.ent&&[x.bankIban,x.bankUid].filter(Boolean).map(String).includes(String(e.obAcc));});
-  return a.length===1?a[0]:null;
+  if(a.length) return a.length===1?a[0]:null;
+  /* La cuenta que no sabe su IBAN (Trade Republic por su puente, que no lo trae) es la del banco si es la
+     ÚNICA de ese banco y ninguna otra declara uno (fallo de la pareja, 02/12/2026: su traspaso de CaixaBank
+     a TR contaba como ingreso y «Es un traspaso entre mis cuentas» no salía; tuvo que borrar la fila).
+     Con un IBAN declarado que no casa, el movimiento es de otra cuenta y sigue sin ser tuyo. */
+  const delBanco=(s.accounts||[]).filter(function(x){return x&&x.ent===e.ent;});
+  return delBanco.length===1&&!delBanco[0].bankIban&&!delBanco[0].bankUid?delBanco[0]:null;
 }
 // El índice vive solo durante esta consulta: un guardado vuelve a comprobar el estado fresco.
 // Los UUID se cuentan en TODO el histórico, incluso cuando su otra copia tiene otro importe.
@@ -10271,7 +10277,7 @@ const LANG = {
     f_adj_recibo:"Recibo", f_adj_deuda:"Deuda", f_adj_meta:"Meta", f_adj_retirada:"Retirada",
     f_receipt_row:"Paga un recibo", f_receipt_hint:"Elige el recibo que paga este cargo. Puedes deshacerlo.",
     f_receipt_none:"No hay recibos pendientes de ese mes que puedan vincularse a este cargo.", f_receipt_diag:"Copiar diagnóstico",
-    f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si este cargo paga el recibo completo, aunque el importe haya variado. Si es parcial, cancela. El importe previsto, el saldo y el presupuesto se conservan.",
+    f_receipt_confirm:"Confirmar pago de {name}", f_receipt_confirm_sub:"Cargo: {merchant} · {amount} · {bank} · {date}. Previsto: {expected} · {planned}. Confirma solo si este cargo paga el recibo completo, aunque el importe haya variado. Si es parcial, cancela. El importe previsto y el saldo se conservan; el cargo cuenta en el Plan, no en tu presupuesto.",
     f_receipt_yes:"Confirmar pago completo", f_receipt_unlink:"Deshacer vínculo",
     f_receipt_possible_same:"Puede ser el mismo cargo que {name} del {date}", f_receipt_other_payment:"Es otro pago",
     f_recibo_marca:"Es el cargo de tu recibo «{name}»: ya está contado en tu Plan y aquí no suma otra vez.", f_recibo_quiza:"Parece el cargo de tu recibo «{name}»: por eso aquí no suma otra vez. Si no lo es, dilo y contará como un gasto más.", f_recibo_no:"No es este recibo", f_recibo_si:"Sí, es este recibo",
@@ -18215,11 +18221,23 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // Solo si de ESTE cargo se dijo «no es este recibo»: confirmar lo deshace y repone la marca.
         const r=fixedId!=null&&reponerCargoDeRecibo(s,ex.id,fixedId,y,m,today,expected);
         if(r)return r.state;
-        return linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
+        const l=linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
+        // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
       };
       if(intended)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
+      const marcada=fixedId!=null&&marcarCargosEnlazados(linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected),y,m,today,ex.id).subir[0];
       set(apply);
+      // El enlace es local, como siempre (sin red también vale); la marca viaja aparte, como desde Plan.
+      if(marcada&&cloud.enabled()) cloud.setExpenseRecibo(marcada).catch(function(){});
     };
+    // El que enlazó él a mano (y ganó la marca al enlazar) se desenlaza como siempre, sin vetar ese cargo.
+    const aMano=fixedId==null&&desenlazarCargoAMano(state,ex.id,y,m,today);
+    if(aMano){
+      set(function(s){ const r=desenlazarCargoAMano(s,ex.id,y,m,today); return r?r.state:s; });
+      if(cloud.enabled()) cloud.setExpenseRecibo(aMano.e).catch(function(){});
+      return;
+    }
     // Deshacer el vínculo de un cargo marcado es decir «no es este recibo»: una sola salida.
     if(fixedId==null && cargoDeRecibo(ex,state)){ quitarRecibo(ex); return; }
     if(fixedId==null){ save(); return; }
@@ -25347,7 +25365,18 @@ function flowFilaCasa(s,f,x,y,m){
   const planned=flowDay(f,y,m), d=flowDiaRel(x,y,m), amt=Math.abs(Number(x.amount)), want=Number(f.amount);
   if(!(want>0)||d==null||planned!=null&&d<planned-FLOW_ADELANTO||flowFilaVetada(s,f,x)) return false;
   return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant)
-    ? recAmtClose(want,amt) : Math.round(want*100)===Math.round(amt*100);
+    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt);
+}
+/* SIN NOMBRE, UNA NÓMINA CASA CON UNA DIFERENCIA PEQUEÑA (fallo de la pareja, 02/12/2026): su «Sou» de
+   1.400 € cobró 1.400,25 en CaixaBank con el nombre de la empresa, y al céntimo no casaba nunca: ni sola
+   ni, en diciembre, se veía ya como cobrada. Un ingreso previsto de un BANCO (`flowFilaEncaja`: mismo
+   banco, que entra, no traspaso) casa hasta el 1 % con tope de 5 €; lo demás (lo que llega de otro
+   banco, un traspaso) sigue al céntimo. Sigue mandando la unicidad de `flowFilaAuto`: con dos
+   candidatos no elige ninguno. */
+const FLOW_TOL_SIN_NOMBRE=0.01, FLOW_TOL_SIN_NOMBRE_MAX=5;
+function flowImporteCasiExacto(f,want,amt){
+  if(Math.round(want*100)===Math.round(amt*100)) return true;
+  return f.kind==="income"&&Math.abs(want-amt)<=Math.max(CENTIMOS_REDONDEO/100,Math.min(want*FLOW_TOL_SIN_NOMBRE,FLOW_TOL_SIN_NOMBRE_MAX));
 }
 /* Uno y sin dudas: si casan dos movimientos, o el mismo casa con otra entrada que aún no ha llegado
    (dos nóminas iguales en el mismo banco), no se elige ninguno y se le pregunta a él. En un traspaso
@@ -29638,6 +29667,51 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   const e=marcar ? Object.assign({}, x, { reciboId:fixedId }) : null;
   const con=e ? Object.assign({}, link, { expenses:link.expenses.map(function(r){ return r===x ? e : r; }) }) : link;
   return { state:conSaldoMostrado(s, con), e:e };
+}
+/* EL CARGO QUE ÉL ENLAZA A UN RECIBO ES DEL RECIBO, NO DEL PRESUPUESTO (fallo de la pareja, 02/12/2026).
+   Su «Lloguer» de 600 € sale de Trade Republic, su cuenta «para todo»; lo enlazó a mano y el recibo quedó
+   pagado, pero la fila seguía sin marca: contaba en el Plan y otra vez en el gastado (852 € de un
+   presupuesto de 350). El que casa el motor lleva la marca y no suma; el enlazado a mano, la misma regla:
+   si la fila admite la marca (`admiteMarcaDe`: del banco del recibo) y la prueba de pago del mes es ESA
+   fila, se marca. El saldo pintado no se mueve (`conSaldoMostrado`). Quien no lo quiera como recibo lo
+   desenlaza («No es este recibo») y vuelve a ser un gasto. `soloId`: solo esa fila (el enlace a mano).
+   → {state, subir} (las filas a subir con su marca). */
+function marcarCargosEnlazados(s, y, m, today, soloId){
+  const subir=[], ym=y*12+m, porId={};
+  (s.fixed||[]).forEach(function(f){
+    const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+    if(!p||p.kind!=="expense"||!p.expenseId) return;
+    const x=(s.expenses||[]).find(function(r){ return r && r.id===p.expenseId; });
+    if(!x||soloId!=null&&x.id!==soloId||x.reciboId||porId[x.id]||!admiteMarcaDe(x, f)) return;
+    // Solo donde cuenta dos veces: en una cuenta de recibos la fila ya no suma y se queda como está.
+    if(!expenseCountsBudget(x, s)) return;
+    const st=fixedPaymentState(s, f, y, m, today);
+    if(!st.proof||st.proof.kind!=="expense"||st.proof.expenseId!==x.id) return;
+    porId[x.id]=Object.assign({}, x, { reciboId:f.id });
+    subir.push(porId[x.id]);
+  });
+  if(!subir.length) return { state:s, subir:subir };
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
+  return { state:conSaldoMostrado(s, con), subir:subir };
+}
+// Deshacer un enlace a mano también quita la marca que le puso `marcarCargosEnlazados`. → {state, e} o null.
+function desmarcarCargoEnlazado(s, expenseId, fixedId){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
+  if(!x||x.reciboId!==fixedId) return null;
+  const e=Object.assign({}, x); delete e.reciboId;
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  return { state:conSaldoMostrado(s, con), e:e };
+}
+/* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
+   marca de ese recibo) es lo de siempre: fuera el enlace y la marca, sin «No es este recibo». El cargo
+   que casó el motor (marca sin prueba) sigue por `quitarCargoDeRecibo`. → {state, e} o null. */
+function desenlazarCargoAMano(s, expenseId, y, m, today){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; }), ym=y*12+m;
+  const f=x&&x.reciboId&&(s.fixed||[]).find(function(r){ return r && r.id===x.reciboId; });
+  const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+  if(!p||p.kind!=="expense"||p.expenseId!==x.id) return null;
+  const l=linkFixedPayment(s, x.id, null, y, m, today);
+  return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id);
 }
 /* BORRAR UN RECIBO O UN PUNTUAL DEVUELVE A GASTO NORMAL SUS CARGOS DEL PERIODO EN CURSO, y solo
    esos (13/10/2026). El periodo es el del gastado: mes natural o «Mi ciclo» (`budgetPeriodOf`).
@@ -39043,7 +39117,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="684d0d6b9c48e125571c6b7ae1c4e5ec69237ef6bdf65905ce0ff8f37052c928";
+var _rnSha="bc6bff4c57877fc287a901fd2da00cc79e51de6a0262ab850d2f5b27dcff0b8b";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -43074,6 +43148,9 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         const n=r?r.state:linkFixedPayment(s2,x.id,f.id,y,m,today,expected);
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
+        // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id);
+        if(mk&&mk.subir.length){ subir.push(mk.subir[0]); return {state:mk.state,subir:subir}; }
         return {state:n,subir:subir};
       };
       const apply=function(confirmedWarnings){
@@ -43233,13 +43310,23 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   const esEsteCargo=function(){
     const x=cargoCand, ym=y*12+m;
     const expected={identity:fixedPaymentIdentity(expenseBankOf(x),x),model:fixedPaymentModel(f,m),paidYm:f.paidYm||null,paidDay:f.paidDay||null};
-    if(linkFixedPayment(state,x.id,f.id,y,m,today,expected)===state){ cerrarCon(t("pr6_link_fail")); return; }
-    set(function(s){ return linkFixedPayment(s,x.id,f.id,y,m,today,expected); });
+    const enlazado=linkFixedPayment(state,x.id,f.id,y,m,today,expected);
+    if(enlazado===state){ cerrarCon(t("pr6_link_fail")); return; }
+    // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+    const marca=marcarCargosEnlazados(enlazado,y,m,today,x.id).subir[0]||null;
+    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id).state; });
+    if(marca&&cloud.enabled()) cloud.setExpenseRecibo(marca).catch(function(){});
     mcTickHaptic();
-    const deshacer=function(){ set(function(s){
-      const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
-      return p&&p.kind==="expense"&&p.expenseId===x.id?linkFixedPayment(s,x.id,null,y,m,today):s;
-    }); };
+    const deshacer=function(){
+      set(function(s){
+        const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
+        if(!(p&&p.kind==="expense"&&p.expenseId===x.id)) return s;
+        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id);
+        return d?d.state:l;
+      });
+      // La fila vuelve a la nube sin la marca que se le puso al enlazar.
+      if(marca&&cloud.enabled()){ const sin=Object.assign({},marca); delete sin.reciboId; cloud.setExpenseRecibo(sin).catch(function(){}); }
+    };
     const msg=tf("pr6_a_pagados_toast",{name:row.name});
     if(onDeshacer) onDeshacer(msg,deshacer); else if(showToast) showToast(msg);
     swipe.close();
@@ -47974,6 +48061,7 @@ function App(){
       }catch(e){}
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
+      let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
@@ -48029,7 +48117,11 @@ function App(){
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
-        const anchored=reconcileEarlyIncomeAnchors(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
+           pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
+        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        if(marcados.subir.length) obMarcados=marcados.subir;
+        const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
         /* Cuándo se leyó el saldo de cada banco, dicho por el servidor. `last_sync` ya no vale
            para pintarlo: con el tramo antiguo a medias es un cursor que va por detrás. El banco
@@ -48040,6 +48132,7 @@ function App(){
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
+      if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
       // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
       // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
       // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
