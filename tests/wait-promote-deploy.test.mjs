@@ -41,4 +41,23 @@ await assert.rejects(waitPromotedDeploy({ ...dependencies,
   getPage: async () => { throw new Error("No debe consultar Pages tras un deploy rojo"); },
 }), /terminó con failure/);
 
+// 4.26.274 (run 46767112392): `gh api` devolvió una vez «unexpected end of JSON input» y el promote
+// murió con el deploy a medias. Un fallo suelto de la API al LEER se reintenta; el dispatch no
+// (dos dispatches serían dos deploys y freshRun ya no sabría cuál es el suyo).
+elapsed = 0; dispatched = false; pagesReads = 1;
+let listFails = 1, runFails = 2, dispatches = 0;
+const vacio = () => new SyntaxError("Unexpected end of JSON input");
+assert.equal((await waitPromotedDeploy({ ...dependencies,
+  dispatch: async () => { dispatches++; dispatched = true; },
+  listRuns: async () => { if (dispatched && listFails-- > 0) throw vacio(); return dispatched ? [oldRun, target] : [oldRun]; },
+  getRun: async () => { if (runFails-- > 0) throw vacio(); return { ...target, status: "completed", conclusion: "success" }; },
+})).id, target.id);
+assert.equal(dispatches, 1, "el dispatch no se repite");
+
+// Pero un fallo que no se va acaba fallando, no se queda esperando para siempre.
+elapsed = 0; dispatched = false;
+await assert.rejects(waitPromotedDeploy({ ...dependencies,
+  getRun: async () => { throw vacio(); },
+}), /Unexpected end of JSON input/);
+
 console.log("✅ wait-promote-deploy: suite lenta, deploy fallido y sello de Pages");
