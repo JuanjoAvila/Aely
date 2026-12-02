@@ -68,7 +68,8 @@ t("ninguna tabla con datos financieros del usuario entra en la purga", () => {
 
 t("la purga borra solo lo caducado, por lotes, y salta tablas que no existan", () => {
   const purga = code.match(/function public\.retencion_purga[\s\S]*?\$fn\$([\s\S]*?)\$fn\$/)[1];
-  assert.match(purga, /<\s*now\(\)\s*-\s*make_interval\(days\s*=>\s*\$1\)\s*limit\s*\$2/);
+  assert.match(purga, /where %s limit \$2[\s\S]*retencion_cond\(p\.columna\)/);
+  assert.ok(!/now\(\)\s*-/.test(purga), "la antigüedad sale de retencion_cond, no se repite");
   assert.match(purga, /to_regclass\(/);
   assert.match(purga, /from public\.retencion_plazos\(\)/, "los plazos se leen de retencion_plazos, no se repiten");
   const dry = code.match(/function public\.retencion_dryrun[\s\S]*?\$fn\$([\s\S]*?)\$fn\$/)[1];
@@ -105,6 +106,25 @@ t("caducado = estrictamente más viejo que el plazo (simulación de la condició
   }
 });
 
+t("state_backups.day es DATE: se compara como fecha, no contra now() (a las 04:37 borraría el día entero)", () => {
+  const cond = code.match(/function public\.retencion_cond[\s\S]*?\$fn\$([\s\S]*?)\$fn\$/)[1];
+  assert.match(cond, /p_col = 'day'/);
+  assert.match(cond, /\(now\(\) at time zone ''utc''\)::date - \$1/);
+  const hoy = Math.floor(Date.UTC(2026, 11, 2, 4, 37) / 86400000);
+  const caduca = (ms) => ms / 86400000 < hoy - 30;
+  assert.equal(caduca(Date.UTC(2026, 10, 2)), false, "hoy-30 se conserva, como el cliente");
+  assert.equal(caduca(Date.UTC(2026, 10, 1)), true);
+  assert.equal(Date.UTC(2026, 10, 2) < Date.UTC(2026, 11, 2, 4, 37) - 30 * 86400000, true, "la forma con now() la habría borrado");
+});
+
+// Los «2 días» de la política salen de prune_rate_limits (0019), no de un número suelto.
+const RATE_DIAS = (() => {
+  const f = fs.readdirSync(migDir).find((x) => /^0019_/.test(x));
+  const m = fs.readFileSync(path.join(migDir, f), "utf8").match(/function public\.prune_rate_limits[\s\S]*?interval '(\d+) days?'/);
+  assert.ok(m, "no encuentro el plazo de prune_rate_limits en la 0019");
+  return Number(m[1]);
+})();
+
 t("docs/RETENCION.md y privacy es/en/ca dicen los mismos plazos", () => {
   const doc = fs.readFileSync(path.join(root, "docs", "RETENCION.md"), "utf8");
   for (const [tb, { dias }] of Object.entries(P)) assert.match(doc, new RegExp("`" + tb + "`[^\\n]*\\b" + dias + "\\b"), tb);
@@ -114,5 +134,7 @@ t("docs/RETENCION.md y privacy es/en/ca dicen los mismos plazos", () => {
     assert.ok(sec, `${f}: falta la sección id="retencion"`);
     assert.match(sec[0], new RegExp("\\b" + P.app_events.dias + "\\b"), `${f}: plazo de diagnóstico`);
     assert.match(sec[0], new RegExp("\\b" + P.state_backups.dias + "\\b"), `${f}: plazo de copias`);
+    assert.match(sec[0], new RegExp("\b" + RATE_DIAS + "\b"), `${f}: plazo de registros anti-abuso (prune_rate_limits)`);
+    assert.match(sec[0], new RegExp("\b" + P.lapidas_renombre_log.dias + "\b"), `${f}: plazo de lapidas_renombre_log`);
   }
 });

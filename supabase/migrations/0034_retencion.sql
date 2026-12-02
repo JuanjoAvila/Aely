@@ -50,6 +50,22 @@ as $fn$
     ('lapidas_renombre_log'::text, 'created_at'::text, 180)
 $fn$;
 
+-- Condición «caducado» de una tabla. `day` es DATE (día civil UTC): compararlo con now() - 30 d lo
+-- convierte a medianoche y a las 04:37 borraría el día entero, o sea una copia de 29 d 4 h. Se compara como
+-- fecha contra hoy(UTC) - N, que es exactamente lo que conserva el cliente (backupState). Las columnas
+-- timestamptz siguen con now() - N días.
+create or replace function public.retencion_cond(p_col text)
+returns text
+language sql
+immutable
+set search_path = public, pg_temp
+as $fn$
+  select case when p_col = 'day'
+    then format('%I < (now() at time zone ''utc'')::date - $1', p_col)
+    else format('%I < now() - make_interval(days => $1)', p_col)
+  end
+$fn$;
+
 -- Cuántas filas borraría cada tabla AHORA (solo lectura). Es lo que se mira antes de aplicar.
 create or replace function public.retencion_dryrun()
 returns table (tabla text, dias integer, caducadas bigint, total bigint)
@@ -67,8 +83,8 @@ begin
     end if;
     tabla := p.tabla;
     dias := p.dias;
-    execute format('select count(*) filter (where %I < now() - make_interval(days => $1)), count(*) from public.%I',
-                   p.columna, p.tabla)
+    execute format('select count(*) filter (where %s), count(*) from public.%I',
+                   public.retencion_cond(p.columna), p.tabla)
       into caducadas, total using p.dias;
     return next;
   end loop;
@@ -94,8 +110,8 @@ begin
     -- Por ctid y con límite: un DELETE sin tope sobre meses de telemetría la primera noche
     -- podría tener la tabla bloqueada justo cuando entra el primer ping de la mañana.
     execute format(
-      'delete from public.%I where ctid in (select ctid from public.%I where %I < now() - make_interval(days => $1) limit $2)',
-      p.tabla, p.tabla, p.columna)
+      'delete from public.%I where ctid in (select ctid from public.%I where %s limit $2)',
+      p.tabla, p.tabla, public.retencion_cond(p.columna))
       using p.dias, greatest(p_lote, 1);
     get diagnostics n = row_count;
     tabla := p.tabla;
@@ -105,9 +121,11 @@ begin
 end
 $fn$;
 
+revoke all on function public.retencion_cond(text) from public, anon, authenticated;
 revoke all on function public.retencion_plazos() from public, anon, authenticated;
 revoke all on function public.retencion_dryrun() from public, anon, authenticated;
 revoke all on function public.retencion_purga(integer) from public, anon, authenticated;
+grant execute on function public.retencion_cond(text) to service_role;
 grant execute on function public.retencion_plazos() to service_role;
 grant execute on function public.retencion_dryrun() to service_role;
 grant execute on function public.retencion_purga(integer) to service_role;
