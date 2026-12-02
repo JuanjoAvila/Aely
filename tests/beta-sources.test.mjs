@@ -7118,14 +7118,62 @@ const sourceBeta273=sourceAt("826040391e82559ac9318e6b647a238d9e4d6b25");
 const sourceBeta274=sourceAt("86250246f480654551636ad5e1311112f47c0910");
 // La 275 servida (cabeza de beta antes de la 276): 5c100ba93, la 275 con Mis bancos limpio. Catálogo275 pasa a histórico con la 276.
 const sourceBeta275=sourceAt("5c100ba93626be9550adfa69f881b1f4397cf05b");
+// La 276 servida (cabeza de beta antes de la 277): 8144fe2d6, la 276 con la aportación del hogar y #342. Catálogo276 pasa a histórico con la 277.
+const sourceBeta276=sourceAt("8144fe2d644336ff50ed53bf6ee0f4c35e991a89");
+// 4.26.277 (02/12/2026): sobre la 4.26.276, en `claude/saldos-banco-cartera`: Mis bancos pinta el saldo de cada banco con
+// la misma función que Cartera (`saldoDeBancoEnlazado` → `saldoCuentaMostrada`) y fecha el de TR con la lectura del puente
+// (`horaSaldoDeBanco`; `saldoLeidoDelBanco` ya no suma `obBalAt` cuando manda el puente); la sync a mano da una fila por banco
+// (`filasSyncBancos`); Cartera avisa del permiso que caduca (`AvisosCaducidadBanco`, 02); `bank-sync` reparte los 60 s de la
+// lectura a demanda (sin desplegar). Nota sin tanda nueva. Registro: dos reanclas del aviso de la sync a mano y el cierre de
+// lectores de lo nuevo al final de cada alcance que llega a ello. Sin APK nueva.
+test("Catálogo277 abre la nota 4.26.277 sin tanda nueva, declara las vivas que cambian con Mis bancos, lo que cambia el registro y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta276("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta276("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.276");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|obBalAt|puente|bank-sync|bank_links|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,3,lang+": tres puntos familiares");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: sin descriptores nuevos ni retirados. El aviso de la sync a mano cambió entero (b273fb11d): bancos-reconexion-revoca
+  // reancla su tramo y inc-2909-03-retirada, que acababa en «// Resultado por banco», acaba en `bankLabelOf`. Cada alcance que
+  // llega a Mis bancos o a ese aviso suma al final lo que ahora llaman y su cierre de lectores, lista cerrada.
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const esperado=structuredClone(integrated),M11="src/modules/11-app-main.js";
+  const rev=esperado["bancos-reconexion-revoca"].web.find(u=>u.file===M11&&u.from==="      if(opts.manual && preview.synced.length && !issues.length && !readWarnings.some(");
+  assert.ok(rev,"bancos-reconexion-revoca anclaba el «al día» de antes");rev.from="      if(opts.manual && links.length){";rev.to="      // Tramo antiguo (INC-2709-06)";
+  const ret=esperado["inc-2909-03-retirada"].web.find(u=>u.file===M11&&u.to==="      // Resultado por banco");
+  assert.ok(ret,"inc-2909-03-retirada acababa en «// Resultado por banco»");ret.to="      const bankLabelOf=function(l)";
+  const sumas={"inc-3009-nomina-anticipada":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"bancos-sin-hueco":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"},{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"},{"file":"src/modules/08-motor-bank.js","function":"saldoLeidoDelBanco"}],"bancos-acuse-reconexion":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"},{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"},{"file":"src/modules/08-motor-bank.js","function":"saldoLeidoDelBanco"}],"tr-iguales-ordinal":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"bancos-reconexion-revoca":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"},{"file":"src/modules/00-core.js","function":"expenseBankOf"},{"file":"src/modules/00-core.js","function":"eur"},{"file":"src/modules/08-motor-bank.js","function":"saldoLoMandaPuenteNativo"},{"file":"src/modules/08-motor-bank.js","function":"pickBankBalance"},{"file":"src/modules/00-core.js","function":"partirEntDeuda"},{"file":"src/modules/08-motor-bank.js","function":"pickBankBalanceInfo"},{"file":"src/modules/00-core.js","data":"DISP"},{"file":"src/modules/00-core.js","data":"NF"},{"file":"src/modules/00-core.js","data":"NF_EN"},{"file":"src/modules/00-core.js","data":"NF_ES"},{"file":"src/modules/00-core.js","function":"nfIngles"}],"tr-empareja-sin-preguntar":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"compras-identicas-ids":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"recibos-cifra-cuadra":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"cartera-sin-lagazo":[{"file":"src/modules/08-motor-bank.js","function":"filasSyncBancos"}],"dinero-238":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"}],"beta-243":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"},{"file":"src/modules/08-motor-bank.js","function":"saldoLeidoDelBanco"},{"file":"src/modules/00-core.js","function":"saldoCuentaMostrada"},{"file":"src/modules/00-core.js","function":"saldoCuentaGasto"}],"beta-245":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"}],"beta-246":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"},{"file":"src/modules/08-motor-bank.js","function":"saldoLeidoDelBanco"},{"file":"src/modules/00-core.js","function":"saldoCuentaMostrada"},{"file":"src/modules/00-core.js","function":"saldoCuentaGasto"},{"file":"src/modules/00-core.js","function":"isEfectivoEnt"}],"beta-247":[{"file":"src/modules/08-motor-bank.js","function":"horaSaldoDeBanco"},{"file":"src/modules/08-motor-bank.js","function":"saldoDeBancoEnlazado"},{"file":"src/modules/08-motor-bank.js","function":"saldoLeidoDelBanco"},{"file":"src/modules/00-core.js","function":"saldoCuentaMostrada"},{"file":"src/modules/00-core.js","function":"saldoCuentaGasto"},{"file":"src/modules/00-core.js","function":"isEfectivoEnt"}]};
+  for(const [k,u] of Object.entries(sumas))esperado[k].web.push(...u);
+  assert.deepEqual(registro,esperado,"el registro reancla el aviso de la sync y suma lo que llaman Mis bancos y ese aviso");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta276(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Seis de las trece vuelven a pedir revisión: las cuatro que vigilan Mis bancos, beta-265 y dinero-242, que llegan al motor
+  // de saldos que cambia (`saldoLeidoDelBanco`) o al aviso de la sync a mano.
+  assert.deepEqual(cambian,["beta-265","beta-247","beta-246","beta-245","beta-243","dinero-242"],"cambian las que llegan a Mis bancos, al motor o al aviso de la sync");
+  // Sin Java nuevo: sigue la APK 66 que salió con la 270.
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.276 (02/12/2026): sobre la 4.26.275, en `claude/hogar-aportacion`: la aportación fija de la pareja (bloque CONVIVENCIA
 // de 08: aviso, previsión en Plan, corte de repartos y copia antes del corte) entra como ingreso «Aportación pareja» fuera de
 // nómina, ciclo y titular; la cabecera de Mi ciclo no suma el ingreso grande que el margen aparta, y #342: el traspaso del
 // banco a un bróker no suma dos veces en `netWorthSeries` y `bank-sync` registra los campos de las filas «Movimiento».
 // Nota sin tanda nueva. Registro: solo añadidos (lo del hogar en los alcances que ya llegan a él). Sin APK nueva.
-test("Catálogo276 abre la nota 4.26.276 sin tanda nueva, declara las vivas que cambian con el hogar, lo que suma el registro y no toca la APK",()=>{
+test("Catálogo276 histórico abre la nota 4.26.276 sin tanda nueva, declara las vivas que cambian con el hogar, lo que suma el registro y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta275("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta275("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta276(f));
   assert.equal(before[0].v,"4.26.275");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

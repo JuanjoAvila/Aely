@@ -1,5 +1,32 @@
 [
   {
+    "v": "4.26.277",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Bancos: el mismo saldo en todas partes",
+      "en": "Banks: the same balance everywhere",
+      "ca": "Bancs: el mateix saldo a tot arreu"
+    },
+    "items": {
+      "es": [
+        "Mis bancos enseña el mismo saldo de cada banco que Cartera, con la hora a la que se leyó de verdad.",
+        "Al actualizar a mano se ve cómo ha ido cada banco conectado, también el que no ha podido leer su saldo.",
+        "Cartera avisa cuando el permiso de un banco caduca en una semana o menos, con un botón para renovarlo."
+      ],
+      "en": [
+        "My banks shows the same balance for each bank as Portfolio, with the time it was actually read.",
+        "When you update by hand you can see how each connected bank went, including one that could not read its balance.",
+        "Portfolio warns you when a bank’s consent expires within a week, with a button to renew it."
+      ],
+      "ca": [
+        "Els meus bancs mostra el mateix saldo de cada banc que Cartera, amb l’hora en què es va llegir de debò.",
+        "En actualitzar a mà es veu com ha anat cada banc connectat, també el que no ha pogut llegir el saldo.",
+        "Cartera avisa quan el permís d’un banc caduca en una setmana o menys, amb un botó per renovar-lo."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.276",
     "d": "2026-12-02",
     "t": {
