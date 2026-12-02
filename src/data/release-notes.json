@@ -1,5 +1,41 @@
 [
   {
+    "v": "4.26.279",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Modo viaje y cuentas para invertir",
+      "en": "Trip mode and accounts for investing",
+      "ca": "Mode viatge i comptes per invertir"
+    },
+    "items": {
+      "es": [
+        "En Compartido, «Crear viaje» junta en un sitio los gastos de un viaje: fechas de ida y vuelta y con quién vas.",
+        "Lo que se paga con tu banco esos días aparece como sugerencia, y los Bizum de después que nombran a alguien del viaje también. Solo cuenta lo que añades tú.",
+        "«Saldos» enseña cuánto ha puesto cada uno y quién paga a quién, al céntimo; en «Cierre» se marca lo pagado y se cierra el viaje.",
+        "La gráfica del patrimonio ya no da un salto cuando pasas dinero entre tus propias cuentas: reconoce el movimiento igual que Gastos.",
+        "En la ficha de cada cuenta hay una opción nueva, «Para inversiones»: su saldo sigue contando como tuyo, pero no entra en los recibos ni en el gasto del día a día.",
+        "En la ficha de una cuenta, «este mes» se cuenta desde el cierre del mes pasado: ya no marca una bajada en una cuenta que en realidad ha subido."
+      ],
+      "en": [
+        "“Create trip”, next to your group expenses, keeps a trip’s expenses in one place: departure and return dates and who you’re going with.",
+        "What you pay with your bank on those days shows up as a suggestion, and so do later Bizum payments that name someone on the trip. Only what you add counts.",
+        "“Balances” shows how much each person put in and who pays whom, to the cent; in “Settle” you mark what’s been paid and close the trip.",
+        "The net worth chart no longer jumps when you move money between your own accounts: it recognises the transfer the same way Spending does.",
+        "Each account’s card has a new option, “For investing”: its balance still counts as yours, but it stays out of bills and day-to-day spending.",
+        "On an account’s card, “this month” now counts from last month’s closing balance, so it no longer shows a drop on an account that actually went up."
+      ],
+      "ca": [
+        "A Compartit, «Crea un viatge» reuneix en un lloc les despeses d’un viatge: dates d’anada i tornada i amb qui hi vas.",
+        "El que pagues amb el teu banc aquells dies apareix com a suggeriment, i també els Bizum de després que anomenen algú del viatge. Només compta el que hi afegeixes tu.",
+        "«Saldos» mostra quant hi ha posat cadascú i qui paga a qui, al cèntim; a «Tancament» es marca el que s’ha pagat i es tanca el viatge.",
+        "La gràfica del patrimoni ja no fa un salt quan passes diners entre els teus propis comptes: reconeix el moviment igual que Despeses.",
+        "A la fitxa de cada compte hi ha una opció nova, «Per a inversions»: el saldo continua comptant com a teu, però no entra als rebuts ni a la despesa del dia a dia.",
+        "A la fitxa d’un compte, «aquest mes» es compta des del tancament del mes passat: ja no marca una baixada en un compte que en realitat ha pujat."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.278",
     "d": "2026-12-02",
     "t": {

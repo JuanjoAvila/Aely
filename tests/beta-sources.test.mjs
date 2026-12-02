@@ -7125,14 +7125,58 @@ const sourceBeta275=sourceAt("5c100ba93626be9550adfa69f881b1f4397cf05b");
 const sourceBeta276=sourceAt("8144fe2d644336ff50ed53bf6ee0f4c35e991a89");
 // La 277 servida (cabeza de beta antes de la 278): c34a8fb8f, la 277 con Mis bancos = Cartera. Catálogo277 pasa a histórico con la 278.
 const sourceBeta277=sourceAt("c34a8fb8f04bb0bef4ac3fc062523b56e45ed4c3");
+// La 278 servida (cabeza de beta antes de la 279): 0c4f20e28, la 278 con los cinco fallos de la 277 y sus arneses. Catálogo278 pasa a histórico con la 279.
+const sourceBeta278=sourceAt("0c4f20e28745aa70663b55f453c50b5a0c67a29a");
+// 4.26.279 (02/12/2026): sobre la 4.26.278, en `claude/backlog-275`: Modo viaje en Compartido (VIAJE-01, fase 1), módulo nuevo
+// `19-viaje.js` con su puerta en `Shared` (10), textos en 01 y CSS en el shell; #342 (la serie del patrimonio casa los
+// traspasos con `traspasoPropioDerivado`, la regla de Gastos) y el cuarto uso de cuenta «Para inversiones» (`accInversion`); «este mes» de la ficha de cuenta parte del cierre del mes
+// pasado (`accountMonthBase`, 02).
+// Nota sin tanda nueva. Registro: solo sumas al final de cada alcance (lista cerrada abajo). Sin APK nueva.
+test("Catálogo279 abre la nota 4.26.279 sin tanda nueva, suma al registro lo que leen #342 y «Para inversiones», declara las vivas que cambian y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta278("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta278("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.278");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|VIAJE-|viajeSaldos|bankId|debenNombre|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,6,lang+": seis puntos familiares (tres del viaje, el patrimonio, «Para inversiones» y «este mes»)");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: ni descriptores nuevos ni anclas movidas. «Para inversiones» suma `accInversion` a los alcances que llegan a
+  // `apuntarBancoReserva`, `PlanBills` o `Wealth`; #342 suma a los dos alcances de la serie del patrimonio el cierre de
+  // `traspasoPropioDerivado` (funciones y datos). Lista cerrada: uno más o uno menos deja esto en rojo.
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const esperado=structuredClone(integrated);
+  const accInv=[{"file":"src/modules/01-i18n.js","function":"accInversion"}];
+  for(const k of ["inc-3009-01-cargos","fin05-widget-reentrada","fin05-pago-cerrada","tr-descripcion-clasificacion","widget-banco","widget-app-cerrada","inc-2909-02-inicio-natural","inc-3009-nomina-anticipada","inc-2909-01-widget-periodo","inc-0210-01-plan-cuota","feature-0210-01-gasolina-taxi","feature-0310-01-movilidad","widget-pago-app-cerrada","widget-ciclo-puente","recibos-cargo-unico","plan-por-confirmar-prestamo-youtube","cartera-ordenar-brokers","youtube-enlazar-recibo","categoria-coche","gastos-recibo-fila-textos-cortos","plan-recibos-t3","deuda-ponle-dia","recibo-quitar-deshacer","auditorias-233","diseno-235","remate-236","diseno-237","dinero-238","concepto-239","teclado-241","beta-244","beta-248"])esperado[k].web.push(...accInv);
+  const sumas342={"cuenta-parte-mia":[{"file":"src/modules/08-motor-bank.js","function":"traspasoPropioDerivado"},{"file":"src/modules/08-motor-bank.js","function":"diaCivilDe"},{"file":"src/modules/08-motor-bank.js","function":"traspasosPropiosDe"},{"file":"src/modules/00-core.js","function":"ownTransferCents"},{"file":"src/modules/08-motor-bank.js","function":"traspasosPropiosCalc"},{"file":"src/modules/08-motor-bank.js","function":"traspasoPalabras"},{"file":"src/modules/00-core.js","function":"incomeOwnTransferPending"},{"file":"src/modules/08-motor-bank.js","function":"traspasoPropioClave"},{"file":"src/modules/08-motor-bank.js","function":"traspasoEntradaApta"},{"file":"src/modules/08-motor-bank.js","function":"traspasoSalidaApta"},{"file":"src/modules/08-motor-bank.js","function":"traspasoDelTitular"},{"file":"src/modules/08-motor-bank.js","function":"traspasoTextoNeutro"},{"file":"src/modules/08-motor-bank.js","function":"flowBancoEntra"},{"file":"src/modules/00-core.js","function":"catRuleKey"},{"file":"src/modules/08-motor-bank.js","function":"aNombreDelTitular"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_VENTANA_DIAS"},{"file":"src/modules/00-core.js","data":"USER_CAT_RULES"},{"file":"src/modules/08-motor-bank.js","data":"traspasosPropiosCache"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_NO"},{"file":"src/modules/08-motor-bank.js","data":"DEBEN_PALABRAS_NO"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_A_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_SOLO_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_DE_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_COLA_RE"},{"file":"src/modules/01-i18n.js","function":"accInversion"}],"inicio-grafica-reservas":[{"file":"src/modules/08-motor-bank.js","function":"traspasoPropioDerivado"},{"file":"src/modules/08-motor-bank.js","function":"diaCivilDe"},{"file":"src/modules/08-motor-bank.js","function":"traspasosPropiosDe"},{"file":"src/modules/00-core.js","function":"ownTransferCents"},{"file":"src/modules/08-motor-bank.js","function":"traspasosPropiosCalc"},{"file":"src/modules/08-motor-bank.js","function":"traspasoPalabras"},{"file":"src/modules/00-core.js","function":"incomeOwnTransferPending"},{"file":"src/modules/08-motor-bank.js","function":"traspasoPropioClave"},{"file":"src/modules/08-motor-bank.js","function":"traspasoEntradaApta"},{"file":"src/modules/08-motor-bank.js","function":"traspasoSalidaApta"},{"file":"src/modules/08-motor-bank.js","function":"traspasoDelTitular"},{"file":"src/modules/08-motor-bank.js","function":"traspasoTextoNeutro"},{"file":"src/modules/08-motor-bank.js","function":"flowBancoEntra"},{"file":"src/modules/08-motor-bank.js","function":"recAmtClose"},{"file":"src/modules/00-core.js","function":"catRuleKey"},{"file":"src/modules/00-core.js","function":"catKey"},{"file":"src/modules/08-motor-bank.js","function":"aNombreDelTitular"},{"file":"src/modules/00-core.js","function":"entOf"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_VENTANA_DIAS"},{"file":"src/modules/00-core.js","data":"USER_CAT_RULES"},{"file":"src/modules/08-motor-bank.js","data":"traspasosPropiosCache"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_NO"},{"file":"src/modules/08-motor-bank.js","data":"DEBEN_PALABRAS_NO"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_A_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_SOLO_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_DE_RE"},{"file":"src/modules/08-motor-bank.js","data":"TRASPASO_COLA_RE"}]};
+  for(const [k,u] of Object.entries(sumas342))esperado[k].web.push(...u);
+  assert.deepEqual(registro,esperado,"el registro solo suma al final de cada alcance lo que leen #342 y «Para inversiones»");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta278(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // beta-260 llega a la serie del patrimonio (#342); beta-248, beta-244 y dinero-242 llegan a Apuntar o a Plan, que ahora
+  // leen `accInversion`. El viaje no mueve ninguna: ningún alcance llega a Compartido ni a `19-viaje.js`.
+  assert.deepEqual(cambian,["beta-260","beta-248","beta-244","dinero-242"],"cambian las cuatro que llegan al patrimonio o a «Para inversiones»");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
+  assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.278 (02/12/2026): sobre la 4.26.277, en `claude/fallos-277`: los cinco fallos que se vieron en la 277. La ficha de Mis
 // bancos ofrece «Renovar permiso» también si caduca pronto; el cargo pendiente de «¿Cuál es el cargo?» da el recibo por pagado
 // a mano; renovar TR relee el puente (`leeTrasConectar`); la ficha de una cuenta sincroniza solo su banco (`aspsps`,
 // `obSoloMarca`) sin aplazar la lectura sola de los demás (`bankUltimaGeneral`), y la publicidad de TR no es gasto
 // (`ingest_logic`, sin desplegar, y `quitaPublicidadNoti` en el cliente). Nota sin tanda nueva. Registro: solo el cierre de lectores al final. Sin APK nueva.
-test("Catálogo278 abre la nota 4.26.278 sin tanda nueva, declara las vivas que cambian con los cinco fallos, suma al registro el cierre de lectores y no toca la APK",()=>{
+test("Catálogo278 histórico abre la nota 4.26.278 sin tanda nueva, declara las vivas que cambian con los cinco fallos, suma al registro el cierre de lectores y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta277("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta277("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta278(f));
   assert.equal(before[0].v,"4.26.277");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
