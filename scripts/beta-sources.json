@@ -17229,6 +17229,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "unidades": true
@@ -17382,7 +17386,7 @@
       {
         "file": "src/modules/11-app-main.js",
         "from": "      if(obAdded.length && !opts.manual)",
-        "to": "      // Resultado por banco"
+        "to": "      const bankLabelOf=function(l)"
       },
       {
         "file": "src/modules/04-tab-gastos.js",
@@ -42185,6 +42189,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "unidades": true
@@ -47659,6 +47679,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "edge": [
@@ -50017,6 +50053,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "edge": [
@@ -54793,8 +54833,8 @@
       },
       {
         "file": "src/modules/11-app-main.js",
-        "from": "      if(opts.manual && preview.synced.length && !issues.length && !readWarnings.some(",
-        "to": "        const ents={}; preview.synced.forEach"
+        "from": "      if(opts.manual && links.length){",
+        "to": "      // Tramo antiguo (INC-2709-06)"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -54834,6 +54874,54 @@
       {
         "file": "src/modules/00-core.js",
         "function": "obPolarity"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "expenseBankOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "eur"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLoMandaPuenteNativo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pickBankBalance"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "partirEntDeuda"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "pickBankBalanceInfo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DISP"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "NF"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "NF_EN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "nfIngles"
       }
     ],
     "edge": [
@@ -60977,6 +61065,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "unidades": true
@@ -65381,6 +65473,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "edge": [
@@ -102746,6 +102842,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "unidades": true
@@ -105792,6 +105892,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasSyncBancos"
       }
     ],
     "unidades": true
@@ -213142,6 +213246,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
       }
     ],
     "unidades": true
@@ -221375,6 +221487,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
       }
     ],
     "unidades": true
@@ -225582,6 +225714,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
       }
     ],
     "unidades": true
@@ -226432,6 +226572,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
       }
     ],
     "unidades": true
@@ -227536,6 +227700,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaMostrada"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "saldoCuentaGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "isEfectivoEnt"
       }
     ],
     "unidades": true
