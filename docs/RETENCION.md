@@ -55,3 +55,11 @@ las 04:37 UTC y borra en lotes de 50.000 filas por tabla; si queda algo, sigue l
 - **Copias mensuales**: guardar además una copia por mes durante un año exigiría cambiar la poda
   del cliente (`backupState`), que hoy borra todo lo de más de 30 días.
 - Revisión legal de los plazos (encargados de tratamiento: Supabase, Sentry, Enable Banking).
+
+## Orden de publicación de la política de privacidad
+
+Los plazos de `public/privacy*.html` (sección `id="retencion"`) están redactados como compromiso,
+pero solo son ciertos cuando la 0034 está aplicada. Van en el ÚLTIMO commit de la rama
+(`[vender] privacidad: plazos (publicar solo tras aplicar 0034)`): el integrador puede dejarlo fuera
+hasta que el dueño aplique la migración. Si se deja fuera, `tests/retencion.test.mjs` exige esa
+sección: se quita también el último bloque de ese test.
