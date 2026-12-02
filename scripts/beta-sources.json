@@ -4213,6 +4213,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -6094,6 +6098,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -7210,6 +7218,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "native": [
@@ -10932,6 +10948,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -17233,6 +17253,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -18956,6 +19008,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -20822,6 +20886,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -25716,6 +25784,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "unidades": true
@@ -28835,6 +28907,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "edge": [
@@ -40546,6 +40622,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -42205,6 +42285,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -44071,6 +44179,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
       }
     ],
     "native": [
@@ -47695,6 +47807,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoLeidoDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "edge": [
@@ -50057,6 +50197,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "edge": [
@@ -54684,6 +54856,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "edge": [
@@ -54922,6 +55106,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "nfIngles"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "edge": [
@@ -61069,6 +61261,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -62482,6 +62706,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -65477,6 +65709,38 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "edge": [
@@ -102846,6 +103110,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -105896,6 +106196,42 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "filasSyncBancos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bancoSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloMarca"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankIssuesTrasLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankSelloSolo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -131915,6 +132251,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
       }
     ],
     "unidades": true
@@ -136032,6 +136376,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borrarGastoNube"
       }
     ],
     "unidades": true
@@ -207186,6 +207538,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "bankUltimaGeneral"
       }
     ],
     "unidades": true
@@ -213254,6 +213610,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "saldoDeBancoEnlazado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
@@ -219838,6 +220202,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obSoloDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "obSoloResponses"
       }
     ],
     "unidades": true
