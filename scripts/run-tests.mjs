@@ -128,6 +128,7 @@ const steps = [
   ["own-transfer-confirm", ["node", "tests/own-transfer-confirm.test.mjs"]],
   ["source-action-recibo-ack", ["node", "tests/source-action-recibo-ack.test.mjs"]],
   ["backup-snapshot", ["node", "tests/backup-snapshot.test.mjs"]],
+  ["exportar-datos", ["node", "tests/exportar-datos.test.mjs"]],
   ["backup-sin-datos-banco", ["node", "tests/backup-sin-datos-banco.test.mjs"]],
   ["bank-merchant-category", ["node", "tests/bank-merchant-category.test.mjs"]],
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
