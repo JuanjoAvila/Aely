@@ -66,7 +66,12 @@ const denegado = (r) => r.status === 401 || r.status === 403 || (Array.isArray(r
 
 const A = await makeUser("a");
 const B = await makeUser("b");
+// C no tiene ninguna fila: sirve de víctima para los POST de B sin chocar con un índice único
+// (con A daba 409 por clave duplicada y el test lo aceptaba como «bloqueado» sin probar la RLS).
+const C = await makeUser("c");
 let aBorrado = false;
+const rateBucket = "rls-" + crypto.randomUUID();
+const cronName = "rls-" + crypto.randomUUID();
 try {
   const hid = crypto.randomUUID();
   // Siembra de A. Lo que el cliente puede escribir lo escribe A con su sesión (así se prueba
@@ -89,10 +94,12 @@ try {
     ["bank_links", { user_id: A.id, aspsp_name: "RLS Bank" }],
     ["myinvestor_links", { user_id: A.id }],
     ["broker_links", { user_id: A.id, broker: "kraken" }],
-    ["households", { id: hid, invite_code: "RLS" + Date.now(), created_by: A.id }],
+    ["households", { id: hid, invite_code: "x", created_by: A.id }],
     ["household_members", { household_id: hid, user_id: A.id, role: "owner" }],
     ["household_snapshots", { household_id: hid, user_id: A.id, payload: { rls: 1 } }],
   ];
+  const code = "RLS" + Date.now();
+  servidor[3][1].invite_code = code;
   for (const [tabla, fila] of servidor) {
     const r = await svc("/rest/v1/" + tabla, { method: "POST", body: fila, prefer: "return=minimal" });
     assert.ok(r.status < 300, `siembra ${tabla}: ${r.status} ${JSON.stringify(r.json)}`);
@@ -111,6 +118,21 @@ try {
       assert.ok(denegado(r), `${tabla}: B ve ${JSON.stringify(r.json)}`);
     });
   }
+  // Lectura con `*`: lo que authenticated pueda ver de lo suyo nunca incluye credenciales. Un
+  // 401/403 por el grant de columnas también es válido (así están myinvestor/broker).
+  const SENSIBLES = ["access_token", "refresh_token", "cred_a", "cred_b", "nonce", "session_id", "secret"];
+  for (const tabla of Object.keys(lectura)) {
+    await t(`authenticated no recibe columnas sensibles de ${tabla}`, async () => {
+      for (const quien of [A, B]) {
+        const r = await as(quien, `/rest/v1/${tabla}?select=*&user_id=eq.${A.id}`);
+        assert.ok(r.status < 300 || r.status === 401 || r.status === 403, `${tabla} select=*: ${r.status}`);
+        for (const fila of Array.isArray(r.json) ? r.json : []) {
+          for (const c of SENSIBLES) assert.ok(!(c in fila), `${tabla}: authenticated recibe ${c}`);
+        }
+        if (quien === B) assert.ok(denegado(r), `${tabla}: B ve ${JSON.stringify(r.json)}`);
+      }
+    });
+  }
   await t("B no lee el hogar de A (ni su código)", async () => {
     const r = await as(B, `/rest/v1/households?select=id,invite_code&id=eq.${hid}`);
     assert.ok(denegado(r));
@@ -126,12 +148,46 @@ try {
       assert.ok(denegado(d), `${tabla} DELETE: ${d.status} ${JSON.stringify(d.json)}`);
     });
   }
+  // Víctima = C (sin filas): ningún índice único puede dar 409 y tapar un fallo de la RLS.
+  const rlsRechazo = (r) => r.status === 401 || r.status === 403 || r.json?.code === "42501";
   for (const [tabla, fila] of [...propias, ["app_events", { user_id: A.id, kind: "ping" }]]) {
-    await t(`B no escribe en ${tabla} a nombre de A`, async () => {
-      const r = await as(B, "/rest/v1/" + tabla, { method: "POST", body: { ...fila, ...(fila.token ? { token: "rls-" + crypto.randomUUID() } : {}) }, prefer: "return=minimal" });
-      assert.ok(r.status >= 400, `${tabla}: B insertó a nombre de A (${r.status})`);
+    await t(`B no escribe en ${tabla} a nombre de otro`, async () => {
+      const cuerpo = { ...fila, user_id: C.id, ...(fila.token ? { token: "rls-" + crypto.randomUUID() } : {}) };
+      const r = await as(B, "/rest/v1/" + tabla, { method: "POST", body: cuerpo, prefer: "return=minimal" });
+      assert.notEqual(r.status, 409, `${tabla}: 409 = choque de clave, no prueba la RLS`);
+      assert.ok(rlsRechazo(r), `${tabla}: B insertó a nombre de otro o falló por otra causa (${r.status} ${JSON.stringify(r.json)})`);
+      const v = await svc(`/rest/v1/${tabla}?select=user_id&user_id=eq.${C.id}`);
+      assert.deepEqual(v.json, [], `${tabla}: quedó una fila a nombre de C`);
     });
   }
+  await t("B no cambia ni borra households ni household_members de A", async () => {
+    const casos = [
+      [`/rest/v1/households?id=eq.${hid}`, { invite_code: "pisado" }],
+      [`/rest/v1/household_members?household_id=eq.${hid}`, { role: "member" }],
+      [`/rest/v1/household_members?household_id=eq.${hid}`, { user_id: B.id }],
+    ];
+    for (const [ruta, cuerpo] of casos) {
+      const u = await as(B, ruta, { method: "PATCH", body: cuerpo, prefer: "return=representation" });
+      assert.ok(denegado(u), `PATCH ${ruta}: ${u.status} ${JSON.stringify(u.json)}`);
+      const d = await as(B, ruta, { method: "DELETE", prefer: "return=representation" });
+      assert.ok(denegado(d), `DELETE ${ruta}: ${d.status} ${JSON.stringify(d.json)}`);
+    }
+    const h = await svc(`/rest/v1/households?select=invite_code&id=eq.${hid}`);
+    assert.equal(h.json?.[0]?.invite_code, code, "el hogar de A cambió");
+    const m = await svc(`/rest/v1/household_members?select=user_id&household_id=eq.${hid}`);
+    assert.deepEqual(m.json.map((x) => x.user_id), [A.id], "los miembros del hogar de A cambiaron");
+  });
+  await t("unirse a un hogar con código erróneo no mete a B", async () => {
+    for (const fn of ["join_household_by_code", "join_household"]) {
+      for (const p_code of ["NOEXISTE" + Date.now(), "", "' or 1=1 --"]) {
+        const r = await as(B, "/rest/v1/rpc/" + fn, { method: "POST", body: { p_code } });
+        // 404 = la función aún no existe en esa BD; lo que importa es que no haya unido a nadie.
+        assert.ok(r.status >= 400 || (r.json && r.json.ok === false) || r.json == null || typeof r.json !== "object" || r.json.error || r.json.ok !== true, `${fn}("${p_code}"): ${r.status} ${JSON.stringify(r.json)}`);
+      }
+    }
+    const m = await svc(`/rest/v1/household_members?select=household_id&user_id=eq.${B.id}`);
+    assert.deepEqual(m.json, [], "B acabó en un hogar con un código erróneo");
+  });
   await t("B no se mete en el hogar de A por la puerta de atrás", async () => {
     const r = await as(B, "/rest/v1/household_members", { method: "POST", body: { household_id: hid, user_id: B.id }, prefer: "return=minimal" });
     assert.ok(r.status >= 400, `insert directo en household_members: ${r.status}`);
@@ -142,11 +198,21 @@ try {
     const p = await svc(`/rest/v1/profiles?select=is_admin&user_id=eq.${B.id}`);
     assert.equal(p.json?.[0]?.is_admin, false);
   });
-  for (const tabla of ["rate_limits", "cron_secrets", "lapidas_renombre_log"]) {
+  // Se siembra una fila con service_role: sin ella «[]» no distingue RLS de tabla vacía.
+  const cerradasSiembra = [
+    ["rate_limits", { bucket: rateBucket, hits: 1 }, "bucket=eq." + rateBucket],
+    ["cron_secrets", { name: cronName }, "name=eq." + cronName],
+    ["lapidas_renombre_log", { user_id: A.id, clave: "rls", levantada_ms: 1 }, "clave=eq.rls"],
+  ];
+  for (const [tabla, fila, filtro] of cerradasSiembra) {
     await t(`${tabla} cerrada a cualquier sesión`, async () => {
-      const r = await as(B, `/rest/v1/${tabla}?select=*&limit=1`);
-      // 404 = la tabla aún no existe en esa BD (0032 vive fuera de beta): tampoco filtra nada.
-      assert.ok([401, 403, 404].includes(r.status) || (Array.isArray(r.json) && r.json.length === 0), `${tabla}: ${r.status}`);
+      const s0 = await svc("/rest/v1/" + tabla, { method: "POST", body: fila, prefer: "return=minimal" });
+      if (s0.status === 404) { console.log(`    - ${tabla}: no existe en esta BD (0032 vive fuera de beta), no aplicable`); return; }
+      assert.ok(s0.status < 300, `siembra ${tabla}: ${s0.status} ${JSON.stringify(s0.json)}`);
+      const visto = await svc(`/rest/v1/${tabla}?select=*&${filtro}`);
+      assert.ok(Array.isArray(visto.json) && visto.json.length >= 1, `${tabla}: ni service_role ve la fila sembrada`);
+      const r = await as(B, `/rest/v1/${tabla}?select=*&${filtro}`);
+      assert.ok(r.status === 401 || r.status === 403 || (Array.isArray(r.json) && r.json.length === 0), `${tabla}: B ve ${r.status} ${JSON.stringify(r.json)}`);
     });
   }
   await t("sin sesión (anon) no se lee ninguna tabla", async () => {
@@ -172,5 +238,8 @@ try {
 } finally {
   if (!aBorrado) await delUser(A);
   await delUser(B);
+  await delUser(C);
+  await svc(`/rest/v1/rate_limits?bucket=eq.${rateBucket}`, { method: "DELETE" });
+  await svc(`/rest/v1/cron_secrets?name=eq.${cronName}`, { method: "DELETE" });
 }
 console.log(`  ${n} pruebas`);
