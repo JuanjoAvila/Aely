@@ -1463,8 +1463,8 @@ function App(){
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
     }
-    // MyInvestor — Edge Function (funciona en web y en app)
-    if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
+    // MyInvestor — Edge Function (funciona en web y en app). `soloTr`: la vuelta de conectar un banco.
+    if(!opts.soloTr && cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
           signalMiStatus(true);
@@ -1485,7 +1485,7 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
@@ -1747,12 +1747,21 @@ function App(){
   /* LA VUELTA DEL BANCO, igual para la APK (`bank|…`) y la web (`?bank=…`).
      Solo cuenta si este móvil salió a conectar hace poco (`bankVueltaAdmite`, SEG-16): un `ok`
      que abra otra web o app no pinta nada ni gasta una lectura del banco. */
+  /* El saldo de TR lo manda el puente nativo, no la lectura del banco. Al volver de renovar TR solo
+     se leía el banco: el permiso nuevo traía el atraso de movimientos y el saldo pintado se desviaba
+     hasta pulsar «Sincronizar», que sí relee el puente (beta 4.26.277, 2/12/2026). */
+  const leeTrasConectar=function(){
+    return Promise.resolve(runBankSync({manual:true})).then(function(){
+      if(!saldoLoMandaPuenteNativo(stateRef.current,"trade_republic")||typeof trBridge!=="function"||!trBridge()) return;
+      return runBrokerSync({manual:true,soloTr:true});
+    });
+  };
   const bancoConectado=function(){
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
     // Sin sesión todavía (arranque en frío): la lectura sale del efecto de `uid`, más abajo.
-    if(sessionRef.current){ limpiaCartelReconectado(); runBankSync({manual:true}); }
+    if(sessionRef.current){ limpiaCartelReconectado(); leeTrasConectar(); }
     else bankJustConnected.current=true;
   };
   /* En una carga en frío la sesión aún no está en `sessionRef`: se espera a que `getSession` conteste
@@ -1929,7 +1938,7 @@ function App(){
   // era una consulta al abrir y consumía el cupo sin tocar ningún botón.
   useEffect(function(){
     if(!uid) return;
-    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); runBankSync({manual:true}); return; }
+    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); leeTrasConectar(); return; }
   },[uid, state.hasBankLink]);
 
   // Y lo mismo para los brókers que SÍ sincronizan solos (TR nativo + MyInvestor): al abrir,
