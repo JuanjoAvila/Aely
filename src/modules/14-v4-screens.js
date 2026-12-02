@@ -2292,6 +2292,9 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
         const n=r?r.state:linkFixedPayment(s2,x.id,f.id,y,m,today,expected);
         if(n===s2) return null;
         if(r&&r.e) subir.push(r.e);
+        // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+        const mk=r?null:marcarCargosEnlazados(n,y,m,today,x.id);
+        if(mk&&mk.subir.length){ subir.push(mk.subir[0]); return {state:mk.state,subir:subir}; }
         return {state:n,subir:subir};
       };
       const apply=function(confirmedWarnings){
@@ -2451,13 +2454,23 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   const esEsteCargo=function(){
     const x=cargoCand, ym=y*12+m;
     const expected={identity:fixedPaymentIdentity(expenseBankOf(x),x),model:fixedPaymentModel(f,m),paidYm:f.paidYm||null,paidDay:f.paidDay||null};
-    if(linkFixedPayment(state,x.id,f.id,y,m,today,expected)===state){ cerrarCon(t("pr6_link_fail")); return; }
-    set(function(s){ return linkFixedPayment(s,x.id,f.id,y,m,today,expected); });
+    const enlazado=linkFixedPayment(state,x.id,f.id,y,m,today,expected);
+    if(enlazado===state){ cerrarCon(t("pr6_link_fail")); return; }
+    // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+    const marca=marcarCargosEnlazados(enlazado,y,m,today,x.id).subir[0]||null;
+    set(function(s){ const l=linkFixedPayment(s,x.id,f.id,y,m,today,expected); return l===s?s:marcarCargosEnlazados(l,y,m,today,x.id).state; });
+    if(marca&&cloud.enabled()) cloud.setExpenseRecibo(marca).catch(function(){});
     mcTickHaptic();
-    const deshacer=function(){ set(function(s){
-      const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
-      return p&&p.kind==="expense"&&p.expenseId===x.id?linkFixedPayment(s,x.id,null,y,m,today):s;
-    }); };
+    const deshacer=function(){
+      set(function(s){
+        const e=(s.fixed||[]).find(function(o){ return o.id===f.id; }), p=e&&e.paymentProofs&&e.paymentProofs[ym];
+        if(!(p&&p.kind==="expense"&&p.expenseId===x.id)) return s;
+        const l=linkFixedPayment(s,x.id,null,y,m,today), d=marca&&desmarcarCargoEnlazado(l,x.id,f.id);
+        return d?d.state:l;
+      });
+      // La fila vuelve a la nube sin la marca que se le puso al enlazar.
+      if(marca&&cloud.enabled()){ const sin=Object.assign({},marca); delete sin.reciboId; cloud.setExpenseRecibo(sin).catch(function(){}); }
+    };
     const msg=tf("pr6_a_pagados_toast",{name:row.name});
     if(onDeshacer) onDeshacer(msg,deshacer); else if(showToast) showToast(msg);
     swipe.close();

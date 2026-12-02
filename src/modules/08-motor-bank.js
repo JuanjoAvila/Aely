@@ -260,7 +260,18 @@ function flowFilaCasa(s,f,x,y,m){
   const planned=flowDay(f,y,m), d=flowDiaRel(x,y,m), amt=Math.abs(Number(x.amount)), want=Number(f.amount);
   if(!(want>0)||d==null||planned!=null&&d<planned-FLOW_ADELANTO||flowFilaVetada(s,f,x)) return false;
   return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant)
-    ? recAmtClose(want,amt) : Math.round(want*100)===Math.round(amt*100);
+    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt);
+}
+/* SIN NOMBRE, UNA NÓMINA CASA CON UNA DIFERENCIA PEQUEÑA (fallo de la pareja, 02/12/2026): su «Sou» de
+   1.400 € cobró 1.400,25 en CaixaBank con el nombre de la empresa, y al céntimo no casaba nunca: ni sola
+   ni, en diciembre, se veía ya como cobrada. Un ingreso previsto de un BANCO (`flowFilaEncaja`: mismo
+   banco, que entra, no traspaso) casa hasta el 1 % con tope de 5 €; lo demás (lo que llega de otro
+   banco, un traspaso) sigue al céntimo. Sigue mandando la unicidad de `flowFilaAuto`: con dos
+   candidatos no elige ninguno. */
+const FLOW_TOL_SIN_NOMBRE=0.01, FLOW_TOL_SIN_NOMBRE_MAX=5;
+function flowImporteCasiExacto(f,want,amt){
+  if(Math.round(want*100)===Math.round(amt*100)) return true;
+  return f.kind==="income"&&Math.abs(want-amt)<=Math.max(CENTIMOS_REDONDEO/100,Math.min(want*FLOW_TOL_SIN_NOMBRE,FLOW_TOL_SIN_NOMBRE_MAX));
 }
 /* Uno y sin dudas: si casan dos movimientos, o el mismo casa con otra entrada que aún no ha llegado
    (dos nóminas iguales en el mismo banco), no se elige ninguno y se le pregunta a él. En un traspaso
@@ -4551,6 +4562,51 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   const e=marcar ? Object.assign({}, x, { reciboId:fixedId }) : null;
   const con=e ? Object.assign({}, link, { expenses:link.expenses.map(function(r){ return r===x ? e : r; }) }) : link;
   return { state:conSaldoMostrado(s, con), e:e };
+}
+/* EL CARGO QUE ÉL ENLAZA A UN RECIBO ES DEL RECIBO, NO DEL PRESUPUESTO (fallo de la pareja, 02/12/2026).
+   Su «Lloguer» de 600 € sale de Trade Republic, su cuenta «para todo»; lo enlazó a mano y el recibo quedó
+   pagado, pero la fila seguía sin marca: contaba en el Plan y otra vez en el gastado (852 € de un
+   presupuesto de 350). El que casa el motor lleva la marca y no suma; el enlazado a mano, la misma regla:
+   si la fila admite la marca (`admiteMarcaDe`: del banco del recibo) y la prueba de pago del mes es ESA
+   fila, se marca. El saldo pintado no se mueve (`conSaldoMostrado`). Quien no lo quiera como recibo lo
+   desenlaza («No es este recibo») y vuelve a ser un gasto. `soloId`: solo esa fila (el enlace a mano).
+   → {state, subir} (las filas a subir con su marca). */
+function marcarCargosEnlazados(s, y, m, today, soloId){
+  const subir=[], ym=y*12+m, porId={};
+  (s.fixed||[]).forEach(function(f){
+    const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+    if(!p||p.kind!=="expense"||!p.expenseId) return;
+    const x=(s.expenses||[]).find(function(r){ return r && r.id===p.expenseId; });
+    if(!x||soloId!=null&&x.id!==soloId||x.reciboId||porId[x.id]||!admiteMarcaDe(x, f)) return;
+    // Solo donde cuenta dos veces: en una cuenta de recibos la fila ya no suma y se queda como está.
+    if(!expenseCountsBudget(x, s)) return;
+    const st=fixedPaymentState(s, f, y, m, today);
+    if(!st.proof||st.proof.kind!=="expense"||st.proof.expenseId!==x.id) return;
+    porId[x.id]=Object.assign({}, x, { reciboId:f.id });
+    subir.push(porId[x.id]);
+  });
+  if(!subir.length) return { state:s, subir:subir };
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
+  return { state:conSaldoMostrado(s, con), subir:subir };
+}
+// Deshacer un enlace a mano también quita la marca que le puso `marcarCargosEnlazados`. → {state, e} o null.
+function desmarcarCargoEnlazado(s, expenseId, fixedId){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
+  if(!x||x.reciboId!==fixedId) return null;
+  const e=Object.assign({}, x); delete e.reciboId;
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  return { state:conSaldoMostrado(s, con), e:e };
+}
+/* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
+   marca de ese recibo) es lo de siempre: fuera el enlace y la marca, sin «No es este recibo». El cargo
+   que casó el motor (marca sin prueba) sigue por `quitarCargoDeRecibo`. → {state, e} o null. */
+function desenlazarCargoAMano(s, expenseId, y, m, today){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; }), ym=y*12+m;
+  const f=x&&x.reciboId&&(s.fixed||[]).find(function(r){ return r && r.id===x.reciboId; });
+  const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+  if(!p||p.kind!=="expense"||p.expenseId!==x.id) return null;
+  const l=linkFixedPayment(s, x.id, null, y, m, today);
+  return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id);
 }
 /* BORRAR UN RECIBO O UN PUNTUAL DEVUELVE A GASTO NORMAL SUS CARGOS DEL PERIODO EN CURSO, y solo
    esos (13/10/2026). El periodo es el del gastado: mes natural o «Mi ciclo» (`budgetPeriodOf`).

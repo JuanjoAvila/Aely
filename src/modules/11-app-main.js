@@ -1140,6 +1140,7 @@ function App(){
       }catch(e){}
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
+      let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
@@ -1195,7 +1196,11 @@ function App(){
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
-        const anchored=reconcileEarlyIncomeAnchors(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
+           pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
+        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        if(marcados.subir.length) obMarcados=marcados.subir;
+        const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
         /* Cuándo se leyó el saldo de cada banco, dicho por el servidor. `last_sync` ya no vale
            para pintarlo: con el tramo antiguo a medias es un cursor que va por detrás. El banco
@@ -1206,6 +1211,7 @@ function App(){
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
+      if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
       // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
       // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
       // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).

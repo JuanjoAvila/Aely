@@ -4119,7 +4119,13 @@ function ownTransferDay(e){
 function ownTransferAccount(s,e){
   if(!e||!e.obAcc||!e.ent)return null;
   const a=(s.accounts||[]).filter(function(x){return x&&x.ent===e.ent&&[x.bankIban,x.bankUid].filter(Boolean).map(String).includes(String(e.obAcc));});
-  return a.length===1?a[0]:null;
+  if(a.length) return a.length===1?a[0]:null;
+  /* La cuenta que no sabe su IBAN (Trade Republic por su puente, que no lo trae) es la del banco si es la
+     ÚNICA de ese banco y ninguna otra declara uno (fallo de la pareja, 02/12/2026: su traspaso de CaixaBank
+     a TR contaba como ingreso y «Es un traspaso entre mis cuentas» no salía; tuvo que borrar la fila).
+     Con un IBAN declarado que no casa, el movimiento es de otra cuenta y sigue sin ser tuyo. */
+  const delBanco=(s.accounts||[]).filter(function(x){return x&&x.ent===e.ent;});
+  return delBanco.length===1&&!delBanco[0].bankIban&&!delBanco[0].bankUid?delBanco[0]:null;
 }
 // El índice vive solo durante esta consulta: un guardado vuelve a comprobar el estado fresco.
 // Los UUID se cuentan en TODO el histórico, incluso cuando su otra copia tiene otro importe.

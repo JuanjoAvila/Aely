@@ -47,7 +47,8 @@ test("vínculo ya roto se recupera sólo al confirmar el cargo desde Gastos",asy
   const before=await page.evaluate(()=>{
     const s=mcLoadRaw(mcStateKey()),n=linkFixedPayment(s,"cargo-roto","recibo-roto",2026,10,18),f=n.fixed[0],p=f.paymentProofs[24322];
     p.model=fixedPaymentModel(f,10);delete p.modelVersion;delete p.receiptId;delete p.receiptName;f.name="IBI";
-    mcSaveRaw(mcStateKey(),n);return {expenses:n.expenses,accounts:n.accounts,proof:p};
+    mcSaveRaw(mcStateKey(),n);const i=insumosSaldoGasto(n);
+    return {expenses:n.expenses,accounts:n.accounts,proof:p,saldo:+saldoCuentaMostrada(n.accounts[0],{injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}).toFixed(2)};
   });
   await page.reload();await dismissNews(page);
   expect(await page.evaluate(()=>{const s=mcLoadRaw(mcStateKey());return fixedPaymentState(s,s.fixed[0],2026,10,18).paid;})).toBe(false);
@@ -60,8 +61,13 @@ test("vínculo ya roto se recupera sólo al confirmar el cargo desde Gastos",asy
   await page.locator('.askback button.btn-primary').click();
   await expect(page.getByTestId("exp-receipt")).toContainText("IBI");
   await page.reload();await dismissNews(page);
-  const after=await page.evaluate(()=>{const s=mcLoadRaw(mcStateKey()),p=fixedPaymentState(s,s.fixed[0],2026,10,18);return {paid:p.paid,cents:Math.round(p.paidAmount*100),expenses:s.expenses,accounts:s.accounts};});
-  expect(after.paid).toBe(true);expect(after.cents).toBe(12345);expect(after.expenses).toEqual(before.expenses);expect(after.accounts).toEqual(before.accounts);
+  const after=await page.evaluate(()=>{const s=mcLoadRaw(mcStateKey()),p=fixedPaymentState(s,s.fixed[0],2026,10,18),i=insumosSaldoGasto(s);
+    return {paid:p.paid,cents:Math.round(p.paidAmount*100),expenses:s.expenses,saldo:+saldoCuentaMostrada(s.accounts[0],{injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}).toFixed(2)};});
+  /* Confirmado, el cargo de su cuenta del día a día lleva la marca del recibo y deja de sumar en el gastado
+     (fallo de la pareja, 02/12/2026); el saldo que se ve no se mueve. */
+  expect(after.paid).toBe(true);expect(after.cents).toBe(12345);
+  expect(after.expenses).toEqual(before.expenses.map(e=>e.id==="cargo-roto"?Object.assign({},e,{reciboId:"recibo-roto"}):e));
+  expect(after.saldo).toBe(before.saldo);
   await page.locator('.botnav-tab[data-tour="plan"]').click();
   await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:"IBI"})).toHaveCount(1);
 });

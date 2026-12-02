@@ -42,5 +42,6 @@ test("rehacer vínculo bancario actualiza saldo y pendientes sin pull",async({pa
   const saved=await page.evaluate(()=>{const s=mcLoadRaw(mcStateKey());return {calls:window.__isPaidReads,accounts:s.accounts,expenses:s.expenses,before:window.__isPaidMoney,mark:s.fixed[0].paidYm,proof:fixedPaymentProof(s,s.fixed[0],2026,10,18)!=null,events:bankPendingEvents(s,"sabadell",2026,10,18),net:Math.round(monthNetForAccount(s,"sabadell",2026,10,18)*100)};});
   expect(saved.calls).toEqual({pull:0,derived:0});expect(saved.mark).toBeUndefined();expect(saved.proof).toBe(true);
   expect(saved.events).toEqual([]);expect(saved.net).toBe(-4237);
-  expect(saved.accounts).toEqual(saved.before.accounts);expect(saved.expenses).toEqual(saved.before.expenses);
+  expect(saved.accounts).toEqual(saved.before.accounts);// Rehecho el vínculo, el cargo (banco de gasto diario) lleva la marca del recibo: no suma dos veces (02/12/2026).
+  expect(saved.expenses).toEqual(saved.before.expenses.map(e=>Object.assign({},e,{reciboId:"receipt"})));
 });
