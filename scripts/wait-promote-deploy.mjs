@@ -24,8 +24,25 @@ export function pageMatches(versionJson, sw, version, sha) {
   return stamp.startsWith(version + "-") && stamp.split("-").at(-1).startsWith(sha.slice(0, 7));
 }
 
-export async function waitPromotedDeploy({ sha, version, listRuns, dispatch, getRun, getPage,
+/* Una LECTURA de la API que falla suelta («unexpected end of JSON input», un 502) se reintenta: en
+   la 4.26.274 una sola respuesta vacía de `gh api` tumbó el promote con el deploy a medias. Solo
+   lecturas: el dispatch NO pasa por aquí (dos dispatches = dos deploys). */
+export const REINTENTOS = 5;
+export async function conReintentos(fn, { pause = sleep, log = console.log, interval = INTERVAL, intentos = REINTENTOS } = {}) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); }
+    catch (error) {
+      if (i >= intentos) throw error;
+      log(`API de GitHub falló (${error.message}); reintento ${i}/${intentos - 1}`);
+      await pause(interval);
+    }
+  }
+}
+
+export async function waitPromotedDeploy({ sha, version, listRuns: listRunsApi, dispatch, getRun: getRunApi, getPage,
   now = Date.now, pause = sleep, log = console.log, interval = INTERVAL }) {
+  const listRuns = () => conReintentos(listRunsApi, { pause, log, interval });
+  const getRun = id => conReintentos(() => getRunApi(id), { pause, log, interval });
   const before = new Set((await listRuns()).map(run => run.id));
   await dispatch();
   const discoveryDeadline = now() + 120000;

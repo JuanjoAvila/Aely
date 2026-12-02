@@ -79,3 +79,22 @@ export function trozoUnit(names, shard, pesos = PESOS) {
   if (!p) throw new Error("shard inválido «" + shard + "» (va como i/N)");
   return repartoUnit(names, p.n, pesos)[p.i - 1];
 }
+
+/* BETA-SOURCES EN VARIOS PROCESOS CUANDO VA ENTERO (2/12/2026). El deploy de Pages de la 4.26.274
+   (run 46770859060) murió a los 1395 s con «JavaScript heap out of memory» (~2 GB de heap) en
+   beta-sources: el fichero es UN proceso de ~17 000 líneas que acumula memoria test a test (los
+   inventarios de mutantes recorren todo el registro), y en local también se murió a mitad. En la CI
+   de beta y en el promote no pasaba porque cada job corre un octavo. Subir el heap con NODE_OPTIONS
+   solo aplaza el problema hasta que el fichero crezca otro poco, y habría que acordarse en cada
+   workflow y en cada máquina; repartirlo en procesos sucesivos usa el MISMO reparto que ya se
+   prueba en la CI (BETA_SOURCES_SHARD: la unión de los trozos es el fichero entero) y cada proceso
+   empieza con el heap vacío. Con un `--shard` explícito, o con BETA_SOURCES_ONLY (un filtro que
+   dejaría trozos vacíos), va en un solo proceso como siempre. */
+export const BETA_SOURCES_PROCESOS = 4;
+
+/** @returns {string[]} valores de BETA_SOURCES_SHARD, uno por proceso ("" = el fichero entero) */
+export function procesosBetaSources(shard, env = {}) {
+  if (shard) return [shard];
+  if (env.BETA_SOURCES_ONLY) return [""];
+  return Array.from({ length: BETA_SOURCES_PROCESOS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_PROCESOS);
+}

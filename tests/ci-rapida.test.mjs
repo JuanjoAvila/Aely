@@ -14,9 +14,11 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS } from "../scripts/unit-shards.mjs";
+import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS } from "../scripts/unit-shards.mjs";
 import { ciJobs, planFromFiles, planCompleto, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
-import { matrizCompleta, veredictoJobs, planLogCompleto, buscarVerificada, veredictoPromote, shaDelLog } from "../scripts/suite-verificada.mjs";
+import * as sv from "../scripts/suite-verificada.mjs";
+const { matrizCompleta, veredictoJobs, planLogCompleto, buscarVerificada, veredictoPromote, shaDelLog,
+  shaDePasos, descargarLog, PASO_PLAN_COMPLETO } = sv;
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 let n = 0;
@@ -157,6 +159,57 @@ t("promote-beta.yml: matrices = constantes, SHA fijado y sintaxis antes de empuj
   assert.match(y, /needs\.unit\.result == 'success' && needs\.beta-sources\.result == 'success' && needs\.e2e\.result == 'success'/);
   const d = fs.readFileSync(path.join(root, ".github/workflows/deploy.yml"), "utf8");
   assert.ok(d.includes("suite-verificada.mjs") && d.includes("actions: read"), "el deploy mira si ya está verificada");
+});
+
+/* 4.26.274 (2/12/2026): la CI de beta (run 46762459854) dejó la suite ENTERA en verde sobre el mismo
+   SHA, pero el promote y el deploy dijeron «el plan no era la suite entera» / «sin beta-sha»: la
+   descarga del LOG del job falló en Actions y el `.catch(() => "")` lo convirtió en un «no» mudo.
+   Ahora la prueba sale de los PASOS del job (misma llamada a la API de jobs que ya funcionaba) y el
+   log solo queda de respaldo, con su error a la vista. */
+await ta("suite-verificada: el plan completo y el beta-sha salen de los pasos, sin leer logs", async () => {
+  const runs = [{ id: 2, status: "completed", conclusion: "success", head_branch: "beta", head_sha: "x" }];
+  const treeDe = async () => "T";
+  const conPaso = (conclusion) => completo().map((j) => j.name === "plan"
+    ? { ...j, steps: [{ name: "Plan de tests", conclusion: "success" }, { name: PASO_PLAN_COMPLETO, conclusion }] } : j);
+  const logCaido = async () => { throw new Error("HTTP 403"); };
+  const ok = await buscarVerificada({ treeObjetivo: "T", runs, treeDe, jobsDe: async () => conPaso("success"), logDe: logCaido });
+  assert.equal(ok.verificada, true, "paso «Plan: suite entera» en success = suite entera, aunque el log no se pueda leer");
+  const recorte = await buscarVerificada({ treeObjetivo: "T", runs, treeDe, jobsDe: async () => conPaso("skipped"), logDe: async () => "plan-completo=si" });
+  assert.equal(recorte.verificada, false, "paso saltado = recorte, diga lo que diga el log");
+  const viejo = await buscarVerificada({ treeObjetivo: "T", runs, treeDe, jobsDe: async () => completo(), logDe: logCaido });
+  assert.equal(viejo.verificada, false);
+  assert.match(viejo.motivo, /HTTP 403/, "el fallo al leer el log se ve en el motivo, no se traga");
+  const sha = "8".repeat(40);
+  assert.equal(shaDePasos({ steps: [{ name: "Set up job" }, { name: "beta-sha " + sha, conclusion: "success" }] }), sha);
+  assert.equal(shaDePasos({ steps: [{ name: "beta-sha " + sha, conclusion: "skipped" }] }), null);
+  assert.equal(shaDePasos({ steps: [{ name: "beta-sha ${{ steps.sha.outputs.sha }}" }] }), null);
+  assert.equal(shaDePasos({}), null);
+});
+
+await ta("descargarLog: sigue la redirección SIN mandar el token al almacén de logs", async () => {
+  const llamadas = [];
+  const fetchFalso = async (url, init = {}) => {
+    llamadas.push({ url, auth: init.headers?.Authorization || init.headers?.authorization || "" });
+    if (url.startsWith("https://api.github.com/")) {
+      assert.equal(init.redirect, "manual");
+      return new Response(null, { status: 302, headers: { location: "https://blob.example/log?sig=1" } });
+    }
+    return new Response("2026-12-01T22:42:16Z plan-completo=si\n", { status: 200 });
+  };
+  const texto = await descargarLog("JuanjoAvila/Aely", 143054334739, "tok", fetchFalso);
+  assert.ok(planLogCompleto(texto));
+  assert.equal(llamadas[0].auth, "Bearer tok");
+  assert.equal(llamadas[1].auth, "", "el token no viaja al almacén");
+  await assert.rejects(descargarLog("a/b", 1, "tok", async () => new Response("no", { status: 403 })), /403/);
+});
+
+t("beta-sources entero va en varios procesos (OOM del deploy de la 4.26.274)", () => {
+  assert.deepEqual(procesosBetaSources("", {}), Array.from({ length: BETA_SOURCES_PROCESOS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_PROCESOS));
+  assert.ok(BETA_SOURCES_PROCESOS >= 2);
+  assert.deepEqual(procesosBetaSources("3/8", {}), ["3/8"], "un trozo explícito va tal cual");
+  assert.deepEqual(procesosBetaSources("", { BETA_SOURCES_ONLY: "Inicio" }), [""], "con filtro, un solo proceso");
+  const rt = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
+  assert.ok(rt.includes("procesosBetaSources(shard, process.env)"), "run-tests usa el reparto en procesos");
 });
 
 console.log("\n" + n + " ✓");
