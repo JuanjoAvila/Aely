@@ -1580,13 +1580,10 @@ Object.assign(LANG.ca,{
   bx_e_dg_totp:"DEGIRO demana el codi de 6 xifres.", bx_e_dg_inapp:"DEGIRO demana aprovar-ho a la seva app. Fes servir el codi de 6 xifres.", bx_e_dg_rejected:"DEGIRO no accepta aquest usuari o contrasenya.", bx_e_dg_captcha:"DEGIRO demana una comprovació. Entra un cop a la seva web i torna a provar.", bx_e_dg_input:"Revisa les dades: el codi són 6 xifres.", bx_e_dg_net:"No s'ha pogut parlar amb DEGIRO. Prova-ho d'aquí a una estona.",
   bx_e_expired:"Cal tornar a connectar.", bx_e_not_linked:"No està connectat.", bx_e_error:"No s'ha pogut. Prova-ho d'aquí a una estona."
 });
-/* Brókers por fichero: DEGIRO e Interactive Brokers (18/11). Textos mínimos: una línea útil. */
+/* Vista previa de lo que trae un bróker (DEGIRO, IBKR, Kraken) antes de tocar la cartera. Nacieron para los ficheros
+   del 18/11; hoy la usa la conexión, y los pasos de «exporta el CSV» se fueron con las tarjetas de fichero. */
 Object.assign(LANG.es,{
-  bf_steps_btn:"Cómo exportarlo", bf_file:"📄 Elegir fichero (puedes marcar varios)",
-  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Bandeja de entrada» → «Transacciones», desde que abriste la cuenta → «Exportar» → CSV.","Sube los dos, juntos o de uno en uno."],
-  bf_ibkr_steps:["Web de IBKR → «Rendimiento e informes» → «Consultas Flex».","Consulta de actividad con «Posiciones abiertas» y «Efectivo», en XML.","Ejecútala y súbela. También vale el Activity Statement en CSV."],
-  bf_err_aux:"✓ Transacciones leídas. Sube ahora Cartera.csv.",
-  bf_err_other:"Este fichero es de {x}: súbelo en su tarjeta.",
+  bf_err_other:"Este fichero es de {x}. {x} se conecta con tu cuenta en Mis bancos, sin ficheros.",
   bf_unmatched:"Sin pareja por ISIN o ticker: elige tú.", bf_create_all:"Crear las {n} nuevas", bf_create_one:"Crear la nueva",
   bf_cost_need_tx:"Coste: falta Transacciones.csv", bf_cost_tx_missing:"Coste: no está en Transacciones",
   bf_cost_tx_mismatch:"Coste: las operaciones no cuadran con lo que tienes", bf_cost_tx_partial:"Coste: faltan importes en alguna compra",
@@ -1597,15 +1594,10 @@ Object.assign(LANG.es,{
   bf_cash:"Efectivo en el fichero: {x} (no se toca)",
   bf_value_file:"Sin precio en vivo: el valor es el del fichero, con su fecha.",
   iv_file_on:"{date} · {x}", iv_file_gone:"ya no está", iv_gone_out:"{n} fuera del total",
-  bf_hint:"Sube el fichero de tu bróker o pega su texto. Se procesa en tu móvil, no se sube.", bf_paste_ph:"…o pega aquí su contenido",
   bi_summary_one:"1 posición detectada · {from} → {to}", bi_apply_one:"Aplicar a 1 posición", bi_done_one:"✓ 1 posición re-anclada con el extracto"
 });
 Object.assign(LANG.en,{
-  bf_steps_btn:"How to export it", bf_file:"📄 Choose file (you can pick several)",
-  bf_degiro_steps:["DEGIRO website → «Portfolio» → «Export» → CSV.","«Inbox» → «Transactions», from account opening → «Export» → CSV.","Upload both, together or one at a time."],
-  bf_ibkr_steps:["IBKR website → «Performance & Reports» → «Flex Queries».","Activity query with «Open Positions» and «Cash Report», in XML.","Run it and upload it. The Activity Statement CSV also works."],
-  bf_err_aux:"✓ Transactions read. Now upload Portfolio.csv.",
-  bf_err_other:"This file is from {x}: upload it in its card.",
+  bf_err_other:"This file is from {x}. {x} connects with your account in My banks, no files needed.",
   bf_unmatched:"No match by ISIN or ticker: you choose.", bf_create_all:"Create the {n} new ones", bf_create_one:"Create the new one",
   bf_cost_need_tx:"Cost: Transactions.csv missing", bf_cost_tx_missing:"Cost: not in Transactions",
   bf_cost_tx_mismatch:"Cost: trades don't match what you hold", bf_cost_tx_partial:"Cost: amounts missing in a purchase",
@@ -1616,15 +1608,10 @@ Object.assign(LANG.en,{
   bf_cash:"Cash in the file: {x} (left untouched)",
   bf_value_file:"No live price: the value is the file's, with its date.",
   iv_file_on:"{date} · {x}", iv_file_gone:"no longer held", iv_gone_out:"{n} left out of the total",
-  bf_hint:"Upload your broker's file or paste its text. It's processed on your phone, never uploaded.", bf_paste_ph:"…or paste its content here",
   bi_summary_one:"1 position detected · {from} → {to}", bi_apply_one:"Apply to 1 position", bi_done_one:"✓ 1 position re-anchored to the statement"
 });
 Object.assign(LANG.ca,{
-  bf_steps_btn:"Com exportar-lo", bf_file:"📄 Tria el fitxer (en pots marcar diversos)",
-  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Safata d'entrada» → «Transaccions», des que vas obrir el compte → «Exportar» → CSV.","Puja'ls tots dos, junts o d'un en un."],
-  bf_ibkr_steps:["Web d'IBKR → «Rendiment i informes» → «Consultes Flex».","Consulta d'activitat amb «Posicions obertes» i «Efectiu», en XML.","Executa-la i puja-la. També val l'Activity Statement en CSV."],
-  bf_err_aux:"✓ Transaccions llegides. Puja ara Cartera.csv.",
-  bf_err_other:"Aquest fitxer és de {x}: puja'l a la seva targeta.",
+  bf_err_other:"Aquest fitxer és de {x}. {x} es connecta amb el teu compte a Els meus bancs, sense fitxers.",
   bf_unmatched:"Sense parella per ISIN o ticker: tria tu.", bf_create_all:"Crea les {n} noves", bf_create_one:"Crea la nova",
   bf_cost_need_tx:"Cost: falta Transaccions.csv", bf_cost_tx_missing:"Cost: no és a Transaccions",
   bf_cost_tx_mismatch:"Cost: les operacions no quadren amb el que tens", bf_cost_tx_partial:"Cost: falten imports en alguna compra",
@@ -1635,7 +1622,6 @@ Object.assign(LANG.ca,{
   bf_cash:"Efectiu al fitxer: {x} (no es toca)",
   bf_value_file:"Sense preu en viu: el valor és el del fitxer, amb la seva data.",
   iv_file_on:"{date} · {x}", iv_file_gone:"ja no hi és", iv_gone_out:"{n} fora del total",
-  bf_hint:"Puja el fitxer del teu bròker o enganxa'n el text. Es processa al teu mòbil, no es puja.", bf_paste_ph:"…o enganxa'n aquí el contingut",
   bi_summary_one:"1 posició detectada · {from} → {to}", bi_apply_one:"Aplica a 1 posició", bi_done_one:"✓ 1 posició re-ancorada amb l'extracte"
 });
 /* Sincronización Trade Republic (beta · nativa en Android) */

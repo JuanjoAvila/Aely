@@ -1106,7 +1106,7 @@ function BrokerApiSection({state, set, brokersOn, openBank, setOpenBank}){
   return React.createElement(React.Fragment,null, BRK_API.map(function(ent){
     const link=(links||[]).find(function(l){ return l.broker===ent; })||null;
     const pedida=!!pide && pide.ent===ent;
-    if(ent==="degiro" && !dgBridge()) return null;   // solo en la APK con el plugin (web o APK vieja: fichero)
+    if(ent==="degiro" && !dgBridge()) return null;   // solo en la APK con el plugin: sin él DEGIRO no tiene entrada (no se ofrece fichero)
     if(!link && !pedida && (brokersOn||[]).indexOf(ent)<0) return null;
     const k="bx:"+ent;
     return React.createElement(BrokerApiCard,{key:ent, ent:ent, state:state, set:set, link:link, reload:reload, pide:pedida?pide.n:0,

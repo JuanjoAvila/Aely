@@ -1207,25 +1207,24 @@ function brkApiAuto(s, ent, parsed){
     n:Object.keys(map).length, pend:pend.length, gone:Object.keys(goneMark).length };
 }
 
-/* Lo que cambia por bróker al importar por fichero. El logo, el nombre y el estado los pone la
-   ficha del bróker en «Mis bancos» (D1, 19/11), así que aquí ya no hay monogramas ni colores. */
+/* Solo Revolut entra por fichero, y no por gusto: su parte de inversión no tiene conexión posible
+   (Open Banking no cubre la cuenta de bolsa y su API no da acciones; entrar por su web pide
+   aprobar en su app cada vez). Todos los demás brókers entran con su cuenta, como TR y MyInvestor
+   («sin csv ni excels», 01/12/2026): las tarjetas de fichero de DEGIRO e IBKR, que ya no se
+   pintaban desde el 19/11, se fueron con sus pasos de «exporta el CSV». */
 var BROKER_FILE_CARDS={
-  revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" },
-  degiro:{ btn:"bf_steps_btn", steps:"bf_degiro_steps", file:"bf_file", hint:"bf_hint", ph:"bf_paste_ph", accept:".csv,text/csv,text/plain" },
-  ibkr:{ btn:"bf_steps_btn", steps:"bf_ibkr_steps", file:"bf_file", hint:"bf_hint", ph:"bf_paste_ph", accept:".csv,.xml,text/csv,text/xml,application/xml,text/plain" }
+  revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" }
 };
-/* Importación por fichero, dentro de la ficha del bróker en «Mis bancos».
+/* Importación por fichero, dentro de la ficha de Revolut en «Mis bancos».
    Previsualización obligatoria + mapeo por posición antes de aplicar: el usuario cuadra contra
    la app de su bróker y decide. Re-ancla participaciones y coste a las posiciones mapeadas (o
    crea nuevas). No pisa un ISIN real con el ticker. */
-function BrokerImport({state, set, fetchPrices, ent}){
-  ent=ent||"revolut";
-  const rev=ent==="revolut";
+function BrokerImport({state, set, fetchPrices}){
+  const ent="revolut";
   const card=BROKER_FILE_CARDS[ent];
   const [text,setText]=useState("");
   const [parsed,setParsed]=useState(null);
   const [map,setMap]=useState({});
-  const [gone,setGone]=useState({});        // posición que ya no está en el fichero → "" no tocar · "mark"
   const [mcost,setMcost]=useState({});      // coste € que TÚ tecleas para un metal (Revolut no lo trae)
   const [err,setErr]=useState(null);        // null | "bad" | "pnl" | "aux" | "other:<bróker>"
   /* La pata en EUROS de las conversiones a metal vive en el extracto de la cuenta NORMAL de
@@ -1259,7 +1258,6 @@ function BrokerImport({state, set, fetchPrices, ent}){
     const acc=r.acc;
     const m={};
     acc.positions.forEach(function(po){
-      if(!rev){ m[po.key]=brkSuggest(po, state.investments, ent)||""; return; }
       // el metal primero por su vía (más específica que el matcher por palabras del nombre)
       const sug=(po.metal?revoMetalSuggest(po.ticker,state.investments):null)
         || brokerSuggest({ticker:po.ticker,name:po.name}, brkSyncCandidates(state.investments, "revolut"));
@@ -1268,7 +1266,7 @@ function BrokerImport({state, set, fetchPrices, ent}){
       // la cartera vacía compensa crear todo de serie.
       m[po.key]=sug||((state.investments||[]).length?"":"__new");
     });
-    setParsed(acc); setMap(m); setGone({});
+    setParsed(acc); setMap(m);
   };
   const analyze=function(txt){ analyzeAll([txt!=null?txt:text]); };
   const onFile=function(e){
@@ -1283,20 +1281,8 @@ function BrokerImport({state, set, fetchPrices, ent}){
     });
   };
   const mappedN=parsed?parsed.positions.filter(function(p){ return map[p.key]; }).length:0;
-  // Lo que ya no está en el fichero se marca de serie (marcar no mueve dinero: solo avisa) y
-  // se puede dejar sin tocar. Borrarla sigue siendo cosa del usuario, desde Editar.
-  const goneList=(parsed && !rev && parsed.snapshot)?brkGoneOf(state.investments, ent, parsed.positions, map, parsed.present):[];
-  const goneMark={}; goneList.forEach(function(i){ if(gone[i.id]!=="") goneMark[i.id]=1; });
-  const goneN=Object.keys(goneMark).length;
   const apply=function(){
     const pos=parsed.positions;
-    if(!rev){
-      const at=parsed.to||isoLocal();
-      set(function(s){ return brkApplyFile(s, ent, pos, map, goneMark, at); });
-      setDoneN(mappedN+goneN); setParsed(null); setText("");
-      if(fetchPrices) setTimeout(function(){ fetchPrices(true); },50);
-      return;
-    }
     set(function(s){
       let inv=(s.investments||[]).map(function(i){
         const po=pos.find(function(p){ return map[p.ticker]===i.id; });
@@ -1333,12 +1319,12 @@ function BrokerImport({state, set, fetchPrices, ent}){
   };
   // Vive dentro de la ficha de su bróker en Mis bancos (D1, 19/11): sin tarjeta ni monograma propio.
   const cardProps={className:"bk-flow","data-broker-file":ent};
-  const errTxt=!err?null:(err==="aux"?t(rev?"bi_err_fiat":"bf_err_aux"):(err==="pnl"?t("bi_err_pnl")
+  // El fichero de otro bróker no se manda a «su tarjeta», que ya no existe: se dice que ese entra
+  // con su cuenta desde Mis bancos.
+  const errTxt=!err?null:(err==="aux"?t("bi_err_fiat"):(err==="pnl"?t("bi_err_pnl")
     :(err.indexOf("other:")===0?tf("bf_err_other",{x:entOf(err.slice(6)).label}):t("bi_err"))));
-  // Importe en su moneda, sin pasar a €: el cambio lo pone la app al pintar (y si no lo hay, «—»).
-  const natAmt=function(n,cur){ return n==null?"—":NF.format(n)+" "+(cur||"EUR"); };
   return React.createElement("div",cardProps,
-    React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t(card.hint||"bi_hint")),
+    React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("bi_hint")),
     React.createElement("button",{className:"chip",style:{marginBottom:10},onClick:function(){ setSteps(!steps); }}, (steps?"▾ ":"▸ ")+t(card.btn)),
     steps && React.createElement("ol",{className:"bf-in",style:{margin:"0 0 12px",paddingLeft:18,fontSize:12.5,color:"var(--muted)",lineHeight:1.6}},
       (t(card.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i,style:{marginBottom:4}}, st); })
@@ -1346,16 +1332,13 @@ function BrokerImport({state, set, fetchPrices, ent}){
     !parsed && doneN==null && React.createElement(React.Fragment,null,
       React.createElement("label",{className:"btn btn-ghost btn-block",style:{cursor:"pointer",marginBottom:8}}, t(card.file),
         React.createElement("input",{type:"file",accept:card.accept,multiple:true,style:{display:"none"},onChange:onFile})),
-      React.createElement("textarea",{className:"af-in",style:{width:"100%",minHeight:70,fontFamily:"monospace",fontSize:11,boxSizing:"border-box"},placeholder:t(card.ph||"bi_paste_ph"),value:text,onChange:function(e){ setText(e.target.value); }}),
+      React.createElement("textarea",{className:"af-in",style:{width:"100%",minHeight:70,fontFamily:"monospace",fontSize:11,boxSizing:"border-box"},placeholder:t("bi_paste_ph"),value:text,onChange:function(e){ setText(e.target.value); }}),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},disabled:!text.trim(),onClick:function(){ analyze(); }}, t("bi_analyze"))
     ),
     // «aux» no es un fallo: el fichero se leyó bien y sus datos están guardados. Va en caja
     // neutra (no de alarma) para no dar por roto lo que ha funcionado.
     err && React.createElement("div",{className:err==="aux"?"hint":"alarmbox",style:{marginTop:10}}, errTxt),
-    parsed && !rev && React.createElement(BrokerFilePreview,{parsed:parsed, ent:ent, state:state, map:map, setMap:setMap,
-      goneList:goneList, gone:gone, setGone:setGone, mappedN:mappedN, goneN:goneN, natAmt:natAmt,
-      apply:apply, cancel:function(){ setParsed(null); }}),
-    parsed && rev && React.createElement("div",{className:"bf-in"},
+    parsed && React.createElement("div",{className:"bf-in"},
       React.createElement("div",{className:"hint",style:{marginTop:6}}, tf(parsed.positions.length===1?"bi_summary_one":"bi_summary",{n:parsed.positions.length, from:parsed.from||"—", to:parsed.to||"—"})),
       parsed.skipped>0 && React.createElement("div",{className:"hint",style:{marginTop:0}}, tf("bi_skipped",{n:parsed.skipped})),
       mappedN<parsed.positions.length && React.createElement("div",{className:"hint",style:{marginTop:4}}, t("bi_unmatched_hint")),
