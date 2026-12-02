@@ -107,12 +107,13 @@ await t('pagination failure retains prefix, prior rows and forbids ACK; replay n
  const prev=[{ent:'caixabank',id:'older',date:'2026-10-16',amount:-2,merchant:'Earlier',status:'BOOK'}];
  const once=L.flattenBankTx(r.data.links,prev);assert.equal(once.length,2);assert.deepEqual(plain(L.flattenBankTx(r.data.links,once)),plain(once));
 });
-await t('controlled balance timeout leaves 10 seconds for transactions, serial calls',async()=>{
+// Con una sola cuenta, la lectura a demanda tiene la ventana entera (60 s − 5 s de respuesta, `demandAccountDeadline`, 92564e94f).
+await t('controlled balance timeout leaves the rest of the window (50 s) for transactions, serial calls',async()=>{
  const b=bank();b.accounts=[{uid:'a'}];let abortBalance,delay;
  const reply=()=>({transactions:[]});reply.balance=(p,init)=>new Promise((resolve,reject)=>{init.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true});queueMicrotask(()=>{now+=delay;abortBalance();});});
  const timers={setTimeout:(fn,ms)=>{abortBalance=fn;delay=ms;return 1;},clearTimeout:()=>{}};
  const r=await sync([b],reply,body,Clock,timers);
- assert.equal(delay,5000);assert.equal(r.budgets[0].timeout,10000);assert.deepEqual(r.calls.map(p=>p.split('/')[3].split('?')[0]),['balances','transactions']);
+ assert.equal(delay,5000);assert.equal(r.budgets[0].timeout,50000);assert.deepEqual(r.calls.map(p=>p.split('/')[3].split('?')[0]),['balances','transactions']);
  assert.ok(r.data.links[0].ack);assert.equal(r.data.links[0].accounts[0].balanceError,'timeout');
 });
 await t('no transaction budget remains after global deadline; no new cursor',async()=>{
