@@ -271,7 +271,7 @@ export const K1 = "L1.0";
 // petición, la importación y lo que recoge como acuse. Guardar y leer el acuse son las
 // funciones reales de 00-core. Si alguna deja de mandar o de guardar, estos tests lo ven; no
 // hay una copia aquí que pueda quedarse atrás.
-const mBody = main.match(/cloud\.bankSync\((\{recoverGaps:true[^;]*?\})\), pDb\]/);
+const mBody = main.match(/cloud\.bankSync\((\{recoverGaps:true[^;]*?\})(?:, solo&&solo\.aspsps)?\), pDb\]/);
 // La importación ahora se llama `imported`: el plan mensual transforma después esas filas.
 // Este tramo sigue probando el importador real y el suelo recibido, antes de ese plan.
 const mImport = main.match(/const txs=flattenBankTx\(links(?:, prev\.bankTx)?\);[\s\S]*?const imported=importObExpenses\([^;]*\);/);

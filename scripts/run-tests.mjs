@@ -305,6 +305,7 @@ const steps = [
   ["plan-recibos-cerrado", ["node", "tests/plan-recibos-cerrado.test.mjs"]],
   ["te-deben-ingresos", ["node", "--test", "--test-concurrency=1", "tests/te-deben-ingresos.test.mjs"]],
   ["recibo-cargo-pendiente", ["node", "tests/recibo-cargo-pendiente.test.mjs"]],
+  ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],
   ["recibos-ya-pagados-banco", ["node", "--test", "tests/recibos-ya-pagados-banco.test.mjs"]],

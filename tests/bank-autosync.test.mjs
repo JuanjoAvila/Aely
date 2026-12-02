@@ -12,7 +12,7 @@ const cut = (s, from, to) => { const a = s.indexOf(from), b = s.indexOf(to, a); 
 const madrid = cut(motor, "var _mcMadridYmdFmt=null;", "function closedMonthWindow(");
 const auto = cut(motor, "const BANK_AUTO_GAP_MS=", "/* UN BANCO POR PETICION");
 const limited = core.match(/function bankRateLimited\(e\)\{[^\n]+\}/)[0];
-const bankSyncSrc = cut(core, "    async bankSync(body){", "    // IMPORTAR HISTÓRICO");
+const bankSyncSrc = cut(core, "    async bankSync(body, aspsps){", "    // IMPORTAR HISTÓRICO");
 const histSrc = cut(core, "    async bankSyncHistory(dateFrom, aspsps){", "    // Quita un banco enlazado");
 
 function sandbox() {

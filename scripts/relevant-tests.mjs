@@ -220,6 +220,11 @@ export const E2E_MAP = [
   // Volver de renovar TR relee también su puente (beta 4.26.277): la vuelta vive en 11 y el puente en 06.
   { file: "src/modules/11-app-main.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
+  // La ficha de una cuenta en Cartera lee solo su banco y conserva lo de los demás (beta 4.26.278).
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
   // Round up y Saveback de TR (16/11/2026): el destino por tipo en Cartera y que la posición suba una vez.
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recompensas-tr.spec.mjs"] },

@@ -1101,18 +1101,24 @@ function App(){
       return syncCloudExpenses().then(function(){ pullOkRef.current=Promise.resolve(true); return true; },
         function(){ return false; });
     });
+    /* `opts.solo` = {ent, aspsp}: la ficha de UNA cuenta en Cartera lee solo su banco (fallo 4 de
+       la 277). Hacen falta las filas de `bank_links` ANTES de llamar, para sacar el nombre que
+       filtra el servidor; de ahí en adelante `solo` hace que lo de los demás bancos se conserve. */
+    let solo=null;
     const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
+      return opts.solo ? pDb.then(function(db){ solo=bancoSoloDe(db, opts.solo); }) : null;
+    }).then(function(){
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
          le toca (`ack`) y aquí se devuelve el de la pulsación anterior, que se guardó en este
          dispositivo cuando sus filas ya estaban en disco (`obAckLoad`, 00-core). `acks` va
          siempre, aunque esté vacío: es lo que le dice al servidor que espere al acuse en vez
          de avanzar por su cuenta. */
-      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}), pDb]);
+      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
-      const res=par[0], dbLinks=par[1]||[];
-      const links=(res&&res.links)||[];
+      const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
+      const links=obSoloMarca((res&&res.links)||[], solo);
       // Telemetría (caso CaixaBank 2026-07-11): banco que sincroniza «bien» (ok!==false) pero no
       // trae NINGUNA cuenta con saldo utilizable → invisible para el usuario (ni rol ni patrimonio).
       // Se canta a app_events con el detalle por cuenta para poder diagnosticarlo desde Actividad.
@@ -1192,7 +1198,7 @@ function App(){
            que hoy no dio saldo conserva la hora del que sigue en pantalla. */
         const balAt=Object.assign({},prev.obBalAt);
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
-        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesOf(links, dbLinks), obBalAt:balAt });
+        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt });
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
@@ -1418,9 +1424,14 @@ function App(){
     else try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:true, ack:ack}})); }catch(e){}
   };
   /* Botón «Actualizar» (Cartera y Ajustes): bancos y brókers a la vez, y UN aviso con todo. */
-  const sincronizarAMano=function(){
-    const col=[];
-    return Promise.all([runBankSync({manual:true, collect:col}), runBrokerSync({manual:true, collect:col})]).then(function(){
+  /* Con `sel` ({soloBanco, ent, aspsp}, la ficha de una cuenta) solo ese banco: «tocar un banco →
+     sincronizar» leía todos (fallo 4 de la 277). De los brókers, solo si la cuenta es de uno. */
+  const sincronizarAMano=function(sel){
+    const col=[], uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
+    const brk=!uno ? runBrokerSync({manual:true, collect:col})
+      : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
+        : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
+    return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
       const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
     });
   };
@@ -1434,7 +1445,8 @@ function App(){
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
-    if(bridge && bridge.status){
+    // `soloMi`: la ficha de MyInvestor lee solo MyInvestor (fallo 4 de la 277).
+    if(!opts.soloMi && bridge && bridge.status){
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -1485,7 +1497,7 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(!opts.soloTr && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);

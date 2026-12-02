@@ -4832,10 +4832,11 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
   // con selección parcial enseña la suma de lo marcado (sin deudas — no aplican a un subconjunto).
   const heroLab=allOn ? t(simple?"v4_money_total":"d_networth")
     : t("v4_sel_partial")+" · "+active.map(function(x){ return x.lab; }).join(" + ");
-  const doBankSync=function(){
+  // La ficha de una cuenta pasa `{soloBanco}`; el botón de arriba pasa el evento del clic, que no cuenta.
+  const doBankSync=function(sel){
     if(!onBankSync||bankBusy) return;
     setBankBusy(true);
-    Promise.resolve(onBankSync()).finally(function(){ setBankBusy(false); });
+    Promise.resolve(onBankSync(sel&&sel.soloBanco?sel:undefined)).finally(function(){ setBankBusy(false); });
   };
   const heroTarget=allOn ? (totals.netWorth||0) : active.reduce(function(a,x){ return a+x.v; },0);
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una

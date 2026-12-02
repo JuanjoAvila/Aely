@@ -2714,6 +2714,7 @@ function saldoLoMandaPuenteNativo(s, ent){
 }
 // Función PURA: {state, changed, synced:[{ent,bal}], obAccounts:[]}.
 function applyBankBalances(s, links){
+  const solo=obSoloDe(links);
   if(!s || !Array.isArray(links) || !links.length) return { state:s, changed:false, synced:[], obAccounts:(s&&s.obAccounts)||[] };
   const now=new Date(), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
   const accounts=(s.accounts||[]).slice();
@@ -2870,6 +2871,19 @@ function applyBankBalances(s, links){
     });
     if(!contributed && !failed) keepStale();
   });
+  /* Leído un solo banco, `obAccounts` no se rehace desde cero: las cuentas de los demás se quedan
+     como estaban y en su sitio, y las del leído entran donde estaban las suyas. */
+  if(solo){
+    const rep={}, nuevas=obAccts.splice(0);
+    links.forEach(function(l){ rep[String((l&&l.aspsp)||"").toLowerCase()]=1; });
+    let puestas=false;
+    (s.obAccounts||[]).forEach(function(o){
+      const k=String(o&&o.aspsp||"").toLowerCase();
+      if(!rep[k]&&!solo.set[k]) obAccts.push(o);
+      else if(!puestas){ puestas=true; nuevas.forEach(function(x){ obAccts.push(x); }); }
+    });
+    if(!puestas) nuevas.forEach(function(x){ obAccts.push(x); });
+  }
   // Las que él quitó en la ficha no vuelven por mucho que el banco las siga mandando.
   if(((s.settings||{}).obHidden||[]).length){
     for(let i=obAccts.length-1;i>=0;i--) if(obAccountHidden(s, obAccts[i])) obAccts.splice(i,1);
@@ -3239,8 +3253,15 @@ function categoryOfBankTx(tx){
 }
 // Aplana los movimientos enlazados conservando bancos; el diario aplica su ventana de fechas.
 const obPendingResponses=new WeakMap();
+/* Qué banco se pidió en una lectura de UNO solo (`bancoSoloDe`), colgado de la respuesta igual que
+   `obPendingResponses`: así `flattenBankTx` y `applyBankBalances` saben que lo que no viene no se
+   ha quitado, sin que cambie cómo los llama nadie. */
+const obSoloResponses=new WeakMap();
+function obSoloMarca(links, solo){ if(solo&&links&&typeof links==="object") obSoloResponses.set(links, solo); return links; }
+function obSoloDe(links){ return (links&&typeof links==="object"&&obSoloResponses.get(links))||null; }
 function flattenBankTx(links, previous){
   previous=Array.isArray(previous)?previous:[];
+  const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
   (links||[]).forEach(function(lk){
@@ -3296,6 +3317,10 @@ function flattenBankTx(links, previous){
     });
     out.length=0; kept.concat(fresh).forEach(function(x){ out.push(x); });
   }
+  // Leído UN solo banco (`bancoSoloDe`), los demás no vienen en la respuesta y eso no significa
+  // que se hayan quitado: su extracto se queda tal cual. Sin esto, sincronizar Sabadell desde su
+  // ficha vaciaba el extracto del resto (fallo 4 de la 277).
+  else if(solo) previous.forEach(function(x){ if(x&&!reported[x.ent]&&!solo.ents[x.ent]) out.push(x); });
   out.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   // El servidor ya acota por cuenta. Un tope GLOBAL de 150 dejaba fuera un banco entero
   // si otro tenía más actividad reciente, antes incluso de llegar a importObExpenses.
@@ -7253,6 +7278,28 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
   const resto=Object.keys(movs).reduce(function(n,k){ return n+movs[k]; },0);
   if(resto) out.push("✓ "+(resto===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:resto})));
   return out;
+}
+/* UN SOLO BANCO DESDE SU FICHA (fallo 4 de la 277: «tocar un banco → sincronizar → sincroniza
+   TODOS»). El servidor filtra por `aspsps` desde el 16/9; aquí salen los nombres de ESE banco de
+   las filas de `bank_links`. Si ninguna casa, null y se leen todos como siempre: mejor eso que un
+   botón que no hace nada. `set` va en minúsculas, que es como compara el servidor. */
+function bancoSoloDe(dbLinks, sel){
+  if(!sel||(!sel.ent&&!sel.aspsp)) return null;
+  const asp=String(sel.aspsp||"").trim().toLowerCase(), names=[], set={}, ents={};
+  (dbLinks||[]).forEach(function(l){
+    const nm=String((l&&l.aspsp_name)||"").trim(), k=nm.toLowerCase(), e=nm?entFromAspsp(nm):null;
+    if(!nm||set[k]||!((asp&&k===asp)||(sel.ent&&e===sel.ent))) return;
+    set[k]=1; names.push(nm); if(e) ents[e]=1;
+  });
+  return names.length ? {aspsps:names, set:set, ents:ents} : null;
+}
+// Con un solo banco leído, los avisos de los demás siguen siendo verdad: solo se rehacen los suyos.
+function bankIssuesTrasLeer(prevIssues, links, dbLinks){
+  const nuevos=bankIssuesOf(links, dbLinks), solo=obSoloDe(links);
+  if(!solo) return nuevos;
+  return (prevIssues||[]).filter(function(i){
+    return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
+  }).concat(nuevos);
 }
 function bankIssuesOf(links, dbLinks){
   const out=(links||[]).filter(function(l){

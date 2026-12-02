@@ -2278,8 +2278,10 @@ const cloud = (function(){
     // anterior a la ventana de siempre (INC-2709-06); una función vieja ignora el campo. No es
     // `dateFrom`: eso abriría el histórico de solo lectura, que no toca saldos.
     // Cada lectura, a mano o sola, entra en el tope diario de la sola (`bankAutoToca`, 08).
-    async bankSync(body){
+    // `aspsps`: solo esos bancos (la ficha de una cuenta en Cartera); sin él, todos.
+    async bankSync(body, aspsps){
       if(!sb) throw new Error("nube no disponible"); bankAutoCuenta();
+      if(Array.isArray(aspsps)&&aspsps.length) body=Object.assign({},body,{aspsps:aspsps});
       const {data,error}=await sb.functions.invoke('bank-sync',{ body });
       if(error){ if(bankRateLimited(error)) bankAutoPausa(); throw error; }
       if(!data || !data.ok){ if(data&&data.error==="rate_limit") bankAutoPausa(); throw new Error((data&&data.error)||"sync falló"); }

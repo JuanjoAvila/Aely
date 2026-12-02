@@ -110,7 +110,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
     // Caducada sin aviso pendiente: sincronizar no la arregla, hay que volver a dar permiso al banco.
     if(caducada&&typeof onReconnectBank==="function"){ onReconnectBank(a.aspsp); return; }
-    if(typeof onBankSync==="function") onBankSync();
+    // Solo el banco de esta cuenta (fallo 4 de la 277): el botón de arriba de Cartera sigue leyendo todos.
+    if(typeof onBankSync==="function") onBankSync({soloBanco:true, ent:a.ent||null, aspsp:a.aspsp||null});
   };
   const verTodos=function(){
     const nav=document.querySelector('.botnav-tab[data-tour="gastos"]');
