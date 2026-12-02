@@ -65,6 +65,14 @@ dueño, y los avisos de la víspera los dan el cliente y el `AlertCheckWorker` d
 programar cualquier lectura de `bank-sync`, ver «Open Banking: lectura sola al entrar, con tope» en
 `docs/ARQUITECTURA.md`.
 
+## Retención: `aely-retencion-purga` (0034, 2/12/2026) — en fuente, SIN aplicar
+
+Plazos y motivos en [`docs/RETENCION.md`](RETENCION.md). La 0034 crea `retencion_plazos()` (los
+plazos, en un solo sitio), `retencion_dryrun()` (cuánto borraría, solo lectura) y
+`retencion_purga()` (borra por lotes de 50.000 por tabla) y programa el job a las 04:37 UTC.
+Aplicar **solo con el OK del dueño**, desde `main`. Antes y después, en el SQL Editor:
+`select * from public.retencion_dryrun();` — la primera noche `app_events` debe bajar a 0 caducadas.
+
 ## Brókers por conexión: IBKR Flex y Kraken (19/11/2026) — en fuente, SIN desplegar
 
 Rama `claude/brokers-api`. Plan aprobado: credenciales de **solo lectura**, cifradas en el
