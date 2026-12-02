@@ -1441,6 +1441,23 @@ function recordAccountBalances(hist, day, rows){
   });
   return out;
 }
+// Base de «este mes» en el historial de saldos de una cuenta. `recordAccountBalances` pisa el
+// punto de cada día con el último saldo visto, así que el punto del día 1 es el CIERRE del 1,
+// no el arranque del mes: TR enseñaba «↓ 424,59 € este mes» yendo +101,24 € desde el cierre
+// de noviembre (2/12/2026). La base es el último cierre ANTERIOR al día 1; si la cuenta no
+// tiene historia de antes, el primer punto del mes y `desde` dice de qué día se cuenta.
+function accountMonthBase(list, today){
+  const d=today||new Date(), mesKey=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
+  let antes=null, delMes=null;
+  (list||[]).forEach(function(p){
+    if(!p||typeof p.day!=="string"||!Number.isFinite(Number(p.value))) return;
+    if(p.day<mesKey){ if(!antes||p.day>=antes.day) antes=p; }
+    else if(p.day.slice(0,7)===mesKey.slice(0,7)&&(!delMes||p.day<delMes.day)) delMes=p;
+  });
+  if(antes) return {value:Number(antes.value), day:antes.day, desde:null};
+  if(delMes) return {value:Number(delMes.value), day:delMes.day, desde:delMes.day};
+  return null;
+}
 // Las fotos de bancos desacompasados inventaban pérdidas de traspasos. El total de hoy
 // se recorre hacia atrás con flujos; sólo las cuentas manuales sin movimientos usan escalones.
 function recordAssetValues(history, day, assets, previous, bornId){

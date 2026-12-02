@@ -82,17 +82,17 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     .sort(function(x,y){ return dateMs(y.date)-dateMs(x.date); });
   const histKey=a.accountOrderKey||(a._obKey?("ob:"+a._obKey):("acc:"+a.id));
   const limite14=new Date(); limite14.setHours(0,0,0,0); limite14.setDate(limite14.getDate()-13);
-  const allHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
+  const fullHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
     return p&&p.day&&Number.isFinite(Number(p.value));
-  }).slice(-31);
+  });
+  const allHistory=fullHistory.slice(-31);
   const history=allHistory.filter(function(p){
     return p&&p.day&&dateMs(p.day+"T12:00:00")>=limite14.getTime()&&Number.isFinite(Number(p.value));
   }).slice(-14);
   const spark=history.map(function(p){ return Number(p.value); });
   const sparkMin=Math.min.apply(null,spark), sparkMax=Math.max.apply(null,spark), sparkSpan=sparkMax-sparkMin;
-  const hoy=new Date(), inicioMesKey=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-01";
-  const monthPoint=allHistory.find(function(p){ return p.day===inicioMesKey; });
-  const deltaMes=!missingFx&&monthPoint?saldoHoy-Number(monthPoint.value):null;
+  const baseMes=accountMonthBase(fullHistory,new Date());
+  const deltaMes=!missingFx&&baseMes?saldoHoy-baseMes.value:null;
   const cuentasMismaEnt=(state.accounts||[]).filter(function(x){ return x.ent===a.ent; }).length+
     (state.obAccounts||[]).filter(function(x){ return x.ent===a.ent; }).length;
   const projected=!missingFx&&cuentasMismaEnt===1&&totals.projectedByBank&&Number.isFinite(totals.projectedByBank[a.ent])
@@ -189,7 +189,9 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):eur(saldoHoy)),
           (deltaMes!=null&&Math.abs(deltaMes)>=.005 || projected!=null || stale) && React.createElement("div",{className:"v4-account-balance-meta"},
             deltaMes!=null&&Math.abs(deltaMes)>=.005 && React.createElement("span",{className:"v4-account-delta"+(deltaMes<0?" down":"")},
-              tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
+              baseMes.desde
+                ? tf(deltaMes<0?"ac_delta_since_down":"ac_delta_since",{x:eur(Math.abs(deltaMes)),d:Number(baseMes.desde.slice(8))})
+                : tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
             projected!=null && React.createElement("span",null,tf("ac_eom",{x:eur(projected)})),
             stale && React.createElement("span",{className:"v4-account-stale"},staleDay?tf("st_stale",{day:staleDay}):t("pt_ob_stale"))),
           !missingFx&&history.length>=2

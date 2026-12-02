@@ -10496,11 +10496,11 @@ Object.assign(LANG.es,{
 Object.assign(LANG.es,{
   pt_ficha_saldo:"Saldo", pt_ficha_banco:"Saldo del banco", pt_ficha_quitar:"Quitar esta cuenta", pt_ficha_sync:"Última sincronización: {x}", ac_share_q:"Parte mía", ac_share_all:"Cuenta entera en tu patrimonio", ac_share_counts:"En tu patrimonio cuentan {x}", ac_share_change:"Cambiar", ac_share_title:"¿Qué parte de esta cuenta es tuya?", ac_share_sub:"En porcentaje, de 0 a 100. Solo cambia tu patrimonio: los gastos y el presupuesto siguen igual.", ac_share_ok:"Guardar", ac_share_bad:"Pon un número entre 0 y 100", ac_share_joint_hint:"Parece una cuenta con dos titulares. Si solo la mitad es tuya, pon 50 % y tu patrimonio contará solo tu parte.", pt_share_meta:"{n} % tuyo", ac_legacy_q:"{bank} tiene {n} movimientos antiguos que no dicen de qué cuenta salieron. ¿Son todos de esta cuenta?", ac_legacy_sub:"Se aplica a los {n} a la vez, también a los más grandes. Solo cambia tu patrimonio y su gráfica; puedes deshacerlo aquí mismo.", ac_legacy_yes:"Sí, son de esta cuenta", ac_legacy_no:"No, son de otra cuenta", ac_legacy_later:"Preguntar después", ac_legacy_decide:"Decidir", ac_legacy_undo:"Deshacer", ac_legacy_done_yes:"Los movimientos antiguos de {bank} sin cuenta cuentan como de esta cuenta.", ac_legacy_done_no:"Los movimientos antiguos de {bank} sin cuenta cuentan como de otra cuenta.", ac_legacy_done_other:"Los movimientos antiguos de {bank} sin cuenta los asignaste a otra cuenta.",
   ac_rename:"Renombrar", ac_manual_sub:"{bank} · la llevas a mano", ac_synced_sub:"{bank} · se actualiza sola", ac_balance_today:"SALDO DE HOY",
-  ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
+  ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_delta_since:"↑ {x} desde el {d}", ac_delta_since_down:"↓ {x} desde el {d}", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Conectar banco", ac_sync_now:"↻ Sincronizar ahora", ac_reconnect:"⚠ Reconectar", ac_role_q:"¿Para qué la usas?",
-  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
+  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Solo para invertir: ni recibos ni día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
   st_stale:"datos del {day}",
-  rl_fijos:"Recibos", rl_diario:"Diario",
+  rl_fijos:"Recibos", rl_diario:"Diario", rl_inversion:"Inversiones",
   ob_imported:"🏦 {n} compras con tarjeta añadidas a Gastos",
   rp_btn:"📸 Informe del mes (imagen)", rp_spent:"Gastado este mes", rp_of_budget:"de {b} de presupuesto ({p}%)",
   rp_top:"Top categorías", rp_networth:"Patrimonio", rp_footer:"hecho con Aely",
@@ -11265,11 +11265,20 @@ function nominaYaEntro(now){                                        // ¿ya pas�
    "fijos"  → lleva recibos/cuotas/nómina (comportamiento banco de siempre).
    "diario" → de aquí sale el gasto variable del día a día (el spendFrom de siempre, TR).
    "ambos"  → UNA cuenta para todo (gente que usa un solo banco): recibos Y gasto diario.
+   "inversion" → SOLO para invertir (petición suya, 2/12/2026: «MyInvestor solo la utilizo para
+            inversiones y Revolut también»). Ni recibos (no carga el neto del banco ni se ofrece
+            para domiciliar) ni gasto diario (sus compras no cuentan). Su saldo SÍ sigue en el
+            patrimonio y en el líquido: es dinero suyo parado en el bróker, y las posiciones van
+            aparte en `investments`, así que no se cuenta dos veces. Se ancla como una de recibos
+            sin neto: lo pintado es `value` tal cual.
    `spendFrom` se mantiene sincronizado con el rol (diario/ambos → true) para que todo el
    motor existente siga funcionando sin tocar cada find(a=>a.spendFrom). Solo puede haber
    UNA cuenta diario/ambos a la vez (la UI degrada las demás a fijos). */
 function accRole(a){ return (a&&a.role) || (a&&a.spendFrom ? "diario" : "fijos"); }
 function accDaily(a){ const r=accRole(a); return r==="diario"||r==="ambos"; }   // gasto variable sale de aquí
+// «extra» ya lo leían como cuenta de inversión el banco de reserva de Apuntar y el traspaso a
+// inversión (14): se sigue respetando igual, la ficha solo escribe «inversion».
+function accInversion(a){ const r=a&&a.role; return r==="inversion"||r==="extra"; }
 // El sobre y las cuentas familiares no se ofrecen como elección de banco del widget.
 function widgetBankAccounts(s){
   return (s.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a) && a.ent!=="familia"; });
@@ -11283,12 +11292,12 @@ function widgetBankOf(s){
    la baldosa salía vacía con un «+». Solo entonces se usa el banco del widget, y solo si su gasto
    CUENTA (`expenseBankEnts`): con el `ent` puesto, un gasto de un banco que no está en esa lista pasa
    a «otro banco» y deja de sumar al gastado, mientras que sin banco sí suma. Tampoco si el banco ya
-   no está entre las cuentas o es de inversión (rol «extra»). */
+   no está entre las cuentas o es de inversión (`accInversion`). */
 function apuntarBancoReserva(s){
   const accounts=(s&&s.accounts)||[];
   if(accounts.some(function(a){ return a&&(accDaily(a)||a.spendFrom); })) return null;
   const w=widgetBankOf(s);
-  if(!w||!w.ent||accounts.some(function(a){ return a&&a.ent===w.ent&&a.role==="extra"; })) return null;
+  if(!w||!w.ent||accounts.some(function(a){ return a&&a.ent===w.ent&&accInversion(a); })) return null;
   return expenseBankEnts(s).indexOf(w.ent)>=0 ? w.ent : null;
 }
 Object.assign(LANG.es,{st_widget_bank:"Banco del widget",st_widget_auto:"Cuenta de gasto diario",st_widget_bank_hint:"El widget usa el saldo de este banco (sus cuentas, sumadas). El presupuesto no cambia."});
@@ -11579,9 +11588,13 @@ function applyAccountRole(s, totals, id, r){
      rol de una puede pasárselo a su hermana del mismo banco: esa también se re-ancla, o su saldo
      saltaría el importe de los recibos ya cobrados sin haber tocado nada en ella. */
   const fijoTras=function(rr){ return rr==="fijos"||rr==="ambos"; };
+  /* Diaria = diario/ambos, no «todo lo que no sea fijos»: con la opción «Para inversiones» (2/12/2026)
+     esa resta le quitaba el gasto diario a TR al marcar MyInvestor, y le ponía `spendFrom` a una
+     cuenta cuyas compras no cuentan. La de inversión se ancla como una de recibos (sin neto). */
+  const diariaTras=function(rr){ return rr==="diario"||rr==="ambos"; };
   const rolTras=function(a){
     if(a.id===id) return r;
-    if(r!=="fijos" && accDaily(a)) return "fijos";     // solo puede haber UNA cuenta de gasto diario
+    if(diariaTras(r) && accDaily(a)) return "fijos";     // solo puede haber UNA cuenta de gasto diario
     return accRole(a);
   };
   /* ⚠ TODO LO QUE BAILA CON EL ROL SE SACA DEL ESTADO DE DESPUÉS, con la MISMA función que usa
@@ -11593,18 +11606,18 @@ function applyAccountRole(s, totals, id, r){
      No más copias: el estado con el rol nuevo (value intacto) pasa por la misma regla. */
   const sTras=Object.assign({},s,{accounts:(s.accounts||[]).map(function(a){
     const rr=rolTras(a);
-    return rr===accRole(a) ? a : Object.assign({},a,{role:rr, spendFrom:rr!=="fijos"});
+    return rr===accRole(a) ? a : Object.assign({},a,{role:rr, spendFrom:diariaTras(rr)});
   })});
   const ins=insumosSaldoGasto(sTras);
   const valueForRole=function(a,rr,shown){
     const pnNuevo=fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0;
-    if(rr==="fijos") return +(shown - pnNuevo).toFixed(2);
+    if(!diariaTras(rr)) return +(shown - pnNuevo).toFixed(2);
     return valueDesdeSaldo({shown:shown, injTR:ins.injTR, spentOwn:(a.ent&&ins.spentByBank[a.ent])||0, roundup:ins.roundup, monthlyInvest:ins.monthlyInvest, ambos:rr==="ambos", paidNet:pnNuevo});
   };
   // Re-anclar para conservar lo pintado no cambia con qué reglas se ancló: la marca sigue al `value` (`conValor`, 07).
   return Object.assign({},s,{accounts:s.accounts.map(function(a){
-    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign(conValor(a,valueForRole(a,r,shownOf(a))),{role:r, spendFrom:r!=="fijos"}); }
-    if(r!=="fijos" && accDaily(a)) return Object.assign(conValor(a,valueForRole(a,"fijos",shownOf(a))),{role:"fijos", spendFrom:false});
+    if(a.id===id){ if(accRole(a)===r) return a; return Object.assign(conValor(a,valueForRole(a,r,shownOf(a))),{role:r, spendFrom:diariaTras(r)}); }
+    if(diariaTras(r) && accDaily(a)) return Object.assign(conValor(a,valueForRole(a,"fijos",shownOf(a))),{role:"fijos", spendFrom:false});
     const rr=accRole(a);
     if(Math.abs(pn(a)-(fijoTras(rr)?paidNetDeCuenta(a,ins.paidNetByBank):0))>0.005) return conValor(a,valueForRole(a,rr,shownOf(a)));
     return a;
@@ -14570,6 +14583,23 @@ function recordAccountBalances(hist, day, rows){
   });
   return out;
 }
+// Base de «este mes» en el historial de saldos de una cuenta. `recordAccountBalances` pisa el
+// punto de cada día con el último saldo visto, así que el punto del día 1 es el CIERRE del 1,
+// no el arranque del mes: TR enseñaba «↓ 424,59 € este mes» yendo +101,24 € desde el cierre
+// de noviembre (2/12/2026). La base es el último cierre ANTERIOR al día 1; si la cuenta no
+// tiene historia de antes, el primer punto del mes y `desde` dice de qué día se cuenta.
+function accountMonthBase(list, today){
+  const d=today||new Date(), mesKey=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
+  let antes=null, delMes=null;
+  (list||[]).forEach(function(p){
+    if(!p||typeof p.day!=="string"||!Number.isFinite(Number(p.value))) return;
+    if(p.day<mesKey){ if(!antes||p.day>=antes.day) antes=p; }
+    else if(p.day.slice(0,7)===mesKey.slice(0,7)&&(!delMes||p.day<delMes.day)) delMes=p;
+  });
+  if(antes) return {value:Number(antes.value), day:antes.day, desde:null};
+  if(delMes) return {value:Number(delMes.value), day:delMes.day, desde:delMes.day};
+  return null;
+}
 // Las fotos de bancos desacompasados inventaban pérdidas de traspasos. El total de hoy
 // se recorre hacia atrás con flujos; sólo las cuentas manuales sin movimientos usan escalones.
 function recordAssetValues(history, day, assets, previous, bornId){
@@ -14703,8 +14733,10 @@ function settingsDeps(settings, keys){
    guardián (`tests/inicio-deps-ajustes.test.mjs`) muta cada uno y busca los que falten.
    `accountBalanceHistory` y `settings` van aparte (`netWorthHistoryKey`, `settingsDeps`).
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
-   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
+   `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
+   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 function stateDeps(state, keys){
   const s=state||{};
@@ -14845,7 +14877,20 @@ function netWorthSeries(state, options){
   // La categoría sola no acredita un traspaso propio: dos patas únicas, opuestas,
   // en bancos presentes y cercanas. Repetir el importe meses después no vuelve ambiguo ese par.
   Object.keys(byAmount).forEach(function(key){
-    const group=byAmount[key];if(!group.some(p=>p.cents<0))return;
+    const all=byAmount[key];if(!all.some(p=>p.cents<0))return;
+    /* #342 (02/12/2026): primero los pares que ya reconoce Gastos (`traspasoPropioDerivado`, 08), con
+       su misma ventana y su mismo día. Aquí había otro emparejado que exigía «traspaso» en una pata:
+       la llegada de TR en «ingreso» con la salida en «otros» era traspaso en Gastos y en Mi ciclo, y
+       la gráfica pintaba 2.050 € de más el día que el dinero estaba en las dos cuentas. Una sola
+       regla; si en la serie el par no sale único, sigue el emparejado de siempre. */
+    const der=all.filter(p=>traspasoPropioDerivado(p.expense,state));
+    der.forEach(function(a){
+      if(a.mate)return;
+      const b=der.filter(p=>p!==a&&!p.mate&&p.bank!==a.bank&&p.cents===-a.cents&&Math.abs(diaCivilDe(p.expense)-diaCivilDe(a.expense))<=TRASPASO_VENTANA_DIAS);
+      if(b.length!==1)return;
+      a.ownTransfer=b[0].bank;b[0].ownTransfer=a.bank;a.mate=b[0];b[0].mate=a;
+    });
+    const group=der.length?all.filter(p=>!p.mate):all;
     const hinted=group.filter(p=>p.expense.category==="traspaso");if(!hinted.length)return;
     group.sort((a,b)=>a.ms-b.ms);const mates=new Map();
     hinted.forEach(a=>{
@@ -23997,9 +24042,10 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   /* Las tres opciones con su FRASE. Eran tres chips sueltos y la explicación vivía en letra
      pequeña al final de la tarjeta, así que había que bajar a buscarla para saber qué hacía cada
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
-     ser la cuenta principal (eso es TR). */
+     ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
+     para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"]];
+    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
@@ -24021,17 +24067,17 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     .sort(function(x,y){ return dateMs(y.date)-dateMs(x.date); });
   const histKey=a.accountOrderKey||(a._obKey?("ob:"+a._obKey):("acc:"+a.id));
   const limite14=new Date(); limite14.setHours(0,0,0,0); limite14.setDate(limite14.getDate()-13);
-  const allHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
+  const fullHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
     return p&&p.day&&Number.isFinite(Number(p.value));
-  }).slice(-31);
+  });
+  const allHistory=fullHistory.slice(-31);
   const history=allHistory.filter(function(p){
     return p&&p.day&&dateMs(p.day+"T12:00:00")>=limite14.getTime()&&Number.isFinite(Number(p.value));
   }).slice(-14);
   const spark=history.map(function(p){ return Number(p.value); });
   const sparkMin=Math.min.apply(null,spark), sparkMax=Math.max.apply(null,spark), sparkSpan=sparkMax-sparkMin;
-  const hoy=new Date(), inicioMesKey=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-01";
-  const monthPoint=allHistory.find(function(p){ return p.day===inicioMesKey; });
-  const deltaMes=!missingFx&&monthPoint?saldoHoy-Number(monthPoint.value):null;
+  const baseMes=accountMonthBase(fullHistory,new Date());
+  const deltaMes=!missingFx&&baseMes?saldoHoy-baseMes.value:null;
   const cuentasMismaEnt=(state.accounts||[]).filter(function(x){ return x.ent===a.ent; }).length+
     (state.obAccounts||[]).filter(function(x){ return x.ent===a.ent; }).length;
   const projected=!missingFx&&cuentasMismaEnt===1&&totals.projectedByBank&&Number.isFinite(totals.projectedByBank[a.ent])
@@ -24128,7 +24174,9 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):eur(saldoHoy)),
           (deltaMes!=null&&Math.abs(deltaMes)>=.005 || projected!=null || stale) && React.createElement("div",{className:"v4-account-balance-meta"},
             deltaMes!=null&&Math.abs(deltaMes)>=.005 && React.createElement("span",{className:"v4-account-delta"+(deltaMes<0?" down":"")},
-              tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
+              baseMes.desde
+                ? tf(deltaMes<0?"ac_delta_since_down":"ac_delta_since",{x:eur(Math.abs(deltaMes)),d:Number(baseMes.desde.slice(8))})
+                : tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
             projected!=null && React.createElement("span",null,tf("ac_eom",{x:eur(projected)})),
             stale && React.createElement("span",{className:"v4-account-stale"},staleDay?tf("st_stale",{day:staleDay}):t("pt_ob_stale"))),
           !missingFx&&history.length>=2
@@ -24370,6 +24418,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
       if(dy) return t("rl_diario");
       if(fx) return t("rl_fijos");
+      if(accInversion(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).
@@ -24409,7 +24458,13 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         const hasPrimary=(s.accounts||[]).some(function(x){ return accDaily(x); });
         let ns=s;
         if(r==="fijos"){
-          if(isPrimary) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          if(isPrimary||accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
+        }
+        /* Inversión: el rol va en la cuenta (sea o no la diaria) y su banco sale de los de gasto
+           diario, o sus compras seguirían sumando al presupuesto por `expenseBanks`. */
+        if(r==="inversion"){
+          ns=applyAccountRole(ns, totals, a.id, "inversion");
           return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
         }
         if(r==="diario"){
@@ -24417,16 +24472,21 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             ns=applyAccountRole(ns, totals, a.id, "diario");
             return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
           }
+          // Como EXTRA el rol de la cuenta no cambia: una de inversión vuelve antes a recibos, o
+          // seguiría pintándose «Para inversiones» con el banco ya contando.
+          if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
           return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:add(dOnly,a.ent)});
         }
         if(isPrimary || !hasPrimary){
           ns=applyAccountRole(ns, totals, a.id, "ambos");
           return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
         }
+        if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
         return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
       });
     };
     const rolVistaOf=function(a){
+      if(accInversion(a)) return "inversion";
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
       if(dy&&fx) return "ambos";
       if(dy) return "diario";
@@ -27808,19 +27868,21 @@ function promoteObAccount(s, totals, key, role, id){
   if(bal==null) return s;
   // Va al final: si el banco ya tiene una cuenta de recibos, el neto lo sigue cargando esa
   // (`cuentaDelNetoDeBanco`) y esta enseña su saldo tal cual (ronda 238).
-  const lleva=!cuentaDelNetoDeBanco(s.accounts, o.ent);
+  // Una de inversión no carga el neto de recibos de su banco: entra con el saldo tal cual.
+  const inversion=role==="inversion";
+  const lleva=!inversion&&!cuentaDelNetoDeBanco(s.accounts, o.ent);
   const base=+((bal - (lleva ? monthNetForAccount(s, o.ent, now.getFullYear(), now.getMonth()+1, now.getDate()) : 0)).toFixed(2));
   const name=((s.obLabels||{})[o.key]) || niceObName(o);
   /* Conserva la clave de orden de la fila OB: elegir un rol no debe mandar de golpe la cuenta al
      final de Cartera justo después de haberla colocado (rechazo CaixaBank 2026-09-16). */
-  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:"fijos", spendFrom:false,
+  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:inversion?"inversion":"fijos", spendFrom:false,
     accountOrderKey:"ob:"+o.key };
   if(o.iban) acc.bankIban=o.iban;                            // el sync del banco la re-ancla por IBAN
   else if(o.key) acc.bankUid=String(o.key);
   if(o.balanceAt) acc.balanceAt=o.balanceAt;
   if(o.stale) acc.balanceStale=true;
   let ns=Object.assign({},s,{ accounts:(s.accounts||[]).concat([acc]), obAccounts:(s.obAccounts||[]).filter(function(x){ return x.key!==key; }) });
-  if(role && role!=="fijos") ns=applyAccountRole(ns, totals, acc.id, role);
+  if(role && role!=="fijos" && !inversion) ns=applyAccountRole(ns, totals, acc.id, role);
   /* Si era la última OB, el orden mixto ya contiene toda la lista: alinear `accounts` aquí evita
      que lectores antiguos vean el orden previo hasta el siguiente arrastre. No cambia sus datos. */
   const saved=((ns.settings||{}).accountListOrder)||[];
@@ -27966,7 +28028,8 @@ function applyBankBalances(s, links){
         // demás del mismo banco enseñan su `value` y se anclan al saldo tal cual (ronda 238).
         const netoMes=llevaNetoDeBanco(accounts, a) ? monthNetForAccount(s, ent, cy, cm, td) : 0;
         let newBase;
-        if(role==="fijos"){
+        // Una de inversión (o el «extra» viejo) también: no lleva neto (`llevaNetoDeBanco`), base = saldo.
+        if(!accDaily(a)){
           // Pintado: value + paidNet. paidNet = monthNetForAccount → base = bal − monthNet.
           newBase=+((bal - netoMes).toFixed(2));
         } else {
@@ -39419,7 +39482,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="684d0d6b9c48e125571c6b7ae1c4e5ec69237ef6bdf65905ce0ff8f37052c928";
+var _rnSha="9d163607e4fa69bfdc0e7edd45ba944c1e50e12b56d26db38e969d853fdd9369";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41575,7 +41638,7 @@ function PlanBills({state, set, totals, charges, evidence, manageOpen, setManage
     if(x.kind==="income") return tf("v4s_row_income",{bank:entOf(x.bank).label});
     if(x.kind==="transfer"){
       var toEnt=x.to||null;
-      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&a.role==="extra"; }));
+      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&accInversion(a); }));
       return inv?tf("v4s_row_invest",{bank:entOf(toEnt).label}):tf("v4s_row_to",{bank:entOf(toEnt||x.bank).label});
     }
     if(x.kind==="debt"||x.kind==="balloon") return tf("v4s_row_debt",{name:x.name})+(x.paidBank&&x.paidBank!==x.bank?" · "+entOf(x.paidBank).label:"");
