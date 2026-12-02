@@ -983,8 +983,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   };
   /* EL ESTADO DE UN BANCO, en un sitio (D1, 19/11). Gana el resultado de la ÚLTIMA sync sobre el
      status de la tabla: si no, un Sabadell caído seguía «al día» porque bank_links aún decía
-     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora en que el servidor leyó el
-     saldo (`obBalAt`); `last_sync` es el cursor del extracto y solo queda de reserva. */
+     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora del saldo que se ve
+     (`horaSaldoDeBanco`: la del servidor, o la del puente si TR lo lee por ahí). */
   const estado=function(l){
     const live=issueOf(l.aspsp_name);
     const vu=l.valid_until?new Date(l.valid_until).getTime():0;
@@ -992,7 +992,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const dead=!noAcct && (!!(live&&live.kind==="expired") || l.status==='expired' || (l.status!=='active'&&l.status!=='pending'));
     const dias=vu?Math.round((vu-Date.now())/86400000):null;
     return { noAcct:noAcct, dead:dead, pending:!dead&&!noAcct&&l.status==='pending',
-      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:(state.obBalAt||{})[l.aspsp_name]||l.last_sync||null };
+      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:horaSaldoDeBanco(state,l) };
   };
   // Lo que el banco aporta hoy a la cartera: sus cuentas leídas (y las promocionadas a «Tus
   // cuentas», que llevan su IBAN). Si no se conoce, «—»: un caducado no desaparece del mapa.

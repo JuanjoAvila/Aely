@@ -62,5 +62,34 @@ t("Mis bancos usa saldoDeBancoEnlazado con los insumos de totals", () => {
   assert.match(src, /paidNetByBank:tt\.paidNetByBank/);
 });
 
+// LA HORA DEL SALDO DE TR. Con el puente del bróker, `applyBankBalances` no aplica el saldo que lee
+// Open Banking, pero `obBalAt` se sella igual en cada sync. Mis bancos enseñaba esa hora («hace 2 min»)
+// junto a un efectivo que el puente leyó horas antes.
+const H_PUENTE = "2026-12-02T06:00:00.000Z", H_OB = "2026-12-02T08:13:00.000Z";
+const trPuente = Object.assign({}, tr, { bankUid: "tr-1", saldoLeidoAt: H_PUENTE });
+const sPuente = { settings: { brokersOn: ["trade_republic"] }, accounts: [sab, trPuente], obAccounts: [],
+  obBalAt: { "Trade Republic": H_OB, "Banco de Sabadell": H_OB }, lastTrSync: H_PUENTE };
+
+t("existe horaSaldoDeBanco", () => assert.equal(typeof c.horaSaldoDeBanco, "function"));
+
+t("TR con puente: la hora es la del efectivo del puente, no la de la lectura OB sin aplicar", () => {
+  assert.equal(c.horaSaldoDeBanco(sPuente, lTr), H_PUENTE);
+});
+
+t("TR con puente: saldoLeidoDelBanco no da por leído el saldo con la hora OB", () => {
+  assert.equal(c.saldoLeidoDelBanco(sPuente, "trade_republic"), Date.parse(H_PUENTE));
+});
+
+t("TR sin puente y Sabadell: siguen con la hora OB", () => {
+  const sinPuente = Object.assign({}, sPuente, { settings: { brokersOn: [] } });
+  assert.equal(c.horaSaldoDeBanco(sinPuente, lTr), H_OB);
+  assert.equal(c.horaSaldoDeBanco(sPuente, lSab), H_OB);
+  assert.equal(c.saldoLeidoDelBanco(sinPuente, "trade_republic"), Date.parse(H_OB));
+});
+
+t("Mis bancos fecha el saldo con horaSaldoDeBanco", () => {
+  assert.match(src, /at:horaSaldoDeBanco\(state,\s*l\)/);
+});
+
 if (fallos) { console.error(`\n${fallos} fallo(s)`); process.exit(1); }
 console.log("OK");

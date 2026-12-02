@@ -975,6 +975,7 @@
      allí no se arregla nada, solo lleva a Cartera. */
   .v4-bank-issues{margin-top:10px;padding:2px 12px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
     background:color-mix(in srgb,var(--coral) 8%,transparent);}
+  .v4-bank-issues.soon{border-color:color-mix(in srgb,var(--tan) 45%,transparent);background:color-mix(in srgb,var(--tan) 8%,transparent);}
   .v4-bank-issue + .v4-bank-issue{border-top:1px solid var(--line-soft);}
   .v4-bank-issue-row{display:flex;align-items:center;gap:8px;min-height:54px;}
   .v4-bank-issue-info{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:0;
@@ -10185,9 +10186,10 @@ const LANG = {
     g_cat_budget_clear:"Quitar límite",
     v4_cartera_title:"Tu cartera", v4_cuentas:"Tus cuentas", v4_connect_accounts:"Conectar cuentas", v4_inversiones:"Tus inversiones", v4_inv_positions:"{n} posiciones", v4_inv_position:"1 posición",
     v4_sync_banks:"Sincronizar bancos", v4_sync_banks_done:"✓ Bancos sincronizados",
-    v4_sync_broker_ok:"📈 {b} al día", v4_sync_brokers_ok:"📈 Brókers al día", v4_sync_broker_exp:"⚠ {b}: sesión caducada · reconecta en Ajustes → Bancos",
+    v4_sync_broker_ok:"📈 {b} al día", v4_sync_broker_sin_efectivo:"{b}: efectivo no leído, se conserva el anterior", v4_sync_brokers_ok:"📈 Brókers al día", v4_sync_broker_exp:"⚠ {b}: sesión caducada · reconecta en Ajustes → Bancos",
     ap_bank:"Banco", ap_bank_none:"Sin banco", ap_date:"Fecha",
     cal_today:"Hoy", cal_prev:"Mes anterior", cal_next:"Mes siguiente",
+    bk_soon_sub:"El banco pide renovar el permiso cada ~3 meses. Si caduca, saldo y movimientos dejan de actualizarse.", bk_soon_cta:"Renovar el permiso de {bank}",
     bk_issue:"{bank} necesita tu permiso", bk_issue_sub:"El permiso de lectura caducó (obligatorio cada ~3 meses): el saldo puede estar desfasado. Un toque y listo.",
     bk_issue_cta:"Reconectar {bank}",
     // Aviso al sincronizar con algún banco caído (petición 2026-07-24): sale como notificación de
@@ -10967,7 +10969,7 @@ Object.assign(LANG.es,{
   // un número suelto sin decir qué había pasado, que además solo enseñaba el PRIMER banco aunque
   // sincronizaras tres, y que llegaba acompañado de un segundo aviso con los movimientos nuevos.
   // Ahora es un solo mensaje y dice qué ha pasado.
-  bank_upd_one:"✓ {bank} al día · {x}", bank_upd_n:"✓ {n} bancos al día",
+  bank_upd_one:"✓ {bank} al día · {x}", bank_upd_puente:"✓ {bank} al día · su saldo llega con el bróker", bank_upd_sin_saldo:"{bank}: saldo no leído, el banco no lo ha dado", bank_upd_no_leido:"{bank}: no leído, el banco no ha respondido",
   bank_upd_mov1:"1 movimiento nuevo", bank_upd_movn:"{n} movimientos nuevos",
   sync_result_title:"Resultado de la sincronización", sync_result_close:"Cerrar",
   bank_expired_re:"permiso caducado · reconéctate",
@@ -13226,6 +13228,9 @@ function HelpTip({text}){
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
   const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
+  if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
+    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
   return {
     titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
     sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
@@ -13239,10 +13244,10 @@ function avisoBancoTxt(is){
    tarjeta de ~105 px con párrafo y botón a todo el ancho: con dos bancos caídos las cuentas
    quedaban fuera de la primera pantalla de Cartera. La explicación sigue ahí, plegada: se abre
    tocando la fila (o su «?»). El «Reconectar» llama a lo mismo que antes, solo cambia dónde va. */
-function AvisosBanco({issues, onReconnect}){
+function AvisosBanco({issues, onReconnect, tono}){
   const [abierto,setAbierto]=useState(null);
   if(!issues||!issues.length) return null;
-  return React.createElement("div",{className:"v4-card v4-bank-issues"},
+  return React.createElement("div",{className:"v4-card v4-bank-issues"+(tono?" "+tono:"")},
     issues.map(function(is){
       const x=avisoBancoTxt(is), open=abierto===is.aspsp;
       return React.createElement("div",{key:"bi_"+is.aspsp,className:"v4-bank-issue"+(open?" open":"")},
@@ -13258,6 +13263,40 @@ function AvisosBanco({issues, onReconnect}){
         React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!open},
           React.createElement("div",null,React.createElement("p",null,x.sub))));
     }));
+}
+/* EL PERMISO DEL BANCO CADUCA PRONTO (2/12/2026). Solo se veía dentro de Mis bancos, y a Trade
+   Republic le quedaban 4 días sin que Cartera dijera nada: si caduca, el saldo se queda congelado
+   hasta que alguien entra a mirar. Va en Cartera, con la misma fila que el permiso caducado pero
+   en `--tan` (avisa sin alarmar), y solo la última semana: en Mis bancos se avisa desde 14 días,
+   aquí una fila de dos semanas acabaría siendo ruido que no se lee. Inicio no se toca. */
+const BK_AVISO_CADUCA_DIAS=7;
+function bancosQueCaducan(state, links, ahora){
+  const caidos=(state.bankIssues||[]).map(function(i){ return i&&i.aspsp; });
+  return (links||[]).filter(function(l){
+    // Lo caducado ya lo avisa `bankIssues`; sin cuentas en Cartera, aquí no hay nada que perder.
+    return l && l.status==="active" && l.valid_until && caidos.indexOf(l.aspsp_name)<0 && !bankLinkSinCuentas(state,l);
+  }).map(function(l){
+    return { aspsp:l.aspsp_name, ent:entFromAspsp(l.aspsp_name)||null, kind:"soon",
+      dias:Math.round((new Date(l.valid_until).getTime()-ahora)/86400000) };
+  }).filter(function(x){ return Number.isFinite(x.dias) && x.dias<=BK_AVISO_CADUCA_DIAS; });
+}
+function AvisosCaducidadBanco({state, onReconnect}){
+  const [links,setLinks]=useState(null);
+  useEffect(function(){
+    if(!cloud.enabled()) return;
+    let vivo=true;
+    // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
+    // cada sync o al renovar, que es cuando la fecha puede cambiar.
+    const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
+      .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
+    const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
+    lee();
+    window.addEventListener("mc-bank-links-changed",lee);
+    window.addEventListener("mc-bank-links",h);
+    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+  },[]);
+  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
+  return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
    ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
@@ -27628,6 +27667,25 @@ function hideBankAccount(s, mark){
   if(obAccountHidden(s, m)) return s;
   return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
 }
+/* LO QUE UNA CONEXIÓN APORTA HOY, CON EL MISMO NÚMERO QUE CARTERA (2/12/2026). Mis bancos sumaba
+   el `value` crudo de las cuentas de «Tus cuentas», y ese `value` no es un saldo: es la BASE que
+   deja el anclaje (saldo leído − neto del mes, 08 `re-ancla`), sobre la que Cartera pinta
+   `saldoCuentaMostrada`. Captura suya del 2/12: Sabadell 3.626,11 € en Mis bancos y 753,67 € en
+   Cartera (−2.872,44 de recibos y traspasos del mes); Trade Republic 7.080,66 € frente a 8.645,66 €.
+   Las extra del banco (`obAccounts`) sí llevan el saldo tal cual, como en su fila de Cartera.
+   `ins` = los insumos de `shownAcc` (07): injTR, spentByBank, paidNetByBank, roundup, monthlyInvest.
+   null = el banco no tiene ninguna cuenta leída (la fila enseña «—»). */
+function saldoDeBancoEnlazado(s, l, ins){
+  if(!s||!l) return null;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const ob=(s.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; });
+  // `bankUid` también: una cuenta anclada sin IBAN es igual de suya (misma regla que `bankLinkSinCuentas`).
+  const own=ent ? (s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&(a.bankIban||a.bankUid); }) : [];
+  if(!ob.length && !own.length) return null;
+  const aEur=function(v,cur){ return toEurAmt(Number(v)||0,cur||"EUR",s)||0; };
+  return ob.reduce(function(t,o){ return t+aEur(o.value,o.cur); },0)
+    + own.reduce(function(t,a){ return t+aEur(saldoCuentaMostrada(a, ins||{}),a.cur); },0);
+}
 /* ¿LE QUEDA ALGUNA CUENTA EN CARTERA A ESTA CONEXIÓN? (1/12/2026). Quitar las cuentas en Cartera
    las esconde (arriba), pero la conexión con el banco (`bank_links`, el permiso de Enable Banking)
    sigue viva, y Mis bancos la pintaba como banco activo con «—» («Quité las cuentas en cartera pero
@@ -27991,6 +28049,8 @@ function pendingWalkEvents(state, y, m, today){
    - Open Banking: una cuenta re-anclada por la sincronización (IBAN, uid o saldo crudo) tiene la
      hora de `obBalAt` de ese banco (la más vieja si hay varias conexiones). Sin `obBalAt` propio
      no se usa `lastBankSync`: se sella aunque ese banco no diera saldo (R5-3, prudente).
+     Si manda el puente de TR, `obBalAt` NO cuenta: se sella en cada sync aunque `applyBankBalances`
+     no aplique ese saldo, y daba por leídos cobros que el efectivo del puente aún no ha visto (2/12).
    - Una cuenta adoptada de Open Banking trae `balanceAt`.
    MyInvestor y los demás brókers solo leen posiciones (Inversiones), no el saldo de una cuenta.
    Tener extracto en `bankTx` NO es una lectura: el saldo puede seguir siendo el tecleado (es el
@@ -28000,16 +28060,29 @@ function saldoLeidoDelBanco(state, bank, soloCuenta){
   let ob=0;
   const at=state.obBalAt||{};
   Object.keys(at).forEach(function(asp){ if(entFromAspsp(asp)!==bank) return; const t=ms(at[asp]); if(t&&(!ob||t<ob)) ob=t; });
-  const tr=bank==="trade_republic"&&state.lastTrSync&&saldoLoMandaPuenteNativo(state,bank)?ms(state.lastTrSync):0;
+  const puente=saldoLoMandaPuenteNativo(state,bank);
+  const tr=puente&&state.lastTrSync?ms(state.lastTrSync):0;
   const cuentas=soloCuenta?[soloCuenta]:(state.accounts||[]).filter(function(a){ return a&&a.ent===bank; });
   if(!cuentas.length) return 0;
   let viejo=Infinity;
   cuentas.forEach(function(a){
     let t=Math.max(ms(a.saldoLeidoAt), ms(a.balanceAt), tr);
-    if(a.bankIban||a.bankUid||a.balSaldo!=null) t=Math.max(t,ob);
+    if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
   });
   return isFinite(viejo)?viejo:0;
+}
+/* La hora de «Saldo actualizado» de un banco en Mis bancos (`l`, fila de bank_links). Con el
+   puente de TR el saldo que se ve es el del puente, así que su hora es la de esa lectura
+   (`saldoLeidoDelBanco`); la de `obBalAt` es de un saldo OB que no se aplicó y decía «hace 2 min»
+   junto a un efectivo de horas antes (2/12). Sin puente, la del servidor; `last_sync` de reserva. */
+function horaSaldoDeBanco(state, l){
+  const ent=entFromAspsp(l&&l.aspsp_name);
+  if(ent&&saldoLoMandaPuenteNativo(state,ent)){
+    const ms=saldoLeidoDelBanco(state,ent);
+    return ms?new Date(ms).toISOString():(state.lastTrSync||null);
+  }
+  return (state.obBalAt||{})[l.aspsp_name]||l.last_sync||null;
 }
 /* ¿El pago de este recibo ya está en el saldo con el que se recorre?
    - Lo que mueve el saldo mostrado de la app (`isPaidIn` sin su calendario: marca confirmada o
@@ -32181,6 +32254,67 @@ function listaAvisosSync(list){
     const s=String(m||"").trim(); if(!s || vistos[s]) return; vistos[s]=1;
     out.push(s);
   });
+  return out;
+}
+/* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
+   decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
+   palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
+   re-anclaba una cuenta (`synced`), y el de TR no ancla nada cuando su saldo lo pone el puente del
+   bróker (`saldoLoMandaPuenteNativo`). Tampoco salía nadie con otro banco a medias, y con dos al
+   día se juntaban en «2 bancos al día». Aquí cada banco de la respuesta y de `bank_links` sale en
+   su fila: al día con su saldo, al día sin saldo y por qué, o el aviso de lo que falló.
+   `issues` = `bankIssuesOf`, `warnings` = `bankReadWarnings` sin filtrar. */
+function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
+  const out=[], bancos=[], porNombre={};
+  const add=function(name, lk){
+    const k=String(name||"").trim().toLowerCase(); if(!k) return;
+    if(!porNombre[k]){ porNombre[k]={name:String(name).trim(), ent:entFromAspsp(name), lk:null}; bancos.push(porNombre[k]); }
+    if(lk) porNombre[k].lk=lk;
+  };
+  (links||[]).forEach(function(l){ if(l) add(l.aspsp, l); });
+  (dbLinks||[]).forEach(function(l){ if(l) add(l.aspsp_name, null); });
+  const movs={};
+  (added||[]).forEach(function(e){ const b=e&&(typeof expenseBankOf==="function"?expenseBankOf(e):e.ent); if(b) movs[b]=(movs[b]||0)+1; });
+  const conMovs=function(msg, ent){
+    const n=ent?movs[ent]||0:0; if(ent) delete movs[ent];
+    return n ? msg+" · "+(n===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:n})) : msg;
+  };
+  const deEnt={};   // una entidad con dos enlaces solo da una vez su saldo
+  bancos.forEach(function(b){
+    const label=b.ent?entOf(b.ent).label:b.name, k=b.name.toLowerCase(), lk=b.lk;
+    const is=(issues||[]).find(function(i){ return i && String(i.aspsp||"").toLowerCase()===k; });
+    const ws=(warnings||[]).filter(function(w){ return w && (w.ent===(b.ent||b.name)); });
+    const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
+    const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
+    if(kind){
+      out.push("⚠ "+tf(kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      return;
+    }
+    const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
+    avisos.forEach(function(w){ out.push("⚠ "+tf(w.key,{bank:label})); });
+    // Un aviso que no sea «quedan movimientos antiguos» ya dice lo que pasó: «al día» lo contradiría.
+    if(avisos.some(function(w){ return w.key!=="bank_read_pending"; })) return;
+    if(ok.length){
+      if(deEnt[b.ent]) return; deEnt[b.ent]=1;
+      const bal=ok.reduce(function(n,x){ return n+(Number(x.bal)||0); },0);
+      out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(bal)}), b.ent));
+      return;
+    }
+    if(!lk){ out.push("⚠ "+tf("bank_upd_no_leido",{bank:label})); return; }
+    if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
+    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){ out.push(conMovs(tf("bank_upd_puente",{bank:label}), b.ent)); return; }
+    // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
+    let leido=null;
+    (Array.isArray(lk.accounts)?lk.accounts:[]).forEach(function(a){
+      if(!a || (lk.accountPhases===1 ? a.balanceOk===false : a.ok===false)) return;
+      const v=pickBankBalance(a.balances); if(v!=null) leido=(leido||0)+v;
+    });
+    if(leido!=null){ out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(leido)}), b.ent)); return; }
+    if(!avisos.length) out.push(conMovs("⚠ "+tf("bank_upd_sin_saldo",{bank:label}), b.ent));
+  });
+  // Lo que entró de un banco sin fila propia no se pierde del resumen.
+  const resto=Object.keys(movs).reduce(function(n,k){ return n+movs[k]; },0);
+  if(resto) out.push("✓ "+(resto===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:resto})));
   return out;
 }
 function bankIssuesOf(links, dbLinks){
@@ -37474,8 +37608,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   };
   /* EL ESTADO DE UN BANCO, en un sitio (D1, 19/11). Gana el resultado de la ÚLTIMA sync sobre el
      status de la tabla: si no, un Sabadell caído seguía «al día» porque bank_links aún decía
-     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora en que el servidor leyó el
-     saldo (`obBalAt`); `last_sync` es el cursor del extracto y solo queda de reserva. */
+     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora del saldo que se ve
+     (`horaSaldoDeBanco`: la del servidor, o la del puente si TR lo lee por ahí). */
   const estado=function(l){
     const live=issueOf(l.aspsp_name);
     const vu=l.valid_until?new Date(l.valid_until).getTime():0;
@@ -37483,16 +37617,15 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const dead=!noAcct && (!!(live&&live.kind==="expired") || l.status==='expired' || (l.status!=='active'&&l.status!=='pending'));
     const dias=vu?Math.round((vu-Date.now())/86400000):null;
     return { noAcct:noAcct, dead:dead, pending:!dead&&!noAcct&&l.status==='pending',
-      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:(state.obBalAt||{})[l.aspsp_name]||l.last_sync||null };
+      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:horaSaldoDeBanco(state,l) };
   };
   // Lo que el banco aporta hoy a la cartera: sus cuentas leídas (y las promocionadas a «Tus
   // cuentas», que llevan su IBAN). Si no se conoce, «—»: un caducado no desaparece del mapa.
+  // Con los mismos insumos que `shownAcc` de Cartera, para que los dos números no se lleven la contraria.
+  const tt=totals||{};
   const saldoDe=function(l){
-    const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
-    const cs=(state.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; })
-      .concat((state.accounts||[]).filter(function(a){ return a&&a.bankIban&&ent&&a.ent===ent; }));
-    if(!cs.length) return null;
-    return cs.reduce(function(t,o){ return t+(toEurAmt(Number(o.value)||0,o.cur||"EUR",state)||0); },0);
+    return saldoDeBancoEnlazado(state, l, { injTR:tt.injTR||0, spentByBank:tt.spentByBank||{}, paidNetByBank:tt.paidNetByBank||{},
+      roundup:tt.roundupThisMonth||0, monthlyInvest:tt.monthlyInvestThisMonth||0 });
   };
   /* Anillo SOLO cuando hay que hacer algo (filtro de diseño 19/11): caducado, punteado en coral;
      caduca pronto, un arco `--tan` con lo que le queda de 90 días. Al día, el logo limpio. */
@@ -38824,7 +38957,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e1dc7451209f87d2da9f8037278e9258ac80ca57257324529ffc6cccff92d34d";
+var _rnSha="e289626af2e18b4947f9f8832d497efc2c2ad817aae5272c9fb092bfec383103";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45430,6 +45563,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
+    React.createElement(AvisosCaducidadBanco,{state:state,onReconnect:onReconnectBank}),
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
@@ -47813,32 +47947,19 @@ function App(){
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
       // el límite. Los apuntes manuales de efectivo conservan su recorrido propio.
-      // Resultado por banco (servidor tolerante a fallos): aplica los que funcionaron y avisa SOLO
-      // del que falló. ok===false explícito → fallo (respuestas antiguas sin 'ok' se tratan como ok).
       const bankLabelOf=function(l){ const e=entFromAspsp(l&&l.aspsp); return e?entOf(e).label:((l&&l.aspsp)||"🏦"); };
-      const failed=links.filter(function(l){ return l&&l.ok===false; });
       // Saldo del banco: SOLO cuando lo pides tú (opts.manual). Antes también saltaba en cada sync
       // automático al abrir la app («el dinero de los bancos me sale, no me vale para nada»
       // — feedback 2026-07-15): el saldo ya se ve en Patrimonio, no hace falta interrumpir.
-      // Resultado de pedirlo tú: UN solo mensaje que dice qué ha pasado. Antes era
-      // «🏦 CaixaBank: 1.234,56 €» — un número suelto, del PRIMER banco nada más aunque hubieras
-      // sincronizado tres, y con el aviso de los movimientos nuevos llegando por separado
-      // («el mensaje al actualizar cuentas hay que cambiarlo a uno más claro y conciso»).
-      //
-      // DOS CORRECCIONES tras probarlo él en el móvil (rechazo de la 4.12.0.17): «me dice que
-      // Sabadell perdió la conexión y luego sale una notificación de 4 bancos al día... los que
-      // tengo son Sabadell, Caixa, Revolut y Trade Republic».
-      //   1) `synced` trae una entrada por CUENTA, no por banco (mira `applyBankBalances`: el push
-      //      va dentro del bucle de cuentas). Con dos cuentas en Caixa ya decía «2 bancos». Se
-      //      cuentan entidades distintas.
-      //   2) Y no se canta victoria con un banco caído: si hay alguno que reconectar, el aviso que
-      //      manda es el ⚠ de abajo —que además abre el panel para arreglarlo—, no un «✓ al día»
-      //      que dice lo contrario medio segundo después.
+      // A mano, una fila por banco conectado con su resultado (`filasSyncBancos`): ni un banco
+      // callado ni «4 bancos al día» contando cuentas (rechazo de la 4.12.0.17), y el caído no
+      // sale «al día».
       const issues=bankIssuesOf(links, dbLinks);
-      const readWarnings=bankReadWarnings(links, dbLinks).filter(function(w){ return w.key!=="bank_read_reconnect"; });
+      const readWarnings=bankReadWarnings(links, dbLinks);
       readWarnings.forEach(function(w){ if(w.key==="bank_read_rate") bankRateRemember(w.ent||w.bank); });
-      if(opts.manual && readWarnings.length){
-        readWarnings.forEach(function(w){ avisaSync(opts,"⚠ "+tf(w.key,{bank:w.bank})); });
+      if(opts.manual && links.length){
+        filasSyncBancos(stateRef.current, links, dbLinks, preview.synced, obAdded, issues, readWarnings)
+          .forEach(function(m){ avisaSync(opts, m); });
       }
       // Tramo antiguo (INC-2709-06), solo si lo has pedido tú: lo que el banco ya no entrega y,
       // si queda tramo por traer, bankReadWarnings lo distingue del corte de una lectura.
@@ -47846,15 +47967,6 @@ function App(){
       if(opts.manual) links.forEach(function(l){
         if(l&&l.gapBeyondCap) avisaSync(opts,"⚠ "+tf("bank_gap_cap",{bank:bankLabelOf(l)}));
       });
-      if(opts.manual && preview.synced.length && !issues.length && !readWarnings.some(function(w){ return w.key!=="bank_read_pending"; })){
-        const ents={}; preview.synced.forEach(function(x){ if(x&&x.ent) ents[x.ent]=1; });
-        const bancos=Object.keys(ents);
-        let msg = bancos.length===1
-          ? tf("bank_upd_one",{bank:entOf(bancos[0]).label, x:eur(preview.synced[0].bal)})
-          : tf("bank_upd_n",{n:bancos.length});
-        if(obAdded.length) msg += " · " + (obAdded.length===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:obAdded.length}));
-        avisaSync(opts, msg);
-      }
       // ── BANCO SIN CONECTAR: avisar y dejar el banner de Cartera a la vista ─────────────────
       // Petición del padre (2026-07-24) + corrección 2026-07-26: la noti lleva a Cartera (donde
       // está el banner con el botón), NO abre sola Mis bancos ni la autorización del banco.
@@ -47867,14 +47979,8 @@ function App(){
         const msg=issues.length>1
           ? tf("bk_notif_n",{n:issues.length})
           : tf(claveNoti,{bank:lbl});
-        /* Y lo que SÍ fue bien se dice también: con un banco a medias el «✓ al día» de los demás se
-           callaba entero, y parecía que no había pasado nada. */
-        if(opts.manual && preview.synced.length){
-          const okEnts={}; preview.synced.forEach(function(x){ if(x&&x.ent) okEnts[x.ent]=1; });
-          const okN=Object.keys(okEnts).filter(function(e){ return !issues.some(function(is){ return is.ent===e; }); });
-          if(okN.length) avisaSync(opts, okN.length===1 ? tf("bank_upd_one",{bank:entOf(okN[0]).label, x:eur((preview.synced.filter(function(x){ return x.ent===okN[0]; })[0]||{}).bal||0)}) : tf("bank_upd_n",{n:okN.length}));
-        }
-        if(!opts.auto) avisaSync(opts.manual?opts:null, "⚠ "+msg);
+        // A mano, el banco caído ya tiene su fila en `filasSyncBancos`, junto a los que fueron bien.
+        if(!opts.auto && !opts.manual) avisaSync(null, "⚠ "+msg);
         if(opts.manual){
           const nat=natPlugin();
           if(nat&&nat.showNotification){
@@ -47885,11 +47991,9 @@ function App(){
           if(ci>=0) setTab(ci);
         }
       }
-      // Fallo NO caducado = hipo transitorio del banco (rate-limit PSD2, 5xx…): el enlace sigue
-      // vivo (el servidor ya no lo marca 'expired' por un 403/404), así que no mandamos «reconéctate»
-      // — solo un aviso suave y únicamente si lo pediste tú (feedback 2026-07-17: «se caen cada dos
-      // por tres» era este falso positivo). En auto-sync nos callamos: se reintenta solo.
-      else if(failed.length && opts.manual && !readWarnings.length){ avisaSync(opts, "⚠ "+tf("bank_syncsoft",{bank:bankLabelOf(failed[0])})); }
+      // El fallo pasajero (rate-limit PSD2, 5xx…) no pide reconectar: solo un aviso suave y solo
+      // si lo pediste tú, en su fila de `filasSyncBancos` (feedback 2026-07-17: «se caen cada dos
+      // por tres» era el «reconéctate» de un hipo). En auto-sync nos callamos: se reintenta solo.
       // Ni un solo banco enlazado: en vez del callejón sin salida («No tienes ningún banco
       // conectado») le abrimos el panel para que lo conecte ahí mismo.
       else if(!preview.synced.length && !links.length && opts.manual){
@@ -48070,7 +48174,7 @@ function App(){
     brokerSyncing.current=true;
     const jobs=[];
     const st=stateRef.current||{};
-    const updatedB=[],expiredB=[],soft=[]; let tried=0;
+    const updatedB=[],expiredB=[],soft=[],sinEfectivo=[]; let tried=0;
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
@@ -48088,6 +48192,8 @@ function App(){
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
           applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
+          // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
+          if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
         if(!(r&&r.connected)){
           /* `connected=false` no es una prueba de caducidad: APK vieja, flag perdido o puente en
@@ -48156,6 +48262,7 @@ function App(){
         }
         // Un fallo parcial no borra lo actualizado ni permite dar por al día al otro bróker.
         updatedB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_ok",{b:bank})); });
+        sinEfectivo.forEach(function(bank){ avisaSync(opts, "⚠ "+tf("v4_sync_broker_sin_efectivo",{b:bank})); });
         soft.forEach(function(bank){ if(expiredB.indexOf(bank)<0) avisaSync(opts, "⚠ "+tf("bank_syncsoft",{bank:bank})); });
       }
       // Contrato compacto por presupuesto: b=ocupado, n=intentos; syncInv añade msgs=avisos.

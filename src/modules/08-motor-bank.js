@@ -2986,6 +2986,8 @@ function pendingWalkEvents(state, y, m, today){
    - Open Banking: una cuenta re-anclada por la sincronización (IBAN, uid o saldo crudo) tiene la
      hora de `obBalAt` de ese banco (la más vieja si hay varias conexiones). Sin `obBalAt` propio
      no se usa `lastBankSync`: se sella aunque ese banco no diera saldo (R5-3, prudente).
+     Si manda el puente de TR, `obBalAt` NO cuenta: se sella en cada sync aunque `applyBankBalances`
+     no aplique ese saldo, y daba por leídos cobros que el efectivo del puente aún no ha visto (2/12).
    - Una cuenta adoptada de Open Banking trae `balanceAt`.
    MyInvestor y los demás brókers solo leen posiciones (Inversiones), no el saldo de una cuenta.
    Tener extracto en `bankTx` NO es una lectura: el saldo puede seguir siendo el tecleado (es el
@@ -2995,16 +2997,29 @@ function saldoLeidoDelBanco(state, bank, soloCuenta){
   let ob=0;
   const at=state.obBalAt||{};
   Object.keys(at).forEach(function(asp){ if(entFromAspsp(asp)!==bank) return; const t=ms(at[asp]); if(t&&(!ob||t<ob)) ob=t; });
-  const tr=bank==="trade_republic"&&state.lastTrSync&&saldoLoMandaPuenteNativo(state,bank)?ms(state.lastTrSync):0;
+  const puente=saldoLoMandaPuenteNativo(state,bank);
+  const tr=puente&&state.lastTrSync?ms(state.lastTrSync):0;
   const cuentas=soloCuenta?[soloCuenta]:(state.accounts||[]).filter(function(a){ return a&&a.ent===bank; });
   if(!cuentas.length) return 0;
   let viejo=Infinity;
   cuentas.forEach(function(a){
     let t=Math.max(ms(a.saldoLeidoAt), ms(a.balanceAt), tr);
-    if(a.bankIban||a.bankUid||a.balSaldo!=null) t=Math.max(t,ob);
+    if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
   });
   return isFinite(viejo)?viejo:0;
+}
+/* La hora de «Saldo actualizado» de un banco en Mis bancos (`l`, fila de bank_links). Con el
+   puente de TR el saldo que se ve es el del puente, así que su hora es la de esa lectura
+   (`saldoLeidoDelBanco`); la de `obBalAt` es de un saldo OB que no se aplicó y decía «hace 2 min»
+   junto a un efectivo de horas antes (2/12). Sin puente, la del servidor; `last_sync` de reserva. */
+function horaSaldoDeBanco(state, l){
+  const ent=entFromAspsp(l&&l.aspsp_name);
+  if(ent&&saldoLoMandaPuenteNativo(state,ent)){
+    const ms=saldoLeidoDelBanco(state,ent);
+    return ms?new Date(ms).toISOString():(state.lastTrSync||null);
+  }
+  return (state.obBalAt||{})[l.aspsp_name]||l.last_sync||null;
 }
 /* ¿El pago de este recibo ya está en el saldo con el que se recorre?
    - Lo que mueve el saldo mostrado de la app (`isPaidIn` sin su calendario: marca confirmada o
