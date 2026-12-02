@@ -6665,11 +6665,24 @@ function bankAutoToca(reg, lastOk, now){
   if(!ref) return false;
   return now-ref>=BANK_AUTO_GAP_MS || ref-now>BANK_AUTO_GAP_MS;
 }
-function bankAutoAnota(reg, now){
+/* `solo`: la lectura de UN banco (su ficha en Cartera) entra en el tope del día, pero no mueve la
+   hora: si contara como lectura general, la sola de los demás bancos esperaría otras 6 h sin
+   haberlos leído nadie (retoque del fallo 4 de la 277). */
+function bankAutoAnota(reg, now, solo){
   reg=bankAutoLimpio(reg);
   const hoy=bankAutoDia(now);
-  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:now, pausa:reg.pausa};
+  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:solo?reg.at:now, pausa:reg.pausa};
 }
+/* La última lectura de TODOS los bancos. `lastBankSync` se sella en cualquier lectura porque es la
+   marca del acuse; cuando la última fue de un solo banco, `lastBankSoloAt` coincide con ella y la
+   general es la que había antes (`lastBankAll`). Si luego lee todo otro móvil, aunque sea de una
+   versión que no conoce estos campos, `lastBankSync` deja de coincidir y vuelve a mandar ella. */
+function bankUltimaGeneral(s){
+  s=s||{};
+  const solo=Number(s.lastBankSoloAt)||0;
+  return solo&&solo===Number(s.lastBankSync) ? (Number(s.lastBankAll)||0) : s.lastBankSync;
+}
+function bankSelloSolo(prev, at){ return {lastBankSoloAt:at, lastBankAll:Number(bankUltimaGeneral(prev))||0}; }
 function bankAutoPara(reg, now){ return Object.assign(bankAutoLimpio(reg),{pausa:bankAutoDia(now)}); }
 /* Lo que el banco contestó en ESTA lectura: cupo agotado o permiso rechazado. Un enlace que ya
    estaba caducado no cuenta: la Edge no lo consulta, así que no gasta nada y no debe apagar la
@@ -6683,7 +6696,7 @@ function bankAutoFrena(links){
 }
 function bankAutoLee(){ try{ return bankAutoLimpio(JSON.parse(localStorage.getItem("_bankAutoSync")||"{}")); }catch(e){ return bankAutoLimpio(null); } }
 function bankAutoGuarda(reg){ try{ localStorage.setItem("_bankAutoSync",JSON.stringify(reg)); }catch(e){} }
-function bankAutoCuenta(){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now())); }
+function bankAutoCuenta(solo){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now(),solo)); }
 function bankAutoPausa(){ bankAutoGuarda(bankAutoPara(bankAutoLee(),Date.now())); }
 /* UN BANCO POR PETICION (17/9/2026). `bank-sync` tiene un reloj global de 60 s. Al poner los
    enlaces en cola para no provocar 429, el segundo heredaba lo que hubiese dejado el primero:
