@@ -16,6 +16,12 @@ con el titular autenticado, además de `deleted`. La protección se aplica antes
 la deduplicación FIN-15. Sin SQL ni despliegue; servidor nuevo antes del cliente,
 por el coordinador tras revisión. [Contrato](briefs/fin11-absorciones-pendientes-20261017.md).
 
+Plazo por cuenta de `bank-sync` a demanda (02/12/2026, sin desplegar: requiere OK del dueño):
+ya no son 15 s fijos. Cada cuenta recibe lo que queda de los 60 s, menos 5 s de margen para
+responder, repartido entre las cuentas que faltan en todos los bancos (`demandAccountDeadline`,
+`bank-sync/demand-window.ts`). Trade Republic, con una cuenta, cortaba a los 15 s con «ha
+tardado demasiado». La reserva de 5 s para el saldo de H2 se mantiene.
+
 H2 candidata de `bank-sync`, ronda 2: reserva hasta 5 s de saldo dentro de los 15 s por cuenta; movimientos con el resto, serialidad y topes intactos. Cuenta solo UID válidos; conserva códigos cerrados y registra fallo de saldo. El cliente antiguo mantiene la parada de movimientos tras fallo de saldo; el capaz separa ambas fases. ACK exige fila actualizada. Sin despliegue: Edge requiere OK del dueño después de su beta. [Contrato y límites](briefs/h2-saldos-movimientos-20261018.md).
 
 FIN-15 (beta 4.26.138, 16/10/2026): `filasComoLaApp` deduplica una referencia bancaria estable

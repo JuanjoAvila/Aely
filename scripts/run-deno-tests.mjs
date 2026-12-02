@@ -29,6 +29,7 @@ export function denoArgs(file) {
     "supabase/functions/_shared/myinvestor-counter.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/bank-callback/generation-fence.test.ts": ["--allow-read=supabase/functions", "--fail-fast=1"],
     "supabase/functions/bank-sync/attempt-budget.test.ts": ["--allow-read=supabase/functions"],
+    "supabase/functions/bank-sync/demand-deadline.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/bank-sync/overflow-resume.test.ts": ["--allow-read=supabase/functions,src/modules"],
   };
   // El SDK de lifecycle referencia tipos npm; usar la caché existente sin node_modules ajeno ni instalación.

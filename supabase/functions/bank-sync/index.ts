@@ -12,7 +12,7 @@ import { decryptSessionId } from "../_shared/token_store.ts";
 import { withCors } from "../_shared/cors.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
-import { OB_DEMAND_MAX_PAGES, ackCursor, ackLinkKey, ackToken, chunkCursor, demandFloor, demandPlan, demandReadComplete, nextChunkDays, ymdAddDays, ymdSpan } from "./demand-window.ts";
+import { OB_DEMAND_MAX_PAGES, ackCursor, demandAccountDeadline, ackLinkKey, ackToken, chunkCursor, demandFloor, demandPlan, demandReadComplete, nextChunkDays, ymdAddDays, ymdSpan } from "./demand-window.ts";
 
 /* Los movimientos crudos no salen a `app_events`. El diagnóstico temporal del signo de TR
    guardaba hasta ocho payloads completos y seguía activo el 23/9, cuando apareció en telemetría
@@ -291,14 +291,20 @@ Deno.serve(withCors(async (req: Request) => {
     const out: unknown[] = [];
     // deno-lint-ignore no-explicit-any
     const reads: any[] = [];
-    for (const link of links || []) {
-      // MULTI-CUENTA: recorre TODAS las cuentas del banco (columna `accounts`); si no la hay
-      // (enlaces antiguos), cae a la única `account_uid`. Cada cuenta va en su try/catch para
-      // que el fallo de una (o el banco caído) no tumbe a las demás.
+    // MULTI-CUENTA: recorre TODAS las cuentas del banco (columna `accounts`); si no la hay
+    // (enlaces antiguos), cae a la única `account_uid`. Cada cuenta va en su try/catch para
+    // que el fallo de una (o el banco caído) no tumbe a las demás.
+    // deno-lint-ignore no-explicit-any
+    const acctListOf = (link: any): any[] => (Array.isArray(link.accounts) && link.accounts.length)
       // deno-lint-ignore no-explicit-any
-      const acctList: any[] = (Array.isArray(link.accounts) && link.accounts.length)
-        ? link.accounts.filter((ac: any) => ac && typeof ac.uid === "string" && ac.uid.trim())
-        : (link.account_uid ? [{ uid: link.account_uid, iban: link.iban, name: null, currency: null }] : []);
+      ? link.accounts.filter((ac: any) => ac && typeof ac.uid === "string" && ac.uid.trim())
+      : (link.account_uid ? [{ uid: link.account_uid, iban: link.iban, name: null, currency: null }] : []);
+    // Cuentas que aún esperan turno en TODOS los bancos: el reloj de 60 s es de la petición
+    // entera, y aquí entran todos los bancos a la vez (`demandAccountDeadline`).
+    let accountsLeft = (links || []).reduce((n, l) => n + acctListOf(l).length, 0);
+    for (const link of links || []) {
+      // deno-lint-ignore no-explicit-any
+      const acctList: any[] = acctListOf(link);
       if (!acctList.length) {
         await sameLinkVersion(admin.from("bank_links")
           .update({ status: "expired", updated_at: new Date().toISOString() })
@@ -348,14 +354,14 @@ Deno.serve(withCors(async (req: Request) => {
       let auth401: unknown = null, authSession = "NO_CONSULTADA";
       for (const ac of acctList) {
         const uid = ac?.uid;
-        if (!uid || typeof uid !== "string") continue;
-        const accountDeadline = Math.min(deadline, Date.now() + 15000);
+        if (!uid || typeof uid !== "string") { accountsLeft--; continue; }
+        const accountDeadline = demandAccountDeadline(Date.now(), deadline, accountsLeft--);
         if (Date.now() >= accountDeadline) {
           lastErr = "timeout";
           acctOut.push({ uid, iban: ac.iban || null, ok: false, truncated: true, transactionError: "timeout", readReason: "time_limit", balances: [], count: 0, transactions: [] });
           continue;
         }
-        // H2: el saldo no puede consumir los 15 s y dejar sin intento al extracto.
+        // H2: el saldo no puede consumir el plazo de la cuenta y dejar sin intento al extracto.
         // 5 s es una reserva conservadora, no un óptimo medido. Las llamadas siguen en serie.
         const row: any = { uid, iban: ac.iban || null, name: ac.name || null, currency: ac.currency || null,
           ok: false, balanceOk: false, balances: [], count: 0, transactions: [] };
