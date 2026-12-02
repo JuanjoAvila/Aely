@@ -104,6 +104,7 @@ const steps = [
   ["auth-disposal-fit", ["node", "tests/auth-disposal-fit.test.mjs"]],
   ["dashboard-memo-instrument", ["node", "tests/dashboard-memo-instrument.test.mjs"]],
   ["supabase-workflow", ["node", "tests/supabase-workflow.test.mjs"]],
+  ["uptime", ["node", "tests/uptime.test.mjs"]],
   ["debt-payment-state", ["node", "tests/debt-payment-state.test.mjs"]],
   ["plazos-deuda", ["node", "tests/plazos-deuda.test.mjs"]],
   ["deuda-ultima-cuota", ["node", "tests/deuda-ultima-cuota.test.mjs"]],
