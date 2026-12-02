@@ -3,7 +3,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { trozoUnit } from "./unit-shards.mjs";
+import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -501,10 +501,18 @@ for (const [name, cmd] of runSteps) {
   console.log(`\n── ${name}${name === "beta-sources" && shard ? " " + shard : ""} ──`);
   const started = performance.now();
   // El trozo de beta-sources lo elige el propio test (BETA_SOURCES_SHARD): solo él sabe qué es un test.
-  const env = name === "beta-sources" && shard ? { ...process.env, BETA_SOURCES_SHARD: shard } : process.env;
-  const r = spawnSync(cmd[0], cmd.slice(1), { cwd: root, stdio: "inherit", env, shell: process.platform === "win32" });
+  // Entero va en varios procesos seguidos, cada uno con el heap vacío (procesosBetaSources: el OOM
+  // del deploy de la 4.26.274).
+  const trozos = name === "beta-sources" ? procesosBetaSources(shard, process.env) : [""];
+  let ok = true;
+  for (const trozo of trozos) {
+    if (trozos.length > 1) console.log(`── beta-sources: proceso ${trozo} ──`);
+    const env = trozo ? { ...process.env, BETA_SOURCES_SHARD: trozo } : process.env;
+    const r = spawnSync(cmd[0], cmd.slice(1), { cwd: root, stdio: "inherit", env, shell: process.platform === "win32" });
+    if (r.status !== 0) ok = false;
+  }
   recordTime(name, started);
-  if (r.status !== 0) {
+  if (!ok) {
     failed = true;
     console.error(`\nFAILED: ${name}`);
   }
