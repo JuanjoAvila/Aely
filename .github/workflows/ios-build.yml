@@ -1,7 +1,8 @@
-name: iOS build (simulador, sin firmar)
+name: iOS build (.ipa sin firmar y simulador de iPad)
 
-# Solo demuestra que el proyecto iOS compila. No firma, no publica y no usa ningún secret
-# (repo público). Escucha únicamente ramas `ios/**`: main y beta no lo disparan.
+# Saca la app nativa SIN firmar: un .ipa para dispositivo real y capturas en un simulador de
+# iPad. No firma, no publica y no usa ningún secret (repo público): el .ipa lo firma el dueño
+# en su PC con su Apple ID gratuito. Escucha únicamente ramas `ios/**`: main y beta no lo disparan.
 on:
   push:
     branches: ['ios/**']
@@ -24,7 +25,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  ipa:
     runs-on: macos-15
     timeout-minutes: 30
     steps:
@@ -51,6 +52,81 @@ jobs:
       - name: cap sync ios
         run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
 
+      # Sin firma a propósito: quien instala la firma con su propio Apple ID, y eso no puede
+      # vivir en un repo público. La versión visible en Ajustes del iPad sale de VERSION.
+      - name: xcodebuild (iphoneos, Release, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/App/build/DerivedData \
+            MARKETING_VERSION="$(cat VERSION)" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      # Cada comprobación corta el job: un .ipa de otra arquitectura no se instala, uno solo de
+      # iPhone se ve ampliado en el iPad, y un bundle con APP_VERSION "dev" deja la app sin
+      # actualizaciones para siempre (incidente 2026-07-25).
+      - name: Empaquetar el .ipa y comprobarlo
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Release-iphoneos/App.app
+          VERSION=$(cat VERSION)
+          test -d "$APP"
+          ARCH=$(lipo -archs "$APP/App")
+          echo "Arquitectura del binario: $ARCH"
+          [ "$ARCH" = "arm64" ]
+          FAMILIAS=$(plutil -extract UIDeviceFamily json -o - "$APP/Info.plist")
+          echo "Familias (1 = iPhone, 2 = iPad): $FAMILIAS"
+          [ "$FAMILIAS" = "[1,2]" ]
+          NATIVA=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Info.plist")
+          echo "Versión nativa: $NATIVA · identificador: $(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")"
+          [ "$NATIVA" = "$VERSION" ]
+          SELLO=$(grep -m 1 -o 'APP_VERSION: "[^"]*"' "$APP/public/index.html" | sort -u)
+          echo "Bundle web: $SELLO"
+          [ "$SELLO" = "APP_VERSION: \"$VERSION\"" ]
+          echo "Firma: $(codesign -dv "$APP" 2>&1 | head -n 1 || true)"
+          echo "Frameworks: $(ls "$APP/Frameworks" | tr '\n' ' ')"
+          IPA="Aely-$VERSION-sin-firmar.ipa"
+          mkdir Payload
+          ditto "$APP" Payload/App.app
+          zip -qry "$IPA" Payload
+          unzip -l "$IPA" | grep -E 'Payload/App\.app/(App|Info\.plist|public/index\.html)$'
+          echo "IPA: $IPA · $(stat -f %z "$IPA") bytes ($(du -h "$IPA" | cut -f1))"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      # 30 días y no 7: la firma gratuita caduca cada semana y se renueva con este mismo fichero.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aely-ios-ipa
+          path: ${{ env.IPA }}
+          retention-days: 30
+          if-no-files-found: error
+
+  simulador:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
       - name: xcodebuild (iphonesimulator, sin firma)
         run: |
           set -o pipefail
@@ -73,3 +149,55 @@ jobs:
           path: Aely-simulador.zip
           retention-days: 7
           if-no-files-found: error
+
+      # Nadie del equipo tiene un Mac: estas capturas son la única forma de ver la nativa a
+      # tamaño iPad antes de que el dueño la instale.
+      - name: Simulador de iPad (instalar, abrir y capturar)
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Debug-iphonesimulator/App.app
+          # Los iPad del iOS con el que se ha compilado: la imagen trae varios iOS y uno más
+          # nuevo que el Xcode en uso puede no arrancar.
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          IPADS=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && /^ +iPad/')
+          [ -n "$IPADS" ] || IPADS=$(xcrun simctl list devices available | grep -E '^ +iPad')
+          echo "iOS $SDK"
+          echo "$IPADS"
+          # El iPad «a secas» es el tamaño más corriente; si la imagen no lo trae, vale cualquiera.
+          LINEA=$(echo "$IPADS" | grep -E '^ +iPad \(' | tail -n 1 || true)
+          [ -n "$LINEA" ] || LINEA=$(echo "$IPADS" | tail -n 1)
+          echo "Simulador elegido:$LINEA"
+          UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          xcrun simctl bootstatus "$UDID" -b
+          mkdir capturas
+          abrir_y_capturar() {
+            xcrun simctl install "$UDID" "$1"
+            PID=$(xcrun simctl launch "$UDID" com.micartera.app | awk '{print $NF}')
+            sleep 40
+            xcrun simctl io "$UDID" screenshot "$2"
+            # Si la app murió al arrancar, la captura es del escritorio del iPad y parecería buena.
+            ps -p "$PID" > /dev/null
+            xcrun simctl terminate "$UDID" com.micartera.app
+          }
+          abrir_y_capturar "$APP" capturas/ipad-vertical.png
+          # `simctl` no sabe girar el simulador. Una copia que solo admite horizontal obliga a la
+          # app a pintarse tumbada; la captura sale del panel, que siempre es vertical, y se endereza.
+          ditto "$APP" App-horizontal.app
+          for CLAVE in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            /usr/libexec/PlistBuddy -c "Delete :$CLAVE" -c "Add :$CLAVE array" \
+              -c "Add :$CLAVE:0 string UIInterfaceOrientationLandscapeRight" App-horizontal.app/Info.plist
+          done
+          abrir_y_capturar App-horizontal.app capturas/ipad-horizontal.png
+          ANCHO=$(sips -g pixelWidth capturas/ipad-horizontal.png | awk '/pixelWidth/ {print $2}')
+          ALTO=$(sips -g pixelHeight capturas/ipad-horizontal.png | awk '/pixelHeight/ {print $2}')
+          if [ "$ANCHO" -lt "$ALTO" ]; then sips -r 270 capturas/ipad-horizontal.png > /dev/null; fi
+          sips -g pixelWidth -g pixelHeight capturas/*.png
+
+      # También si el paso anterior falla: la captura de una app que no arranca es la pista.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: aely-ios-capturas-ipad
+          path: capturas/
+          retention-days: 7
+          if-no-files-found: warn

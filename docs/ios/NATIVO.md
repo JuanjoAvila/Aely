@@ -10,8 +10,13 @@
   en iOS no existen.
 - `Info.plist`: nombre «Aely», solo vertical en iPhone y ningún permiso de uso. El AppIcon de
   1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
-- `.github/workflows/ios-build.yml`: corre en `macos-15` con push a `ios/**` o a mano. Compila
-  para simulador sin firmar y sube `Aely-simulador.zip` (7 días). No usa ningún secret.
+- `.github/workflows/ios-build.yml`: corre en `macos-15` con push a `ios/**` o a mano, sin
+  ningún secret. Dos jobs, los dos sin firmar:
+  - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
+    `Aely-<versión>-sin-firmar.ipa` (30 días). Corta si el binario no es arm64, si falta el iPad
+    o si el bundle web no lleva sellada la versión de `VERSION`.
+  - `simulador`: compila para simulador, abre la app en un iPad simulado y sube dos capturas
+    (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
 
 ## Compilar (en un Mac o en el runner)
 ```
@@ -23,10 +28,18 @@ xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
 ```
 En Windows, `cap sync ios` se salta `pod install` (no hay CocoaPods). Es lo esperado.
 
-## Qué falta para un iPhone real (decide Juanjo; no está hecho)
-Hace falta una cuenta de Apple Developer de pago (99 USD al año), un certificado de distribución,
-un App ID `com.micartera.app` y un perfil de aprovisionamiento. La firma va en el CI con secrets.
-Después se sube a TestFlight o App Store Connect con revisión de Apple. Nada de esto está en el repo.
+## Instalarla en un dispositivo real
+**Sin cuenta de pago (lo que hay hoy).** El `.ipa` del job `ipa` no lleva firma: se firma e
+instala desde un PC con el Apple ID gratuito de quien lo instala. Esa firma caduca a los 7 días
+y se renueva reinstalando el mismo `.ipa` encima (sin borrar la app, los datos se quedan). El
+proyecto no declara ninguna capacidad (no hay fichero de entitlements), así que la firma gratuita
+no le quita nada que hoy use; lo que una firma gratuita no admite y habría que tener en cuenta el
+día que se quiera: notificaciones push, dominios asociados (enlaces universales), iCloud,
+Sign in with Apple y Apple Pay/Wallet.
+
+**Con cuenta de pago (no está hecho; se decide al publicar).** Cuenta de Apple Developer
+(99 USD al año), certificado de distribución, App ID `com.micartera.app` y perfil de
+aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFlight o App Store Connect.
 
 ## Riesgos en JS (sin arreglar; en iOS `isNativePlatform()` es true)
 Los plugins propios se leen con `&&` y dan null en iOS. No rompen, pero esa función no estará:
