@@ -8659,6 +8659,9 @@ Sin cambios nativos Android: todo llega por OTA (web + APK 28 con bundle ≥4.0.
 - 📦 **Versiones sincronizadas:** `VERSION`, `package.json` → 3.101.0.
 
 ## [Unreleased]
+### Servidor (sin desplegar, sin bump de versión)
+- **Open Banking: cupos en las cinco rutas `bank-*` (v-freno-bank).** `bank-connect`, `bank-disconnect` y `bank-aspsps` frenan por usuario tras JWT (10/600, 10/600 y 60/600); `bank-sync` baja a 20/600 compartiendo diario, histórico y acuses; `bank-callback` usa solo IP hasheada 30/600 (`bucketKey`/`callerIp`, contrato de `ingest`). Respuesta 429 con `demasiadas peticiones` en las JWT; callback conserva el 302 cerrado. Test `tests/bank-freno.test.mjs`.
+
 ### En progreso — Fase 4: app nativa Android (Capacitor)
 - 🏗️ **Reemplazo de MacroDroid:** base de Capacitor en el repo (`package.json`, `capacitor.config.json`) y guía [docs/SETUP-ANDROID.md](docs/SETUP-ANDROID.md) con un `NotificationListenerService` (Kotlin) que lee la notificación de Trade Republic y la manda a `ingest`. El APK carga la PWA en vivo desde GitHub Pages. Build/pruebas en local con Android Studio.
 - ⏭️ **Multi-usuario (futuro):** la app nativa enviará el JWT del usuario e `ingest` pasará a `verify_jwt` para derivar el `user_id` (hoy es single-user con `INGEST_USER_ID` fijo).
