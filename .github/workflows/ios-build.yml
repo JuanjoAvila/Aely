@@ -1,0 +1,71 @@
+name: iOS build (simulador, sin firmar)
+
+# Solo demuestra que el proyecto iOS compila. No firma, no publica y no usa ningún secret
+# (repo público). Escucha únicamente ramas `ios/**`: main y beta no lo disparan.
+on:
+  push:
+    branches: ['ios/**']
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      # La CLI del repo es la 8 (plantilla SPM de Capacitor 8); el core y @capacitor/ios son 6,
+      # así que el paso de iOS usa la CLI 6. Aquí sí corre `pod install`.
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      - name: xcodebuild (iphonesimulator, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/App/build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tail -n 60
+
+      - name: Comprimir App.app
+        run: |
+          APP=ios/App/build/DerivedData/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP"
+          ditto -c -k --keepParent "$APP" Aely-simulador.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aely-ios-simulador
+          path: Aely-simulador.zip
+          retention-days: 7
+          if-no-files-found: error
