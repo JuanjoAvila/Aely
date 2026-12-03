@@ -62,6 +62,14 @@ function suite(c){
     assert.equal(+b.income.toFixed(2),0);
     assert.equal(+b.shown.toFixed(2),3.2);
   });
+  // Desde el fallo del 01/12 un ingreso grande genérico (≥200 €) tampoco suma en el ciclo: un traspaso
+  // propio pequeño es el que sigue diciendo si la llegada se aparta por ser traspaso.
+  caso("Mi ciclo: la llegada de un traspaso pequeño tampoco suma",()=>{
+    const s=estado([NOMINA,Object.assign({},SALE,{amount:150}),Object.assign({},ENTRA,{amount:-150}),CAFE]); s.settings.budgetCycle=true;
+    const b=c.monthBudgetStats(s);
+    assert.equal(b.cycle,true);
+    assert.equal(+b.income.toFixed(2),0);
+  });
   caso("el ciclo informativo no se ancla al traspaso",()=>{
     const s=estado([ENTRA,SALE,NOMINA]);
     const p=c.lastPaydayOf(s.expenses,AHORA,c.expenseDeletedSet(s),c.noEsTraspasoDerivado(s));
@@ -223,7 +231,7 @@ const MUTANTES=[
   ["08-motor-bank.js","if(!x||x.possibleDup||x.autoGemelo||","if(!x||x.autoGemelo||"],
   ["08-motor-bank.js","expenseIsTombstoned(e,delSet) || traspasoPropioDerivado(e,state)) return 0;","expenseIsTombstoned(e,delSet)) return 0;"],
   ["01-i18n.js","if(!e || CAT_NEUTRAS[e.category] || traspasoPropioDerivado(e,s)) return false;","if(!e || CAT_NEUTRAS[e.category]) return false;"],
-  ["01-i18n.js","if((e.amount||0)<0){\n    if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return \"neutra\";","if((e.amount||0)<0){\n    if(CAT_NEUTRAS[e.category]) return \"neutra\";"],
+  ["01-i18n.js","if(CAT_HOGAR_IN[e.category]) return \"ingreso\";\n    if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return \"neutra\";","if(CAT_HOGAR_IN[e.category]) return \"ingreso\";\n    if(CAT_NEUTRAS[e.category]) return \"neutra\";"],
   ["08-motor-bank.js","function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }","function noEsTraspasoDerivado(s){ return function(){ return true; }; }"],
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if("],
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if(x.debtId||x.goalId||x.metaPend||"],

@@ -168,6 +168,8 @@ function flowFilaLibre(x,deleted){
    sale del que lo manda. */
 function flowFilaEncaja(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
+  // La aportación del hogar y su previsión solo se casan entre ellas (01/12/2026).
+  if(f.kind==="income"&&!!f.hogar!==!!CAT_HOGAR_IN[x.category]) return false;
   if(f.kind==="income") return a<0&&b===flowBancoEntra(f)&&x.category!=="traspaso";
   if(f.kind==="transfer") return a<0&&!!f.to&&b===f.to||a>0&&b===flowBancoSale(f);
   return false;
@@ -180,7 +182,7 @@ function flowFilaEncaja(f,x){
    nada: el ancla del saldo exige el banco que lo recibe (`flowEnlazar`). */
 function flowFilaOtroBanco(f,x){
   const a=Number(x.amount), b=expenseBankOf(x);
-  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"
+  return f.kind==="income"&&a<0&&!!b&&b!=="efectivo"&&b!==flowBancoEntra(f)&&x.category!=="traspaso"&&!!f.hogar===!!CAT_HOGAR_IN[x.category]
     &&Math.round(-a*100)===Math.round(Number(f.amount)*100);
 }
 function flowFilaEncajaO(f,x){ return flowFilaEncaja(f,x)||flowFilaOtroBanco(f,x); }
@@ -538,7 +540,7 @@ function fixedPaymentContenders(s,y,m){
 function fixedPaymentContender(f,y,m){
   var day=cleanDay(dayIn(f,m,y)),hab=f.pruebaHasta?cleanDay(dayIn(Object.assign({},f,{pruebaHasta:null}),m,y)):null;
   if(day==null||hab==null||hab<day) hab=day;
-  return {id:f.id,kind:"fixed",name:f.name,category:f.category,bank:accOf(f),amount:f.bankAmount>0?f.bankAmount:occAmountIn(f,m,y),day:day,dMin:day,dMax:hab};
+  return {id:f.id,kind:"fixed",name:f.name,category:f.category,bank:accOf(f),amount:fixedBancoIn(f,m,y),day:day,dMin:day,dMax:hab};
 }
 /* EL CARGO DEL RECIBO SIN SU NOMBRE (queja del 8/11/2026: «Ya pagados» no se enlazaba con lo que
    le cobra el banco). Sabadell manda como comercio el acreedor SEPA o el concepto del adeudo, que
@@ -667,7 +669,7 @@ function fixedPaymentCobroDistintoMes(s,y,m,today){
 }
 function fixedPaymentCobroDistinto(s,e,y,m,today,sinPagar){
   if(!e||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)||fixedMarcadoAMano(e,y,m)!=null) return null;
-  var self=fixedPaymentContender(e,y,m),target=e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y),bank=accOf(e);
+  var self=fixedPaymentContender(e,y,m),target=fixedBancoIn(e,m,y),bank=accOf(e);
   if(self.day==null||self.day>today||!(target>0)) return null;
   var mes=fixedPaymentCobroDistintoMes(s,y,m,today),tc=Math.round(target*100);
   var pre=mes.baratas.filter(function(x){
@@ -857,7 +859,7 @@ function fixedPaymentProof(s,e,y,m,today){
     var index=fixedPaymentExpenses(s,String(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
-    var target=e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+    var target=fixedBancoIn(e,m,y);
     // La atribución queda ligada al id. Para comprobar ambigüedad conservamos el nombre
     // que identificó el BOOK al vincularlo, nunca el rótulo que se está editando ahora.
     var owner=e,owners=s;
@@ -888,7 +890,7 @@ function fixedPaymentProof(s,e,y,m,today){
   return p;
 }
 function fixedExpenseEligible(s,x,e,y,m,today){
-  var target=e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+  var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
@@ -942,7 +944,7 @@ function fixedPaymentBookDate(s,p){
         // No usar fixedPaymentProof aquí: vuelve a pedir esta fecha. El aporte ajeno necesita
         // su contrato propio, identidad bancaria y estado firmes antes de compartir el mes.
         if(q&&q.kind==="book"&&q.bank===accOf(f)&&occursIn(f,M,Number(String(q.chargeDate).slice(0,4)))&&fixedPaymentModelMatches(q,f,M)&&
-          q.identity===fixedPaymentIdentity(q.bank,q)&&q.amount>0&&recNameMatch(name,q.merchant)&&recAmtClose(f.bankAmount>0?f.bankAmount:occAmountIn(f,M,Number(String(q.chargeDate).slice(0,4))),q.amount)&&
+          q.identity===fixedPaymentIdentity(q.bank,q)&&q.amount>0&&recNameMatch(name,q.merchant)&&recAmtClose(fixedBancoIn(f,M,Number(String(q.chargeDate).slice(0,4))),q.amount)&&
           !reciboVetado(s,f.id,q.identity)&&fixedPaymentFeedClear(s,q.identity)&&
           (s.accounts||[]).filter(function(a){ return a.ent===q.bank&&accFixed(a); }).length===1&&
           (s.bankTx||[]).filter(function(tx){ return tx.ent===q.bank&&q.key===tx.ent+"|"+tx.id; }).length<=1) add(q);
@@ -1181,7 +1183,7 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
 }
 function fixedPaymentState(s,e,y,m,today){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
-  var target=typeof e.bankAmount==="number"&&e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+  var target=fixedBancoIn(e,m,y);
   var bank=accOf(e),delMes=(s.bankTx||[]).filter(function(tx){
     if(!tx||tx.ent!==bank||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK") return false;
     var ds=fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)),d=recDay(ds);
@@ -1476,7 +1478,7 @@ function reciboDiagText(s,x){
   out.push("EXTRACTO misma identidad: "+(txs.length?txs.map(function(tx){ return "id:"+(tx.id||"-")+" acc:"+cola(tx.acc)+" status:"+(tx.status||"-")+(tx.possibleDup?" dup":""); }).join(" | "):"ninguno")+" · extracto total "+(s.bankTx||[]).length);
   (s.fixed||[]).forEach(function(f){
     if(!occursIn(f,m,y)) return;
-    var st=fixedPaymentState(s,f,y,m,today),target=f.bankAmount>0?f.bankAmount:occAmountIn(f,m,y);
+    var st=fixedPaymentState(s,f,y,m,today),target=fixedBancoIn(f,m,y);
     // La key y la identidad de la prueba solo si es de ESTE cargo o de su ref: de otros recibos
     // saldrían referencias y comercios de otros gastos, y para el chat basta con el motivo.
     var suya=!!st.proof&&(st.proof.identity===identity||!!x.extId&&st.proof.key===st.proof.bank+"|"+x.extId);
@@ -2602,6 +2604,42 @@ function hideBankAccount(s, mark){
   if(obAccountHidden(s, m)) return s;
   return Object.assign({},s,{settings:Object.assign({},s.settings,{obHidden:prev.concat([m])})});
 }
+/* LO QUE UNA CONEXIÓN APORTA HOY, CON EL MISMO NÚMERO QUE CARTERA (2/12/2026). Mis bancos sumaba
+   el `value` crudo de las cuentas de «Tus cuentas», y ese `value` no es un saldo: es la BASE que
+   deja el anclaje (saldo leído − neto del mes, 08 `re-ancla`), sobre la que Cartera pinta
+   `saldoCuentaMostrada`. Captura suya del 2/12: Sabadell 3.626,11 € en Mis bancos y 753,67 € en
+   Cartera (−2.872,44 de recibos y traspasos del mes); Trade Republic 7.080,66 € frente a 8.645,66 €.
+   Las extra del banco (`obAccounts`) sí llevan el saldo tal cual, como en su fila de Cartera.
+   `ins` = los insumos de `shownAcc` (07): injTR, spentByBank, paidNetByBank, roundup, monthlyInvest.
+   null = el banco no tiene ninguna cuenta leída (la fila enseña «—»). */
+function saldoDeBancoEnlazado(s, l, ins){
+  if(!s||!l) return null;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const ob=(s.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; });
+  // `bankUid` también: una cuenta anclada sin IBAN es igual de suya (misma regla que `bankLinkSinCuentas`).
+  const own=ent ? (s.accounts||[]).filter(function(a){ return a&&a.ent===ent&&(a.bankIban||a.bankUid); }) : [];
+  if(!ob.length && !own.length) return null;
+  const aEur=function(v,cur){ return toEurAmt(Number(v)||0,cur||"EUR",s)||0; };
+  return ob.reduce(function(t,o){ return t+aEur(o.value,o.cur); },0)
+    + own.reduce(function(t,a){ return t+aEur(saldoCuentaMostrada(a, ins||{}),a.cur); },0);
+}
+/* ¿LE QUEDA ALGUNA CUENTA EN CARTERA A ESTA CONEXIÓN? (1/12/2026). Quitar las cuentas en Cartera
+   las esconde (arriba), pero la conexión con el banco (`bank_links`, el permiso de Enable Banking)
+   sigue viva, y Mis bancos la pintaba como banco activo con «—» («Quité las cuentas en cartera pero
+   … aún aparecen la Caixa y Revolut»). Cierto solo si él escondió cuentas de ese banco y no queda
+   ninguna a la vista: un banco recién conectado y aún sin leer no escondió nada y sigue saliendo. */
+function bankLinkSinCuentas(s, l){
+  if(!s||!l) return false;
+  const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
+  const vivaOb=(s.obAccounts||[]).some(function(o){ return o && String(o.aspsp||"").toLowerCase()===nm && !obAccountHidden(s,o); });
+  const vivaAcc=!!ent && (s.accounts||[]).some(function(a){ return a && a.ent===ent && (a.bankIban||a.bankUid); });
+  if(vivaOb||vivaAcc) return false;
+  const ocultas=((s.settings||{}).obHidden)||[];
+  if(!ocultas.length) return false;
+  const conId=(Array.isArray(l.accounts)?l.accounts:[]).filter(function(a){ return a && (a.uid||a.iban); });
+  if(conId.length) return conId.every(function(a){ return obAccountHidden(s,{key:a.uid||a.iban, iban:a.iban||null}); });
+  return !!ent && ocultas.some(function(h){ return h && h.ent===ent; });
+}
 function removeObAccount(s, key){
   const o=(s.obAccounts||[]).find(function(x){ return x.key===key; });
   if(!o) return s;
@@ -2621,19 +2659,21 @@ function promoteObAccount(s, totals, key, role, id){
   if(bal==null) return s;
   // Va al final: si el banco ya tiene una cuenta de recibos, el neto lo sigue cargando esa
   // (`cuentaDelNetoDeBanco`) y esta enseña su saldo tal cual (ronda 238).
-  const lleva=!cuentaDelNetoDeBanco(s.accounts, o.ent);
+  // Una de inversión no carga el neto de recibos de su banco: entra con el saldo tal cual.
+  const inversion=role==="inversion";
+  const lleva=!inversion&&!cuentaDelNetoDeBanco(s.accounts, o.ent);
   const base=+((bal - (lleva ? monthNetForAccount(s, o.ent, now.getFullYear(), now.getMonth()+1, now.getDate()) : 0)).toFixed(2));
   const name=((s.obLabels||{})[o.key]) || niceObName(o);
   /* Conserva la clave de orden de la fila OB: elegir un rol no debe mandar de golpe la cuenta al
      final de Cartera justo después de haberla colocado (rechazo CaixaBank 2026-09-16). */
-  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:"fijos", spendFrom:false,
+  const acc={ id:id||uid(), ent:o.ent, name:name, value:base, role:inversion?"inversion":"fijos", spendFrom:false,
     accountOrderKey:"ob:"+o.key };
   if(o.iban) acc.bankIban=o.iban;                            // el sync del banco la re-ancla por IBAN
   else if(o.key) acc.bankUid=String(o.key);
   if(o.balanceAt) acc.balanceAt=o.balanceAt;
   if(o.stale) acc.balanceStale=true;
   let ns=Object.assign({},s,{ accounts:(s.accounts||[]).concat([acc]), obAccounts:(s.obAccounts||[]).filter(function(x){ return x.key!==key; }) });
-  if(role && role!=="fijos") ns=applyAccountRole(ns, totals, acc.id, role);
+  if(role && role!=="fijos" && !inversion) ns=applyAccountRole(ns, totals, acc.id, role);
   /* Si era la última OB, el orden mixto ya contiene toda la lista: alinear `accounts` aquí evita
      que lectores antiguos vean el orden previo hasta el siguiente arrastre. No cambia sus datos. */
   const saved=((ns.settings||{}).accountListOrder)||[];
@@ -2676,6 +2716,7 @@ function saldoLoMandaPuenteNativo(s, ent){
 }
 // Función PURA: {state, changed, synced:[{ent,bal}], obAccounts:[]}.
 function applyBankBalances(s, links){
+  const solo=obSoloDe(links);
   if(!s || !Array.isArray(links) || !links.length) return { state:s, changed:false, synced:[], obAccounts:(s&&s.obAccounts)||[] };
   const now=new Date(), cy=now.getFullYear(), cm=now.getMonth()+1, td=now.getDate();
   const accounts=(s.accounts||[]).slice();
@@ -2778,7 +2819,8 @@ function applyBankBalances(s, links){
         // demás del mismo banco enseñan su `value` y se anclan al saldo tal cual (ronda 238).
         const netoMes=llevaNetoDeBanco(accounts, a) ? monthNetForAccount(s, ent, cy, cm, td) : 0;
         let newBase;
-        if(role==="fijos"){
+        // Una de inversión (o el «extra» viejo) también: no lleva neto (`llevaNetoDeBanco`), base = saldo.
+        if(!accDaily(a)){
           // Pintado: value + paidNet. paidNet = monthNetForAccount → base = bal − monthNet.
           newBase=+((bal - netoMes).toFixed(2));
         } else {
@@ -2832,6 +2874,19 @@ function applyBankBalances(s, links){
     });
     if(!contributed && !failed) keepStale();
   });
+  /* Leído un solo banco, `obAccounts` no se rehace desde cero: las cuentas de los demás se quedan
+     como estaban y en su sitio, y las del leído entran donde estaban las suyas. */
+  if(solo){
+    const rep={}, nuevas=obAccts.splice(0);
+    links.forEach(function(l){ rep[String((l&&l.aspsp)||"").toLowerCase()]=1; });
+    let puestas=false;
+    (s.obAccounts||[]).forEach(function(o){
+      const k=String(o&&o.aspsp||"").toLowerCase();
+      if(!rep[k]&&!solo.set[k]) obAccts.push(o);
+      else if(!puestas){ puestas=true; nuevas.forEach(function(x){ obAccts.push(x); }); }
+    });
+    if(!puestas) nuevas.forEach(function(x){ obAccts.push(x); });
+  }
   // Las que él quitó en la ficha no vuelven por mucho que el banco las siga mandando.
   if(((s.settings||{}).obHidden||[]).length){
     for(let i=obAccts.length-1;i>=0;i--) if(obAccountHidden(s, obAccts[i])) obAccts.splice(i,1);
@@ -2948,6 +3003,8 @@ function pendingWalkEvents(state, y, m, today){
    - Open Banking: una cuenta re-anclada por la sincronización (IBAN, uid o saldo crudo) tiene la
      hora de `obBalAt` de ese banco (la más vieja si hay varias conexiones). Sin `obBalAt` propio
      no se usa `lastBankSync`: se sella aunque ese banco no diera saldo (R5-3, prudente).
+     Si manda el puente de TR, `obBalAt` NO cuenta: se sella en cada sync aunque `applyBankBalances`
+     no aplique ese saldo, y daba por leídos cobros que el efectivo del puente aún no ha visto (2/12).
    - Una cuenta adoptada de Open Banking trae `balanceAt`.
    MyInvestor y los demás brókers solo leen posiciones (Inversiones), no el saldo de una cuenta.
    Tener extracto en `bankTx` NO es una lectura: el saldo puede seguir siendo el tecleado (es el
@@ -2957,16 +3014,29 @@ function saldoLeidoDelBanco(state, bank, soloCuenta){
   let ob=0;
   const at=state.obBalAt||{};
   Object.keys(at).forEach(function(asp){ if(entFromAspsp(asp)!==bank) return; const t=ms(at[asp]); if(t&&(!ob||t<ob)) ob=t; });
-  const tr=bank==="trade_republic"&&state.lastTrSync&&saldoLoMandaPuenteNativo(state,bank)?ms(state.lastTrSync):0;
+  const puente=saldoLoMandaPuenteNativo(state,bank);
+  const tr=puente&&state.lastTrSync?ms(state.lastTrSync):0;
   const cuentas=soloCuenta?[soloCuenta]:(state.accounts||[]).filter(function(a){ return a&&a.ent===bank; });
   if(!cuentas.length) return 0;
   let viejo=Infinity;
   cuentas.forEach(function(a){
     let t=Math.max(ms(a.saldoLeidoAt), ms(a.balanceAt), tr);
-    if(a.bankIban||a.bankUid||a.balSaldo!=null) t=Math.max(t,ob);
+    if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
   });
   return isFinite(viejo)?viejo:0;
+}
+/* La hora de «Saldo actualizado» de un banco en Mis bancos (`l`, fila de bank_links). Con el
+   puente de TR el saldo que se ve es el del puente, así que su hora es la de esa lectura
+   (`saldoLeidoDelBanco`); la de `obBalAt` es de un saldo OB que no se aplicó y decía «hace 2 min»
+   junto a un efectivo de horas antes (2/12). Sin puente, la del servidor; `last_sync` de reserva. */
+function horaSaldoDeBanco(state, l){
+  const ent=entFromAspsp(l&&l.aspsp_name);
+  if(ent&&saldoLoMandaPuenteNativo(state,ent)){
+    const ms=saldoLeidoDelBanco(state,ent);
+    return ms?new Date(ms).toISOString():(state.lastTrSync||null);
+  }
+  return (state.obBalAt||{})[l.aspsp_name]||l.last_sync||null;
 }
 /* ¿El pago de este recibo ya está en el saldo con el que se recorre?
    - Lo que mueve el saldo mostrado de la app (`isPaidIn` sin su calendario: marca confirmada o
@@ -3080,7 +3150,7 @@ function reconcileBank(state, y, m, today){
   const feedCovers=function(ent,day){ const md=entCoverMinDay[ent]; return md!=null && day>=md; };
   // cargos modelados de este mes por entidad
   const modeled=[];
-  (state.fixed||[]).forEach(function(e){ const ent=accOf(e); if(!obEnts[ent]||!occursIn(e,m,y)) return; const amt=occAmountIn(e,m,y),day=dayIn(e,m,y); if(amt<=0) return; modeled.push({name:e.name,amount:amt,day:day,ent:ent,id:e.id,kind:"fixed",bankAmount:(typeof e.bankAmount==="number"?e.bankAmount:null)}); if(feedCovers(ent,day)) res.covered[e.id]=1; });
+  (state.fixed||[]).forEach(function(e){ const ent=accOf(e); if(!obEnts[ent]||!occursIn(e,m,y)) return; const amt=occAmountIn(e,m,y),day=dayIn(e,m,y); if(amt<=0) return; const corte=repartoCorteIn(e,y,m)&&!fixedSoloMes(e,y,m)?repartoCorteIn(e,y,m):null; modeled.push({name:e.name,amount:amt,day:day,ent:ent,id:e.id,kind:"fixed",bankAmount:corte?corte.bank:(typeof e.bankAmount==="number"?e.bankAmount:null)}); if(feedCovers(ent,day)) res.covered[e.id]=1; });
   (state.debts||[]).forEach(function(d){ const ent=d.account||"sabadell"; if(!obEnts[ent]||!debtActive(d)) return; const amt=debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m); if(amt<=0) return; modeled.push({name:d.name||"Cuota",amount:amt,day:diaDelMes(d.day||null,y,m),ent:ent,id:d.id,kind:"debt",bankAmount:(typeof d.bankAmount==="number"?d.bankAmount:null)}); });
   (state.oneoffs||[]).forEach(function(o){ const ent=o.account||"sabadell"; if(!obEnts[ent]||!oneoffOccurs(o,y,m)||(o.amount||0)<=0) return; modeled.push({name:o.name||"Cargo",amount:o.amount,day:o.day||null,ent:ent,id:o.id,kind:"oneoff",bankAmount:(typeof o.bankAmount==="number"?o.bankAmount:null)}); });
 
@@ -3186,8 +3256,15 @@ function categoryOfBankTx(tx){
 }
 // Aplana los movimientos enlazados conservando bancos; el diario aplica su ventana de fechas.
 const obPendingResponses=new WeakMap();
+/* Qué banco se pidió en una lectura de UNO solo (`bancoSoloDe`), colgado de la respuesta igual que
+   `obPendingResponses`: así `flattenBankTx` y `applyBankBalances` saben que lo que no viene no se
+   ha quitado, sin que cambie cómo los llama nadie. */
+const obSoloResponses=new WeakMap();
+function obSoloMarca(links, solo){ if(solo&&links&&typeof links==="object") obSoloResponses.set(links, solo); return links; }
+function obSoloDe(links){ return (links&&typeof links==="object"&&obSoloResponses.get(links))||null; }
 function flattenBankTx(links, previous){
   previous=Array.isArray(previous)?previous:[];
+  const solo=obSoloDe(links);
   const out=[];
   const partial={}, reported={}, sealed={}, expired={};
   (links||[]).forEach(function(lk){
@@ -3243,6 +3320,10 @@ function flattenBankTx(links, previous){
     });
     out.length=0; kept.concat(fresh).forEach(function(x){ out.push(x); });
   }
+  // Leído UN solo banco (`bancoSoloDe`), los demás no vienen en la respuesta y eso no significa
+  // que se hayan quitado: su extracto se queda tal cual. Sin esto, sincronizar Sabadell desde su
+  // ficha vaciaba el extracto del resto (fallo 4 de la 277).
+  else if(solo) previous.forEach(function(x){ if(x&&!reported[x.ent]&&!solo.ents[x.ent]) out.push(x); });
   out.sort(function(a,b){ return String(b.date).localeCompare(String(a.date)); });
   // El servidor ya acota por cuenta. Un tope GLOBAL de 150 dejaba fuera un banco entero
   // si otro tenía más actividad reciente, antes incluso de llegar a importObExpenses.
@@ -4110,6 +4191,9 @@ function importObExpenses(s, txs, links){
         merchant:tx.merchant||"Ingreso", amount:tx.amount,
         category: esTraspasoPropio(s, tx) ? TRASPASO_CAT.id : INGRESO_CAT.id, source:"ob", ent:tx.ent };
       if(tx.acc) e.obAcc=tx.acc;
+      // La aportación fija del hogar (convivencia activa): ni ingreso ni nómina (01/12/2026).
+      const ahogar=aporteHogarMarca(s, e, e.category);
+      if(ahogar) Object.assign(e, ahogar);
       e.obName=e.merchant;   // lo que dijo el banco: el dedup se queda con esto aunque él lo renombre
       // Ingresos fuera de gasto diario: se ven (Mi ciclo) pero no mueven el presupuesto «gastado».
       if(tx.ent && !allow[tx.ent]) e.budgetSkip=true;
@@ -5320,6 +5404,10 @@ function budgetRowSigned(e, state, period, delSet){
   // balance elegido por el dueño, incluso si superan las compras del período.
   if(period.cycle && e.amount<0){
     if(CAT_NEUTRAS[e.category] || e.possibleDup || expenseIsTombstoned(e,delSet) || traspasoPropioDerivado(e,state)) return 0;
+    /* Un ingreso grande genérico que no abre el ciclo (`esIngresoGrandeDeCiclo`) no devuelve margen y
+       tampoco suma aquí: si sumara, la cabecera de Gastos y los días saldrían «+496 € a tu favor» con
+       un margen que lo aparta (fallo 01/12/2026, 600 € de TR). UNA regla para el margen y la cifra. */
+    if(esIngresoGrandeDeCiclo(e,state,period.cycle.inc)) return 0;
     return e.amount;
   }
   // El gasto conserva la selección de bancos diarios; el mes natural y el widget no cambian.
@@ -5346,7 +5434,7 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
   const quien=[e.merchant,e.obName].filter(Boolean).join(" ");
   const a=Math.abs(e.amount);
   // (a) Un flujo de ingreso periódico de Plan con ese pagador.
-  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&f.name&&recNameMatch(f.name,quien); })) return true;
+  if((state&&state.flows||[]).some(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&f.name&&recNameMatch(f.name,quien); })) return true;
   // (b) El mismo concepto e importe (±5 %) en al menos dos meses anteriores distintos.
   const nombre=recNorm(e.merchant||e.obName);
   if(!nombre || INGRESO_GENERICO.test(nombre)) return false;
@@ -5401,7 +5489,17 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     if(ms>=endMs) return;
     // El servidor no ve Plan ni el titular: se le dice qué filas son traspaso, como con las nóminas.
     if(!CAT_NEUTRAS[e.category]&&traspasoPropioDerivado(e,state)) traspasos.push(keyOfExpense(e));
+    // La aportación del hogar: el servidor no conoce esa categoría y la contaría como ingreso.
+    // Viaja como traspaso (neutra allí también), sin tocar el servidor (01/12/2026).
+    else if(CAT_HOGAR_IN[e.category]) traspasos.push(keyOfExpense(e));
     if(resDeu.sinContar&&resDeu.sinContar.has(e)) return;
+    /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
+       ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
+       2026-11-28). `budgetRowSigned` ya no lo suma (ni al margen ni a la cifra); sus claves
+       viajan al widget para que ingest decida lo mismo sin adivinar. Una devolución que queda en
+       la categoría del gasto («super», «ropa»…) sí devuelve margen aunque pase de 200 €. */
+    if(period.cycle && e.amount<0 && e!==period.cycle.inc && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
+      && !traspasoPropioDerivado(e,state) && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ grandes.push(keyOfExpense(e)); return; }
     const v=budgetRowSigned(e, state, period, delSet);
     if(v>0) spent+=v;
     else if(v<0){
@@ -5412,12 +5510,6 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
         if(esNomina(e,flows)){ nomina-=v; nominas.push(keyOfExpense(e)); }
         else noNominas.push(keyOfExpense(e));
       }
-      /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
-         ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
-         2026-11-28). Va con la nómina y no devuelve margen. Una devolución que queda en la
-         categoría del gasto («super», «ropa»…) sí lo devuelve aunque pase de 200 €. Sus claves
-         viajan al widget para que ingest decida lo mismo sin adivinar. */
-      else if(period.cycle && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ nomina-=v; grandes.push(keyOfExpense(e)); }
     }
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;
@@ -5802,6 +5894,352 @@ function traspasoPropioDerivado(e,s){
 }
 // Un traspaso no abre tu mes: si no, Mi ciclo se ancla a él y la nómina del mismo día cuenta como ingreso extra.
 function noEsTraspasoDerivado(s){ return function(e){ return !traspasoPropioDerivado(e,s); }; }
+/* ============================================================
+   CONVIVENCIA: LA APORTACIÓN FIJA DEL HOGAR (01/12/2026)
+   La persona con la que vives te pasa cada mes una cantidad fija (600 €) para los gastos de casa.
+   · Esa entrada es «Aportación hogar» (`APORTE_HOGAR_CAT`, neutra): mueve el saldo de la cuenta,
+     pero no es ingreso, ni nómina, ni ahorro, ni abre «Mi ciclo».
+   · Los recibos que pagabas a medias vuelven a ser enteros desde el corte y se marcan del hogar;
+     los meses de antes quedan como fueron (`repartoCorteIn`, 07).
+   · «Hogar este mes» = gastos del hogar − lo que ella aportó ese mes.
+   Todo en `state.convivencia` (sin SQL). Nada corre solo sobre datos existentes: activar guarda
+   la configuración; cortar repartos lo decide el usuario en el asistente, con copia para deshacer.
+   Configurable (pendiente de él): el texto/ordenante de la transferencia (`matcher.texto`) y qué
+   categorías de gasto suelto son del hogar (`cats`).
+   ============================================================ */
+const CONVIVENCIA_DEF={importe:600, tol:0.15, cats:["super","hogar","agua","luz","gas"], diaTarde:10};
+const CONV_YM_RE=/^(\d{4})-(\d{2})$/, CONV_DIA_RE=/^(\d{4})-(\d{2})-(\d{2})$/;
+function convYm(y,m){ return y+"-"+String(m).padStart(2,"0"); }
+function convYmNum(k){ const r=CONV_YM_RE.exec(String(k||"").slice(0,7)); return r?Number(r[1])*12+Number(r[2]):null; }
+// La configuración en vigor, con los valores por defecto puestos; null si no hay convivencia activa.
+function convivenciaDe(s){
+  const c=s&&s.convivencia;
+  if(!c||typeof c!=="object"||!c.activa||!CONV_DIA_RE.test(String(c.desde||""))) return null;
+  const imp=Number(c.importe);
+  const m=c.matcher&&typeof c.matcher==="object"?c.matcher:{};
+  const tol=Number(m.tol);
+  return {
+    persona:String(c.persona||"").trim(),
+    importe:imp>0?imp:CONVIVENCIA_DEF.importe,
+    desde:c.desde, hasta:CONV_DIA_RE.test(String(c.hasta||""))?c.hasta:null,
+    texto:String(m.texto||"").trim(),
+    tol:tol>=0&&tol<1?tol:CONVIVENCIA_DEF.tol,
+    cats:Array.isArray(c.cats)?c.cats.filter(function(x){ return typeof x==="string"&&x; }):CONVIVENCIA_DEF.cats,
+    historial:Array.isArray(c.historial)?c.historial.filter(function(h){ return h&&CONV_DIA_RE.test(String(h.desde||""))&&Number(h.importe)>0; }):[],
+    // Textos aprendidos al decir «sí, es la aportación» en el aviso, y los movimientos a los que dijo que no.
+    aprendidos:Array.isArray(m.aprendidos)?m.aprendidos.filter(function(x){ return typeof x==="string"&&x.trim(); }):[],
+    no:Array.isArray(c.no)?c.no.filter(function(x){ return typeof x==="string"&&x; }):[]
+  };
+}
+// ¿Ese mes hay convivencia? (entre el mes de `desde` y el de `hasta`, los dos incluidos)
+function convivenciaEnMes(c,y,m){
+  if(!c) return false;
+  const ym=y*12+m;
+  return ym>=convYmNum(c.desde)&&(c.hasta==null||ym<=convYmNum(c.hasta));
+}
+// Lo que se espera ese mes: el último cambio de `historial` que ya vale, o el importe de siempre.
+function convivenciaImporteEn(c,y,m){
+  if(!convivenciaEnMes(c,y,m)) return 0;
+  const ym=y*12+m;
+  let best=null;
+  c.historial.forEach(function(h){ const k=convYmNum(h.desde); if(k<=ym&&(!best||k>=convYmNum(best.desde))) best=h; });
+  return best?Number(best.importe):c.importe;
+}
+function convDiaKey(v){ const d=parseDate(v); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+/* ¿Este ingreso es la aportación del hogar? → el mes al que corresponde ("AAAA-MM"), o null.
+   Casa por el texto configurado (concepto/ordenante, normalizado) o, sin texto, por el nombre de
+   la persona; sin ninguno de los dos, solo una transferencia/Bizum. Siempre dentro de ±tol del
+   importe esperado. Pagar tarde: hasta el día `diaTarde` y sin aportación en el mes anterior, va
+   al anterior. Nunca la nómina. */
+function aporteHogarMes(s, tx){
+  const c=convivenciaDe(s);
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  const texto=p.texto===null?/\b(transferencia|transfer|bizum)\b/.test(p.nombre):p.texto;
+  return texto&&p.mes?p.mes:null;
+}
+// Lo que se sabe de un ingreso frente a la convivencia: si casa el texto (null = no hay texto ni
+// persona configurados), y el mes al que iría por importe (null = fuera de ±tol). null = ni se mira.
+function aporteHogarPrueba(s, c, tx){
+  if(!c||!tx||!(Number(tx.amount)<0)) return null;
+  const dia=convDiaKey(tx.date);
+  if(dia<c.desde||(c.hasta&&dia>c.hasta)) return null;
+  const d=parseDate(tx.date), y=d.getFullYear(), m=d.getMonth()+1;
+  const nombre=recNorm([tx.merchant,tx.obName,tx.concept,tx.note].join(" "));
+  if(/\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(nombre)) return null;
+  const claves=[c.texto||c.persona].concat(c.aprendidos).map(recNorm).filter(Boolean);
+  // Palabra completa: «Ana» no casa dentro de «Mariana» ni de «Banana» (fallo 01/12/2026).
+  const casa=function(k){ return (" "+nombre+" ").indexOf(" "+k+" ")>=0; };
+  const texto=claves.length?claves.some(casa):null;
+  const imp=Math.abs(Number(tx.amount));
+  const cerca=function(esp){ return esp>0&&Math.abs(imp-esp)<=esp*c.tol+0.005; };
+  let mes=null;
+  // Mes anterior: pagó tarde (primeros días) y ese mes aún no tiene su aportación.
+  const py=m===1?y-1:y, pm=m===1?12:m-1;
+  if(d.getDate()<=CONVIVENCIA_DEF.diaTarde&&convivenciaEnMes(c,py,pm)&&cerca(convivenciaImporteEn(c,py,pm))){
+    const prev=convYm(py,pm);
+    const yaTiene=(s.expenses||[]).some(function(e){ return e&&e!==tx&&CAT_HOGAR_IN[e.category]&&!e.possibleDup&&aporteHogarMesDe(e)===prev; });
+    if(!yaTiene) mes=prev;
+  }
+  if(!mes&&cerca(convivenciaImporteEn(c,y,m))) mes=convYm(y,m);
+  return {texto:texto, mes:mes, nombre:nombre, ym:convYm(y,m)};
+}
+/* «¿ES LA APORTACIÓN DEL HOGAR?» Un ingreso que no entró solo como aportación pero se le parece:
+   casa el texto configurado con otro importe, o trae el importe esperado con otro texto. Devuelve
+   el mes al que iría (si es por texto con otro importe, el de su fecha), o null. No pregunta por la
+   nómina, ni por lo que ya dijo que no, ni por lo que ya es aportación.
+   Fallo 01/12/2026: los 600 € entraron como TRASPASO (el servidor no conoce el hogar) y él los
+   pasó a ingreso y les puso nombre. Por eso también pregunta por una entrada en «traspaso» que no
+   es un traspaso propio (`traspasoPropioDerivado`), y cuando casan texto e importe («ambos»): si
+   sigue sin ser aportación es que no entró por `aporteHogarMarca` o que él la editó, y nada
+   automático pisa su edición. «Sí» solo cambia la categoría de esa misma fila. */
+function aporteHogarDuda(s, tx){
+  const c=convivenciaDe(s);
+  if(!c||!tx||tx.possibleDup||!(Number(tx.amount)<0)) return null;
+  if(tx.category!=="ingreso"&&!(tx.category==="traspaso"&&!traspasoPropioDerivado(tx,s))) return null;
+  if(c.no.indexOf(keyOfExpense(tx))>=0) return null;
+  const p=aporteHogarPrueba(s, c, tx);
+  if(!p) return null;
+  if(p.texto===true&&!p.mes) return {mes:p.ym, motivo:"importe"};
+  if(p.mes&&p.texto!==true) return {mes:p.mes, motivo:"texto"};
+  if(p.mes&&p.texto===true) return {mes:p.mes, motivo:"ambos"};
+  return null;
+}
+// Los ingresos de ese mes (y, m = 1-12) que merecen la pregunta, del más reciente al más antiguo.
+function aporteHogarDudas(s, y, m){
+  if(!convivenciaDe(s)) return [];
+  const del=expenseDeletedSet(s);
+  return (s.expenses||[]).filter(function(e){
+    if(!e||expenseIsTombstoned(e,del)) return false;
+    const d=parseDate(e.date);
+    return d.getFullYear()===y&&d.getMonth()+1===m&&!!aporteHogarDuda(s,e);
+  }).sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); });
+}
+/* «Sí, es la aportación»: la fila pasa a Aportación hogar con su mes y se aprende su texto (el
+   comercio u ordenante), para que la siguiente entre sola. La categoría en la nube la sube quien
+   llama (`cloud.setExpenseCat`), como cualquier cambio de categoría. */
+function aporteHogarConfirmar(s, expId){
+  const c=convivenciaDe(s);
+  const ex=c&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const duda=aporteHogarDuda(s, ex);
+  const d=parseDate(ex.date);
+  const mes=duda?duda.mes:convYm(d.getFullYear(),d.getMonth()+1);
+  const expenses=s.expenses.map(function(e){
+    if(e!==ex) return e;
+    const upd=Object.assign({}, e, {category:APORTE_HOGAR_CAT.id, hogarMes:mes});
+    const stale=catStaleAfter(e, APORTE_HOGAR_CAT.id);
+    if(stale&&stale.length) upd.catStale=stale; else delete upd.catStale;
+    delete upd.catAckAt;
+    return upd;
+  });
+  const conv=Object.assign({}, s.convivencia);
+  // Se aprende el texto solo si es la duda por texto (el importe ya casaba) y no es genérico.
+  const aprende=recNorm(ex.obName||ex.merchant);
+  if(duda&&duda.motivo==="texto"&&aprende&&!INGRESO_GENERICO.test(aprende)){
+    const mm=Object.assign({}, conv.matcher||{});
+    const prev=Array.isArray(mm.aprendidos)?mm.aprendidos:[];
+    if(prev.indexOf(aprende)<0) mm.aprendidos=prev.concat([aprende]).slice(-8);
+    conv.matcher=mm;
+  }
+  return Object.assign({}, s, {expenses:expenses, convivencia:conv});
+}
+// «No, no es»: ese movimiento deja de preguntar (viaja con la configuración, no con la fila).
+function aporteHogarDescartar(s, expId){
+  const ex=s&&s.convivencia&&(s.expenses||[]).find(function(e){ return e&&e.id===expId; });
+  if(!ex) return s;
+  const k=keyOfExpense(ex), prev=Array.isArray(s.convivencia.no)?s.convivencia.no:[];
+  if(prev.indexOf(k)>=0) return s;
+  return Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {no:prev.concat([k]).slice(-60)})});
+}
+// El mes de una aportación ya apuntada: el que le puso el emparejador (o él), o el de su fecha.
+function aporteHogarMesDe(e){
+  if(e&&CONV_YM_RE.test(String(e.hogarMes||""))) return e.hogarMes;
+  const d=parseDate(e&&e.date);
+  return convYm(d.getFullYear(),d.getMonth()+1);
+}
+// La categoría y el mes con que entra un ingreso del banco: la aportación, o lo que ya traía.
+function aporteHogarMarca(s, tx, cat){
+  if(cat!=="ingreso") return null;
+  const mes=aporteHogarMes(s, tx);
+  return mes?{category:APORTE_HOGAR_CAT.id, hogarMes:mes}:null;
+}
+// ¿Este gasto suelto es del hogar? Marca a mano (`hogar`) o, sin marca, categoría de la lista; desde el corte.
+function gastoEsHogar(s, c, e){
+  if(!c||!e||!(Number(e.amount)>0)||e.possibleDup||CAT_NEUTRAS[e.category]||e.debtId) return false;
+  if(e.hogar===false) return false;
+  if(e.hogar!==true&&c.cats.indexOf(e.category)<0) return false;
+  const dia=convDiaKey(e.date);
+  return dia>=c.desde&&(!c.hasta||dia<=c.hasta);
+}
+/* «HOGAR ESTE MES» (y, m = mes 1-12). G = recibos del hogar que tocan ese mes (enteros; si su cargo
+   real ya está apuntado, el real) + gastos sueltos del hogar. A = aportaciones con ese `hogarMes`
+   (no por fecha de entrada). Coste para ti = G − A (negativo = te sobra). Si aún no ha llegado nada,
+   A = 0 y `falta` dice cuánto se espera: no se inventa. */
+function hogarDelMes(s, y, m){
+  const c=convivenciaDe(s);
+  if(!c||!convivenciaEnMes(c,y,m)) return null;
+  const ym=convYm(y,m), del=expenseDeletedSet(s);
+  const delMes=function(e){ const d=parseDate(e.date); return d.getFullYear()===y&&d.getMonth()+1===m; };
+  const vivos=(s.expenses||[]).filter(function(e){ return e&&!expenseIsTombstoned(e,del); });
+  const fijos=[];
+  let recibos=0;
+  (s.fixed||[]).forEach(function(f){
+    if(!f||!f.hogar||!occursIn(f,m,y)||fixedSinCobroIn(f,y,m)) return;
+    const reales=vivos.filter(function(e){ return e.reciboId===f.id&&Number(e.amount)>0&&!e.possibleDup&&delMes(e); });
+    const real=reales.reduce(function(a,e){ return a+Number(e.amount); },0);
+    const v=reales.length?real:fixedBancoIn(f,m,y);
+    if(!(v>0)) return;
+    recibos+=v; fijos.push({id:f.id, name:f.name, amount:+v.toFixed(2), real:!!reales.length});
+  });
+  (s.oneoffs||[]).forEach(function(o){
+    if(!o||!o.hogar||!oneoffOccurs(o,y,m)) return;
+    const v=Number(o.bankAmount)>0?Number(o.bankAmount):Number(o.amount)||0;
+    if(v>0){ recibos+=v; fijos.push({id:o.id, name:o.name, amount:+v.toFixed(2), real:false}); }
+  });
+  let sueltos=0, aporte=0, nAportes=0;
+  vivos.forEach(function(e){
+    if(CAT_HOGAR_IN[e.category]){
+      if(!e.possibleDup&&aporteHogarMesDe(e)===ym){ aporte+=Math.abs(Number(e.amount)||0); nAportes++; }
+      return;
+    }
+    if(e.reciboId||!delMes(e)) return;
+    if(gastoEsHogar(s,c,e)) sueltos+=Number(e.amount);
+  });
+  const G=Math.round((recibos+sueltos)*100)/100, A=Math.round(aporte*100)/100;
+  const esperado=convivenciaImporteEn(c,y,m);
+  return {
+    mes:ym, persona:c.persona, recibos:+recibos.toFixed(2), sueltos:+sueltos.toFixed(2), gastos:G, fijos:fijos,
+    aporte:A, aportes:nAportes, esperado:esperado, falta:Math.max(0,Math.round((esperado-A)*100)/100),
+    coste:Math.round((G-A)*100)/100, cubre:G>0?Math.round(Math.min(A,G)/G*100):0
+  };
+}
+// Activar o cambiar la convivencia. Solo guarda la configuración: no toca recibos ni movimientos.
+function convivenciaActivar(s, cfg){
+  const prev=s&&s.convivencia&&typeof s.convivencia==="object"?s.convivencia:{};
+  const c=Object.assign({}, prev, cfg||{}, {activa:true});
+  if(!CONV_DIA_RE.test(String(c.desde||""))) return s;
+  if(!(Number(c.importe)>0)) c.importe=CONVIVENCIA_DEF.importe;
+  c.matcher=Object.assign({texto:"", tol:CONVIVENCIA_DEF.tol}, prev.matcher||{}, (cfg&&cfg.matcher)||{});
+  if(!Array.isArray(c.cats)) c.cats=CONVIVENCIA_DEF.cats.slice();
+  if(!Array.isArray(c.historial)) c.historial=[];
+  if(!Array.isArray(c.migracion)) c.migracion=[];
+  if(c.hasta===undefined) c.hasta=null;
+  const out=Object.assign({}, s, {convivencia:c});
+  // Si ya la prevé Plan, la previsión sigue al importe nuevo.
+  return convivenciaFlujo(out)?convivenciaPrever(out, convivenciaFlujo(out).to):out;
+}
+// Fin de convivencia: deja de emparejar desde `hasta`; nada se borra salvo la previsión de Plan
+// (es lo que se espera que entre, y ya no va a entrar).
+function convivenciaTerminar(s, hasta){
+  if(!s||!s.convivencia||!CONV_DIA_RE.test(String(hasta||""))) return s;
+  const out=Object.assign({}, s, {convivencia:Object.assign({}, s.convivencia, {hasta:hasta})});
+  return convivenciaQuitarPrevision(out);
+}
+/* LA APORTACIÓN EN PLAN: una entrada mensual `{kind:"income", hogar:true}` para que el saldo previsto
+   del banco cuente con ella. `hogar:true` la saca de lo que es tuyo: no es candidata a nómina ni abre
+   Mi ciclo (`nominaFlowsOf`), no suma al margen de la nómina, y solo la acredita una fila de
+   Aportación hogar (`flowFilaEncaja`). Una sola: ponerla otra vez la actualiza. */
+const CONV_FLUJO_ID="hogar_aporte";
+function convivenciaFlujo(s){ return ((s&&s.flows)||[]).find(function(f){ return f&&f.hogar&&f.id===CONV_FLUJO_ID; })||null; }
+function convivenciaPrever(s, banco){
+  const c=convivenciaDe(s);
+  if(!c) return s;
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const imp=convivenciaImporteEn(c,y,m)||c.importe;
+  const prev=convivenciaFlujo(s);
+  const f=Object.assign({}, prev||{}, {id:CONV_FLUJO_ID, kind:"income", hogar:true, amount:imp,
+    name:prev&&prev.name||(c.persona?tf("cv_flujo_de",{n:c.persona}):t("cat_hogar_aporte")), to:banco||(prev&&prev.to)||"sabadell"});
+  if(f.day==null&&!f.when) f.when="first";
+  const flows=prev?(s.flows||[]).map(function(x){ return x===prev?f:x; }):(s.flows||[]).concat([f]);
+  return Object.assign({}, s, {flows:flows});
+}
+function convivenciaQuitarPrevision(s){
+  if(!convivenciaFlujo(s)) return s;
+  return Object.assign({}, s, {flows:s.flows.filter(function(f){ return !(f&&f.hogar&&f.id===CONV_FLUJO_ID); })});
+}
+// El banco donde suele entrar: el de la última aportación apuntada, o null.
+function convivenciaBancoHabitual(s){
+  let best=null;
+  (s.expenses||[]).forEach(function(e){ if(e&&CAT_HOGAR_IN[e.category]&&(!best||dateMs(e.date)>dateMs(best.date))) best=e; });
+  return best?expenseBankOf(best):null;
+}
+/* COPIA EN LA NUBE ANTES DEL CORTE (`state_backups`, la misma de cada día): si el corte saliera mal,
+   se restaura desde Ajustes › Copias. Sin nube, en el banco de pruebas o con un estado de otra
+   cuenta no hay copia que hacer ("sin-nube"); deshacer sigue valiendo (`convivencia.migracion`).
+   Si la nube falla, rechaza: quien llama pregunta antes de cortar sin copia. */
+function convivenciaCopiaAntes(uid, s, nube){
+  const c=nube||cloud;
+  if(!uid||!s||s._historyOwner!==uid||mcSandbox()||!c.enabled()) return Promise.resolve("sin-nube");
+  return Promise.resolve().then(function(){ return c.backupState(uid, s); }).then(function(){ return "ok"; });
+}
+// Lo que el asistente ofrece cortar: recibos y puntuales que pagas a medias, y grupos a medias abiertos.
+function convivenciaCandidatos(s){
+  const out=[];
+  (s.fixed||[]).forEach(function(f){ if(f&&Number(f.bankAmount)>0&&!f.repartoHasta) out.push({kind:"fixed", id:f.id, name:f.name, amount:Number(f.amount), bankAmount:Number(f.bankAmount)}); });
+  (s.oneoffs||[]).forEach(function(o){ if(o&&Number(o.bankAmount)>0) out.push({kind:"oneoff", id:o.id, name:o.name, amount:Number(o.amount), bankAmount:Number(o.bankAmount)}); });
+  (s.shared||[]).forEach(function(g){ if(g&&!g.cerradoDesde) out.push({kind:"shared", id:g.id, name:g.name}); });
+  return out;
+}
+function convDiaAntes(dia){ const r=CONV_DIA_RE.exec(dia); const d=new Date(Number(r[1]),Number(r[2])-1,Number(r[3])-1,12); return convDiaKey(d); }
+/* CORTAR REPARTOS desde el día de la convivencia (`desde`), solo con lo que él marcó en el asistente
+   (`sel` = [{kind,id}]). El recibo vuelve a ser entero y del hogar; lo de antes del corte sigue igual
+   (`repartoCorteIn`). Las puntuales solo si son de ese mes o después. Los grupos no se borran: se
+   cierran (`cerradoDesde`). Copia de lo de antes en `convivencia.migracion` para deshacer. */
+function convivenciaCortarRepartos(s, sel){
+  const c=convivenciaDe(s);
+  if(!c||!Array.isArray(sel)||!sel.length) return s;
+  const quiere=function(kind,id){ return sel.some(function(x){ return x&&x.kind===kind&&x.id===id; }); };
+  const hasta=convDiaAntes(c.desde), corteYm=convYmNum(c.desde);
+  const mig=[];
+  const fixed=(s.fixed||[]).map(function(f){
+    if(!f||!quiere("fixed",f.id)||!(Number(f.bankAmount)>0)||f.repartoHasta) return f;
+    mig.push({kind:"fixed", id:f.id, antes:{amount:f.amount, bankAmount:f.bankAmount, reparto:f.reparto===undefined?null:f.reparto, hogar:f.hogar===undefined?null:f.hogar}});
+    const n=Object.assign({}, f, {amount:Number(f.bankAmount), hogar:true, repartoHasta:hasta, repartoAmount:Number(f.amount), repartoBankAmount:Number(f.bankAmount)});
+    delete n.bankAmount; delete n.reparto;
+    return n;
+  });
+  const oneoffs=(s.oneoffs||[]).map(function(o){
+    if(!o||!quiere("oneoff",o.id)||!(Number(o.bankAmount)>0)||Number(o.year)*12+Number(o.month)<corteYm) return o;
+    mig.push({kind:"oneoff", id:o.id, antes:{amount:o.amount, bankAmount:o.bankAmount, hogar:o.hogar===undefined?null:o.hogar}});
+    const n=Object.assign({}, o, {amount:Number(o.bankAmount), hogar:true});
+    delete n.bankAmount;
+    return n;
+  });
+  const shared=(s.shared||[]).map(function(g){
+    if(!g||!quiere("shared",g.id)||g.cerradoDesde) return g;
+    mig.push({kind:"shared", id:g.id, antes:{cerradoDesde:null}});
+    return Object.assign({}, g, {cerradoDesde:c.desde});
+  });
+  if(!mig.length) return s;
+  const conv=Object.assign({}, s.convivencia, {migracion:(s.convivencia.migracion||[]).concat([{at:new Date().toISOString(), items:mig}])});
+  const out=Object.assign({}, s, {fixed:fixed, convivencia:conv});
+  if(s.oneoffs) out.oneoffs=oneoffs;
+  if(s.shared) out.shared=shared;
+  return out;
+}
+// Deshacer el último corte: cada cosa vuelve a lo que guardó la copia y se quitan las marcas.
+function convivenciaDeshacerCorte(s){
+  const migs=s&&s.convivencia&&s.convivencia.migracion;
+  if(!Array.isArray(migs)||!migs.length) return s;
+  const ult=migs[migs.length-1], por={};
+  (ult.items||[]).forEach(function(x){ por[x.kind+"|"+x.id]=x.antes; });
+  const pon=function(obj,antes){
+    const n=Object.assign({}, obj);
+    Object.keys(antes).forEach(function(k){ if(antes[k]==null) delete n[k]; else n[k]=antes[k]; });
+    return n;
+  };
+  const fixed=(s.fixed||[]).map(function(f){
+    const a=f&&por["fixed|"+f.id]; if(!a) return f;
+    const n=pon(f,a); delete n.repartoHasta; delete n.repartoAmount; delete n.repartoBankAmount; return n;
+  });
+  const oneoffs=(s.oneoffs||[]).map(function(o){ const a=o&&por["oneoff|"+o.id]; return a?pon(o,a):o; });
+  const shared=(s.shared||[]).map(function(g){ const a=g&&por["shared|"+g.id]; return a?pon(g,a):g; });
+  const out=Object.assign({}, s, {fixed:fixed, convivencia:Object.assign({}, s.convivencia, {migracion:migs.slice(0,-1)})});
+  if(s.oneoffs) out.oneoffs=oneoffs;
+  if(s.shared) out.shared=shared;
+  return out;
+}
 function salidasTraspasoPropio(s){
   const n=new Date(), exps=(s&&s.expenses)||[], deleted=expenseDeletedSet(s), Y=n.getFullYear(), M=n.getMonth()+1;
   const traspasos=(s.flows||[]).filter(function(f){ return f&&f.kind==="transfer"&&f.to&&Number(f.amount)>0&&f.to!==flowBancoSale(f); });
@@ -6230,11 +6668,24 @@ function bankAutoToca(reg, lastOk, now){
   if(!ref) return false;
   return now-ref>=BANK_AUTO_GAP_MS || ref-now>BANK_AUTO_GAP_MS;
 }
-function bankAutoAnota(reg, now){
+/* `solo`: la lectura de UN banco (su ficha en Cartera) entra en el tope del día, pero no mueve la
+   hora: si contara como lectura general, la sola de los demás bancos esperaría otras 6 h sin
+   haberlos leído nadie (retoque del fallo 4 de la 277). */
+function bankAutoAnota(reg, now, solo){
   reg=bankAutoLimpio(reg);
   const hoy=bankAutoDia(now);
-  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:now, pausa:reg.pausa};
+  return {dia:hoy, n:(reg.dia===hoy?reg.n:0)+1, at:solo?reg.at:now, pausa:reg.pausa};
 }
+/* La última lectura de TODOS los bancos. `lastBankSync` se sella en cualquier lectura porque es la
+   marca del acuse; cuando la última fue de un solo banco, `lastBankSoloAt` coincide con ella y la
+   general es la que había antes (`lastBankAll`). Si luego lee todo otro móvil, aunque sea de una
+   versión que no conoce estos campos, `lastBankSync` deja de coincidir y vuelve a mandar ella. */
+function bankUltimaGeneral(s){
+  s=s||{};
+  const solo=Number(s.lastBankSoloAt)||0;
+  return solo&&solo===Number(s.lastBankSync) ? (Number(s.lastBankAll)||0) : s.lastBankSync;
+}
+function bankSelloSolo(prev, at){ return {lastBankSoloAt:at, lastBankAll:Number(bankUltimaGeneral(prev))||0}; }
 function bankAutoPara(reg, now){ return Object.assign(bankAutoLimpio(reg),{pausa:bankAutoDia(now)}); }
 /* Lo que el banco contestó en ESTA lectura: cupo agotado o permiso rechazado. Un enlace que ya
    estaba caducado no cuenta: la Edge no lo consulta, así que no gasta nada y no debe apagar la
@@ -6248,7 +6699,7 @@ function bankAutoFrena(links){
 }
 function bankAutoLee(){ try{ return bankAutoLimpio(JSON.parse(localStorage.getItem("_bankAutoSync")||"{}")); }catch(e){ return bankAutoLimpio(null); } }
 function bankAutoGuarda(reg){ try{ localStorage.setItem("_bankAutoSync",JSON.stringify(reg)); }catch(e){} }
-function bankAutoCuenta(){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now())); }
+function bankAutoCuenta(solo){ bankAutoGuarda(bankAutoAnota(bankAutoLee(),Date.now(),solo)); }
 function bankAutoPausa(){ bankAutoGuarda(bankAutoPara(bankAutoLee(),Date.now())); }
 /* UN BANCO POR PETICION (17/9/2026). `bank-sync` tiene un reloj global de 60 s. Al poner los
    enlaces en cola para no provocar 429, el segundo heredaba lo que hubiese dejado el primero:
@@ -6614,6 +7065,8 @@ function histClassifyCandidates(cands, state){
     if(x.kind==="in"){
       const tx={ amount:-Math.abs(x.amount||0), merchant:x.merchant, ent:x.ent, date:x.date };
       const cat=esTraspasoPropio(state, tx) ? (typeof TRASPASO_CAT!=="undefined"?TRASPASO_CAT.id:"traspaso") : (typeof INGRESO_CAT!=="undefined"?INGRESO_CAT.id:"ingreso");
+      const ahogar=aporteHogarMarca(state, tx, cat);
+      if(ahogar) return { status:"new", reason:null, match:null, defDest:"ingreso", suggestRecibo:false, category:ahogar.category, hogarMes:ahogar.hogarMes };
       return { status:"new", reason:null, match:null, defDest:"ingreso", suggestRecibo:false, category:cat };
     }
     const amt=Math.abs(x.amount||0);
@@ -6781,6 +7234,89 @@ function listaAvisosSync(list){
   });
   return out;
 }
+/* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
+   decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
+   palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
+   re-anclaba una cuenta (`synced`), y el de TR no ancla nada cuando su saldo lo pone el puente del
+   bróker (`saldoLoMandaPuenteNativo`). Tampoco salía nadie con otro banco a medias, y con dos al
+   día se juntaban en «2 bancos al día». Aquí cada banco de la respuesta y de `bank_links` sale en
+   su fila: al día con su saldo, al día sin saldo y por qué, o el aviso de lo que falló.
+   `issues` = `bankIssuesOf`, `warnings` = `bankReadWarnings` sin filtrar. */
+function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
+  const out=[], bancos=[], porNombre={};
+  const add=function(name, lk){
+    const k=String(name||"").trim().toLowerCase(); if(!k) return;
+    if(!porNombre[k]){ porNombre[k]={name:String(name).trim(), ent:entFromAspsp(name), lk:null}; bancos.push(porNombre[k]); }
+    if(lk) porNombre[k].lk=lk;
+  };
+  (links||[]).forEach(function(l){ if(l) add(l.aspsp, l); });
+  (dbLinks||[]).forEach(function(l){ if(l) add(l.aspsp_name, null); });
+  const movs={};
+  (added||[]).forEach(function(e){ const b=e&&(typeof expenseBankOf==="function"?expenseBankOf(e):e.ent); if(b) movs[b]=(movs[b]||0)+1; });
+  const conMovs=function(msg, ent){
+    const n=ent?movs[ent]||0:0; if(ent) delete movs[ent];
+    return n ? msg+" · "+(n===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:n})) : msg;
+  };
+  const deEnt={};   // una entidad con dos enlaces solo da una vez su saldo
+  bancos.forEach(function(b){
+    const label=b.ent?entOf(b.ent).label:b.name, k=b.name.toLowerCase(), lk=b.lk;
+    const is=(issues||[]).find(function(i){ return i && String(i.aspsp||"").toLowerCase()===k; });
+    const ws=(warnings||[]).filter(function(w){ return w && (w.ent===(b.ent||b.name)); });
+    const ok=(synced||[]).filter(function(x){ return x && b.ent && x.ent===b.ent; });
+    const kind=is ? is.kind : (ws.some(function(w){ return w.key==="bank_read_reconnect"; }) ? "expired" : null);
+    if(kind){
+      out.push("⚠ "+tf(kind==="pending"?"bk_notif_pending":(kind==="noacct"?"bk_notif_noacct":"bk_notif_one"),{bank:label}));
+      return;
+    }
+    const avisos=ws.filter(function(w){ return w.key!=="bank_read_reconnect"; });
+    avisos.forEach(function(w){ out.push("⚠ "+tf(w.key,{bank:label})); });
+    // Un aviso que no sea «quedan movimientos antiguos» ya dice lo que pasó: «al día» lo contradiría.
+    if(avisos.some(function(w){ return w.key!=="bank_read_pending"; })) return;
+    if(ok.length){
+      if(deEnt[b.ent]) return; deEnt[b.ent]=1;
+      const bal=ok.reduce(function(n,x){ return n+(Number(x.bal)||0); },0);
+      out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(bal)}), b.ent));
+      return;
+    }
+    if(!lk){ out.push("⚠ "+tf("bank_upd_no_leido",{bank:label})); return; }
+    if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
+    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){ out.push(conMovs(tf("bank_upd_puente",{bank:label}), b.ent)); return; }
+    // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
+    let leido=null;
+    (Array.isArray(lk.accounts)?lk.accounts:[]).forEach(function(a){
+      if(!a || (lk.accountPhases===1 ? a.balanceOk===false : a.ok===false)) return;
+      const v=pickBankBalance(a.balances); if(v!=null) leido=(leido||0)+v;
+    });
+    if(leido!=null){ out.push(conMovs(tf("bank_upd_one",{bank:label, x:eur(leido)}), b.ent)); return; }
+    if(!avisos.length) out.push(conMovs("⚠ "+tf("bank_upd_sin_saldo",{bank:label}), b.ent));
+  });
+  // Lo que entró de un banco sin fila propia no se pierde del resumen.
+  const resto=Object.keys(movs).reduce(function(n,k){ return n+movs[k]; },0);
+  if(resto) out.push("✓ "+(resto===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:resto})));
+  return out;
+}
+/* UN SOLO BANCO DESDE SU FICHA (fallo 4 de la 277: «tocar un banco → sincronizar → sincroniza
+   TODOS»). El servidor filtra por `aspsps` desde el 16/9; aquí salen los nombres de ESE banco de
+   las filas de `bank_links`. Si ninguna casa, null y se leen todos como siempre: mejor eso que un
+   botón que no hace nada. `set` va en minúsculas, que es como compara el servidor. */
+function bancoSoloDe(dbLinks, sel){
+  if(!sel||(!sel.ent&&!sel.aspsp)) return null;
+  const asp=String(sel.aspsp||"").trim().toLowerCase(), names=[], set={}, ents={};
+  (dbLinks||[]).forEach(function(l){
+    const nm=String((l&&l.aspsp_name)||"").trim(), k=nm.toLowerCase(), e=nm?entFromAspsp(nm):null;
+    if(!nm||set[k]||!((asp&&k===asp)||(sel.ent&&e===sel.ent))) return;
+    set[k]=1; names.push(nm); if(e) ents[e]=1;
+  });
+  return names.length ? {aspsps:names, set:set, ents:ents} : null;
+}
+// Con un solo banco leído, los avisos de los demás siguen siendo verdad: solo se rehacen los suyos.
+function bankIssuesTrasLeer(prevIssues, links, dbLinks){
+  const nuevos=bankIssuesOf(links, dbLinks), solo=obSoloDe(links);
+  if(!solo) return nuevos;
+  return (prevIssues||[]).filter(function(i){
+    return i&&!solo.set[String(i.aspsp||"").toLowerCase()]&&!(i.ent&&solo.ents[i.ent]);
+  }).concat(nuevos);
+}
 function bankIssuesOf(links, dbLinks){
   const out=(links||[]).filter(function(l){
     return l && l.ok===false && (l.expired || l.noacct || l.pending);
@@ -6938,7 +7474,7 @@ function AffordSim({state, set, totals, bancos, bank, amt, dw, meses, plazos}){
   const nM=meses;
   const quota=plazos&&nM ? +(((amt-dw)/nM).toFixed(2)) : 0;
   // ¿Te cabe la cuota CADA MES? margen libre = nómina − fijos − presupuesto variable.
-  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once)?(f.amount||0):0); },0);
+  const incomeM=(state.flows||[]).reduce(function(a,f){ return a+((f&&f.kind==="income"&&!f.once&&!f.hogar)?(f.amount||0):0); },0);
   /* Lo fijo de cada mes es la cifra de «Se te van cada mes» de Tus recibos (`billsHeroTotal`): con
      `totals.fijosMensual` un pausado seguía contando y salían dos cifras de lo mismo (revisión 218, P2-a). */
   const fijosM=billsHeroTotal(state,totals,totals.curMonth,totals.curYear);
@@ -6991,102 +7527,6 @@ function AffordSim({state, set, totals, bancos, bank, amt, dw, meses, plazos}){
             React.createElement("span",null, floor>0?tf("pr6_colchon_de",{bank:entOf(b.bank).label,x:eur0(floor)}):entOf(b.bank).label),
             React.createElement("span",{className:"num "+(neg?"neg":"pos")}, (neg?"− ":"")+eur(Math.abs(left))));
         }))));
-}
-
-/* ============================================================
-   CAPA 3 — Conciliación bancaria: tarjeta ADVISORY en Fijos.
-   Lee state.bankTx (movimientos reales del banco) y los casa con los cargos
-   modelados del mes. NO muta nada salvo el botón opt-in "+ Añadir a Fijos".
-   ============================================================ */
-function Reconcile({state, set}){
-  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, today=now.getDate();
-  const r=reconcileBank(state, y, m, today);
-  const [added,setAdded]=useState({});
-  if(!r.hasData) return null;
-  const okCount=r.confirmed.length+r.shared.length;
-  const nIssues=r.mismatch.length+r.missing.length+r.newCharges.length;
-  const sub = nIssues ? tf("rec_sub_issues",{n:nIssues, ok:okCount})
-            : (okCount ? tf("rec_sub_ok",{ok:okCount}) : t("rec_sub_none"));
-  const dot = nIssues ? "#E2A05F" : "#5FD08A";
-  const rowS={padding:"8px 0",borderTop:"1px solid var(--line)",fontSize:13,lineHeight:1.4};
-  const secT={fontSize:12,fontWeight:800,color:"var(--muted)",margin:"12px 0 2px"};
-  const mb={background:"var(--surface-2)",border:"1px solid var(--line)",color:"var(--text)",borderRadius:9,padding:"5px 9px",fontSize:11.5,fontWeight:700,cursor:"pointer",whiteSpace:"nowrap"};
-  const actRow={display:"flex",gap:6,marginTop:6,flexWrap:"wrap",alignItems:"center"};
-  const keyOf=function(nc){ return (nc.merchant||"")+"|"+nc.amount+"|"+nc.date; };
-  // muta el cargo modelado correcto (fixed / debt / oneoff) por id
-  const updateCharge=function(id,kind,patch){
-    set(function(s){ const key=kind==="debt"?"debts":(kind==="oneoff"?"oneoffs":"fixed");
-      return Object.assign({},s,{[key]:(s[key]||[]).map(function(e){ return e.id===id?Object.assign({},e,patch):e; })}); });
-  };
-  const adjustToBank=function(x){ const f=x.kind==="debt"?"monthly":"amount"; const p={}; p[f]=+Number(x.bank).toFixed(2); updateCharge(x.id,x.kind,p); };
-  const markShared=function(x){ updateCharge(x.id,x.kind,{bankAmount:+Number(x.bank).toFixed(2)}); };
-  const reassign=function(x,ent){ updateCharge(x.id,x.kind,{account:ent}); };
-  const entList=Array.from(new Set((state.accounts||[]).map(function(a){ return a.ent; })));
-  const addAsFixed=function(nc){
-    const k=keyOf(nc);
-    set(function(s){ const it=conMesDeAlta({id:uid(),name:nc.merchant||"Gasto fijo",amount:+Number(nc.amount).toFixed(2),freq:"mes",account:nc.ent}); const dd=recDay(nc.date); if(dd) it.day=dd; return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
-    setAdded(function(a){ return Object.assign({},a,{[k]:true}); });
-  };
-  // "Ignorar": oculta un movimiento del banco (doble cobro, comisión que te devuelven…). Persistente.
-  const dismiss=function(nc){ const dk=nc.id || ((nc.merchant||"")+"|"+nc.amount+"|"+nc.date); set(function(s){ const cur=(s.bankDismissed||[]); return cur.indexOf(dk)>=0?s:Object.assign({},s,{bankDismissed:cur.concat([dk])}); }); };
-  // "Ocultar aviso": silencia un aviso concreto (no cuadra / aún no aparece) durante ESTE mes
-  // (pago adelantado, cargo que ya sabes que está bien…). La clave lleva el mes → al siguiente vuelve a vigilar.
-  const hideIssue=function(prefix,x){ set(function(s){ const k=prefix+"|"+x.id+"|"+r.ym; const cur=s.bankDismissed||[]; return cur.indexOf(k)>=0?s:Object.assign({},s,{bankDismissed:cur.concat([k])}); }); };
-  return React.createElement(CollapsibleCard,{title:t("rec_title"), sub:sub, dot:dot, storageKey:"f_recon", defaultOpen:nIssues>0, help:t("h_recon")},
-    r.mismatch.length>0 && React.createElement(React.Fragment,{key:"mm"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--coral)"})}, t("rec_mismatch_t")),
-      r.mismatch.map(function(x,i){ return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_mismatch_l",{name:x.name, modeled:eur(x.modeled), bank:eur(x.bank)})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ adjustToBank(x); }}, tf("rec_adjust",{x:eur(x.bank)})),
-          React.createElement("button",{style:mb,onClick:function(){ markShared(x); }}, t("rec_mark_shared")),
-          React.createElement("button",{style:mb,onClick:function(){ hideIssue("mm",x); }}, t("rec_hide"))
-        )
-      ); })
-    ),
-    r.shared.length>0 && React.createElement(React.Fragment,{key:"sh"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--blue)"})}, t("rec_shared_t")),
-      r.shared.map(function(x,i){ return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_shared_l",{name:x.name, net:eur(x.net), gross:eur(x.gross)})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ updateCharge(x.id,x.kind,{bankAmount:null}); }}, t("rec_unshare")))
-      ); })
-    ),
-    r.missing.length>0 && React.createElement(React.Fragment,{key:"ms"},
-      React.createElement("div",{style:secT}, t("rec_missing_t")),
-      r.missing.map(function(x,i){ const others=entList.filter(function(e){ return e!==x.ent; }); return React.createElement("div",{key:i,style:rowS},
-        React.createElement("div",null, tf("rec_missing_l",{name:x.name, amount:eur(x.amount), day:x.day})),
-        x.id && React.createElement("div",{style:actRow},
-          React.createElement("button",{style:mb,onClick:function(){ hideIssue("miss",x); }}, t("rec_hide")),
-          others.length>0 && React.createElement(React.Fragment,null,
-            React.createElement("span",{style:{fontSize:11.5,color:"var(--muted-2)"}}, t("rec_pay_from")),
-            others.map(function(e){ return React.createElement("button",{key:e,style:mb,onClick:function(){ reassign(x,e); }}, "↪ "+entOf(e).label); })))
-      ); })
-    ),
-    r.newCharges.length>0 && React.createElement(React.Fragment,{key:"nc"},
-      React.createElement("div",{style:Object.assign({},secT,{color:"var(--blue)"})}, t("rec_new_t")),
-      r.newCharges.map(function(x,i){ const k=keyOf(x); return React.createElement("div",{key:i,style:Object.assign({},rowS,{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8})},
-        React.createElement("div",null,
-          React.createElement("div",{style:{fontWeight:700}}, eur(x.amount)+" · "+(x.merchant||"")),
-          React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)"}}, tf("rec_new_l",{merchant:(x.card?t("rec_card"):entOf(x.ent).label), day:recDay(x.date)||"?"}))),
-        added[k]
-          ? React.createElement("span",{style:{fontSize:12,color:"var(--mint)",fontWeight:700,whiteSpace:"nowrap"}}, t("rec_added"))
-          : React.createElement("div",{style:{display:"flex",gap:6,flexShrink:0}},
-              React.createElement("button",{onClick:function(){ addAsFixed(x); },style:Object.assign({},mb,{padding:"6px 10px",fontSize:12})}, t("rec_add")),
-              React.createElement("button",{onClick:function(){ dismiss(x); },style:Object.assign({},mb,{padding:"6px 10px",fontSize:12,color:"var(--muted-2)"})}, t("rec_ignore"))
-            )
-      ); })
-    ),
-    r.confirmed.length>0 && React.createElement("div",{key:"cf",style:Object.assign({},rowS,{color:"var(--mint)",fontWeight:700})}, tf("rec_confirmed",{n:r.confirmed.length})),
-    r.feed.length>0 && React.createElement("details",{key:"fd",style:{marginTop:10}},
-      React.createElement("summary",{style:{fontSize:12,fontWeight:800,color:"var(--muted)",cursor:"pointer"}}, t("rec_feed")),
-      r.feed.slice(0,12).map(function(tx,i){ const inc=(tx.amount||0)<0; return React.createElement("div",{key:i,style:Object.assign({},rowS,{display:"flex",justifyContent:"space-between",gap:8})},
-        React.createElement("span",{style:{color:"var(--muted)"}}, (recDay(tx.date)||"")+" · "+(tx.merchant||"")),
-        React.createElement("span",{className:"num",style:{fontWeight:700,color:inc?"var(--mint)":"var(--text)",whiteSpace:"nowrap"}}, (inc?"+":"")+eur(Math.abs(tx.amount)))
-      ); })
-    ),
-    React.createElement("div",{key:"hint",style:{fontSize:11,color:"var(--muted-2)",marginTop:10,lineHeight:1.4}}, t("rec_hint"))
-  );
 }
 
 /* Helpers puros para §2 variante A (Gestionar → Tus recibos). Los usa el hub en `14`. No tocan UI. */

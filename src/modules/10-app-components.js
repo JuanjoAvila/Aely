@@ -983,8 +983,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   };
   /* EL ESTADO DE UN BANCO, en un sitio (D1, 19/11). Gana el resultado de la ÚLTIMA sync sobre el
      status de la tabla: si no, un Sabadell caído seguía «al día» porque bank_links aún decía
-     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora en que el servidor leyó el
-     saldo (`obBalAt`); `last_sync` es el cursor del extracto y solo queda de reserva. */
+     «active» (regresión 4.12.0.18). «Saldo actualizado» es la hora del saldo que se ve
+     (`horaSaldoDeBanco`: la del servidor, o la del puente si TR lo lee por ahí). */
   const estado=function(l){
     const live=issueOf(l.aspsp_name);
     const vu=l.valid_until?new Date(l.valid_until).getTime():0;
@@ -992,16 +992,15 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     const dead=!noAcct && (!!(live&&live.kind==="expired") || l.status==='expired' || (l.status!=='active'&&l.status!=='pending'));
     const dias=vu?Math.round((vu-Date.now())/86400000):null;
     return { noAcct:noAcct, dead:dead, pending:!dead&&!noAcct&&l.status==='pending',
-      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:(state.obBalAt||{})[l.aspsp_name]||l.last_sync||null };
+      soon:!dead&&!noAcct&&dias!=null&&dias<14, dias:dias, at:horaSaldoDeBanco(state,l) };
   };
   // Lo que el banco aporta hoy a la cartera: sus cuentas leídas (y las promocionadas a «Tus
   // cuentas», que llevan su IBAN). Si no se conoce, «—»: un caducado no desaparece del mapa.
+  // Con los mismos insumos que `shownAcc` de Cartera, para que los dos números no se lleven la contraria.
+  const tt=totals||{};
   const saldoDe=function(l){
-    const nm=String(l.aspsp_name||"").toLowerCase(), ent=entFromAspsp(l.aspsp_name);
-    const cs=(state.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()===nm; })
-      .concat((state.accounts||[]).filter(function(a){ return a&&a.bankIban&&ent&&a.ent===ent; }));
-    if(!cs.length) return null;
-    return cs.reduce(function(t,o){ return t+(toEurAmt(Number(o.value)||0,o.cur||"EUR",state)||0); },0);
+    return saldoDeBancoEnlazado(state, l, { injTR:tt.injTR||0, spentByBank:tt.spentByBank||{}, paidNetByBank:tt.paidNetByBank||{},
+      roundup:tt.roundupThisMonth||0, monthlyInvest:tt.monthlyInvestThisMonth||0 });
   };
   /* Anillo SOLO cuando hay que hacer algo (filtro de diseño 19/11): caducado, punteado en coral;
      caduca pronto, un arco `--tan` con lo que le queda de 90 días. Al día, el logo limpio. */
@@ -1026,7 +1025,11 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     return React.createElement("span",{className:"nw"}, st.at?bkHace(st.at):t("bank_neversync"));
   };
   const renovar=function(l,st){ return function(e){ if(e) e.stopPropagation(); setFicha(""); connect(l.aspsp_name, l.aspsp_country||"ES"); }; };
-  const masNuevo=(links||[]).reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
+  /* Las conexiones a las que él ya quitó todas sus cuentas en Cartera no son bancos activos
+     (`bankLinkSinCuentas`, 1/12/2026): salen abajo, aparte, con su botón para quitar la conexión. */
+  const activos=(links||[]).filter(function(l){ return !bankLinkSinCuentas(state,l); });
+  const huerfanos=(links||[]).filter(function(l){ return bankLinkSinCuentas(state,l); });
+  const masNuevo=activos.reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
   const obEnts={}; (links||[]).forEach(function(l){ const e=entFromAspsp(l.aspsp_name); if(e) obEnts[e]=1; });
   const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut); });
 
@@ -1141,7 +1144,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),
           React.createElement("div",{className:"bk-life-l"}, st.dias<0?bkCaducado(-st.dias):bkCaduca(st.dias))),
         st.noAcct && React.createElement("div",{className:"hint bk-noacct"}, t("bp_noacct_help")),
-        roto && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, st.noAcct?t("bp_retry_link"):t("mb_renew_long")),
+        /* También cuando caduca pronto (la barra en amarillo): la ficha solo ofrecía «Quitar» y había
+           que esperar a que caducara para poder renovar (beta 4.26.277, 2/12/2026). */
+        (roto||st.soon) && React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bk-renovar",onClick:renovar(fl,st)}, st.noAcct?t("bp_retry_link"):t("mb_renew_long")),
         React.createElement("div",{className:"bk-last num"}, (sal!=null?tf("mb_last",{x:eur(sal)})+(st.at?" · ":""):"")+(st.at?bkHace(st.at):(sal==null?t("bank_neversync"):""))),
         ent==="revolut" && React.createElement("button",{type:"button",className:"bk-opt",onClick:function(){ setFicha("br:revolut"); }}, t("mb_rev_csv"), React.createElement("span",{className:"sr-chev"},"›")),
         React.createElement("button",{type:"button",className:"bk-del","data-act":"bk-quitar",disabled:!!busy,onClick:function(){ const n=fl.aspsp_name; fs.close(); remove(n); }},
@@ -1163,9 +1168,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     links!==null && links.length===0 && React.createElement("div",{className:"bk-vacio"},
       React.createElement("div",{className:"bk-vacio-t"}, t("mb_vacio")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:openPicker}, t("mb_connect"))),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
-    (links||[]).length>0 && React.createElement("div",{className:"bk-list"},
-      (links||[]).map(function(l){
+    activos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_cuentas")),
+    activos.length>0 && React.createElement("div",{className:"bk-list"},
+      activos.map(function(l){
         const ent=entFromAspsp(l.aspsp_name), st=estado(l), sal=saldoDe(l);
         // El banco que venías a arreglar (desde el sync o el banner): resaltado y centrado.
         const isFocus=!!focusAspsp && l.aspsp_name===focusAspsp;
@@ -1216,9 +1221,20 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
     // IBKR y Kraken por conexión (4.26.246): sus tarjetas y su hoja de alta viven en `BrokerApiSection`
     // (06), que atiende también las baldosas de Conectar. Sin tarjetas de fichero.
     React.createElement(BrokerApiSection,{state:state,set:set,brokersOn:brokersOn,openBank:bxOpen,setOpenBank:setBxOpen}),
-    /* «¿Cuadran tus recibos con el banco?» vive aquí, que es donde se busca lo del banco.
-       Sin datos del banco no pinta nada. */
-    React.createElement("div",{"data-bank-reconcile":""}, React.createElement(Reconcile,{state:state,set:set})),
+    /* SIN CUENTAS EN CARTERA: la conexión sigue viva en el banco aunque él quitara sus cuentas.
+       Una fila apagada y «Quitar conexión», que es el `remove` de la ficha (pregunta antes y no
+       borra movimientos). */
+    huerfanos.length>0 && React.createElement("div",{className:"bk-sec"}, t("mb_sec_huerf")),
+    huerfanos.length>0 && React.createElement("div",{className:"bk-list","data-bk-huerfano":""},
+      huerfanos.map(function(l){
+        return React.createElement("div",{key:l.aspsp_name,"data-aspsp":l.aspsp_name,className:"bk-row bk-huerf"},
+          hueco(entFromAspsp(l.aspsp_name),{},44,bankLabel(l.aspsp_name)),
+          React.createElement("div",{className:"bk-tx"},
+            React.createElement("div",{className:"bk-top"},
+              React.createElement("span",{className:"bk-nm"}, bankLabel(l.aspsp_name))),
+            React.createElement("div",{className:"bk-act"},
+              React.createElement("button",{type:"button",className:"bk-renew","data-act":"bk-quitar-conexion",disabled:!!busy,onClick:function(e){ if(e) e.stopPropagation(); remove(l.aspsp_name); }}, busy===l.aspsp_name?"…":t("mb_quitar_conex")))));
+      })),
     hoja, fichaHoja
   ), document.body);
 }
@@ -3422,6 +3438,126 @@ function sharedBalances(g){
 
 // uid:userId — renombrado al destructurar (2026-07-18): el prop (id del USUARIO) sombreaba al
 // generador global uid() y crear un grupo/gasto compartido reventaba con «uid is not a function».
+/* «HOGAR ESTE MES» + la aportación fija (convivencia, 01/12/2026). Arriba en Compartido. Sin
+   convivencia, solo un botón para configurarla; activar no toca nada de lo que ya hay. El paso de
+   los recibos a medias al hogar es un asistente aparte, con casillas y deshacer. Lógica: 08. */
+/* «Sí, es la aportación» (aviso de la ficha y de la tarjeta): la fila cambia y aprende el texto
+   (`aporteHogarConfirmar`, 08), y la categoría sube a la tabla como cualquier cambio de categoría. */
+function aporteHogarSi(set, ex, showToast){
+  set(function(s){ return aporteHogarConfirmar(s, ex.id); });
+  if(cloud.enabled()) cloud.setExpenseCat(ex, APORTE_HOGAR_CAT.id).then(function(n){
+    if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, ex, APORTE_HOGAR_CAT.id, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+  }).catch(function(){});
+  if(showToast) showToast(t("cv_duda_si_done"));
+}
+function aporteHogarNo(set, ex){ set(function(s){ return aporteHogarDescartar(s, ex.id); }); }
+// El aviso en sí: una línea y dos botones. Lo pinta la ficha del movimiento y «Hogar este mes».
+function AporteHogarAviso({state, set, ex, showToast, conNombre}){
+  const duda=aporteHogarDuda(state, ex);
+  if(!duda) return null;
+  return React.createElement("div",{className:"hint","data-testid":"cv-duda",style:{margin:"0 0 12px",padding:"10px 12px",borderRadius:12,background:"var(--surface-2)"}},
+    React.createElement("div",{style:{marginBottom:8}},
+      (conNombre?(ex.merchant||ex.obName||"—")+" · "+eur(Math.abs(ex.amount))+" · ":"")+t(duda.motivo==="importe"?"cv_duda_q_imp":"cv_duda_q")),
+    React.createElement("div",{className:"v4-chips wrap"},
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-si",onClick:function(){ aporteHogarSi(set, ex, showToast); }},t("cv_duda_si")),
+      React.createElement("button",{type:"button",className:"v4-chip","data-testid":"cv-duda-no",onClick:function(){ aporteHogarNo(set, ex); }},t("cv_duda_no"))));
+}
+function HogarMesCard({state, set, showToast, uid:userId}){
+  const conv=convivenciaDe(state);
+  const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1;
+  const [form,setForm]=useState(null);
+  const [wiz,setWiz]=useState(null);
+  const [cortando,setCortando]=useState(false);
+  const cfg=state.convivencia||{};
+  const bancos=(function(){ const seen={}, out=[]; (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&a.ent!=="efectivo"&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } }); return out; })();
+  const abrirForm=function(){
+    const mm=cfg.matcher||{};
+    const fl=convivenciaFlujo(state);
+    setForm({persona:cfg.persona||"", importe:String(cfg.importe||CONVIVENCIA_DEF.importe), desde:cfg.desde||convYm(y,m)+"-01",
+      texto:mm.texto||"", cats:Array.isArray(cfg.cats)?cfg.cats.slice():CONVIVENCIA_DEF.cats.slice(),
+      banco:cfg.banco||(fl&&fl.to)||convivenciaBancoHabitual(state)||bancos[0]||""});
+  };
+  const guardar=function(){
+    const imp=parseFloat(String(form.importe).replace(",","."));
+    if(!(imp>0)||!CONV_DIA_RE.test(form.desde)) return;
+    set(function(s){
+      let n=convivenciaActivar(s,{persona:form.persona.trim(), importe:+imp.toFixed(2), desde:form.desde, cats:form.cats, banco:form.banco||null, matcher:Object.assign({},(s.convivencia&&s.convivencia.matcher)||{},{texto:form.texto.trim()})});
+      const fl=convivenciaFlujo(n);
+      if(fl&&form.banco&&fl.to!==form.banco) n=convivenciaPrever(n, form.banco);
+      return n;
+    });
+    setForm(null); if(showToast) showToast(t("cv_saved"));
+  };
+  // Antes de cortar, copia del estado en la nube (`convivenciaCopiaAntes`); si falla, se pregunta.
+  const aplicar=function(){
+    const sel=Object.keys(wiz).filter(function(k){ return wiz[k]; }).map(function(k){ const p=k.split("|"); return {kind:p[0], id:p.slice(1).join("|")}; });
+    if(!sel.length){ setWiz(null); return; }
+    if(cortando) return;
+    setCortando(true);
+    const cortar=function(msg){ set(function(s){ return convivenciaCortarRepartos(s,sel); }); setWiz(null); setCortando(false); if(showToast) showToast(t(msg)); };
+    convivenciaCopiaAntes(userId, state).then(function(r){ cortar(r==="ok"?"cv_copia_ok":"cv_cut_done"); }, function(){
+      askConfirm({title:t("cv_cut_title"), sub:t("cv_copia_err"), ok:t("cv_cut_apply")}).then(function(yes){ if(yes) cortar("cv_cut_done"); else setCortando(false); });
+    });
+  };
+  const prever=function(on){
+    set(function(s){ return on?convivenciaPrever(s, cfg.banco||convivenciaBancoHabitual(s)||bancos[0]):convivenciaQuitarPrevision(s); });
+    if(showToast) showToast(t(on?"cv_prever_done":"cv_prever_off"));
+  };
+  const deshacer=function(){ set(function(s){ return convivenciaDeshacerCorte(s); }); if(showToast) showToast(t("cv_undo_done")); };
+  if(form){
+    const togCat=function(id){ setForm(Object.assign({},form,{cats:form.cats.indexOf(id)>=0?form.cats.filter(function(x){ return x!==id; }):form.cats.concat([id])})); };
+    return React.createElement("div",{className:"card add-form","data-testid":"cv-form",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_title")),
+      React.createElement("div",{className:"af-row"},
+        React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
+        React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
+      React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
+      React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
+      bancos.length>0&&React.createElement("select",{className:"af-in","data-testid":"cv-banco","aria-label":t("cv_banco"),style:{marginTop:8},value:form.banco,onChange:function(e){ setForm(Object.assign({},form,{banco:e.target.value})); }},
+        bancos.map(function(b){ return React.createElement("option",{key:b,value:b},entOf(b).label); })),
+      React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
+      React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setForm(null); }}, t("sh_cancel")));
+  }
+  if(!conv) return React.createElement("button",{className:"btn btn-ghost btn-block","data-testid":"cv-activar",style:{marginBottom:12},onClick:abrirForm}, "🏠 "+t("cv_activar"));
+  if(wiz){
+    const cand=convivenciaCandidatos(state);
+    return React.createElement("div",{className:"card","data-testid":"cv-wizard",style:{padding:"14px 16px",marginBottom:12}},
+      React.createElement("div",{className:"gm-sec-h"}, t("cv_cut_title")),
+      React.createElement("div",{className:"hint",style:{marginBottom:8}}, tf("cv_cut_hint",{desde:fmtIsoCorto(conv.desde)})),
+      cand.length===0&&React.createElement("div",{className:"hint"}, t("cv_cut_none")),
+      cand.map(function(x){ const k=x.kind+"|"+x.id; return React.createElement("label",{key:k,className:"sh-exp",style:{cursor:"pointer"}},
+        React.createElement("input",{type:"checkbox",checked:!!wiz[k],onChange:function(e){ const n=Object.assign({},wiz); n[k]=e.target.checked; setWiz(n); }}),
+        React.createElement("div",{className:"sh-exp-mid"}, React.createElement("div",{className:"sh-exp-desc"}, x.name||"—")),
+        x.bankAmount?React.createElement("span",{className:"num"}, eur(x.amount)+" → "+eur(x.bankAmount)):null); }),
+      React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:cortando,onClick:aplicar}, t("cv_cut_apply")),
+      React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setWiz(null); }}, t("sh_cancel")));
+  }
+  const h=hogarDelMes(state,y,m);
+  const hayCand=convivenciaCandidatos(state).length>0, hayMig=(cfg.migracion||[]).length>0;
+  const dudas=h?aporteHogarDudas(state,y,m).slice(0,3):[];
+  const prevista=!!convivenciaFlujo(state);
+  const fila=function(lab,val,extra){ return React.createElement("div",{className:"sh-settle"}, React.createElement("span",null,lab), React.createElement("span",Object.assign({className:"num"},extra||{}),val)); };
+  return React.createElement("div",{className:"card","data-testid":"cv-mes",style:{padding:"14px 16px",marginBottom:12}},
+    React.createElement("div",{className:"gm-sec-h"}, t("cv_mes_title")),
+    h?React.createElement(React.Fragment,null,
+      fila(t("cv_gastos"),eur(h.gastos)),
+      h.aporte>0?fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),"− "+eur(h.aporte))
+        :fila(conv.persona?tf("cv_aporte_de",{n:conv.persona}):t("cv_aporte"),tf("cv_esperado",{x:eur(h.esperado)}),{style:{opacity:.7}}),
+      h.aporte>0&&h.falta>0&&React.createElement("div",{className:"hint"}, tf("cv_falta",{x:eur(h.falta)})),
+      h.coste<0?fila(t("cv_sobra"),eur(-h.coste),{style:{color:"var(--mint)",fontWeight:700}})
+        :fila(t("cv_coste"),eur(h.coste),{style:{fontWeight:700}}),
+      h.gastos>0&&h.aporte>0&&React.createElement("div",{className:"hint"}, tf("cv_cubre",{p:h.cubre})))
+      :React.createElement("div",{className:"hint"}, t("cv_fuera")),
+    dudas.length>0&&React.createElement("div",{style:{marginTop:8}}, dudas.map(function(e){ return React.createElement(AporteHogarAviso,{key:e.id,state:state,set:set,ex:e,showToast:showToast,conNombre:true}); })),
+    React.createElement("div",{className:"af-row",style:{marginTop:8}},
+      React.createElement("button",{className:"btn btn-ghost",onClick:abrirForm}, t("cv_ajustes")),
+      React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-prever",onClick:function(){ prever(!prevista); }}, t(prevista?"cv_prever_quitar":"cv_prever")),
+      hayCand&&React.createElement("button",{className:"btn btn-ghost","data-testid":"cv-cut",onClick:function(){ setWiz({}); }}, t("cv_cut_btn")),
+      hayMig&&React.createElement("button",{className:"btn btn-ghost",onClick:deshacer}, t("cv_undo"))));
+}
+
 function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const groups=state.shared||[];
   const [openId,setOpenId]=useState(null);
@@ -3458,7 +3594,10 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
   const toggleParts=function(p){ setEForm(function(f){ const has=f.parts.indexOf(p)>=0; return Object.assign({},f,{parts:has?f.parts.filter(function(x){return x!==p;}):f.parts.concat([p])}); }); };
 
   const open=groups.find(function(g){return g.id===openId;});
+  const [creandoViaje,setCreandoViaje]=useState(false);
 
+  // Un grupo con fechas es un viaje (VIAJE-01): pantalla propia, con lo del banco y saldos en céntimos.
+  if(open&&open.viaje) return React.createElement(ViajeView,{state:state,set:set,g:open,onBack:function(){ setOpenId(null); },onDelete:function(){ delGroup(open.id); }});
   if(open){
     const bb=sharedBalances(open);
     return React.createElement("div",null,
@@ -3496,7 +3635,9 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
             React.createElement("span",{className:"num",style:{fontWeight:700}}, eur(e.amount)),
             React.createElement("button",{className:"ex-del",onClick:function(){ delExpense(open,e.id); }},"✕"))
         ); }),
-        addingE
+        // Un grupo cerrado por la convivencia (01/12/2026) ya no suma gastos: queda su saldo hasta saldarlo.
+        open.cerradoDesde ? React.createElement("div",{className:"hint",style:{marginTop:10}}, tf("cv_grupo_cerrado",{desde:fmtIsoCorto(open.cerradoDesde)}))
+        : addingE
           ? React.createElement("div",{className:"add-form",style:{marginTop:10}},
               React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:eForm.desc,onChange:function(e){ setEForm(Object.assign({},eForm,{desc:e.target.value})); }}),
               React.createElement("div",{className:"af-row"},
@@ -3514,14 +3655,18 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
 
   // Vista de lista de grupos
   return React.createElement("div",null,
+    React.createElement(HogarMesCard,{state:state,set:set,showToast:showToast,uid:userId}),
     React.createElement(HogarSection,{state:state,totals:totals,uid:userId,showToast:showToast,meEmail:meEmail}),
     React.createElement("div",{className:"gm-sec-h",style:{margin:"8px 0 10px"}}, t("sh_groups_title")),
     groups.length===0 && !addingG && React.createElement("div",{className:"empty"},
       React.createElement("div",{className:"ttl"}, t("sh_empty_t")), t("sh_empty_d")),
-    groups.map(function(g){ const bb=sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
+    groups.map(function(g){
+      // Un viaje cuenta con sus pagos ya hechos y en céntimos: con `sharedBalances` la lista decía «3 pendientes» de algo ya cobrado.
+      const vs=g.viaje?viajeSaldos(g):null, bb=vs?{total:vs.total/100,settle:vs.settle}:sharedBalances(g); return React.createElement("div",{key:g.id,className:"card sh-card",onClick:function(){ setOpenId(g.id); }},
       React.createElement("span",{className:"sh-emoji"}, g.emoji||"🧳"),
       React.createElement("div",{style:{flex:1,minWidth:0}},
         React.createElement("div",{className:"sh-name"}, g.name),
+        g.viaje&&React.createElement("div",{className:"sh-sub"}, vjRango(g.viaje)+(g.viaje.cerrado?" · "+t("vj_closed"):"")),
         React.createElement("div",{className:"sh-sub"}, eur(bb.total)+" · "+g.people.length+" "+t("sh_people")+(bb.settle.length?(" · "+tf("sh_pending",{n:bb.settle.length})):" · "+t("sh_settled_short")))),
       React.createElement("span",{className:"sh-arrow"}, "›")
     ); }),
@@ -3534,7 +3679,10 @@ function Shared({state, set, uid:userId, totals, showToast, meEmail}){
             React.createElement("input",{className:"af-in",placeholder:t("sh_other_ph"),value:gForm.p2,onChange:function(e){ setGForm(Object.assign({},gForm,{p2:e.target.value})); }})),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:addGroup}, t("sh_create")),
           React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAddingG(false); }}, t("sh_cancel")))
-      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup"))
+      : React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:12},onClick:function(){ setAddingG(true); }}, React.createElement(I.plus,{width:16,height:16}), t("sh_newgroup")),
+    creandoViaje
+      ? React.createElement(ViajeCrear,{set:set,onDone:function(id){ setCreandoViaje(false); setOpenId(id); },onCancel:function(){ setCreandoViaje(false); }})
+      : !addingG&&React.createElement("button",{className:"btn btn-ghost btn-block","data-act":"viaje-nuevo",style:{marginTop:8},onClick:function(){ setCreandoViaje(true); }}, "✈ "+t("vj_create"))
   );
 }
 

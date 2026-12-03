@@ -184,6 +184,9 @@ function HelpTip({text}){
 function avisoBancoTxt(is){
   const lbl=is.ent?entOf(is.ent).label:(is.aspsp||"🏦");
   const noacct=is.kind==="noacct", pend=is.kind==="pending", esTR=is.ent==="trade_republic";
+  // Antes que TR: el permiso de TR por banco caduca igual que el de cualquier banco.
+  if(is.kind==="soon") return { titulo:lbl+" · "+bkCaduca(is.dias), sub:t("bk_soon_sub"),
+    cta:tf("bk_soon_cta",{bank:lbl}), btn:t("mb_renew") };
   return {
     titulo: esTR ? t(noacct?"bk_tr_ob_noacct":"bk_tr_ob") : tf(pend?"bk_issue_pending":(noacct?"bk_issue_noacct":"bk_issue"),{bank:lbl}),
     sub: esTR ? t("bk_tr_ob_sub") : t(pend?"bk_issue_pending_sub":(noacct?"bk_issue_noacct_sub":"bk_issue_sub")),
@@ -197,10 +200,10 @@ function avisoBancoTxt(is){
    tarjeta de ~105 px con párrafo y botón a todo el ancho: con dos bancos caídos las cuentas
    quedaban fuera de la primera pantalla de Cartera. La explicación sigue ahí, plegada: se abre
    tocando la fila (o su «?»). El «Reconectar» llama a lo mismo que antes, solo cambia dónde va. */
-function AvisosBanco({issues, onReconnect}){
+function AvisosBanco({issues, onReconnect, tono}){
   const [abierto,setAbierto]=useState(null);
   if(!issues||!issues.length) return null;
-  return React.createElement("div",{className:"v4-card v4-bank-issues"},
+  return React.createElement("div",{className:"v4-card v4-bank-issues"+(tono?" "+tono:"")},
     issues.map(function(is){
       const x=avisoBancoTxt(is), open=abierto===is.aspsp;
       return React.createElement("div",{key:"bi_"+is.aspsp,className:"v4-bank-issue"+(open?" open":"")},
@@ -216,6 +219,40 @@ function AvisosBanco({issues, onReconnect}){
         React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!open},
           React.createElement("div",null,React.createElement("p",null,x.sub))));
     }));
+}
+/* EL PERMISO DEL BANCO CADUCA PRONTO (2/12/2026). Solo se veía dentro de Mis bancos, y a Trade
+   Republic le quedaban 4 días sin que Cartera dijera nada: si caduca, el saldo se queda congelado
+   hasta que alguien entra a mirar. Va en Cartera, con la misma fila que el permiso caducado pero
+   en `--tan` (avisa sin alarmar), y solo la última semana: en Mis bancos se avisa desde 14 días,
+   aquí una fila de dos semanas acabaría siendo ruido que no se lee. Inicio no se toca. */
+const BK_AVISO_CADUCA_DIAS=7;
+function bancosQueCaducan(state, links, ahora){
+  const caidos=(state.bankIssues||[]).map(function(i){ return i&&i.aspsp; });
+  return (links||[]).filter(function(l){
+    // Lo caducado ya lo avisa `bankIssues`; sin cuentas en Cartera, aquí no hay nada que perder.
+    return l && l.status==="active" && l.valid_until && caidos.indexOf(l.aspsp_name)<0 && !bankLinkSinCuentas(state,l);
+  }).map(function(l){
+    return { aspsp:l.aspsp_name, ent:entFromAspsp(l.aspsp_name)||null, kind:"soon",
+      dias:Math.round((new Date(l.valid_until).getTime()-ahora)/86400000) };
+  }).filter(function(x){ return Number.isFinite(x.dias) && x.dias<=BK_AVISO_CADUCA_DIAS; });
+}
+function AvisosCaducidadBanco({state, onReconnect}){
+  const [links,setLinks]=useState(null);
+  useEffect(function(){
+    if(!cloud.enabled()) return;
+    let vivo=true;
+    // Lectura de `bank_links` (BD propia), no del banco: no gasta cupo PSD2. Se repite al acabar
+    // cada sync o al renovar, que es cuando la fecha puede cambiar.
+    const lee=function(){ Promise.resolve().then(function(){ return cloud.bankLinks(); })
+      .then(function(rows){ if(vivo) setLinks(rows||[]); }).catch(function(){}); };
+    const h=function(e){ if(vivo&&e&&Array.isArray(e.detail)) setLinks(e.detail); };
+    lee();
+    window.addEventListener("mc-bank-links-changed",lee);
+    window.addEventListener("mc-bank-links",h);
+    return function(){ vivo=false; window.removeEventListener("mc-bank-links-changed",lee); window.removeEventListener("mc-bank-links",h); };
+  },[]);
+  const issues=links?bancosQueCaducan(state,links,Date.now()):[];
+  return React.createElement(AvisosBanco,{issues:issues,onReconnect:onReconnect,tono:"soon"});
 }
 /* SESIÓN DE BRÓKER CADUCADA (29/11). Sustituye a la tarjeta de TR con botón de 46 px que se
    ponía encima de Cuentas y empujaba los datos, y por fin cubre MyInvestor, que caía sin que
@@ -1404,6 +1441,23 @@ function recordAccountBalances(hist, day, rows){
   });
   return out;
 }
+// Base de «este mes» en el historial de saldos de una cuenta. `recordAccountBalances` pisa el
+// punto de cada día con el último saldo visto, así que el punto del día 1 es el CIERRE del 1,
+// no el arranque del mes: TR enseñaba «↓ 424,59 € este mes» yendo +101,24 € desde el cierre
+// de noviembre (2/12/2026). La base es el último cierre ANTERIOR al día 1; si la cuenta no
+// tiene historia de antes, el primer punto del mes y `desde` dice de qué día se cuenta.
+function accountMonthBase(list, today){
+  const d=today||new Date(), mesKey=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-01";
+  let antes=null, delMes=null;
+  (list||[]).forEach(function(p){
+    if(!p||typeof p.day!=="string"||!Number.isFinite(Number(p.value))) return;
+    if(p.day<mesKey){ if(!antes||p.day>=antes.day) antes=p; }
+    else if(p.day.slice(0,7)===mesKey.slice(0,7)&&(!delMes||p.day<delMes.day)) delMes=p;
+  });
+  if(antes) return {value:Number(antes.value), day:antes.day, desde:null};
+  if(delMes) return {value:Number(delMes.value), day:delMes.day, desde:delMes.day};
+  return null;
+}
 // Las fotos de bancos desacompasados inventaban pérdidas de traspasos. El total de hoy
 // se recorre hacia atrás con flujos; sólo las cuentas manuales sin movimientos usan escalones.
 function recordAssetValues(history, day, assets, previous, bornId){
@@ -1537,8 +1591,10 @@ function settingsDeps(settings, keys){
    guardián (`tests/inicio-deps-ajustes.test.mjs`) muta cada uno y busca los que falten.
    `accountBalanceHistory` y `settings` van aparte (`netWorthHistoryKey`, `settingsDeps`).
    `trRecompensas` (4.26.237): el libro de avisos de TR decide qué Round up sigue pendiente y suma
-   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+   al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
+   `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
+   (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 function stateDeps(state, keys){
   const s=state||{};
@@ -1679,7 +1735,20 @@ function netWorthSeries(state, options){
   // La categoría sola no acredita un traspaso propio: dos patas únicas, opuestas,
   // en bancos presentes y cercanas. Repetir el importe meses después no vuelve ambiguo ese par.
   Object.keys(byAmount).forEach(function(key){
-    const group=byAmount[key];if(!group.some(p=>p.cents<0))return;
+    const all=byAmount[key];if(!all.some(p=>p.cents<0))return;
+    /* #342 (02/12/2026): primero los pares que ya reconoce Gastos (`traspasoPropioDerivado`, 08), con
+       su misma ventana y su mismo día. Aquí había otro emparejado que exigía «traspaso» en una pata:
+       la llegada de TR en «ingreso» con la salida en «otros» era traspaso en Gastos y en Mi ciclo, y
+       la gráfica pintaba 2.050 € de más el día que el dinero estaba en las dos cuentas. Una sola
+       regla; si en la serie el par no sale único, sigue el emparejado de siempre. */
+    const der=all.filter(p=>traspasoPropioDerivado(p.expense,state));
+    der.forEach(function(a){
+      if(a.mate)return;
+      const b=der.filter(p=>p!==a&&!p.mate&&p.bank!==a.bank&&p.cents===-a.cents&&Math.abs(diaCivilDe(p.expense)-diaCivilDe(a.expense))<=TRASPASO_VENTANA_DIAS);
+      if(b.length!==1)return;
+      a.ownTransfer=b[0].bank;b[0].ownTransfer=a.bank;a.mate=b[0];b[0].mate=a;
+    });
+    const group=der.length?all.filter(p=>!p.mate):all;
     const hinted=group.filter(p=>p.expense.category==="traspaso");if(!hinted.length)return;
     group.sort((a,b)=>a.ms-b.ms);const mates=new Map();
     hinted.forEach(a=>{
@@ -1783,9 +1852,17 @@ function netWorthSeries(state, options){
     // Si el plan corresponde a un bróker con cuenta propia, sus cierres ya recogen
     // ese dinero. No convertirlo en una salida ni en otra aportación (regla de 6460a3a4).
     if(!plan&&transfer&&matches.some(p=>owned[p.ent])) return;
+    /* #342 (01/12/2026): si el bróker tiene su cuenta en la app reconstruida por movimientos y la
+       llegada de este importe está en ellos (±3 días, sin pareja de traspaso: p. ej. la fila
+       «Movimiento» de TR que quedó en «ingreso»), esa cuenta ya la suma. La salida no es enlace al
+       bróker: resta como cualquier salida. Antes quedaba neutra y el patrimonio subía dos veces. */
+    const llegaA=function(ent){
+      return !!flowBanks[ent]&&e.amount>0&&(byAmount[Math.abs(Math.round(e.amount*100))]||[]).some(function(b){
+        return b.bank===ent&&b.expense.amount<0&&!b.ownTransfer&&Math.abs(b.civil-row.civil)<=3; });
+    };
     const linked=plan||!!invKnown&&e.amount!==0&&(state.investments||[]).some(function(i){
       const name=String(i.ent||"").replace(/_/g," ").toLowerCase();
-      return (e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name));
+      return ((e.investmentId&&e.investmentId===i.id)||(target&&target===i.ent)||(name.length>=4&&text.includes(name)))&&!llegaA(i.ent);
     });
     // La categoría no prueba que el dinero siga en el patrimonio registrado: sin otra
     // pata propia, enlace a bróker o aportación periódica, es una salida (decisión 14/10).

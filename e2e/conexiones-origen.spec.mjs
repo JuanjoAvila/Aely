@@ -153,7 +153,10 @@ test("el selector sube en hoja sin teclado, y atrás va por pasos: hoja, pantall
 
 // Lo que deja `connect` antes de salir hacia el banco, y la vuelta de la web con ?bank=ok.
 // `lectura` es la respuesta de `bank-sync`, que corre sola nada más volver.
-const LECTURA_OK = { data: { ok: true, links: [{ aspsp: "Banco de Sabadell", ok: true, accounts: [] }, { aspsp: "CaixaBank", ok: true, accounts: [] }] }, error: null };
+// Cada banco con su saldo: desde la 4.26.277 uno «ok» sin cuentas sale como «saldo no leído» (⚠),
+// y un ⚠ de la lectura gana a «renovado» a propósito (lo vigila el test de la lectura que falla).
+const conSaldo = (uid, x) => [{ uid, ok: true, balances: [{ type: "ITAV", amount: x }] }];
+const LECTURA_OK = { data: { ok: true, links: [{ aspsp: "Banco de Sabadell", ok: true, accounts: conSaldo("s1", "700.00") }, { aspsp: "CaixaBank", ok: true, accounts: conSaldo("c1", "100.00") }] }, error: null };
 async function vuelveDeRenovar(page, banco, origen, lectura) {
   await page.addInitScript(([n, o]) => {
     if (sessionStorage.getItem("_e2eVuelta")) return;

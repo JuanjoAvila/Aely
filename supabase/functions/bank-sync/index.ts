@@ -12,7 +12,7 @@ import { decryptSessionId } from "../_shared/token_store.ts";
 import { withCors } from "../_shared/cors.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
-import { OB_DEMAND_MAX_PAGES, ackCursor, ackLinkKey, ackToken, chunkCursor, demandFloor, demandPlan, demandReadComplete, nextChunkDays, ymdAddDays, ymdSpan } from "./demand-window.ts";
+import { OB_DEMAND_MAX_PAGES, ackCursor, demandAccountDeadline, ackLinkKey, ackToken, chunkCursor, demandFloor, demandPlan, demandReadComplete, nextChunkDays, ymdAddDays, ymdSpan } from "./demand-window.ts";
 
 /* Los movimientos crudos no salen a `app_events`. El diagnóstico temporal del signo de TR
    guardaba hasta ocho payloads completos y seguía activo el 23/9, cuando apareció en telemetría
@@ -27,6 +27,39 @@ import { OB_DEMAND_MAX_PAGES, ackCursor, ackLinkKey, ackToken, chunkCursor, dema
 function obLogBank(raw: unknown): string {
   const names = ["CaixaBank", "Banco de Sabadell", "Revolut", "BBVA", "Santander", "Bankinter", "ING", "MyInvestor"];
   return names.find((name) => name.toLowerCase() === String(raw || "").toLowerCase()) || "banco";
+}
+
+/* #342 (01/12/2026): ¿QUÉ MANDA EL BANCO EN LAS FILAS QUE ACABAN EN «Movimiento»? Solo los NOMBRES de
+   los campos con algo dentro (un nivel de anidado: «bank_transaction_code.description»), nunca sus
+   valores: es lo que falta para decidir de dónde sacar el nombre sin adivinar. El comercio NO se
+   cambia en `mapTransaction`: en Trade Republic no hay ext_id y «Movimiento» es la identidad de la
+   fila (clave día|importe|comercio, gemelos pendiente→reservado y la pata de llegada de un traspaso
+   propio); otro nombre para filas ya guardadas las duplicaría. null si la fila ya tiene nombre.
+   Vive aquí y no en _shared: los arneses de bank-sync inyectan una lista cerrada de imports. */
+// deno-lint-ignore no-explicit-any
+function clavesSinNombre(t: any): string[] | null {
+  if (!t || typeof t !== "object" || mapTransaction(t).merchant !== "Movimiento") return null;
+  const lleno = (v: unknown): boolean => v != null && (typeof v !== "string" || v.trim() !== "")
+    && (Array.isArray(v) ? v.some(lleno) : typeof v !== "object" || Object.values(v as object).some(lleno));
+  const out: string[] = [];
+  for (const [k, v] of Object.entries(t)) {
+    if (!lleno(v)) continue;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      const sub = Object.entries(v as Record<string, unknown>).filter(([, x]) => lleno(x)).map(([s]) => k + "." + s);
+      out.push(...(sub.length ? sub : [k]));
+    } else out.push(k);
+  }
+  return out.sort();
+}
+/* Cuántas filas acaban en «Movimiento» y qué campos traían. Una línea por cuenta y solo si hay
+   alguna; banco de lista cerrada, nada más. */
+function logFilasSinNombre(raw: unknown, txs: unknown[]) {
+  const claves = new Set<string>();
+  let n = 0;
+  for (const t of txs) { const c = clavesSinNombre(t); if (c) { n++; c.forEach((k) => claves.add(k)); } }
+  if (!n) return;
+  const bank = String(raw || "").toLowerCase() === "trade republic" ? "Trade Republic" : obLogBank(raw);
+  console.log(JSON.stringify({ ev: "ob_sin_nombre", bank, filas: n, de: txs.length, claves: [...claves].sort() }));
 }
 
 function obReadFailureCode(err: unknown) {
@@ -258,14 +291,20 @@ Deno.serve(withCors(async (req: Request) => {
     const out: unknown[] = [];
     // deno-lint-ignore no-explicit-any
     const reads: any[] = [];
-    for (const link of links || []) {
-      // MULTI-CUENTA: recorre TODAS las cuentas del banco (columna `accounts`); si no la hay
-      // (enlaces antiguos), cae a la única `account_uid`. Cada cuenta va en su try/catch para
-      // que el fallo de una (o el banco caído) no tumbe a las demás.
+    // MULTI-CUENTA: recorre TODAS las cuentas del banco (columna `accounts`); si no la hay
+    // (enlaces antiguos), cae a la única `account_uid`. Cada cuenta va en su try/catch para
+    // que el fallo de una (o el banco caído) no tumbe a las demás.
+    // deno-lint-ignore no-explicit-any
+    const acctListOf = (link: any): any[] => (Array.isArray(link.accounts) && link.accounts.length)
       // deno-lint-ignore no-explicit-any
-      const acctList: any[] = (Array.isArray(link.accounts) && link.accounts.length)
-        ? link.accounts.filter((ac: any) => ac && typeof ac.uid === "string" && ac.uid.trim())
-        : (link.account_uid ? [{ uid: link.account_uid, iban: link.iban, name: null, currency: null }] : []);
+      ? link.accounts.filter((ac: any) => ac && typeof ac.uid === "string" && ac.uid.trim())
+      : (link.account_uid ? [{ uid: link.account_uid, iban: link.iban, name: null, currency: null }] : []);
+    // Cuentas que aún esperan turno en TODOS los bancos: el reloj de 60 s es de la petición
+    // entera, y aquí entran todos los bancos a la vez (`demandAccountDeadline`).
+    let accountsLeft = (links || []).reduce((n, l) => n + acctListOf(l).length, 0);
+    for (const link of links || []) {
+      // deno-lint-ignore no-explicit-any
+      const acctList: any[] = acctListOf(link);
       if (!acctList.length) {
         await sameLinkVersion(admin.from("bank_links")
           .update({ status: "expired", updated_at: new Date().toISOString() })
@@ -315,14 +354,14 @@ Deno.serve(withCors(async (req: Request) => {
       let auth401: unknown = null, authSession = "NO_CONSULTADA";
       for (const ac of acctList) {
         const uid = ac?.uid;
-        if (!uid || typeof uid !== "string") continue;
-        const accountDeadline = Math.min(deadline, Date.now() + 15000);
+        if (!uid || typeof uid !== "string") { accountsLeft--; continue; }
+        const accountDeadline = demandAccountDeadline(Date.now(), deadline, accountsLeft--);
         if (Date.now() >= accountDeadline) {
           lastErr = "timeout";
           acctOut.push({ uid, iban: ac.iban || null, ok: false, truncated: true, transactionError: "timeout", readReason: "time_limit", balances: [], count: 0, transactions: [] });
           continue;
         }
-        // H2: el saldo no puede consumir los 15 s y dejar sin intento al extracto.
+        // H2: el saldo no puede consumir el plazo de la cuenta y dejar sin intento al extracto.
         // 5 s es una reserva conservadora, no un óptimo medido. Las llamadas siguen en serie.
         const row: any = { uid, iban: ac.iban || null, name: ac.name || null, currency: ac.currency || null,
           ok: false, balanceOk: false, balances: [], count: 0, transactions: [] };
@@ -358,6 +397,7 @@ Deno.serve(withCors(async (req: Request) => {
         } else try {
           const tx = await fetchBankTransactions(jwt, uid, plan.windowStart, counted(uid, false), accountDeadline - Date.now());
           row.transactions = (tx.transactions || []).map(mapTransaction);
+          logFilasSinNombre(link?.aspsp_name, tx.transactions || []);
           row.count = row.transactions.length;
           row.ok = true;
           row.truncated = tx.truncated;

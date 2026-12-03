@@ -4,6 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
+import { trozoE2E } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -32,7 +33,7 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
      unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
                    scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
      beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
-     e2e           build + e2e funcionales (con --shard, el trozo i de N de Playwright)
+     e2e           build + e2e funcionales (con --shard, su trozo por peso: scripts/e2e-shards.mjs)
      e2e-perf      build + e2e de rendimiento, con un worker */
 function argOf(name) {
   const eq = process.argv.find((a) => a.startsWith(name + "="));
@@ -111,6 +112,7 @@ const steps = [
   ["cobros-parciales", ["node", "tests/cobros-parciales.test.mjs"]],
   ["recibos-centimos", ["node", "tests/recibos-centimos.test.mjs"]],
   ["amortizar-centimos", ["node", "tests/amortizar-centimos.test.mjs"]],
+  ["viaje", ["node", "tests/viaje.test.mjs"]],
   ["amortizar-resto-vencida", ["node", "tests/amortizar-resto-vencida.test.mjs"]],
   ["red-viva", ["node", "tests/red-viva.test.mjs"]],
   ["deudas-fin-centimos", ["node", "tests/deudas-fin-centimos.test.mjs"]],
@@ -130,6 +132,7 @@ const steps = [
   ["backup-snapshot", ["node", "tests/backup-snapshot.test.mjs"]],
   ["backup-sin-datos-banco", ["node", "tests/backup-sin-datos-banco.test.mjs"]],
   ["bank-merchant-category", ["node", "tests/bank-merchant-category.test.mjs"]],
+  ["ob-sin-nombre-claves", ["node", "tests/ob-sin-nombre-claves.test.mjs"]],
   ["logs-privacidad", ["node", "tests/logs-privacidad.test.mjs"]],
   ["help-assistant", ["node", "tests/help-assistant.test.mjs"]],
   ["guard-privacy", ["node", "scripts/guard-privacy.mjs"]],
@@ -172,6 +175,10 @@ const steps = [
   // Quitar un banco tiene que limpiar SU cuenta de Cartera, y un enlace a medio autorizar tiene
   // que avisar. Los tres sustos de CaixaBank del 11/9.
   ["quitar-banco-y-pendiente", ["node", "tests/quitar-banco-y-pendiente.test.mjs"]],
+  ["bancos-sin-cuentas", ["node", "tests/bancos-sin-cuentas.test.mjs"]],
+  // Mis bancos y Cartera, mismo saldo por cuenta (Mis bancos sumaba la base del anclaje, 2/12).
+  ["mis-bancos-saldo", ["node", "tests/mis-bancos-saldo.test.mjs"]],
+  ["mis-bancos-sin-conciliacion", ["node", "tests/mis-bancos-sin-conciliacion.test.mjs"]],
   // El día se agrupa en hora local, no en UTC: si no, el mismo día sale DOS veces de cabecera.
   // Se relanza solo con TZ=Europe/Madrid — en una máquina en UTC el fallo es invisible.
   ["dia-local-no-utc", ["node", "tests/dia-local-no-utc.test.mjs"]],
@@ -246,6 +253,8 @@ const steps = [
   ["inicio-deps-ajustes", ["node", "tests/inicio-deps-ajustes.test.mjs"]],
   ["inicio-mismo-dia", ["node", "tests/inicio-mismo-dia.test.mjs"]],
   ["inicio-transito-intereses", ["node", "tests/inicio-transito-intereses.test.mjs"]],
+  ["patrimonio-traspaso-broker", ["node", "tests/patrimonio-traspaso-broker.test.mjs"]],
+  ["patrimonio-traspaso-unico", ["node", "tests/patrimonio-traspaso-unico.test.mjs"]],
   ["cuenta-parte-mia", ["node", "tests/cuenta-parte-mia.test.mjs"]],
   ["informe-mes", ["node", "tests/informe-mes.test.mjs"]],
   ["jarvis-resumen", ["node", "tests/jarvis-resumen.test.mjs"]],
@@ -299,6 +308,8 @@ const steps = [
   ["plan-recibos-cerrado", ["node", "tests/plan-recibos-cerrado.test.mjs"]],
   ["te-deben-ingresos", ["node", "--test", "--test-concurrency=1", "tests/te-deben-ingresos.test.mjs"]],
   ["recibo-cargo-pendiente", ["node", "tests/recibo-cargo-pendiente.test.mjs"]],
+  ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
+  ["noti-publicidad", ["node", "tests/noti-publicidad.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],
   ["recibos-ya-pagados-banco", ["node", "--test", "tests/recibos-ya-pagados-banco.test.mjs"]],
@@ -326,6 +337,7 @@ const steps = [
   ["recibos-pausa-cifra", ["node", "--test", "tests/recibos-pausa-cifra.test.mjs"]],
   ["fin25-charge-months", ["node", "--test", "--test-concurrency=1", "tests/fin25-charge-months.test.mjs"]],
   ["saldos-cierres-por-clave", ["node", "--test", "tests/saldos-cierres-por-clave.test.mjs"]],
+  ["delta-mes-cuenta", ["node", "--test", "tests/delta-mes-cuenta.test.mjs"]],
   ["cuentas-clave-repetida", ["node", "--test", "tests/cuentas-clave-repetida.test.mjs"]],
   ["hist-pagos-mensuales", ["node", "tests/hist-pagos-mensuales.test.mjs"]],
   ["revo-metales-coste", ["node", "tests/revo-metales-coste.test.mjs"]],
@@ -349,6 +361,7 @@ const steps = [
   ["enlace-otro-banco-231", ["node", "tests/enlace-otro-banco-231.test.mjs"]],
   ["cifras-por-idioma", ["node", "tests/cifras-por-idioma.test.mjs"]],
   ["rol-cuenta-sin-salto", ["node", "tests/rol-cuenta-sin-salto.test.mjs"]],
+  ["rol-cuenta-inversion", ["node", "tests/rol-cuenta-inversion.test.mjs"]],
   ["ota-bases-espejo", ["node", "tests/ota-bases-espejo.test.mjs"]],
   ["hist-dia-local", ["node", "tests/hist-dia-local.test.mjs"]],
   ["hist-fecha-que-baila", ["node", "tests/hist-fecha-que-baila.test.mjs"]],
@@ -370,6 +383,9 @@ const steps = [
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
+  ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
+  ["hogar-aportacion", ["node", "tests/hogar-aportacion.test.mjs"]],
+  ["hogar-aportacion-ingreso", ["node", "tests/hogar-aportacion-ingreso.test.mjs"]],
   ["apk-sin-token-ingest", ["node", "tests/apk-sin-token-ingest.test.mjs"]],
   ["sugerencia-apuntar", ["node", "tests/sugerencia-apuntar.test.mjs"]],
   ["hist-cashback-par", ["node", "tests/hist-cashback-par.test.mjs"]],
@@ -443,6 +459,7 @@ const denoEnLista = [
   "supabase/functions/bank-sync/demand-window.test.ts",
   "supabase/functions/bank-sync/attempt-budget.test.ts",
   "supabase/functions/bank-sync/overflow-resume.test.ts",
+  "supabase/functions/bank-sync/demand-deadline.test.ts",
   "supabase/functions/bank-disconnect/lifecycle.test.ts",
   "supabase/functions/bank-callback/generation-fence.test.ts",
   "supabase/functions/_shared/imports-fijos.test.ts",
@@ -537,7 +554,7 @@ if (runDeno) {
       ? ["test", "--cached-only", "--no-lock", "--no-prompt", "--node-modules-dir=none", "--allow-read=supabase/functions,src/modules", "--fail-fast=1", testFile]
       : /myinvestor-(counter|token-race)\.test|bank-callback\/generation-fence\.test/.test(testFile)
       ? ["test", "--node-modules-dir=none", "--allow-read=supabase/functions", ...(testFile.includes("generation-fence.test") ? ["--fail-fast=1"] : []), testFile]
-      : /imports-fijos\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test/.test(testFile)
+      : /imports-fijos\.test|bank-sync\/demand-deadline\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test/.test(testFile)
       ? ["test", "--allow-read=supabase/functions", testFile]
       : testFile.includes("crypto.test")
       ? ["test", "--allow-env", testFile]
@@ -587,11 +604,12 @@ if (!e2ePart) {
   // daba 108/109 ms en dos completas y pasaba aislado (15/9). Medir después conserva
   // el umbral real; los funcionales siguen en paralelo y ningún caso del plan se pierde.
   const isPerf = p => p.replaceAll("\\", "/").endsWith("/tr-emparejado-rendimiento.spec.mjs") || p.replaceAll("\\", "/").endsWith("/dashboard-memo-profile.spec.mjs") || p.replaceAll("\\", "/").endsWith("/inicio-v42-rendimiento.spec.mjs") || /(?:^|\/)rendimiento(?:-(?:tabs|sostenido))?\.spec\.mjs$/.test(p.replaceAll("\\", "/"));
-  // En un trozo, un shard puede quedarse sin specs (plan acotado a pocos ficheros): eso es un
-  // verde legítimo, no un «No tests found». Rendimiento NUNCA se trocea: va en su propio job.
+  // El trozo lo decide scripts/e2e-shards.mjs por peso medido, no `--shard` de Playwright (que
+  // reparte por número de tests y dejaba un trozo con el doble de tiempo que otro, #535). Un trozo
+  // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
+  // Rendimiento NUNCA se trocea: va en su propio job.
   const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", specs.filter(p => !isPerf(p)),
-      shard ? ["--shard=" + shard, "--pass-with-no-tests"] : []]] : []),
+    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), []]] : []),
     ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
   ];
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");

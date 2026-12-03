@@ -15,6 +15,8 @@ function lastPaydayOf(expenses, nowMs, delSet, eligible){
   (expenses||[]).forEach(function(e){
     // Un posible duplicado no confirma que haya entrado dinero; no puede reiniciar el límite.
     if(!e || e.possibleDup || !(e.amount<=-200) || eligible && !eligible(e)) return;
+    // La aportación del hogar (01/12/2026) es dinero de otra persona para la casa: no es un cobro tuyo.
+    if(CAT_HOGAR_IN[e.category]) return;
     if(expenseIsTombstoned(e,delSet)) return;
     if(!isFinite(new Date(e.date).getTime())) return;
     const ms=dateMs(e.date);
@@ -33,7 +35,7 @@ function budgetPaydayOf(state, nowMs, expenses){
 }
 // Los ingresos periódicos de Plan que pueden ser una nómina. Se calculan una vez por recorrido.
 function nominaFlowsOf(state){
-  return (state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&Number(f.amount)>=200; });
+  return (state.flows||[]).filter(function(f){ return f&&f.kind==="income"&&!f.once&&!f.hogar&&Number(f.amount)>=200; });
 }
 /* ¿Este ingreso es la nómina? La MISMA identificación que abre Mi ciclo (`budgetPaydayOf`), sin
    su ventana de 45 días: el mes natural la usa para dejar la nómina fuera de lo que devuelve
@@ -167,6 +169,8 @@ function gastosFilaVista(filtrados, cajones){
   const en=new Set(filtrados);
   return function(e, st){
     if(!en.has(e)) return 0;
+    // La aportación de la pareja sale en «ingreso», pero no entra en el titular (01/12/2026).
+    if(CAT_HOGAR_IN[e.category]) return 0;
     const bk=expenseBucket(e, st);
     if(GX_NO_SUMA[bk] && cajones.indexOf(bk)===-1) return 0;
     return e.amount>0||e.amount<0 ? e.amount : 0;
@@ -868,7 +872,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       }
       return Object.assign({},invState,fuera);
     });
-    const cc=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT]).find(function(x){ return x.id===newCat; });
+    const cc=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT,APORTE_HOGAR_CAT]).find(function(x){ return x.id===newCat; });
     if(showToast) showToast(tf("v4_moved_cat",{cat:(cc?cc.icon+" ":"")+catName(newCat)}));
   };
   // La pareja reconocida al leer no toca ninguna fila: decir que no es solo apuntar el veto, que viaja entre móviles.
@@ -970,7 +974,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const repone=!!de&&reciboNoDe(state,fixedId,reciboNoIdentidad(ex),ex.id).length>0&&admiteMarcaDe(ex,de);
     if(!f&&!repone) return;
     const warnings=f?fixedPaymentManualLinkWarnings(state,ex,f,y,m,today):[];
-    const sub=repone?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(f.bankAmount>0?f.bankAmount:occAmountIn(f,m,y))});
+    const sub=repone?tf("f_recibo_marca",{name:de.name}):tf("f_receipt_confirm_sub",{merchant:ex.merchant,amount:eur(ex.amount),bank:entOf(expenseBankOf(ex)).label,date:fmtIsoCorto(ds),planned:entOf(accOf(f)).label,expected:eur(fixedBancoIn(f,m,y))});
     askConfirm({title:tf("f_receipt_confirm",{name:de.name}),
       sub:warnings.length?React.createElement("span",null,sub,React.createElement("span",{style:{display:"block"},"data-testid":"receipt-manual-link-warning"},warnings.map(function(w){ return tf("f_receipt_possible_same",{name:w.name,date:fmtIsoCorto(w.date)}); }).join(" · "))):sub,
       ok:t(warnings.length?"f_receipt_other_payment":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
@@ -2244,7 +2248,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       bucketSel:bucketSel, setBucketSel:setBucketSel,
       bankOpts:bankOpts, diarioEnts:diarioEnts, debts:state.debts,
       preset:preset, setPreset:ponPreset, presetDef:presetDef, periodoExtra:periodoExtra,
-      masGastadas:masGastadas, nVer:filtered.length, lastSync:state.lastSync
+      masGastadas:masGastadas, nVer:filtered.length, lastSync:state.lastSync, conHogar:!!state.convivencia
     }),
     React.createElement(ExpenseDetailSheet,{
       exp:detailId?(state.expenses||[]).find(function(e){ return e.id===detailId; }):null,
@@ -2268,7 +2272,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           const next=Object.assign({},current);delete next[key];return next;
         });});
       },
-      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso
+      showToast:showToast, state:state, noEsTraspaso:noEsTraspaso, setApp:set
     }),
     undoDelete && ReactDOM.createPortal(
       React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"expense-undo"},
@@ -2729,7 +2733,8 @@ function grisDeGasto(e, bucket){
   if(bucket==="neutra" && e && e.category==="inversion" && (e.amount||0)>0) return "inversion";
   // El traspaso, en los dos sentidos: las dos patas son el mismo dinero cambiando de cuenta.
   // Sin esa categoría en la fila también: la pareja reconocida al leer (`traspasoPropioDerivado`).
-  if(bucket==="neutra" && e && e.category!=="inversion" && e.category!=="deudas") return "traspaso";
+  // La aportación del hogar tampoco es un traspaso tuyo: va suelta, con su categoría (01/12/2026).
+  if(bucket==="neutra" && e && e.category!=="inversion" && e.category!=="deudas" && !CAT_HOGAR_IN[e.category]) return "traspaso";
   return null;
 }
 /* ¿Va plegada en su bloque del día? Los recibos no (van sueltos desde el 26/10/2026). La usan la
@@ -3084,7 +3089,7 @@ function filterSelLabel(id, debts){
    «Restablecer» arriba y un solo botón abajo que dice cuántos movimientos va a enseñar. Los
    filtros se aplican al tocarlos, como siempre: el botón solo cierra, y su número es el de la
    lista que queda debajo (`nVer`), no una cuenta aparte que pudiera no cuadrar con ella. */
-function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, bucketSel, setBucketSel, bankOpts, diarioEnts, debts, preset, setPreset, presetDef, periodoExtra, masGastadas, nVer, lastSync}){
+function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, bucketSel, setBucketSel, bankOpts, diarioEnts, debts, preset, setPreset, presetDef, periodoExtra, masGastadas, nVer, lastSync, conHogar}){
   const swipe=useSheetSwipe(!!open, onClose);
   useBackClose(!!open, swipe.close);
   const [qCat,setQCat]=useState("");
@@ -3102,7 +3107,10 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   /* `deudas` sigue siendo la marca interna que evita contar dos veces la cuota, pero no se pinta
      como categoría normal: cada deuda del Plan tiene su filtro propio (feedback 24/9). */
   const debtList=(debts||[]).filter(function(d){ return d && d.id; });
-  const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT]);
+  /* «Aportación pareja» solo existe para quien ha configurado la convivencia (02/12/2026): al resto de
+     la familia le sobraría una categoría que nunca va a tener. Basta con que la haya configurado alguna
+     vez (aunque ya no esté activa), para poder seguir filtrando las aportaciones que quedaron. */
+  const allCats=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT],conHogar?[APORTE_HOGAR_CAT]:[]);
   const needle=qCat.trim().toLowerCase();
   const cats=needle
     ? allCats.filter(function(c){ return catName(c.id).toLowerCase().indexOf(needle)!==-1 || c.id.indexOf(needle)!==-1; })
@@ -3240,7 +3248,7 @@ function expensePaymentLabelUI(state,e,kind,relation){
   var rows=(kind==="debt"?state.debts||[]:(state.fixed||[]).concat(state.oneoffs||[])).filter(function(x){return x&&x.id===id;});
   return rows.length===1&&String(rows[0].name||"").trim()?tf("f_link_unconfirmed",{name:rows[0].name}):"—";
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -3335,7 +3343,9 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const ultimoAjusteRef=useRef(null);
   const despliegue=useDespliegue(!!adjustOpen);
   const auto=!!(exp && exp.source && exp.source!=="manual");
-  const catList=useMemo(()=>XC.concat(exp&&exp.category==="bizum"?[CAT.bizum]:[],INVERSION_CAT,TRASPASO_CAT),[exp&&exp.category]);
+  // La aportación del hogar solo se ofrece en un ingreso y con la convivencia activa (01/12/2026).
+  const conHogar=!!(exp&&exp.amount<0&&convivenciaDe(state));
+  const catList=useMemo(()=>XC.concat(exp&&exp.category==="bizum"?[CAT.bizum]:[],INVERSION_CAT,TRASPASO_CAT,conHogar?[APORTE_HOGAR_CAT]:[]),[exp&&exp.category,conHogar]);
   // ExpenseDetailSheet permanece premontado: esta pasada O(n) ocurre al preparar Gastos, no al
   // tocar una fila. Al abrir solo se garantiza que la categoría actual esté entre ocho chips.
   const fichaCatsBase=useMemo(function(){
@@ -3433,6 +3443,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
     parDerivado&&noEsTraspaso&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-traspaso-no",onClick:function(){ noEsTraspaso(exp); }},t("f_traspaso_no")),
     calOpen && React.createElement(McCal,{value:dateIso,onPick:function(iso){ setCalOpen(false); saveEdit(exp,{date:iso}); }}),
     duplicate,paired,reciboAviso,
+    // «¿Es la aportación del hogar?» en un ingreso que se le parece (01/12/2026).
+    exp.amount<0&&setApp&&convivenciaDe(state)&&React.createElement(AporteHogarAviso,{state:state,set:setApp,ex:exp,showToast:showToast}),
     sourceActionStatus&&sourceActionStatus.id===exp.id&&React.createElement("div",{role:"status","data-testid":"exp-source-save-status"},React.createElement("div",null,t(sourceActionStatus.status==="pending"?"f_source_pending":"f_source_save_error")),sourceActionStatus.status==="error"&&React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"exp-source-refresh",onClick:function(){refreshSourceAction().catch(function(){});}},t("f_source_refresh"))),
     !parDerivado&&incomePlan&&incomeOffer===incomePlan&&React.createElement("div",{"data-testid":"exp-income-own-controls"},
       incomePlan.category==="ingreso"&&React.createElement("div",{className:"hint"},t("f_incomeown_income_hint")),

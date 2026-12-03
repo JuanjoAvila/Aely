@@ -29,16 +29,29 @@ async function abreCargo(page, iso, expenses) {
   return ficha;
 }
 
-test("pendiente del banco: se ve aparte, no se puede elegir y no dice «Sin cargos»", async ({ page }) => {
+test("pendiente del banco: se ve aparte, no se enlaza y no dice «Sin cargos»", async ({ page }) => {
   const ficha = await abreCargo(page, "2026-11-01T21:04:00+01:00", [cargo()]);
   const pend = ficha.getByTestId("recibo-cargos-pend");
   await expect(pend.locator(".pr6-cand")).toHaveCount(1);
   await expect(pend).toContainText("GOOGLE");
-  await expect(pend).toContainText("Pendiente del banco");
-  await expect(pend.locator("button")).toHaveCount(0);
+  await expect(pend).toContainText("Pendiente del banco · tócalo para darlo por pagado");
   await expect(ficha.getByTestId("recibo-cargos").locator(".pr6-cand")).toHaveCount(0);
   await expect(ficha.locator(".pr6-empty")).toHaveCount(0);
   await expect(ficha).not.toContainText("Sin cargos de Sabadell");
+});
+
+/* Beta 4.26.277 (2/12/2026): el cargo de YouTube llevaba horas en Gastos y la fila pendiente no
+   dejaba hacer nada. Tocarla lo marca a mano (su palabra, no una prueba): el recibo sale de
+   pendientes, sin enlazarse al cargo, y al confirmarse el banco se enlaza como siempre. */
+test("pendiente del banco: tocarlo da el recibo por pagado a mano, sin enlazar el cargo", async ({ page }) => {
+  const ficha = await abreCargo(page, "2026-11-02T21:04:00+01:00", [cargo()]);
+  await ficha.getByTestId("recibo-cargos-pend").locator('[data-cargo-pend="g1"]').click();
+  await expect(page.getByText("Video Premium marcado a mano")).toBeVisible();
+  const recibos = page.locator('.page-live .v4-screen > [data-seg="recibos"]');
+  await expect(recibos.getByTestId("plan-due").locator(".v4-charge").filter({ hasText: "Video Premium" })).toHaveCount(0);
+  const recibo = () => page.evaluate(() => (JSON.parse(localStorage.getItem("micartera_v3") || "{}").fixed || []).find((x) => x.id === "vid"));
+  await expect.poll(async () => Object.values((await recibo()).pagadoAMano || {})).toEqual([2]);
+  expect(JSON.stringify(await recibo())).not.toContain("g1");
 });
 
 test("confirmado por el banco: sale en la lista normal y elegirlo lo da por pagado", async ({ page }) => {

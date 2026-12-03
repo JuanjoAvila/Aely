@@ -117,6 +117,23 @@ test("cuatro apartados en orden, Restablecer arriba, «Ver N» abajo y lo de ent
   await expect(hoja(page).locator(".v4-filter-cats-toggle")).toHaveAttribute("aria-expanded", "false");
 });
 
+/* «Aportación pareja» (4.26.276) solo sale en la hoja a quien tiene configurada la convivencia: al resto
+   de la familia le sobraría una categoría que nunca va a tener (el caso de arriba, sin ella, sigue en 36). */
+test("con la convivencia configurada, «Las N» suma «Aportación pareja»", async ({ page }) => {
+  await seedLoggedInDashboard(page, { ...base, expenses, convivencia: { activa: true, desde: "2026-09-01", importe: 600 } });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await expect(gastosCifra(page)).toBeVisible();
+  await gastosAbreFiltros(page);
+  const n = await page.evaluate(() => CATEGORIES.length + 4);
+  await expect(hoja(page).locator(".v4-filter-cats-toggle")).toHaveText(`Las ${n} ›`);
+  await hoja(page).locator(".v4-filter-cats-toggle").click();
+  await expect(hoja(page).locator("#gastos-filter-cats-body")).toContainText("Aportación pareja");
+});
+
 test("cada toque filtra en vivo y «Ver N» cuadra con la lista; Restablecer vuelve a lo de entrada", async ({ page }) => {
   await abre(page);
   await gastosAbreFiltros(page);

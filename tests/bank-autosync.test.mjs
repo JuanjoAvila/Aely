@@ -12,7 +12,7 @@ const cut = (s, from, to) => { const a = s.indexOf(from), b = s.indexOf(to, a); 
 const madrid = cut(motor, "var _mcMadridYmdFmt=null;", "function closedMonthWindow(");
 const auto = cut(motor, "const BANK_AUTO_GAP_MS=", "/* UN BANCO POR PETICION");
 const limited = core.match(/function bankRateLimited\(e\)\{[^\n]+\}/)[0];
-const bankSyncSrc = cut(core, "    async bankSync(body){", "    // IMPORTAR HISTÓRICO");
+const bankSyncSrc = cut(core, "    async bankSync(body, aspsps){", "    // IMPORTAR HISTÓRICO");
 const histSrc = cut(core, "    async bankSyncHistory(dateFrom, aspsps){", "    // Quita un banco enlazado");
 
 function sandbox() {
@@ -20,7 +20,7 @@ function sandbox() {
   const localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } };
   const ctx = { localStorage, Intl, Date, JSON, Math, Number, String, isFinite, Error, Object, Array, console };
   vm.createContext(ctx);
-  vm.runInContext(madrid + auto + limited + ";this.api={BANK_AUTO_GAP_MS,BANK_AUTO_MAX_DIA,bankAutoDia,bankAutoToca,bankAutoAnota,bankAutoPara,bankAutoFrena,bankAutoLee,bankAutoCuenta,bankAutoPausa};", ctx);
+  vm.runInContext(madrid + auto + limited + ";this.api={BANK_AUTO_GAP_MS,BANK_AUTO_MAX_DIA,bankAutoDia,bankAutoToca,bankAutoAnota,bankAutoPara,bankUltimaGeneral,bankSelloSolo,bankAutoFrena,bankAutoLee,bankAutoCuenta,bankAutoPausa};", ctx);
   return { ctx, store, api: ctx.api };
 }
 
@@ -142,6 +142,32 @@ await testAsync("cada lectura (también la del botón y el histórico) suma una 
   assert.equal(reg.n, 3); assert.equal(reg.pausa, "");
   assert.equal(s.api.bankAutoToca(reg, realNow() - 7 * H, realNow()), false, "3 hoy: la sola ya no sale");
 });
+// Retoque del fallo 4 de la 277: leer UN banco desde su ficha no es la lectura de todos. Si
+// contaba como tal, la sola de los demás se retrasaba hasta 6 h sin que nadie los hubiera leído.
+await testAsync("leer un solo banco no aplaza la lectura sola de los demás", async () => {
+  let body = null;
+  const s = cloudWith(async (_f, o) => { body = o.body; return { data: { ok: true, links: [{ aspsp: "Banco Sabadell", ok: true, accounts: [] }] }, error: null }; });
+  const T = realNow();
+  s.ctx.localStorage.setItem("_bankAutoSync", JSON.stringify({ dia: s.api.bankAutoDia(T), n: 1, at: T - 7 * H, pausa: "" }));
+  await s.ctx.cloudObj.bankSync({ recoverGaps: true }, ["Banco Sabadell"]);
+  assert.deepEqual(Array.from(body.aspsps), ["Banco Sabadell"]);
+  const reg = JSON.parse(s.store._bankAutoSync);
+  assert.equal(reg.n, 2, "entra en el tope del día");
+  assert.equal(reg.at, T - 7 * H, "pero no mueve la hora de la última lectura general");
+  // El estado: `lastBankSync` se sella igual (marca del acuse), y la general sigue siendo la de antes.
+  const prev = { lastBankSync: T - 7 * H };
+  const st = Object.assign({}, prev, { lastBankSync: T }, s.api.bankSelloSolo(prev, T));
+  assert.equal(s.api.bankUltimaGeneral(st), T - 7 * H);
+  assert.equal(s.api.bankAutoToca(reg, s.api.bankUltimaGeneral(st), T), true, "a las 7 h de leerlos todos, toca");
+  // Dos de un banco seguidas no pierden la general.
+  const st2 = Object.assign({}, st, { lastBankSync: T + 1 }, s.api.bankSelloSolo(st, T + 1));
+  assert.equal(s.api.bankUltimaGeneral(st2), T - 7 * H);
+  // Lee todo otro móvil (aunque no conozca estos campos): vuelve a mandar `lastBankSync`.
+  assert.equal(s.api.bankUltimaGeneral(Object.assign({}, st2, { lastBankSync: T + 2 })), T + 2);
+  // La lectura de todos sí mueve la hora.
+  await s.ctx.cloudObj.bankSync({ recoverGaps: true });
+  assert.ok(JSON.parse(s.store._bankAutoSync).at >= T);
+});
 await testAsync("un 429 del servidor pausa hasta mañana y el error sigue llegando a quien llamó", async () => {
   const err = Object.assign(new Error("x"), { context: { status: 429 } });
   const s = cloudWith(async () => ({ data: null, error: err }));
@@ -169,7 +195,7 @@ const main = read("src/modules/11-app-main.js");
 test("App lanza la sola con opts.auto, tras el pull, en idle y fuera del modo pruebas", () => {
   const eff = cut(main, "  /* LOS BANCOS AL DÍA SIN TOCAR NADA", "  /* ── Auto-refresh de brókers");
   assert.match(eff, /runBankSync\(\{auto:true\}\)/);
-  assert.match(eff, /bankAutoToca\(bankAutoLee\(\), s\.lastBankSync, Date\.now\(\)\)/);
+  assert.match(eff, /bankAutoToca\(bankAutoLee\(\), bankUltimaGeneral\(s\), Date\.now\(\)\)/);
   assert.match(eff, /mcSandbox\(\)/);
   assert.match(eff, /pullOkRef\.current/);
   assert.match(eff, /mcScheduleIdle/);
@@ -177,7 +203,9 @@ test("App lanza la sola con opts.auto, tras el pull, en idle y fuera del modo pr
 });
 test("la sola calla sus fallos: el banner de bancos ya los enseña", () => {
   const sync = cut(main, "  const runBankSync=function(opts){", "  /* EL ACUSE SE GUARDA");
-  assert.match(sync, /if\(!opts\.auto\) avisaSync\(opts\.manual\?opts:null, "⚠ "\+msg\)/);
+  // A mano el banco caído sale en su fila de `filasSyncBancos` (4.26.277), no en un aviso aparte.
+  assert.match(sync, /if\(!opts\.auto && !opts\.manual\) avisaSync\(null, "⚠ "\+msg\)/);
+  assert.match(sync, /if\(opts\.manual && links\.length\)\{\s*filasSyncBancos\(/);
   assert.match(sync, /if\(opts\.manual\) avisaSync\(opts,[\s\S]*else if\(!opts\.auto\) mcSiRedViva\(/);
 });
 

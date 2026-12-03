@@ -16,6 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS } from "../scripts/unit-shards.mjs";
 import { ciJobs, planFromFiles, planCompleto, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
+import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO } from "../scripts/e2e-shards.mjs";
 import * as sv from "../scripts/suite-verificada.mjs";
 const { matrizCompleta, veredictoJobs, planLogCompleto, buscarVerificada, veredictoPromote, shaDelLog,
   shaDePasos, descargarLog, PASO_PLAN_COMPLETO } = sv;
@@ -210,6 +211,25 @@ t("beta-sources entero va en varios procesos (OOM del deploy de la 4.26.274)", (
   assert.deepEqual(procesosBetaSources("", { BETA_SOURCES_ONLY: "Inicio" }), [""], "con filtro, un solo proceso");
   const rt = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
   assert.ok(rt.includes("procesosBetaSources(shard, process.env)"), "run-tests usa el reparto en procesos");
+});
+
+t("e2e por peso: la unión de los trozos es la suite funcional entera y ningún trozo es el cuello (#535)", () => {
+  const specs = fs.readdirSync(path.join(root, "e2e"), { recursive: true })
+    .filter((p) => p.endsWith(".spec.mjs")).map((p) => "e2e/" + p.replaceAll("\\", "/"));
+  for (const k of Object.keys(PESOS_E2E)) assert.ok(specs.includes(k), "PESOS_E2E nombra un spec que no existe: " + k);
+  const peso = (x) => PESOS_E2E[x] ?? PESO_E2E_DEFECTO;
+  for (const N of [E2E_SHARDS, 3]) {
+    const trozos = Array.from({ length: N }, (_, i) => trozoE2E(specs, (i + 1) + "/" + N));
+    const union = trozos.flat();
+    assert.equal(union.length, new Set(union).size, "un spec en dos trozos (N=" + N + ")");
+    assert.deepEqual([...union].sort(), [...specs].sort(), "la unión no es la suite (N=" + N + ")");
+    const carga = trozos.map((tr) => tr.reduce((s, x) => s + peso(x), 0));
+    // Con --shard de Playwright el peor trozo cargaba el doble que el mejor (2383 s frente a 1028).
+    assert.ok(Math.max(...carga) <= Math.min(...carga) * 1.15, "reparto desequilibrado (N=" + N + "): " + carga);
+  }
+  assert.deepEqual(trozoE2E(["e2e/a.spec.mjs"], ""), ["e2e/a.spec.mjs"]);
+  const rt = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
+  assert.ok(rt.includes("trozoE2E(") && !rt.includes('"--shard=" + shard'), "run-tests reparte los e2e por peso, no con --shard de Playwright");
 });
 
 console.log("\n" + n + " ✓");

@@ -57,9 +57,10 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   /* Las tres opciones con su FRASE. Eran tres chips sueltos y la explicación vivía en letra
      pequeña al final de la tarjeta, así que había que bajar a buscarla para saber qué hacía cada
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
-     ser la cuenta principal (eso es TR). */
+     ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
+     para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"]];
+    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
@@ -81,17 +82,17 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     .sort(function(x,y){ return dateMs(y.date)-dateMs(x.date); });
   const histKey=a.accountOrderKey||(a._obKey?("ob:"+a._obKey):("acc:"+a.id));
   const limite14=new Date(); limite14.setHours(0,0,0,0); limite14.setDate(limite14.getDate()-13);
-  const allHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
+  const fullHistory=((state.accountBalanceHistory||{})[histKey]||[]).filter(function(p){
     return p&&p.day&&Number.isFinite(Number(p.value));
-  }).slice(-31);
+  });
+  const allHistory=fullHistory.slice(-31);
   const history=allHistory.filter(function(p){
     return p&&p.day&&dateMs(p.day+"T12:00:00")>=limite14.getTime()&&Number.isFinite(Number(p.value));
   }).slice(-14);
   const spark=history.map(function(p){ return Number(p.value); });
   const sparkMin=Math.min.apply(null,spark), sparkMax=Math.max.apply(null,spark), sparkSpan=sparkMax-sparkMin;
-  const hoy=new Date(), inicioMesKey=hoy.getFullYear()+"-"+String(hoy.getMonth()+1).padStart(2,"0")+"-01";
-  const monthPoint=allHistory.find(function(p){ return p.day===inicioMesKey; });
-  const deltaMes=!missingFx&&monthPoint?saldoHoy-Number(monthPoint.value):null;
+  const baseMes=accountMonthBase(fullHistory,new Date());
+  const deltaMes=!missingFx&&baseMes?saldoHoy-baseMes.value:null;
   const cuentasMismaEnt=(state.accounts||[]).filter(function(x){ return x.ent===a.ent; }).length+
     (state.obAccounts||[]).filter(function(x){ return x.ent===a.ent; }).length;
   const projected=!missingFx&&cuentasMismaEnt===1&&totals.projectedByBank&&Number.isFinite(totals.projectedByBank[a.ent])
@@ -110,7 +111,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
     // Caducada sin aviso pendiente: sincronizar no la arregla, hay que volver a dar permiso al banco.
     if(caducada&&typeof onReconnectBank==="function"){ onReconnectBank(a.aspsp); return; }
-    if(typeof onBankSync==="function") onBankSync();
+    // Solo el banco de esta cuenta (fallo 4 de la 277): el botón de arriba de Cartera sigue leyendo todos.
+    if(typeof onBankSync==="function") onBankSync({soloBanco:true, ent:a.ent||null, aspsp:a.aspsp||null});
   };
   const verTodos=function(){
     const nav=document.querySelector('.botnav-tab[data-tour="gastos"]');
@@ -187,7 +189,9 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):eur(saldoHoy)),
           (deltaMes!=null&&Math.abs(deltaMes)>=.005 || projected!=null || stale) && React.createElement("div",{className:"v4-account-balance-meta"},
             deltaMes!=null&&Math.abs(deltaMes)>=.005 && React.createElement("span",{className:"v4-account-delta"+(deltaMes<0?" down":"")},
-              tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
+              baseMes.desde
+                ? tf(deltaMes<0?"ac_delta_since_down":"ac_delta_since",{x:eur(Math.abs(deltaMes)),d:Number(baseMes.desde.slice(8))})
+                : tf(deltaMes<0?"ac_delta_month_down":"ac_delta_month",{x:eur(Math.abs(deltaMes))})),
             projected!=null && React.createElement("span",null,tf("ac_eom",{x:eur(projected)})),
             stale && React.createElement("span",{className:"v4-account-stale"},staleDay?tf("st_stale",{day:staleDay}):t("pt_ob_stale"))),
           !missingFx&&history.length>=2
@@ -429,6 +433,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
       if(dy) return t("rl_diario");
       if(fx) return t("rl_fijos");
+      if(accInversion(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).
@@ -468,7 +473,13 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         const hasPrimary=(s.accounts||[]).some(function(x){ return accDaily(x); });
         let ns=s;
         if(r==="fijos"){
-          if(isPrimary) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          if(isPrimary||accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
+          return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
+        }
+        /* Inversión: el rol va en la cuenta (sea o no la diaria) y su banco sale de los de gasto
+           diario, o sus compras seguirían sumando al presupuesto por `expenseBanks`. */
+        if(r==="inversion"){
+          ns=applyAccountRole(ns, totals, a.id, "inversion");
           return patchSet(ns,{expenseBanks:drop(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
         }
         if(r==="diario"){
@@ -476,16 +487,21 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             ns=applyAccountRole(ns, totals, a.id, "diario");
             return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
           }
+          // Como EXTRA el rol de la cuenta no cambia: una de inversión vuelve antes a recibos, o
+          // seguiría pintándose «Para inversiones» con el banco ya contando.
+          if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
           return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:add(dOnly,a.ent)});
         }
         if(isPrimary || !hasPrimary){
           ns=applyAccountRole(ns, totals, a.id, "ambos");
           return patchSet(ns,{dailyOnlyBanks:drop(dOnly,a.ent)});
         }
+        if(accInversion(a)) ns=applyAccountRole(ns, totals, a.id, "fijos");
         return patchSet(ns,{expenseBanks:add(eb,a.ent), dailyOnlyBanks:drop(dOnly,a.ent)});
       });
     };
     const rolVistaOf=function(a){
+      if(accInversion(a)) return "inversion";
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
       if(dy&&fx) return "ambos";
       if(dy) return "diario";
@@ -731,9 +747,29 @@ function fixedSoloMes(e,y,m){
 }
 // importe del cobro EN EL MES m. Si hay `schedule` (importes a medida, p.ej. seguro 172,05 + 166,94)
 // usa ese importe; si es anual sin schedule reparte el total entre los meses marcados; si no, amount.
+/* CORTE DE UN RECIBO A MEDIAS (convivencia, 01/12/2026). Al pasar a la aportación fija del hogar,
+   el recibo que pagabas a medias vuelve a ser entero desde el corte, pero los meses de antes siguen
+   siendo lo que fueron: `repartoHasta` ("AAAA-MM-DD", último día a medias), `repartoAmount` (tu
+   parte entonces) y `repartoBankAmount` (lo que cobraba el banco). Sin año no aplica (medias).
+   → {amt, bank} ese mes, o null. Lo ponen `convivenciaCortarRepartos` y su deshacer. */
+function repartoCorteIn(e,y,m){
+  const k=/^(\d{4})-(\d{2})-\d{2}$/.exec(String(e&&e.repartoHasta||""));
+  if(!k||y==null||!(Number(e.repartoAmount)>0)) return null;
+  if(y*12+m>Number(k[1])*12+Number(k[2])) return null;
+  return {amt:Number(e.repartoAmount), bank:Number(e.repartoBankAmount)>0?Number(e.repartoBankAmount):Number(e.repartoAmount)};
+}
+/* Lo que cobró el banco por un recibo ESE mes, con el corte del hogar (01/12/2026): un mes de antes
+   del corte cobró el bruto de entonces. Para casar cargos y lo previsto de meses pasados. */
+function fixedBancoIn(e,m,y){
+  const c=repartoCorteIn(e,y,m);
+  if(c&&!fixedSoloMes(e,y,m)) return c.bank;
+  return fixedCargoBanco(e,m,y);
+}
 function occAmountIn(e,m,y){
   const o=fixedSoloMes(e,y,m);
   if(o&&typeof o.amt==="number"&&isFinite(o.amt)&&o.amt>=0) return o.amt;
+  const c=repartoCorteIn(e,y,m);
+  if(c&&!(e.schedule&&e.schedule.length)&&e.freq!=="año"&&e.freq!=="anual") return c.amt;
   if(e.schedule && e.schedule.length){ const s=e.schedule.find(x=>x.m===m); return s?(s.amt||0):0; }
   if(e.freq==="año"||e.freq==="anual"){ const n=chargeMonths(e).length||1; return e.amount/n; }
   return e.amount;
@@ -947,7 +983,7 @@ function fixedCobradoAntesDeLeer(s,e,y,m,t,r){
   if(!(r>0)) return null;
   const l=new Date(r);
   if(l.getFullYear()*12+l.getMonth()+1!==y*12+m) return null;
-  const target=typeof e.bankAmount==="number"&&e.bankAmount>0?e.bankAmount:occAmountIn(e,m,y);
+  const target=fixedBancoIn(e,m,y);
   if(!puedeHaberloCobrado(s,e,y,m,t,target,l.getDate())) return null;
   const d=diaDelCargoQuePaga(s,e,y,m,t==null?new Date(y,m,0).getDate():t);
   return d>=1&&d<=l.getDate()?d:null;

@@ -332,3 +332,21 @@ Deno.test("recompensas: no se confunden con otras notificaciones de TR", () => {
   // Wallet nunca trae recompensas de TR: su título es el comercio.
   assertEquals(clasificar("12,96 € con Trade Republic Visa Card", "ROUND UP INVESTED BAR", "wallet"), "gasto");
 });
+
+// ---- Publicidad de TR apuntada como gasto (fallo 5 de la 277, 02/12/2026) ----
+Deno.test("la publicidad de TR no es un gasto, aunque lleve un número", () => {
+  const t = "Invita a tus amigos a Trade Republic y obtén un 4,07 % TAE (4 % TIN) duran…";
+  assertEquals(clasificar(t, "Trade Republic"), "ignorado");
+  assertEquals(clasificar(t, "Invita a tus amigos. Obtén un 4,07 % TAE."), "ignorado");
+  assertEquals(clasificarConMotivo(t, "").motivo, "promo:invita");
+  // Sin palabras de promoción, un porcentaje solo tampoco es importe.
+  assertEquals(clasificarConMotivo("Ahora un 2,25 % anual en tu cuenta", "").motivo, "importe-porcentaje");
+});
+
+Deno.test("un pago real de TR sigue entrando como gasto", () => {
+  assertEquals(clasificar("Has pagado 29,99 € en GOOGLE*YOUTUBE", "Trade Republic"), "gasto");
+  assertEquals(clasificar("Has gastado 4,07 € en BAR GANADEROS", "Trade Republic"), "gasto");
+  // El comercio va detrás del « en »: una tienda «OFERTAS SL» no se tira.
+  assertEquals(clasificar("Has gastado 12,00 € en OFERTAS SL", "Trade Republic"), "gasto");
+  assertEquals(clasificar("76,08 € con Trade Republic Visa Card ••9116", "TIENDA GANA", "wallet"), "gasto");
+});

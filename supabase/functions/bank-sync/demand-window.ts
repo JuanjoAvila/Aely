@@ -149,3 +149,19 @@ export function demandReadComplete(accounts: Array<{ ok?: boolean; truncated?: b
   if (!accounts || !accounts.length) return false;
   return accounts.every((a) => !!a && a.ok === true && !a.truncated && !a.transactionError);
 }
+
+/** Margen que la lectura a demanda deja libre al final de los 60 s para devolver la respuesta,
+    el mismo que deja el histórico. */
+export const OB_DEMAND_REPLY_MS = 5000;
+
+/** Hasta cuándo puede leer la cuenta que toca, de `left` que quedan (ella incluida) en TODOS
+    los bancos de la petición. Antes cada cuenta tenía 15 s fijos aunque la función tuviera 60:
+    Trade Republic, con una sola cuenta, cortaba a los 15 s con «ha tardado demasiado» y 40 s
+    sin usar (02/12/2026). Repartir lo que queda, como el histórico, deja que una cuenta use
+    lo que las anteriores no gastaron sin quitarle su parte a las que vienen detrás.
+    Sin tiempo devuelve `now`: la cuenta se marca `time_limit` sin llamar al banco. */
+export function demandAccountDeadline(now: number, deadline: number, left: number): number {
+  const usable = deadline - OB_DEMAND_REPLY_MS - now;
+  if (usable <= 0) return now;
+  return now + Math.min(usable, Math.max(1000, Math.floor(usable / Math.max(1, left))));
+}

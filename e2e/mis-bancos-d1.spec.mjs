@@ -163,6 +163,19 @@ test("la ficha en hoja: «Renovar permiso» si caducó, «Actualizar» si no, y 
   await expect(push).toHaveClass(/open/);
 });
 
+test("un banco que caduca pronto (amarillo) ofrece «Renovar» en su ficha, además de «Quitar»", async ({ page }) => {
+  // Beta 4.26.277 (2/12/2026): Sabadell «caduca en 9 días» en amarillo y su ficha solo ofrecía
+  // «Quitar Sabadell»; había que esperar a que caducara para poder renovar el permiso.
+  const links = LINKS.map((l) => (l.aspsp_name === "Banco de Sabadell" ? Object.assign({}, l, { valid_until: en(9) }) : l));
+  const push = await abre(page, { __cloudRows: { bank_links: links } });
+  await fila(push, "Banco de Sabadell").locator(".bk-nm").click();
+  const sab = page.locator('.bk-ficha[data-bk-ficha="Banco de Sabadell"]');
+  await expect(sab.locator(".bk-life-l")).toHaveText(/^caduca en (8|9) días$/);
+  await expect(sab.locator(".bk-bar.warn")).toHaveCount(1);
+  await expect(sab.locator('[data-act="bk-renovar"]')).toHaveText("Renovar permiso");
+  await expect(sab.locator('[data-act="bk-quitar"]')).toHaveCount(1);
+});
+
 test("la hoja Conectar: logos sin teclado, ✓ en lo conectado, «Otro banco» abre el buscador y los brókers entran por aquí", async ({ page }) => {
   const push = await abre(page, { settings: { autoPrices: false, theme: "green", brokersOn: [] } });
   await expect(push.locator('[data-broker]')).toHaveCount(0);

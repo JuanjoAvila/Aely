@@ -19,7 +19,7 @@
 
 **Condicional:** ahorro en apartados («bolsas») solo si está terminado el **sábado 5/12** (revisado y en beta). Si no, tras la beta.
 
-**Fuera hasta después de la beta:** Play Store, Modo viaje, fase 2 de amortizar.
+**Fuera hasta después de la beta:** Play Store, fase 2 de amortizar. (Modo viaje: fase 1 en beta 4.26.279; la fase 2, «tu parte» en Gastos, espera revisión de dinero.)
 
 **Plan por días**
 
@@ -63,7 +63,7 @@
 | Qué | Nota |
 |---|---|
 | Ahorro en bolsas (Fondo de emergencia, Inversión, Otros) | Entra en la beta solo si está terminado el 5/12 (§0). La suma = «Ahorro al mes»; se cruza con «Metas origen» |
-| Mockup «Modo viaje» | Fuera hasta después de la beta |
+| Mockup «Modo viaje» | Fase 1 en beta 4.26.279; fase 2 («tu parte» en Gastos y el Bizum del viaje fuera de ingresos) pendiente de revisión de dinero |
 | Fase 2 de amortizar | Fuera hasta después de la beta |
 | Instalar Deno | Para probar los `.ts` de las Edge antes de desplegar `bank-sync` |
 | Limpieza de worktrees | Solo con su OK |

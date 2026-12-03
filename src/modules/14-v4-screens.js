@@ -408,7 +408,7 @@ function PlanBills({state, set, totals, charges, evidence, manageOpen, setManage
     if(x.kind==="income") return tf("v4s_row_income",{bank:entOf(x.bank).label});
     if(x.kind==="transfer"){
       var toEnt=x.to||null;
-      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&a.role==="extra"; }));
+      var inv=toEnt&&((state.investments||[]).some(function(i){ return i.ent===toEnt; })||(state.accounts||[]).some(function(a){ return a.ent===toEnt&&accInversion(a); }));
       return inv?tf("v4s_row_invest",{bank:entOf(toEnt).label}):tf("v4s_row_to",{bank:entOf(toEnt||x.bank).label});
     }
     if(x.kind==="debt"||x.kind==="balloon") return tf("v4s_row_debt",{name:x.name})+(x.paidBank&&x.paidBank!==x.bank?" · "+entOf(x.paidBank).label:"");
@@ -553,7 +553,7 @@ function planRecibosAvisos(s, pack, proof, y, m, today){
      nombre. No se da por pagado: se pregunta (`fixedPaymentCobroDistinto` pone las vallas). */
   pack.pendingBills.forEach(function(x){
     const f=reciboDe(x.id), cargo=f&&fixedPaymentCobroDistinto(s,f,y,m,today,true);
-    if(cargo) out[x.id]={rv:"cand",cobrado:Number(cargo.amount),previsto:f.bankAmount>0?Number(f.bankAmount):occAmountIn(f,m,y),cargo:cargo};
+    if(cargo) out[x.id]={rv:"cand",cobrado:Number(cargo.amount),previsto:fixedBancoIn(f,m,y),cargo:cargo};
   });
   // Mes a mes y no recibo a recibo: el índice de gastos se rehace al cambiar de mes y con veinte
   // mil movimientos recorrerlo una vez por recibo y mes se notaría en el móvil.
@@ -2250,7 +2250,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     return reciboCargosElegibles(base,f,y,m,today).filter(function(x){ return !(rechazo&&fila&&x.id===fila.id); });
   },[paso,base,f,y,m,today,rechazo,fila]);
   const bank=f?accOf(f):row.bank;
-  const target=f?(f.bankAmount>0?f.bankAmount:occAmountIn(f,m,y)):Math.abs(row.amount);
+  const target=f?fixedBancoIn(f,m,y):Math.abs(row.amount);
   const dayF=f?dayIn(f,m,y):row.day;
   const dms=function(x){ return dateMs(String(x.date).slice(0,10)); };
   // Lista para ELEGIR a mano, más ancha a propósito que el casado automático (SPEC §2.6.3):
@@ -2360,14 +2360,17 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))),
       React.createElement("span",{className:"pr6-ring","aria-hidden":"true"},"✓"));
   };
-  // Sin botón ni anillo: se ve que el cargo ha llegado, pero no se puede elegir hasta que el banco lo confirme.
+  /* Un pendiente no prueba el pago (NO-GO 3/10), así que no se ENLAZA: tocarlo lo da por pagado a
+     mano, que es su palabra y no una prueba; cuando el banco lo confirme se enlaza como siempre. Antes
+     era una fila muerta y el recibo se quedaba sin poder darse por pagado (beta 4.26.277, 2/12/2026).
+     Con «No es este recibo» no: ahí el recibo ya va enlazado y marcarlo a mano no lo desenlazaría. */
   const pendRow=function(x){
     const b=expenseBankOf(x);
-    return React.createElement("div",{key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id},
+    return React.createElement(rechazo?"div":"button",{type:rechazo?undefined:"button",key:x.id,className:"pr6-cand pend","data-cargo-pend":x.id,onClick:rechazo?undefined:marcarAMano},
       React.createElement(Mono,{ent:b,size:38}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-        React.createElement("span",{className:"pr6-cand-s"}, t("pr6_pend_banco"))),
+        React.createElement("span",{className:"pr6-cand-s"}, t(rechazo?"pr6_pend_banco":"pr6_pend_tocar"))),
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))));
   };
   // Cabecera y estado del pago.
@@ -2780,7 +2783,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     document.body);
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude). */
+/* §2 variante A: `.settings-push` hub. */
 function gbTxt(key, vars){
   // Las claves ya viven en LANG.es/en/ca; conservar el antiguo respaldo castellano duplicaba
   // texto y podía tapar una traducción ausente en vez de dejar que i18n-keys la detectase.
@@ -2808,7 +2811,7 @@ function billGlyph(row){
   return row&&row.kind==="flow"?"↔️":row&&row.kind==="oneoff"?"📅":"🧾";
 }
 
-/* §2 variante A: `.settings-push` hub. Reconcile → BankPanel (Claude).
+/* §2 variante A: `.settings-push` hub.
    Ajustes dispara `mc-open-bills` → PlanTab abre este push con state vivo (no snapshot). */
 // El acuse no viaja al JSON ni a la nube: solo identifica el resultado que React comprometió.
 const BILL_UNDO_COMMIT=Symbol("bill-undo-commit"), billUndoUploads=new Map();
@@ -4829,10 +4832,11 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
   // con selección parcial enseña la suma de lo marcado (sin deudas — no aplican a un subconjunto).
   const heroLab=allOn ? t(simple?"v4_money_total":"d_networth")
     : t("v4_sel_partial")+" · "+active.map(function(x){ return x.lab; }).join(" + ");
-  const doBankSync=function(){
+  // La ficha de una cuenta pasa `{soloBanco}`; el botón de arriba pasa el evento del clic, que no cuenta.
+  const doBankSync=function(sel){
     if(!onBankSync||bankBusy) return;
     setBankBusy(true);
-    Promise.resolve(onBankSync()).finally(function(){ setBankBusy(false); });
+    Promise.resolve(onBankSync(sel&&sel.soloBanco?sel:undefined)).finally(function(){ setBankBusy(false); });
   };
   const heroTarget=allOn ? (totals.netWorth||0) : active.reduce(function(a,x){ return a+x.v; },0);
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una
@@ -4867,6 +4871,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
+    React.createElement(AvisosCaducidadBanco,{state:state,onReconnect:onReconnectBank}),
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:

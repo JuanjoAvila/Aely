@@ -125,7 +125,7 @@ test("no atribuye la previsión conjunta a una cuenta si el banco tiene dos", as
   await expect(ficha(page).locator(".v4-account-balance")).not.toContainText(/a fin de mes:|end of month:|a final de mes:/i);
 });
 
-test("solo enseña variación mensual cuando existe un cierre real del día uno", async ({ page }) => {
+test("sin cierre del mes pasado, la variación cuenta desde el primer día del mes y lo dice", async ({ page }) => {
   const first=new Date(); first.setDate(1);
   const today=new Date();
   await abrirCartera(page, { accountBalanceHistory:{ "acc:rv":[
@@ -133,6 +133,21 @@ test("solo enseña variación mensual cuando existe un cierre real del día uno"
   ] } });
   await fila(page, "Revolut").click();
   await expect(ficha(page).locator(".v4-account-delta")).toContainText(/16,46|16\.46/);
+  await expect(ficha(page).locator(".v4-account-delta")).toContainText(/desde el 1|since day 1|des del dia 1/);
+});
+
+// El punto del día 1 es el CIERRE del 1, no la base del mes: TR enseñaba «↓ 424,59 € este mes»
+// yendo +101,24 € desde el cierre de noviembre (2/12/2026).
+test("«este mes» se cuenta desde el cierre del mes pasado, no desde el cierre del día 1", async ({ page }) => {
+  const now=new Date(), cierre=new Date(now.getFullYear(), now.getMonth(), 0), first=new Date(now.getFullYear(), now.getMonth(), 1);
+  await abrirCartera(page, { accountBalanceHistory:{ "acc:rv":[
+    { day:diaLocal(cierre), value:20 }, { day:diaLocal(first), value:40 },
+  ] } });
+  await fila(page, "Revolut").click();
+  const delta=ficha(page).locator(".v4-account-delta");
+  await expect(delta).toContainText(/6,46|6\.46/);
+  await expect(delta).toContainText(/↑/);
+  await expect(delta).toContainText(/este mes|this month|aquest mes/);
 });
 
 test("una cuenta conectada avisa si su saldo lleva más de 48 horas sin actualizarse", async ({ page }) => {
@@ -267,10 +282,11 @@ test("cada rol lleva su frase, y sale marcado el que tiene", async ({ page }) =>
   await expect(ficha(page)).toBeVisible();
 
   const ops = ficha(page).locator(".v4-ficha-op");
-  await expect(ops).toHaveCount(3);
+  // Cuatro desde el 2/12/2026: «Para inversiones» (e2e/cartera-uso-inversion.spec.mjs).
+  await expect(ops).toHaveCount(4);
   /* Lo que se venía haciendo mal: tres chips y la explicación en un `hint` al final de la tarjeta,
      así que había que bajar a buscarla. Cada opción tiene que explicarse sola. */
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await expect(ops.nth(i).locator(".v4-ficha-od")).not.toBeEmpty();
   }
   await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);

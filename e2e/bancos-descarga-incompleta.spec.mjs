@@ -63,3 +63,33 @@ for(const lang of ["es","en","ca"])for(const [reason,type]of [["provider_error",
     expect(await page.evaluate(()=>(window.__e2eInvokes||[]).filter(x=>x.name==="bank-sync").length)).toBe(reason==="page_limit"||reason==="row_limit"?2:1);
   });
 }
+
+/* Su captura del 2/12 (08:13): «Sabadell al día» y del efectivo de Trade Republic por Open Banking
+   nada, porque su saldo lo pone el puente del bróker y el resumen solo nombraba bancos re-anclados. */
+test("cada banco conectado tiene su fila, también el que no re-ancla saldo",async({page})=>{
+  await page.route("**/*",route=>{const u=new URL(route.request().url());if(u.protocol==="http:"&&(u.hostname==="127.0.0.1"||u.hostname==="localhost"))return route.continue();return route.abort();});
+  await installFixtureClock(page);
+  const bal=v=>[{type:"CLBD",amount:String(v),currency:"EUR"}];
+  await seedLoggedInDashboard(page,{
+    hasBankLink:true,bankTx:[],fixed:[],oneoffs:[],flows:[],debts:[],expenses:[],
+    accounts:[{id:"sb",ent:"sabadell",value:700,role:"fijos"},{id:"tr",ent:"trade_republic",value:8645.66,role:"diario"}],
+    investments:[{id:"i1",ent:"trade_republic",name:"ETF",shares:1,value:100,cost:100}],
+    settings:{autoPrices:false,lang:"es",brokersOn:["trade_republic"]},
+    __cloudRows:{bank_links:[{aspsp_name:"Banco de Sabadell",status:"active"},{aspsp_name:"Trade Republic",status:"active"}]},
+    __cloudFns:{"bank-sync":{data:{ok:true,links:[
+      {aspsp:"Banco de Sabadell",ok:true,accountPhases:1,accounts:[{uid:"s1",ok:true,balanceOk:true,balances:bal(728),transactions:[],count:0}],transactions:[],count:0},
+      {aspsp:"Trade Republic",ok:true,accountPhases:1,accounts:[{uid:"t1",ok:true,balanceOk:true,balances:bal(8645.66),transactions:[],count:0}],transactions:[],count:0},
+    ]},error:null}},
+  });
+  await page.goto("/");
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  const name=await page.evaluate(()=>t("v4_sync_banks"));
+  await page.getByRole("button",{name,exact:true}).click();
+  const report=page.locator(".sync-report");
+  await expect(report).toBeVisible();
+  await expect(report.locator(".sync-report-row",{hasText:"Sabadell al día"})).toHaveCount(1);
+  const tr=await page.evaluate(()=>tf("bank_upd_puente",{bank:"Trade Republic"}).replace(/^✓\s*/,""));
+  await expect(report.locator(".sync-report-row",{hasText:tr})).toHaveCount(1);
+});

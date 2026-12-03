@@ -140,7 +140,7 @@ for(const version of [true,2])for(const sign of [-1,1])for(const missing of ['ro
 
 // Ronda 2: ejecutar los bloques reales de importación/aviso/subida y mezcla del pull.
 function zeroCycle(f,raw=clientSource,initial=[]){
- const {c,state,purchase,toRow}=f,uploaded=[],notices=[],rounds=[];
+ const {c,state,purchase,toRow}=f,uploaded=[],notices=[],rounds=[],deleted=[];
  // FIN-29/30 (4.26.191): el backfill lee la prueba de lectura y la cobertura por renombrado; el estado es del mismo titular que la lectura, como en la app.
  let s=Object.assign(state(initial),{_historyOwner:'synthetic'});const ref={get current(){return s;}};
  const set=fn=>{s=fn(s);};class Clock extends Date{constructor(...a){super(...(a.length?a:[now]));}static now(){return now;}}
@@ -148,18 +148,20 @@ function zeroCycle(f,raw=clientSource,initial=[]){
  const a=raw.indexOf('      set(function(prev){',raw.indexOf('obAckPend.current=')),b=raw.indexOf('      // INC-2909-03:',a);
  const p=raw.indexOf('      const delSet=expenseDeletedSet(',raw.indexOf('const syncCloudExpenses=')),q=raw.indexOf('        const rec=reconcileObDupes',p);
  assert.ok(a>=0&&b>a&&p>=0&&q>p,'bloques reales encontrados');
- const names=['flattenBankTx','importObExpenses','trMonthlyImportPlan','applyInvestBuy','cuotasDeDeudaPorMarcar','gemelosDeImportacion','pushGemelos','reconcileGemelosAutomaticos','enrichNotesFromBankTx','tagObAccountsFromBankTx','reconcileFixedPaymentProofs','reconcileEarlyIncomeAnchors','applyBankBalances','bankIssuesOf','expenseFromRow','expensesFromRows','expenseIsTombstoned','expenseDeletedSet','keyOfExpense','isExpenseUuid','expenseRenameKey','expenseKnownIdentity','obOrdinalOf','esFilaDeBanco','expenseIdentityScopes','expenseMergeKey','keepCategoryChoices','mergeExpensesFromCloud','fusionarGemelos'];
+ const names=['flattenBankTx','importObExpenses','trMonthlyImportPlan','applyInvestBuy','cuotasDeDeudaPorMarcar','gemelosDeImportacion','pushGemelos','reconcileGemelosAutomaticos','enrichNotesFromBankTx','tagObAccountsFromBankTx','reconcileFixedPaymentProofs','reconcileEarlyIncomeAnchors','applyBankBalances','bankIssuesOf','bankIssuesTrasLeer','bankSelloSolo','expenseFromRow','expensesFromRows','expenseIsTombstoned','expenseDeletedSet','keyOfExpense','isExpenseUuid','expenseRenameKey','expenseKnownIdentity','obOrdinalOf','esFilaDeBanco','expenseIdentityScopes','expenseMergeKey','keepCategoryChoices','mergeExpensesFromCloud','fusionarGemelos','quitaPublicidadNoti'];
  const readSession={user:{id:'synthetic'}};
  // El repaso del pull sube en lotes desde la 4.26.247 (`subirGastosEnLotes`). El arnés
  // anota cada fila igual que anotaba `subirGasto`: el cero sigue sin ser una subida.
- const namesExtra=['set','links','dbLinks','DEUDA_CAT','Date','at','setTimeout','subirGasto','subirGastosEnLotes','opts','showToast','tf','stateRef','rows','readStartedAt','cloudGemelos','cloud','ps','wS','readSession','sessionRef','readProof','readOwner'];
- const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic');
+ const namesExtra=['set','links','dbLinks','DEUDA_CAT','Date','at','setTimeout','subirGasto','subirGastosEnLotes','opts','showToast','tf','stateRef','rows','readStartedAt','cloudGemelos','cloud','ps','wS','readSession','sessionRef','readProof','readOwner','solo','borrarGastoNube'];
+ const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic',null,e=>deleted.push(e));
  for(let i=0;i<3;i++){
   const u=uploaded.length,n=notices.length;
   invoke('let obAdded=[];'+raw.slice(a,b),[]);
   const previous=s.expenses;
   invoke(raw.slice(p,q)+'return base;\n      });',uploaded.map(toRow));
   if(initial.length)assert.ok(uploaded.slice(u).every(e=>initial.some(old=>old.id===e.id)),"solo backfill de filas locales previas");
+  // Ningún movimiento del banco es publicidad: el pull no debe borrar nada de la nube.
+  assert.equal(deleted.length,0,"el pull no retira filas que no son publicidad");
   rounds.push({uploads:uploaded.length-u,notices:notices.length-n,rewrite:s.expenses!==previous,count:s.expenses.length});
  }
  return rounds;

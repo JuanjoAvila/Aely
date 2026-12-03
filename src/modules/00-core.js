@@ -179,7 +179,7 @@ function mcLogText(raw){
     .slice(0,2000);
 }
 // Las puertas que escriben un gasto en la nube (`subirGasto` / `borrarGastoNube`).
-const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill"];
+const GASTO_ORIGENES=["v4-apuntar","gastos-apuntar","gastos-editar","gastos-borrar","gastos-deshacer","gastos-dup","ob-import","ob-absorbed","backfill","noti-publicidad"];
 function mcLogEvent(kind,message,detail){
   const m=String(message||"");
   if(kind==="error"&&m==="ob_absorbed"){
@@ -400,9 +400,18 @@ const TRASPASO_CAT = { id:"traspaso", name:"Traspaso", color:"#8AA0B8", icon:"�
    suma al gastado del mes. El saldo de gasto SÍ la sigue contando, a propósito (ver
    `expenseCountsCash`). La pone `marcarCuotasDeDeuda`: no sale en el selector de categorías. */
 const DEUDA_CAT = { id:"deudas", name:"Deudas", color:"#C98A7A", icon:"💳" };
+/* LA APORTACIÓN FIJA DEL HOGAR (convivencia, 01/12/2026). Lo que la persona con la que vives te
+   pasa cada mes para los gastos de casa. Decisión del dueño (01/12): es un INGRESO con categoría propia
+   visible, «Aportación pareja»: va al cajón «ingreso» de la lista (`expenseBucket`) y suma a lo que entra
+   en el mes (Plan, `planReparto`), pero NO es nómina, ni abre «Mi ciclo», ni entra en el titular de
+   gastos ni devuelve margen al presupuesto. Por eso sigue en `CAT_NEUTRAS` para las cifras del
+   presupuesto (una sola regla, memoria «misma regla en dos sitios») y las tres excepciones la
+   distinguen por `CAT_HOGAR_IN`. Ver `aporteHogarMes`. */
+const APORTE_HOGAR_CAT = { id:"hogar_aporte", name:"Aportación pareja", color:"#7FB3A6", icon:"🏠" };
+const CAT_HOGAR_IN = { hogar_aporte:1 };
 // Categorías que NO son gasto ni ingreso: mueven dinero, no lo crean ni lo consumen.
-const CAT_NEUTRAS = { inversion:1, traspaso:1, deudas:1 };
-const catOf = (id)=> id==="ingreso" ? INGRESO_CAT : (id==="inversion" ? INVERSION_CAT : (id==="traspaso" ? TRASPASO_CAT : (id==="deudas" ? DEUDA_CAT : (CAT[id] || CAT.otros))));
+const CAT_NEUTRAS = { inversion:1, traspaso:1, deudas:1, hogar_aporte:1 };
+const catOf = (id)=> id==="ingreso" ? INGRESO_CAT : (id==="inversion" ? INVERSION_CAT : (id==="traspaso" ? TRASPASO_CAT : (id==="deudas" ? DEUDA_CAT : (id==="hogar_aporte" ? APORTE_HOGAR_CAT : (CAT[id] || CAT.otros)))));
 const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la categoría
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
@@ -2269,8 +2278,11 @@ const cloud = (function(){
     // anterior a la ventana de siempre (INC-2709-06); una función vieja ignora el campo. No es
     // `dateFrom`: eso abriría el histórico de solo lectura, que no toca saldos.
     // Cada lectura, a mano o sola, entra en el tope diario de la sola (`bankAutoToca`, 08).
-    async bankSync(body){
-      if(!sb) throw new Error("nube no disponible"); bankAutoCuenta();
+    // `aspsps`: solo esos bancos (la ficha de una cuenta en Cartera); sin él, todos.
+    async bankSync(body, aspsps){
+      if(!sb) throw new Error("nube no disponible");
+      const uno=Array.isArray(aspsps)&&aspsps.length>0; bankAutoCuenta(uno);
+      if(uno) body=Object.assign({},body,{aspsps:aspsps});
       const {data,error}=await sb.functions.invoke('bank-sync',{ body });
       if(error){ if(bankRateLimited(error)) bankAutoPausa(); throw error; }
       if(!data || !data.ok){ if(data&&data.error==="rate_limit") bankAutoPausa(); throw new Error((data&&data.error)||"sync falló"); }
@@ -4860,6 +4872,25 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
 /* Mezcla el pull con lo local: refresca campos de claves ya vistas y solo AÑADE las nuevas.
    Nunca elimina una clave que solo exista en local (contención 4.18.6 / FIN-07). */
 function esFilaDeBanco(e){ return e.source==="ob" || e.source==="ob-hist"; }
+/* PUBLICIDAD QUE EL LECTOR DE NOTIS APUNTÓ COMO GASTO (fallo 5 de la 277, 02/12/2026). TR mandó
+   «Invita a tus amigos… y obtén un 4,07 % TAE» y el servidor lo dio por gasto de 4,07 €. El
+   servidor ya lo descarta (`RE_PROMO` de ingest_logic); esto quita el que ya se coló. Solo filas
+   de notificación (nunca del banco ni a mano) cuyo concepto es promoción Y habla de un
+   porcentaje: las dos cosas a la vez, para no tocar un «BAR GANADEROS» ni un «TIN TIN SHOP».
+   Se quitan como un borrado (lápida + nube), así que tampoco vuelven con el pull. */
+function esPublicidadDeNoti(e){
+  if(!e || (e.source!=="macrodroid" && e.source!=="wallet")) return false;
+  const t=String((e.merchant||"")+" "+(e.note||"")).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  return /\b(invita|invite|obten|amigos|friends)\b/.test(t) && /%|\b(tae|tin)\b/.test(t);
+}
+/* → {state, quitados}. Sin nada que quitar devuelve el MISMO estado (no reescribe el histórico). */
+function quitaPublicidadNoti(s){
+  const list=(s&&s.expenses)||[], quitados=list.filter(esPublicidadDeNoti);
+  if(!quitados.length) return {state:s, quitados:quitados};
+  let next=Object.assign({},s,{expenses:list.filter(function(e){ return quitados.indexOf(e)<0; })});
+  quitados.forEach(function(e){ next=Object.assign(next,lapidaPon(next,expenseDeletionKey(e))); });
+  return {state:next, quitados:quitados};
+}
 /* El nombre forma parte de la clave histórica, pero no crea otra fila con el MISMO UUID.
    En copias locales antiguas conserva por separado la última edición y la última nota humana;
    sin reloj, prefiere la copia viva y, a igualdad, la última. Un importe o referencia

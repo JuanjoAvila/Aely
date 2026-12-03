@@ -1,5 +1,149 @@
 [
   {
+    "v": "4.26.279",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Modo viaje y cuentas para invertir",
+      "en": "Trip mode and accounts for investing",
+      "ca": "Mode viatge i comptes per invertir"
+    },
+    "items": {
+      "es": [
+        "En Compartido, «Crear viaje» junta en un sitio los gastos de un viaje: fechas de ida y vuelta y con quién vas.",
+        "Lo que se paga con tu banco esos días aparece como sugerencia, y los Bizum de después que nombran a alguien del viaje también. Solo cuenta lo que añades tú.",
+        "«Saldos» enseña cuánto ha puesto cada uno y quién paga a quién, al céntimo; en «Cierre» se marca lo pagado y se cierra el viaje.",
+        "La gráfica del patrimonio ya no da un salto cuando pasas dinero entre tus propias cuentas: reconoce el movimiento igual que Gastos.",
+        "En la ficha de cada cuenta hay una opción nueva, «Para inversiones»: su saldo sigue contando como tuyo, pero no entra en los recibos ni en el gasto del día a día.",
+        "En la ficha de una cuenta, «este mes» se cuenta desde el cierre del mes pasado: ya no marca una bajada en una cuenta que en realidad ha subido."
+      ],
+      "en": [
+        "“Create trip”, next to your group expenses, keeps a trip’s expenses in one place: departure and return dates and who you’re going with.",
+        "What you pay with your bank on those days shows up as a suggestion, and so do later Bizum payments that name someone on the trip. Only what you add counts.",
+        "“Balances” shows how much each person put in and who pays whom, to the cent; in “Settle” you mark what’s been paid and close the trip.",
+        "The net worth chart no longer jumps when you move money between your own accounts: it recognises the transfer the same way Spending does.",
+        "Each account’s card has a new option, “For investing”: its balance still counts as yours, but it stays out of bills and day-to-day spending.",
+        "On an account’s card, “this month” now counts from last month’s closing balance, so it no longer shows a drop on an account that actually went up."
+      ],
+      "ca": [
+        "A Compartit, «Crea un viatge» reuneix en un lloc les despeses d’un viatge: dates d’anada i tornada i amb qui hi vas.",
+        "El que pagues amb el teu banc aquells dies apareix com a suggeriment, i també els Bizum de després que anomenen algú del viatge. Només compta el que hi afegeixes tu.",
+        "«Saldos» mostra quant hi ha posat cadascú i qui paga a qui, al cèntim; a «Tancament» es marca el que s’ha pagat i es tanca el viatge.",
+        "La gràfica del patrimoni ja no fa un salt quan passes diners entre els teus propis comptes: reconeix el moviment igual que Despeses.",
+        "A la fitxa de cada compte hi ha una opció nova, «Per a inversions»: el saldo continua comptant com a teu, però no entra als rebuts ni a la despesa del dia a dia.",
+        "A la fitxa d’un compte, «aquest mes» es compta des del tancament del mes passat: ja no marca una baixada en un compte que en realitat ha pujat."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.278",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Arreglos en bancos, recibos y avisos",
+      "en": "Fixes for banks, bills and notifications",
+      "ca": "Arranjaments en bancs, rebuts i avisos"
+    },
+    "items": {
+      "es": [
+        "En Mis bancos, un banco cuyo permiso está a punto de caducar ofrece «Renovar permiso», no solo «Quitar».",
+        "En «¿Cuál es el cargo?» de un recibo, un cargo que el banco aún tiene pendiente se puede tocar para dar el recibo por pagado.",
+        "Al renovar el permiso de Trade Republic, al volver sale ya el saldo correcto, sin tener que sincronizar.",
+        "En Cartera, sincronizar desde la ficha de un banco actualiza solo ese banco, y los demás se siguen actualizando solos a su hora.",
+        "Los anuncios de Trade Republic que llegan como notificación («invita a tus amigos…») ya no se quedan apuntados como gasto."
+      ],
+      "en": [
+        "In My banks, a bank whose consent is about to expire offers “Renew consent”, not just “Remove”.",
+        "In a bill’s “Which charge is it?”, a charge the bank still has pending can be tapped to mark the bill as paid.",
+        "After renewing Trade Republic’s consent, the right balance shows up as soon as you come back, without syncing.",
+        "In Portfolio, syncing from a bank’s card updates only that bank, and the others keep updating on their own at their usual time.",
+        "Trade Republic ads that arrive as notifications (“invite your friends…”) are no longer kept as an expense."
+      ],
+      "ca": [
+        "A Els meus bancs, un banc amb el permís a punt de caducar ofereix «Renova el permís», no només «Treu».",
+        "A «Quin és el càrrec?» d’un rebut, un càrrec que el banc encara té pendent es pot tocar per donar el rebut per pagat.",
+        "En renovar el permís de Trade Republic, en tornar ja surt el saldo correcte, sense haver de sincronitzar.",
+        "A Cartera, sincronitzar des de la fitxa d’un banc actualitza només aquest banc, i els altres es continuen actualitzant sols a la seva hora.",
+        "Els anuncis de Trade Republic que arriben com a notificació («convida els teus amics…») ja no es queden apuntats com a despesa."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.277",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Bancos: el mismo saldo en todas partes",
+      "en": "Banks: the same balance everywhere",
+      "ca": "Bancs: el mateix saldo a tot arreu"
+    },
+    "items": {
+      "es": [
+        "Mis bancos enseña el mismo saldo de cada banco que Cartera, con la hora a la que se leyó de verdad.",
+        "Al actualizar a mano se ve cómo ha ido cada banco conectado, también el que no ha podido leer su saldo.",
+        "Cartera avisa cuando el permiso de un banco caduca en una semana o menos, con un botón para renovarlo."
+      ],
+      "en": [
+        "My banks shows the same balance for each bank as Portfolio, with the time it was actually read.",
+        "When you update by hand you can see how each connected bank went, including one that could not read its balance.",
+        "Portfolio warns you when a bank’s consent expires within a week, with a button to renew it."
+      ],
+      "ca": [
+        "Els meus bancs mostra el mateix saldo de cada banc que Cartera, amb l’hora en què es va llegir de debò.",
+        "En actualitzar a mà es veu com ha anat cada banc connectat, també el que no ha pogut llegir el saldo.",
+        "Cartera avisa quan el permís d’un banc caduca en una setmana o menys, amb un botó per renovar-lo."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.276",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Hogar: la aportación de la pareja, a la vista",
+      "en": "Home: the partner’s contribution, in plain sight",
+      "ca": "Llar: l’aportació de la parella, a la vista"
+    },
+    "items": {
+      "es": [
+        "La aportación de la pareja al hogar se apunta como ingreso «Aportación pareja», aparte de la nómina, y la app pregunta cuando un ingreso parece serlo.",
+        "Al pasar dinero del banco a un bróker que está en la app, el patrimonio ya no lo cuenta dos veces."
+      ],
+      "en": [
+        "The partner’s contribution to the home is recorded as “Partner contribution” income, separate from the salary, and the app asks when an income looks like one.",
+        "Moving money from the bank to a broker that is in the app no longer counts twice in net worth."
+      ],
+      "ca": [
+        "L’aportació de la parella a la llar s’apunta com a ingrés «Aportació parella», a part de la nòmina, i l’app pregunta quan un ingrés ho sembla.",
+        "En passar diners del banc a un bròquer que és a l’app, el patrimoni ja no els compta dues vegades."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.275",
+    "d": "2026-12-02",
+    "t": {
+      "es": "Mis bancos, solo con los bancos que usas",
+      "en": "My banks, only with the banks you use",
+      "ca": "Els meus bancs, només amb els bancs que fas servir"
+    },
+    "items": {
+      "es": [
+        "Mis bancos ya no muestra los bancos cuyas cuentas quitaste de Cartera; quedan aparte por si quieres quitar la conexión.",
+        "Desaparece «¿Cuadran tus recibos con el banco?» de Mis bancos."
+      ],
+      "en": [
+        "My banks no longer shows banks whose accounts you removed from Portfolio; they are set aside in case you want to remove the connection.",
+        "“Do your bills match the bank?” is gone from My banks."
+      ],
+      "ca": [
+        "Els meus bancs ja no mostra els bancs dels quals vas treure els comptes de Cartera; queden a part per si vols treure la connexió.",
+        "Desapareix «Quadren els teus rebuts amb el banc?» d’Els meus bancs."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.274",
     "d": "2026-12-01",
     "t": {

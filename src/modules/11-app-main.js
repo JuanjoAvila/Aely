@@ -772,7 +772,11 @@ function App(){
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
         const base=Object.assign({},prev,{expenses: igual?prev.expenses:next, gemelos:cloudGemelos.length?fusionarGemelos(prev.gemelos,cloudGemelos):prev.gemelos, lastSync:Date.now()});
-        const rec=reconcileObDupes(fixMovInvasion(base));
+        // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
+        // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
+        const promo=quitaPublicidadNoti(base);
+        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
+        const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
@@ -1101,18 +1105,24 @@ function App(){
       return syncCloudExpenses().then(function(){ pullOkRef.current=Promise.resolve(true); return true; },
         function(){ return false; });
     });
+    /* `opts.solo` = {ent, aspsp}: la ficha de UNA cuenta en Cartera lee solo su banco (fallo 4 de
+       la 277). Hacen falta las filas de `bank_links` ANTES de llamar, para sacar el nombre que
+       filtra el servidor; de ahí en adelante `solo` hace que lo de los demás bancos se conserve. */
+    let solo=null;
     const enCurso=nubeLista.then(function(ok){
       if(!ok) throw SYNC_SIN_NUBE;
+      return opts.solo ? pDb.then(function(db){ solo=bancoSoloDe(db, opts.solo); }) : null;
+    }).then(function(){
       /* ACUSE (12/10). El servidor movía su cursor al LEER del banco: si la respuesta no llegaba
          al móvil, ese trozo no se volvía a pedir nunca. Ahora cada respuesta trae el cursor que
          le toca (`ack`) y aquí se devuelve el de la pulsación anterior, que se guardó en este
          dispositivo cuando sus filas ya estaban en disco (`obAckLoad`, 00-core). `acks` va
          siempre, aunque esté vacío: es lo que le dice al servidor que espere al acuse en vez
          de avanzar por su cuenta. */
-      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}), pDb]);
+      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
-      const res=par[0], dbLinks=par[1]||[];
-      const links=(res&&res.links)||[];
+      const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
+      const links=obSoloMarca((res&&res.links)||[], solo);
       // Telemetría (caso CaixaBank 2026-07-11): banco que sincroniza «bien» (ok!==false) pero no
       // trae NINGUNA cuenta con saldo utilizable → invisible para el usuario (ni rol ni patrimonio).
       // Se canta a app_events con el detalle por cuenta para poder diagnosticarlo desde Actividad.
@@ -1192,7 +1202,7 @@ function App(){
            que hoy no dio saldo conserva la hora del que sigue en pantalla. */
         const balAt=Object.assign({},prev.obBalAt);
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
-        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesOf(links, dbLinks), obBalAt:balAt });
+        return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
@@ -1203,32 +1213,19 @@ function App(){
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
       // el límite. Los apuntes manuales de efectivo conservan su recorrido propio.
-      // Resultado por banco (servidor tolerante a fallos): aplica los que funcionaron y avisa SOLO
-      // del que falló. ok===false explícito → fallo (respuestas antiguas sin 'ok' se tratan como ok).
       const bankLabelOf=function(l){ const e=entFromAspsp(l&&l.aspsp); return e?entOf(e).label:((l&&l.aspsp)||"🏦"); };
-      const failed=links.filter(function(l){ return l&&l.ok===false; });
       // Saldo del banco: SOLO cuando lo pides tú (opts.manual). Antes también saltaba en cada sync
       // automático al abrir la app («el dinero de los bancos me sale, no me vale para nada»
       // — feedback 2026-07-15): el saldo ya se ve en Patrimonio, no hace falta interrumpir.
-      // Resultado de pedirlo tú: UN solo mensaje que dice qué ha pasado. Antes era
-      // «🏦 CaixaBank: 1.234,56 €» — un número suelto, del PRIMER banco nada más aunque hubieras
-      // sincronizado tres, y con el aviso de los movimientos nuevos llegando por separado
-      // («el mensaje al actualizar cuentas hay que cambiarlo a uno más claro y conciso»).
-      //
-      // DOS CORRECCIONES tras probarlo él en el móvil (rechazo de la 4.12.0.17): «me dice que
-      // Sabadell perdió la conexión y luego sale una notificación de 4 bancos al día... los que
-      // tengo son Sabadell, Caixa, Revolut y Trade Republic».
-      //   1) `synced` trae una entrada por CUENTA, no por banco (mira `applyBankBalances`: el push
-      //      va dentro del bucle de cuentas). Con dos cuentas en Caixa ya decía «2 bancos». Se
-      //      cuentan entidades distintas.
-      //   2) Y no se canta victoria con un banco caído: si hay alguno que reconectar, el aviso que
-      //      manda es el ⚠ de abajo —que además abre el panel para arreglarlo—, no un «✓ al día»
-      //      que dice lo contrario medio segundo después.
+      // A mano, una fila por banco conectado con su resultado (`filasSyncBancos`): ni un banco
+      // callado ni «4 bancos al día» contando cuentas (rechazo de la 4.12.0.17), y el caído no
+      // sale «al día».
       const issues=bankIssuesOf(links, dbLinks);
-      const readWarnings=bankReadWarnings(links, dbLinks).filter(function(w){ return w.key!=="bank_read_reconnect"; });
+      const readWarnings=bankReadWarnings(links, dbLinks);
       readWarnings.forEach(function(w){ if(w.key==="bank_read_rate") bankRateRemember(w.ent||w.bank); });
-      if(opts.manual && readWarnings.length){
-        readWarnings.forEach(function(w){ avisaSync(opts,"⚠ "+tf(w.key,{bank:w.bank})); });
+      if(opts.manual && links.length){
+        filasSyncBancos(stateRef.current, links, dbLinks, preview.synced, obAdded, issues, readWarnings)
+          .forEach(function(m){ avisaSync(opts, m); });
       }
       // Tramo antiguo (INC-2709-06), solo si lo has pedido tú: lo que el banco ya no entrega y,
       // si queda tramo por traer, bankReadWarnings lo distingue del corte de una lectura.
@@ -1236,15 +1233,6 @@ function App(){
       if(opts.manual) links.forEach(function(l){
         if(l&&l.gapBeyondCap) avisaSync(opts,"⚠ "+tf("bank_gap_cap",{bank:bankLabelOf(l)}));
       });
-      if(opts.manual && preview.synced.length && !issues.length && !readWarnings.some(function(w){ return w.key!=="bank_read_pending"; })){
-        const ents={}; preview.synced.forEach(function(x){ if(x&&x.ent) ents[x.ent]=1; });
-        const bancos=Object.keys(ents);
-        let msg = bancos.length===1
-          ? tf("bank_upd_one",{bank:entOf(bancos[0]).label, x:eur(preview.synced[0].bal)})
-          : tf("bank_upd_n",{n:bancos.length});
-        if(obAdded.length) msg += " · " + (obAdded.length===1 ? t("bank_upd_mov1") : tf("bank_upd_movn",{n:obAdded.length}));
-        avisaSync(opts, msg);
-      }
       // ── BANCO SIN CONECTAR: avisar y dejar el banner de Cartera a la vista ─────────────────
       // Petición del padre (2026-07-24) + corrección 2026-07-26: la noti lleva a Cartera (donde
       // está el banner con el botón), NO abre sola Mis bancos ni la autorización del banco.
@@ -1257,14 +1245,8 @@ function App(){
         const msg=issues.length>1
           ? tf("bk_notif_n",{n:issues.length})
           : tf(claveNoti,{bank:lbl});
-        /* Y lo que SÍ fue bien se dice también: con un banco a medias el «✓ al día» de los demás se
-           callaba entero, y parecía que no había pasado nada. */
-        if(opts.manual && preview.synced.length){
-          const okEnts={}; preview.synced.forEach(function(x){ if(x&&x.ent) okEnts[x.ent]=1; });
-          const okN=Object.keys(okEnts).filter(function(e){ return !issues.some(function(is){ return is.ent===e; }); });
-          if(okN.length) avisaSync(opts, okN.length===1 ? tf("bank_upd_one",{bank:entOf(okN[0]).label, x:eur((preview.synced.filter(function(x){ return x.ent===okN[0]; })[0]||{}).bal||0)}) : tf("bank_upd_n",{n:okN.length}));
-        }
-        if(!opts.auto) avisaSync(opts.manual?opts:null, "⚠ "+msg);
+        // A mano, el banco caído ya tiene su fila en `filasSyncBancos`, junto a los que fueron bien.
+        if(!opts.auto && !opts.manual) avisaSync(null, "⚠ "+msg);
         if(opts.manual){
           const nat=natPlugin();
           if(nat&&nat.showNotification){
@@ -1275,11 +1257,9 @@ function App(){
           if(ci>=0) setTab(ci);
         }
       }
-      // Fallo NO caducado = hipo transitorio del banco (rate-limit PSD2, 5xx…): el enlace sigue
-      // vivo (el servidor ya no lo marca 'expired' por un 403/404), así que no mandamos «reconéctate»
-      // — solo un aviso suave y únicamente si lo pediste tú (feedback 2026-07-17: «se caen cada dos
-      // por tres» era este falso positivo). En auto-sync nos callamos: se reintenta solo.
-      else if(failed.length && opts.manual && !readWarnings.length){ avisaSync(opts, "⚠ "+tf("bank_syncsoft",{bank:bankLabelOf(failed[0])})); }
+      // El fallo pasajero (rate-limit PSD2, 5xx…) no pide reconectar: solo un aviso suave y solo
+      // si lo pediste tú, en su fila de `filasSyncBancos` (feedback 2026-07-17: «se caen cada dos
+      // por tres» era el «reconéctate» de un hipo). En auto-sync nos callamos: se reintenta solo.
       // Ni un solo banco enlazado: en vez del callejón sin salida («No tienes ningún banco
       // conectado») le abrimos el panel para que lo conecte ahí mismo.
       else if(!preview.synced.length && !links.length && opts.manual){
@@ -1335,7 +1315,7 @@ function App(){
     // Se decide DESPUÉS del pull: `lastBankSync` viaja en la nube y otro móvil puede haber leído ya.
     const toca=function(){
       const s=stateRef.current||{};
-      return !parado && document.visibilityState!=="hidden" && !!s.hasBankLink && !mcSandbox() && bankAutoToca(bankAutoLee(), s.lastBankSync, Date.now());
+      return !parado && document.visibilityState!=="hidden" && !!s.hasBankLink && !mcSandbox() && bankAutoToca(bankAutoLee(), bankUltimaGeneral(s), Date.now());
     };
     const intenta=function(){
       if(!toca()) return;
@@ -1448,9 +1428,14 @@ function App(){
     else try{ window.dispatchEvent(new CustomEvent("mc-tr-status",{detail:{connected:true, ack:ack}})); }catch(e){}
   };
   /* Botón «Actualizar» (Cartera y Ajustes): bancos y brókers a la vez, y UN aviso con todo. */
-  const sincronizarAMano=function(){
-    const col=[];
-    return Promise.all([runBankSync({manual:true, collect:col}), runBrokerSync({manual:true, collect:col})]).then(function(){
+  /* Con `sel` ({soloBanco, ent, aspsp}, la ficha de una cuenta) solo ese banco: «tocar un banco →
+     sincronizar» leía todos (fallo 4 de la 277). De los brókers, solo si la cuenta es de uno. */
+  const sincronizarAMano=function(sel){
+    const col=[], uno=sel&&sel.soloBanco ? {ent:sel.ent||null, aspsp:sel.aspsp||null} : null;
+    const brk=!uno ? runBrokerSync({manual:true, collect:col})
+      : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
+        : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
+    return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
       const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
     });
   };
@@ -1460,11 +1445,12 @@ function App(){
     brokerSyncing.current=true;
     const jobs=[];
     const st=stateRef.current||{};
-    const updatedB=[],expiredB=[],soft=[]; let tried=0;
+    const updatedB=[],expiredB=[],soft=[],sinEfectivo=[]; let tried=0;
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
-    if(bridge && bridge.status){
+    // `soloMi`: la ficha de MyInvestor lee solo MyInvestor (fallo 4 de la 277).
+    if(!opts.soloMi && bridge && bridge.status){
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -1478,6 +1464,8 @@ function App(){
           if(!res||!res.ok||!Array.isArray(res.positions)){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync",res&&(res.softFail||res.wafBlocked)?"soft_fail":"sync_invalid",res&&res.diag,res); return; }
           signalTrAlive({manual:opts.manual});
           applyBrokerPositions(res.positions, "lastTrSync", res.cash); updatedB.push("Trade Republic");
+          // Sin efectivo en la respuesta, el saldo de la cuenta de TR sigue el de antes: «al día» a secas mentía.
+          if(res.cash==null && (st.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"; })) sinEfectivo.push("Trade Republic");
         },function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); }).catch(function(){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","client_error"); }); };
         if(!(r&&r.connected)){
           /* `connected=false` no es una prueba de caducidad: APK vieja, flag perdido o puente en
@@ -1491,8 +1479,8 @@ function App(){
         return syncTr();
       }).catch(function(){ if(opts.manual){ soft.push("Trade Republic"); trLogFailure("status_check","status_rejected"); } }));
     }
-    // MyInvestor — Edge Function (funciona en web y en app)
-    if(cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
+    // MyInvestor — Edge Function (funciona en web y en app). `soloTr`: la vuelta de conectar un banco.
+    if(!opts.soloTr && cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
         if(r&&r.status==="expired"){
           signalMiStatus(true);
@@ -1513,7 +1501,7 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
@@ -1546,6 +1534,7 @@ function App(){
         }
         // Un fallo parcial no borra lo actualizado ni permite dar por al día al otro bróker.
         updatedB.forEach(function(bank){ avisaSync(opts, tf("v4_sync_broker_ok",{b:bank})); });
+        sinEfectivo.forEach(function(bank){ avisaSync(opts, "⚠ "+tf("v4_sync_broker_sin_efectivo",{b:bank})); });
         soft.forEach(function(bank){ if(expiredB.indexOf(bank)<0) avisaSync(opts, "⚠ "+tf("bank_syncsoft",{bank:bank})); });
       }
       // Contrato compacto por presupuesto: b=ocupado, n=intentos; syncInv añade msgs=avisos.
@@ -1774,12 +1763,21 @@ function App(){
   /* LA VUELTA DEL BANCO, igual para la APK (`bank|…`) y la web (`?bank=…`).
      Solo cuenta si este móvil salió a conectar hace poco (`bankVueltaAdmite`, SEG-16): un `ok`
      que abra otra web o app no pinta nada ni gasta una lectura del banco. */
+  /* El saldo de TR lo manda el puente nativo, no la lectura del banco. Al volver de renovar TR solo
+     se leía el banco: el permiso nuevo traía el atraso de movimientos y el saldo pintado se desviaba
+     hasta pulsar «Sincronizar», que sí relee el puente (beta 4.26.277, 2/12/2026). */
+  const leeTrasConectar=function(){
+    return Promise.resolve(runBankSync({manual:true})).then(function(){
+      if(!saldoLoMandaPuenteNativo(stateRef.current,"trade_republic")||typeof trBridge!=="function"||!trBridge()) return;
+      return runBrokerSync({manual:true,soloTr:true});
+    });
+  };
   const bancoConectado=function(){
     showToast("✓ "+t("bank_connected"));
     set(function(s){ return s.hasBankLink?s:Object.assign({},s,{hasBankLink:true}); });
     vueltaDelBanco();
     // Sin sesión todavía (arranque en frío): la lectura sale del efecto de `uid`, más abajo.
-    if(sessionRef.current){ limpiaCartelReconectado(); runBankSync({manual:true}); }
+    if(sessionRef.current){ limpiaCartelReconectado(); leeTrasConectar(); }
     else bankJustConnected.current=true;
   };
   /* En una carga en frío la sesión aún no está en `sessionRef`: se espera a que `getSession` conteste
@@ -1956,7 +1954,7 @@ function App(){
   // era una consulta al abrir y consumía el cupo sin tocar ningún botón.
   useEffect(function(){
     if(!uid) return;
-    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); runBankSync({manual:true}); return; }
+    if(bankJustConnected.current){ bankJustConnected.current=false; limpiaCartelReconectado(); leeTrasConectar(); return; }
   },[uid, state.hasBankLink]);
 
   // Y lo mismo para los brókers que SÍ sincronizan solos (TR nativo + MyInvestor): al abrir,

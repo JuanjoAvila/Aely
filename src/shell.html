@@ -975,6 +975,7 @@
      allí no se arregla nada, solo lleva a Cartera. */
   .v4-bank-issues{margin-top:10px;padding:2px 12px;border:1px solid color-mix(in srgb,var(--coral) 45%,transparent);
     background:color-mix(in srgb,var(--coral) 8%,transparent);}
+  .v4-bank-issues.soon{border-color:color-mix(in srgb,var(--tan) 45%,transparent);background:color-mix(in srgb,var(--tan) 8%,transparent);}
   .v4-bank-issue + .v4-bank-issue{border-top:1px solid var(--line-soft);}
   .v4-bank-issue-row{display:flex;align-items:center;gap:8px;min-height:54px;}
   .v4-bank-issue-info{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:44px;padding:0;
@@ -1138,6 +1139,46 @@
   .v4-plan-tabs .v4-seg-btn{flex:0 0 auto;min-height:44px;padding:0 20px;border-radius:999px;transition:background .25s var(--ease),color .25s var(--ease);}
   .v4-plan-tabs .v4-seg-btn.on{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint-bright);}
   html[data-theme="light"] .v4-plan-tabs .v4-seg-btn.on{color:var(--mint-ink);}
+  /* MODO VIAJE (19-viaje.js). Filas planas dentro de su tarjeta, como «Últimos movimientos»; cifras en
+     Fraunces como Inicio. El primario apagado va en gris legible: en el mockup, blanco sobre menta pálida
+     no se leía (filtro de diseño del 23/11, D1). Lo que es entre otros pesa menos que lo tuyo (D6). */
+  .vj-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin:6px 0 4px;}
+  .vj-name{font-family:'Fraunces',Georgia,serif;font-size:30px;font-weight:600;margin:0;line-height:1.1;overflow-wrap:anywhere;}
+  .vj-head .meta{color:var(--muted);font-size:13.5px;margin-top:4px;}
+  .vj-badge{flex:0 0 auto;padding:8px 14px;border-radius:999px;background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint-bright);font-weight:700;font-size:13.5px;white-space:nowrap;}
+  .vj-badge.off{background:var(--sur);color:var(--muted);}
+  .vj-hero .vj-dec{font-size:.45em;color:var(--muted);letter-spacing:0;}
+  .vj-hero-sub{margin-top:6px;color:var(--muted);font-size:14px;font-weight:600;}
+  .vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt{color:var(--mint-bright);}
+  .vj-hero-sub.neg,.vj-am.neg{color:var(--coral);}
+  .vj-sec{display:flex;justify-content:space-between;align-items:baseline;gap:8px;}
+  .vj-sec span{font-size:13px;font-weight:600;color:var(--muted);}
+  .vj-card{padding:4px 16px;}
+  .vj-card .v4-mov{background:none;border:0;border-bottom:1px solid var(--line-soft);border-radius:0;margin-top:0;padding:12px 0;min-height:60px;}
+  .vj-am{text-align:right;font-family:'Fraunces',Georgia,serif;font-variant-numeric:tabular-nums;font-weight:600;font-size:17px;white-space:nowrap;margin-left:auto;}
+  .vj-am small{display:block;font-family:'Manrope',sans-serif;font-size:12px;color:var(--muted);font-weight:600;}
+  .vj-check{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:800;color:var(--on-mint);flex:0 0 auto;}
+  .vj-check.on{background:var(--mint);border-color:var(--mint);}
+  .vj-card .v4-mov .vj-date{display:flex;flex-direction:column;align-items:center;justify-content:center;width:40px;flex:0 0 auto;line-height:1.05;}
+  .vj-date b{font-family:'Fraunces',Georgia,serif;font-size:19px;}
+  .vj-date small{font-size:10.5px;text-transform:uppercase;color:var(--muted);font-weight:700;letter-spacing:.5px;}
+  .vj-card .v4-mov .vj-av{width:40px;height:40px;border-radius:50%;background:var(--sur);border:1px solid var(--line-soft);display:flex;align-items:center;justify-content:center;font-weight:800;flex:0 0 auto;}
+  .vj-card .v4-mov .vj-av.me{background:color-mix(in srgb,var(--mint) 22%,transparent);color:var(--mint-bright);border-color:transparent;}
+  .vj-row.ajeno .nm-title,.vj-row.ajeno .vj-am{color:var(--muted);font-weight:500;}
+  .vj-main{margin-top:12px;}
+  .vj-main:disabled{background:var(--sur);color:var(--muted);border:1px solid var(--line);opacity:1;}
+  .vj-lock{text-align:center;color:var(--muted);font-size:12.5px;margin:10px 0 10px;}
+  .vj-edit{padding:4px 0 12px;border-bottom:1px solid var(--line-soft);}
+  .vj-add,.vj-add-btn{margin-top:12px;}
+  .vj-cobro{padding:16px;margin-bottom:10px;}
+  .vj-cobro-t{font-weight:700;}
+  .vj-cobro .meta{color:var(--muted);font-size:13px;margin-top:2px;}
+  .vj-cobro-amt{font-family:'Fraunces',Georgia,serif;font-size:26px;font-weight:600;margin:8px 0 12px;}
+  .vj-cobro-btns{display:flex;gap:8px;}
+  .vj-cobro-btns .btn{flex:1;}
+  .vj-cobro-btns .vj-no{border-color:transparent;background:none;color:var(--muted);}
+  .vj-date-in{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700;min-width:0;}
+  html[data-theme="light"] :is(.vj-badge,.vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt,.vj-av.me){color:var(--mint-ink);}
   /* La flecha no se esconde nunca: sin ella no se ve que la píldora se abre. En FILA también a 360 y
      393 (SPEC §2.2; auditoría de diseño 237, P2-2): apiladas, la tarjeta cambiaba de forma según el
      móvil y empujaba «Para revisar» fuera del primer pantallazo. Las dos parten de cero y crecen igual
@@ -1315,7 +1356,8 @@
   .pr6-cand{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;border:1px solid var(--line-soft);background:var(--surface-2);
     color:inherit;font:inherit;text-align:left;cursor:pointer;transition:border-color .2s ease;}
   .pr6-cand.on{border-color:var(--mint);}
-  .pr6-cand.pend{cursor:default;opacity:.62;border-style:dashed;}
+  .pr6-cand.pend{border-style:dashed;}
+  div.pr6-cand.pend{cursor:default;opacity:.62;}
   .pr6-cand-t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
   .pr6-cand-n{font-size:15px;font-weight:700;overflow-wrap:break-word;}
   /* Con Enorme el importe baja bajo el nombre (la fila envuelve) y el nombre nunca se parte a mitad de
@@ -2796,6 +2838,12 @@
   .bk-act{margin-top:8px;}
   .bk-renew{min-height:44px;border-radius:14px;padding:0 18px;border:none;font-weight:800;font-size:14px;font-family:inherit;cursor:pointer;
     background:linear-gradient(160deg,var(--mint-hi),var(--mint));color:var(--on-mint);}
+  /* Conexión sin cuentas en Cartera: fila apagada, nombre y «Quitar conexión» en coral a la derecha. */
+  .bk-huerf{cursor:default;} .bk-huerf:active{background:none;}
+  .bk-huerf .bk-slot{opacity:.55;} .bk-huerf .bk-nm{color:var(--muted);}
+  .bk-huerf .bk-tx{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;}
+  .bk-huerf .bk-act{margin-top:0;margin-left:auto;}
+  .bk-huerf .bk-renew{background:none;border:1px solid var(--line-soft);color:var(--coral);}
   html.hugetext .bk-top{flex-direction:column;align-items:flex-start;}
   html.hugetext .bk-am{margin-left:0;}
   /* Sin saldo («—») no merece un renglón propio con Enorme: se queda a la derecha del nombre (filtro de diseño D2, 24/11). */

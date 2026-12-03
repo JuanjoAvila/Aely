@@ -44,7 +44,7 @@ export const CORE = [
   "scripts/run-tests.mjs",
   // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
   // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
-  "scripts/unit-shards.mjs", "scripts/suite-verificada.mjs",
+  "scripts/unit-shards.mjs", "scripts/e2e-shards.mjs", "scripts/suite-verificada.mjs",
   // Reparar el guardián de revisión tras un CI fallido no puede publicar la unión
   // pendiente sólo con Node y saltarse sus pantallas (publicador109, 8/10/2026).
   "tests/beta-veredictos.test.mjs",
@@ -80,6 +80,9 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/ahorro-bolsas.spec.mjs", "e2e/presupuesto-sin-ahorro.spec.mjs", "e2e/metas-basico.spec.mjs", "e2e/metas-vacios.spec.mjs", "e2e/metas-diseno.spec.mjs", "e2e/plan-ahorro.spec.mjs"] },
   // Plan › barra de reparto, hoja «A dónde va tu sueldo», Deudas y Metas nuevas con ficha, escalera e interruptor
   // «Restar del presupuesto» (motor en 17, pantallas en 18; las listas viven en 09 y la barra en 14).
+  // Modo viaje (VIAJE-01): pantalla en 19, puerta en Compartido (10).
+  { file: "src/modules/19-viaje.js", specs: ["e2e/viaje.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/viaje.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-reparto.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
@@ -190,6 +193,14 @@ export const E2E_MAP = [
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/ronda-f-plan-perfil.spec.mjs"] },
+  // Mis bancos (1/12): conexiones sin cuentas en Cartera van aparte y fuera «¿Cuadran tus recibos?».
+  ...["08-motor-bank", "10-app-components", "14-v4-screens", "01-i18n"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-sin-cuentas.spec.mjs"] },
+  // Permiso del banco a punto de caducar (2/12): aviso en Cartera, fuera de Mis bancos.
+  ...["02-ui-shared", "14-v4-screens", "08-motor-bank", "01-i18n"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] }; }),
+  { file: "src/shell.html", specs: ["e2e/bancos-caduca-aviso.spec.mjs"] },
   // Ronda R2 de bancos (18/11): Conexiones como pantalla hija; entrar, salir y volver al origen.
   { file: "src/modules/10-app-components.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/mis-bancos-d1.spec.mjs", "e2e/bancos-acordeon.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/bancos-lista-fresca.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/conexiones-origen.spec.mjs", "e2e/bancos-reconnect.spec.mjs", "e2e/brokers-selector.spec.mjs"] },
@@ -209,6 +220,14 @@ export const E2E_MAP = [
   // Aprobar TR y volver solo (ronda R1 de bancos, 18/11/2026): espera encadenada, primer plano y aviso.
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/tr-aprobar-vuelve.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/tr-aprobar-vuelve.spec.mjs"] },
+  // Volver de renovar TR relee también su puente (beta 4.26.277): la vuelta vive en 11 y el puente en 06.
+  { file: "src/modules/11-app-main.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
+  { file: "src/modules/06-sync-brokers.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
+  // La ficha de una cuenta en Cartera lee solo su banco y conserva lo de los demás (beta 4.26.278).
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
   // Round up y Saveback de TR (16/11/2026): el destino por tipo en Cartera y que la posición suba una vez.
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recompensas-tr.spec.mjs"] },
@@ -244,6 +263,10 @@ export const E2E_MAP = [
   // Quitar cualquier cuenta conectada desde su ficha (30/11/2026): el botón vive en 07 y el aviso de reconectar en 10.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
+  // «Para inversiones» en la ficha de cuenta (2/12/2026): la opción vive en 07 y el rol en 01; 08 promociona las de Open Banking.
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
   // Textos que contradecían la pantalla (auditoría 14/11/2026): portada de Plan sencillo, «libres
   // de» del ciclo, metas en Inicio sencillo, <html lang>, tipo de cambio y candado sin diálogo nativo.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/textos-claros.spec.mjs"] },

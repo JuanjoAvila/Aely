@@ -966,7 +966,9 @@ también exige guardar filas sin id del prefijo antiguo completo antes de su acu
 el siguiente trozo; repetirlo conserva el máximo de iguales, sin sumar la caché. El Deno compartido
 `enablebanking.test.ts` amplía límites, repetición,100 filas, fallo del proveedor y timeout.
 `e2e/bancos-descarga-incompleta.spec.mjs` está en `E2E_MAP` de08: abre el sync manual y comprueba
-el aviso DOM y la conservación local en es/en/ca. Su registro no acredita una ejecución:
+el aviso DOM y la conservación local en es/en/ca, y que cada banco conectado tenga su fila aunque no
+re-ancle saldo (el efectivo de TR con el puente del bróker, 2/12; `filasSyncBancos` en
+`tests/sync-manual-un-aviso.test.mjs`). Su registro no acredita una ejecución:
 la entrega documenta por separado si la CI llegó a Chromium.
 
 Lectura bancaria 4.25.4: `tests/bank-sync-paging.test.mjs` ejecuta el handler real con BD y proveedor
@@ -1258,8 +1260,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   no corre ninguno es rojo. Los dos inventarios de mutantes («cada llamada de lógica…» y «cada
   dato leído…») recorren todo el registro y solo el de lógica eran 22 de los 38 min en local:
   corren en todos los trozos y cada uno muta solo los alcances que le tocan, con el recuento
-  mínimo (561 / 160) contado sobre el total · `e2e` = e2e funcionales con `--shard` de Playwright
-  (`--pass-with-no-tests`: un plan de tres specs deja shards vacíos y eso es verde) · `e2e-perf` =
+  mínimo (561 / 160) contado sobre el total · `e2e` = e2e funcionales; con `--shard` el trozo lo
+  decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
+  de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
+  (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
   los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
   `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 8).
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
@@ -1910,3 +1914,5 @@ Ronda 245 (19/11/2026, 4.26.245): `e2e/inicio-tocar-abre.spec.mjs` (en `E2E_MAP`
 Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el reloj clavado al 21/11/2026, 400 estados con la invariante trozos + Libre = entra y 18 mutantes que tienen que morir; incluye el oráculo «con todo apagado, ninguna cifra actual cambia» contra `73e202963`), `tests/presupuesto-deudas-servidor.test.mjs` (cliente y `presupuesto.ts` dan el mismo reservado y presupuesto) y `e2e/plan-reparto.spec.mjs` (barra, hoja, Deudas con ficha e interruptor, Metas, puertas de siempre y Mi ciclo), registrado para 17, 18, 09, 14, 01 y `shell.html`.
 
 Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.mjs` (Gastos → «Todo», ventana desde −Infinity, con una deuda que resta del presupuesto: no cae ni reserva) y `e2e/caidas-273.spec.mjs` (Apuntar con letra Pequeña y seis categorías a 393×727 sin bucle de filas, y el filtro «Todo» con una deuda archivada que restaba), registrado para 02, 04, 14, 17 y `shell.html`. Datos sintéticos.
+
+Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/bancos-caduca-aviso.spec.mjs` siembra Trade Republic con el permiso a 4 días y Sabadell a 40, y comprueba que Cartera avisa solo del primero con «Renovar» (tarjeta `.v4-bank-issues.soon`, umbral `BK_AVISO_CADUCA_DIAS`=7) y que Inicio no dice nada. `supabase/functions/bank-sync/demand-deadline.test.ts` (Deno) fija el reparto de los 60 s de la lectura a demanda entre las cuentas que quedan (`demandAccountDeadline`) y que `index.ts` ya no tiene el tope fijo de 15 s por cuenta.

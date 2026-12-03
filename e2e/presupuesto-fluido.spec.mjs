@@ -81,9 +81,12 @@ for(const caso of [
   await expect(dash.locator(".v4-budget-txt .ph")).not.toContainText(/1\.?450/);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
-  await expect(gastosCifra(page)).toHaveText(cifra(caso.lang,"980,00 €"));
+  // 4.26.276 (62f625235): la cabecera sigue la MISMA regla que el margen. El ingreso grande que el
+  // ciclo aparta (470, genérico) ya no se netea en la cifra: antes salía 980 con un margen que no lo
+  // contaba (caso real del 01/12: «+496 € a tu favor» con el margen en contra).
+  await expect(gastosCifra(page)).toHaveText(cifra(caso.lang,"1.450,00 €"));
   await expect(desglose(page)).toContainText(cifra(caso.lang,"1.450,00"));
-  await expect(desglose(page)).toContainText(cifra(caso.lang,"470,00"));
+  await expect(desglose(page)).not.toContainText(cifra(caso.lang,"470,00"));
   await expect(gastosEstado(page)).toContainText({es:"450 € por encima",en:"450 € over",ca:"450 € per sobre"}[caso.lang]);
 });
 
@@ -115,8 +118,9 @@ for(const caso of [
   else await expect(dash.getByTestId("inicio-cycle-pace")).toHaveCount(0);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosEstado(page)).toContainText(caso.income===780?"900 € por debajo":"150 € por encima");
-  // Con más ingresos que gasto el balance es a favor: la cifra lleva «+» (un neto a favor no es un gasto, 21/11/2026).
-  await expect(gastosCifra(page)).toHaveText(caso.income===780?"+680,00 €":"1.150,00 €");
+  // Con 780 (grande, genérico) la cifra ya no lo netea desde la 4.26.276 (62f625235): misma regla que
+  // el margen, solo los 100 de gasto. Con 50 (pequeño) sí devuelve: 1.200 − 50.
+  await expect(gastosCifra(page)).toHaveText(caso.income===780?"100,00 €":"1.150,00 €");
   await expect(gastosEstado(page).locator(caso.income===780?".gx-tone-mint":".gx-tone-coral")).toHaveCount(1);
 });
 
@@ -233,7 +237,8 @@ test("Mi ciclo muestra la cena neta de los Bizums recibidos aunque el modo mensu
 });
 
 // E3 4.26.264: el alquiler cobrado (genérico >=200, categoría ingreso) ya no devuelve margen y el ciclo
-// no muestra más margen que el límite: 1000 - 20 = 980 aunque el neto del balance sea +680.
+// no muestra más margen que el límite: 1000 - 20 = 980. Desde la 4.26.276 (62f625235) la cifra sigue la
+// misma regla: 100 de cena − 80 del Bizum = 20 (antes +680, un «a tu favor» que el margen no reconocía).
 test("Mi ciclo no devuelve margen por el alquiler recibido y no pasa del límite inicial",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{
@@ -254,8 +259,8 @@ test("Mi ciclo no devuelve margen por el alquiler recibido y no pasa del límite
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
-  await expect(gastosCifra(page)).toHaveText("+680,00 €");
-  await expect(desglose(page)).toContainText("780");
+  await expect(gastosCifra(page)).toHaveText("20,00 €");
+  await expect(desglose(page)).toHaveText("gastos 100,00 € · otros ingresos 80,00 €");
   await expect(gastosEstado(page)).toContainText("980 € por debajo");
 });
 

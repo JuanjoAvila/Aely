@@ -40,7 +40,8 @@ for(const [lang,notice,unconverted] of [["es","Total incompleto","Sin conversió
     await expect(page.locator(".v4-account-amount")).toContainText(`${cifra(lang,"700,00")} XYZ · ${unconverted}`);
     expect(await page.locator(".v4-account-amount").evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
     const roles=page.locator(".v4-ficha-op");
-    await expect(roles).toHaveCount(3);
+    // Cuatro usos desde «Para inversiones» (4.26.279); sin cambio de divisa ninguno se puede tocar.
+    await expect(roles).toHaveCount(4);
     for(const role of await roles.all()) await expect(role).toBeDisabled();
     await page.locator(".v4-sheet-back").click({position:{x:8,y:8}});
     await expect(page.locator(".v4-account-amount")).toHaveCount(0);
