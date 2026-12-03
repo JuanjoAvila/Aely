@@ -54,7 +54,13 @@ final class AelyCapturas: XCTestCase {
     private func recorrer(_ prefijo: String) {
         let pestanas = ["Inicio", "Gastos", "Plan", "Cartera"]
         for (i, nombre) in pestanas.enumerated() {
-            XCTAssertTrue(pestana(nombre), "no se encuentra la pestaña \(nombre)")
+            // La barra de abajo puede quedar fuera de pantalla (run 47223550910: el iPad la pinta
+            // por debajo del borde). Se avisa y se llega con el gesto entre pestañas, que es el
+            // otro camino que tiene él, para no quedarse sin ver Gastos, Plan y Cartera.
+            if !pestana(nombre) {
+                XCTFail("la pestaña \(nombre) de la barra de abajo no se puede tocar")
+                if i > 0 { app.swipeLeft() }
+            }
             capturar("\(prefijo)-\(i + 1)-\(nombre.lowercased())", espera: 3)
         }
         _ = pestana("Inicio")
@@ -67,9 +73,12 @@ final class AelyCapturas: XCTestCase {
         }
         capturar("\(prefijo)-5-ajustes", espera: 3)
         // Fuera de Ajustes antes de girar: el siguiente recorrido empieza en Inicio.
-        if !pestana("Inicio") { app.swipeLeft() }
+        if !pestana("Inicio") {
+            _ = tocar(igual: "Volver", timeout: 3)
+            sleep(1)
+            for _ in 0..<3 { app.swipeRight() }
+        }
         sleep(2)
-        _ = pestana("Inicio")
     }
 
     // Las pestañas montadas de antemano repiten textos: la de la barra es la más baja en pantalla.

@@ -263,6 +263,9 @@ jobs:
           import json, os, re, shutil
           for prueba in json.load(open("adjuntos/manifest.json")):
               for a in prueba.get("attachments", []):
+                  # Solo las capturas con nombre: lo que XCTest adjunta solo al fallar (vídeo,
+                  # árbol de la interfaz) se queda en el .xcresult.
+                  if not a["suggestedHumanReadableName"].startswith("ipad-"): continue
                   nombre = re.sub(r"_\d+_[0-9A-F-]{36}", "", a["suggestedHumanReadableName"])
                   shutil.copy(os.path.join("adjuntos", a["exportedFileName"]), os.path.join("capturas", nombre))
           PY
