@@ -201,3 +201,83 @@ jobs:
           path: capturas/
           retention-days: 7
           if-no-files-found: warn
+
+  # Recorrido con datos: alta sin cuenta, las cuatro pestañas y Ajustes, en vertical y tumbado.
+  # Job aparte a propósito: si falla, el .ipa sale igual, y el target de pruebas solo existe en
+  # este runner (lo crea `anadir-target.rb`), así que no puede colarse en el .ipa.
+  recorrido:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      - name: Añadir el target de pruebas de interfaz (solo en este runner)
+        run: |
+          ruby -e 'require "xcodeproj"' 2>/dev/null || gem install --user-install xcodeproj
+          ruby ios/UITests/anadir-target.rb
+
+      - name: Recorrer la app en un iPad simulado
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          IPADS=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && /^ +iPad/')
+          [ -n "$IPADS" ] || IPADS=$(xcrun simctl list devices available | grep -E '^ +iPad')
+          LINEA=$(echo "$IPADS" | grep -E '^ +iPad \(' | tail -n 1 || true)
+          [ -n "$LINEA" ] || LINEA=$(echo "$IPADS" | tail -n 1)
+          echo "iOS $SDK · simulador:$LINEA"
+          UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          xcrun simctl bootstatus "$UDID" -b
+          xcodebuild -version
+          xcodebuild test -workspace ios/App/App.xcworkspace -scheme AelyCapturas -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath ios/App/build/DerivedData \
+            -resultBundlePath recorrido.xcresult \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            2>&1 | tail -n 80
+
+      # También si el recorrido falla a medias: lo que llegó a capturar es la pista.
+      - name: Sacar las capturas del resultado
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          test -d recorrido.xcresult
+          xcrun xcresulttool export attachments --path recorrido.xcresult --output-path adjuntos
+          mkdir capturas
+          python3 - <<'PY'
+          import json, os, re, shutil
+          for prueba in json.load(open("adjuntos/manifest.json")):
+              for a in prueba.get("attachments", []):
+                  nombre = re.sub(r"_\d+_[0-9A-F-]{36}", "", a["suggestedHumanReadableName"])
+                  shutil.copy(os.path.join("adjuntos", a["exportedFileName"]), os.path.join("capturas", nombre))
+          PY
+          for f in capturas/ipad-horizontal-*.png; do
+            [ -e "$f" ] || continue
+            ANCHO=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
+            ALTO=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
+            if [ "$ANCHO" -lt "$ALTO" ]; then sips -r 270 "$f" > /dev/null; fi
+          done
+          ls -l capturas
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: aely-ios-capturas-recorrido
+          path: capturas/
+          retention-days: 7
+          if-no-files-found: warn

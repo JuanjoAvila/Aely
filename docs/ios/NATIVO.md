@@ -11,12 +11,16 @@
 - `Info.plist`: nombre «Aely», solo vertical en iPhone y ningún permiso de uso. El AppIcon de
   1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
 - `.github/workflows/ios-build.yml`: corre en `macos-15` con push a `ios/**` o a mano, sin
-  ningún secret. Dos jobs, los dos sin firmar:
+  ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
     `Aely-<versión>-sin-firmar.ipa` (30 días). Corta si el binario no es arm64, si falta el iPad
     o si el bundle web no lleva sellada la versión de `VERSION`.
   - `simulador`: compila para simulador, abre la app en un iPad simulado y sube dos capturas
     (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
+  - `recorrido`: crea en el runner un target de pruebas de interfaz (`ios/UITests/`, que no está
+    en el proyecto Xcode y por eso nunca entra en el .ipa), hace el alta sin cuenta, apunta un
+    gasto y captura Inicio, Gastos, Plan, Cartera y Ajustes en vertical y tumbado
+    (`aely-ios-capturas-recorrido`, 7 días). Sin datos sembrados por detrás. Si falla, el .ipa sale igual.
 
 ## Compilar (en un Mac o en el runner)
 ```

@@ -1,0 +1,107 @@
+import XCTest
+
+// Recorre la app nativa en un iPad simulado como lo haría alguien nuevo y deja una captura de cada
+// pantalla. Existe porque nadie del equipo tiene un Mac y la nativa solo se había visto en la
+// bienvenida (run 47219291073): la columna y la barra de abajo con datos no las había mirado nadie.
+// No entra en el proyecto Xcode: el CI crea su target al vuelo (`anadir-target.rb`), así que no
+// puede acabar dentro del .ipa. Y no siembra nada por detrás: si el alta sin cuenta cambia, este
+// recorrido tiene que fallar, no saltársela.
+final class AelyCapturas: XCTestCase {
+    let app = XCUIApplication()
+
+    override func setUpWithError() throws {
+        // Una captura que falta es menos grave que perder las demás.
+        continueAfterFailure = true
+    }
+
+    func testRecorridoConDatos() throws {
+        XCUIDevice.shared.orientation = .portrait
+        // El simulador viene en inglés; el dueño usa la app en castellano.
+        app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
+        app.launch()
+        XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "la WebView no aparece")
+        capturar("ipad-vertical-0-bienvenida", espera: 2)
+
+        // Alta sin cuenta: «Empezar» → «Siguiente» → «Empezar con 700 €/mes». Todo en local.
+        XCTAssertTrue(tocar(empieza: "Empezar", timeout: 60), "no aparece «Empezar»")
+        XCTAssertTrue(tocar(empieza: "Siguiente", timeout: 15), "no aparece «Siguiente»")
+        XCTAssertTrue(tocar(empieza: "Empezar con", timeout: 15), "no aparece «Empezar con …»")
+        // El tour de bienvenida sale encima de Inicio; se salta como lo saltaría él.
+        var vueltas = 0
+        while vueltas < 3 && tocar(igual: "Saltar", timeout: 8) { vueltas += 1; sleep(1) }
+
+        apuntarUnGasto()
+        recorrer("ipad-vertical")
+
+        XCUIDevice.shared.orientation = .landscapeLeft
+        sleep(4)
+        recorrer("ipad-horizontal")
+    }
+
+    // Un gasto apuntado a mano para que Inicio y Gastos no salgan vacíos. Si el teclado propio
+    // cambia, se sigue con la app vacía: las capturas valen igual para ver la maqueta.
+    private func apuntarUnGasto() {
+        guard tocar(igual: "Apuntar", timeout: 10) else { return }
+        sleep(2)
+        for tecla in ["4", "2"] { _ = tocar(igual: tecla, timeout: 5) }
+        for _ in 0..<3 {
+            if tocar(empieza: "Apuntar ", timeout: 4) { break }
+            if !tocar(igual: "Listo", timeout: 2) { break }
+        }
+        sleep(2)
+    }
+
+    private func recorrer(_ prefijo: String) {
+        let pestanas = ["Inicio", "Gastos", "Plan", "Cartera"]
+        for (i, nombre) in pestanas.enumerated() {
+            XCTAssertTrue(pestana(nombre), "no se encuentra la pestaña \(nombre)")
+            capturar("\(prefijo)-\(i + 1)-\(nombre.lowercased())", espera: 3)
+        }
+        _ = pestana("Inicio")
+        sleep(1)
+        // Ajustes se abre como lo abre él: el avatar de Inicio → «Ir a Ajustes». Si no, desde el borde.
+        if tocar(igual: "Tu perfil", timeout: 8) && tocar(empieza: "Ir a Ajustes", timeout: 8) {
+        } else {
+            let borde = app.coordinate(withNormalizedOffset: CGVector(dx: 0.005, dy: 0.5))
+            borde.press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.7, dy: 0.5)))
+        }
+        capturar("\(prefijo)-5-ajustes", espera: 3)
+        // Fuera de Ajustes antes de girar: el siguiente recorrido empieza en Inicio.
+        if !pestana("Inicio") { app.swipeLeft() }
+        sleep(2)
+        _ = pestana("Inicio")
+    }
+
+    // Las pestañas montadas de antemano repiten textos: la de la barra es la más baja en pantalla.
+    private func pestana(_ nombre: String) -> Bool {
+        let q = app.buttons.matching(NSPredicate(format: "label == %@", nombre))
+        _ = q.firstMatch.waitForExistence(timeout: 10)
+        let visibles = q.allElementsBoundByIndex.filter { $0.exists && $0.isHittable }
+        guard let abajo = visibles.max(by: { $0.frame.midY < $1.frame.midY }) else { return false }
+        abajo.tap()
+        return true
+    }
+
+    private func tocar(empieza texto: String, timeout: TimeInterval) -> Bool {
+        tocar(app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", texto)).firstMatch, timeout)
+    }
+
+    private func tocar(igual texto: String, timeout: TimeInterval) -> Bool {
+        tocar(app.buttons.matching(NSPredicate(format: "label == %@", texto)).firstMatch, timeout)
+    }
+
+    private func tocar(_ e: XCUIElement, _ timeout: TimeInterval) -> Bool {
+        guard e.waitForExistence(timeout: timeout), e.isHittable else { return false }
+        e.tap()
+        return true
+    }
+
+    private func capturar(_ nombre: String, espera: UInt32) {
+        // Las transiciones de la app duran menos de un segundo; la espera es para el render.
+        sleep(espera)
+        let adjunto = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        adjunto.name = nombre
+        adjunto.lifetime = .keepAlways
+        add(adjunto)
+    }
+}
