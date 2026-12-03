@@ -187,10 +187,10 @@ await t("desconexión Edge: descifrado y proveedor hostiles no salen al registro
  for(const phase of ["decrypt","revoke"]){
   const rows=[];let handler;
   const db={auth:{getUser:async()=>({data:{user:{id:"synthetic-user"}}})},from:name=>name==="app_events"?{insert:async x=>{rows.push(x);return {};}}:{select:()=>({eq(){return this;},maybeSingle:async()=>({data:{session_id:sensitive}})}),delete:()=>({eq(){return this;},is(){return this;},select(){return this;},then:ok=>Promise.resolve({data:[{id:"synthetic"}],error:null}).then(ok)})}};
-  new Function("Deno","createClient","ebApi","ebConfig","jsonResp","makeJWT","withCors","decryptSessionId","ebFailure",ts(read("supabase/functions/bank-disconnect/index.ts")))(
+  new Function("Deno","createClient","ebApi","ebConfig","jsonResp","makeJWT","withCors","decryptSessionId","ebFailure","rateLimit",ts(read("supabase/functions/bank-disconnect/index.ts")))(
    {env:{get:()=>"synthetic"},serve:f=>handler=f},()=>db,async()=>{throw error();},()=>({}),
    (x,status=200)=>new Response(JSON.stringify(x),{status}),async()=>sensitive,f=>f,
-   async()=>{if(phase==="decrypt")throw error();return sensitive;},E.ebFailure);
+   async()=>{if(phase==="decrypt")throw error();return sensitive;},E.ebFailure,async()=>({ok:true}));
   const res=await handler(new Request("https://edge.invalid",{method:"POST",body:JSON.stringify({aspsp_name:sensitive})}));
   assert.equal(res.status,200);clean([rows,await res.json()]);assert.equal(rows.length,1);
   assert.deepEqual(Object.keys(JSON.parse(rows[0].detail)).sort(),["code","status","step"]);
