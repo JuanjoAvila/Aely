@@ -15,7 +15,7 @@
 // ============================================================
 
 import { readInput } from "../request_body.ts";
-import { ibkrCheckXml, ibkrFetchStatement, ibkrTokenMuerto } from "./ibkr.ts";
+import { ibkrCheckXml, ibkrFetchStatement, ibkrTokenCaduca, ibkrTokenMuerto } from "./ibkr.ts";
 import { krakenCheckKeyInfo, krakenPrivate, krakenSnapshot } from "./kraken.ts";
 
 // deno-lint-ignore no-explicit-any
@@ -80,7 +80,7 @@ export function brokerConnectHandler(deps: BrokerDeps) {
         if (!got.ok) { deps.log("broker-connect: ibkr " + got.code); return json({ ok: false, code: got.code }); }
         const chk = ibkrCheckXml(got.xml);
         if (!chk.ok) { deps.log("broker-connect: ibkr " + chk.code); return json({ ok: false, code: chk.code }); }
-        meta = { accounts: chk.accounts, connectedAt: new Date(now).toISOString() };
+        meta = { accounts: chk.accounts, connectedAt: new Date(now).toISOString(), tokenExpiresAt: ibkrTokenCaduca(now) };
         snapshot = { ok: true, broker, asOf: chk.toDate, snapshot: true, flexXml: got.xml };
       } else {
         // Nonce en microsegundos: siempre por encima de cualquiera que la clave haya visto antes.
@@ -150,13 +150,16 @@ export function brokerSyncHandler(deps: BrokerDeps) {
         const got = await ibkrFetchStatement(deps.fetch, a, b, deps.sleep);
         if (!got.ok) {
           deps.log("broker-sync: ibkr " + got.code);
-          if (ibkrTokenMuerto(got.code)) { await marca({ status: "expired", last_code: got.code }); return json({ ok: false, authExpired: true, code: got.code }); }
+          // `expiredAt`: desde cuándo lo que enseña la app es viejo («datos del…», no «al día»).
+          if (ibkrTokenMuerto(got.code)) { await marca({ status: "expired", last_code: got.code, meta: { ...(row.meta || {}), expiredAt: new Date(now).toISOString() } }); return json({ ok: false, authExpired: true, code: got.code }); }
           await marca({ last_code: got.code });
           return json({ ok: false, code: got.code });
         }
         const chk = ibkrCheckXml(got.xml);
         if (!chk.ok) { await marca({ last_code: chk.code }); return json({ ok: false, code: chk.code }); }
-        await marca({ status: "active", last_sync: new Date(now).toISOString(), last_code: null, meta: { ...(row.meta || {}), accounts: chk.accounts } });
+        const m0 = row.meta || {};
+        // Enlaces de antes de la pieza 5: la fecha del token se estima desde su alta.
+        await marca({ status: "active", last_sync: new Date(now).toISOString(), last_code: null, meta: { ...m0, accounts: chk.accounts, tokenExpiresAt: m0.tokenExpiresAt || ibkrTokenCaduca(m0.connectedAt || now) } });
         return json({ ok: true, broker, asOf: chk.toDate, snapshot: true, flexXml: got.xml });
       }
 

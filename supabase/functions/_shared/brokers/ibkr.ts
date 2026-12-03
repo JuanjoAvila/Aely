@@ -35,8 +35,17 @@ export function ibkrCode(errorCode: string | null): IbkrCode {
   if (TEMPORALES.has(c)) return "flex_temp";
   return "flex_bad";
 }
-/** El token ya no sirve: hay que generar otro en IBKR. */
-export function ibkrTokenMuerto(code: string): boolean { return code === "flex_1012" || code === "flex_1015"; }
+/** El token ya no sirve: hay que generar otro en IBKR. 1025 (bloqueado) también: reintentarlo
+    cada 12 h solo dejaba la tarjeta en «al día» con datos cada vez más viejos (pieza 5, 01/12). */
+export function ibkrTokenMuerto(code: string): boolean { return code === "flex_1012" || code === "flex_1015" || code === "flex_1025"; }
+
+/* Caducidad del token (pieza 5). Flex no la dice: avisa con 1012 cuando ya ha muerto. Los pasos de
+   la app piden caducidad de 1 año, así que se estima desde el alta y el móvil avisa 15 días antes. */
+export const IBKR_TOKEN_DIAS = 365;
+export function ibkrTokenCaduca(desde: string | number | null | undefined): string | null {
+  const t = typeof desde === "number" ? desde : Date.parse(String(desde || ""));
+  return Number.isFinite(t) ? new Date(t + IBKR_TOKEN_DIAS * 864e5).toISOString() : null;
+}
 
 function tag(xml: string, name: string): string | null {
   const m = new RegExp("<" + name + ">([^<]*)</" + name + ">").exec(xml);

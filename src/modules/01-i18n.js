@@ -1490,6 +1490,7 @@ Object.assign(LANG.es,{
   bx_kraken_steps:["Entra en Kraken y ve a «Configuración» → «API» → «Crear clave API».","Marca solo «Consultar fondos» (Query Funds). No marques nada más y deja la IP en blanco.","Toca «Generar clave» y copia la clave API y la clave privada."],
   bx_ph_paste:"Pega aquí", bx_ph_token:"Pega aquí el token", bx_ph_query:"Por ejemplo 123456",
   bx_sub_on:"al día · {x}", bx_sub_exp:"hay que volver a conectar",
+  bx_sub_exp_at:"caducada · datos del {x}", bx_sub_stale:"sin actualizar desde {x}", bx_tok_soon:"el token caduca en {n} días", bx_tok_1:"el token caduca mañana", bx_tok_gone:"token caducado · datos del {x}",
   bx_new_one:"1 posición nueva en {x}", bx_new_n:"{n} posiciones nuevas en {x}",
   bx_review_one:"Revisar la nueva", bx_review_n:"Revisar las {n} nuevas",
   bx_first:"Revisa la primera lectura antes de que toque tu cartera.", bx_first_btn:"Revisar",
@@ -1509,6 +1510,8 @@ Object.assign(LANG.es,{
   bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
   bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
   bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_degiro_need:"Entra con tu usuario y contraseña de DEGIRO. Va del móvil a DEGIRO, sin pasar por nosotros.", bx_degiro_steps:["Usuario y contraseña: los de la web de DEGIRO.","Código: el de tu app de autenticación, si DEGIRO te lo pide.","Clave de la app de códigos (opcional): la que te dio DEGIRO al activar el 2FA. Con ella y «Recordar», el móvil vuelve a entrar solo."], bx_degiro_a:"Usuario", bx_degiro_b:"Contraseña", bx_degiro_c:"Código de 6 cifras (si lo pide)", bx_degiro_d:"Clave de tu app de códigos (opcional)", bx_degiro_rem:"Recordar en este móvil para no volver a entrar", bx_degiro_safe:"Solo lectura. Si eliges recordar, se guarda cifrado solo en este móvil.",
+  bx_e_dg_totp:"DEGIRO pide el código de 6 cifras.", bx_e_dg_inapp:"DEGIRO pide aprobarlo en su app. Usa el código de 6 cifras.", bx_e_dg_rejected:"DEGIRO no acepta ese usuario o contraseña.", bx_e_dg_captcha:"DEGIRO pide una comprobación. Entra una vez en su web y vuelve a probar.", bx_e_dg_input:"Revisa los datos: el código son 6 cifras.", bx_e_dg_net:"No se ha podido hablar con DEGIRO. Prueba en un rato.",
   bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
 });
 Object.assign(LANG.en,{
@@ -1520,6 +1523,7 @@ Object.assign(LANG.en,{
   bx_kraken_steps:["Log in to Kraken and go to «Settings» → «API» → «Create API key».","Tick only «Query Funds». Nothing else, and leave the IP blank.","Tap «Generate key» and copy the API key and the private key."],
   bx_ph_paste:"Paste here", bx_ph_token:"Paste the token here", bx_ph_query:"For example 123456",
   bx_sub_on:"up to date · {x}", bx_sub_exp:"needs reconnecting",
+  bx_sub_exp_at:"expired · data from {x}", bx_sub_stale:"not updated since {x}", bx_tok_soon:"the token expires in {n} days", bx_tok_1:"the token expires tomorrow", bx_tok_gone:"token expired · data from {x}",
   bx_new_one:"1 new position at {x}", bx_new_n:"{n} new positions at {x}",
   bx_review_one:"Review the new one", bx_review_n:"Review the {n} new ones",
   bx_first:"Review the first read before it touches your portfolio.", bx_first_btn:"Review",
@@ -1539,6 +1543,8 @@ Object.assign(LANG.en,{
   bx_e_kraken_rate:"Too many requests to Kraken: try in a minute.", bx_e_kraken_temp:"Kraken isn't responding: try later.",
   bx_e_kraken_bad:"Kraken replied something unexpected: try later.",
   bx_e_no_key:"It can't be stored safely right now. Try later.", bx_e_rate:"Too many attempts: wait a few minutes.",
+  bx_degiro_need:"Sign in with your DEGIRO username and password. It goes from your phone to DEGIRO, not through us.", bx_degiro_steps:["Username and password: the ones for the DEGIRO website.","Code: from your authenticator app, if DEGIRO asks.","Authenticator key (optional): the one DEGIRO gave you when enabling 2FA. With it and «Remember», the phone signs in again by itself."], bx_degiro_a:"Username", bx_degiro_b:"Password", bx_degiro_c:"6-digit code (if asked)", bx_degiro_d:"Authenticator key (optional)", bx_degiro_rem:"Remember on this phone so I don't sign in again", bx_degiro_safe:"Read-only. If you choose remember, it is stored encrypted on this phone only.",
+  bx_e_dg_totp:"DEGIRO asks for the 6-digit code.", bx_e_dg_inapp:"DEGIRO wants approval in its app. Use the 6-digit code.", bx_e_dg_rejected:"DEGIRO does not accept that username or password.", bx_e_dg_captcha:"DEGIRO wants a check. Sign in once on its website and try again.", bx_e_dg_input:"Check the details: the code is 6 digits.", bx_e_dg_net:"Couldn't reach DEGIRO. Try later.",
   bx_e_expired:"It needs reconnecting.", bx_e_not_linked:"Not connected.", bx_e_error:"That didn't work. Try later."
 });
 Object.assign(LANG.ca,{
@@ -1550,6 +1556,7 @@ Object.assign(LANG.ca,{
   bx_kraken_steps:["Entra a Kraken i ves a «Configuració» → «API» → «Crear clau API».","Marca només «Consultar fons» (Query Funds). No marquis res més i deixa la IP en blanc.","Toca «Generar clau» i copia la clau API i la clau privada."],
   bx_ph_paste:"Enganxa aquí", bx_ph_token:"Enganxa aquí el token", bx_ph_query:"Per exemple 123456",
   bx_sub_on:"al dia · {x}", bx_sub_exp:"cal tornar a connectar",
+  bx_sub_exp_at:"caducada · dades del {x}", bx_sub_stale:"sense actualitzar des del {x}", bx_tok_soon:"el token caduca d'aquí a {n} dies", bx_tok_1:"el token caduca demà", bx_tok_gone:"token caducat · dades del {x}",
   bx_new_one:"1 posició nova a {x}", bx_new_n:"{n} posicions noves a {x}",
   bx_review_one:"Revisar la nova", bx_review_n:"Revisar les {n} noves",
   bx_first:"Revisa la primera lectura abans que toqui la teva cartera.", bx_first_btn:"Revisar",
@@ -1569,15 +1576,14 @@ Object.assign(LANG.ca,{
   bx_e_kraken_rate:"Massa peticions a Kraken: prova d'aquí a un minut.", bx_e_kraken_temp:"Kraken no respon: prova-ho d'aquí a una estona.",
   bx_e_kraken_bad:"Kraken ha respost una cosa inesperada: prova-ho d'aquí a una estona.",
   bx_e_no_key:"Ara no es pot desar de forma segura. Prova-ho més tard.", bx_e_rate:"Massa intents: espera uns minuts.",
+  bx_degiro_need:"Entra amb el teu usuari i contrasenya de DEGIRO. Va del mòbil a DEGIRO, sense passar per nosaltres.", bx_degiro_steps:["Usuari i contrasenya: els de la web de DEGIRO.","Codi: el de la teva app d'autenticació, si DEGIRO te'l demana.","Clau de l'app de codis (opcional): la que et va donar DEGIRO en activar el 2FA. Amb ella i «Recordar», el mòbil torna a entrar sol."], bx_degiro_a:"Usuari", bx_degiro_b:"Contrasenya", bx_degiro_c:"Codi de 6 xifres (si el demana)", bx_degiro_d:"Clau de la teva app de codis (opcional)", bx_degiro_rem:"Recordar en aquest mòbil per no tornar a entrar", bx_degiro_safe:"Només lectura. Si tries recordar, es desa xifrat només en aquest mòbil.",
+  bx_e_dg_totp:"DEGIRO demana el codi de 6 xifres.", bx_e_dg_inapp:"DEGIRO demana aprovar-ho a la seva app. Fes servir el codi de 6 xifres.", bx_e_dg_rejected:"DEGIRO no accepta aquest usuari o contrasenya.", bx_e_dg_captcha:"DEGIRO demana una comprovació. Entra un cop a la seva web i torna a provar.", bx_e_dg_input:"Revisa les dades: el codi són 6 xifres.", bx_e_dg_net:"No s'ha pogut parlar amb DEGIRO. Prova-ho d'aquí a una estona.",
   bx_e_expired:"Cal tornar a connectar.", bx_e_not_linked:"No està connectat.", bx_e_error:"No s'ha pogut. Prova-ho d'aquí a una estona."
 });
-/* Brókers por fichero: DEGIRO e Interactive Brokers (18/11). Textos mínimos: una línea útil. */
+/* Vista previa de lo que trae un bróker (DEGIRO, IBKR, Kraken) antes de tocar la cartera. Nacieron para los ficheros
+   del 18/11; hoy la usa la conexión, y los pasos de «exporta el CSV» se fueron con las tarjetas de fichero. */
 Object.assign(LANG.es,{
-  bf_steps_btn:"Cómo exportarlo", bf_file:"📄 Elegir fichero (puedes marcar varios)",
-  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Bandeja de entrada» → «Transacciones», desde que abriste la cuenta → «Exportar» → CSV.","Sube los dos, juntos o de uno en uno."],
-  bf_ibkr_steps:["Web de IBKR → «Rendimiento e informes» → «Consultas Flex».","Consulta de actividad con «Posiciones abiertas» y «Efectivo», en XML.","Ejecútala y súbela. También vale el Activity Statement en CSV."],
-  bf_err_aux:"✓ Transacciones leídas. Sube ahora Cartera.csv.",
-  bf_err_other:"Este fichero es de {x}: súbelo en su tarjeta.",
+  bf_err_other:"Este fichero es de {x}. {x} se conecta con tu cuenta en Mis bancos, sin ficheros.",
   bf_unmatched:"Sin pareja por ISIN o ticker: elige tú.", bf_create_all:"Crear las {n} nuevas", bf_create_one:"Crear la nueva",
   bf_cost_need_tx:"Coste: falta Transacciones.csv", bf_cost_tx_missing:"Coste: no está en Transacciones",
   bf_cost_tx_mismatch:"Coste: las operaciones no cuadran con lo que tienes", bf_cost_tx_partial:"Coste: faltan importes en alguna compra",
@@ -1588,15 +1594,10 @@ Object.assign(LANG.es,{
   bf_cash:"Efectivo en el fichero: {x} (no se toca)",
   bf_value_file:"Sin precio en vivo: el valor es el del fichero, con su fecha.",
   iv_file_on:"{date} · {x}", iv_file_gone:"ya no está", iv_gone_out:"{n} fuera del total",
-  bf_hint:"Sube el fichero de tu bróker o pega su texto. Se procesa en tu móvil, no se sube.", bf_paste_ph:"…o pega aquí su contenido",
   bi_summary_one:"1 posición detectada · {from} → {to}", bi_apply_one:"Aplicar a 1 posición", bi_done_one:"✓ 1 posición re-anclada con el extracto"
 });
 Object.assign(LANG.en,{
-  bf_steps_btn:"How to export it", bf_file:"📄 Choose file (you can pick several)",
-  bf_degiro_steps:["DEGIRO website → «Portfolio» → «Export» → CSV.","«Inbox» → «Transactions», from account opening → «Export» → CSV.","Upload both, together or one at a time."],
-  bf_ibkr_steps:["IBKR website → «Performance & Reports» → «Flex Queries».","Activity query with «Open Positions» and «Cash Report», in XML.","Run it and upload it. The Activity Statement CSV also works."],
-  bf_err_aux:"✓ Transactions read. Now upload Portfolio.csv.",
-  bf_err_other:"This file is from {x}: upload it in its card.",
+  bf_err_other:"This file is from {x}. {x} connects with your account in My banks, no files needed.",
   bf_unmatched:"No match by ISIN or ticker: you choose.", bf_create_all:"Create the {n} new ones", bf_create_one:"Create the new one",
   bf_cost_need_tx:"Cost: Transactions.csv missing", bf_cost_tx_missing:"Cost: not in Transactions",
   bf_cost_tx_mismatch:"Cost: trades don't match what you hold", bf_cost_tx_partial:"Cost: amounts missing in a purchase",
@@ -1607,15 +1608,10 @@ Object.assign(LANG.en,{
   bf_cash:"Cash in the file: {x} (left untouched)",
   bf_value_file:"No live price: the value is the file's, with its date.",
   iv_file_on:"{date} · {x}", iv_file_gone:"no longer held", iv_gone_out:"{n} left out of the total",
-  bf_hint:"Upload your broker's file or paste its text. It's processed on your phone, never uploaded.", bf_paste_ph:"…or paste its content here",
   bi_summary_one:"1 position detected · {from} → {to}", bi_apply_one:"Apply to 1 position", bi_done_one:"✓ 1 position re-anchored to the statement"
 });
 Object.assign(LANG.ca,{
-  bf_steps_btn:"Com exportar-lo", bf_file:"📄 Tria el fitxer (en pots marcar diversos)",
-  bf_degiro_steps:["Web de DEGIRO → «Cartera» → «Exportar» → CSV.","«Safata d'entrada» → «Transaccions», des que vas obrir el compte → «Exportar» → CSV.","Puja'ls tots dos, junts o d'un en un."],
-  bf_ibkr_steps:["Web d'IBKR → «Rendiment i informes» → «Consultes Flex».","Consulta d'activitat amb «Posicions obertes» i «Efectiu», en XML.","Executa-la i puja-la. També val l'Activity Statement en CSV."],
-  bf_err_aux:"✓ Transaccions llegides. Puja ara Cartera.csv.",
-  bf_err_other:"Aquest fitxer és de {x}: puja'l a la seva targeta.",
+  bf_err_other:"Aquest fitxer és de {x}. {x} es connecta amb el teu compte a Els meus bancs, sense fitxers.",
   bf_unmatched:"Sense parella per ISIN o ticker: tria tu.", bf_create_all:"Crea les {n} noves", bf_create_one:"Crea la nova",
   bf_cost_need_tx:"Cost: falta Transaccions.csv", bf_cost_tx_missing:"Cost: no és a Transaccions",
   bf_cost_tx_mismatch:"Cost: les operacions no quadren amb el que tens", bf_cost_tx_partial:"Cost: falten imports en alguna compra",
@@ -1626,7 +1622,6 @@ Object.assign(LANG.ca,{
   bf_cash:"Efectiu al fitxer: {x} (no es toca)",
   bf_value_file:"Sense preu en viu: el valor és el del fitxer, amb la seva data.",
   iv_file_on:"{date} · {x}", iv_file_gone:"ja no hi és", iv_gone_out:"{n} fora del total",
-  bf_hint:"Puja el fitxer del teu bròker o enganxa'n el text. Es processa al teu mòbil, no es puja.", bf_paste_ph:"…o enganxa'n aquí el contingut",
   bi_summary_one:"1 posició detectada · {from} → {to}", bi_apply_one:"Aplica a 1 posició", bi_done_one:"✓ 1 posició re-ancorada amb l'extracte"
 });
 /* Sincronización Trade Republic (beta · nativa en Android) */
@@ -1686,7 +1681,10 @@ Object.assign(LANG.es,{
   tr_push_expired:"La aprobación caducó. Vuelve a conectar.",
   tr_auth_intro:"Mete el código de tu app autenticadora.",
   mi_expired:"Tu sesión de MyInvestor caducó y no se pudo renovar sola. Vuelve a entrar (usuario recordado): contraseña y, si lo pide, el código SMS.",
-  mi_hint:"Login con tu usuario de MyInvestor · la contraseña no se guarda nunca.",
+  mi_hint:"Login con tu usuario de MyInvestor · la contraseña no se guarda en ningún servidor.",
+  mi_remember:"Recordar en este móvil para reconectar solo (cifrado, no sale del móvil)",
+  mi_forget:"Olvidar la clave guardada",
+  mi_relogin_verify:"MyInvestor pide verificarte. Entra a mano una vez.",
   mi_need_login:"Para conectar MyInvestor primero inicia sesión en Aely (arriba, «Iniciar sesión»).",
   mi_user_ph:"Usuario / DNI de MyInvestor", mi_pass_ph:"Contraseña de MyInvestor",
   mi_connect:"Conectar", mi_connecting:"Conectando…", 
@@ -1749,7 +1747,10 @@ Object.assign(LANG.en,{
   ob2_budget_t:"How much do you want to spend per month?", ob2_budget_d:"Your day-to-day budget (groceries, eating out, treats…). The app warns you before you go over.",
   tr_createnew:"+ Create as a new position", tr_apply:"Apply to {n} positions", tr_apply_hint:"Shares, value and cost are set to what Trade Republic says now.",
   mi_expired:"Your MyInvestor session expired and couldn't renew itself. Sign in again (username remembered): password and, if asked, the SMS code.",
-  mi_hint:"Log in with your MyInvestor user · the password is never stored.",
+  mi_hint:"Log in with your MyInvestor user · the password is never stored on any server.",
+  mi_remember:"Remember on this phone to reconnect by itself (encrypted, never leaves the phone)",
+  mi_forget:"Forget the saved password",
+  mi_relogin_verify:"MyInvestor wants to verify you. Sign in by hand once.",
   mi_need_login:"To connect MyInvestor, first sign in to Aely (top, «Sign in»).",
   mi_user_ph:"MyInvestor username / ID", mi_pass_ph:"MyInvestor password",
   mi_connect:"Connect", mi_connecting:"Connecting…", 
@@ -1822,7 +1823,10 @@ Object.assign(LANG.ca,{
   ob2_budget_t:"Quant vols gastar al mes?", ob2_budget_d:"El teu pressupost del dia a dia (súper, bars, capricis…). L'app t'avisa abans de passar-te.",
   tr_createnew:"+ Crea com a posició nova", tr_apply:"Aplica a {n} posicions", tr_apply_hint:"Participacions, valor i cost s'ajusten al que diu Trade Republic ara.",
   mi_expired:"La teva sessió de MyInvestor ha caducat i no s'ha pogut renovar sola. Torna a entrar (usuari recordat): contrasenya i, si el demana, el codi SMS.",
-  mi_hint:"Login amb el teu usuari de MyInvestor · la contrasenya no es desa mai.",
+  mi_hint:"Login amb el teu usuari de MyInvestor · la contrasenya no es desa a cap servidor.",
+  mi_remember:"Recorda-ho en aquest mòbil per reconnectar sol (xifrat, no surt del mòbil)",
+  mi_forget:"Oblida la contrasenya desada",
+  mi_relogin_verify:"MyInvestor demana verificar-te. Entra a mà una vegada.",
   mi_need_login:"Per connectar MyInvestor primer inicia sessió a Aely (a dalt, «Inicia sessió»).",
   mi_user_ph:"Usuari / DNI de MyInvestor", mi_pass_ph:"Contrasenya de MyInvestor",
   mi_connect:"Connecta", mi_connecting:"Connectant…", 

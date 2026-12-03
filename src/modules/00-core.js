@@ -236,6 +236,28 @@ function mcLogEvent(kind,message,detail){
   if(origen&&GASTO_ORIGENES.indexOf(origen[1])>=0) out.origin=origen[1];
   return {message:route,detail:JSON.stringify(out)};
 }
+/* SESIONES DE BRÓKER QUE AGUANTAN (piezas 3 y 4, 01/12/2026). Una fila de app_events por evento:
+   el keepalive nativo de TR (tr_login / tr_refresh) y el relogin silencioso de MyInvestor. Sirve
+   para medir login→caída de verdad. Vocabulario CERRADO y nada más: ni cookies, ni tokens, ni
+   usuario, ni texto de la API. `at` es la hora real del evento (el de TR se sube al abrir la app). */
+const SESION_KINDS={
+  tr_keepalive:{messages:["tr_login","tr_refresh"], outcomes:["ok","expired","waf","net","server","other"]},
+  mi_relogin:{messages:["mi_relogin","mi_login"], outcomes:["ok","otp","captcha","rejected","net","http","store_failed","no_creds","manual"]},
+  dg_keepalive:{messages:["dg_login","dg_ping","dg_relogin"], outcomes:["ok","expired","totp","inapp","rejected","captcha","waf","net","server","other","no_creds"]}
+};
+function mcSesionRow(kind, ev){
+  const k=SESION_KINDS[kind]; if(!k||!ev||typeof ev!=="object") return null;
+  if(k.messages.indexOf(ev.message)<0||k.outcomes.indexOf(ev.outcome)<0) return null;
+  const t=Number(ev.t);
+  if(!Number.isSafeInteger(t)||t<1.6e12||t>4.1e12) return null;
+  const out={schema:1, outcome:ev.outcome, at:new Date(t).toISOString()};
+  const h=Number(ev.http);
+  out.http=Number.isInteger(h)&&h>=100&&h<=599?h:null;
+  if(ev.trigger==="pre10h"||ev.trigger==="expired"||ev.trigger==="manual") out.trigger=ev.trigger;
+  const age=Number(ev.ageMin);
+  if(ev.ageMin!=null&&Number.isInteger(age)&&age>=0&&age<=525600) out.ageMin=age;
+  return {kind:kind, message:ev.message, detail:JSON.stringify(out)};
+}
 function mcSentryEvent(ev){
   if(!ev) return null;
   // Se reconstruye el sobre: una lista negra dejaba escapar breadcrumbs, contextos, URLs y vars.
@@ -2431,6 +2453,20 @@ const cloud = (function(){
         });
       }catch(e){}
     },
+    // Filas de sesión de bróker (mcSesionRow): van en UNA inserción y no gastan el tope de 20 de
+    // logEvent (un día de keepalive son ~70 ticks). El freno de 600/10 min de la BD sigue mandando.
+    async logSesion(kind, events){
+      if(!sb||!Array.isArray(events)) return false;
+      const rows=events.slice(0,300).map(function(e){ return mcSesionRow(kind,e); }).filter(Boolean);
+      if(!rows.length) return true;
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session) return false;
+      const plat=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web';
+      const {error}=await sb.from('app_events').insert(rows.map(function(r){
+        return {user_id:session.user.id, email:null, kind:r.kind, message:r.message, detail:r.detail, app_version:CONFIG.APP_VERSION, platform:plat};
+      }));
+      return !error;
+    },
     /* MÉTRICAS DE USO — qué pantallas se usan, NUNCA quién ni con cuánto dinero.
        Pendiente desde la review del 2026-07-25 y hecho ahora por el motivo que ya estaba escrito
        en el ROADMAP: «el histórico de uso no se recupera hacia atrás». Con tres usuarios parece
@@ -3208,7 +3244,7 @@ const CLOUD_WRITES=[
   "decideOwnTransfer",
   "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
-  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport",
+  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
   "regenHouseholdCode","kickHouseholdMember",
 ];

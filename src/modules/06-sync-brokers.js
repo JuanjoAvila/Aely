@@ -72,7 +72,7 @@ function miDeviceLogin(http, loginBody, devId, captchaToken){
     // 3.150.0 (2026-07-18): el captcha salía TAMBIÉN desde el móvil («Captcha required», foto).
     // Subir la versión declarada es la primera palanca documentada: el anti-bot de MI puntúa
     // peor a clientes con versión vieja. Mantener SIEMPRE igual que _shared/myinvestor.ts.
-    "x-device-id":devId, "x-myinvestor-app":"version=3.150.0,platform=web" };
+    "x-device-id":devId, "x-myinvestor-app":MI_APP_HDR };
   // Cuando podamos resolver el reCAPTCHA en una WebView nativa, el token viaja en estas cabeceras
   // (mismo contrato que el cliente `finanze`): X-Recaptcha-Token + acción SECURITY_CHECK. Hoy es
   // opcional y casi siempre va vacío — el plumbing queda listo para cuando exista el site key.
@@ -82,19 +82,140 @@ function miDeviceLogin(http, loginBody, devId, captchaToken){
     method:"POST",
     headers:headers,
     data:loginBody
-  })).then(function(res){
-    const st=res?res.status:0; let j=res?res.data:null;
-    if(typeof j==="string"){ try{ j=JSON.parse(j); }catch(e){ j={}; } }
-    j=j||{};
-    const d=(j.payload&&j.payload.data)||{};
-    if(st===202) return { ok:true, otp:true, otpId:d.otpId||null, signatureRequestId:d.signatureRequestId||null };
-    if(st===403&&j.status&&j.status.code==="SECURITY_001") return { ok:false, recaptcha:true, error:(j.status.message||"") };
-    if(st===200||st===201){
-      if(!d.accessToken) return { ok:false, error:"login sin token" };
-      return { ok:true, tokens:{ accessToken:d.accessToken, refreshToken:d.refreshToken||null, refreshExpiresIn:Number(d.refreshExpiresIn||0) } };
-    }
-    return { ok:false, status:st, error:(j.status&&j.status.message)||d.message||("login HTTP "+st) };
-  });
+  })).then(function(res){ return miParseLogin(res?res.status:0, res?res.data:null); });
+}
+// Versión que se declara a MI. Mantener SIEMPRE igual que _shared/myinvestor.ts (y la usa también
+// el relogin nativo, que la recibe de aquí para poder corregirla por OTA).
+const MI_APP_HDR="version=3.150.0,platform=web";
+// Respuesta del login de MI → resultado. La comparten el login a mano y el relogin silencioso.
+function miParseLogin(st, j){
+  st=Number(st)||0;
+  if(typeof j==="string"){ try{ j=JSON.parse(j); }catch(e){ j={}; } }
+  j=j||{};
+  const d=(j.payload&&j.payload.data)||{};
+  if(st===202) return { ok:true, otp:true, otpId:d.otpId||null, signatureRequestId:d.signatureRequestId||null };
+  if(st===403&&j.status&&j.status.code==="SECURITY_001") return { ok:false, recaptcha:true, error:(j.status.message||"") };
+  if(st===200||st===201){
+    if(!d.accessToken) return { ok:false, status:st, error:"login sin token" };
+    return { ok:true, tokens:{ accessToken:d.accessToken, refreshToken:d.refreshToken||null, refreshExpiresIn:Number(d.refreshExpiresIn||0) } };
+  }
+  return { ok:false, status:st, error:(j.status&&j.status.message)||d.message||("login HTTP "+st) };
+}
+/* RELOGIN SILENCIOSO DE MYINVESTOR (pieza 4, 01/12/2026). MI corta la sesión a las 10,0 h del
+   login aunque el refresh vaya bien (21 de 24 sesiones medidas): ni el cron ni la IP lo arreglan.
+   Si el usuario lo ACEPTA en la tarjeta, usuario y contraseña quedan en el móvil cifrados con el
+   Keystore (MiCredsPlugin, nunca en la web ni en el servidor) y la app vuelve a entrar sola:
+   antes de las 10 h si está abierta (a las 9 h) o al abrirla si ya caducó. Si MI pide código o
+   captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
+const MI_RELOGIN_AT_MS=9*3600e3;
+const MI_RELOGIN_GAP_MS=10*60e3;
+function miCredsBridge(){
+  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?p:null; }catch(e){ return null; }
+}
+// o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
+function miReloginPlan(o){
+  if(!o||!o.optIn) return "off";
+  if(o.block) return "blocked";
+  const due=o.status==="expired"||(o.status==="active"&&o.loginAt>0&&o.now-o.loginAt>=MI_RELOGIN_AT_MS);
+  if(!due) return "wait";
+  if(o.nextAt&&o.now<o.nextAt) return "backoff";
+  if(o.lastTry&&o.now>=o.lastTry&&o.now-o.lastTry<MI_RELOGIN_GAP_MS) return "backoff";
+  return "relogin";
+}
+// Resultado del intento → qué hacer. `block` = parar hasta que entre a mano; `retryMs` = esperar.
+function miReloginOutcome(r, fails){
+  if(r&&r.tokens) return {outcome:"ok"};
+  if(r&&r.otp) return {outcome:"otp", block:"otp"};
+  if(r&&r.recaptcha) return {outcome:"captcha", block:"captcha"};
+  if(r&&r.noCreds) return {outcome:"no_creds", block:"no_creds"};
+  const st=Number(r&&r.status)||0;
+  // 4xx que no es espera: clave mal o cuenta bloqueada. Insistir podría BLOQUEAR su cuenta de MI.
+  if(st>=400&&st<500&&st!==408&&st!==429) return {outcome:"rejected", block:"rejected"};
+  const n=Math.min((Number(fails)||0)+1,4);
+  return {outcome:st?"http":"net", retryMs:15*60e3*Math.pow(2,n-1), fails:n};
+}
+function miRelState(){
+  const g=function(k){ try{ return localStorage.getItem(k)||""; }catch(e){ return ""; } };
+  return { loginAt:Number(g("_miLoginAt"))||0, block:g("_miReloginBlock"), nextAt:Number(g("_miReloginNext"))||0,
+    lastTry:Number(g("_miReloginTry"))||0, fails:Number(g("_miReloginFails"))||0 };
+}
+// Login bueno (a mano o solo): empieza el reloj de las 10 h y se olvida cualquier bloqueo.
+function miMarkLogin(){
+  try{ localStorage.setItem("_miLoginAt",String(Date.now())); ["_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){}
+}
+function miLogRelogin(message, outcome, extra){
+  try{ const p=cloud.logSesion&&cloud.logSesion("mi_relogin",[Object.assign({message:message, outcome:outcome, t:Date.now()},extra||{})]); if(p&&p.catch) p.catch(function(){}); }catch(e){}
+}
+function miDeviceIdSaved(){ try{ return localStorage.getItem("_miDeviceId")||""; }catch(e){ return ""; } }
+let _miRelogin=null;
+function miSilentRelogin(status){
+  if(_miRelogin) return _miRelogin;
+  const creds=miCredsBridge();
+  if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
+  const done=function(x){ _miRelogin=null; return x; };
+  _miRelogin=Promise.resolve(creds.status()).then(function(s){
+    const st=miRelState(), now=Date.now();
+    const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
+    if(plan!=="relogin") return {ok:false, plan:plan};
+    const dev=miDeviceIdSaved();
+    if(!dev) return {ok:false, plan:"off"};
+    try{ localStorage.setItem("_miReloginTry",String(now)); }catch(e){}
+    const info={trigger:status==="expired"?"expired":"pre10h", ageMin:st.loginAt?Math.round((now-st.loginAt)/60000):null};
+    return Promise.resolve(creds.login({deviceId:dev, app:MI_APP_HDR})).then(function(res){
+      if(res&&res.error==="no_creds") return {noCreds:true};
+      return miParseLogin(res?res.status:0, res?res.data:null);
+    },function(){ return {status:0}; }).then(function(r){
+      const oc=miReloginOutcome(r, st.fails);
+      info.http=Number(r&&r.status)||(r&&r.otp?202:r&&r.recaptcha?403:r&&r.tokens?200:null);
+      if(oc.outcome==="ok"){
+        return Promise.resolve(cloud.myinvestorStore({deviceId:dev, accessToken:r.tokens.accessToken, refreshToken:r.tokens.refreshToken, refreshExpiresIn:r.tokens.refreshExpiresIn})).then(function(x){
+          if(x&&x.connected){ miMarkLogin(); miSignalStatus(false); miLogRelogin("mi_relogin","ok",info); return {ok:true}; }
+          throw new Error("store");
+        }).catch(function(){
+          try{ localStorage.setItem("_miReloginNext",String(Date.now()+15*60e3)); }catch(e){}
+          miLogRelogin("mi_relogin","store_failed",info); return {ok:false};
+        });
+      }
+      if(oc.block){
+        try{ localStorage.setItem("_miReloginBlock",oc.block); }catch(e){}
+        miLogRelogin("mi_relogin",oc.outcome,info);
+        miReloginNotify();
+        return {ok:false, blocked:oc.block};
+      }
+      try{ localStorage.setItem("_miReloginNext",String(Date.now()+oc.retryMs)); localStorage.setItem("_miReloginFails",String(oc.fails)); }catch(e){}
+      miLogRelogin("mi_relogin",oc.outcome,info);
+      return {ok:false};
+    });
+  }).then(done,function(){ return done({ok:false}); });
+  return _miRelogin;
+}
+/* Vigilante con la app ABIERTA (al volver al frente y cada 10 min): sube el registro de TR y, si
+   toca (9 h desde el login de MI o caducada), lanza el relogin. Sin red mientras no toque. */
+let _brkWatch=false;
+function brokerSesionWatch(){
+  if(_brkWatch||typeof document==="undefined") return;
+  _brkWatch=true;
+  const tick=function(){
+    if(document.visibilityState&&document.visibilityState!=="visible") return;
+    trKeepaliveDrain(); dgKeepaliveDrain();
+    if(!miCredsBridge()||!cloud.enabled()) return;
+    const st=miRelState();
+    if(miReloginPlan({now:Date.now(), optIn:true, status:miExpiredSaved()?"expired":"active", loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry})!=="relogin") return;
+    Promise.resolve(cloud.myinvestorStatus()).then(function(r){
+      if(r&&(r.status==="active"||r.status==="expired")) return miSilentRelogin(r.status);
+    }).catch(function(){});
+  };
+  document.addEventListener("visibilitychange",tick);
+  setInterval(tick,10*60e3);
+}
+// Un aviso, no uno por intento: MI pidió código/captcha o rechazó la clave → que entre a mano.
+function miReloginNotify(){
+  try{
+    if(localStorage.getItem("_miReloginNotif")==="1") return;
+    localStorage.setItem("_miReloginNotif","1");
+  }catch(e){}
+  const nat=typeof natPlugin==="function"?natPlugin():null;
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:t("bk_mi_notif_title"), body:t("mi_relogin_verify"), gotoTarget:"banks|myinvestor", tag:"mi"})).catch(function(){}); }catch(e){} }
 }
 function MyInvestorSync({state, set, onConn}){
   const [step,setStep]=useState("idle");     // idle | otp | connected | preview
@@ -119,6 +240,30 @@ function MyInvestorSync({state, set, onConn}){
   // captcha en la WebView. Se guarda en localStorage para no volver a pedirlo.
   const [rcKey,setRcKey]=useState(function(){ try{ return localStorage.getItem("_miRcKey")||""; }catch(e){ return ""; } });
   const devRef=useRef(null);
+  // Relogin silencioso (pieza 4): opt-in explícito, solo con la APK que trae MiCredsPlugin.
+  const creds=miCredsBridge();
+  const [remember,setRemember]=useState(false);
+  const [credsSaved,setCredsSaved]=useState(false);
+  const [relBlock,setRelBlock]=useState(function(){ return miRelState().block; });
+  useEffect(function(){
+    if(!creds) return;
+    Promise.resolve(creds.status()).then(function(s){ const v=!!(s&&s.saved); setCredsSaved(v); setRemember(v); }).catch(function(){});
+  },[]);
+  // Login bueno a mano: arranca el reloj de las 10 h y guarda (o borra) la clave según la casilla.
+  const onLoginOk=function(){
+    miMarkLogin(); setRelBlock("");
+    miLogRelogin("mi_login","manual",{trigger:"manual"});
+    if(!creds) return;
+    if(remember&&cid.trim()&&pass){
+      Promise.resolve(creds.save({customerId:cid.trim(), password:pass})).then(function(r){ setCredsSaved(!!(r&&r.ok)); }).catch(function(){});
+    } else if(credsSaved){
+      Promise.resolve(creds.clear()).then(function(){ setCredsSaved(false); }).catch(function(){});
+    }
+  };
+  const forgetCreds=function(){
+    if(!creds) return;
+    Promise.resolve(creds.clear()).then(function(){ setCredsSaved(false); setRemember(false); }).catch(function(){});
+  };
   const deviceId=function(){
     // Mismo deviceId siempre (antes UUID nuevo → MyInvestor veía «otro móvil» y pedía captcha).
     if(devRef.current) return devRef.current;
@@ -143,10 +288,15 @@ function MyInvestorSync({state, set, onConn}){
         // «expired» a veces era un falso positivo (403 anti-bot). Probamos sync suave:
         // si el token sigue vivo, reactivamos sin login ni captcha (feedback 2026-07-17).
         if(r&&r.status==="expired"){
-          setExpired(true);
-          cloud.myinvestorSync(false).then(function(res){
-            if(res&&res.ok){ setExpired(false); setStep("connected"); }
-          }).catch(function(){});
+          // Con la clave guardada (opt-in) se vuelve a entrar solo antes de enseñar «caducada».
+          miSilentRelogin("expired").then(function(x){
+            if(x&&x.ok){ setStep("connected"); return; }
+            setRelBlock(miRelState().block);
+            setExpired(true);
+            cloud.myinvestorSync(false).then(function(res){
+              if(res&&res.ok){ setExpired(false); setStep("connected"); }
+            }).catch(function(){});
+          });
           return;
         }
       }).catch(function(){});
@@ -165,7 +315,7 @@ function MyInvestorSync({state, set, onConn}){
   const storeTokens=function(tk){
     return cloud.myinvestorStore({ deviceId:deviceId(), accessToken:tk.accessToken, refreshToken:tk.refreshToken, refreshExpiresIn:tk.refreshExpiresIn }).then(function(r){
       setBusy(false);
-      if(r&&r.connected){ setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
+      if(r&&r.connected){ onLoginOk(); setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -184,7 +334,7 @@ function MyInvestorSync({state, set, onConn}){
         return;
       }
       if(r.otp){ setOtpInfo({otpId:r.otpId, signatureRequestId:r.signatureRequestId}); setStep("otp"); return; }
-      if(r.connected){ setExpired(false); setStep("connected"); doSync(); return; }
+      if(r.connected){ onLoginOk(); setExpired(false); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -231,7 +381,7 @@ function MyInvestorSync({state, set, onConn}){
   const otpViaEdge=function(){
     cloud.myinvestorConnect({ customerId:cid.trim(), password:pass, deviceId:deviceId(), otpId:otpInfo.otpId, signatureRequestId:otpInfo.signatureRequestId, code:code.trim() }).then(function(r){
       setBusy(false);
-      if(r&&r.connected){ setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
+      if(r&&r.connected){ onLoginOk(); setExpired(false); setPass(""); setCode(""); setStep("connected"); doSync(); return; }
       fail(r);
     }).catch(fail);
   };
@@ -283,16 +433,19 @@ function MyInvestorSync({state, set, onConn}){
     });
     setDoneN(mappedN); setPositions(null); setStep("connected");
   };
-  const disconnect=function(){ cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
+  const disconnect=function(){ forgetCreds(); try{ ["_miLoginAt","_miReloginBlock","_miReloginNext","_miReloginFails","_miReloginTry","_miReloginNotif"].forEach(function(k){ localStorage.removeItem(k); }); }catch(e){} setRelBlock(""); cloud.myinvestorDisconnect(); if(onConn) onConn(false); miSignalStatus(false); setExpired(false); setStep("idle"); setPositions(null); setCid(""); setPass(""); setOtpInfo(null); };
   const inpStyle={marginTop:8};
   // UI plana v4 (sin CollapsibleCard pesada) — feedback 2026-07-17 redesing bancos.
   const body=noSession
     ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_need_login"))
     : React.createElement(React.Fragment,null,
         step==="idle" && React.createElement(React.Fragment,null,
-          expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("mi_expired")),
+          expired && React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(relBlock?"mi_relogin_verify":"mi_expired")),
           React.createElement("input",{className:"af-in",style:inpStyle,placeholder:t("mi_user_ph"),autoComplete:"off",value:cid,onChange:function(e){ setCid(e.target.value); }}),
           React.createElement("input",{className:"af-in",style:inpStyle,type:"password",placeholder:t("mi_pass_ph"),autoComplete:"off",value:pass,onChange:function(e){ setPass(e.target.value); }}),
+          creds && React.createElement("label",{className:"hint",style:{display:"flex",gap:8,alignItems:"flex-start",marginTop:10,cursor:"pointer"}},
+            React.createElement("input",{type:"checkbox",checked:remember,onChange:function(e){ setRemember(e.target.checked); },style:{marginTop:2}}),
+            React.createElement("span",null,t("mi_remember"))),
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:12},disabled:busy||!cid.trim()||!pass,onClick:doConnect}, busy?t("mi_connecting"):t("mi_connect")),
           // Campo avanzado del site key de reCAPTCHA: aparece al saltar el captcha (o si ya hay uno
           // guardado). Con él la app intenta resolver el captcha sola en la WebView (2026-07-20).
@@ -314,6 +467,7 @@ function MyInvestorSync({state, set, onConn}){
         step==="connected" && React.createElement(React.Fragment,null,
           // El estado ya lo dice la cabecera de la ficha («● Conectado»): repetirlo aquí era ruido (pasada 4, 24/11/2026).
           React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:0},disabled:busy,onClick:doSync}, busy?t("mi_syncing"):t("mi_sync")),
+          creds && credsSaved && React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:8},onClick:forgetCreds},t("mi_forget")),
           React.createElement("button",{className:"btn btn-ghost btn-block",style:{marginTop:8},onClick:disconnect},t("mi_disconnect"))
         ),
         step==="preview" && positions && React.createElement(React.Fragment,null,
@@ -415,6 +569,26 @@ function miSignalStatus(dead){
 function trLogFailure(origin, code, diag, res){
   try{ const sent=cloud.logEvent("error","tr_sync",JSON.stringify(Object.assign({schema:1,code:code,origin:origin},trDiagFields(diag),trSyncStage(res,diag)))); if(sent&&typeof sent.catch==="function") sent.catch(function(){}); }catch(e){}
 }
+/* Registro del keepalive nativo de TR (pieza 3): el worker apunta cada tick (y el puente cada
+   login bueno) en una cola del móvil; aquí se sube a app_events (kind tr_keepalive) y solo tras
+   guardarse se borra del móvil. Sirve para medir cuánto vive de verdad una sesión. */
+const _kaDrain={};
+function kaDrain(kind, b){
+  if(_kaDrain[kind]||!b||typeof b.keepaliveLog!=="function"||!cloud.logSesion) return Promise.resolve(false);
+  _kaDrain[kind]=Promise.resolve(b.keepaliveLog()).then(function(r){
+    const evs=(r&&Array.isArray(r.events))?r.events:[];
+    if(!evs.length) return true;
+    const rows=evs.map(function(e){ return {message:e.kind, outcome:e.outcome, http:e.http, t:e.t}; });
+    return Promise.resolve(cloud.logSesion(kind, rows)).then(function(ok){
+      if(!ok) return false;
+      return Promise.resolve(b.keepaliveAck({until:r.until})).then(function(){ return true; });
+    });
+  }).catch(function(){ return false; }).then(function(x){ delete _kaDrain[kind]; return x; });
+  return _kaDrain[kind];
+}
+function trKeepaliveDrain(){ return kaDrain("tr_keepalive", trBridge()); }
+// DEGIRO (pieza 7): el mismo registro, de su worker nativo (dg_login/dg_ping/dg_relogin).
+function dgKeepaliveDrain(){ return kaDrain("dg_keepalive", typeof dgBridge==="function"?dgBridge():null); }
 function trDiagFields(diag){
   const out={snapshotAge:"unknown"};
   if(!diag||typeof diag!=="object") return out;
@@ -739,7 +913,10 @@ function TRSync({state, set, totals}){
    `runBrokerSync` sola (App), y lo nuevo se queda propuesto aquí hasta que se revisa. */
 var BRK_API_UI={
   ibkr:{ need:"bx_ibkr_need", steps:"bx_ibkr_steps", a:"bx_ibkr_a", b:"bx_ibkr_b", bMode:"numeric", phA:"bx_ph_token", phB:"bx_ph_query", url:"https://www.interactivebrokers.com/" },
-  kraken:{ need:"bx_kraken_need", steps:"bx_kraken_steps", a:"bx_kraken_a", b:"bx_kraken_b", bMode:"text", phA:"bx_ph_paste", phB:"bx_ph_paste", url:"https://www.kraken.com/" }
+  kraken:{ need:"bx_kraken_need", steps:"bx_kraken_steps", a:"bx_kraken_a", b:"bx_kraken_b", bMode:"text", phA:"bx_ph_paste", phB:"bx_ph_paste", url:"https://www.kraken.com/" },
+  // DEGIRO (pieza 7): login en el móvil. Código de 2FA si lo pide; la semilla y «Recordar» son opcionales.
+  degiro:{ need:"bx_degiro_need", steps:"bx_degiro_steps", a:"bx_degiro_a", b:"bx_degiro_b", bMode:"text", bType:"password", phA:"bx_degiro_a", phB:"bx_degiro_b",
+    c:"bx_degiro_c", d:"bx_degiro_d", remember:"bx_degiro_rem", safe:"bx_degiro_safe", url:"https://trader.degiro.nl/" }
 };
 /* Hoja de alta (filtro de diseño 19/11): `.tabsheet` como el resto de hojas de la casa, cabecera
    con la ✕ a la derecha, cuerpo que DESPLAZA y el botón fijo abajo. En la primera versión el botón
@@ -747,7 +924,7 @@ var BRK_API_UI={
    plegados en una línea: quien ya tiene la clave no tiene por qué leerlos. */
 function BrokerApiSheet({ent, onClose, onDone}){
   const ui=BRK_API_UI[ent];
-  const [a,setA]=useState(""), [b,setB]=useState("");
+  const [a,setA]=useState(""), [b,setB]=useState(""), [c,setC]=useState(""), [d,setD]=useState(""), [rem,setRem]=useState(false);
   const [busy,setBusy]=useState(false), [err,setErr]=useState("");
   const [steps,setSteps]=useState(false);
   const sh=useSheetSwipe(true, onClose, {nativeScroll:true});
@@ -755,17 +932,17 @@ function BrokerApiSheet({ent, onClose, onDone}){
   const go=function(){
     if(busy) return;
     setBusy(true); setErr("");
-    cloud.brokerConnect(ent, a.trim(), b.trim()).then(function(r){
+    brkConnect(ent, {a:a.trim(), b:ui.bType?b:b.trim(), c:c.trim(), d:d.trim(), remember:rem}).then(function(r){
       setBusy(false);
-      if(r&&r.ok&&r.sync){ setA(""); setB(""); onDone(r.sync); return; }
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
     }).catch(function(){ setBusy(false); setErr(t("bx_e_error")); });
   };
   // Título con el nombre corto («Conectar IBKR»): el largo partía en tres renglones con letra Enorme.
   const label=entOf(ent).short||entOf(ent).label;
-  const campo=function(k, lab, ph, mode, val, setVal){
+  const campo=function(k, lab, ph, mode, val, setVal, type){
     return React.createElement("label",{className:"bx-field"}, t(lab),
-      React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
+      React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,type:type||"text",autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
   };
   return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
     React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
@@ -782,11 +959,15 @@ function BrokerApiSheet({ent, onClose, onDone}){
           (t(ui.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i}, st); })),
         steps && React.createElement("a",{className:"bx-open",href:ui.url,target:"_blank",rel:"noopener noreferrer"}, tf("bx_open",{x:entOf(ent).short||label})+" ↗"),
         campo("a", ui.a, ui.phA, "text", a, setA),
-        campo("b", ui.b, ui.phB, ui.bMode, b, setB),
+        campo("b", ui.b, ui.phB, ui.bMode, b, setB, ui.bType),
+        ui.c && campo("c", ui.c, ui.c, "numeric", c, setC),
+        ui.d && campo("d", ui.d, ui.d, "text", d, setD),
+        ui.remember && React.createElement("label",{className:"bx-field",style:{flexDirection:"row",alignItems:"center",gap:8}},
+          React.createElement("input",{type:"checkbox",checked:rem,"data-bx":"rem",onChange:function(e){ setRem(e.target.checked); }}), t(ui.remember)),
         err && React.createElement("div",{className:"alarmbox",role:"alert"}, err)),
       React.createElement("div",{className:"bx-foot"},
         React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bx-connect",disabled:busy||!a.trim()||!b.trim(),onClick:go}, busy?t("bx_connecting"):t("bx_connect")),
-        React.createElement("div",{className:"hint bx-safe"}, t("bx_safe"))))
+        React.createElement("div",{className:"hint bx-safe"}, t(ui.safe||"bx_safe"))))
   ), document.body);
 }
 /* Tarjeta: el logo de la casa (`Mono`, el mismo de las filas de bancos), el nombre y UNA cosa a la
@@ -826,22 +1007,24 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
   const sync=function(){
     if(busy) return;
     setBusy("sync"); setErr(""); setMsg("");
-    cloud.brokerSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
+    brkSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
       .catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
   };
   const disconnect=function(){
     askConfirm({ title:tf("bx_remove_q",{x:label}), sub:tf("bx_remove_sub",{x:label}), ok:t("bx_remove"), danger:true }).then(function(yes){
       if(!yes) return;
       setBusy("rm");
-      cloud.brokerDisconnect(ent).then(function(){ setBusy(""); reload(); }).catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+      brkDisconnect(ent).then(function(){ setBusy(""); reload(); }).catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
     });
   };
   const fmt=function(x){ try{ return new Date(x).toLocaleString(loc(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return ""; } };
   const activa=st==="active";
   // Mientras se revisa la primera lectura la cabecera no dice nada: lo dice la vista previa.
-  const sub=preview||!link?null
-    : (activa?(pend.length?tf(pend.length===1?"bx_new_one":"bx_new_n",{n:pend.length,x:short}):(link.last_sync?tf("bx_sub_on",{x:fmt(link.last_sync)}):null))
-    : t("bx_sub_exp"));
+  // Lo decide `brkApiEstado` (pieza 5): aviso del token, caducada con la fecha de los datos, etc.
+  const est=preview?null:brkApiEstado(link, meta, Date.now());
+  const fx=function(x){ return /^\d{4}-\d{2}-\d{2}$/.test(String(x||""))?new Date(x+"T12:00").toLocaleDateString(loc(),{day:"numeric",month:"short"}):fmt(x); };
+  const sub=est?tf(est.k,{n:est.n,x:est.k.indexOf("bx_new")===0?short:fx(est.x)}):null;
+  const tok=!!est&&est.k.indexOf("bx_tok")===0;
   // Se pliega solo lo conectado. Durante la vista previa no: ahí se está decidiendo algo y la flecha
   // invitaba a cerrarlo a medias.
   const plegable=!!link&&!preview;
@@ -850,7 +1033,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     React.createElement(Mono,{ent:ent,size:40}),
     React.createElement("div",{className:"bx-card-t"},
       React.createElement("div",{className:"nm"}, label),
-      sub && React.createElement("div",{className:"meta"+(activa?"":" bx-warn")}, sub)),
+      sub && React.createElement("div",{className:"meta"+(est.warn?" bx-warn":"")}, sub)),
     !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
     plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
   const cardProps={className:"bx-card","data-broker-api":ent};
@@ -876,6 +1059,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
   } else if(activa){
     body=React.createElement(React.Fragment,null,
       (!meta||!Array.isArray(meta.known)) && React.createElement("div",{className:"hint",style:{marginTop:0}}, t("bx_first")),
+      tok && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:44,marginBottom:8},"data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_reconnect")),
       pend.length>0 && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{minHeight:44,marginBottom:8},"data-act":"bx-review",
         onClick:function(){ openPreview({positions:pend, present:[], cash:[], warnings:[], snapshot:false, to:meta.asOf||null}); }},
         tf(pend.length===1?"bx_review_one":"bx_review_n",{n:pend.length})),
@@ -915,13 +1099,14 @@ function BrokerApiSection({state, set, brokersOn, openBank, setOpenBank}){
   },[]);
   const reload=function(){
     if(!cloud.enabled()){ setLinks([]); return; }
-    Promise.resolve(cloud.brokerLinks()).then(function(r){ setLinks(Array.isArray(r)?r:[]); }).catch(function(){ setLinks([]); });
+    brkLinks().then(function(r){ setLinks(Array.isArray(r)?r:[]); }).catch(function(){ setLinks([]); });
   };
   useEffect(reload,[]);
   if(!cloud.enabled()) return null;
   return React.createElement(React.Fragment,null, BRK_API.map(function(ent){
     const link=(links||[]).find(function(l){ return l.broker===ent; })||null;
     const pedida=!!pide && pide.ent===ent;
+    if(ent==="degiro" && !dgBridge()) return null;   // solo en la APK con el plugin: sin él DEGIRO no tiene entrada (no se ofrece fichero)
     if(!link && !pedida && (brokersOn||[]).indexOf(ent)<0) return null;
     const k="bx:"+ent;
     return React.createElement(BrokerApiCard,{key:ent, ent:ent, state:state, set:set, link:link, reload:reload, pide:pedida?pide.n:0,

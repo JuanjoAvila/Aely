@@ -1031,7 +1031,10 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const huerfanos=(links||[]).filter(function(l){ return bankLinkSinCuentas(state,l); });
   const masNuevo=activos.reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
   const obEnts={}; (links||[]).forEach(function(l){ const e=entFromAspsp(l.aspsp_name); if(e) obEnts[e]=1; });
-  const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut); });
+  // IBKR, Kraken y DEGIRO no llevan fila: su conexión es la tarjeta de `BrokerApiSection` y la ficha
+  // de bróker solo sabe montar TR, MyInvestor y Revolut. Con fila, salían dos veces y al tocar la
+  // primera se abría una hoja con la cabecera y nada dentro (detectado al rebasar brókers, 02/12).
+  const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut) && BRK_API.indexOf(k)<0; });
 
   /* CONECTAR: una hoja con los logos de los bancos que la app conoce (sin teclado al entrar), ✓ en
      lo ya conectado, y «Otro banco» abre el buscador con la lista entera. Los brókers con conexión
@@ -1076,7 +1079,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             /* IBKR y Kraken por API (rama brokers-api): sus baldosas solo salen si esa conexión
                existe en el bundle, y la abren por evento (`mc-open-broker-api`), así esta pantalla no
                depende de su código ni deja botones muertos sin ella. */
-            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].map(function(b){
+            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),
@@ -1110,7 +1113,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const fl=ficha && !fbk && (links||[]).find(function(l){ return l.aspsp_name===ficha; });
   /* La de un bróker: la misma cabecera, y dentro su conexión tal cual (las hojas por pasos de TR y
      MyInvestor son D2). Revolut aquí es solo su CSV de oro y acciones. */
-  const fichaBroker=fbk && (function(){
+  const fichaBroker=fbk && BRK_API.indexOf(fbk)<0 && (function(){
     const s=brSt(fbk);
     const chip=s==="ok"?["","mb_st_ok"]:(s==="dead"?[" bad","mb_st_dead_c"]:(s==="off"?[" warn","mb_st_off_c"]:null));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
