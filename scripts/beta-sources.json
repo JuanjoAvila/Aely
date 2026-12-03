@@ -7860,7 +7860,8 @@
         "members": [
           "enabled",
           "deleteExpense",
-          "logEvent"
+          "logEvent",
+          "logUso"
         ]
       },
       {
@@ -9111,6 +9112,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSinRed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "errTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaAt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaPend"
       }
     ],
     "native": [
@@ -59182,6 +59215,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -90482,6 +90531,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "native": [
@@ -97516,6 +97581,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "native": [
@@ -110802,6 +110883,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "native": [
@@ -208452,6 +208549,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -210419,6 +210532,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -219761,6 +219890,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -224872,6 +225017,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -229131,6 +229292,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true
@@ -231275,7 +231452,8 @@
           "deleteAccount",
           "addExpense",
           "logEvent",
-          "getIngestToken"
+          "getIngestToken",
+          "logUso"
         ]
       },
       {
@@ -233310,6 +233488,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBuildUserExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcRedactForExport"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcExportSensitiveKey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_EXPORT_SCHEMA"
       }
     ],
     "unidades": true

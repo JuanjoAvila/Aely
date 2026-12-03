@@ -7133,7 +7133,7 @@ const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
 // 4.26.280 (03/12/2026): sobre la 4.26.279, en `claude/integra-280`: los tres fallos de la cuenta de la pareja
 // (`flowImporteCasiExacto`, `ownTransferAccount` sin IBAN, `marcarCargosEnlazados`), brókers por login (keepalive de TR,
 // relogin de MyInvestor, DEGIRO nativo, caducidad de IBKR, `logSesion`), «Descargar mis datos» y la vigilancia de caída.
-// Nota sin tanda nueva. Registro: solo sumas al final de cada alcance; la lista exacta se fija por su huella (son 702
+// Nota sin tanda nueva. Registro: solo sumas al final de cada alcance; la lista exacta se fija por su huella (son 752
 // dependencias, demasiadas para escribirlas aquí). `build.gradle` sube a la 67; `apk.json` sigue en la 66 hasta que se publique.
 test("Catálogo280 abre la nota 4.26.280 sin tanda nueva, suma al registro lo que leen la pareja y los brókers, declara las vivas que cambian y prepara la APK 67",()=>{
   const before=JSON.parse(sourceBeta279("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta279("scripts/beta-sources.json"));
@@ -7157,12 +7157,15 @@ test("Catálogo280 abre la nota 4.26.280 sin tanda nueva, suma al registro lo qu
   for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
     const a=d[capa],b=registro[id][capa];
     if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
-    assert.deepEqual(b.slice(0,a.length),a,id+"."+capa+": lo de la 279 intacto y delante");
+    // Los miembros de la nube solo crecen por el final (`logUso`, que entra con «Descargar mis datos»): se comparan aparte.
+    const nube=u=>u&&u.data==="cloud"&&u.members?{...u,members:undefined}:u;
+    assert.deepEqual(b.slice(0,a.length).map(nube),a.map(nube),id+"."+capa+": lo de la 279 intacto y delante");
+    a.forEach((u,n)=>{if(!(u.data==="cloud"&&u.members))return;const m=b[n].members;assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": miembros previos intactos");for(const x of m.slice(u.members.length))suma.push(id+"|"+capa+"|cloud."+x);});
     for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
   }
-  assert.equal(suma.length,702,"702 dependencias sumadas");
-  assert.equal(new Set(suma.map(s=>s.split("|")[0])).size,112,"en 112 alcances");
-  assert.equal(createHash("sha256").update(suma.join("\n")).digest("hex"),"a28eb7253e4ebc6fa62c522f9b8ba7c430df33e937061db76508d5a894646ad1","la lista exacta de sumas");
+  assert.equal(suma.length,752,"752 dependencias sumadas");
+  assert.equal(new Set(suma.map(s=>s.split("|")[0])).size,113,"en 113 alcances");
+  assert.equal(createHash("sha256").update(suma.join("\n")).digest("hex"),"0c73f458952e786bed6088567fc66a8f2c34bb68108976982bb9e96aadd996e8","la lista exacta de sumas");
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta279(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   // Cambian las trece: todas llegan a la sync del banco (que ahora marca los cargos enlazados a mano y arrastra la tolerancia
