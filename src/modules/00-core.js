@@ -4804,6 +4804,9 @@ function fusionarEstado3(base, local, nube, opts){
   const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
   const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
   const apunta=function(r,sub){if(sub!==undefined)r.sub=sub;conflictos.push(r);};
+  // Una lista que falta en un lado no es «la borré entera»: es un estado a medias (o de antes de
+  // existir la clave), y con la base delante se llevaba por delante la de la nube. Se queda la del otro.
+  const lista=function(o,otro,k){const v=val(o,k),w=val(otro,k);return v===AUSENTE&&Array.isArray(w)?w:v;};
   // Ids repetidos, filas sin id o una base que no es lista: no hay identidad fiable → null (gana `_savedAt`).
   const indice=function(rows){
     const m=new Map();
@@ -4856,7 +4859,7 @@ function fusionarEstado3(base, local, nube, opts){
     if(ESTADO3_FUERA.has(k)||ESTADO3_MARCAS[k]&&todas.has(ESTADO3_MARCAS[k]))return;
     const marca=ESTADO3_GRUPOS[k];
     if(marca){
-      const g=function(o){return [val(o,k),val(o,marca)];},gl=g(local),gn=g(nube),gb=g(base);
+      const g=function(o,otro){return [lista(o,otro,k),val(o,marca)];},gl=g(local,nube),gn=g(nube,local),gb=g(base);
       const igualG=function(x,y){return eq(x[0],y[0])&&eq(x[1],y[1]);};
       let r;
       if(igualG(gl,gn)||igualG(gn,gb))r=gl;
@@ -4873,7 +4876,7 @@ function fusionarEstado3(base, local, nube, opts){
       if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
       pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
     }
-    pon(k,elegir(k,val(base,k),val(local,k),val(nube,k)));
+    pon(k,elegir(k,val(base,k),lista(local,nube,k),lista(nube,local,k)));
   });
   return {estado:estado,conflictos:conflictos,claves:claves};
 }
