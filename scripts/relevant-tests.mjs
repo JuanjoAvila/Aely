@@ -282,7 +282,9 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/textos-claros.spec.mjs"] },
   // Lote de menores del diseño 235: «‹» único de las subpantallas, X de Pregúntame, bienvenida con
   // un solo botón principal y colores del tema en candado y panel de cuenta.
-  { file: "src/modules/10-app-components.js", specs: ["e2e/atras-y-bienvenida.spec.mjs", "e2e/backup-restauracion.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/atras-y-bienvenida.spec.mjs", "e2e/backup-restauracion.spec.mjs", "e2e/exportar-datos.spec.mjs"] },
+  { file: "src/modules/00-core.js", specs: ["e2e/exportar-datos.spec.mjs"] },
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/exportar-datos.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/atras-y-bienvenida.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },

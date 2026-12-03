@@ -1319,6 +1319,48 @@ function mcSandbox(){
 }
 function mcStateKey(){ return mcSandbox()? STATE_KEY_TEST : STATE_KEY_REAL; }
 
+/* Portabilidad RGPD (art. 20): solo EXPORTAR, nunca reimportar a mano (retirado 2026-08-04:
+   el import sobrescribía el estado entero; lo arriesgado era eso, no tener una copia legible).
+   Se redactan campos con token/secret/password/key en el nombre; el export nunca vuelve a meter
+   sesiones ni claves en el fichero. */
+const MC_EXPORT_SCHEMA=1;
+function mcExportSensitiveKey(name){
+  const k=String(name||"");
+  if(/token|secret|password|passwd/i.test(k)) return true;
+  if(/^key$/i.test(k)) return true;
+  // p. ej. apiKey, refresh_token, private_key — sin pillar «monkey» ni «category».
+  if(/(?:^|_)(?:[a-z]*_)?(?:api[_-]?)?key(?:$|_)/i.test(k)) return true;
+  if(/(?:^|_)(?:access|refresh|private|public|session|auth)[_-]?key/i.test(k)) return true;
+  return false;
+}
+function mcRedactForExport(val){
+  if(val==null) return val;
+  const t=typeof val;
+  if(t==="string"||t==="number"||t==="boolean") return val;
+  if(Array.isArray(val)) return val.map(mcRedactForExport);
+  if(t!=="object") return val;
+  const out={};
+  Object.keys(val).forEach(function(key){
+    if(mcExportSensitiveKey(key)) return;
+    out[key]=mcRedactForExport(val[key]);
+  });
+  return out;
+}
+function mcBuildUserExport(){
+  const key=mcStateKey();
+  const raw=mcLoadRaw(key);
+  if(!raw||typeof raw!=="object") throw new Error("export_empty");
+  let clone;
+  try{ clone=JSON.parse(JSON.stringify(raw)); }catch(e){ throw new Error("export_json"); }
+  return {
+    schema:MC_EXPORT_SCHEMA,
+    exportedAt:new Date().toISOString(),
+    appVersion:CONFIG.APP_VERSION,
+    stateKey:key,
+    state:mcRedactForExport(clone)
+  };
+}
+
 /* ⚠ MODO INICIAL ≠ BANCO DE PRUEBAS (11/9, SEGUNDO rechazo suyo: «sigue sin funcionar»).
    El banco de pruebas normal SIGUE LEYENDO de la nube a propósito —«probar con datos de verdad es
    justo la gracia»—, y eso es correcto para él. Pero es incompatible con «ver la app como recién

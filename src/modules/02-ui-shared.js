@@ -581,6 +581,33 @@ function saveMonthReport(blob, fname, showToast){
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
   say(t("rp_saved"));
 }
+/* Descarga JSON (portabilidad RGPD): el mismo puente que el informe mensual en APK
+   (`saveToDownloads`); en navegador, `<a download>` con blob. */
+function mcDownloadJsonFile(text,fname,showToast){
+  const blob=new Blob([text],{type:"application/json;charset=utf-8"});
+  const say=function(m){ if(showToast) showToast(m); };
+  const nat=natPlugin();
+  if(nat&&typeof nat.saveToDownloads==="function"){
+    const rd=new FileReader();
+    rd.onerror=function(){ say(errTxt()); };
+    rd.onload=function(){
+      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+        .then(function(){
+          return nat.saveToDownloads({name:fname,mime:"application/json",data:String(rd.result||""),
+            title:t("st_export_data_done"),body:fname});
+        })
+        .then(function(){ say(t("st_export_data_done")); },
+          function(e){ say(errTxt(e)); });
+    };
+    rd.readAsDataURL(blob);
+    return;
+  }
+  if(nat){ say(t("rp_need_apk")); return; }
+  const u=URL.createObjectURL(blob), a=document.createElement("a");
+  a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function(){ URL.revokeObjectURL(u); },1000);
+  say(t("st_export_data_done"));
+}
 
 /* ============================================================
    TOUR GUIADO (coach-marks) — para estrenarse sin saber de apps.

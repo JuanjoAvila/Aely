@@ -3148,6 +3148,22 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
     ),
+    grp("userdata","📤",t("st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t("st_export_data_row"),null,function(){
+        askConfirm({title:t("st_export_data"),sub:t("st_export_data_confirm"),ok:t("st_export_data_ok"),cancel:t("au_close")})
+          .then(function(ok){
+            if(!ok) return;
+            try{
+              const pack=mcBuildUserExport();
+              const data=JSON.stringify(pack,null,2);
+              const fname="aely-datos-"+new Date().toISOString().slice(0,10)+".json";
+              mcDownloadJsonFile(data,fname,showToast);
+              try{ cloud.enabled()&&cloud.logUso("export_backup"); }catch(e){}
+            }catch(e){ showToast(errTxt(e)); }
+          });
+      }),
+      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
+    ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
       totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
     grp("news","✨",t("st_news"),"novedades news version sugerencias feedback historial whatsnew","v"+CONFIG.APP_VERSION,
