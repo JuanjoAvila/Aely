@@ -48,15 +48,12 @@ de 10,2" (810x1080), en vertical y en horizontal (`MC_IOS_IPAD=1`, ver `docs/TES
 Instalar: igual que en iPhone (sección 1), con Safari. En iPad el botón **Compartir** suele estar
 arriba, junto a la barra de direcciones, en vez de abajo.
 
-Lo que ya se sabe que se ve mal (3/12/2026), sin arreglar:
-- A la izquierda asoma un trozo de Ajustes en todas las pantallas y tapa el principio de cada una
-  (fecha, títulos, nombres). Con el iPad tumbado tapa más: de las listas solo se leen los importes.
-- El contenido se estira a todo el ancho, mientras que la barra de abajo, Ajustes, el perfil y la
-  hoja de apuntar se quedan en una columna estrecha en el centro.
-- La pantalla de arranque con el logo solo está preparada en vertical. Abriendo la app con el iPad
-  tumbado se verá vacía hasta que cargue.
+Cómo se ve (3/12/2026): la app entera va en una columna centrada del ancho de un móvil grande
+(520 px), con los lados vacíos. No hay diseño propio de tableta. Antes asomaba un trozo de Ajustes a
+la izquierda tapando títulos y la pestaña se estiraba a todo el ancho; eso está arreglado y lo vigila
+`e2e-ios/ipad-columna.spec.mjs`. La pantalla de arranque con el logo está en vertical y tumbado.
 
 Quien lo pruebe en un iPad, además de la lista de la sección 4:
 - [ ] Lo de arriba se ve igual en el iPad de verdad (o no).
 - [ ] Al girar el iPad con la app abierta, nada se queda descolocado.
-- [ ] En vertical, al abrir desde el icono sale la pantalla oscura con el logo.
+- [ ] Al abrir desde el icono sale la pantalla oscura con el logo, en vertical y con el iPad tumbado.

@@ -6,7 +6,10 @@ import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "../e2e/fixtu
    Cada pantalla: captura, cero `pageerror`/`console.error`, sin desbordamiento horizontal y la
    barra inferior + el FAB dentro del viewport. Esto NO es Safari de iOS (ver la config). */
 
-const CAPT = "docs/ios/capturas/";
+/* Las del iPhone («webkit») son las de la documentación; las de cualquier otro proyecto (iPad,
+   control de Chromium) van a `test-results-ios/capturas/<proyecto>/`, fuera de git, para no pisarlas
+   (3/12/2026: pasarlo en iPad obligaba a devolver `docs/ios/capturas/` a mano). */
+const capt = () => { const pr = test.info().project.name; return pr === "webkit" ? "docs/ios/capturas/" : "test-results-ios/capturas/" + pr + "/"; };
 const HOY = "2026-10-14";
 
 function vigilaErrores(page) {
@@ -49,7 +52,7 @@ async function barraDentro(page, donde) {
 
 async function captura(page, nombre) {
   await page.waitForTimeout(700); // deja asentar las transiciones antes de la foto
-  await page.screenshot({ path: CAPT + nombre + ".png", animations: "disabled" });
+  await page.screenshot({ path: capt() + nombre + ".png", animations: "disabled" });
 }
 
 function sinErrores(errores) {

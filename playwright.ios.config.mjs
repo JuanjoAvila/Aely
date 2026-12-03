@@ -39,9 +39,8 @@ export default defineConfig({
      algo falla en los dos, no es propio de Safari. Sin la variable, solo WebKit.
 
      `MC_IOS_IPAD=1` añade el iPad en vertical y en horizontal (`devices["iPad (gen 7)"]`, el de
-     10,2": 810x1080). Va a petición y eligiendo proyecto (`--project=webkit-ipad`), nunca junto al
-     iPhone: el humo guarda sus capturas en una ruta fija, `docs/ios/capturas/`, y las de un tamaño
-     pisarían las del otro. Tras pasarlo en iPad, esas capturas se devuelven a como estaban. */
+     10,2": 810x1080). Va a petición (`--project=webkit-ipad`). El humo solo escribe en
+     `docs/ios/capturas/` con el iPhone; las de los demás proyectos van a `test-results-ios/capturas/`. */
   projects: [
     { name: "webkit", use: { ...devices["iPhone 14"], browserName: "webkit", headless: true } },
     ...(process.env.MC_IOS_CONTROL ? [{ name: "chromium-control", use: { ...devices["iPhone 14"], browserName: "chromium", headless: true } }] : []),

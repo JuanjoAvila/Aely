@@ -1293,17 +1293,20 @@ Chromium con el mismo tamaño para saber si un fallo es propio de Safari. Qué n
 (no es Safari de iOS): [`docs/ios/PWA.md`](ios/PWA.md).
 
 `MC_IOS_IPAD=1` añade dos proyectos a tamaño de iPad de 10,2" (810x1080): `webkit-ipad` (vertical)
-y `webkit-ipad-horizontal`. Se lanzan eligiendo proyecto, nunca junto al iPhone: el humo guarda sus
-capturas en una ruta fija (`docs/ios/capturas/`) y las de iPad pisan las de iPhone, así que tras
-pasarlo hay que devolverlas a como estaban (`git restore docs/ios/capturas`) antes de commitear.
+y `webkit-ipad-horizontal`. El humo solo deja capturas en `docs/ios/capturas/` con el iPhone; las de
+cualquier otro proyecto van a `test-results-ios/capturas/<proyecto>/` (fuera de git).
 
 ```powershell
 $env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --project=webkit-ipad
 ```
 
-**Un verde en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
-horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero (15/15 en vertical,
-7/7 en horizontal) con la pantalla visiblemente rota (lista en `docs/ios/PWA.md`, sección 6).
+**Un verde del humo en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
+horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero con la pantalla
+visiblemente rota (Ajustes asomando y tapando títulos, la pestaña estirada a todo el ancho). Lo que
+lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: en pantalla ancha, cajón de Ajustes cerrado
+fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el primer texto de cada
+pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
+(vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
 
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
 usan `playwright.config.mjs` y solo leen `e2e/`. Y el planificador no clasifica ni
