@@ -1652,6 +1652,13 @@ const cloud = (function(){
       if(error) throw error;
       return data ? { data:data.data, updated_at:data.updated_at } : null;
     },
+    // Solo la revisión, sin el estado: es lo que pregunta el sondeo cada 45 s (`estadoSondeoToca`).
+    async peekStateRevision(){
+      if(!sb) return null;
+      const {data,error}=await sb.from('app_state').select('updated_at').maybeSingle();
+      if(error) throw error;
+      return data&&data.updated_at||null;
+    },
     async pushState(uid, data, lastKnownUpdatedAt){
       if(!sb || !uid) return null;
       const current=await this.session();if(!current||current.user.id!==uid)throw new Error("ob_confirmed_owner");
@@ -4874,6 +4881,31 @@ function estadoSyncAck(prev,owner,sent,expected,revision){
   const meta=prev._stateSync;
   if(meta&&(meta.owner!==owner||meta.revision!==expected))return prev;
   return Object.assign({},prev,{_stateSync:{owner:owner,revision:revision,base:estadoSyncBase(sent),conflictos:meta&&meta.conflictos||[]}});
+}
+/* SONDEO DE LA REVISIÓN (03/12/2026). Con la misma cuenta en dos móviles, B no veía lo de A hasta
+   reiniciar: solo se releían los gastos al volver. Con la app visible se pregunta cada poco SOLO
+   `updated_at` (`cloud.peekStateRevision`) y, si es otro, se hace el `syncFromCloud` de siempre.
+   45 s: un móvil visible añade ~1,3 peticiones de una fila sin datos por minuto. Un fallo dobla la
+   espera hasta 5 min: sin red o con la nube caída no se insiste ni se avisa. */
+const STATE_PEEK_MS=45000, STATE_PEEK_MAX_MS=300000;
+function estadoSondeoEspera(fallos){
+  const n=Math.max(0,Math.min(10,fallos|0));
+  return Math.min(STATE_PEEK_MAX_MS,STATE_PEEK_MS*Math.pow(2,n));
+}
+/* La puerta del sondeo, pura. Ante la duda NO se mira: lo de antes (bajar al arrancar y al chocar
+   al subir) sigue funcionando sin él. Sin sesión, sin red, en pruebas, oculta, con una lectura en
+   vuelo o sin una lectura válida de este titular (eso lo resuelve el camino de siempre), y con una
+   subida pendiente o en vuelo: primero sube; si choca, el CAS ya relee y fusiona. */
+function estadoSondeoToca(c){
+  if(!c||!c.uid||!c.sesion||c.sesion!==c.uid)return false;
+  if(c.offline||c.sandbox||!c.visible)return false;
+  if(c.leyendo||!c.lecturaLista||c.subidaPendiente||c.escribiendo)return false;
+  return true;
+}
+// Solo una revisión DISTINTA y real justifica bajar. Sin fila (null) no se baja: crear la fila
+// es cosa del arranque, y una respuesta vacía por un fallo no debe disparar un INSERT.
+function estadoSondeoCambio(conocida,nube){
+  return typeof nube==="string"&&nube!==""&&nube!==conocida;
 }
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */

@@ -500,6 +500,7 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
+  const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
   const commitCloudRead=function(){
@@ -1067,7 +1068,8 @@ function App(){
     pullOkRef.current=pull.then(function(){ return true; }, function(){ return false; });
     reservaMensualAlDia(pullOkRef.current.then(mensualPuerta.vale));
     // INC-0410 mensual: límite del pull de estado del que depende el asiento.
-    completed.catch(function(e){ if(!read.replacement&&sessionRef.current===readSession) mcSiRedViva(function(){ if(sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); }); })   // si estás sin conexión, ni avisamos (es normal)
+    // Una lectura que lanzó el sondeo (`opts.sondeo`) no avisa si falla: nadie la pidió y el siguiente reintenta.
+    completed.catch(function(e){ if(!read.replacement&&sessionRef.current===readSession&&!(opts&&opts.sondeo)) mcSiRedViva(function(){ if(sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); }); })   // si estás sin conexión, ni avisamos (es normal)
       // Pase lo que pase, el splash se va: lo que se vea a partir de aquí ya es lo definitivo
       // (o lo mejor que hay). Ver el porqué en el script del final de shell.html.
       .then(mcBootReady, mcBootReady);
@@ -1669,10 +1671,11 @@ function App(){
   useEffect(function(){
     let tmr=null;
     const queue=function(){
-      clearTimeout(tmr); tmr=null;
+      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
       if(!uid||mcSandboxTransition()) return;
+      cloudPushPendingRef.current=true;
       tmr=setTimeout(function(){
-        tmr=null;
+        tmr=null; cloudPushPendingRef.current=false;
         if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
         pushAppState(uid,stateRef.current).then(function(r){
           if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
@@ -1681,7 +1684,7 @@ function App(){
     };
     const transition=function(){
       if(mcSandboxTransition()){
-        clearTimeout(tmr); tmr=null;
+        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
@@ -1689,7 +1692,7 @@ function App(){
     };
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ clearTimeout(tmr); window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -1744,6 +1747,57 @@ function App(){
       off=true;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
+    };
+  },[uid]);
+
+  /* SONDEO DE app_state (03/12/2026): la misma cuenta en dos móviles. Antes B no veía lo que cambió A
+     hasta reiniciar la app (al volver solo se releían los gastos). Ahora, con la app VISIBLE, cada
+     `STATE_PEEK_MS` y al volver a primer plano se pregunta solo la revisión (`peekStateRevision`); si
+     es otra que la última conocida (lectura o ACK propio), se hace el `syncFromCloud` de siempre, que
+     ya fusiona a tres vías. Igual = nada: ni render ni escritura. La puerta (`estadoSondeoToca`) no
+     mira con una lectura o una subida en curso: lo local sube primero y, si choca, el CAS relee.
+     La bajada va con `sondeo:true` para no avisar si falla; las fichas abiertas guardan su borrador
+     en su propio estado, así que una bajada no las cierra (e2e/dos-moviles-convergen.spec.mjs, e). */
+  useEffect(function(){
+    if(!uid) return;
+    let tmr=null,off=false,fallos=0,mirando=false;
+    const visible=function(){ return document.visibilityState==="visible"; };
+    const puerta=function(){
+      const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
+      let offline=false; try{ offline=navigator.onLine===false; }catch(e){}
+      return estadoSondeoToca({uid:uid,sesion:s&&s.user&&s.user.id,offline:offline,sandbox:mcSandbox()||mcSandboxTransition(),visible:visible(),
+        leyendo:!!cloudPullRef.current,lecturaLista:!!(read&&read.owner===uid&&read.ready),subidaPendiente:cloudPushPendingRef.current,escribiendo:!!(writes&&writes[uid])});
+    };
+    const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const mirar=function(){
+      clearTimeout(tmr); tmr=null;
+      if(off||mirando) return;
+      if(!puerta()) return programar(STATE_PEEK_MS);
+      mirando=true;
+      const conocida=cloudUpdatedAtRef.current,s=sessionRef.current;
+      cloud.peekStateRevision().then(function(rev){
+        fallos=0;
+        // Mientras llegaba la respuesta pudo subir este móvil (su ACK mueve la revisión), empezar otra
+        // lectura o cambiar la sesión: entonces esta respuesta ya no dice nada.
+        if(off||sessionRef.current!==s||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
+        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(s,{sondeo:true});
+      },function(){ fallos++; }).catch(function(){}).then(function(){
+        mirando=false;
+        if(!off) programar(estadoSondeoEspera(fallos));
+      });
+    };
+    const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
+    document.addEventListener("visibilitychange", onVis);
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    let sub;
+    if(A&&A.addListener){
+      try{ sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!off&&st&&st.isActive) mirar(); })); sub.catch(function(){}); }catch(e){}
+    }
+    programar(STATE_PEEK_MS);
+    return function(){
+      off=true; clearTimeout(tmr); tmr=null;
+      document.removeEventListener("visibilitychange", onVis);
+      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
   },[uid]);
 
