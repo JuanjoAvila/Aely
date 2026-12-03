@@ -179,14 +179,13 @@ jobs:
       matrix:
         # Los mismos trozos que E2E_SHARDS en scripts/relevant-tests.mjs, más rendimiento aparte.
         include:
-          - { part: e2e, shard: "1/8" }
-          - { part: e2e, shard: "2/8" }
-          - { part: e2e, shard: "3/8" }
-          - { part: e2e, shard: "4/8" }
-          - { part: e2e, shard: "5/8" }
-          - { part: e2e, shard: "6/8" }
-          - { part: e2e, shard: "7/8" }
-          - { part: e2e, shard: "8/8" }
+          - { part: e2e, shard: "1/7" }
+          - { part: e2e, shard: "2/7" }
+          - { part: e2e, shard: "3/7" }
+          - { part: e2e, shard: "4/7" }
+          - { part: e2e, shard: "5/7" }
+          - { part: e2e, shard: "6/7" }
+          - { part: e2e, shard: "7/7" }
           - { part: e2e-perf, shard: "" }
     name: ${{ matrix.part }} ${{ matrix.shard }}
     steps:
@@ -201,6 +200,8 @@ jobs:
         env:
           PART: ${{ matrix.part }}
           SHARD: ${{ matrix.shard }}
+          # 4 workers en los e2e funcionales (scripts/e2e-shards.mjs, argsWorkersE2E); rendimiento sigue con 1.
+          MC_E2E_WORKERS: "4"
         run: |
           npm ci
           # Borrar SOLO el .list no basta: la imagen del runner trae la fuente tambien en

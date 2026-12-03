@@ -16,7 +16,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS } from "../scripts/unit-shards.mjs";
 import { ciJobs, planFromFiles, planCompleto, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
-import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO } from "../scripts/e2e-shards.mjs";
+import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO, argsWorkersE2E, E2E_PARALELOS, MAX_SERIE_E2E } from "../scripts/e2e-shards.mjs";
 import * as sv from "../scripts/suite-verificada.mjs";
 const { matrizCompleta, veredictoJobs, planLogCompleto, buscarVerificada, veredictoPromote, shaDelLog,
   shaDePasos, descargarLog, PASO_PLAN_COMPLETO } = sv;
@@ -241,4 +241,26 @@ t("e2e por peso: la unión de los trozos es la suite funcional entera y ningún 
   assert.ok(rt.includes("trozoE2E(") && !rt.includes('"--shard=" + shard'), "run-tests reparte los e2e por peso, no con --shard de Playwright");
 });
 
+// CI de beta <15 min (3/12/2026): 4 workers en los e2e funcionales, los specs largos en modo parallel
+// y la cuenta de jobs dentro de los 20 que Actions deja a la vez.
+t("e2e: workers por variable, rendimiento fuera y ningún spec largo en serie", () => {
+  assert.deepEqual(argsWorkersE2E({}), []);
+  assert.deepEqual(argsWorkersE2E({ MC_E2E_WORKERS: "4" }), ["--workers=4"]);
+  assert.throws(() => argsWorkersE2E({ MC_E2E_WORKERS: "0" }));
+  assert.throws(() => argsWorkersE2E({ MC_E2E_WORKERS: "50%" }));
+  const rt = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
+  assert.ok(/\["playwright-e2e", trozoE2E\([^\n]*argsWorkersE2E\(process\.env\)\]/.test(rt), "los workers van solo al grupo funcional");
+  assert.ok(rt.includes('["playwright-perf", specs.filter(isPerf), ["--workers=1"]]'), "rendimiento sigue con un worker");
+  const paralelo = (p) => /test\.describe\.configure\(\{\s*mode\s*:\s*["']parallel["']\s*\}\)/.test(fs.readFileSync(path.join(root, p), "utf8"));
+  for (const p of E2E_PARALELOS) assert.ok(paralelo(p), p + " está en E2E_PARALELOS pero no en modo parallel");
+  for (const [p, s] of Object.entries(PESOS_E2E))
+    assert.ok(s <= MAX_SERIE_E2E || paralelo(p), p + " pesa " + s + " s y va entero a un worker: sería el suelo de su trozo");
+  for (const wf of ["beta.yml", "test.yml", "promote-beta.yml"]) {
+    const y = fs.readFileSync(path.join(root, ".github/workflows", wf), "utf8");
+    assert.ok(/MC_E2E_WORKERS: "4"/.test(y), wf + " sin MC_E2E_WORKERS en los e2e");
+  }
+  const jobs = ciJobs({ steps: "all", e2e: "all" }, 300);
+  const aLaVez = 1 + jobs.unitShards.length + jobs.bs.length + jobs.e2e.length; // + beta, que publica en paralelo
+  assert.ok(aLaVez <= 20, "beta.yml pide " + aLaVez + " jobs a la vez y Actions deja 20: alguno esperaría en cola");
+});
 console.log("\n" + n + " ✓");

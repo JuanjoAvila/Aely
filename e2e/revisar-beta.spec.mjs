@@ -4,6 +4,9 @@ import { execFileSync } from "node:child_process";
 import { betaRevision, betaNotes, betaDelivery } from "../scripts/beta-revisions.mjs";
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+// En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
+// normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
+test.describe.configure({mode:"parallel"});
 
 test("cola beta: una entrega mal formada permite reintentar sin bloquear la consulta",async({page})=>{
   await abrirRevisionBeta(page);

@@ -1265,7 +1265,16 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
   los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
-  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 8).
+  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 7).
+  **Velocidad de la CI de beta (3/12/2026, objetivo <15 min).** Los e2e funcionales corren con
+  4 workers en CI (`MC_E2E_WORKERS=4` en beta.yml, test.yml y promote-beta.yml; Playwright ponía 2
+  en los runners de 4 vCPU) y rendimiento sigue con 1. Los specs más largos (`E2E_PARALELOS` en
+  `scripts/e2e-shards.mjs`) van en modo `parallel`: en modo normal un fichero entero va a un worker
+  y `fin04-plan-three-way` (14 min) era el suelo de su trozo. `ci-rapida.test` falla si un spec de
+  más de `MAX_SERIE_E2E` s sigue en serie o si beta.yml pide más de 20 jobs a la vez (el límite de
+  Actions en la cuenta: con 21, uno esperaba en cola y la CI llegaba a 22 min). Ni la caché de
+  `node_modules`/Chromium ni compartir el build como artefacto ganan nada aquí: `npm ci` y el
+  Chromium son 10-40 s por job, y un job previo de build dejaría las 19 máquinas paradas 3 min.
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
   los e2e). Ahora corren igual y el rojo de `tests` dice cuál de los trozos falló.
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras

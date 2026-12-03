@@ -159,7 +159,8 @@ t("el reparto de la CI: suite entera en todas las máquinas, docs sin ninguna", 
 t("las matrices de los workflows cubren todos los trozos y el veredicto conserva su nombre", () => {
   const main = fs.readFileSync(path.join(root, ".github/workflows/test.yml"), "utf8");
   for (let i = 1; i <= E2E_SHARDS; i++) assert.ok(main.includes('shard: "' + i + "/" + E2E_SHARDS + '"'), "test.yml sin e2e " + i + "/" + E2E_SHARDS);
-  assert.ok(!main.includes('"' + (E2E_SHARDS + 1) + "/"), "test.yml con un shard de más");
+  // Con «shard: " delante: un '"8/' suelto casaba con el «8/8» de beta-sources al bajar E2E_SHARDS a 7.
+  assert.ok(!main.includes('shard: "' + (E2E_SHARDS + 1) + "/"), "test.yml con un shard de más");
   const bs = Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => '"' + (i + 1) + "/" + BETA_SOURCES_SHARDS + '"');
   assert.ok(main.includes("shard: [" + bs.join(", ") + "]"), "test.yml: trozos de beta-sources = BETA_SOURCES_SHARDS");
   assert.ok(main.includes("part: e2e-perf"), "rendimiento corre en main");
