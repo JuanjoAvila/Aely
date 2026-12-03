@@ -96,6 +96,9 @@ for (const [nombre, disp] of [["vertical", IPAD], ["horizontal", IPAD_H]]) {
       for (const tour of ["gastos", "plan", "cartera"]) {
         await page.locator('.botnav [data-tour="' + tour + '"]').click();
         await expect(page.locator('.botnav [data-tour="' + tour + '"]')).toHaveClass(/active/);
+        // Con la máquina cargada el host de la pestaña nueva tarda más de 500 ms en montarse
+        // («plan: sin página activa», 1 de 42 en el humo con tres dispositivos a la vez).
+        await page.waitForFunction(() => !!document.querySelector(".page.page-scroll-host"), null, { timeout: 10_000 });
         await page.waitForTimeout(500);
         compruebaColumna(await mide(page), tour);
       }
