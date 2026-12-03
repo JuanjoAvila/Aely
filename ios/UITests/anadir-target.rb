@@ -14,6 +14,8 @@ grupo = proyecto.main_group.new_group('AelyCapturas', '../UITests')
 pruebas.add_file_references([grupo.new_reference('AelyCapturas.swift')])
 pruebas.add_dependency(app)
 pruebas.build_configurations.each do |c|
+  # Sin nombre de producto el bundle sale como «.xctest» y Xcode lo ve producido dos veces.
+  c.build_settings['PRODUCT_NAME'] = '$(TARGET_NAME)'
   c.build_settings['TEST_TARGET_NAME'] = 'App'
   c.build_settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.micartera.app.capturas'
   c.build_settings['GENERATE_INFOPLIST_FILE'] = 'YES'
