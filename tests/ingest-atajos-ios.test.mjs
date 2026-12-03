@@ -93,8 +93,13 @@ await t("dos compras iguales con `evento` distinto → dos filas", async () => {
 await t("`evento` con caracteres no válidos cae al camino viejo y esconde la 2ª compra igual", async () => {
   // Por eso el Atajo manda un HASH (solo [a-z0-9]) y no «fecha+comercio+importe» en claro.
   const env = env0();
-  await post(env, atajo("MERCADONA", "12,50 €", "ios-ok1"));
+  const a = await post(env, atajo("MERCADONA", "12,50 €", "ios-ok1"));
+  // Sin esta pausa las dos llegan en el MISMO milisegundo la mitad de las veces: misma `fecha`,
+  // el upsert choca con (user,fecha,importe,comercio) y sale «conflicto exacto» sin possibleDup.
+  // Eso es el reloj de la base falsa, no el Atajo: en un iPhone dos compras no llegan a la vez.
+  await new Promise((res) => setTimeout(res, 5));
   const r = await post(env, atajo("MERCADONA", "12,50 €", "2026-12-03 MERCADONA 12,50 €"));
+  assert.notEqual(r.data.fecha ?? env.rows.at(-1).fecha, a.data.fecha);
   assert.equal(r.data.skipped, true);
   assert.equal(r.data.possibleDup, true);
   assert.equal(filasGasto(env).length, 1);
