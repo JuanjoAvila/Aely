@@ -46,6 +46,7 @@ t("solo ingest: Deno sí, Playwright no", () => {
   assert.ok(p.steps.includes("presupuesto-servidor"));
   assert.ok(p.steps.includes("ingest-native-slots"));
   assert.ok(p.steps.includes("ingest-native-phase1"));
+  assert.ok(p.steps.includes("ingest-atajos-ios"), "el contrato de Atajos de iOS ejecuta el handler real de ingest");
 });
 
 t("categorize y sus helpers ejecutan el contrato real también en el recorte servidor", () => {

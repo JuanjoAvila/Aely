@@ -820,6 +820,9 @@ export const CROSSCUTTING = [
   "e2e/persistencia.spec.mjs",
   "e2e/lifecycle-inflight.spec.mjs",
   "e2e/sync-pull-refresco.spec.mjs",
+  /* Dos móviles con la misma cuenta (03/12): que B vea lo de A sin reiniciar depende del sondeo
+     de la revisión y de la fusión a tres vías del estado, no de una pantalla. */
+  "e2e/dos-moviles-convergen.spec.mjs",
   "e2e/cloud-historico-completo.spec.mjs",
   /* El banco espera a la nube (15/9): orden entre pull y sync, no una pantalla. */
   "e2e/banco-espera-nube.spec.mjs",
@@ -881,7 +884,7 @@ const STEPS_SUPABASE = [
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
-  "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
+  "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
   "grants-migraciones", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
