@@ -1,5 +1,44 @@
 [
   {
+    "v": "4.26.280",
+    "d": "2026-12-03",
+    "t": {
+      "es": "Nóminas, traspasos y brókers que no se desconectan",
+      "en": "Pay slips, transfers and brokers that stay connected",
+      "ca": "Nòmines, traspassos i brókers que no es desconnecten"
+    },
+    "items": {
+      "es": [
+        "Una nómina que llega con unos céntimos de diferencia se reconoce igual como el ingreso que esperabas.",
+        "Un traspaso a tu cuenta de Trade Republic se puede marcar como movimiento entre tus cuentas aunque el banco no dé el número de cuenta.",
+        "Un recibo que enlazas a mano con su cargo ya no se come el presupuesto del mes.",
+        "En Ajustes, «Descargar mis datos» guarda en un fichero toda tu información de la app, sin contraseñas.",
+        "Con la app de Android al día, Trade Republic y MyInvestor siguen conectados sin volver a entrar cada pocos días, y DEGIRO se conecta con tu cuenta.",
+        "Interactive Brokers avisa antes de que caduque su conexión y ya no dice «al día» con datos antiguos.",
+        "DEGIRO e Interactive Brokers ya no piden subir ficheros, y en Mis bancos cada bróker sale una sola vez."
+      ],
+      "en": [
+        "A pay slip that arrives a few cents off is still recognised as the income you were expecting.",
+        "A transfer to your Trade Republic account can be marked as a move between your own accounts even if the bank doesn’t give the account number.",
+        "A bill you link to its charge by hand no longer eats into the month’s budget.",
+        "In Settings, “Download my data” saves all your app information to a file, without passwords.",
+        "With the Android app up to date, Trade Republic and MyInvestor stay connected without logging in again every few days, and DEGIRO connects with your account.",
+        "Interactive Brokers warns you before its connection expires and no longer says “up to date” with old figures.",
+        "DEGIRO and Interactive Brokers no longer ask you to upload files, and each broker shows up only once in My banks."
+      ],
+      "ca": [
+        "Una nòmina que arriba amb uns cèntims de diferència es reconeix igualment com l’ingrés que esperaves.",
+        "Un traspàs al teu compte de Trade Republic es pot marcar com a moviment entre els teus comptes encara que el banc no doni el número de compte.",
+        "Un rebut que enllaces a mà amb el seu càrrec ja no es menja el pressupost del mes.",
+        "A Configuració, «Descarrega les meves dades» desa en un fitxer tota la teva informació de l’app, sense contrasenyes.",
+        "Amb l’app d’Android al dia, Trade Republic i MyInvestor continuen connectats sense tornar a entrar cada pocs dies, i DEGIRO es connecta amb el teu compte.",
+        "Interactive Brokers avisa abans que caduqui la connexió i ja no diu «al dia» amb dades antigues.",
+        "DEGIRO i Interactive Brokers ja no demanen pujar fitxers, i a Els meus bancs cada bróker surt una sola vegada."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.279",
     "d": "2026-12-02",
     "t": {
