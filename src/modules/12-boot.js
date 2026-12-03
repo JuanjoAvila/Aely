@@ -581,6 +581,10 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
   window.__mcApplyUpdate=function(){
     if(!_mcWaiting){ location.reload(); return; }
     _mcUserInitiated=true;
+    /* Si el worker ya está activo (otra pestaña lo activó, o WebKit avisó tarde), `skipWaiting`
+       no hace nada y no llega `controllerchange`: el botón se quedaba colgado. Recargar basta
+       (2026-12-03, arnés WebKit iPhone). */
+    if(_mcWaiting.state==='activated' || _mcWaiting.state==='redundant'){ _mcReloading=true; location.reload(); return; }
     _mcWaiting.postMessage('skipWaiting');       // el SW en espera hace skipWaiting → controllerchange
   };
   // SOLO recargamos si la actualización la pidió el usuario con el botón. Sin este guard,
@@ -590,13 +594,19 @@ if('serviceWorker' in navigator && location.protocol.indexOf('http')===0 && !_mc
     if(!_mcUserInitiated || _mcReloading) return; _mcReloading=true; location.reload();
   });
   window.addEventListener('load', function(){
+    /* ¿Había SW controlando ANTES de registrar? Eso distingue actualización de primera instalación.
+       Antes se miraba el controller vivo dentro de `statechange`, pero en WebKit (Safari/iPhone)
+       el `installed` llega cuando el SW ya hizo `clients.claim()`, y la PRIMERA visita salía con
+       «Nueva versión» falsa (5 de 6 arranques medidos; 2026-12-03, e2e-ios/sw-aviso-version). */
+    var _mcHabiaControl=!!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').then(function(reg){
-      if(reg.waiting && navigator.serviceWorker.controller) _mcSignalUpdate(reg.waiting);  // ya había una esperando
+      if(reg.waiting && _mcHabiaControl) _mcSignalUpdate(reg.waiting);  // ya había una esperando
       reg.addEventListener('updatefound', function(){
         var nw=reg.installing; if(!nw) return;
         nw.addEventListener('statechange', function(){
-          // "installed" + ya hay controller = actualización (no es la primera instalación)
-          if(nw.state==='installed' && navigator.serviceWorker.controller) _mcSignalUpdate(reg.waiting||nw);
+          // "installed" + había controller al arrancar = actualización (no es la primera instalación).
+          // Si ya pasó a activo cuando llega el aviso, tampoco hay nada que esperar.
+          if(nw.state==='installed' && _mcHabiaControl && reg.waiting) _mcSignalUpdate(reg.waiting);
         });
       });
     }).catch(function(){});
