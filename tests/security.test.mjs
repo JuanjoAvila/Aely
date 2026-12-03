@@ -112,9 +112,12 @@ console.log("security");
   const timers=new Map(),listeners=new Map(),uploads=[],durable=[],acks=[];let next=0,blocked=false;
   const state={budget:501.23,settings:{pending:'real-edit'},_savedAt:12345};
   const cloudUpdatedAtRef={current:'base-stamp'};
-  const {obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,planSyncAck}=loadPureLogicFromFile();
-  const ctx=vm.createContext({obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,state,stateRef:{current:state},uid:'synthetic-user',cloudPullRef:{current:null},cloudReadRef:{current:{owner:'synthetic-user',ready:true}},cloudUpdatedAtRef,sessionRef:{current:{user:{id:'synthetic-user'}}},obAbsorbedWriteBlocked:{current:false},
-    useRef:value=>({current:value}),cloudMergeKey:{current:Symbol('cloud-merge')},goalSyncMetadataOnly:()=>false,planSyncAck,
+  // El sondeo (93df95348) lee esta marca para no mirar con una subida en cola: tiene que seguir
+  // al temporizador del debounce, o el sondeo pisaría una edición local aún sin subir.
+  const cloudPushPendingRef={current:false};
+  const {obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,planSyncAck,estadoSyncAck}=loadPureLogicFromFile();
+  const ctx=vm.createContext({obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,state,stateRef:{current:state},uid:'synthetic-user',cloudPullRef:{current:null},cloudReadRef:{current:{owner:'synthetic-user',ready:true}},cloudUpdatedAtRef,cloudPushPendingRef,sessionRef:{current:{user:{id:'synthetic-user'}}},obAbsorbedWriteBlocked:{current:false},
+    useRef:value=>({current:value}),cloudMergeKey:{current:Symbol('cloud-merge')},goalSyncMetadataOnly:()=>false,planSyncAck,estadoSyncAck,
     setStateRaw:fn=>fn(state),goalSyncAck:(prev,uid,sent,expected,updated)=>{acks.push({prev,uid,sent,expected,updated});return prev;},
     useEffect:fn=>fn(),setTimeout:fn=>{const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),
     mcSandboxTransition:()=>blocked,flushPersist:()=>durable.push(structuredClone(state)),slimForCloud:x=>x,
@@ -123,12 +126,12 @@ console.log("security");
   // Ejecuta también el uploader de beta141; el temporizador no puede saltarse su ACK/CAS.
   const pushBegin=app.indexOf('  const pushAppState=function('),pushEnd=app.indexOf('  const notifyGoalConflicts=',pushBegin);
   vm.runInContext(app.slice(pushBegin,pushEnd)+app.slice(begin,end),ctx);
-  const armed=timers.size===1;blocked=true;listeners.get('mc-sandbox-transition')();
-  if(!armed||timers.size||uploads.length||durable.length)bad('transición cancela debounce sin forzar escrituras locales','timer activo o escritura local inducida');
+  const armed=timers.size===1&&cloudPushPendingRef.current===true;blocked=true;listeners.get('mc-sandbox-transition')();
+  if(!armed||timers.size||cloudPushPendingRef.current||uploads.length||durable.length)bad('transición cancela debounce sin forzar escrituras locales','timer activo o escritura local inducida');
   else ok('transición cancela debounce sin forzar escrituras locales');
   blocked=false;listeners.get('mc-sandbox-transition')();
-  if(timers.size!==1)bad('acuse fallido rearma el push normal','sin timer de recuperación');
-  else{const callback=[...timers.values()][0];callback();if(uploads.length!==1||uploads[0].data.settings.pending!=='real-edit')bad('acuse fallido rearma el push normal','payload incorrecto');else ok('acuse fallido rearma el push normal con la edición real');}
+  if(timers.size!==1||!cloudPushPendingRef.current)bad('acuse fallido rearma el push normal','sin timer de recuperación o sin marca de subida pendiente');
+  else{const callback=[...timers.values()][0];callback();if(cloudPushPendingRef.current||uploads.length!==1||uploads[0].data.settings.pending!=='real-edit')bad('acuse fallido rearma el push normal','payload incorrecto');else ok('acuse fallido rearma el push normal con la edición real');}
   await Promise.resolve();await Promise.resolve();
   if(uploads[0]?.expected!=='base-stamp'||cloudUpdatedAtRef.current!=='next-stamp'||acks.length!==1||acks[0].sent!==state||acks[0].expected!=='base-stamp')bad('rearmado conserva uploader y ACK de beta141','se perdió el contrato del envío confirmado');
   else ok('rearmado conserva uploader y ACK de beta141');
