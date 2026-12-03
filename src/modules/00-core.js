@@ -4805,8 +4805,15 @@ function fusionarEstado3(base, local, nube, opts){
   // Ids repetidos, filas sin id o una base que no es lista: no hay identidad fiable → null (gana `_savedAt`).
   const indice=function(rows){
     const m=new Map();
-    for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(r.id))return null; m.set(r.id,r); }
+    // Clave en texto: un 1 en un móvil y un "1" en otro son el mismo elemento (con el Map crudo
+    // salían dos filas y el dinero se sumaba doble — verificación 03/12/2026).
+    for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(String(r.id)))return null; m.set(String(r.id),r); }
     return m;
+  };
+  // Por lo mismo, al comparar filas da igual si el id viaja como número o como texto.
+  const mismaFila=function(a,b){
+    const n=function(r){return plano(r)&&typeof r.id==="number"?Object.assign({},r,{id:String(r.id)}):r;};
+    return goalSyncEqual(n(a),n(b));
   };
   const porId=function(clave,b,l,n,sub){
     const bm=b===AUSENTE?new Map():Array.isArray(b)?indice(b):null,lm=indice(l),nm=indice(n);
@@ -4817,11 +4824,11 @@ function fusionarEstado3(base, local, nube, opts){
       if(!izq||!der){
         const vive=izq||der;
         if(!old){out.push(vive);return;}            // alta en un lado
-        if(goalSyncEqual(vive,old))return;           // baja en un lado y el otro sin tocar
+        if(mismaFila(vive,old))return;               // baja en un lado y el otro sin tocar
         out.push(vive);apunta({clave:clave,id:id,tipo:"borrado-contra-edicion",borradoEn:izq?"nube":"local"},sub);return;
       }
-      if(izq===der||goalSyncEqual(izq,der)||old&&goalSyncEqual(der,old)){out.push(izq);return;}
-      if(old&&goalSyncEqual(izq,old)){out.push(der);return;}
+      if(izq===der||mismaFila(izq,der)||old&&mismaFila(der,old)){out.push(izq);return;}
+      if(old&&mismaFila(izq,old)){out.push(der);return;}
       out.push(localNewer?izq:der);apunta({clave:clave,id:id,tipo:"mismo-elemento",gana:gana},sub);
     });
     return out;
