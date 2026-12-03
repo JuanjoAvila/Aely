@@ -7138,7 +7138,7 @@ const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
 // relogin de MyInvestor, DEGIRO nativo, caducidad de IBKR, `logSesion`), «Descargar mis datos» y la vigilancia de caída.
 // Nota sin tanda nueva. Registro: solo sumas al final de cada alcance; la lista exacta se fija por su huella (son 752
 // dependencias, demasiadas para escribirlas aquí). `build.gradle` sube a la 67; `apk.json` sigue en la 66 hasta que se publique.
-test("Catálogo280 abre la nota 4.26.280 sin tanda nueva, suma al registro lo que leen la pareja y los brókers, declara las vivas que cambian y prepara la APK 67",()=>{
+test("Catálogo280 abre la nota 4.26.281 (la candidata 280 renumerada: su APK 4.26.280 / 67 ya salió) sin tanda nueva, suma al registro lo que leen la pareja y los brókers, declara las vivas que cambian y prepara la APK 67",()=>{
   const before=JSON.parse(sourceBeta279("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta279("scripts/beta-sources.json"));
   const source=f=>nl(read(f));
   assert.equal(before[0].v,"4.26.279");
