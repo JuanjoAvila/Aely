@@ -31,7 +31,7 @@ Deno.serve(withCors(async (req: Request) => {
     // otro permiso. Se frena antes de llamar al banco o sustituir un state pendiente.
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     const gate = await rateLimit(admin, "bank-connect:" + user.id, 10, 600);
-    if (!gate.ok) return jsonResp({ ok: false, error: "demasiadas peticiones" }, 429);
+    if (!gate.ok) return jsonResp({ ok: false, error: "rate_limit" }, 429);
 
     const { appId, pem } = ebConfig();
     const jwt = await makeJWT(appId, pem);
