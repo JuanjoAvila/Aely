@@ -2202,7 +2202,7 @@ const cloud = (function(){
     // Copia de seguridad diaria del estado COMPLETO (idempotente por día) + poda a 30 días.
     // Best-effort: si la tabla aún no existe (migración 0002 sin aplicar), simplemente falla y se ignora.
     async backupState(uid, data){
-      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync;
+      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync;
       if(!sb || !uid) return;
       const today=new Date().toISOString().slice(0,10);
       const {error}=await sb.from('state_backups').upsert(
@@ -4736,6 +4736,145 @@ function preferBookedExpenses(rows,delSet){
   });
   return out;
 }
+/* ---------- FUSIÓN A TRES VÍAS DEL ESTADO (03/12/2026) ----------
+   Dos móviles con la MISMA cuenta se pisaban: `syncFromCloud` daba el estado ENTERO al de
+   `_savedAt` mayor, que es el reloj del móvil. A subía una deuda, B había cambiado un saldo, y el
+   saldo de B desaparecía sin aviso; con el reloj adelantado ganaba siempre el mismo. Aquí se
+   decide clave a clave contra la BASE: lo último que este móvil vio de la nube (al bajar) o
+   subió con éxito (ACK), guardado en `_stateSync`, que nunca sube (`slimForCloud`). Mismo patrón
+   que Metas (`mergeGoalsThreeWay`) y Plan (`planSyncPull`).
+   - Solo cambió un lado → vale ese lado. Igual en los dos → lo local, tal cual (byte a byte).
+   - Cambiaron los dos y son listas con `id` único → por id: un alta se conserva, una baja con el
+     otro lado sin tocar es baja, y baja contra edición deja la EDICIÓN (la regla de Metas y de
+     las lápidas de deuda versionadas: un borrado no se lleva una edición que no vio) y se apunta.
+     Una misma fila editada en los dos: la fila ENTERA del `_savedAt` mayor, no campo a campo,
+     porque los campos de dinero van juntos (valor y fecha de lectura del saldo, cantidad y valor).
+   - Objeto plano (`settings`…): el mismo criterio una clave más abajo, y ahí se para.
+   - Escalar o lista sin ids → gana `_savedAt` (la regla de antes) y se apunta en `conflictos`.
+   Sin base (primer pull, base de otro titular, o `_dataVer` distinto en cada lado) devuelve
+   EXACTAMENTE lo de antes: nunca se inventa una base. Las claves con sincronización propia
+   salen también como antes y su camino las rehace en `syncFromCloud` (11-app-main.js):
+   expenses (mergeExpenses), bankTx/obAbsorbedIssue (no viajan, slimForCloud), obAbsorbedPending/
+   obAbsorbedConfirmed (obAbsorbedJoin/obConfirmedJoin), goals/_goalSync/reservaLog y
+   settings.reservaRules (goalSyncPull), fixed/debts/debtDeleted/_planSync (planSyncPull),
+   deleted/deletedAt (lapidasUnion), reciboBorrado/reciboBorradoAt (recibosBorradosUnion),
+   reciboNo/reciboNoAt (reciboNoUnion), gemelos (fusionarGemelos), accountBalanceHistory/
+   assetValueHistory/_balHistoryRevision/_historyOwner (mergeAccountBalanceHistory),
+   settings.pr6Fotos (pr6FotosUnion), settings.profile (perfilSinDatosBanco: la nube no lleva lo
+   del banco), ahorroMes (va con las reservas), y los sellos _savedAt/lastSync/lastBackup/_dataVer.
+   La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
+   `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
+   cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
+const ESTADO3_FUERA=new Set(["expenses","bankTx","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
+  "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
+  "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
+const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
+const ESTADO3_MARCAS={_netoUnaCuenta:"accounts",trRecompensas:"investments"};
+const ESTADO3_GRUPOS={accounts:"_netoUnaCuenta",investments:"trRecompensas"};
+function estadoSyncAjustes(v){
+  if(!v||typeof v!=="object"||Array.isArray(v))return v;
+  const out=Object.assign({},v);ESTADO3_AJUSTES_FUERA.forEach(function(k){delete out[k];});return out;
+}
+// La base es la foto de lo que viaja (slimForCloud) sin lo que tiene sincronización propia.
+function estadoSyncBase(s){
+  const c=slimForCloud(s||{}),out={};
+  Object.keys(c).forEach(function(k){
+    if(ESTADO3_FUERA.has(k)||c[k]===undefined)return;
+    out[k]=goalSyncCopy(k==="settings"?estadoSyncAjustes(c[k]):c[k]);
+  });
+  return out;
+}
+// → {estado, conflictos, claves}. `estado` es el de antes (gana entero) con las `claves` fusionadas.
+function fusionarEstado3(base, local, nube, opts){
+  local=local||{};nube=nube||{};
+  const localNewer=opts&&typeof opts.localNewer==="boolean"?opts.localNewer:(local._savedAt||0)>(nube._savedAt||0);
+  const hoy=localNewer?local:Object.assign({},local,nube),conflictos=[],claves=[];
+  const plano=function(v){return !!v&&typeof v==="object"&&!Array.isArray(v);};
+  if(!plano(base)||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
+  const AUSENTE=Symbol("ausente"),gana=localNewer?"local":"nube";
+  const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
+  const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
+  const apunta=function(r,sub){if(sub!==undefined)r.sub=sub;conflictos.push(r);};
+  // Ids repetidos, filas sin id o una base que no es lista: no hay identidad fiable → null (gana `_savedAt`).
+  const indice=function(rows){
+    const m=new Map();
+    for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(r.id))return null; m.set(r.id,r); }
+    return m;
+  };
+  const porId=function(clave,b,l,n,sub){
+    const bm=b===AUSENTE?new Map():Array.isArray(b)?indice(b):null,lm=indice(l),nm=indice(n);
+    if(!bm||!lm||!nm)return null;
+    const out=[],ids=[...nm.keys()].concat([...lm.keys()].filter(function(id){return !nm.has(id);}));
+    ids.forEach(function(id){
+      const old=bm.get(id),izq=lm.get(id),der=nm.get(id);
+      if(!izq||!der){
+        const vive=izq||der;
+        if(!old){out.push(vive);return;}            // alta en un lado
+        if(goalSyncEqual(vive,old))return;           // baja en un lado y el otro sin tocar
+        out.push(vive);apunta({clave:clave,id:id,tipo:"borrado-contra-edicion",borradoEn:izq?"nube":"local"},sub);return;
+      }
+      if(izq===der||goalSyncEqual(izq,der)||old&&goalSyncEqual(der,old)){out.push(izq);return;}
+      if(old&&goalSyncEqual(izq,old)){out.push(der);return;}
+      out.push(localNewer?izq:der);apunta({clave:clave,id:id,tipo:"mismo-elemento",gana:gana},sub);
+    });
+    return out;
+  };
+  const elegir=function(clave,b,l,n,sub){
+    if(eq(l,n))return l;
+    if(eq(l,b))return n;
+    if(eq(n,b))return l;
+    if(sub===undefined&&plano(l)&&plano(n)){
+      const out={},bb=plano(b)?b:{};
+      new Set(Object.keys(l).concat(Object.keys(n))).forEach(function(k){
+        const v=elegir(clave,val(bb,k),val(l,k),val(n,k),k);if(v!==AUSENTE)out[k]=v;
+      });
+      return out;
+    }
+    if(Array.isArray(l)&&Array.isArray(n)){const m=porId(clave,b,l,n,sub);if(m)return m;}
+    apunta({clave:clave,tipo:"valor",gana:gana},sub);
+    return localNewer?l:n;
+  };
+  const estado=Object.assign({},hoy),pon=function(k,v){claves.push(k);if(v===AUSENTE)delete estado[k];else estado[k]=v;};
+  const todas=new Set(Object.keys(local).concat(Object.keys(nube),Object.keys(base)));
+  todas.forEach(function(k){
+    if(ESTADO3_FUERA.has(k)||ESTADO3_MARCAS[k]&&todas.has(ESTADO3_MARCAS[k]))return;
+    const marca=ESTADO3_GRUPOS[k];
+    if(marca){
+      const g=function(o){return [val(o,k),val(o,marca)];},gl=g(local),gn=g(nube),gb=g(base);
+      const igualG=function(x,y){return eq(x[0],y[0])&&eq(x[1],y[1]);};
+      let r;
+      if(igualG(gl,gn)||igualG(gn,gb))r=gl;
+      else if(igualG(gl,gb))r=gn;
+      else if(eq(gl[1],gn[1]))r=[elegir(k,gb[0],gl[0],gn[0]),gl[1]];
+      else{apunta({clave:k,tipo:"marca-distinta",gana:gana});r=localNewer?gl:gn;}
+      pon(k,r[0]);pon(marca,r[1]);return;
+    }
+    if(k==="settings"){
+      // Lo de fuera (reservas, fotos, perfil) sigue al que gana entero; lo demás, clave a clave.
+      const l=val(local,k),n=val(nube,k),h=val(hoy,k);
+      const cut=function(v){return v===AUSENTE?v:estadoSyncAjustes(v);};
+      let r=elegir(k,cut(val(base,k)),cut(l),cut(n));
+      if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
+      pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
+    }
+    pon(k,elegir(k,val(base,k),val(local,k),val(nube,k)));
+  });
+  return {estado:estado,conflictos:conflictos,claves:claves};
+}
+/* Al bajar: fusiona solo con base fiable (mismo titular, y quien llama lo exige además sin
+   fresh login ni cambio de cuenta) y deja como base nueva la nube recién leída. Los conflictos de
+   la última bajada quedan en `_stateSync.conflictos` (diagnóstico, sin UI; máx. 50). */
+function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
+  const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
+  const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
+  return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
+}
+// Tras un envío confirmado la nube es lo enviado: esa es la base nueva (como `planSyncAck`).
+function estadoSyncAck(prev,owner,sent,expected,revision){
+  const meta=prev._stateSync;
+  if(meta&&(meta.owner!==owner||meta.revision!==expected))return prev;
+  return Object.assign({},prev,{_stateSync:{owner:owner,revision:revision,base:estadoSyncBase(sent),conflictos:meta&&meta.conflictos||[]}});
+}
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */
 function mergeExpenses(prevList, incoming, delSet){
@@ -5234,7 +5373,7 @@ function goalSyncSnapshot(s){
     if(v==null || typeof v!=="object")return v;
     if(Array.isArray(v))return v.map(prune);
     const out={};Object.keys(v).forEach(function(k){
-      if(["expenses","bankTx","profile","_goalSync","_planSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
+      if(["expenses","bankTx","profile","_goalSync","_planSync","_stateSync","_balHistoryRevision"].indexOf(k)>=0 || /(?:history|histories|historico|historicos)$/i.test(k))return;
       Object.defineProperty(out,k,{value:prune(v[k]),enumerable:true,writable:true,configurable:true});
     });return out;
   };
@@ -5682,7 +5821,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
   delete c._goalSync;
-  delete c._planSync;
+  delete c._planSync;delete c._stateSync;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;

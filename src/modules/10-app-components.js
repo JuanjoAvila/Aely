@@ -2227,7 +2227,7 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
   const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
   const stateFields=useMemo(function(){
     // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
+    return backupChangedFields(snapshot,current,["_planSync","_stateSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
   },[snapshot,current]);
   const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
   const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
@@ -3561,7 +3561,7 @@ class ErrorBoundary extends React.Component{
     // El detalle del error iba en #5a6b62 (contraste 3,31 sobre este fondo). Va el valor de
     // `--muted-2` del tema oscuro a pelo, no la variable: este fondo es oscuro en TODOS los temas y
     // la variable del claro (#5F6F66) se quedaría corta aquí (revisión externa 234).
-    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
+    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
     return React.createElement("div",{style:wrap},
       React.createElement("div",{style:{fontSize:46}},"🛟"),
       React.createElement("div",{style:{fontWeight:800,fontSize:21,fontFamily:"Fraunces,serif"}}, t("eb_title")),
