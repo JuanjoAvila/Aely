@@ -111,3 +111,26 @@ export const PESOS_E2E = {
 export function trozoE2E(specs, shard) {
   return trozoUnit(specs.map((p) => p.replaceAll("\\", "/")), shard, PESOS_E2E, PESO_E2E_DEFECTO);
 }
+
+/* WORKERS DE LOS E2E FUNCIONALES EN CI (3/12/2026, CI de beta <15 min). Playwright pone por defecto la
+   mitad de los núcleos: en los runners de Actions (4 vCPU) eran 2, y los trozos se iban a 13-19 min
+   (run 46990970310) con la máquina medio parada en `waitForTimeout`. Los jobs de e2e ponen
+   MC_E2E_WORKERS=4; sin la variable (local) Playwright decide como siempre. Rendimiento NO pasa por
+   aquí: se mide con un worker y sin vecinos. */
+export function argsWorkersE2E(env = {}) {
+  const w = String(env.MC_E2E_WORKERS || "").trim();
+  if (!w) return [];
+  if (!/^[1-9]\d?$/.test(w)) throw new Error("MC_E2E_WORKERS tiene que ser un entero de 1 a 99 (llegó «" + w + "»)");
+  return ["--workers=" + w];
+}
+
+/* Ficheros que corren en modo `parallel` (test.describe.configure al principio del spec). Un fichero
+   en modo normal va ENTERO a un worker, así que un spec de 14 min (fin04-plan-three-way) era el
+   suelo de su trozo hiciera lo que hiciera el resto. Sus tests montan cada uno su propio estado.
+   tests/ci-rapida.test.mjs exige que ningún spec más pesado que MAX_SERIE_E2E siga en serie. */
+export const E2E_PARALELOS = [
+  "e2e/fin04-plan-three-way.spec.mjs",
+  "e2e/revisar-beta.spec.mjs",
+  "e2e/deudas-metas-edicion-v4.spec.mjs",
+];
+export const MAX_SERIE_E2E = 400;

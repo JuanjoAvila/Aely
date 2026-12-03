@@ -1054,10 +1054,13 @@ export function planFromFiles(files) {
 
 /* REPARTO DE LA CI EN PARALELO (8/11/2026). En serie, la suite entera de beta eran ~3,5 h. Los
    jobs de beta.yml leen esto de GITHUB_OUTPUT: qué trozos hacen falta y en cuántas máquinas.
-   E2E: un shard por cada ~12 ficheros de spec, hasta E2E_SHARDS (los 212 de hoy → 8), más un job
+   E2E: un shard por cada ~12 ficheros de spec, hasta E2E_SHARDS, más un job
    aparte para los de rendimiento, que se miden con un worker y sin vecinos. Un plan acotado a tres
    specs no levanta ocho Chromium para nada. */
-export const E2E_SHARDS = 8;
+/* 8 → 7 (3/12/2026): Actions deja 20 jobs a la vez en la cuenta. Con beta + 3 unit + 8 beta-sources +
+   8 e2e + rendimiento eran 21 y uno esperaba a que acabase otro (run 46990970310: el e2e 8/8 salió a
+   los 7 min y fue el más tardío). Con 4 workers por máquina (argsWorkersE2E) 7 trozos bastan. */
+export const E2E_SHARDS = 7;
 // 4 → 8 (1/12/2026): con 4, el trozo más lento de un plan completo llegaba a 36 min (run 45759256790)
 // y era el cuello de toda la CI de beta. Los unitarios van en UNIT_SHARDS trozos (scripts/unit-shards.mjs).
 export const BETA_SOURCES_SHARDS = 8;

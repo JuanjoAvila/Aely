@@ -1,5 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {ponCelda} from './fixtures.mjs';
+// En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
+// normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
+test.describe.configure({mode:"parallel"});
 const owner='11111111-1111-4111-8111-111111111111',copy=x=>JSON.parse(JSON.stringify(x));
 function seed(){const now=new Date();return {fx:1,budget:500,monthStartNet:3000,accounts:[{id:'acc',name:'Cuenta sintética',ent:'sabadell',value:3000,role:'diario',spendFrom:true}],investments:[],assets:[],debts:[{id:'debt',name:'Deuda inicial',value:1200.23,original:1200.23,monthly:100.11,asOf:now.getFullYear()*12+now.getMonth(),day:28,account:'sabadell',ent:'familia',unknown:{keep:null}}],fixed:[{id:'fixed',name:'Recibo inicial',amount:42.37,freq:'mes',day:25,cat:'servicios',account:'sabadell'}],flows:[],oneoffs:[],aportaciones:[],goals:[],shared:[],expenses:[],history:[],catOverrides:{},obAccounts:[],obLabels:{},verNotes:[],settings:{autoPrices:false,theme:'green',lang:'es',reservaRules:[]},onboarded:true,tourSeen:true,setupHint:false,_dataVer:6,_savedAt:Date.now(),lastBackup:Date.now(),trAnchor:now.toISOString().slice(0,7),reservaLog:[],_historyOwner:owner};}
 // Dos SDK/React reales, transporte cerrado y CAS determinista; ningún sello futuro oculta LWW.

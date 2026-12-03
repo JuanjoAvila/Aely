@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
-import { trozoE2E } from "./e2e-shards.mjs";
+import { trozoE2E, argsWorkersE2E } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -618,7 +618,7 @@ if (!e2ePart) {
   // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
   // Rendimiento NUNCA se trocea: va en su propio job.
   const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), []]] : []),
+    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
     ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
   ];
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");
