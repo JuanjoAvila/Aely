@@ -2672,6 +2672,21 @@
   .settings-push.mc-page-enter{animation:mcPageEnter .42s cubic-bezier(.32,.72,0,1);}
   .settings-push.mc-page-dragging{transition:none!important;will-change:transform,opacity;}
   @keyframes mcPageEnter{from{opacity:.62;clip-path:inset(0 0 0 12%)}to{opacity:1;clip-path:inset(0)}}
+  /* Pantalla ancha (iPad, escritorio): TODA la app en la columna de 520 px (3/12/2026). En iPad
+     se veía rota, y en Chromium a 810 px igual, o sea que era de siempre:
+     - el cajón aparcado con `-100%` se mueve SU ancho (520), pero la caja está centrada, así que
+       se quedaba dentro de la pantalla (x -375..145 en vertical) tapando títulos y filas. Se
+       aparca a `-(50vw + 50%)`, que deja su borde derecho justo en el 0 de la pantalla (y el de
+       Inversiones/Bancos, a la derecha, en el ancho);
+     - la pestaña activa medía el viewport entero: el `min-width:100%` de `.page` le gana al
+       `max-width:520px` del host. Sin él, el host cabe en la columna como la barra.
+     Solo por encima de 520 px: en el móvil las dos fórmulas dan lo mismo que antes, pero así ni
+     se recalcula. */
+  @media (min-width:521px){
+    .page.page-scroll-host{min-width:0;}
+    .settings-push,.settings-slide{transform:translate3d(calc(-50vw - 50%),0,0);}
+    .settings-push.v4-investments-push,.settings-push.v4-banks-push{transform:translate3d(calc(50vw + 50%),0,0);}
+  }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo
      allí para lo mismo (auditoría 237, P2-10). */
