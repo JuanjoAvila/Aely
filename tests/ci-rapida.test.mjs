@@ -204,6 +204,15 @@ await ta("descargarLog: sigue la redirección SIN mandar el token al almacén de
   await assert.rejects(descargarLog("a/b", 1, "tok", async () => new Response("no", { status: 403 })), /403/);
 });
 
+t("uptime.yml entra en la vigilancia de workflows: cron fuera del minuto 0", () => {
+  const y = fs.readFileSync(path.join(root, ".github/workflows/uptime.yml"), "utf8");
+  assert.match(y, /cron:\s*"7,22,37,52 \* \* \* \*"/);
+  assert.match(y, /workflow_dispatch:/);
+  assert.match(y, /node scripts\/uptime\.mjs/);
+  assert.match(y, /vars\.SUPABASE_PROJECT_REF/);
+  assert.doesNotMatch(y, /eyJ[A-Za-z0-9_-]{10,}/);
+});
+
 t("beta-sources entero va en varios procesos (OOM del deploy de la 4.26.274)", () => {
   assert.deepEqual(procesosBetaSources("", {}), Array.from({ length: BETA_SOURCES_PROCESOS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_PROCESOS));
   assert.ok(BETA_SOURCES_PROCESOS >= 2);

@@ -128,6 +128,14 @@ npm run apk:prep       # solo prep (también exige WEBDEBUG off)
 gh run list --workflow="Deploy a GitHub Pages" --limit 3
 ```
 
+## Operación: alerta de caída
+
+`uptime.yml` corre a los minutos 7, 22, 37 y 52, y también a mano. Comprueba que la página publicada responda 200 con el título de la app, que el REST de Supabase responda y que `help-assistant` conteste a un OPTIONS sin error de servidor; no llama a ingest ni a los bancos.
+La URL es la variable `SUPABASE_URL` y, si no está, `SUPABASE_PROJECT_REF` (la de `supabase.yml`). La clave anon es el secreto `SUPABASE_ANON_KEY`: no va en el repo, y no se usa ni el token de gestión ni la contraseña de la base.
+Si la misma comprobación falla dos veces seguidas, abre un issue «Caída: …» con la etiqueta `uptime` o comenta el que ya esté abierto; cuando vuelve, lo cierra. El issue no lleva datos de cuentas ni de movimientos.
+Sin token de GitHub, `node scripts/uptime.mjs` solo imprime el resultado.
+Si falta `SUPABASE_ANON_KEY` en los secretos del repo, el job sale en rojo y no abre un issue: eso es configuración, no una caída.
+
 ## Firma del OTA en CI (ronda C2)
 
 `scripts/ota-manifiesto.mjs` escribe `version.json` en `deploy.yml` y `beta.yml`. Siempre pone el `checksum` (SHA-256 del zip, lo que leen las APK hasta la 64). **Si existe el secreto de Actions `OTA_SIGNING_KEY`** (la clave privada RSA-2048 en PEM), añade `signature` (ese SHA-256 cifrado con la privada, 512 caracteres hexadecimales) y `keyId`. Sin el secreto no firma, no corta el despliegue y lo deja dicho en el log («SIN FIRMA»).

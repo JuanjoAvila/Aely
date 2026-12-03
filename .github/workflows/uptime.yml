@@ -1,0 +1,46 @@
+name: Uptime
+
+# Cada cuarto de hora, en un minuto que no es en punto, para no coincidir con el
+# resto de crons. Una sola caída no abre issue: el script espera a la pasada
+# anterior. La clave anon entra por secreto; este fichero no lleva ningún valor.
+#
+# supabase.yml usa SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD y
+# SUPABASE_PROJECT_REF. Aquí se reutiliza el project ref. El token de gestión y
+# la contraseña de la base no se mandan al REST público: no son la clave anon.
+# La URL preferida es vars.SUPABASE_URL; si no está, el script arma
+# https://<SUPABASE_PROJECT_REF>.supabase.co.
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  actions: read
+
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+
+jobs:
+  vigilar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Node
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Comprobar página, base y función
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: node scripts/uptime.mjs
