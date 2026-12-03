@@ -69,10 +69,11 @@ Deno.serve(async (req) => {
     const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
     admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
-    // La IP solo agrupa abuso antes del lookup; no autentica. El hash reutiliza el
-    // contrato de ingest y nunca guarda code/state ni la dirección en claro.
+    /* FRENO POR IP (como ingest). Callback sin JWT: la única señal antes del state es la IP.
+       Treinta por diez minutos: OAuth se hace de una sentada; sobra para reintentos legítimos
+       y no deja martillar code/state a la velocidad de la red. */
     const ipBucket = await bucketKey("bank-callback-ip", callerIp(req));
-    const ipGate = await rateLimit(admin, ipBucket, 60, 60);
+    const ipGate = await rateLimit(admin, ipBucket, 30, 600);
     if (!ipGate.ok) return callbackRateLimited(fromApp);
 
     // La cuota IP frena abuso público; un cuerpo inválido no debe consultar ni
@@ -98,9 +99,6 @@ Deno.serve(async (req) => {
     if (!isNaN(issued) && Date.now() - issued > 30 * 60 * 1000) {
       throw new CallbackFallo("caducado", "state emitido hace más de 30 min");
     }
-    // Un intento limitado conserva el state válido para poder terminar después.
-    const userGate = await rateLimit(admin, "bank-callback:" + link.user_id, 10, 600);
-    if (!userGate.ok) return callbackRateLimited(fromApp);
     // Se gasta ANTES de canjear el code: si el canje falla a mitad, el state ya no vale igual.
     // Solo quien consume esta autorización puede canjear el código. El SELECT anterior
     // no reserva la fila: otro callback o bank-connect puede haberla cambiado después.

@@ -175,8 +175,10 @@ Deno.serve(withCors(async (req: Request) => {
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // Diario, histórico y acuses comparten cupo: variar el cuerpo no debe permitir
     // repetir lecturas PSD2 ni adelantar un cursor cuando la petición está limitada.
-    const gate = await rateLimit(admin, "bank-sync:" + user.id, 30, 600);
-    if (!gate.ok) return jsonResp({ ok: false, error: "rate_limit" }, 429);
+    // Veinte por diez minutos: el sync a demanda (§7) permite varios bancos y fases, pero no
+    // un bucle que martillee PSD2 ni la Edge; variar dateFrom/acks no abre otro cubo.
+    const gate = await rateLimit(admin, "bank-sync:" + user.id, 20, 600);
+    if (!gate.ok) return jsonResp({ ok: false, error: "demasiadas peticiones" }, 429);
     const { data: allLinks, error: linksError } = await admin
       .from("bank_links").select("*")
       // Y también los 'pending' (11/9/2026): un banco que se quedó a medio autorizar no entraba
