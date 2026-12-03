@@ -177,3 +177,36 @@ test('la base se refresca al subir y es de un solo titular',()=>{
   assert.equal(c.estadoSyncAck(prev,owner,sent,'r0','r2'),prev,'un ACK de otra revisión no mueve la base');
   assert.equal(c.estadoSyncAck(prev,'otro',sent,'r1','r2'),prev,'ni el de otro titular');
 });
+
+// Fallos que cazó la verificación independiente (03/12/2026), con dinero de por medio.
+test('un id número en un lado y texto en el otro es el MISMO elemento: no duplica',()=>{
+  const ini=cartera();ini.accounts=[{id:1,name:'Nómina',value:100}];
+  const base=c.estadoSyncBase(ini);
+  const local={...copy(ini),_savedAt:5000,accounts:[{id:1,name:'Nómina',value:120}]};
+  const nube={...copy(ini),_savedAt:3000,accounts:[{id:'1',name:'Nómina',value:100}]};
+  const f=c.fusionarEstado3(base,local,nube,{});
+  assert.equal(f.estado.accounts.length,1,'una sola cuenta');
+  assert.equal(f.estado.accounts[0].value,120,'la edición de local se queda');
+  const g=c.fusionarEstado3(base,{...local,_savedAt:3000},{...nube,_savedAt:5000},{});
+  assert.equal(g.estado.accounts.length,1);assert.equal(g.estado.accounts[0].value,120,'aunque la nube sea más nueva');
+});
+
+test('una base vacía {} es «sin base»: no resucita bajas',()=>{
+  const ini=cartera();
+  const local={...copy(ini),_savedAt:5000,accounts:[ini.accounts[0]]};   // local dio de baja c2
+  const nube={...copy(ini),_savedAt:3000};
+  const f=c.fusionarEstado3({},local,nube,{});
+  igual(f.estado.accounts,local.accounts,'gana entero el más nuevo, como sin base');
+  assert.equal(f.claves.length,0);
+});
+
+test('una lista ausente en local no borra la de la nube',()=>{
+  const ini=cartera(),base=c.estadoSyncBase(ini);
+  const local={...copy(ini),_savedAt:5000};delete local.accounts;delete local.assets;
+  const nube={...copy(ini),_savedAt:3000};
+  const f=c.fusionarEstado3(base,local,nube,{});
+  igual(f.estado.accounts,nube.accounts,'las cuentas de la nube siguen');
+  igual(f.estado.assets,nube.assets);
+  const g=c.fusionarEstado3(base,nube,{...local,_savedAt:1000},{});
+  igual(g.estado.accounts,nube.accounts,'y al revés tampoco');
+});
