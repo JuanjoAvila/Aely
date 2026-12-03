@@ -5561,8 +5561,8 @@ function manualBalanceWrite(s,readings){
 }
 function planSyncEditState(s,at){return Object.assign({},manualBalanceCommit(s,at),{_savedAt:at,[PLAN_EDIT_INTENT]:{}});}
 function goalSyncMetadataOnly(prev,next,commitKey){
-  if(!prev || prev._goalSync===next._goalSync && prev._planSync===next._planSync && (!commitKey || prev[commitKey]===next[commitKey])) return false;
-  return [...new Set([...Object.keys(prev),...Object.keys(next)])].every(function(k){ return k==="_goalSync" || k==="_planSync" || k==="_savedAt" || prev[k]===next[k]; });
+  if(!prev || prev._goalSync===next._goalSync && prev._planSync===next._planSync && prev._stateSync===next._stateSync && (!commitKey || prev[commitKey]===next[commitKey])) return false;
+  return [...new Set([...Object.keys(prev),...Object.keys(next)])].every(function(k){ return k==="_goalSync" || k==="_planSync" || k==="_stateSync" || k==="_savedAt" || prev[k]===next[k]; });
 }
 // Plan comparte la base confirmada de Metas; cada grupo financiero se elige entero.
 // La ausencia sola no borra: la lápida conserva la copia exacta que se eliminó.

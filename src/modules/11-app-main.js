@@ -559,7 +559,7 @@ function App(){
         setStateRaw(function(prev){
           if(cloudReadRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return prev;
           if(cloudPullRef.current&&cloudPullRef.current.merging)return prev;
-          return planSyncAck(goalSyncAck(prev,u,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
+          return estadoSyncAck(planSyncAck(goalSyncAck(prev,u,sent,expected,r.updated_at),u,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
         });
       }
       return r;
@@ -947,6 +947,19 @@ function App(){
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
+          /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
+             las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
+             en vez de ganar enteras por `_savedAt` (el reloj del móvil): el saldo que puso el otro móvil ya
+             no se pierde porque este subiera una deuda. Sin base, con fresh login, con otra cuenta o con
+             Metas mandando la nube entera, todo sigue como arriba. Los conflictos no se enseñan: quedan en
+             `_stateSync.conflictos` para diagnóstico. Lo que viene después (reservas, lápidas, gemelos…)
+             sigue su camino sobre el resultado. */
+          const estadoSync=estadoSyncPull(prev,cloudState,u,cloudPack.updated_at,sameOwner&&!freshLogin&&!goalState._goalSync.cloudOnly,localNewer);
+          if(estadoSync.fusion){
+            const f=estadoSync.fusion;
+            f.claves.forEach(function(k){ if(Object.prototype.hasOwnProperty.call(f.estado,k)) baseObj[k]=f.estado[k]; else delete baseObj[k]; });
+          }
+          baseObj._stateSync=estadoSync._stateSync;
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
@@ -1621,7 +1634,7 @@ function App(){
         }
         if(prev&&prev.user){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
-        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
