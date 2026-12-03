@@ -460,4 +460,33 @@ t("saveback de TR: abono y retirada sin nombre no cuentan como gasto (cliente = 
   assert.equal(statsDelMes(sinAviso, data, start).spent, 18.02);
 });
 
+// #684, parte del cliente: reconcileObDupes solo corría en el pull, y el abono y la retirada del
+// Saveback entran DESPUÉS del aviso, por la sincronización del banco. Tras importar tiene que
+// pasar lo mismo que en el pull, y a la nube solo va lo que ya estaba (lo nuevo sube con su cat).
+t("saveback de TR: tras leer el banco también se reconcilia (runBankSync)", () => {
+  const hoy = new Date(), dia = (d, h) => new Date(hoy.getFullYear(), hoy.getMonth(), d, h).toISOString();
+  const aviso = cli.expenseFromRow({ id: "aviso", fecha: dia(2, 16), importe: 7.41, comercio: "Saveback", cat: "inversion", source: "macrodroid" });
+  const abono = cli.expenseFromRow({ id: "abono", fecha: dia(1, 10), importe: -7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" });
+  const retirada = cli.expenseFromRow({ id: "retirada", fecha: dia(2, 11), importe: 7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" });
+  const base = { budget: 500, accounts: [{ ent: "trade_republic", role: "diario" }],
+    settings: { expenseBanks: ["trade_republic"], gTotalMode: "split" } };
+  // El abono ya estaba (bajó antes); la retirada entra ahora con la sincronización.
+  const r = cli.obDupesTrasImportar(Object.assign({}, base, { expenses: [retirada, aviso, abono] }), [retirada]);
+  const cat = Object.fromEntries(r.state.expenses.map((e) => [e.id, e.category]));
+  assert.equal(cat.retirada, "inversion");
+  assert.equal(cat.abono, "inversion");
+  assert.equal(r.nube.map((x) => x.expense.id).join(), "abono");
+  assert.equal(cli.monthBudgetStats(r.state).spent, 0);
+  // Sin aviso no se toca nada ni se escribe nada.
+  const sin = Object.assign({}, base, { expenses: [retirada, abono] });
+  const r2 = cli.obDupesTrasImportar(sin, [retirada]);
+  assert.equal(r2.state, sin);
+  assert.equal(r2.nube.length, 0);
+  // Y runBankSync de verdad lo llama, con lo importado como «nuevos».
+  const main = fs.readFileSync(path.join(root, "src/modules/11-app-main.js"), "utf8");
+  const sync = main.slice(main.indexOf("const runBankSync=function"));
+  assert.ok(/obDupesTrasImportar\([^;]*,add\)/.test(sync.slice(0, 60000)));
+  assert.ok(sync.slice(0, 60000).includes("subirRecatObDupes(obRecat)"));
+});
+
 console.log("  ok");

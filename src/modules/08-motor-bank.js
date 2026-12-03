@@ -5743,6 +5743,23 @@ function reconcileObDupes(state){
   const quedan=exps.map(function(e){ return nuevaCat[e.id] ? Object.assign({},e,{category:nuevaCat[e.id]}) : e; });
   return { state:Object.assign({},state,{expenses:quedan}), borrar:[], recat:recat };
 }
+/* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
+   nube, y el Saveback llega al revés: primero su aviso (que baja con el pull) y horas después el abono y
+   la retirada del banco (que entran por la sincronización). Si el pull siguiente se saltaba por «servidor
+   al día», nadie volvía a mirar las tres filas juntas y la retirada se quedaba en «Otros», en la app y en
+   la nube (y el widget la sumaba como gasto). → el estado reconciliado y lo que hay que escribir en la
+   nube: las filas que acaban de entrar (`nuevos`) no, esas suben ya con su categoría buena. */
+function obDupesTrasImportar(state, nuevos){
+  const rec=reconcileObDupes(state);
+  if(!rec.recat.length) return { state:state, nube:[] };
+  const nuevo={}; (nuevos||[]).forEach(function(e){ if(e) nuevo[e.id]=1; });
+  return { state:rec.state, nube:rec.recat.filter(function(r){ return !nuevo[r.expense.id]; }) };
+}
+// Un traspaso propio se intenta una vez: si la nube no lo acepta, el pull siguiente no lo reescribe en
+// cada vuelta a primer plano (`marcarIntentoTraspaso`, re-revisión 230).
+function subirRecatObDupes(recat){
+  (recat||[]).forEach(function(r){ if(r.cat==="traspaso") marcarIntentoTraspaso(r.expense); cloud.setExpenseCat(r.expense, r.cat).catch(function(){}); });
+}
 /* LA SALIDA DE UN TRASPASO TUYO (su prueba de la 230, 12/11/2026). El 30/10 salieron de Sabadell dos
    «TRANSFERENCIA A <titular>» a sus propias cuentas de Trade Republic y MyInvestor, y
    Gastos las pintaba como «Otros», un gasto más, mientras la llegada a Trade Republic sí estaba
