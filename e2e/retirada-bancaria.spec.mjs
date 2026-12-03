@@ -197,6 +197,8 @@ async function receiptOnB(browser,lang,snapshot,paid,bill){
 for(const lang of ["es","en","ca"])test(`vínculo de recibo bloquea ambas puertas; deshacer habilita retirada sin pago residual en B (${lang})`,async({page,browser})=>{
   const bill=reciboBill();
   const sheet=await open(page,lang,"ok","otros",{fixed:[bill],bankTx:[],flows:[],oneoffs:[],debts:[]});
+  // Enlazar marca el cargo de su cuenta del día a día y deshacerlo lo quita: las cuentas vuelven a las de antes (02/12/2026).
+  const antes=(await stored(page)).state.accounts;
   await sheet.getByTestId("exp-receipt").click();await sheet.getByTestId("exp-receipt-"+bill.id).click();
   await page.locator('.askback .btn-primary').click();
   const action=sheet.getByTestId("exp-withdrawal");await expect(action).toBeDisabled();
@@ -217,7 +219,7 @@ for(const lang of ["es","en","ca"])test(`vínculo de recibo bloquea ambas puerta
   await expect.poll(async()=>(await stored(page)).expenses[0]?.category).toBe("traspaso");
   const after=await stored(page);expect(after.writes).toBe(1);expect(after.expenses).toHaveLength(1);
   expect(after.expenses[0]).toMatchObject({...expense,category:"traspaso"});
-  expect(after.state.accounts).toEqual(linked.accounts);expect(after.state.fixed[0].amount).toBe(40);expect(after.state.fixed[0].bankAmount).toBe(80);
+  expect(after.state.accounts).toEqual(antes);expect(after.state.fixed[0].amount).toBe(40);expect(after.state.fixed[0].bankAmount).toBe(80);
   await receiptOnB(browser,lang,await page.evaluate(()=>slimForCloud(mcLoadRaw(mcStateKey()))),false,bill);
 });
 for(const lang of ["es","en","ca"])test(`vínculo bajado tras enviar UPDATE se concilia solo con ACK real y deja recibo pendiente en B (${lang})`,async({page,browser})=>{

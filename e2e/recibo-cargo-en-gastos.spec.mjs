@@ -226,6 +226,30 @@ test("con dos cargos iguales de un recibo fijo, el «No es este recibo» de uno 
   await expect(page.locator('[data-testid="exp-recibo-marca"]')).toContainText("Spotify");
 });
 
+/* EL CARGO QUE SE ENLAZA A MANO A UN RECIBO DEJA DE SUMAR EN EL GASTADO (fallo de la pareja, 02/12/2026):
+   su «Lloguer» de 600 € en la cuenta «para todo», enlazado desde la ficha, seguía comiéndose el
+   presupuesto. Ahora el diálogo lo dice y, al aceptar, la fila lleva la marca del recibo. */
+test("un cargo cualquiera enlazado a mano a su recibo deja de sumar en el gastado", async ({ page }) => {
+  const lloguer = { id: "llo", name: "Lloguer", amount: 600, freq: "mes", day: 1, account: "sabadell" };
+  await abre(page, "es", { fixed: [lloguer], expenses: [
+    { id: "ctl", date: "2026-09-10T12:00:00.000Z", amount: 20, merchant: "Compra de control", category: "otros", source: "ob", ent: "sabadell", extId: "sb-ctl" },
+    { id: "c-llo", date: "2026-09-01T12:00:00.000Z", amount: 600, merchant: "Pago casa", obName: "Movimiento", category: "otros", source: "ob", ent: "sabadell", extId: "sb-llo" }] });
+  const foto = () => page.evaluate(() => { const s = mcLoadRaw(mcStateKey()), e = s.expenses.find((x) => x.id === "c-llo");
+    return { spent: monthBudgetStats(s).spent, marca: e.reciboId || null, pagado: fixedPaymentState(s, s.fixed[0], 2026, 9, 26).paid }; });
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  expect(await foto()).toEqual({ spent: 620, marca: null, pagado: false });
+  await fila(page, "Pago casa").click();
+  await page.locator('[data-testid="exp-receipt"]').click();
+  await page.locator('[data-testid="exp-receipt-llo"]').click();
+  await expect(page.locator(".askback")).toContainText("no en tu presupuesto");
+  await page.locator(".askback .btn-primary").click();
+  await expect.poll(foto).toEqual({ spent: 20, marca: "llo", pagado: true });
+  await expect(page.locator('[data-testid="exp-receipt-value"]')).toHaveText("Lloguer");
+  await page.keyboard.press("Escape");
+  await expect(fila(page, "Pago casa")).toHaveClass(/v4-mov-skip/);
+  expect(await gastado(page)).toContain("20,00");
+});
+
 test("Importar histórico: el cargo de un recibo sale marcado y con su nombre, no tachado como repetido", async ({ page }) => {
   await seedLoggedInDashboard(page, {
     hasBankLink: true, fixed: [recibo],
