@@ -117,3 +117,70 @@ for (const [nombre, disp] of [["vertical", IPAD], ["horizontal", IPAD_H]]) {
     });
   });
 }
+
+/* EL GESTO DE AJUSTES SIGUE AL DEDO A CUALQUIER ANCHO (2026-12-03). Al aparcar el cajón a
+   `-(50vw + 50%)` en pantalla ancha, el arrastre seguía escribiendo `translate3d(%)` sobre su
+   ancho y midiendo el recorrido con `innerWidth`: al primer movimiento reclamado el cajón saltaba
+   de golpe a [-375..145] en vertical ([-240..280] en horizontal) y luego iba más lento que el dedo
+   (420 px de dedo, 231 de cajón). Se arrastra con toques sintéticos (WebKit no tiene CDP) en pasos
+   de 30 px y se exige: nada asomando al reclamar el gesto y que cada paso mueva el cajón lo mismo
+   que el dedo, al abrir y al cerrar. El iPhone va también, de control: allí siempre fue 1:1. */
+const PASO = 30;
+const cajonSel = '.settings-push:not([class*="v4-"])';
+
+async function toca(page, h, tipo, x, y) {
+  const t = [{ identifier: 0, clientX: x, clientY: y, pageX: x, pageY: y }], fin = tipo === "touchend";
+  await h.dispatchEvent(tipo, { touches: fin ? [] : t, targetTouches: fin ? [] : t, changedTouches: t, bubbles: true, cancelable: true });
+}
+
+/* Arrastra en horizontal y devuelve la caja del cajón tras cada paso (con si ya es nuestro). */
+async function arrastraCajon(page, x0, y, pasos, signo) {
+  const h = await page.evaluateHandle(([x, yy]) => document.elementFromPoint(x, yy), [x0, y]);
+  const traza = [];
+  await toca(page, h, "touchstart", x0, y);
+  for (let i = 1; i <= pasos; i++) {
+    await toca(page, h, "touchmove", x0 + signo * PASO * i, y);
+    await page.waitForTimeout(25);
+    traza.push(await page.evaluate((s) => { const d = document.querySelector(s); const r = d.getBoundingClientRect();
+      return { l: r.left, r: r.right, drag: d.classList.contains("dragging") }; }, cajonSel));
+  }
+  await toca(page, h, "touchend", x0 + signo * PASO * pasos, y);
+  await page.waitForTimeout(900);
+  return traza;
+}
+
+function sigueAlDedo(traza, borde, signo, donde) {
+  const i0 = traza.findIndex((p) => p.drag);
+  expect(i0, donde + ": el gesto no llegó a ser del cajón").toBeGreaterThanOrEqual(0);
+  const s = traza.map((p) => Math.round(p[borde]) + (p.drag ? "D" : "")).join(" ");
+  // Al reclamarlo, como mucho un paso de dedo a la vista (antes: 145 / 280 px de golpe).
+  if (signo > 0) expect(traza[i0].r, donde + ": salto al reclamar el gesto · " + s).toBeLessThanOrEqual(PASO + 1);
+  for (let i = i0 + 1; i < traza.length; i++) {
+    const d = traza[i][borde] - traza[i - 1][borde];
+    if (signo > 0 && traza[i].l >= -0.5) break;   // ya abierto del todo: el cajón se para
+    expect(Math.abs(d - signo * PASO), donde + ": paso " + i + " mueve " + Math.round(d) + " px con " + signo * PASO + " de dedo · " + s).toBeLessThanOrEqual(1.5);
+  }
+}
+
+for (const [nombre, disp] of [["iPad vertical", IPAD], ["iPad horizontal", IPAD_H], ["iPhone 14 (control)", (({ defaultBrowserType, ...d }) => d)(devices["iPhone 14"])]]) {
+  test.describe(nombre + " · gesto de Ajustes", () => {
+    test.use(disp);
+
+    test("abre y cierra siguiendo al dedo, sin salto", async ({ page }) => {
+      await arranca(page);
+      await page.waitForTimeout(600);
+      const vw = page.viewportSize().width, izq = Math.max(0, (vw - COL) / 2);
+      const aparcado = await page.evaluate((s) => document.querySelector(s).getBoundingClientRect().right, cajonSel);
+      expect(aparcado, nombre + ": cajón aparcado asoma").toBeLessThanOrEqual(0.5);
+      sigueAlDedo(await arrastraCajon(page, izq + 30, 200, 12, 1), "r", 1, nombre + " abrir");
+      await expect(page.locator(cajonSel)).toHaveClass(/open/);
+      // Ajustes abierto: en la columna, nada fuera de ella.
+      const ab = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right }; }, cajonSel);
+      expect(Math.abs(ab.l - izq) <= 0.5 && Math.abs(ab.r - (izq + Math.min(COL, vw))) <= 0.5, nombre + ": Ajustes abierto fuera de la columna [" + ab.l + ".." + ab.r + "]").toBe(true);
+      sigueAlDedo(await arrastraCajon(page, izq + Math.min(COL, vw) - 40, 300, 8, -1), "l", -1, nombre + " cerrar");
+      await expect(page.locator(cajonSel)).not.toHaveClass(/open/);
+      const fin = await page.evaluate((s) => document.querySelector(s).getBoundingClientRect().right, cajonSel);
+      expect(fin, nombre + ": cajón cerrado asoma").toBeLessThanOrEqual(0.5);
+    });
+  });
+}
