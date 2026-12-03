@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {register} from "node:module";
 import {conShasReescritos} from "../scripts/shas-reescritura.mjs";
 // Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
@@ -7127,14 +7128,60 @@ const sourceBeta276=sourceAt("8144fe2d644336ff50ed53bf6ee0f4c35e991a89");
 const sourceBeta277=sourceAt("c34a8fb8f04bb0bef4ac3fc062523b56e45ed4c3");
 // La 278 servida (cabeza de beta antes de la 279): 0c4f20e28, la 278 con los cinco fallos de la 277 y sus arneses. Catálogo278 pasa a histórico con la 279.
 const sourceBeta278=sourceAt("0c4f20e28745aa70663b55f453c50b5a0c67a29a");
+// La 279 servida (cabeza de beta antes de la 280): 3165c361a, la 279 con el e2e de divisas. Catálogo279 pasa a histórico con la 280.
+const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
+// 4.26.280 (03/12/2026): sobre la 4.26.279, en `claude/integra-280`: los tres fallos de la cuenta de la pareja
+// (`flowImporteCasiExacto`, `ownTransferAccount` sin IBAN, `marcarCargosEnlazados`), brókers por login (keepalive de TR,
+// relogin de MyInvestor, DEGIRO nativo, caducidad de IBKR, `logSesion`), «Descargar mis datos» y la vigilancia de caída.
+// Nota sin tanda nueva. Registro: solo sumas al final de cada alcance; la lista exacta se fija por su huella (son 702
+// dependencias, demasiadas para escribirlas aquí). `build.gradle` sube a la 67; `apk.json` sigue en la 66 hasta que se publique.
+test("Catálogo280 abre la nota 4.26.280 sin tanda nueva, suma al registro lo que leen la pareja y los brókers, declara las vivas que cambian y prepara la APK 67",()=>{
+  const before=JSON.parse(sourceBeta279("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta279("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.279");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|IBAN|JSON|keepalive|relogin|RGPD|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,7,lang+": siete puntos familiares (tres de la pareja, la descarga de datos y tres de brókers)");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: ni descriptores nuevos ni retirados, y cada alcance de la 279 es prefijo del de ahora (solo se suma al final).
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const suma=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length),a,id+"."+capa+": lo de la 279 intacto y delante");
+    for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+  }
+  assert.equal(suma.length,702,"702 dependencias sumadas");
+  assert.equal(new Set(suma.map(s=>s.split("|")[0])).size,112,"en 112 alcances");
+  assert.equal(createHash("sha256").update(suma.join("\n")).digest("hex"),"a28eb7253e4ebc6fa62c522f9b8ba7c430df33e937061db76508d5a894646ad1","la lista exacta de sumas");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta279(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Cambian las trece: todas llegan a la sync del banco (que ahora marca los cargos enlazados a mano y arrastra la tolerancia
+  // de la nómina) o a `logSesion` (los 92 alcances que registran sesiones declaran `mcSesionRow` y `SESION_KINDS`).
+  assert.deepEqual(cambian,vivas,"cambian las trece vivas: todas llegan a lo que tocan la pareja o los brókers");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.match(source("android/app/build.gradle"),/versionCode 67\s+versionName "4\.26\.280"/,"build.gradle en la 67 con la versión de la web");
+  assert.ok(apk.versionCode===66&&apk.versionName==="4.26.270"||apk.versionCode===67&&apk.versionName==="4.26.280","apk.json: la 66 hasta que se publique la 67, nunca otra");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.279 (02/12/2026): sobre la 4.26.278, en `claude/backlog-275`: Modo viaje en Compartido (VIAJE-01, fase 1), módulo nuevo
 // `19-viaje.js` con su puerta en `Shared` (10), textos en 01 y CSS en el shell; #342 (la serie del patrimonio casa los
 // traspasos con `traspasoPropioDerivado`, la regla de Gastos) y el cuarto uso de cuenta «Para inversiones» (`accInversion`); «este mes» de la ficha de cuenta parte del cierre del mes
 // pasado (`accountMonthBase`, 02).
 // Nota sin tanda nueva. Registro: solo sumas al final de cada alcance (lista cerrada abajo). Sin APK nueva.
-test("Catálogo279 abre la nota 4.26.279 sin tanda nueva, suma al registro lo que leen #342 y «Para inversiones», declara las vivas que cambian y no toca la APK",()=>{
+test("Catálogo279 histórico abre la nota 4.26.279 sin tanda nueva, suma al registro lo que leen #342 y «Para inversiones», declara las vivas que cambian y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta278("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta278("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta279(f));
   assert.equal(before[0].v,"4.26.278");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
