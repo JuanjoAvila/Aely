@@ -15,7 +15,11 @@
         "En Ajustes, «Descargar mis datos» guarda en un fichero toda tu información de la app, sin contraseñas.",
         "Con la app de Android al día, Trade Republic y MyInvestor siguen conectados sin volver a entrar cada pocos días, y DEGIRO se conecta con tu cuenta.",
         "Interactive Brokers avisa antes de que caduque su conexión y ya no dice «al día» con datos antiguos.",
-        "DEGIRO e Interactive Brokers ya no piden subir ficheros, y en Mis bancos cada bróker sale una sola vez."
+        "DEGIRO e Interactive Brokers ya no piden subir ficheros, y en Mis bancos cada bróker sale una sola vez.",
+        "Los euros del Saveback de Trade Republic se cuentan como inversión y no también como gasto.",
+        "Se acabó el aviso de «Nueva versión» que salía al abrir la app por primera vez.",
+        "En iPhone, la app se puede instalar desde Safari y arranca con su propia pantalla de inicio.",
+        "Si usas la misma cuenta en dos móviles, los cambios de uno aparecen en el otro sin cerrar la app y ya no se pisan."
       ],
       "en": [
         "A pay slip that arrives a few cents off is still recognised as the income you were expecting.",
@@ -24,7 +28,11 @@
         "In Settings, “Download my data” saves all your app information to a file, without passwords.",
         "With the Android app up to date, Trade Republic and MyInvestor stay connected without logging in again every few days, and DEGIRO connects with your account.",
         "Interactive Brokers warns you before its connection expires and no longer says “up to date” with old figures.",
-        "DEGIRO and Interactive Brokers no longer ask you to upload files, and each broker shows up only once in My banks."
+        "DEGIRO and Interactive Brokers no longer ask you to upload files, and each broker shows up only once in My banks.",
+        "Trade Republic Saveback euros count as investment, not also as spending.",
+        "No more “New version” notice showing up the first time you open the app.",
+        "On iPhone, the app can be installed from Safari and opens with its own start screen.",
+        "If you use the same account on two phones, changes on one show up on the other without closing the app and no longer overwrite each other."
       ],
       "ca": [
         "Una nòmina que arriba amb uns cèntims de diferència es reconeix igualment com l’ingrés que esperaves.",
@@ -33,7 +41,11 @@
         "A Configuració, «Descarrega les meves dades» desa en un fitxer tota la teva informació de l’app, sense contrasenyes.",
         "Amb l’app d’Android al dia, Trade Republic i MyInvestor continuen connectats sense tornar a entrar cada pocs dies, i DEGIRO es connecta amb el teu compte.",
         "Interactive Brokers avisa abans que caduqui la connexió i ja no diu «al dia» amb dades antigues.",
-        "DEGIRO i Interactive Brokers ja no demanen pujar fitxers, i a Els meus bancs cada bróker surt una sola vegada."
+        "DEGIRO i Interactive Brokers ja no demanen pujar fitxers, i a Els meus bancs cada bróker surt una sola vegada.",
+        "Els euros del Saveback de Trade Republic compten com a inversió i no també com a despesa.",
+        "S’ha acabat l’avís de «Nova versió» que sortia en obrir l’app per primera vegada.",
+        "A l’iPhone, l’app es pot instal·lar des de Safari i arrenca amb la seva pròpia pantalla d’inici.",
+        "Si fas servir el mateix compte en dos mòbils, els canvis d’un apareixen a l’altre sense tancar l’app i ja no es trepitgen."
       ]
     },
     "tandas": []
