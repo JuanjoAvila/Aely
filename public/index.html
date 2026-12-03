@@ -8903,16 +8903,28 @@ function fusionarEstado3(base, local, nube, opts){
   const localNewer=opts&&typeof opts.localNewer==="boolean"?opts.localNewer:(local._savedAt||0)>(nube._savedAt||0);
   const hoy=localNewer?local:Object.assign({},local,nube),conflictos=[],claves=[];
   const plano=function(v){return !!v&&typeof v==="object"&&!Array.isArray(v);};
-  if(!plano(base)||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
+  // Una base `{}` no es una foto de nada: tomarla por buena convertía todo en «alta» y
+  // resucitaba las bajas de este móvil (verificación 03/12/2026). Vale como «sin base».
+  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
   const AUSENTE=Symbol("ausente"),gana=localNewer?"local":"nube";
   const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
   const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
   const apunta=function(r,sub){if(sub!==undefined)r.sub=sub;conflictos.push(r);};
+  // Una lista que falta en un lado no es «la borré entera»: es un estado a medias (o de antes de
+  // existir la clave), y con la base delante se llevaba por delante la de la nube. Se queda la del otro.
+  const lista=function(o,otro,k){const v=val(o,k),w=val(otro,k);return v===AUSENTE&&Array.isArray(w)?w:v;};
   // Ids repetidos, filas sin id o una base que no es lista: no hay identidad fiable → null (gana `_savedAt`).
   const indice=function(rows){
     const m=new Map();
-    for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(r.id))return null; m.set(r.id,r); }
+    // Clave en texto: un 1 en un móvil y un "1" en otro son el mismo elemento (con el Map crudo
+    // salían dos filas y el dinero se sumaba doble — verificación 03/12/2026).
+    for(const r of rows){ if(!plano(r)||!(typeof r.id==="string"&&r.id||Number.isFinite(r.id))||m.has(String(r.id)))return null; m.set(String(r.id),r); }
     return m;
+  };
+  // Por lo mismo, al comparar filas da igual si el id viaja como número o como texto.
+  const mismaFila=function(a,b){
+    const n=function(r){return plano(r)&&typeof r.id==="number"?Object.assign({},r,{id:String(r.id)}):r;};
+    return goalSyncEqual(n(a),n(b));
   };
   const porId=function(clave,b,l,n,sub){
     const bm=b===AUSENTE?new Map():Array.isArray(b)?indice(b):null,lm=indice(l),nm=indice(n);
@@ -8923,11 +8935,11 @@ function fusionarEstado3(base, local, nube, opts){
       if(!izq||!der){
         const vive=izq||der;
         if(!old){out.push(vive);return;}            // alta en un lado
-        if(goalSyncEqual(vive,old))return;           // baja en un lado y el otro sin tocar
+        if(mismaFila(vive,old))return;               // baja en un lado y el otro sin tocar
         out.push(vive);apunta({clave:clave,id:id,tipo:"borrado-contra-edicion",borradoEn:izq?"nube":"local"},sub);return;
       }
-      if(izq===der||goalSyncEqual(izq,der)||old&&goalSyncEqual(der,old)){out.push(izq);return;}
-      if(old&&goalSyncEqual(izq,old)){out.push(der);return;}
+      if(izq===der||mismaFila(izq,der)||old&&mismaFila(der,old)){out.push(izq);return;}
+      if(old&&mismaFila(izq,old)){out.push(der);return;}
       out.push(localNewer?izq:der);apunta({clave:clave,id:id,tipo:"mismo-elemento",gana:gana},sub);
     });
     return out;
@@ -8953,7 +8965,7 @@ function fusionarEstado3(base, local, nube, opts){
     if(ESTADO3_FUERA.has(k)||ESTADO3_MARCAS[k]&&todas.has(ESTADO3_MARCAS[k]))return;
     const marca=ESTADO3_GRUPOS[k];
     if(marca){
-      const g=function(o){return [val(o,k),val(o,marca)];},gl=g(local),gn=g(nube),gb=g(base);
+      const g=function(o,otro){return [lista(o,otro,k),val(o,marca)];},gl=g(local,nube),gn=g(nube,local),gb=g(base);
       const igualG=function(x,y){return eq(x[0],y[0])&&eq(x[1],y[1]);};
       let r;
       if(igualG(gl,gn)||igualG(gn,gb))r=gl;
@@ -8970,7 +8982,7 @@ function fusionarEstado3(base, local, nube, opts){
       if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
       pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
     }
-    pon(k,elegir(k,val(base,k),val(local,k),val(nube,k)));
+    pon(k,elegir(k,val(base,k),lista(local,nube,k),lista(nube,local,k)));
   });
   return {estado:estado,conflictos:conflictos,claves:claves};
 }
