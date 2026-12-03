@@ -184,6 +184,7 @@ mi-cartera/
 │   ├── build-app.mjs       # Ensambla src/ → public/index.html
 │   ├── run-tests.mjs       # build + unit + Deno + E2E; tiempos por etapa en test-results/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
+│   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone y iPad, solo en vertical (public/splash-ios/) e imprime sus <link>
 │   └── stamp-version.mjs
 ├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
 ├── playwright.config.mjs

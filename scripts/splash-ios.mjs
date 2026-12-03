@@ -1,11 +1,16 @@
 #!/usr/bin/env node
 /**
- * PANTALLAS DE ARRANQUE DE LA PWA EN IPHONE (2026-12-03).
+ * PANTALLAS DE ARRANQUE DE LA PWA EN IPHONE Y IPAD (2026-12-03).
  *
  * Safari NO genera pantalla de arranque a partir del manifest (Android sí): sin
  * `apple-touch-startup-image`, al abrir Aely desde el icono se ve blanco/vacío hasta que pinta.
  * Y solo usa la imagen si su tamaño casa EXACTO con la pantalla (por eso una por modelo, con
  * `media` por device-width/height y pixel-ratio, en vertical: el manifest fija `portrait`).
+ *
+ * El iPad va también SOLO en vertical, y ahí sí es un hueco: tumbado pide otra imagen (la misma
+ * `media` con `orientation: landscape` y el PNG girado) que no está hecha, así que abierto en
+ * horizontal sigue viéndose vacío hasta que pinta. El guardián `e2e-ios/splash-ios.spec.mjs`
+ * exige `portrait` en todas las metas: hay que enseñarle el horizontal en el mismo cambio.
  *
  * Qué hace: fondo `#0B1410` (el `background_color` del manifest) con `public/icon-512.png`
  * centrado a ~160 px CSS. PNG en RGB plano: comprimen muy bien. Cero dependencias nuevas
@@ -24,8 +29,8 @@ const SALIDA = path.join(raiz, "public", "splash-ios");
 const FONDO = [0x0b, 0x14, 0x10];
 const ICONO_CSS = 160;
 
-/* Tamaños CSS vigentes (ancho x alto @ densidad). Si sale un iPhone con pantalla nueva, se añade
-   aquí, se relanza el script y se pegan las metas que imprime con --metas. */
+/* Tamaños CSS vigentes (ancho x alto @ densidad). Si sale un iPhone o un iPad con pantalla nueva,
+   se añade aquí, se relanza el script y se pegan las metas que imprime con --metas. */
 export const PANTALLAS = [
   { w: 375, h: 667, r: 2 },  // SE 2.ª/3.ª gen., 8
   { w: 414, h: 896, r: 2 },  // XR, 11
@@ -36,6 +41,15 @@ export const PANTALLAS = [
   { w: 430, h: 932, r: 3 },  // 14 Pro Max, 15 Plus/Pro Max, 16 Plus
   { w: 402, h: 874, r: 3 },  // 16 Pro
   { w: 440, h: 956, r: 3 },  // 16 Pro Max
+  { w: 744, h: 1133, r: 2 },   // iPad mini 6.ª gen. y A17 Pro
+  { w: 768, h: 1024, r: 2 },   // iPad 9,7" (5.ª/6.ª gen.), Air 1/2, mini 4/5
+  { w: 810, h: 1080, r: 2 },   // iPad 10,2" (7.ª/8.ª/9.ª gen.)
+  { w: 820, h: 1180, r: 2 },   // iPad 10,9" (10.ª gen., A16), Air 4/5, Air 11"
+  { w: 834, h: 1112, r: 2 },   // iPad Air 3, Pro 10,5"
+  { w: 834, h: 1194, r: 2 },   // iPad Pro 11" (1.ª a 4.ª gen.)
+  { w: 834, h: 1210, r: 2 },   // iPad Pro 11" (M4)
+  { w: 1024, h: 1366, r: 2 },  // iPad Pro 12,9", Air 13"
+  { w: 1032, h: 1376, r: 2 },  // iPad Pro 13" (M4)
 ];
 
 export function nombre(p) { return "splash-" + p.w * p.r + "x" + p.h * p.r + ".png"; }
