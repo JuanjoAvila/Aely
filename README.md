@@ -188,6 +188,7 @@ mi-cartera/
 │   └── stamp-version.mjs
 ├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
 ├── playwright.config.mjs
+├── playwright.ios.config.mjs # Config aparte de e2e-ios/: WebKit, iPhone 14 (iPad a petición con MC_IOS_IPAD=1), salida en test-results-ios/
 ├── VERSION
 └── CHANGELOG.md
 ```

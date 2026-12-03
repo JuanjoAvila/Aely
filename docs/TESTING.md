@@ -1278,6 +1278,38 @@ npx playwright test --ui
 
 Abre una ventana donde ves el navegador y cada paso del test.
 
+## WebKit a tamaño de iPhone (`e2e-ios/`, 3/12/2026)
+
+Config aparte, `playwright.ios.config.mjs`: motor WebKit con `devices["iPhone 14"]`, siempre sin
+ventana, y salida propia en `test-results-ios/` (fuera de git) para no pisar la de Chromium.
+
+```powershell
+npx playwright install webkit                            # una vez
+npx playwright test --config=playwright.ios.config.mjs   # corre e2e-ios/
+```
+
+`MC_IOS_TESTDIR=e2e` pasa specs de la suite normal por WebKit y `MC_IOS_CONTROL=1` añade un
+Chromium con el mismo tamaño para saber si un fallo es propio de Safari. Qué no prueba ese motor
+(no es Safari de iOS): [`docs/ios/PWA.md`](ios/PWA.md).
+
+`MC_IOS_IPAD=1` añade dos proyectos a tamaño de iPad de 10,2" (810x1080): `webkit-ipad` (vertical)
+y `webkit-ipad-horizontal`. Se lanzan eligiendo proyecto, nunca junto al iPhone: el humo guarda sus
+capturas en una ruta fija (`docs/ios/capturas/`) y las de iPad pisan las de iPhone, así que tras
+pasarlo hay que devolverlas a como estaban (`git restore docs/ios/capturas`) antes de commitear.
+
+```powershell
+$env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --project=webkit-ipad
+```
+
+**Un verde en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
+horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero (15/15 en vertical,
+7/7 en horizontal) con la pantalla visiblemente rota (lista en `docs/ios/PWA.md`, sección 6).
+
+**Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
+usan `playwright.config.mjs` y solo leen `e2e/`. Y el planificador no clasifica ni
+`e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium
+sin correr estos specs. Un verde de Actions no dice nada de esta carpeta.
+
 ---
 
 ## Entorno de pruebas del dueño (v4.8.0)
