@@ -782,9 +782,7 @@ function App(){
         // puede ser otro y el UPDATE no tocaría nada).
         if(rec.recat.length || kept.recat.length){
           setTimeout(function(){
-            // Un traspaso propio se intenta una vez: si la nube no lo acepta, el pull siguiente no lo
-            // reescribe en cada vuelta a primer plano (`marcarIntentoTraspaso`, re-revisión 230).
-            rec.recat.forEach(function(r){ if(r.cat==="traspaso") marcarIntentoTraspaso(r.expense); cloud.setExpenseCat(r.expense, r.cat).catch(function(){}); });
+            subirRecatObDupes(rec.recat);
             kept.recat.forEach(function(r){
               cloud.setExpenseCat(r.expense, r.cat).then(function(n){
                 if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
@@ -1141,6 +1139,7 @@ function App(){
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
       let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
+      let obRecat=[];                                             // filas que ya estaban y reconcileObDupes recategoriza
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
@@ -1185,7 +1184,10 @@ function App(){
         // sincronización repartía otra vez todo el histórico, aunque el arranque ya
         // lo hubiera indexado (31/10/2026). Va después de los vínculos: los dos
         // lados comparten gemelos y solo se recalientan los grupos del alta.
-        const paired=reconcileGemelosAutomaticos(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),invState);
+        // Con lo del banco ya dentro, lo mismo que el pull: el Saveback y sus dos apuntes (#684).
+        const ob=obDupesTrasImportar(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),add);
+        obRecat=ob.nube;
+        const paired=reconcileGemelosAutomaticos(ob.state,invState);
         invState=paired;
         const pairedById={}; (paired.expenses||[]).forEach(function(e){ pairedById[e.id]=e; });
         obAdded=(add||[]).map(function(e){ return pairedById[e.id]||e; });
@@ -1212,6 +1214,7 @@ function App(){
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
       if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
+      if(obRecat.length) setTimeout(function(){ subirRecatObDupes(obRecat); }, 0);
       // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
       // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
       // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).

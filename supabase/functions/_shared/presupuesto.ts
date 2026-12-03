@@ -623,6 +623,47 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   return total / 100;
 }
 
+/**
+ * EL SAVEBACK DE TR Y SUS DOS APUNTES DEL BANCO (#684, 2/12/2026). Espejo del bucle de saveback de
+ * `reconcileObDupes()`. El aviso «Saveback» ya va a Inversión, pero el banco trae además el abono (−X)
+ * y la retirada (+X) sin nombre. El cliente los pasa a Inversión solo al bajar gastos, así que en la
+ * nube la retirada podía seguir en «Otros» y el widget la sumaba como gasto: 7,41 € contados dos veces.
+ * Mismo criterio que el cliente: mismo céntimo, TR, sin comercio real; el abono hasta 10 días antes
+ * del aviso (o 1 después) y la retirada ±3 días. Solo se apartan las que siguen en su categoría por
+ * defecto: si él la reclasificó a mano, el cliente tampoco la toca. Devuelve las filas a no contar.
+ */
+const RECOMPENSA_SAVEBACK = "saveback";
+const CATS_POR_DEFECTO: Record<string, number> = { "": 1, otros: 1, ingreso: 1, inversion: 1 };
+export function apuntesDeSaveback(filas: FilaGasto[]): Set<FilaGasto> {
+  const fuera = new Set<FilaGasto>();
+  const lista = filas || [];
+  const sinComercio = (f: FilaGasto) => {
+    const m = String((f.ob_name != null ? f.ob_name : f.comercio) || "").trim().toLowerCase();
+    return !m || m === "movimiento" || m === "compra" || m === "ingreso";
+  };
+  const esApunteTR = (f: FilaGasto) => {
+    const s = String(f.source || "");
+    // Solo el sync diario y sin marcas (cuota, recibo, meta, repetido): igual que `esOb` del cliente.
+    return s.indexOf("ob:") === 0 && !f.ingest_event_id && bancoDeSource(s) === "trade_republic" &&
+      s.slice(3).split("#")[0].indexOf("~") < 0;
+  };
+  for (const sb of lista) {
+    if (!sb || String(sb.cat || "") !== "inversion" || bancoDeSource(sb.source) !== "trade_republic" ||
+      String(sb.source || "").indexOf("ob") === 0 || String(sb.source || "").indexOf("manual") === 0 ||
+      String((sb.ob_name != null ? sb.ob_name : sb.comercio) || "").trim().toLowerCase() !== RECOMPENSA_SAVEBACK) continue;
+    const c = Math.round(Number(sb.importe) * 100), ms = new Date(String(sb.fecha || "")).getTime();
+    if (!isFinite(ms) || !c) continue;
+    const busca = (signo: number, antes: number, despues: number) => lista.find((f) => {
+      if (!f || fuera.has(f) || !esApunteTR(f) || !sinComercio(f) || !CATS_POR_DEFECTO[String(f.cat || "")]) return false;
+      if (Math.round(Number(f.importe) * 100) !== signo * c) return false;
+      const d = new Date(String(f.fecha || "")).getTime() - ms;
+      return d >= -antes && d <= despues;
+    });
+    for (const f of [busca(-1, 10 * 864e5, 864e5), busca(1, 3 * 864e5, 3 * 864e5)]) if (f) fuera.add(f);
+  }
+  return fuera;
+}
+
 export type StatsMes = {
   spent: number;      // gasto bruto que cuenta
   income: number;     // ingresos que cuentan (en positivo)
@@ -645,9 +686,10 @@ export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number): Sta
   // Los traspasos entre cuentas propias los reconoce la app (conoce Plan y al titular) y deja sus claves.
   const lista = data?.widgetPeriod?.traspasos;
   const traspasos = new Set<string>(Array.isArray(lista) ? lista.filter((k: unknown) => typeof k === "string") : []);
+  const saveback = apuntesDeSaveback(filas);
   let spent = 0, income = 0;
   for (const f of filas || []) {
-    if (!cuentaParaPresupuesto(f, ents) || traspasos.has(claveComoLaApp(f))) continue;
+    if (!cuentaParaPresupuesto(f, ents) || traspasos.has(claveComoLaApp(f)) || saveback.has(f)) continue;
     const n = Number(f.importe) || 0;
     if (n > 0) spent += n; else if (n < 0) income += Math.abs(n);
   }
