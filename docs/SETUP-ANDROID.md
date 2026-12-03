@@ -77,7 +77,7 @@ class TrExpenseListener : NotificationListenerService() {
 
     // La misma URL + token que usaba MacroDroid.
     private val INGEST_URL =
-        "https://sfyfjagbnhbplrljpbvh.supabase.co/functions/v1/ingest?token=micartera2026clave"
+        "https://sfyfjagbnhbplrljpbvh.supabase.co/functions/v1/ingest?token=<INGEST_TOKEN>"
 
     // Paquete de Trade Republic (verifícalo: Ajustes de Android → Apps → Trade Republic → info).
     private val TR_PACKAGE = "de.traderepublic.app"

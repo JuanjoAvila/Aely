@@ -32,7 +32,7 @@ Auth cambiado a **email+contraseña** (v3.5.0) por límite de emails del magic l
 
 mergeExpenses es ADITIVO (nunca borra) tras bug 3.4.1 que borró gastos del Sheet al sincronizar con tabla vacía. Gastos del Sheet recuperables vía INSERT directo en SQL Editor (el endpoint GAS doGet devuelve el mes actual; CORS OK).
 
-Apps Script JUBILADO (v3.8.0): fallback GAS quitado, todo por Supabase con sesión. Fase cero completa (ajustes con presupuesto, export/import JSON, reset, versión visible; cajón lateral; auto-sync al abrir; pull-to-refresh desactivado). INGEST_TOKEN = `micartera2026clave` (pasó por chat → regenerar algún día; riesgo bajo, solo inserta gastos).
+Apps Script JUBILADO (v3.8.0): fallback GAS quitado, todo por Supabase con sesión. Fase cero completa (ajustes con presupuesto, export/import JSON, reset, versión visible; cajón lateral; auto-sync al abrir; pull-to-refresh desactivado). INGEST_TOKEN: el valor vive solo en los secretos de Supabase y en `android/local.properties` (estuvo publicado en el repo → rotarlo, ver docs/SETUP-INGEST-TOKEN.md).
 
 **Fase 4 iniciada (2026-06-18): app nativa Android con Capacitor** para reemplazar MacroDroid (trial ~6 días; quiere multi-usuario sin apps externas). Una PWA NO puede leer notificaciones → hace falta app nativa. Base en repo: package.json, capacitor.config.json (server.url carga la PWA en vivo desde Pages), docs/SETUP-ANDROID.md con NotificationListenerService (Kotlin) que lee la notificación de TR y la POSTea a ingest. Build/pruebas en local con Android Studio (Windows 11). Verificar package real de TR (asumido de.traderepublic.app).
 
