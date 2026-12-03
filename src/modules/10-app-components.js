@@ -2565,6 +2565,9 @@ const SET_ICO=(function(){
     imphist:[["path",{d:"M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"}],["path",{d:"M3.5 4v4.5H8"}],["path",{d:"M12 8v4l3 2"}]],
     backup:[["rect",{x:3,y:4,width:18,height:5,rx:1.5}],["path",{d:"M5 9v10h14V9"}],["path",{d:"M10 13h4"}]],
     autoback:[["path",{d:"M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 11.5 3.3 3.3 0 0 0 7 18z"}]],
+    // «Descargar mis datos» (4.26.280) llegó con 📤 en las dos filas: el filtro de diseño 240 quiere trazo y uno distinto por fila.
+    userdata:[["path",{d:"M6 3h8l4 4v14H6z"}],["path",{d:"M14 3v4h4"}],["path",{d:"M9 13h6M9 17h4"}]],
+    exportdata:[["path",{d:"M12 15V4"}],["path",{d:"M7 9l5-5 5 5"}],["path",{d:"M5 20h14"}]],
     report:[["rect",{x:3,y:5,width:18,height:14,rx:2}],["circle",{cx:9,cy:10,r:1.6}],["path",{d:"M4 18l5-5 3.5 3.5L16 13l4 4"}]],
     news:[["rect",{x:3.5,y:8,width:17,height:4.5,rx:1}],["path",{d:"M5.5 12.5V20h13v-7.5M12 8v12"}],["path",{d:"M12 8c-1.5-3.5-5.5-3.5-5.5-1.2S10 8 12 8c2 0 5.5 1.1 5.5-1.2S13.5 4.5 12 8z"}]],
     fb:[["path",{d:"M4 5h16v11H9l-5 4z"}]],
