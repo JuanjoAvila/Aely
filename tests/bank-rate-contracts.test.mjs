@@ -85,7 +85,7 @@ async function denied(name, sources = source, opts = {}) {
   assert.equal(r.status, name === "bank-callback" ? 302 : 429);
   noEffects(h); assert.equal(h.calls.reads, 0); assert.equal(h.calls.logs.length, 0);
   if (name === "bank-callback") assert.equal(r.headers.get("location"), opts.app ? "https://app.invalid/back.html?msg=error" : "https://app.invalid/?bank=error&msg=error");
-  else { assert.deepEqual(await r.json(), { ok: false, error: "rate_limit" }); assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://localhost"); }
+  else { assert.deepEqual(await r.json(), { ok: false, error: "demasiadas peticiones" }); assert.equal(r.headers.get("Access-Control-Allow-Origin"), "https://localhost"); }
 }
 let groups = 0;
 async function test(name, run) { await run(); groups++; console.log("  ✓ SEC-02 " + name); }
@@ -100,46 +100,49 @@ async function connectQuota(sources = source) {
 }
 async function syncQuota(sources = source) {
   const sim = counter();
-  for (let i = 0; i < 30; i++) {
+  for (let i = 0; i < 20; i++) {
     const h = handler("bank-sync", { sim }, sources), r = await h.request({ body: i % 2 ? { dateFrom: "2026-10-01", aspsps: ["Fixture Bank"] } : { recoverGaps: true, acks: {} } });
     assert.equal(r.status, 200); assert.ok(h.calls.bank.length);
   }
   for (const body of [{}, { dateFrom: "2026-10-01" }, { recoverGaps: true, acks: { "Fixture Bank": "fixture-ack" } }]) {
     const h = handler("bank-sync", { sim }, sources); assert.equal((await h.request({ body })).status, 429); noEffects(h); assert.equal(h.calls.reads, 0);
   }
-  assert.ok(sim.calls.every(x => JSON.stringify(x.args) === JSON.stringify({ p_bucket: "bank-sync:fixture-user", p_limit: 30, p_window_secs: 600 })));
+  assert.ok(sim.calls.every(x => JSON.stringify(x.args) === JSON.stringify({ p_bucket: "bank-sync:fixture-user", p_limit: 20, p_window_secs: 600 })));
   assert.equal((await handler("bank-sync", { sim, user: "fixture-other" }, sources).request()).status, 200);
   sim.now += 600001; assert.equal((await handler("bank-sync", { sim }, sources).request()).status, 200);
 }
 async function callbackQuota(sources = source) {
   const sim = counter();
-  for (let i = 0; i < 10; i++) { const h = handler("bank-callback", { sim }, sources); assert.equal((await h.request()).headers.get("location"), "https://app.invalid/?bank=ok"); }
-  const h = handler("bank-callback", { sim }, sources); const r = await h.request(); assert.equal(r.status, 302); assert.equal(r.headers.get("location"), "https://app.invalid/?bank=error&msg=error"); noEffects(h); assert.equal(h.calls.reads, 1); assert.equal(h.calls.logs.length, 0);
-  const userCalls = sim.calls.filter(x => x.args.p_bucket === "bank-callback:fixture-user"); assert.equal(userCalls.length, 11); assert.ok(userCalls.every(x => x.args.p_limit === 10 && x.args.p_window_secs === 600));
-  const other = handler("bank-callback", { sim, user: "fixture-other" }, sources); assert.equal((await other.request()).headers.get("location"), "https://app.invalid/?bank=ok");
-  sim.now += 600001; const fresh = handler("bank-callback", { sim }, sources); assert.equal((await fresh.request()).headers.get("location"), "https://app.invalid/?bank=ok");
+  for (let i = 0; i < 30; i++) {
+    const h = handler("bank-callback", { sim }, sources);
+    assert.equal((await h.request()).headers.get("location"), "https://app.invalid/?bank=ok");
+  }
+  const blocked = handler("bank-callback", { sim }, sources);
+  assert.equal((await blocked.request()).headers.get("location"), "https://app.invalid/?bank=error&msg=error");
+  const digest = createHash("sha256").update("192.0.2.1").digest("hex").slice(0, 32);
+  assert.ok(sim.calls.every(x => x.args.p_bucket === "bank-callback-ip:" + digest && x.args.p_limit === 30 && x.args.p_window_secs === 600));
 }
 async function ipQuota(sources = source) {
   const sim = counter();
-  for (let i = 0; i < 60; i++) await handler("bank-callback", { sim, unknown: true }, sources).request();
+  for (let i = 0; i < 30; i++) await handler("bank-callback", { sim, unknown: true }, sources).request();
   const h = handler("bank-callback", { sim, app: true }, sources); const r = await h.request(); assert.equal(r.headers.get("location"), "https://app.invalid/back.html?msg=error"); noEffects(h); assert.equal(h.calls.reads, 0);
   const digest = createHash("sha256").update("192.0.2.1").digest("hex").slice(0, 32);
-  assert.equal(sim.calls.length, 61); assert.ok(sim.calls.every(x => x.args.p_bucket === "bank-callback-ip:" + digest && x.args.p_limit === 60 && x.args.p_window_secs === 60));
+  assert.equal(sim.calls.length, 31); assert.ok(sim.calls.every(x => x.args.p_bucket === "bank-callback-ip:" + digest && x.args.p_limit === 30 && x.args.p_window_secs === 600));
   const different = handler("bank-callback", { sim }, sources); assert.equal((await different.request({ ip: "192.0.2.2" })).headers.get("location"), "https://app.invalid/?bank=ok");
-  sim.now += 60001; assert.equal((await handler("bank-callback", { sim }, sources).request()).headers.get("location"), "https://app.invalid/?bank=ok");
+  sim.now += 600001; assert.equal((await handler("bank-callback", { sim }, sources).request()).headers.get("location"), "https://app.invalid/?bank=ok");
 }
 await test("denegación antes de efectos, CORS y retorno web/APK", async () => { for (const name of ["bank-connect", "bank-sync", "bank-callback"]) await denied(name); await denied("bank-callback", source, { app: true }); });
 await test("connect: concurrencia20, corte10, usuario y ventana exactos", () => connectQuota());
-await test("sync:30 compartidas entre diario/histórico/acuse, sin cursor al denegar", () => syncQuota());
-await test("callback: cuota de usuario conserva state y estado del enlace", () => callbackQuota());
-await test("callback: IP hasheada60/60 limita antes de consultar state", () => ipQuota());
+await test("sync:20 compartidas entre diario/histórico/acuse, sin cursor al denegar", () => syncQuota());
+await test("callback: solo cubo IP 30/600 (muchos aciertos con state distintos)", () => callbackQuota());
+await test("callback: IP hasheada 30/600 limita antes de consultar state", () => ipQuota());
 await test("sin sesión y preflight no consumen cuota ni escriben", async () => {
   for (const name of ["bank-connect", "bank-sync"]) {
     const h = handler(name, { noUser: true }); assert.equal((await h.request()).status, 401); assert.equal(h.sim.calls.length, 0); noEffects(h);
     const p = handler(name); assert.equal((await p.request({ method: "OPTIONS" })).status, 200); assert.equal(p.sim.calls.length + p.calls.auth, 0); noEffects(p);
   }
 });
-await test("callback: state desconocido/caducado no consume cuota de usuario", async () => {
+await test("callback: state desconocido/caducado solo cuenta IP", async () => {
   for (const opts of [{ unknown: true }, { expired: true }]) { const h = handler("bank-callback", opts); await h.request(); assert.equal(h.sim.calls.length, 1); assert.ok(h.sim.calls[0].args.p_bucket.startsWith("bank-callback-ip:")); assert.equal(h.calls.bank.length, 0); assert.deepEqual(h.link, h.original); }
 });
 await test("fallo RPC conserva fail-open y log cerrado con helper real", async () => {
@@ -151,17 +154,14 @@ const mutations = [
   ["connect ignora denegación", "bank-connect/index.ts", "if (!gate.ok)", "if (false)", s => denied("bank-connect", s)],
   ["sync ignora denegación", "bank-sync/index.ts", "if (!gate.ok)", "if (false)", s => denied("bank-sync", s)],
   ["callback ignora IP", "bank-callback/index.ts", "if (!ipGate.ok)", "if (false)", ipQuota],
-  ["callback ignora usuario", "bank-callback/index.ts", "if (!userGate.ok)", "if (false)", callbackQuota],
   ["connect sube límite", "bank-connect/index.ts", "user.id, 10, 600", "user.id, 11, 600", connectQuota],
-  ["sync sube límite", "bank-sync/index.ts", "user.id, 30, 600", "user.id, 31, 600", syncQuota],
-  ["callback sube límite", "bank-callback/index.ts", "link.user_id, 10, 600", "link.user_id, 11, 600", callbackQuota],
-  ["IP sube límite", "bank-callback/index.ts", "ipBucket, 60, 60", "ipBucket, 61, 60", ipQuota],
+  ["sync sube límite", "bank-sync/index.ts", "user.id, 20, 600", "user.id, 21, 600", syncQuota],
+  ["IP sube límite", "bank-callback/index.ts", "ipBucket, 30, 600", "ipBucket, 31, 600", ipQuota],
   ["connect mezcla usuarios", "bank-connect/index.ts", '"bank-connect:" + user.id', '"bank-connect:shared"', connectQuota],
-  ["sync cambia ventana", "bank-sync/index.ts", "user.id, 30, 600", "user.id, 30, 60", syncQuota],
-  ["callback consume state al limitar", "bank-callback/index.ts", "if (!userGate.ok) return callbackRateLimited(fromApp);", 'if (!userGate.ok) { await admin.from("bank_links").update({ state: null }).eq("id", link.id); return callbackRateLimited(fromApp); }', callbackQuota],
+  ["sync cambia ventana", "bank-sync/index.ts", "user.id, 20, 600", "user.id, 20, 60", syncQuota],
   ["callback devuelve429", "bank-callback/index.ts", ': Response.redirect(`${APP_URL}?bank=error&msg=${encodeURIComponent(msg)}`, 302);', ': new Response("limit", { status: 429 });', s => denied("bank-callback", s)],
 ];
-await test("12 mutantes causales rechazados por los mismos oráculos", async () => {
+await test("mutantes causales rechazados por los mismos oráculos", async () => {
   for (const [name, p, from, to, oracle] of mutations) {
     assert.equal(source[p].split(from).length, 2, "ancla única: " + name);
     await assert.rejects(() => oracle({ ...source, [p]: source[p].replace(from, to) }), { name: "AssertionError" }, name);
