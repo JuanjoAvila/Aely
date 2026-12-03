@@ -4797,7 +4797,9 @@ function fusionarEstado3(base, local, nube, opts){
   const localNewer=opts&&typeof opts.localNewer==="boolean"?opts.localNewer:(local._savedAt||0)>(nube._savedAt||0);
   const hoy=localNewer?local:Object.assign({},local,nube),conflictos=[],claves=[];
   const plano=function(v){return !!v&&typeof v==="object"&&!Array.isArray(v);};
-  if(!plano(base)||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
+  // Una base `{}` no es una foto de nada: tomarla por buena convertía todo en «alta» y
+  // resucitaba las bajas de este móvil (verificación 03/12/2026). Vale como «sin base».
+  if(!plano(base)||!Object.keys(base).length||!goalSyncEqual(local._dataVer,nube._dataVer))return {estado:hoy,conflictos:conflictos,claves:claves};
   const AUSENTE=Symbol("ausente"),gana=localNewer?"local":"nube";
   const val=function(o,k){return plano(o)&&Object.prototype.hasOwnProperty.call(o,k)&&o[k]!==undefined?o[k]:AUSENTE;};
   const eq=function(a,b){return a===b||a!==AUSENTE&&b!==AUSENTE&&goalSyncEqual(a,b);};
