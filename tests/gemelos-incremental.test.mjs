@@ -109,8 +109,10 @@ function bloqueReal(){
   const a = src.indexOf("const vinculos=gemelosDeImportacion(add, invState.expenses);");
   const b = src.indexOf("const pairedById", a);
   assert.ok(a > 0 && b > a, "no está el bloque de la sincronización");
-  return new Function("add", "invState", "gemelosDeImportacion", "pushGemelos", "reconcileGemelosAutomaticos",
-    src.slice(a, b) + "\nreturn {paired:paired,invState:invState};");
+  // Desde #684 el bloque pasa antes por obDupesTrasImportar (la real) y anota obRecat.
+  const f = new Function("add", "invState", "gemelosDeImportacion", "pushGemelos", "reconcileGemelosAutomaticos", "obDupesTrasImportar",
+    "let obRecat=[];" + src.slice(a, b) + "\nreturn {paired:paired,invState:invState};");
+  return (add, invState, g, p, r) => f(add, invState, g, p, r, ctx.obDupesTrasImportar);
 }
 const correr = bloqueReal();
 function alta(step, n, extra){
