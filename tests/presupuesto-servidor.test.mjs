@@ -433,4 +433,31 @@ t("un servidor SIN desplegar tampoco lo suma (por eso es sufijo y no prefijo)", 
   assert.equal(cuentaParaPresupuesto({ importe: 30, cat: "super", source: marcado }, ["trade_republic"]), false);
 });
 
+// #684 (2/12/2026): el Saveback de TR contaba doble. El aviso «Saveback» ya va a Inversión, pero el
+// banco trae además el abono (−X) y la retirada (+X) sin nombre; la retirada se quedaba en «Otros»
+// en la nube (el cliente solo la recategoriza en el pull) y el widget la sumaba como gasto. Casos
+// anonimizados del 2/12: el servidor tiene que dejarlas fuera igual que el cliente tras reconciliar.
+t("saveback de TR: abono y retirada sin nombre no cuentan como gasto (cliente = servidor)", () => {
+  const hoy = new Date(), dia = (d, h) => new Date(hoy.getFullYear(), hoy.getMonth(), d, h).toISOString();
+  const rows = [
+    { id: "abono", fecha: dia(1, 10), importe: -7.41, comercio: "Movimiento", cat: "inversion", source: "ob:trade_republic" },
+    { id: "retirada", fecha: dia(2, 11), importe: 7.41, comercio: "Movimiento", cat: "otros", source: "ob:trade_republic" },
+    { id: "aviso", fecha: dia(2, 16), importe: 7.41, comercio: "Saveback", cat: "inversion", source: "macrodroid" },
+    { id: "cafe", fecha: dia(2, 9), importe: 3.2, comercio: "Cafe", cat: "otros", source: "ob:trade_republic" },
+    // Otra retirada del mismo importe pero CON comercio: es un gasto de verdad y sigue contando.
+    { id: "otra", fecha: dia(2, 12), importe: 7.41, comercio: "Panaderia", cat: "otros", source: "ob:trade_republic" },
+  ];
+  const data = { budget: 500, accounts: [{ ent: "trade_republic", role: "diario" }],
+    settings: { expenseBanks: ["trade_republic"], gTotalMode: "split" }, expenses: rows.map(cli.expenseFromRow) };
+  const r = cli.reconcileObDupes(data);
+  const recat = new Set(r.recat.map((x) => x.expense));
+  const tras = Object.assign({}, data, { expenses: data.expenses.map((e) => recat.has(e) ? Object.assign({}, e, { category: "inversion" }) : e) });
+  const start = inicioDeMesMs();
+  assert.equal(cli.monthBudgetStats(tras).spent, 10.61);
+  assert.equal(statsDelMes(rows, data, start).spent, cli.monthBudgetStats(tras).spent);
+  // Sin aviso de Saveback no hay nada que emparejar: la retirada sin nombre cuenta en los dos.
+  const sinAviso = rows.filter((f) => f.id !== "aviso");
+  assert.equal(statsDelMes(sinAviso, data, start).spent, 18.02);
+});
+
 console.log("  ok");
