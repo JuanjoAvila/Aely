@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Términos de uso — Aely</title>
+  <link rel="alternate" hreflang="es" href="terminos.html">
+  <link rel="alternate" hreflang="en" href="terminos.en.html">
+  <link rel="alternate" hreflang="ca" href="terminos.ca.html">
+  <style>
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+    :root { --bg:#06120C; --text:#E8F5EE; --muted:#8FA89A; --mint:#5FD08A; --line:#1a2e24; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 48px) calc(env(safe-area-inset-left,0px) + 20px); }
+    main { max-width:640px; margin:0 auto; }
+    h1 { font-size:1.6rem; margin:0 0 8px; }
+    h2 { font-size:1.05rem; margin:28px 0 8px; color:var(--mint); }
+    p, li { color:var(--text); font-size:15px; }
+    .muted { color:var(--muted); font-size:14px; }
+    a { color:var(--mint); }
+    ul { padding-left:1.2em; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    .back { text-decoration:none; font-weight:700; }
+    .langs { display:flex; gap:4px; font-size:14px; font-weight:700; }
+    .langs a, .langs span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; text-decoration:none; }
+    .langs span { color:var(--muted); }
+    .draft { margin:0 0 20px; padding:12px 14px; border:1px solid var(--mint); border-radius:8px; font-size:14px; font-weight:700; color:var(--mint); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <a class="back" href="./">← Volver a Aely</a>
+      <nav class="langs" aria-label="Idioma"><span aria-current="page">ES</span><a href="terminos.en.html" hreflang="en" lang="en">EN</a><a href="terminos.ca.html" hreflang="ca" lang="ca">CA</a></nav>
+    </div>
+    <p class="draft" role="status">BORRADOR — pendiente de revisión profesional, no publicado</p>
+    <h1>Términos de uso</h1>
+    <p class="muted">Última actualización: 2 dic 2026 · Aely</p>
+
+    <h2>1. Partes y aceptación</h2>
+    <p>Estos términos regulan el uso de la aplicación Aely, prestada por [TITULAR] ([NIF], [DOMICILIO]). Al registrarse, acceder o utilizar la app, el usuario declara haber leído y aceptado estos términos y el <a href="legal.html">aviso legal</a>. Si no está de acuerdo, no debe usar el servicio.</p>
+
+    <h2>2. Naturaleza del servicio — solo informativa</h2>
+    <p>Aely es una <strong>herramienta informativa y de organización</strong> de datos financieros personales. <strong>No constituye asesoramiento financiero, fiscal, jurídico ni de inversión</strong>, ni recomendación de productos. Las visualizaciones, proyecciones, categorías y avisos son orientativas. Toda decisión económica es exclusiva responsabilidad del usuario, que debe contrastar la información con profesionales cualificados cuando corresponda.</p>
+
+    <h2>3. Cuenta de usuario</h2>
+    <ul>
+      <li>El usuario debe proporcionar datos veraces y mantener la confidencialidad de sus credenciales.</li>
+      <li>Es responsable de la actividad realizada con su cuenta.</li>
+      <li>Puede solicitar la <strong>supresión de la cuenta</strong> desde los ajustes de la app (se pedirá confirmación). La eliminación borra los datos de usuario alojados en el servicio en la nube asociados a esa cuenta, con las salvedades que exija la ley.</li>
+    </ul>
+    <p>El tratamiento de datos personales se describe en la política de privacidad publicada aparte (<code>privacy.html</code>), sin perjuicio de estos términos.</p>
+
+    <h2>4. Datos bancarios y open banking</h2>
+    <p>Cuando el usuario conecta entidades financieras, la lectura de cuentas y movimientos se realiza mediante un <strong>proveedor de servicios de información de cuentas (PSD2)</strong> autorizado, actuando como intermediario técnico entre el usuario y su entidad.</p>
+    <ul>
+      <li>[TITULAR] <strong>no almacena la contraseña</strong> del banco del usuario.</li>
+      <li>La exactitud, puntualidad y disponibilidad de los datos procedentes del banco dependen de la entidad financiera y del proveedor PSD2; pueden existir retrasos, omisiones o discrepancias respecto al extracto oficial.</li>
+      <li>El usuario autoriza expresamente estas consultas al activar la conexión y puede revocar el consentimiento desde la app o desde su banco, según proceda.</li>
+      <li>[TITULAR] no se hace responsable de fallos, interrupciones o decisiones del proveedor PSD2 o de las entidades de crédito, dentro de los límites permitidos por la ley.</li>
+    </ul>
+
+    <h2>5. Suscripción y facturación</h2>
+    <p>[PENDIENTE: pasarela de pago, precio [PRECIO], periodo de facturación, renovación automática, impuestos aplicables y política de reembolsos].</p>
+    <p>El usuario podrá darse de baja de la suscripción conforme a lo que indique la pasarela y estos términos una vez publicada la versión definitiva.</p>
+
+    <h2>6. Uso permitido y prohibiciones</h2>
+    <p>Queda prohibido usar Aely con fines ilícitos, intentar acceder a datos de otros usuarios, descompilar o eludir medidas de seguridad, o utilizar el servicio de forma que impida su normal funcionamiento.</p>
+
+    <h2>7. Propiedad intelectual</h2>
+    <p>El software, la interfaz, la documentación y las marcas asociadas a Aely pertenecen a [TITULAR] o a sus licenciantes. El usuario conserva la titularidad de los datos que introduce. La licencia de uso del software es personal, limitada y revocable, en los términos de la licencia pública que rija el código distribuido y de estos términos.</p>
+
+    <h2>8. Limitación de responsabilidad</h2>
+    <p>En la medida permitida por la ley, [TITULAR] no será responsable de daños indirectos, lucro cesante o decisiones tomadas por el usuario basándose en la app. El servicio se ofrece «tal cual», sin garantías de resultados financieros concretos.</p>
+
+    <h2>9. Modificaciones</h2>
+    <p>[TITULAR] podrá actualizar estos términos. Las versiones sustanciales se comunicarán por medios razonables (aviso en la app o correo asociado a la cuenta). El uso continuado tras la entrada en vigor implica aceptación salvo que la ley exija otro procedimiento.</p>
+
+    <h2>10. Ley aplicable y resolución de conflictos</h2>
+    <p>[PENDIENTE: ley aplicable, jurisdicción y, en su caso, mediación o arbitraje de consumo].</p>
+
+    <h2>11. Contacto</h2>
+    <p>Consultas sobre estos términos: [EMAIL DE CONTACTO]</p>
+  </main>
+</body>
+</html>
