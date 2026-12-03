@@ -69,7 +69,10 @@ t("★ bank-callback: ninguna redirección lleva el texto crudo (ni rawQuery ni 
 
 t("★ ingest: tope de cuerpo y recortes antes de guardar", () => {
   const src = lee("supabase/functions/ingest/index.ts");
-  assert.match(src, /INGEST_MAX_BODY\) return json\(\{ ok: false, error: "cuerpo demasiado grande" \}, 413\)/);
+  // Los dos cortes (el anunciado por content-length y el leído) devuelven 413. Desde F6 cada descarte
+  // deja antes su línea con logDescarte, así que se admite ese paso intermedio sin soltar el 413.
+  const tope = /INGEST_MAX_BODY\)\s*(?:\{\s*logDescarte\([^;]*\);\s*)?return json\(\{ ok: false, error: "cuerpo demasiado grande" \}, 413\)/g;
+  assert.equal((src.match(tope) || []).length, 2, "los dos topes de cuerpo devuelven 413");
   assert.match(src, /recortar\(data\.texto \|\| data\.notiText \|\| "", INGEST_MAX_TEXTO\)/);
   assert.match(src, /comercio = recortar\(comercio, INGEST_MAX_COMERCIO\)/);
   assert.match(src, /recortar\(extraerConcepto\(texto, titulo\), INGEST_MAX_NOTA\)/);

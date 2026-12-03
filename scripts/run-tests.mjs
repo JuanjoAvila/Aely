@@ -455,6 +455,7 @@ const denoEnLista = [
   "supabase/functions/_shared/myinvestor_inputs.test.ts",
   "supabase/functions/ingest/ingest.test.ts",
   "supabase/functions/ingest/native-identity.test.ts",
+  "supabase/functions/ingest/descartes-log.test.ts",
   "supabase/functions/ingest/widget.test.ts",
   "supabase/functions/_shared/crypto.test.ts",
   "supabase/functions/_shared/enablebanking.test.ts",
@@ -547,7 +548,8 @@ if (runDeno) {
   const denoTests = denoEnLista;
   for (const testFile of denoTests) {
     const started = performance.now();
-    const denoArgs = testFile.includes("ingest/native-identity.test")
+    // descartes-log monta el MISMO handler real con los mismos dobles: mismos permisos acotados.
+    const denoArgs = testFile.includes("ingest/native-identity.test") || testFile.includes("ingest/descartes-log.test")
       ? ["test", "--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json", testFile]
       : testFile.includes("myinvestor_inputs.test")
       ? ["test", "--allow-read=supabase/functions,src/modules/00-core.js", testFile]

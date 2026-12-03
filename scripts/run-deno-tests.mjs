@@ -21,6 +21,7 @@ export function denoArgs(file) {
   // Conservar los permisos acotados existentes; un test nuevo no recibe permisos por arrastre.
   const permissions = {
     "supabase/functions/ingest/native-identity.test.ts": ["--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json"],
+    "supabase/functions/ingest/descartes-log.test.ts": ["--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json"],
     "supabase/functions/_shared/crypto.test.ts": ["--allow-env"],
     "supabase/functions/_shared/imports-fijos.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/delete-account/revocacion.test.ts": ["--allow-read=supabase/functions"],

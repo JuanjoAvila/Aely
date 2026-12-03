@@ -62,3 +62,17 @@ La huella pertenece al evento y al usuario del token, no al importe/comercio. El
 ### PR313 R2: lector antes de activar escritura
 
 La fase 1 añade la marca nativa no bancaria con huella completa. La Edge solo la escribe con INGEST_NATIVE_TWINS=1; por defecto está OFF y conserva filas/céntimos legacy normales, reteniendo R1 failclosed/recovery/ACK. No activar por este candidato: la fase 2 es otra PR tras confirmación del dueño de todos los móviles actualizados. Contrato y matriz en [SEC02](briefs/sec02-ingest-native-slots.md).
+
+## Diagnosticar «no me entró un gasto»
+
+Todo lo que `ingest` descarta deja **una línea JSON** en los logs de la función (`console.warn`, `"ev":"ingest_descarte"`), también lo que pasa antes de saber de quién es la notificación y cuando falla el insert en `app_events` (best-effort, `kind = ingest_skip`):
+
+```sh
+supabase functions logs ingest --project-ref <PROJECT_REF>
+```
+
+(o el panel de Supabase → Edge Functions → `ingest` → Logs, filtrando por `ingest_descarte`).
+
+Campos: `motivo` (p. ej. `sin token`, `token inválido`, `demasiadas peticiones`, `cuerpo demasiado grande`, `ruido:<palabra>`, `sin importe`, `wallet: sin importe reconocible`, `sin tipo de cambio`, `dup: …`, `anti-dup: …`), `fuente` (`tr` / `wallet`), `user` (los **4 últimos** caracteres del `user_id`), `textLength` / `titleLength`, `tokenLength` (solo con token inválido) y `currency` (solo sin tipo de cambio). **Nunca** lleva importe, comercio, texto de la notificación, token ni el `user_id` entero: esos logs los ve cualquiera con acceso al proyecto. Para cruzarlo con el panel, busca en `app_events` el mismo motivo y la misma hora. Lo vigila `supabase/functions/ingest/descartes-log.test.ts`.
+
+Los `503` (diferido, sin ranura, comprobación pendiente…) **no** son descartes: el lector los reintenta y no dejan esta línea.

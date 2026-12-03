@@ -1805,6 +1805,8 @@ Cubren dos eventos1990c, reenvío995c/ACK, tercer evento, carreras23505, propiet
 
 Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML generado. El primero ejecuta el handler contra dobles SDK/storage, ambos órdenes OB y cloud.addExpense real; incluye colisiones reales de proyección SHA y el modo OFF. native-identity.test.ts usa INGEST_NATIVE_TWINS sintético explícito y cinco permisos env, sin red. Ver [contrato SEC02 y límites de evidencia](briefs/sec02-ingest-native-slots.md); los dobles no acreditan PostgreSQL/PostgREST ni despliegue.
 
+`supabase/functions/ingest/descartes-log.test.ts` (F6) monta el mismo handler real con los mismos permisos y comprueba que cada descarte deja una línea `ingest_descarte` en los logs sin importe, comercio, texto, token ni `user_id` entero.
+
 
 ## SEC02 F1 · Generación del guardado final
 
