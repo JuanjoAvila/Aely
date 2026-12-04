@@ -260,7 +260,21 @@ t("e2e: workers por variable, rendimiento fuera y ningún spec largo en serie", 
     assert.ok(/MC_E2E_WORKERS: "4"/.test(y), wf + " sin MC_E2E_WORKERS en los e2e");
   }
   const jobs = ciJobs({ steps: "all", e2e: "all" }, 300);
-  const aLaVez = 1 + jobs.unitShards.length + jobs.bs.length + jobs.e2e.length; // + beta, que publica en paralelo
+  const aLaVez = 1 + jobs.unitShards.length + jobs.bs.length + jobs.e2e.length; // beta ya no va a la vez: espera a tests
   assert.ok(aLaVez <= 20, "beta.yml pide " + aLaVez + " jobs a la vez y Actions deja 20: alguno esperaría en cola");
+});
+/* 4/12/2026: el run 47282708715 publicaba la beta (job `beta`) EN PARALELO a los tests: un rojo
+   llegaba igual al móvil. Regla A1 «sin verde no se publica»: `beta` espera a `tests` y solo corre
+   si ese veredicto único sale success (si los tests fallan, se cancelan o se omiten, no publica). */
+t("beta.yml: el job que publica va DESPUÉS de los tests y solo con verde", () => {
+  const y = fs.readFileSync(path.join(root, ".github/workflows/beta.yml"), "utf8").replace(/\r\n/g, "\n");
+  const ini = y.indexOf("\n  beta:\n"), fin = y.indexOf("\n    steps:", ini);
+  assert.ok(ini > 0 && fin > ini, "no encuentro el job beta");
+  const cab = y.slice(ini, fin);
+  assert.match(cab, /\n    needs: \[?tests\]?\n/, "beta tiene que esperar a tests (needs: tests)");
+  assert.match(cab, /\n    if: [^\n]*needs\.tests\.result == 'success'/, "beta solo publica si tests es success");
+  assert.ok(!/always\(\)/.test(cab), "beta no puede llevar always(): publicaría con los tests en rojo");
+  assert.match(cab, /group: beta-publicar\n      cancel-in-progress: false/, "la cola de publicación se conserva");
+  assert.match(cab, /timeout-minutes: 20/, "el timeout de publicar se conserva");
 });
 console.log("\n" + n + " ✓");
