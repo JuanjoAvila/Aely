@@ -601,7 +601,9 @@ const PRESUPUESTO = {
   // SUBIDO en la 4.26.281 (03/12/2026): al integrar #684 (saveback de TR contado dos veces) y lo de iOS de cuentas
   // compartidas, mide 2291 KiB minificado y 631 KiB gzip. Arreglo de dinero y petición suya: +10 / +2 KiB, sin recortar
   // código. Recortar en la 282.
-  minificado: 2292 * 1024,
+  // SUBIDO otra vez en la 4.26.281 (04/12/2026): los arreglos de iPad (columna de 520 px, gesto de Ajustes, arranque,
+  // barra de abajo, pastilla de version, i18n en/ca) dejan 2295 KiB minificado. +4 KiB, lo justo. Recortar en la 282.
+  minificado: 2296 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
