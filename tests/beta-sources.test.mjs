@@ -7153,7 +7153,7 @@ test("Catálogo280 abre la nota 4.26.281 (la candidata 280 renumerada: su APK 4.
   assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
   const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|IBAN|JSON|keepalive|relogin|RGPD|\d+\.\d+\.\d+|\d+ ?%/i;
   for(const lang of ["es","en","ca"]){
-    assert.equal(notes[0].items[lang].length,12,lang+": doce puntos familiares (tres de la pareja, la descarga de datos, tres de brókers, el Saveback, el aviso de actualización, iPhone, iPad y dos móviles)");
+    assert.equal(notes[0].items[lang].length,13,lang+": trece puntos familiares (tres de la pareja, la descarga de datos, tres de brókers, el Saveback, las compras programadas, el aviso de actualización, iPhone, iPad y dos móviles)");
     for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
   }
   // Registro: ni descriptores nuevos ni retirados, y cada alcance de la 279 es prefijo del de ahora (solo se suma al final).
