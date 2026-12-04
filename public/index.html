@@ -308,6 +308,19 @@
   html.smalltext .app{height:calc(100dvh / 0.92);}
   html.bigtext .app{height:calc(100dvh / 1.12);}
   html.hugetext .app{height:calc(100dvh / 1.26);}
+  /* En iOS esa compensación SOBRA: su WebKit no multiplica 100dvh por el zoom, así que con la letra
+     «Normal» de las altas nuevas (0,92) la app medía la pantalla / 0,92 y la barra de abajo quedaba
+     entera por debajo del borde (iOS 18.5: iPad 1180/0,92 = 1282,6 pt, iPhone 852 → 926; medido con el
+     recorrido nativo, 4/12/2026). Chromium y el WebKit de escritorio sí lo multiplican, por eso no se
+     veía en ningún e2e. Un alto en % no depende de cómo trate el zoom cada versión de WebKit:
+     html → body → #root → .app, todo a la pantalla. Solo iOS (`-webkit-touch-callout` no existe en
+     Android ni en escritorio). */
+  @supports (-webkit-touch-callout:none){
+    html:is(.smalltext,.bigtext,.hugetext),
+    html:is(.smalltext,.bigtext,.hugetext) body,
+    html:is(.smalltext,.bigtext,.hugetext) #root,
+    html:is(.smalltext,.bigtext,.hugetext) .app{height:100%;min-height:0;}
+  }
   /* Reducir animaciones (accesibilidad): mata deslizamientos/rebotes/ambiente de temporada. */
   html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after{
     animation-duration:.001ms !important; animation-iteration-count:1 !important;
@@ -3657,6 +3670,13 @@
   .update-pill{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--safe-top) + 8px);background:linear-gradient(160deg,var(--mint-bright),var(--mint));color:var(--on-mint);padding:9px 18px;border-radius:20px;font-size:12.5px;font-weight:800;z-index:215;white-space:nowrap;box-shadow:0 8px 22px -8px rgba(95,208,138,.7);border:none;cursor:pointer;animation:updin .35s ease;}
   .update-pill+.update-pill{top:calc(var(--safe-top) + 48px);}
   .update-pill:active{transform:translateX(-50%) translateY(1px);}
+  /* En pantalla ancha (iPad) la columna de 520 px deja el título justo debajo de la pastilla y
+     la tapaba en todas las pestañas (recorrido nativo, 4/12/2026). Ahí baja encima de la barra
+     de abajo. El alto mínimo deja fuera el móvil tumbado: en el móvil no cambia nada. */
+  @media (min-width:521px) and (min-height:521px){
+    .update-pill{top:auto;bottom:calc(var(--safe-bottom) + 104px);}
+    .update-pill+.update-pill{top:auto;bottom:calc(var(--safe-bottom) + 144px);}
+  }
   @keyframes updin{from{opacity:0;transform:translate(-50%,-10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastin{from{opacity:0;transform:translate(-50%,10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastsube{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
@@ -10231,7 +10251,7 @@ const LANG = {
     v4_ob_sub2:"Conecta el banco o Trade Republic y entran solos. También puedes apuntar con + en un toque.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Café",
     v4_ob_start:"Empezar con {x} €/mes",
-    v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este móvil",
+    v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este dispositivo",
     v4_set_appear:"Apariencia", v4_set_easy:"Para empezar fácil",
     v4_set_money:"Dinero",
     v4_set_g_look:"Cómo se ve", v4_set_g_money:"Dinero y bancos", v4_set_g_data:"Datos", v4_set_g_account:"Cuenta y privacidad",
@@ -38500,7 +38520,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="fa89e970d4b9d751077c8f1a8603c2405391bfd094c270103971c54a249e2bc4";
+var _rnSha="c38b9d00a06d6fa07b96989c71e0a26f29aacb665cce0cb521fea00dab50e7b8";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -39024,7 +39044,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{style:{minWidth:0,flex:1}},
         React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Aely"),
         React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
-        React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local"))
+        // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
+        // dos veces seguidas (captura del iPad, 4/12/2026).
+        (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
       )
     ),
     /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, «Pregúntame» como el «?» redondo
