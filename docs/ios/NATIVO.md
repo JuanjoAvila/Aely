@@ -64,3 +64,12 @@ Código que trata «nativo» como «Android»:
 - `src/modules/00-core.js:3524` y `06-sync-brokers.js:14`, `12-boot.js:59` (CapacitorHttp): existe en iOS.
 - `capacitor.config.json` solo fija `androidScheme`. En iOS el origen es `capacitor://localhost`:
   hay que revisar CORS de Supabase y de los bancos.
+- OTA en iOS: sin el plugin MiCartera no hay `otaKeyId`, así que `mcOtaOpts` baja el zip de Pages
+  SIN comprobar firma (solo checksum del propio manifiesto). Y baja solo al arrancar: si el bundle
+  publicado es más nuevo que el del .ipa, sale «Nueva versión» y tocarla cambia la app al bundle
+  publicado, que puede no llevar los arreglos de iOS (visto el 4/12/2026: .ipa 4.26.274, Pages 4.26.279).
+- La letra (`zoom` en body): el WebKit de iOS 18.5 no multiplica `dvh` por el zoom, al revés que
+  Chromium y el WebKit de escritorio. Lo que compense el zoom dividiendo un `dvh` sale mal en iOS;
+  la altura de `.app` ya va en % allí (`src/shell.html`, bloque `@supports (-webkit-touch-callout)`).
+  Pendiente: las hojas con `calc(NNdvh / var(--zoom))` salen en iOS un 8 % más altas con la letra
+  Normal (tope, no alto fijo); no se ha comprobado si alguna llega a tocar la barra de estado.
