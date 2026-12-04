@@ -2842,7 +2842,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{style:{minWidth:0,flex:1}},
         React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Aely"),
         React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
-        React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local"))
+        // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
+        // dos veces seguidas (captura del iPad, 4/12/2026).
+        (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
       )
     ),
     /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, «Pregúntame» como el «?» redondo
