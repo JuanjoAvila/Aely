@@ -73,6 +73,10 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Dos móviles con los relojes desfasados 120 s convergen (04/12/2026): la revisión la firma el reloj del
+  // móvil que sube (pushState en 00), y el sondeo (11) baja cualquier revisión distinta, aunque sea «anterior».
+  { file: "src/modules/00-core.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
   // Ahorro en apartados (26/11/2026): hoja de presupuesto en Inicio (03 y 04), cascada del Plan (17 y 18) y
   // tarjeta de aportaciones en Cartera (09, con la proyección de 06 y la gráfica de 02).
   ...["02-ui-shared", "03-tab-dash", "04-tab-gastos", "06-sync-brokers", "09-tab-debts-goals", "17-plan-reparto", "18-plan-deudas-metas", "01-i18n"]
