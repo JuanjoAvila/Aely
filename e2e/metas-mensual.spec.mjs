@@ -84,7 +84,15 @@ async function interceptar(page){
     // sin introducir un segundo pull ajeno al caso ni ocultar un asiento mensual en el payload.
     cloud.pushState=async function(uid,data,lastKnownUpdatedAt){
       window.__mensualPushes.push({uid,data:JSON.parse(JSON.stringify(data)),lastKnownUpdatedAt});
-      return {updated_at:new Date().toISOString()};
+      const rev=new Date().toISOString(); window.__mensualRev=rev;
+      return {updated_at:rev};
+    };
+    // El sondeo pregunta la revisión de la fila. Si siguiera leyendo la del doble compartido (que no
+    // guarda app_state), vería la de antes del ACK y relanzaría un pull que en real no existe: tras
+    // subir, la fila lleva justo la revisión del ACK (04/12/2026, sondeo-pisa-aporte).
+    const peek=cloud.peekStateRevision;
+    cloud.peekStateRevision=async function(){
+      return window.__mensualRev!==undefined?window.__mensualRev:peek.apply(this,arguments);
     };
     cloud.pullState=function(){
       window.__mensualPulls++;
@@ -98,6 +106,7 @@ async function volver(page){ await page.evaluate(()=>document.dispatchEvent(new 
 async function nube(page,state){
   await page.evaluate(({state,noviembre})=>{
     state._savedAt=Date.parse(noviembre);
+    window.__mensualRev=noviembre;
     window.__mensualResolve({data:state,updated_at:noviembre});
   },{state,noviembre});
 }

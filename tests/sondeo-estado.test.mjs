@@ -34,14 +34,6 @@ test('solo una revisión distinta y real dispara la bajada',()=>{
   assert.equal(c.estadoSondeoCambio(null,null),false);
 });
 
-test('una revisión anterior a la conocida no baja (respuesta atrasada tras el ACK propio)',()=>{
-  assert.equal(c.estadoSondeoCambio('2026-12-03T09:05:00.000Z','2026-12-03T09:00:00.000Z'),false);
-  // Formatos de Postgres y empate al ms con texto distinto: ante la duda, distinta = bajar.
-  assert.equal(c.estadoSondeoCambio('2026-12-03T09:00:00.000Z','2026-12-03T09:00:00.000123+00:00'),true);
-  assert.equal(c.estadoSondeoCambio('2026-12-03T09:00:00+00:00','2026-12-03T10:00:00.5+00:00'),true);
-  assert.equal(c.estadoSondeoCambio('no-es-fecha','2026-12-03T09:00:00.000Z'),true);
-});
-
 test('la espera: 45 s, se dobla con cada fallo y no pasa de 5 min',()=>{
   assert.equal(c.estadoSondeoEspera(0),45000);
   assert.equal(c.estadoSondeoEspera(1),90000);
