@@ -9022,8 +9022,14 @@ function estadoSondeoToca(c){
 }
 // Solo una revisión DISTINTA y real justifica bajar. Sin fila (null) no se baja: crear la fila
 // es cosa del arranque, y una respuesta vacía por un fallo no debe disparar un INSERT.
+// Y nunca una revisión ANTERIOR a la conocida: eso no es que otro móvil escribiera después, es una
+// respuesta atrasada (o una réplica que aún no ve nuestro ACK), y bajarla relee encima de lo que este
+// móvil ya acreditó (04/12/2026, metas-mensual «aportan 200»: el sondeo traía la revisión de antes
+// del ACK y lanzaba un segundo pull). Fechas que no se entienden o empatadas al ms: basta con distinta.
 function estadoSondeoCambio(conocida,nube){
-  return typeof nube==="string"&&nube!==""&&nube!==conocida;
+  if(typeof nube!=="string"||nube===""||nube===conocida)return false;
+  const a=typeof conocida==="string"?Date.parse(conocida):NaN,b=Date.parse(nube);
+  return !(a===a&&b===b&&b<a);
 }
 /* Une gastos en la lista local con dedup. ADITIVO: nunca borra los que ya tenías.
    Manuales: clave con id (Paso 0, 2026-09-11) — no se comen entre sí ni con el banco. */
