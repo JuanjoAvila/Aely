@@ -2834,7 +2834,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -4249,6 +4250,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -4723,7 +4756,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -6138,6 +6172,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -9618,7 +9684,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -11033,6 +11100,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -17406,6 +17505,46 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -19153,6 +19292,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
       }
     ],
     "unidades": true
@@ -19612,7 +19755,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -21027,6 +21171,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -25957,6 +26133,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "quitaPublicidadNoti"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
       }
     ],
     "unidades": true
@@ -29096,6 +29276,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
       }
     ],
     "edge": [
@@ -33856,6 +34040,277 @@
         "file": "src/modules/11-app-main.js",
         "from": "    document.addEventListener(\"visibilitychange\", onVis);\n    // Capacitor devuelve una promesa: liberar también el handle que llega después del cleanup.",
         "to": "  // APK alpha22: noti de Caixa/Sabadell/… → evento nativo bankNotif → sync OB (sin parsear importe)."
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandbox"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxFlag"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "cloud",
+        "members": [
+          "peekStateRevision"
+        ]
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxPinned"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CONFIG"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_ABSORBED_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obConfirmedBlocked"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcNotaCols"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "INCOME_OWN_TRANSFER_COLS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USO_OK"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcDivisaCols"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcObNameCol"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obConfirmedReadCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obConfirmedIndexes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obAbsorbedNotices"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "store"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obAbsorbedWarnings"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BANK_VUELTA_KEY"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "GASTO_ORIGENES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "HH_CODIGO_MIN"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "HH_CODIGO_DIAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obAbsorbedRuns"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_CONFIRMED_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "OB_CONFIRMED_AGE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "expenseDeletedSets"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "expenseConfirmedSets"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CAT_NEUTRAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CUOTA_ALIAS_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "_mcMadridYmdFmt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "USER_OVERRIDES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BANK_VUELTA_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_AC_KW"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "CATEGORIES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_KEY_TEST"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_KEY_REAL"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "obAbsorptionIndexes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CUOTA_MESES"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CUOTA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MERCHANT_OVERRIDES"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "KW_PALABRA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "KW_INICIO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "KW"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_pdCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_baseIdx"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "MC_TZ"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesTz"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesYmFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesDiaFmt"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_SOCIEDAD"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BASE_GENERICA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_DEVUELTO_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "DUP_DIAS_MS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "fixedPaymentOwnerDepth"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_ADEUDO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_NO_ADEUDO_RE"
       }
     ]
   },
@@ -39440,7 +39895,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -40855,6 +41311,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -40882,7 +41370,8 @@
           "logEvent",
           "setExpenseRecibo",
           "deleteExpense",
-          "myinvestorStatus"
+          "myinvestorStatus",
+          "setExpenseCat"
         ]
       },
       {
@@ -42646,6 +43135,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reconcileObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarIntentoTraspaso"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "findCashbackTwin"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidasTraspasoPropio"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esGemeloCashback"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowDiaRel"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowMesDespues"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasoIntentos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_ADELANTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_PALABRA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_REINTENTO_MS"
       }
     ],
     "unidades": true
@@ -43105,7 +43646,8 @@
           "pullState",
           "setExpenseDup",
           "deleteExpense",
-          "addExpensesBatch"
+          "addExpensesBatch",
+          "peekStateRevision"
         ]
       },
       {
@@ -44520,6 +45062,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcSandboxTransition"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
       }
     ],
     "native": [
@@ -46540,7 +47114,8 @@
           "logEvent",
           "setExpenseRecibo",
           "deleteExpense",
-          "myinvestorStatus"
+          "myinvestorStatus",
+          "setExpenseCat"
         ]
       },
       {
@@ -48304,6 +48879,58 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "traspasosPropiosDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "reconcileObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarIntentoTraspaso"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "findCashbackTwin"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "salidasTraspasoPropio"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "esGemeloCashback"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowDiaRel"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "flowMesDespues"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasoIntentos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "FLOW_ADELANTO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_PALABRA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_REINTENTO_MS"
       }
     ],
     "edge": [
@@ -50766,6 +51393,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "edge": [
@@ -55425,6 +56092,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "edge": [
@@ -61890,6 +62593,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -66614,6 +67357,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "edge": [
@@ -104319,6 +105102,70 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAck"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -107433,6 +108280,70 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAck"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "obDupesTrasImportar"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -132047,7 +132958,8 @@
           "logEvent",
           "addExpense",
           "addExpensesBatch",
-          "deleteExpense"
+          "deleteExpense",
+          "peekStateRevision"
         ]
       },
       {
@@ -133689,6 +134601,66 @@
       {
         "file": "src/modules/00-core.js",
         "function": "borrarGastoNube"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAck"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoToca"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoCambio"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSondeoEspera"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -137834,6 +138806,46 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAck"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
@@ -216680,6 +217692,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncPull"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "fusionarEstado3"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "slimForCloud"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_MARCAS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_GRUPOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
       }
     ],
     "unidades": true
