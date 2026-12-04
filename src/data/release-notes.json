@@ -1,6 +1,6 @@
 [
   {
-    "v": "4.26.280",
+    "v": "4.26.281",
     "d": "2026-12-03",
     "t": {
       "es": "Nóminas, traspasos y brókers que no se desconectan",
@@ -17,8 +17,9 @@
         "Interactive Brokers avisa antes de que caduque su conexión y ya no dice «al día» con datos antiguos.",
         "DEGIRO e Interactive Brokers ya no piden subir ficheros, y en Mis bancos cada bróker sale una sola vez.",
         "Los euros del Saveback de Trade Republic se cuentan como inversión y no también como gasto.",
-        "Se acabó el aviso de «Nueva versión» que salía al abrir la app por primera vez.",
+        "Se acabó el aviso de actualización que salía al abrir la app por primera vez.",
         "En iPhone, la app se puede instalar desde Safari y arranca con su propia pantalla de inicio.",
+        "En iPad, la app se ve en una columna cómoda, arranca con su pantalla de inicio en vertical y en horizontal, el gesto de Ajustes sigue al dedo, la barra de abajo cabe entera y la versión no tapa el título.",
         "Si usas la misma cuenta en dos móviles, los cambios de uno aparecen en el otro sin cerrar la app y ya no se pisan."
       ],
       "en": [
@@ -32,6 +33,7 @@
         "Trade Republic Saveback euros count as investment, not also as spending.",
         "No more “New version” notice showing up the first time you open the app.",
         "On iPhone, the app can be installed from Safari and opens with its own start screen.",
+        "On iPad, the app sits in a comfortable column, opens with its start screen in portrait and landscape, the Settings swipe follows your finger, the bottom bar fits fully and the version label no longer covers the title.",
         "If you use the same account on two phones, changes on one show up on the other without closing the app and no longer overwrite each other."
       ],
       "ca": [
@@ -45,6 +47,7 @@
         "Els euros del Saveback de Trade Republic compten com a inversió i no també com a despesa.",
         "S’ha acabat l’avís de «Nova versió» que sortia en obrir l’app per primera vegada.",
         "A l’iPhone, l’app es pot instal·lar des de Safari i arrenca amb la seva pròpia pantalla d’inici.",
+        "A l’iPad, l’app es veu en una columna còmoda, arrenca amb la seva pantalla d’inici en vertical i en horitzontal, el gest d’Ajustos segueix el dit, la barra de baix hi cap sencera i la versió no tapa el títol.",
         "Si fas servir el mateix compte en dos mòbils, els canvis d’un apareixen a l’altre sense tancar l’app i ja no es trepitgen."
       ]
     },

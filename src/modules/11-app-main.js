@@ -2320,6 +2320,19 @@ function App(){
   // feedback 2026-07-17). SettingsPanel (pesado) sí se monta lazy la 1ª vez.
   const drawerRef=useRef(null), appShellRef=useRef(null), gestureMode=useRef(null);
   const dW=function(){ return window.innerWidth||360; };
+  /* RECORRIDO DEL CAJÓN EN PANTALLA ANCHA (iPad, 3/12/2026). Por encima de 520 px el cajón es la
+     columna centrada y aparca a `-(50vw + 50%)` (shell.html): de abierto a cerrado viaja
+     (pantalla + su ancho)/2, no su ancho. Arrastrarlo en `%` de su ancho medido con `innerWidth`
+     lo hacía saltar 145 px (280 tumbado) al reclamar el gesto y luego ir más lento que el dedo.
+     Aquí se pinta en px sobre ese recorrido. Devuelve 0 en el móvil: allí sigue el `%` de siempre,
+     que ya iba 1:1, para no cambiar ni un valor. Se lee UNA vez por gesto (offsetWidth fuerza
+     layout; ver el porqué de `trackW`). */
+  const drawerRecorrido=function(){
+    const w=window.innerWidth||360;
+    if(w<=520) return 0;
+    return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
+  };
+  const drawerRec=useRef(0);
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
@@ -2529,7 +2542,7 @@ function App(){
     return function(){ document.documentElement.classList.remove("profile-open"); };
   },[profileOpen]);
   const dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
-  const drawerStart=function(e){ const t=e.touches[0]; dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
+  const drawerStart=function(e){ const t=e.touches[0]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
   const drawerMove=function(e){
     if(!dDrag.current) return;
     const t=e.touches[0], ddx=t.clientX-dSX.current, ddy=t.clientY-dSY.current;
@@ -2538,8 +2551,8 @@ function App(){
     // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
     if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; return; }
     dDX.current=ddx;
-    const closeProg=Math.min(1,Math.max(0,(-ddx)/dW()));
-    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+(-closeProg*100)+"%,0,0)";
+    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
+    if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
   };
   const drawerEnd=function(){
     if(!dDrag.current) return; dDrag.current=false;
@@ -2548,7 +2561,7 @@ function App(){
     const dist=dDX.current;
     const dt=Math.max(1,Date.now()-dT.current);
     const vel=dist/dt;
-    const closeProg=Math.min(1,Math.max(0,(-dist)/dW()));
+    const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
     const flick=vel<-0.35 && dist<-24;
     if(drawerRef.current) drawerRef.current.style.transform="";
     setDrawerOpen(!(closeProg>0.35 || flick));
@@ -3905,6 +3918,7 @@ function App(){
         const openSettings = ddx>0 && tab===0;
         if(openSettings){
           gestureMode.current="drawer";
+          drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
           if(drawerRef.current) drawerRef.current.classList.add("dragging");
           freezeShell(true,"drawer");
@@ -3983,8 +3997,8 @@ function App(){
       /* La guarda de eje retiene ~36 px antes de reclamar el gesto: pintar el delta crudo hacía
          aparecer Ajustes de golpe. Se pinta desde el ancla, igual que las pestañas; la decisión
          al soltar conserva `dx.current` para no endurecer la apertura (feedback 18/9, punto 22). */
-      const prog=Math.min(1,Math.max(0,(ddx-ancla.current)/drawerW()));
-      if(drawerRef.current) drawerRef.current.style.transform="translate3d("+(-100+prog*100)+"%,0,0)";
+      const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
+      if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
       if(e.cancelable) e.preventDefault();
       return;
     }
@@ -4063,7 +4077,7 @@ function App(){
       if(gestureMode.current==="drawer"){
         if(drawerRef.current) drawerRef.current.classList.remove("dragging");
         freezeShell(false);
-        const dw=drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
+        const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
         if(drawerRef.current) drawerRef.current.style.transform="";
         setDrawerOpen(open);
