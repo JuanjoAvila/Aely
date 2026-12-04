@@ -21,6 +21,11 @@ permissions:
 
 jobs:
   beta:
+    # Sin verde no se publica (regla A1, 4/12/2026): antes iba en paralelo a los tests y el run
+    # 47282708715 subió la beta sin esperar al veredicto. Ahora espera a `tests` (el veredicto
+    # único) y solo corre si sale success: rojo, cancelado u omitido = no se publica.
+    needs: tests
+    if: needs.tests.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Solo publicar va en cola: dos publicaciones a la vez pisarían la release.
