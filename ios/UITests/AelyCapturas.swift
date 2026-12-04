@@ -101,12 +101,16 @@ final class AelyCapturas: XCTestCase {
         }
         capturar("\(prefijo)-5-ajustes", espera: 3)
         // Fuera de Ajustes antes de girar: el siguiente recorrido empieza en Inicio.
-        if !pestana("Inicio") {
-            _ = tocar(igual: "Volver", timeout: 3)
-            sleep(1)
+        // «Volver» primero: con Ajustes encima la barra sigue en el árbol como tocable y un toque en
+        // «Inicio» no lo cerraba (run 47237930648: las capturas tumbadas salieron todas de Ajustes).
+        if !tocar(igual: "Volver", timeout: 5) {
+            XCTFail("Ajustes no se puede cerrar con «Volver»")
             for _ in 0..<3 { app.swipeRight() }
         }
         sleep(2)
+        capturar("\(prefijo)-6-ajustes-cerrado", espera: 1)
+        _ = pestana("Inicio")
+        sleep(1)
     }
 
     // Las pestañas montadas de antemano repiten textos: la de la barra es la más baja en pantalla.
