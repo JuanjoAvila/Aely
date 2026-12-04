@@ -50798,6 +50798,14 @@ if(_mcNative){
 }
 var _mcOtaBASE="https://juanjoavila.github.io/Aely/";
 var _mcOtaChecking=false;
+/* En iOS nativo el OTA está APAGADO (04/12/2026). La nativa de iPad se instala con un .ipa de
+   prueba que lleva arreglos (barra dentro de la pantalla, columna de iPad) que el bundle publicado
+   aún no tiene: bajarlo la dejaría rota otra vez. Y en iOS no hay plugin con clave de firma, así que
+   el zip se aceptaría SIN firma. Hasta que esos arreglos estén en main y iOS exija firma, cada
+   versión se instala con un .ipa nuevo. Android y la web no pasan por aquí. */
+function mcOtaApagado(){
+  try{ return !!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"); }catch(e){ return false; }
+}
 
 /* ---------- CANAL DE ACTUALIZACIONES: estable vs beta ----------
    Petición 2026-07-24: poder probar una versión EN EL MÓVIL antes de que le llegue al resto de la
@@ -51187,6 +51195,7 @@ window._mcSignalOtaReady=function(id, version, opts){
 
 window._mcRestoreOtaPending=function(){
   try{
+    if(mcOtaApagado()) return;
     var pend=localStorage.getItem("_otaPending");
     if(!pend||!window._mcNewerVer(pend, CONFIG.APP_VERSION)) return;
     if(window._mcOtaReady&&window._mcOtaReady.id) return;
@@ -51220,6 +51229,7 @@ window._mcDownloadOta=function(up, v, opts){
 
 window._mcCheckOtaUpdates=function(opts){
   if(_mcOtaChecking) return Promise.resolve(false);
+  if(mcOtaApagado()) return Promise.resolve(false);
   var up=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.CapacitorUpdater;
   if(!up) return Promise.resolve(false);
   _mcOtaChecking=true;
