@@ -1321,6 +1321,13 @@ fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el pri
 pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
 (vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
 
+`e2e-ios/velo-perfil.spec.mjs` vigila que el velo del perfil salga del pintado al cerrarse
+(`visibility:hidden`, no solo opacidad 0) tras perfil → «Ir a Ajustes» → «Volver». En la app nativa
+de iOS el velo se quedaba pintado encima de todo con la capa ya a 0 (4/12/2026); ese fallo no sale
+en WebKit de escritorio, así que el brillo real lo comprueba el recorrido nativo (`ios/UITests/`,
+línea `MEDIDA … brillo tras cerrar Ajustes`, con la sonda `ios/UITests/sonda-capas.js` que el job
+`recorrido` pega solo en su copia de la app).
+
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
 usan `playwright.config.mjs` y solo leen `e2e/`. Y el planificador no clasifica ni
 `e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium

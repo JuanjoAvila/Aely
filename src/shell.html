@@ -2783,9 +2783,13 @@
     transition:transform .48s cubic-bezier(.32,.72,0,1),opacity .16s ease,border-radius 0s linear;}
   .profile-pull.dragging{transition:none !important;visibility:visible;pointer-events:auto;}
   /* Velo verdoso barato (Resumen SE VE detrás). Sin blur en el drag; .blurred solo al soltar. */
+  /* Cerrado = `visibility:hidden` al acabar el fundido, no solo opacidad 0: en la app nativa de iOS
+     la WebView se quedaba con el velo pintado tras perfil → Ajustes → Volver (todo a 192 de 255)
+     aunque la capa ya estaba a 0 y sin desenfoque (sonda del recorrido, run 47249671171). Oculta,
+     el compositor la saca del pintado. El fundido se ve igual: la visibilidad cambia a los .45 s. */
   .profile-dim-layer{position:fixed;inset:0;z-index:71;background:rgba(8,28,20,.28);opacity:0;pointer-events:none;
-    transition:opacity .45s ease;max-width:520px;margin:0 auto;}
-  .profile-dim-layer.on{opacity:1;pointer-events:none;}
+    visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;max-width:520px;margin:0 auto;}
+  .profile-dim-layer.on{opacity:1;pointer-events:none;visibility:visible;transition:opacity .45s ease,visibility 0s;}
   .profile-dim-layer.blurred{-webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15);}
   /* La cabecera del perfil es la de Ajustes: botón redondo de 44 y título en Fraunces a su altura.
      El perfil se cierra con ✕ porque baja como una hoja desde el avatar (el «‹» es de las pantallas
