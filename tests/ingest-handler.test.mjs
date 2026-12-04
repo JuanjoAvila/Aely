@@ -308,5 +308,15 @@ await t("handler completo: Round up y Saveback entran en Inversión con su nombr
   assert.equal(futuro.data.skipped,true);
   assert.equal(env.rows.filter(r=>r.cat==="inversion").length,2);
 });
+// Plan de inversión ejecutado (#684, 04/12/2026): entra en Inversión con nombre fijo y sale del efectivo.
+await t("handler completo: el plan de inversión ejecutado entra en Inversión",async()=>{
+  const env=fakeDb({});
+  const pl=await post(env,{fuente:"tr",titulo:"Plan de inversión ejecutado",texto:"Tu plan de inversión en Core MSCI World se ha ejecutado por 50,00 €.",fecha:String(Date.now()),evento:"plan-1"});
+  assert.equal(pl.data.ok,true);assert.equal(pl.data.tipo,"inversion");
+  assert.equal(pl.data.comercio,"Plan de inversión");assert.equal(pl.data.cat,"inversion");assert.equal(pl.data.importe,50);
+  const fila=env.rows.find(r=>r.comercio==="Plan de inversión");
+  assert.equal(fila.ob_name,"Plan de inversión");assert.equal(fila.no_card,true);
+  if(pl.data.month){assert.equal(pl.data.month.counts,0);assert.equal(pl.data.month.cashCounts,1);}
+});
 if (failures) process.exitCode = 1;
 else console.log("  ok");

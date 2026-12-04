@@ -92,7 +92,8 @@ for (const [comercio, palabra] of COMERCIOS_TRAMPA) {
    de TR: lo que las delata va en la FRASE, nunca en el nombre del comercio. */
 const RUIDO = [
   ["Has recibido 2,03 € de intereses", ""],
-  ["Tu plan de inversión ha ejecutado 50,00 € en Vanguard FTSE All-World", ""],
+  // El plan EJECUTADO ya no es ruido: entra en Inversión (#684, tests/tr-plan-notis.test.mjs).
+  ["Tu plan de inversión de 50,00 € se ejecutará mañana", ""],
   ["Orden ejecutada: compra de 3 acciones de Apple por 512,30 €", ""],
   ["Has recibido un dividendo de 3,10 € de Realty Income", ""],
   ["Confirma el pago de 76,08 € en 10638 CORNELLA SPLAU SC", "Autoriza el pago"],
