@@ -19,8 +19,10 @@
     (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
   - `recorrido`: crea en el runner un target de pruebas de interfaz (`ios/UITests/`, que no está
     en el proyecto Xcode y por eso nunca entra en el .ipa), hace el alta sin cuenta, apunta un
-    gasto y captura Inicio, Gastos, Plan, Cartera y Ajustes en vertical y tumbado
-    (`aely-ios-capturas-recorrido`, 7 días). Sin datos sembrados por detrás. Si falla, el .ipa sale igual.
+    gasto y captura Inicio, Gastos, Plan, Cartera y Ajustes en un iPad (vertical y tumbado) y en un
+    iPhone (vertical) (`aely-ios-capturas-recorrido`, 7 días). Sin datos sembrados por detrás. El log
+    del paso lleva líneas `MEDIDA` con los marcos de la ventana, la WebView y la barra de abajo.
+    Si falla, el .ipa sale igual.
 
 ## Compilar (en un Mac o en el runner)
 ```

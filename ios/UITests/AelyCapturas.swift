@@ -14,13 +14,18 @@ final class AelyCapturas: XCTestCase {
         continueAfterFailure = true
     }
 
+    // El mismo recorrido vale para el iPhone de su madre: solo cambia el prefijo de las capturas y
+    // que el iPhone no gira (Info.plist lo deja en vertical).
+    let esIPad = UIDevice.current.userInterfaceIdiom == .pad
+    var dispositivo: String { esIPad ? "ipad" : "iphone" }
+
     func testRecorridoConDatos() throws {
         XCUIDevice.shared.orientation = .portrait
         // El simulador viene en inglés; el dueño usa la app en castellano.
         app.launchArguments += ["-AppleLanguages", "(es)", "-AppleLocale", "es_ES"]
         app.launch()
         XCTAssertTrue(app.webViews.firstMatch.waitForExistence(timeout: 90), "la WebView no aparece")
-        capturar("ipad-vertical-0-bienvenida", espera: 2)
+        capturar("\(dispositivo)-vertical-0-bienvenida", espera: 2)
 
         // Alta sin cuenta: «Empezar» → «Siguiente» → «Empezar con 700 €/mes». Todo en local.
         XCTAssertTrue(tocar(empieza: "Empezar", timeout: 60), "no aparece «Empezar»")
@@ -30,18 +35,37 @@ final class AelyCapturas: XCTestCase {
         var vueltas = 0
         while vueltas < 3 && tocar(igual: "Saltar", timeout: 8) { vueltas += 1; sleep(1) }
 
+        medir("vertical")
         apuntarUnGasto()
-        recorrer("ipad-vertical")
+        recorrer("\(dispositivo)-vertical")
 
+        guard esIPad else { return }
         XCUIDevice.shared.orientation = .landscapeLeft
         sleep(4)
-        recorrer("ipad-horizontal")
+        medir("horizontal")
+        recorrer("\(dispositivo)-horizontal")
+    }
+
+    // Marcos de la ventana, la WebView y la barra de abajo en el log (líneas «MEDIDA»): la barra se
+    // pintaba fuera de pantalla en la nativa y en WebKit de escritorio no, así que la causa solo se
+    // ve midiendo aquí. Puntos de pantalla, origen arriba a la izquierda.
+    private func medir(_ momento: String) {
+        func f(_ r: CGRect) -> String { String(format: "x=%.1f y=%.1f w=%.1f h=%.1f", r.minX, r.minY, r.width, r.height) }
+        print("MEDIDA \(dispositivo) \(momento) ventana \(f(app.windows.firstMatch.frame)) webview \(f(app.webViews.firstMatch.frame))")
+        for nombre in ["Inicio", "Gastos", "Apuntar", "Plan", "Cartera"] {
+            for e in app.buttons.matching(NSPredicate(format: "label == %@", nombre)).allElementsBoundByIndex where e.exists {
+                print("MEDIDA \(dispositivo) \(momento) boton \(nombre) \(f(e.frame)) tocable=\(e.isHittable)")
+            }
+        }
     }
 
     // Un gasto apuntado a mano para que Inicio y Gastos no salgan vacíos. Si el teclado propio
     // cambia, se sigue con la app vacía: las capturas valen igual para ver la maqueta.
     private func apuntarUnGasto() {
-        guard tocar(igual: "Apuntar", timeout: 10) else { return }
+        guard tocar(igual: "Apuntar", timeout: 10) else {
+            XCTFail("el botón + de la barra de abajo no se puede tocar")
+            return
+        }
         sleep(2)
         for tecla in ["4", "2"] { _ = tocar(igual: tecla, timeout: 5) }
         for _ in 0..<3 {
@@ -62,6 +86,10 @@ final class AelyCapturas: XCTestCase {
                 if i > 0 { app.swipeLeft() }
             }
             capturar("\(prefijo)-\(i + 1)-\(nombre.lowercased())", espera: 3)
+            if nombre == "Gastos" {
+                let n = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS %@", "42")).count
+                print("MEDIDA \(prefijo) gastos con 42: \(n)")
+            }
         }
         _ = pestana("Inicio")
         sleep(1)

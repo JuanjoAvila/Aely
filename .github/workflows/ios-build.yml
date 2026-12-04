@@ -207,7 +207,7 @@ jobs:
   # este runner (lo crea `anadir-target.rb`), así que no puede colarse en el .ipa.
   recorrido:
     runs-on: macos-15
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -233,41 +233,55 @@ jobs:
           ruby -e 'require "xcodeproj"' 2>/dev/null || gem install --user-install xcodeproj
           ruby ios/UITests/anadir-target.rb
 
-      - name: Recorrer la app en un iPad simulado
+      # El iPad del dueño y el iPhone de su madre: lo que falle en uno puede ser de la nativa en
+      # general, no del iPad. Los dos corren aunque falle el primero.
+      - name: Recorrer la app en un iPad y un iPhone simulados
         run: |
-          set -euo pipefail
+          set -uo pipefail
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
-          IPADS=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && /^ +iPad/')
-          [ -n "$IPADS" ] || IPADS=$(xcrun simctl list devices available | grep -E '^ +iPad')
-          LINEA=$(echo "$IPADS" | grep -E '^ +iPad \(' | tail -n 1 || true)
-          [ -n "$LINEA" ] || LINEA=$(echo "$IPADS" | tail -n 1)
-          echo "iOS $SDK · simulador:$LINEA"
-          UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
-          xcrun simctl bootstatus "$UDID" -b
           xcodebuild -version
-          xcodebuild test -workspace ios/App/App.xcworkspace -scheme AelyCapturas -configuration Debug \
-            -destination "id=$UDID" -derivedDataPath ios/App/build/DerivedData \
-            -resultBundlePath recorrido.xcresult \
-            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            2>&1 | tail -n 80
+          FALLO=0
+          for MODELO in iPad iPhone; do
+            LISTA=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" -v m="$MODELO" '/^-- /{dentro=($0==rt)} dentro && $1==m')
+            [ -n "$LISTA" ] || LISTA=$(xcrun simctl list devices available | grep -E "^ +$MODELO")
+            # El modelo «a secas» (iPad (…), iPhone 16) es el más corriente; si no, vale cualquiera.
+            LINEA=$(echo "$LISTA" | grep -E "^ +$MODELO( \(| [0-9]+ \()" | tail -n 1 || true)
+            [ -n "$LINEA" ] || LINEA=$(echo "$LISTA" | tail -n 1)
+            echo "iOS $SDK · simulador:$LINEA"
+            UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+            xcrun simctl bootstatus "$UDID" -b
+            xcodebuild test -workspace ios/App/App.xcworkspace -scheme AelyCapturas -configuration Debug \
+              -destination "id=$UDID" -derivedDataPath ios/App/build/DerivedData \
+              -resultBundlePath "recorrido-$MODELO.xcresult" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              > "recorrido-$MODELO.log" 2>&1 || FALLO=1
+            tail -n 60 "recorrido-$MODELO.log"
+            echo "--- medidas $MODELO"
+            grep -E 'MEDIDA|error:|XCTAssert|failed' "recorrido-$MODELO.log" | grep -v '^Test Case.*passed' | head -n 80 || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          exit $FALLO
 
       # También si el recorrido falla a medias: lo que llegó a capturar es la pista.
       - name: Sacar las capturas del resultado
         if: ${{ !cancelled() }}
         run: |
           set -euo pipefail
-          test -d recorrido.xcresult
-          xcrun xcresulttool export attachments --path recorrido.xcresult --output-path adjuntos
-          mkdir capturas
+          mkdir capturas adjuntos
+          for R in recorrido-*.xcresult; do
+            test -d "$R" || continue
+            xcrun xcresulttool export attachments --path "$R" --output-path "adjuntos/$R"
+          done
           python3 - <<'PY'
           import json, os, re, shutil
-          for prueba in json.load(open("adjuntos/manifest.json")):
-              for a in prueba.get("attachments", []):
-                  # Solo las capturas con nombre: lo que XCTest adjunta solo al fallar (vídeo,
-                  # árbol de la interfaz) se queda en el .xcresult.
-                  if not a["suggestedHumanReadableName"].startswith("ipad-"): continue
-                  nombre = re.sub(r"_\d+_[0-9A-F-]{36}", "", a["suggestedHumanReadableName"])
-                  shutil.copy(os.path.join("adjuntos", a["exportedFileName"]), os.path.join("capturas", nombre))
+          for r in sorted(os.listdir("adjuntos")):
+              for prueba in json.load(open(os.path.join("adjuntos", r, "manifest.json"))):
+                  for a in prueba.get("attachments", []):
+                      # Solo las capturas con nombre: lo que XCTest adjunta solo al fallar (vídeo,
+                      # árbol de la interfaz) se queda en el .xcresult.
+                      if not re.match(r"(ipad|iphone)-", a["suggestedHumanReadableName"]): continue
+                      nombre = re.sub(r"_\d+_[0-9A-F-]{36}", "", a["suggestedHumanReadableName"])
+                      shutil.copy(os.path.join("adjuntos", r, a["exportedFileName"]), os.path.join("capturas", nombre))
           PY
           for f in capturas/ipad-horizontal-*.png; do
             [ -e "$f" ] || continue
