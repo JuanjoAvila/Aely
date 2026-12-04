@@ -184,9 +184,11 @@ mi-cartera/
 │   ├── build-app.mjs       # Ensambla src/ → public/index.html
 │   ├── run-tests.mjs       # build + unit + Deno + E2E; tiempos por etapa en test-results/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
+│   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/) e imprime sus <link>
 │   └── stamp-version.mjs
 ├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
 ├── playwright.config.mjs
+├── playwright.ios.config.mjs # Config aparte de e2e-ios/: WebKit, iPhone 14 (iPad a petición con MC_IOS_IPAD=1), salida en test-results-ios/
 ├── VERSION
 └── CHANGELOG.md
 ```
@@ -231,7 +233,7 @@ Push a `main` → GitHub Actions sella la versión del SW y publica `public/` en
 
 ## 🗺️ Roadmap
 
-Estado actual: **v4.26.280** (la nómina con céntimos de diferencia, el traspaso a Trade Republic sin número de cuenta y el recibo enlazado a mano que ya no suma al presupuesto; «Descargar mis datos» en Ajustes; brókers por login: TR y MyInvestor sin caducar, DEGIRO con su cuenta e IBKR avisando antes de caducar; Revolut es el único bróker por fichero)
+Estado actual: **v4.26.281** (la nómina con céntimos de diferencia, el traspaso a Trade Republic sin número de cuenta y el recibo enlazado a mano que ya no suma al presupuesto; «Descargar mis datos» en Ajustes; brókers por login: TR y MyInvestor sin caducar, DEGIRO con su cuenta e IBKR avisando antes de caducar; Revolut es el único bróker por fichero)
 
 Producción actual: **v4.26.241** — producción con la ronda de beta 238 a 241 aprobada sobre la 4.26.237: el concepto de Apuntar a la vista y sin saltos con el teclado (y la baldosa del banco con «+»); con dos cuentas de recibos en el mismo banco, cada recibo se resta una sola vez; Deudas y Metas con el resumen de Recibos, Ajustes con iconos y el Perfil en filas, sin nada cortado con letra grande; el Round up de TR ya no se pierde al sincronizar (lo perdido en la 237 no se recupera solo). APK 4.26.206 / code64 desde la release estable `v4.26.206`; sin servidor que desplegar.
 

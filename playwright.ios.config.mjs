@@ -1,8 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 import crypto from "node:crypto";
 
-/* Arnés WebKit a tamaño de iPhone (2026-12-03). Mismo esquema que `playwright.config.mjs`
-   (puerto derivado del cwd, `serve public`, precarga que cierra ficheros), pero:
+/* Arnés WebKit a tamaño de iPhone, y de iPad a petición (2026-12-03). Mismo esquema que
+   `playwright.config.mjs` (puerto derivado del cwd, `serve public`, precarga que cierra ficheros), pero:
    - motor WebKit con `devices["iPhone 14"]` y SIEMPRE headless;
    - salida y report propios en `test-results-ios/` para no pisar la suite de Chromium.
    OJO: WebKit de Playwright en Windows NO es Safari de iOS. No reproduce el modo «pantalla de
@@ -36,9 +36,17 @@ export default defineConfig({
     timeout: 180_000,
   },
   /* `MC_IOS_CONTROL=1` añade un proyecto de control (Chromium con el mismo viewport de iPhone): si
-     algo falla en los dos, no es propio de Safari. Sin la variable, solo WebKit. */
+     algo falla en los dos, no es propio de Safari. Sin la variable, solo WebKit.
+
+     `MC_IOS_IPAD=1` añade el iPad en vertical y en horizontal (`devices["iPad (gen 7)"]`, el de
+     10,2": 810x1080). Va a petición (`--project=webkit-ipad`). El humo solo escribe en
+     `docs/ios/capturas/` con el iPhone; las de los demás proyectos van a `test-results-ios/capturas/`. */
   projects: [
     { name: "webkit", use: { ...devices["iPhone 14"], browserName: "webkit", headless: true } },
     ...(process.env.MC_IOS_CONTROL ? [{ name: "chromium-control", use: { ...devices["iPhone 14"], browserName: "chromium", headless: true } }] : []),
+    ...(process.env.MC_IOS_IPAD ? [
+      { name: "webkit-ipad", use: { ...devices["iPad (gen 7)"], browserName: "webkit", headless: true } },
+      { name: "webkit-ipad-horizontal", use: { ...devices["iPad (gen 7) landscape"], browserName: "webkit", headless: true } },
+    ] : []),
   ],
 });
