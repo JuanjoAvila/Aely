@@ -228,6 +228,20 @@ jobs:
       - name: cap sync ios
         run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
 
+      # La sonda del velo del perfil solo va en ESTE job (el .ipa sale del job «ipa», sin ella):
+      # publica su estado dentro de la WebView para que el recorrido lo vuelque en las MEDIDA.
+      - name: Pegar la sonda de capas (solo el recorrido)
+        run: |
+          F=ios/App/App/public/index.html
+          python3 - "$F" ios/UITests/sonda-capas.js <<'PY'
+          import sys
+          f, sonda = sys.argv[1], open(sys.argv[2], encoding="utf-8").read()
+          html = open(f, encoding="utf-8").read()
+          assert html.count("</body>") == 1, "index.html sin un </body> unico"
+          open(f, "w", encoding="utf-8").write(html.replace("</body>", "<script>" + sonda + "</script></body>"))
+          PY
+          grep -c "SONDA" "$F"
+
       - name: Añadir el target de pruebas de interfaz (solo en este runner)
         run: |
           ruby -e 'require "xcodeproj"' 2>/dev/null || gem install --user-install xcodeproj
