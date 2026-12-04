@@ -211,6 +211,29 @@ export function recompensaTR(texto: string, titulo: string): Recompensa | null {
   return sb ? "saveback" : "roundup";
 }
 
+/* LA COMPRA PROGRAMADA (PLAN DE INVERSIÓN) TAMBIÉN SE APUNTA (#684, regla del dueño 03/12/2026: «las
+   compras programadas se detectan solas por notificaciones»). Hasta hoy el aviso «Plan de inversión
+   ejecutado» era ruido y la compra solo salía días después, con el cargo del banco. Entra en Inversión
+   con nombre FIJO «Plan de inversión» (también en `ob_name`): la app lo empareja con ese cargo del banco
+   (`cargoPlanTR`, 08-motor-bank.js) y la compra cuenta una vez. Mismo criterio que las recompensas:
+   solo lo YA ejecutado; lo que se ejecutará, lo fallido o cancelado y la publicidad siguen fuera. */
+export const NOMBRE_PLAN = "Plan de inversión";
+const RE_PLAN = /\b(plan(?:es)? de inversion|pla d'inversio|savings plans?|sparplan|inversion programada|aporte periodico)\b/;
+const RE_EJECUTADO = /\b(ejecutad[oa]s?|ha ejecutado|executat|executed|ausgefuhrt|completad[oa])\b/;
+const RE_PLAN_FUTURO = /\b(se ejecutara|ejecutaremos|s'executara|will be executed|will execute|wird ausgefuhrt|pendiente|pending|manana|tomorrow|morgen|proxim[oa])\b/;
+export function planTR(texto: string, titulo: string): boolean {
+  const t = norm(limpiarTexto(titulo + " " + texto));
+  if (!RE_PLAN.test(t) || !RE_EJECUTADO.test(t) || RE_PLAN_FUTURO.test(t) || RE_NEGADO.test(t)) return false;
+  if (/\b(no se ha|no ha|not|nicht)\b/.test(t)) return false;
+  return extraerImporte(texto) > 0;
+}
+/** Nombre fijo de una fila `inversion` de TR: «Round up», «Saveback» o «Plan de inversión». */
+export function nombreInversionTR(texto: string, titulo: string): string {
+  const r = recompensaTR(texto, titulo);
+  if (r) return NOMBRE_RECOMPENSA[r];
+  return planTR(texto, titulo) ? NOMBRE_PLAN : NOMBRE_RECOMPENSA.roundup;
+}
+
 /**
  * De qué app venía la notificación. Cambia DÓNDE se puede buscar, no solo cómo se parsea.
  *
@@ -265,6 +288,7 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   const escaneable = fuente === "wallet" ? "" : titulo;
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
+  if (fuente === "tr" && planTR(texto, titulo)) return { tipo: "inversion", motivo: null };
   const t = norm(escaneable + " " + texto);
   const IGNORAR = [
     "interes", "dividendo", "rendimiento", "rentabilidad",

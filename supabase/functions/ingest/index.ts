@@ -8,10 +8,11 @@
 //   - ingreso       → bizum RECIBIDO: importe NEGATIVO + cat "ingreso" (resta del mes)
 //   - gasto_nocard  → bizum ENVIADO: gasto con no_card=true (sale del saldo,
 //                     pero NO alimenta el round-up: TR solo redondea tarjeta)
-//   - inversion     → Round up / Saveback ya invertidos (16/11/2026): cat "inversion",
+//   - inversion     → Round up / Saveback ya invertidos (16/11/2026) y plan de inversión
+//                     ejecutado (#684, 04/12/2026): cat "inversion",
 //                     comercio y ob_name fijos; la app elige a qué posición suma
-//   - ignorado      → ruido de TR: intereses, dividendos, órdenes, planes de
-//                     inversión, depósitos propios (ya modelados
+//   - ignorado      → ruido de TR: intereses, dividendos, órdenes, planes aún
+//                     no ejecutados, depósitos propios (ya modelados
 //                     con `inject`), transferencias no-bizum, avisos de seguridad…
 //
 // Además devuelve `alert` (presupuesto superado / 80% / gasto tocho) calculada
@@ -34,7 +35,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
   categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
-  limpiarTexto, NOMBRE_RECOMPENSA, recompensaTR, type Fuente, type Tipo,
+  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
@@ -205,7 +206,7 @@ Deno.serve(async (req) => {
     } else if (tipo === "inversion") {
       // Positivo, como la salida del efectivo hacia el fondo. Si cuenta o no en el saldo lo decide
       // la app por su nombre (el Saveback no sale de tu efectivo: lo pone TR).
-      comercio = NOMBRE_RECOMPENSA[recompensaTR(texto, titulo) || "roundup"];
+      comercio = nombreInversionTR(texto, titulo);
       obName = comercio;
       cat = "inversion";
       noCard = true;                                      // no es una compra: no se redondea
