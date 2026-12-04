@@ -184,9 +184,11 @@ mi-cartera/
 │   ├── build-app.mjs       # Ensambla src/ → public/index.html
 │   ├── run-tests.mjs       # build + unit + Deno + E2E; tiempos por etapa en test-results/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
+│   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/) e imprime sus <link>
 │   └── stamp-version.mjs
 ├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
 ├── playwright.config.mjs
+├── playwright.ios.config.mjs # Config aparte de e2e-ios/: WebKit, iPhone 14 (iPad a petición con MC_IOS_IPAD=1), salida en test-results-ios/
 ├── VERSION
 └── CHANGELOG.md
 ```
