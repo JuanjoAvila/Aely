@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { requestBodyPrelude } from "./request-body.mjs";
+import { requestBodyPrelude, datosPrelude } from "./request-body.mjs";
 import { transformSync } from "esbuild";
 import { loadPureLogicFromFile } from "../../scripts/load-pure-logic.mjs";
 
@@ -12,7 +12,7 @@ const shared = transformSync(read("supabase/functions/_shared/enablebanking.ts")
 const E = await import("data:text/javascript;base64," + Buffer.from(shared).toString("base64"));
 const demand = transformSync(read("supabase/functions/bank-sync/demand-window.ts"), {loader:"ts"}).code.replace(/^export /gm, "");
 const rate = transformSync(read("supabase/functions/_shared/ratelimit.ts"), {loader:"ts"}).code.replace(/^export /gm, "");
-export const handlerSource = index => '"use strict";\n' + requestBodyPrelude + rate + "\n" + demand + "\n" + transformSync(index.replace(/^import .*?;\r?\n/gm,""), {loader:"ts"}).code;
+export const handlerSource = index => '"use strict";\n' + requestBodyPrelude + (index.includes('../_shared/datos.ts') ? datosPrelude : '') + rate + "\n" + demand + "\n" + transformSync(index.replace(/^import .*?;\r?\n/gm,""), {loader:"ts"}).code;
 const src = handlerSource(process.env.H2_SERVER_FILE ? fs.readFileSync(process.env.H2_SERVER_FILE,'utf8') : read("supabase/functions/bank-sync/index.ts"));
 export const movement = (id="tx-1") => ({entry_reference:id, booking_date:"2026-09-15", transaction_amount:{amount:"12.50"},credit_debit_indicator:"DBIT",creditor:{name:"Comercio sintético"}});
 export const link = (name="CaixaBank", status="active") => ({id:name,aspsp_name:name,status,accounts:[{uid:name+"-cuenta"}]});

@@ -27,6 +27,9 @@ export function denoArgs(file) {
     "supabase/functions/delete-account/revocacion.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/_shared/errores-cerrados.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/_shared/brokers/handlers.test.ts": ["--allow-read=supabase/functions"],
+    // Leen el index.ts real de cada función (cartera compartida, 03/12). Mismos permisos que en run-tests.mjs.
+    "supabase/functions/_shared/datos-funciones.test.ts": ["--allow-read=supabase/functions"],
+    "supabase/functions/_shared/datos-caida.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/_shared/myinvestor-counter.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/bank-callback/generation-fence.test.ts": ["--allow-read=supabase/functions", "--fail-fast=1"],
     "supabase/functions/bank-sync/attempt-budget.test.ts": ["--allow-read=supabase/functions"],

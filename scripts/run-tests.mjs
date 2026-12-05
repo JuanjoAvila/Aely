@@ -389,6 +389,8 @@ const steps = [
   ["categorize-limitador", ["node", "tests/categorize-limitador.test.mjs"]],
   ["categorize-handler", ["node", "tests/categorize-handler.test.mjs"]],
   ["seguridad-hogar-eventos", ["node", "tests/seguridad-hogar-eventos.test.mjs"]],
+  ["datos-compartidos-sql", ["node", "tests/datos-compartidos-sql.test.mjs"]],
+  ["datos-myinvestor-sql", ["node", "tests/datos-myinvestor-sql.test.mjs"]],
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
@@ -485,6 +487,12 @@ const denoEnLista = [
   "supabase/functions/_shared/brokers/kraken.test.ts",
   "supabase/functions/_shared/brokers/ibkr.test.ts",
   "supabase/functions/_shared/brokers/handlers.test.ts",
+  // Cartera compartida con dos correos (P5): uid de datos solo si la BD lo confirma, el Atajo del
+  // invitado apunta al titular y el titular con miembros no puede borrar la cuenta.
+  "supabase/functions/_shared/datos.test.ts",
+  "supabase/functions/_shared/datos-funciones.test.ts",
+  // Fallo pasajero de la RPC = 503 sin escribir, con el index.ts real de cada función (verificación 03/12).
+  "supabase/functions/_shared/datos-caida.test.ts",
 ];
 const buscaDeno = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
   .flatMap((d) => d.isDirectory() ? buscaDeno(dir + "/" + d.name)
@@ -568,7 +576,7 @@ if (runDeno) {
       ? ["test", "--cached-only", "--no-lock", "--no-prompt", "--node-modules-dir=none", "--allow-read=supabase/functions,src/modules", "--fail-fast=1", testFile]
       : /myinvestor-(counter|token-race)\.test|bank-callback\/generation-fence\.test/.test(testFile)
       ? ["test", "--node-modules-dir=none", "--allow-read=supabase/functions", ...(testFile.includes("generation-fence.test") ? ["--fail-fast=1"] : []), testFile]
-      : /imports-fijos\.test|bank-sync\/demand-deadline\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test/.test(testFile)
+      : /imports-fijos\.test|bank-sync\/demand-deadline\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test|datos-(funciones|caida)\.test/.test(testFile)
       ? ["test", "--allow-read=supabase/functions", testFile]
       : testFile.includes("crypto.test")
       ? ["test", "--allow-env", testFile]

@@ -10,6 +10,7 @@ import { withCors } from "../_shared/cors.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { revocarSesionesGuardadas } from "../_shared/eb-revocar.ts";
+import { estadoBorrado } from "../_shared/datos.ts";
 
 Deno.serve(withCors(async (req: Request) => {
   try {
@@ -40,6 +41,14 @@ Deno.serve(withCors(async (req: Request) => {
     const { error: signErr } = await probe.auth.signInWithPassword({ email: user.email, password });
     if (signErr) return jsonResp({ ok: false, error: "contraseña incorrecta" }, 403);
 
+    /* Cartera compartida (docs/ios/CARTERA-COMPARTIDA.md §5): si el titular tiene miembros, el
+       CASCADE de app_state/expenses se llevaría también la cartera de la otra persona. Primero
+       tiene que sacarla. Todo lo de abajo borra por `user.id` (la identidad), nunca por el uid de
+       datos: el invitado se lleva lo suyo y su pertenencia, y la cartera común sigue intacta. */
+    const borrado = await estadoBorrado(admin, user.id);
+    if (borrado === "titular_con_miembros") return jsonResp({ ok: false, error: "titular_con_miembros" }, 409);
+    if (borrado === "duda") return jsonResp({ ok: false, error: "error" }, 503);
+
     /* P3-06 (auditoría 14/11): borrar la fila de `bank_links` NO cierra el consentimiento PSD2.
        Seguía vivo en Enable Banking hasta caducar (hasta 90 días) de una cuenta que ya no existe.
        Se revoca antes, como hace `bank-disconnect`, en paralelo y con el mismo tope de 8 s.
@@ -63,6 +72,8 @@ Deno.serve(withCors(async (req: Request) => {
     await admin.from("broker_links").delete().eq("user_id", user.id);
     await admin.from("bank_links").delete().eq("user_id", user.id);
     await admin.from("ingest_tokens").delete().eq("user_id", user.id);
+    // Su pertenencia también cae con el CASCADE de auth.users; se quita antes por si el borrado de Auth falla.
+    await admin.from("data_share_members").delete().eq("member_id", user.id);
 
     const { error: delErr } = await admin.auth.admin.deleteUser(user.id);
     // P3-09: el texto de Auth/PostgREST se queda en el servidor; al cliente, un código cerrado.

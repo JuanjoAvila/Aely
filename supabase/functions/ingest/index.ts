@@ -40,6 +40,7 @@ import {
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
 import { bucketKey, callerIp, rateLimit } from "../_shared/ratelimit.ts";
+import { duenoDeIngest } from "../_shared/datos.ts";
 import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMesMs, statsDelMes } from "../_shared/presupuesto.ts";
 import { readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
@@ -98,6 +99,13 @@ Deno.serve(async (req) => {
     logDescarte("token inválido", { tokenLength: token.length });
     return json({ ok: false, error: "token inválido" }, 403);
   }
+  // El token es de la persona, pero el gasto va a la cartera que ve: si es miembro de una
+  // compartida, la del titular (docs/ios/CARTERA-COMPARTIDA.md §5). Sin la migración, la suya.
+  // Si no se puede saber ni tras reintentar (BD caída), NO se apunta en la suya: 503. Android lo
+  // reintenta; el Atajo de iPhone no, así que ese gasto se pierde (docs/ios/ATAJOS.md, «Límites»).
+  const dueno = await duenoDeIngest(supabase, userId);
+  if (!dueno) return json({ ok: false, error: "datos_no_disponibles" }, 503);
+  userId = dueno;
 
   // 2) Parseo del cuerpo (JSON o form-urlencoded, compat MacroDroid)
   //    TOPE (SEC-01, 14/9): una notificación son unos cientos de caracteres. Sin tope, quien tenga un

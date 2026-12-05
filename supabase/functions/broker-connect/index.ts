@@ -6,6 +6,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { withCors } from "../_shared/cors.ts";
+import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { claveCifradoLista, decryptSecret, encryptSecret } from "../_shared/crypto.ts";
 import { brokerConnectHandler } from "../_shared/brokers/handlers.ts";
@@ -18,7 +19,8 @@ Deno.serve(withCors(brokerConnectHandler({
       global: { headers: { Authorization: req.headers.get("Authorization") || "" } },
     });
     const { data: { user } } = await supa.auth.getUser();
-    return user ? { id: user.id } : null;
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    return user ? { id: await uidDeDatos(supa, user.id, req) } : null;
   },
   admin: createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!),
   fetch: (url: string, init?: RequestInit) => fetch(url, init),

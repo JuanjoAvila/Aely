@@ -89,6 +89,8 @@ export function ingestFixture({ rows = [], mutate } = {}) {
           return { data: { user_id: token === 'synthetic-token-b' ? 'synthetic-b' : 'synthetic-a' }, error: null };
         }
         if (table === 'app_state') return { data: null, error: null };
+        // Cartera compartida (P5): nadie es miembro de otra, así que duenoDeIngest (real) devuelve el uid del token.
+        if (table === 'data_share_members') return { data: null, error: null };
         if (table === 'app_events') { events.push(payload); return { data: null, error: null }; }
         if (table !== 'expenses') throw Error('Unexpected table ' + table);
         const matching = () => stored.filter(r => filters.every(([op, k, v]) => op === 'eq' ? r[k] === v : op === 'in' ? v.includes(r[k]) : op === 'gte' ? r[k] >= v : op === 'lte' ? r[k] <= v : r[k] < v));
