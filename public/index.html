@@ -9503,6 +9503,27 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
    Va ANTES de `mergeExpensesFromCloud` y solo prepara sus entradas: devuelve las mismas
    referencias si no hay nada que proteger, para no reescribir el histórico en cada pull. */
 function catRuleKey(e){ return catKey(e&&e.merchant)+"|"+((e&&e.ent)||"")+"|"+((e&&e.noCard)?"0":"1"); }
+/* ALIAS DE COMERCIO POR CÓDIGO (#754-6, 05/12/2026). Trade Republic avisa a veces con el código
+   del comercio («Gastaste 4,50 € en 1801086») y él quiere llamarlo por su nombre. El nombre se
+   guarda por código en `state.merchantAlias` (viaja con el estado, como `catRules`) y solo cambia
+   lo que SE VE: la fila conserva `merchant` = código porque forma parte de la clave de borrados
+   (`keyOfExpense`) y del casado del aviso de TR con el de Wallet. Así vale para los pagos pasados
+   y para los siguientes con ese código sin reescribir nada. Las apuntadas a mano no tienen código. */
+const COMERCIO_CODIGO_RE=/^\d{4,}$/;
+function comercioCodigo(e){
+  const m=String((e&&e.merchant)||"").trim();
+  return e&&!isManualExpenseSource(e.source)&&COMERCIO_CODIGO_RE.test(m)?m:"";
+}
+function comercioVisto(e,alias){
+  const c=comercioCodigo(e),a=c&&alias&&Object.prototype.hasOwnProperty.call(alias,c)?alias[c]:"";
+  return typeof a==="string"&&a.trim()?a.trim():((e&&e.merchant)||"");
+}
+// → el mapa nuevo; nombre vacío o igual al código lo olvida.
+function comercioAliasPon(alias,codigo,nombre){
+  const out=Object.assign({},alias||{}),n=String(nombre||"").trim();
+  if(!n||n===codigo) delete out[codigo]; else out[codigo]=n;
+  return out;
+}
 function catStaleAfter(e, newCat){
   if(!e || e.category===newCat || isManualExpenseSource(e.source)) return e&&e.catStale;
   const prev=(e.catStale||[]).filter(function(c){ return c!==newCat; });
@@ -10806,7 +10827,7 @@ Object.assign(LANG.es,{
   // INC-0410 es: límite de la ayuda del reparto.
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
-  h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
+  h_ru:"Round up: tu banco redondea cada compra con tarjeta al euro y lo invierte. Saveback: un % de regalo por pagar con ella.",
 });
 
 
@@ -12299,14 +12320,26 @@ function recompensasEstimadas(state, acc, gastos, mesMs, manual){
 /* Solo una posición de TR puede recibirlos: TR invierte el redondeo en su casa, nunca en un fondo de
    otro bróker. Un `rewardInv` que apunte a otro (lo dejaba elegir el ajuste viejo, sin filtrar) no es
    destino: el aviso queda pendiente hasta elegir una de TR (filtro de diseño 237, F3). */
-function posicionesTR(state){
-  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent==="trade_republic"; });
+/* CUALQUIER BANCO (#754-3, 04/12/2026): «no sólo TRADE republic, hay otros bancos que permiten una u
+   otra o ambas cosas». Cada cuenta guarda los suyos (`roundup`, `saveback`, `rewardInv`, `savebackInv`)
+   y su destino es una posición de SU banco. Sin banco = Trade Republic, como siempre: los datos viejos
+   no se mueven. */
+function posicionesRecompensa(state, ent){
+  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent===ent; });
 }
-function destinoRecompensa(state, k){
-  const acc=((state&&state.accounts)||[]).find(function(a){ return a && a.ent==="trade_republic"; });
+function posicionesTR(state){ return posicionesRecompensa(state, "trade_republic"); }
+// La cuenta de ese banco que guarda sus recompensas: la de gasto diario si hay varias (la de siempre en TR).
+function cuentaRecompensa(state, ent){
+  const cs=((state&&state.accounts)||[]).filter(function(a){ return a && a.ent===ent; });
+  return cs.find(function(a){ return a.spendFrom; }) || cs[0] || null;
+}
+function recompensaActiva(acc){ return !!acc && ((acc.roundup||0)>0 || !!acc.saveback); }
+function destinoRecompensa(state, k, ent){
+  ent=ent||"trade_republic";
+  const acc=cuentaRecompensa(state, ent);
   if(!acc) return null;
   const id=k==="saveback" && acc.savebackInv!=null ? acc.savebackInv : acc.rewardInv;
-  return id ? (posicionesTR(state).find(function(i){ return i.id===id; })||null) : null;
+  return id ? (posicionesRecompensa(state, ent).find(function(i){ return i.id===id; })||null) : null;
 }
 const RECOMPENSA_VENTANA_MS=120*864e5;
 /* Avisos que aún no están en ninguna posición (sin destino elegido, o sin tipo de cambio para una en
@@ -17735,7 +17768,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
                   tocable(function(){ if(onGoGastos) onGoGastos(e); })),
                 React.createElement("div",{className:"tile",style:{background:(c.color||"#5FD08A")+"22"}}, c.icon||"📦"),
                 React.createElement("div",{style:{flex:1,minWidth:0}},
-                  React.createElement("div",{className:"nm"}, e.merchant||catName(e.category)),
+                  React.createElement("div",{className:"nm"}, comercioVisto(e,state.merchantAlias)||catName(e.category)),
                   React.createElement("div",{className:"meta"}, catName(e.category)+(recibo?" · "+recibo:""))
                 ),
                 React.createElement("div",{className:"am num"+(pos?" pos":"")}, (pos?"+":"")+eur(Math.abs(e.amount)))
@@ -18876,13 +18909,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // La ficha sube cuando Gastos ya ha llegado (ver `mcTrasLlegar`), no a mitad del carrusel.
       // Sin cancelarla al limpiar: `clearFocus` vacía `focusExp` en este mismo paso y la anularía.
       mcTrasLlegar(function(){ return document.querySelector(".gx-root"); },function(){
-        setDetailId(porId.id); setEditExp({id:porId.id, merchant:porId.merchant||"", amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
+        setDetailId(porId.id); setEditExp({id:porId.id, merchant:comercioVisto(porId,state.merchantAlias), amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
       });
       if(clearFocus) clearFocus();
       return;
     }
     if(cands[0]){
-      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:cands[0].merchant||"", amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
+      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:comercioVisto(cands[0],state.merchantAlias), amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
       if(clearFocus) clearFocus();
       return;
     }
@@ -18892,7 +18925,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // pareja 2026-07-10, punto 8). Si en 12s no aparece, abrimos el más reciente como antes.
     const tm=setTimeout(function(){
       const e=(state.expenses||[]).slice().sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); })[0];
-      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
+      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
       if(clearFocus) clearFocus();
     }, 12000);
     return function(){ clearTimeout(tm); };
@@ -18903,7 +18936,21 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const amt=locked?Math.abs(orig.amount):(parseFloat(String(ed.amount).replace(',','.'))||0);
     if(amt<=0){ showToast(t("g_invalid")); return; }
     const signed=locked?orig.amount:(ed.income? -amt : amt);
-    const merch=(ed.merchant||"").trim()||orig.merchant;
+    let merch=(ed.merchant||"").trim()||orig.merchant;
+    /* Comercio que llega como código (#754-6): el nombre que le pone es un alias por código
+       (`comercioAliasPon`, 00-core) y la fila sigue con su código, que es su clave. */
+    const codigo=comercioCodigo(orig);
+    let aliasMap=state.merchantAlias||{};
+    let aliasCambio=false;
+    if(codigo){
+      if(merch!==comercioVisto(orig,aliasMap)){
+        aliasMap=comercioAliasPon(aliasMap,codigo,merch);
+        aliasCambio=true;
+        const nuevo=aliasMap;
+        set(function(s){ return Object.assign({},s,{merchantAlias:comercioAliasPon(s.merchantAlias,codigo,nuevo[codigo]||"")}); });
+      }
+      merch=orig.merchant;
+    }
     /* NO se pone `editExp` a null: eso CONGELABA LA PANTALLA (bug suyo 2026-08-17, «al modificarlo
        y guardarlo se bloquea, solo si tiras para atrás puedes seguir»). El sheet decide si pintarse
        con `!exp || !editExp`, pero sus candados (`useSheetSwipe`, que pone `overflow:hidden` y se
@@ -18916,12 +18963,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        vaciar el estado de edición era justo lo contrario. Ahora se deja sincronizado con lo
        guardado, que es lo que ese comentario prometía. */
     const sincroniza=function(e){
-      setEditExp({ id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount),
+      setEditExp({ id:e.id, merchant:comercioVisto(e,aliasMap), amount:montoEditable(e.amount),
         income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10) });
     };
     const origDay=String(orig.date||"").slice(0,10);
     const newDay=String(ed.date||origDay).slice(0,10);
-    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); return; }   // sin cambios
+    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); if(aliasCambio) showToast(t("g_edited")); return; }   // sin cambios
     // Renombrar cualquier negativo conserva su categoría: el signo no decide que sea ingreso.
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
@@ -19081,6 +19128,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // El concepto también se busca: si tu padre busca «alquiler» tiene que salir el bizum
         // cuyo mensaje lo dice, aunque el título sea solo el nombre de la persona (2026-07-24).
         const hay=(e.merchant||"").toLowerCase().indexOf(needle)!==-1
+          || comercioVisto(e,stateDef.merchantAlias).toLowerCase().indexOf(needle)!==-1
           || String(e.note||"").toLowerCase().indexOf(needle)!==-1
           || catName(e.category).toLowerCase().indexOf(needle)!==-1;
         if(!hay) continue;
@@ -19090,7 +19138,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return sortExpensesForDisplay(out,stateDef);
     // `state.settings`/`state.accounts` van en las dependencias porque `expenseBucket` los lee
     // (qué bancos son de gasto diario): cambiar eso tiene que re-filtrar la lista.
-  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo]);
+  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias]);
 
   /* El asa reclamaba el dedo para ordenar y se fue: le robaba ancho al comercio en cada fila
      (DIS-14). Ahora se REORDENA CON PULSACIÓN LARGA sobre la fila entera (petición del dueño,
@@ -19397,7 +19445,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Abrir la ficha de un movimiento. useCallback = referencia ESTABLE: si cambiara en cada render,
   // el React.memo de MovRow no serviría para nada y volveríamos al problema de siempre.
   const editDe=function(e){
-    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
+    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
   };
   const openDetail=useCallback(function(e){
     if(Date.now()<suppressOpenRef.current) return;
@@ -20189,11 +20237,11 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("span",{className:"gx-dia-t"},etiquetaDia(d)),
                   tot && React.createElement("span",{className:"gx-dia-tot num","data-testid":"gastos-dia-total"},tot)),
                 d.rows.map(function(g){
-                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, l:g.l, onOpen:openDetail, l10n:l10nKey,
+                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey,
                     bucket:g.bucket,recibo:g.recibo,conBanco:variosBancos,reordenable:d.rows.length>1});
                 }),
                 d.gris.slice().sort(function(a,b){ return GX_GRIS[a.kind].ord-GX_GRIS[b.kind].ord; }).map(function(g){
-                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
+                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, alias:state.merchantAlias, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
                 }));
             }),
         // El colchón: lo que falta por pintar, estimado, para que un fling no se estrelle aquí.
@@ -20517,7 +20565,7 @@ function gastosDePortada(s, n){
   }
   return out;
 }
-function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
+function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
   const [open,setOpen]=useState(false);
   const def=GX_GRIS[g.kind];
   const toggle=function(){ setOpen(function(o){ return !o; }); mcTickHaptic(); };
@@ -20539,7 +20587,7 @@ function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
       React.createElement("div",{className:"gx-gris-inner"},
         g.items.map(function(it){
           const e=it.e, bk=expenseBankOf(e);
-          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:e.merchant;
+          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:comercioVisto(e,alias);
           const fecha=new Date(it.ms).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"});
           return React.createElement("button",{key:e.id,type:"button",className:"gx-gris-it","data-gris-id":e.id,tabIndex:open?0:-1,onClick:function(){ onOpen(e); }},
             React.createElement("span",{className:"gx-gris-it-txt"},
@@ -20783,13 +20831,13 @@ function gxReorden(lista, op){
    `l10n` (idioma|símbolo de moneda) es un prop a posta: catName/entOf/eur leen globales que memo
    no puede ver, así que sin él cambiar de idioma o de moneda dejaría las filas en el idioma viejo.
    `onOpen` tiene que ser ESTABLE (useCallback) o el memo no sirve de nada. */
-const MovRow=React.memo(function MovRow({e, l, onOpen, bucket, recibo, conBanco, reordenable}){
+const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, conBanco, reordenable}){
   // `bucket` (string) lo pasa el padre: si se pasara `state` entero, el memo no acertaría nunca.
   const c=catOf(e.category);
   const isIncome=e.amount<0;
   const bk=expenseBankOf(e);
   const pendingName=!!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant);
-  const shownName=pendingName?e.renamePending.merchant:e.merchant;
+  const shownName=pendingName?e.renamePending.merchant:(alias||e.merchant);
   const note=expenseNote(e);   // concepto del bizum / descripción del banco (2026-07-24)
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
@@ -21131,7 +21179,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const dateIso=String(editExp.date||exp.date||"").slice(0,10);
   const closeSave=function(){ saveEdit(exp); };   // blur solo guarda; no cierra (cerrar al cambiar cat saltaba de pantalla — feedback 2026-07-17)
   const doDel=function(){
-    askConfirm({ title:tf("v4_exp_del_q",{name:(exp.merchant||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
+    askConfirm({ title:tf("v4_exp_del_q",{name:(comercioVisto(exp,state.merchantAlias)||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
       .then(function(yes){ if(!yes) return; swipe.close(function(){ delExpense(exp); onClose(true); }); });
   };
   const lockedToast=function(){ showToast(t("f_locked_toast")); };
@@ -24103,12 +24151,14 @@ function Projection({invested, defMonthly, state, currency, fmt, fmt0}){
    diseño 237 lo vio ofreciendo uno de MyInvestor, escondido al final de una fila con scroll. Ahora
    es una lista a todo el ancho, con el nombre entero y ✓ en la elegida. */
 function DestinoRecompensas({state,set}){
-  const tr=state.accounts.find(function(a){ return a.ent==="trade_republic"; });
-  const pos=posicionesTR(state);
+  // El banco de la tarjeta que lo pinta (#754-3): sus posiciones y su cuenta.
+  const ent=arguments[0].ent;
+  const tr=ent ? cuentaRecompensa(state, ent) : null;
+  const pos=posicionesRecompensa(state, ent);
   if(!tr || !pos.length) return null;
   const pon=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.id===tr.id?Object.assign({},a,patch):a; })}); }); };
   const grupo=function(k){
-    const actual=destinoRecompensa(state, k), campo=k==="roundup"?"rewardInv":"savebackInv";
+    const actual=destinoRecompensa(state, k, ent), campo=k==="roundup"?"rewardInv":"savebackInv";
     return React.createElement("div",{key:k,className:"rw-dest","data-rw":k},
       React.createElement("div",{className:"mlabel rw-dest-t"}, t(k==="roundup"?"rw_ru":"rw_sb")),
       pos.map(function(i){
@@ -24123,8 +24173,13 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
-function InvestmentRewards({state,set}){
-  const trAcc=state.accounts.find(function(a){ return a.spendFrom; });
+/* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
+   cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
+   total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
+   demás se elige si hay Round up, Saveback o ambos, y a qué posición va. Sin `ent`, la de gasto. */
+function InvestmentRewards({state,set,ent}){
+  const trAcc=ent ? cuentaRecompensa(state, ent) : state.accounts.find(function(a){ return a.spendFrom; });
+  const gasto=!!(trAcc&&trAcc.spendFrom);
   const monthStartMs=+startOfMonth();
   // Cartera permanece montada aunque no sea la pestaña visible. Antes este cálculo solo vivía
   // dentro de Herramientas; al traerlo a la portada no podemos recorrer todo el histórico en cada
@@ -24135,7 +24190,8 @@ function InvestmentRewards({state,set}){
     return Object.assign({hay:trAcc?recompensasReales(state, trAcc.ent, monthStartMs, +new Date(d.getFullYear(), d.getMonth()+1, 1)).hay:{}}, recompensasDelMes(state, trAcc, monthStartMs));
   },[state.expenses,state.fixed,state.oneoffs,state.reciboNo,monthStartMs,trAcc&&trAcc.roundup,trAcc&&trAcc.saveback]);
   if(!trAcc) return null;
-  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.spendFrom?Object.assign({},a,patch):a; })}); }); };
+  const esEsta=function(a){ return trAcc.id!=null ? a.id===trAcc.id : (a.ent===trAcc.ent && !!a.spendFrom===gasto); };
+  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return esEsta(a)?Object.assign({},a,patch):a; })}); }); };
   const setTot=function(v){ set(function(s){ return Object.assign({},s,{trRewardsTotal:v}); }); };
   const numOrNull=function(v){ v=String(v).trim(); return v===""?null:(parseFloat(v.replace(',','.'))||0); };
   const mult=trAcc.roundup||0;
@@ -24145,20 +24201,21 @@ function InvestmentRewards({state,set}){
   const invName=iv?iv.name:t("ru_pick");
   /* La cabecera dice adónde va: «desactivado» con un destino elegido se contradecía (filtro de
      diseño 237, F3). «Desactivado» solo sin destino, sin multiplicador y sin Saveback. */
-  const dRu=destinoRecompensa(state,"roundup");
+  const dRu=destinoRecompensa(state,"roundup",trAcc.ent);
   const sub=dRu?tf("ru_sub_dest",{name:dRu.name}):mult>0?tf("ru_sub_on",{m:mult}):trAcc.saveback?t("rw_sb"):t("ru_sub_off");
   const activo=!!(dRu||mult>0||trAcc.saveback);
-  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:"inv_ru",help:t("h_ru")},
+  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:gasto?"inv_ru":"inv_ru_"+trAcc.ent,help:t("h_ru")},
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",marginBottom:6}},t("ru_mult")),
     React.createElement("div",{className:"curtoggle ru-mult"},
       RU_MULTS.map(function(m){ return React.createElement("button",{key:m,type:"button",className:"curbtn inv-tap"+(mult===m?" on":""),onClick:function(){ setTr({roundup:m}); }}, m===0?t("ru_off"):"×"+m); })),
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"12px 0 6px"}},t("ru_dest")),
-    React.createElement(DestinoRecompensas,{state:state,set:set}),
+    React.createElement(DestinoRecompensas,{state:state,set:set,ent:trAcc.ent}),
     React.createElement("button",{type:"button",className:"costtoggle",style:{marginTop:12},role:"switch","aria-checked":!!trAcc.saveback,onClick:function(){ setTr({saveback:!trAcc.saveback}); }},
       React.createElement("span",{className:"cbx"+(trAcc.saveback?" on":"")}, trAcc.saveback?"✓":""),
       React.createElement("span",null,t("ru_saveback"))),
-    // Estos campos modelan el efectivo de TR; se conservan juntos para que el resumen y el
-    // cierre mensual sigan leyendo exactamente las mismas preferencias.
+    // Estos campos modelan el efectivo de la cuenta de gasto; se conservan juntos para que el resumen
+    // y el cierre mensual sigan leyendo exactamente las mismas preferencias. Solo en ella.
+    gasto && React.createElement(React.Fragment,null,
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
@@ -24178,7 +24235,7 @@ function InvestmentRewards({state,set}){
       React.createElement("span",{className:"muted"},t("ru_total")),
       React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
-    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio"))
+    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
 }
 
@@ -24639,11 +24696,17 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           // .v4-inv-drop: el mismo «rise» suave del resto de la app — antes las posiciones
           // aparecían de golpe al desplegar el bróker (feedback 2026-07-21).
           open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
-            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}))
+            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}),
+            // Round up y Saveback de este banco, dentro de su ficha (#754-3): antes iba suelta bajo la lista.
+            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]}))
         );
         })
       ),
-      React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set}))
+      /* Datos viejos: la cuenta de gasto con Round up o Saveback y ninguna posición de su banco no tiene
+         ficha donde ir; sin esto no se podría apagar lo que ya resta del saldo. */
+      (function(){ const g=state.accounts.find(function(a){ return a.spendFrom; });
+        return g && recompensaActiva(g) && !posicionesRecompensa(state, g.ent).length
+          && React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set,ent:g.ent})); })()
     )
   );
 }
@@ -40245,7 +40308,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="529b55280f4f7eca28303cf1cd2985878ee76076867eaf4d6daeb752505af3f6";
+var _rnSha="77921a1a07f04333741a874699024dd91582c97d3006a54f427637e368902f4e";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
