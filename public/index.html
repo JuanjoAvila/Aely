@@ -8140,6 +8140,7 @@ function expenseBankOf(e){
   if(e.ent) return e.ent;
   const s=String(e.source||"");
   if(s==="macrodroid"||s==="tr"||s.indexOf("native:trade_republic#")===0) return "trade_republic";
+  if(s==="myinvestor") return "myinvestor";      // aviso de MyInvestor (#754): la compra de su fondo
   if(s.indexOf("ob:")===0) return partirEntDeuda(s.slice(3).split("#")[0]).ent;   // «#dup» = posible repetido (B09-D); «~deuda.» = cuota
   // El histórico lleva las mismas marcas («~recibo.», «#dup», «#n2») y el banco tiene que salir igual de limpio.
   if(s.indexOf("ob-hist:")===0) return partirEntDeuda(s.slice(8).split("#")[0]).ent;
@@ -11807,6 +11808,10 @@ function expenseSaleDelSaldo(e, s){
   if(e.possibleDup) return false;
   // El Saveback que avisa TR no sale de tu efectivo: lo pone TR y va directo al fondo (`recompensaDe`).
   if(e.category==="inversion" && recompensaDe(e)==="saveback") return false;
+  // La compra del fondo que avisa MyInvestor (#754): el traspaso entra en su cuenta y sale al fondo en
+  // el mismo paso, neto 0 en el efectivo; el dinero va a la posición (`aplicarRecompensasTR`).
+  // En línea, sin función nueva: este lector lo vigila el registro de tandas (beta-sources.json).
+  if(e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo") return false;
   /* El cargo de un recibo del Plan (`cargoDeRecibo`, 12/10/2026) se ve en la lista pero no mueve
      NINGUNA cifra, sea cual sea el rol del banco: el recibo ya resta por calendario
      (`monthNetForAccount`) y esta fila antes ni existía. Dejarla contar lo restaría dos veces
@@ -12432,7 +12437,8 @@ function revertirRecompensa(state, id){
   // Una entrada compactada (más de un año, sin `inv` ni `x`) tampoco: borrarla haría que el aviso
   // volviera a contar como pendiente con la posición ya sumada (re-revisión 236).
   if(!f || f.puente || (!f.inv && !f.x)) return state;
-  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.eur) : state;
+  // La compra de fondo de MyInvestor (`k:"fondo"`, #754) no sumó al acumulado de recompensas de TR.
+  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.k==="fondo"?0:f.eur) : state;
   const nuevo=Object.assign({},led); delete nuevo[id];
   return Object.assign({},s,{ trRecompensas:nuevo });
 }
@@ -12457,9 +12463,52 @@ function avisoRecompensaGemelo(state, e){
    · El PRIMER aviso de cada tipo apaga para siempre su estimación (`trAvisosDesde`) y deshace la del
      último cierre de mes (`trCierreEstimado`): ese dinero lo paga ahora el aviso real (P2-E).
    Pura; devuelve el MISMO estado si no hay nada nuevo (corre en un efecto con cada cambio). */
+/* LA COMPRA DEL FONDO QUE AVISA MYINVESTOR (#754 punto 4, encargo del dueño 04/12/2026). El aviso
+   «Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta» llega como Inversión con el fondo de comercio y
+   `obName` «Compra de fondo» (ingest). El dinero entra en la cuenta y sale al fondo en el mismo paso
+   (neto 0 en el efectivo, `expenseSaleDelSaldo`) y se suma UNA vez a la posición de MyInvestor que case
+   por nombre: todas las palabras propias de la posición («MSCI World») tienen que estar en el fondo.
+   Lo ya sumado vive en el MISMO libro `trRecompensas[id]` (`k:"fondo"`, con su copia `x`): viaja con las
+   inversiones, y borrar la fila (lápida) o sacarla de Inversión lo devuelve igual que un Round up; si el
+   aviso vuelve a llegar, la lápida lo corta. Sin posición que
+   case, o con dos, no se suma a ninguna. Si el puente de MyInvestor leyó la posición después del aviso
+   (`brokerAt`), su cifra ya lo incluye. Pura; devuelve el MISMO estado si no hay nada nuevo. */
 function aplicarRecompensasTR(state, nowMs){
+  // Las compras de fondo de MyInvestor (#754, comentario de arriba). En línea, sin función nueva que
+  // vigilar: este efecto lo vigila el registro de tandas (beta-sources.json).
+  const comprasFondo=function(state){
+    const exps=(state&&state.expenses)||[];
+    const filas=exps.filter(function(e){ return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo"; });
+    if(!filas.length) return state;
+    const prev=state.trRecompensas||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
+    const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
+    const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
+    let s=state, led=null;
+    filas.forEach(function(e){
+      const ms=dateMs(e.date);
+      if(prev[e.id] || (led&&led[e.id]) || e.possibleDup || e.pending || e.autoGemelo || !(Number(e.amount)>0) || !(ms>=desde) || expenseIsTombstoned(e,del)) return;
+      const fondo=palabras(e.merchant);
+      const casan=(s.investments||[]).filter(function(i){
+        if(!i || i.ent!=="myinvestor") return false;
+        const p=palabras(i.name);
+        return p.length>0 && p.every(function(w){ return fondo.indexOf(w)>=0; });
+      });
+      if(casan.length!==1) return;
+      const inv=casan[0], eur=+Number(e.amount).toFixed(2);
+      if(!led) led=Object.assign({},prev);
+      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true, x:Object.assign({},e) }; return; }
+      const c=fromEurAmt(eur, inv.cur||"EUR", s);
+      if(c==null){ delete led[e.id]; return; }
+      const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
+      const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
+      s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
+      led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:Object.assign({},e) };
+    });
+    if(!led) return state;
+    return Object.assign({},s,{ trRecompensas:led });
+  };
   const filas=filasRecompensa(state), prev=(state&&state.trRecompensas)||{};
-  if(!filas.length && !Object.keys(prev).length) return state;
+  if(!filas.length && !Object.keys(prev).length) return comprasFondo(state);
   const desde=nowMs-RECOMPENSA_VENTANA_MS, del=expenseDeletedSet(state);
   let led=null, s=state;
   const libro=function(){ if(!led) led=Object.assign({},prev); return led; };
@@ -12518,14 +12567,15 @@ function aplicarRecompensasTR(state, nowMs){
       trRewardsTotal:+(((s.trRewardsTotal||0)+eur)).toFixed(2) });
     libro()[e.id]={ k:k, d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:x };
   });
-  if(!led && s===state) return state;
+  if(!led && s===state) return comprasFondo(state);
   if(led){
     // Pasado el año ya no se deshace nada: se compacta a {k, d} para que no crezca, pero NO se borra
     // (sin entrada, `recompensasPendientes` lo volvería a contar).
     Object.keys(led).forEach(function(id){ const f=led[id]; if(f && !(f.d>=nowMs-365*864e5) && f.x) led[id]={ k:f.k, d:f.d }; });
     s=Object.assign({},s,{ trRecompensas:led });
   }
-  return s;
+  // Las compras de fondo de MyInvestor (#754) van en la misma pasada: mismo efecto, tras un pull bueno.
+  return comprasFondo(s);
 }
 
 /* ---- Metas de ahorro (#15): helpers de progreso/previsión + celebración ---- */
@@ -18828,7 +18878,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         /* Round up / Saveback de TR (revisión 236, P1-B): su dinero lo suma `aplicarRecompensasTR` una vez
            y lo apunta en `trRecompensas`. Aquí no se compra (ni por el aviso ni por su «Movimiento» del
            banco), y sacarlo de Inversión devuelve lo que sumó; si vuelve, lo suma otra vez el efecto. */
-        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e);
+        // La compra de fondo que avisa MyInvestor (#754) también la suma ese efecto, no esta ficha.
+        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
         } else if(!wasInv && willBeInv && esAviso){
@@ -29520,9 +29571,10 @@ const gemeloCache=new WeakMap(), gemeloDatosCache=new WeakMap(), gemeloDiasCache
    inversión ejecutado» en Inversión con nombre fijo; el banco trae luego el cargo, a veces como
    «Movimiento» y a veces con el texto del plan («Savings plan execution …»). Ese cargo con texto también
    es la otra mitad del aviso, pero SOLO de un aviso de plan: una compra con tarjeta del mismo importe no
-   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). En línea y sin funciones
+   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). Igual el cargo de MyInvestor
+   (#754): la otra mitad del aviso «Compra de fondo», venga con el nombre del fondo o como «Movimiento». En línea y sin funciones
    nuevas: las dos funciones las vigila el registro de tandas (beta-sources.json). */
-function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
+function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="myinvestor"&&Number(e.amount)>0)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
 // El Saveback que avisa TR no es la otra mitad de ningún cargo: su banco trae DOS apuntes (abono y
 // retirada) que se neutralizan entre ellos (`reconcileObDupes`). Esconder solo la retirada dejaría el
 // abono subiendo el saldo (16/11/2026). Se mira en línea —su `obName` fijo, que solo pone `ingest`— y
@@ -29918,7 +29970,7 @@ function reconcileGemelosAutomaticos(s,prev){
     // La revisión contra manuales no puede saltar a un aviso por el orden del extracto.
     // Sin candidato manual, el ingreso genérico histórico conserva su emparejado de siempre.
     const manuales=group.filter(function(m){return isManualExpenseSource(m.source)&&m.category==="ingreso"&&!m.possibleDup&&!m.pending&&!m.reciboId&&!m.debtId;});
-    const hayPlan=notices.some(function(a){return a.category==="inversion"&&String(a.obName!=null?a.obName:(a.merchant||"")).trim()==="Plan de inversión";});
+    const hayPlan=notices.some(function(a){const n=String(a.obName!=null?a.obName:(a.merchant||"")).trim();return a.category==="inversion"&&(n==="Plan de inversión"||n==="Compra de fondo");});
     const banks=group.filter(function(e){return gemeloBancoAutomatico(e)&&(hayPlan||sinComercioReal(e.obName!=null?e.obName:e.merchant))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
     // Un histórico sin #dup puede contener «son distintos» de 117. Solo una notificación
     // NUEVA permite emparejar un banco sin pregunta; abrir una cartera nunca revoca esa respuesta.
@@ -40542,7 +40594,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="4e71a3b1551b5574d1771d09f5608cc6c93902ee36698ec69ec80e22a62ab3ed";
+var _rnSha="e6a1b450f267b000f70eacb2203462c3cb3088f30f7eb04f1970e5966734446d";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

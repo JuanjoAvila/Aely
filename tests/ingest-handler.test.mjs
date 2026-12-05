@@ -318,5 +318,21 @@ await t("handler completo: el plan de inversión ejecutado entra en Inversión",
   assert.equal(fila.ob_name,"Plan de inversión");assert.equal(fila.no_card,true);
   if(pl.data.month){assert.equal(pl.data.month.counts,0);assert.equal(pl.data.month.cashCounts,1);}
 });
+// Compra del fondo de MyInvestor (#754, aviso real del 04/12/2026): Inversión con el fondo de comercio,
+// marca propia «myinvestor» (no TR) y el mismo aviso repetido no crea otra fila.
+await t("handler completo: la compra del fondo de MyInvestor entra en Inversión con su marca",async()=>{
+  const env=fakeDb({});
+  const body={fuente:"myinvestor",titulo:"Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta",texto:"Se ha realizado un cargo de -499,99 € en tu cuenta",fecha:String(Date.now()),evento:"mi-754-1"};
+  const r=await post(env,body);
+  assert.equal(r.data.ok,true);assert.equal(r.data.tipo,"inversion");assert.equal(r.data.importe,499.99);
+  const fila=env.rows.find(f=>f.comercio==="FIDELITY MSCI WORLD INDEX P AC");
+  assert.ok(fila,"falta la fila del fondo");
+  assert.equal(fila.ob_name,"Compra de fondo");assert.equal(fila.cat,"inversion");assert.equal(fila.source,"myinvestor");
+  const otra=await post(env,body);
+  assert.equal(otra.data.skipped,true,"el mismo aviso otra vez no es otra compra");
+  assert.equal(env.rows.filter(f=>f.cat==="inversion").length,1);
+  const recibo=await post(env,{fuente:"myinvestor",titulo:"Cargo de RECIBO ENDESA ENERGIA en tu cuenta",texto:"Se ha realizado un cargo de -54,20 € en tu cuenta",fecha:String(Date.now()),evento:"mi-754-2"});
+  assert.equal(recibo.data.skipped,true);
+});
 if (failures) process.exitCode = 1;
 else console.log("  ok");

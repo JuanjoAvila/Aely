@@ -242,7 +242,25 @@ export function nombreInversionTR(texto: string, titulo: string): string {
  * · "wallet" → Google Wallet. **El título ES el nombre del comercio** y el importe va en el texto
  *              («10638 CORNELLA SPLAU SC» / «76,08 € con Trade Republic Visa Card ••9116»).
  */
-export type Fuente = "tr" | "wallet";
+export type Fuente = "tr" | "wallet" | "myinvestor";
+
+/* LA APORTACIÓN AL FONDO DE MYINVESTOR SE APUNTA POR SU AVISO (#754 punto 4, encargo del dueño 04/12/2026).
+   Aviso real: título «Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta», texto «Se ha realizado un
+   cargo de -499,99 € en tu cuenta». Es el dinero que llega a la cuenta y sale al fondo en el mismo paso:
+   entra en Inversión con el NOMBRE DEL FONDO como comercio y `ob_name` fijo «Compra de fondo»; la app lo
+   suma a la posición que case (`aplicarComprasFondo`, 01-i18n.js) y lo empareja con el cargo del banco
+   (como el plan de TR, #684b). Solo un cargo YA hecho y de algo que es un fondo: un recibo domiciliado
+   («Cargo de RECIBO ENDESA …») o cualquier otro aviso de MyInvestor sigue fuera. */
+export const NOMBRE_COMPRA_FONDO = "Compra de fondo";
+const RE_FONDO = /\b(index|indice|fund|fondo|fi|etf|ucits|msci|ftse|s&p|stoxx|nasdaq|acc|ac|dist|clase|class|cartera)\b/;
+export function fondoMI(texto: string, titulo: string): string | null {
+  const m = limpiarTexto(titulo || "").trim().match(/^cargo de (.+?) en tu cuenta\.?$/i);
+  if (!m) return null;
+  const t = norm(limpiarTexto(texto || ""));
+  if (!/\bse ha realizado un cargo de\b/.test(t) || RE_NEGADO.test(t)) return null;
+  if (!RE_FONDO.test(norm(m[1])) || !(extraerImporte(texto) > 0)) return null;
+  return m[1].trim();
+}
 
 export function clasificar(texto: string, titulo: string, fuente: Fuente = "tr"): Tipo {
   return clasificarConMotivo(texto, titulo, fuente).tipo;
@@ -285,6 +303,8 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      detrás del « en ». Pero en Wallet el comercio va en el TÍTULO, así que el mismo bug volvería
      entero por la otra puerta: un «BAR STOP» o un «CÓDIGO BCN» en el título de Wallet se
      descartaría como ruido. Con `wallet` el título se deja fuera de las dos búsquedas. */
+  // MyInvestor solo aporta la compra de su fondo; el resto de sus avisos no es gasto de nadie.
+  if (fuente === "myinvestor") return fondoMI(texto, titulo) ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "myinvestor: no es compra de fondo" };
   const escaneable = fuente === "wallet" ? "" : titulo;
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
