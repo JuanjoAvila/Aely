@@ -368,6 +368,7 @@ const steps = [
   ["cifras-por-idioma", ["node", "tests/cifras-por-idioma.test.mjs"]],
   ["rol-cuenta-sin-salto", ["node", "tests/rol-cuenta-sin-salto.test.mjs"]],
   ["rol-cuenta-inversion", ["node", "tests/rol-cuenta-inversion.test.mjs"]],
+  ["cuenta-tres-usos", ["node", "tests/cuenta-tres-usos.test.mjs"]],
   ["ota-bases-espejo", ["node", "tests/ota-bases-espejo.test.mjs"]],
   ["hist-dia-local", ["node", "tests/hist-dia-local.test.mjs"]],
   ["hist-fecha-que-baila", ["node", "tests/hist-fecha-que-baila.test.mjs"]],

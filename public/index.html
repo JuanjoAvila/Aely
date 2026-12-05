@@ -3644,6 +3644,14 @@
     flex:0 0 auto;margin-top:2px;}
   .v4-ficha-op.on .v4-ficha-radio{border-color:var(--mint);
     background:radial-gradient(circle,var(--mint) 0 45%,transparent 46%);}
+  /* Multi-selección (#754): misma fila, casilla redondeada con ✓ en vez del punto de la radio. */
+  .v4-ficha-radio.v4-ficha-check{border-radius:5px;position:relative;
+    transition:background-color .18s ease,border-color .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check{background:var(--mint);}
+  .v4-ficha-radio.v4-ficha-check::after{content:"";position:absolute;left:4px;top:0px;width:4px;height:8px;
+    border:solid var(--bg,#120c1f);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);
+    transition:transform .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check::after{transform:rotate(45deg) scale(1);}
   .v4-ficha-ot{display:block;font-size:13px;font-weight:800;line-height:1.3;}
   .v4-ficha-op.on .v4-ficha-ot{color:var(--mint);}
   .v4-ficha-od{display:block;font-size:11px;color:var(--muted-2);line-height:1.45;margin-top:2px;}
@@ -10808,7 +10816,7 @@ Object.assign(LANG.es,{
   ac_rename:"Renombrar", ac_manual_sub:"{bank} · la llevas a mano", ac_synced_sub:"{bank} · se actualiza sola", ac_balance_today:"SALDO DE HOY",
   ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_delta_since:"↑ {x} desde el {d}", ac_delta_since_down:"↓ {x} desde el {d}", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Conectar banco", ac_sync_now:"↻ Sincronizar ahora", ac_reconnect:"⚠ Reconectar", ac_role_q:"¿Para qué la usas?",
-  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Solo para invertir: ni recibos ni día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
+  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Desde aquí inviertes. Puedes sumarle recibos y día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
   st_stale:"datos del {day}",
   rl_fijos:"Recibos", rl_diario:"Diario", rl_inversion:"Inversiones",
   ob_imported:"🏦 {n} compras con tarjeta añadidas a Gastos",
@@ -11591,6 +11599,41 @@ function accDaily(a){ const r=accRole(a); return r==="diario"||r==="ambos"; }   
 // «extra» ya lo leían como cuenta de inversión el banco de reserva de Apuntar y el traspaso a
 // inversión (14): se sigue respetando igual, la ficha solo escribe «inversion».
 function accInversion(a){ const r=a&&a.role; return r==="inversion"||r==="extra"; }
+/* LOS TRES USOS A LA VEZ (#754, 04/12/2026: «TRADE republic da el caso que puede hacer las 3 cosas
+   inversiones, gastos y recibos»). `role` sigue mandando en el dinero (recibos/diario/ambos y la
+   «solo inversión» de `accInversion`, que ni lleva recibos ni cuenta gasto); `invierte` es una marca
+   APARTE que dice «también invierto desde aquí». Así marcar inversiones en TR no le quita el día a día
+   ni los recibos, y ningún lector del saldo cambia. Una «solo inversión» vieja lee `inversion:true`
+   aunque no lleve la marca (`migraUsosCuentas` se la pone al cargar, idempotente). */
+function accInvierte(a){ return !!a&&(accInversion(a)||a.invierte===true); }
+function usosDeRol(rol, a){
+  if(rol==="inversion"||rol==="extra") return {recibos:false, diario:false, inversion:true};
+  return {recibos:rol==="fijos"||rol==="ambos", diario:rol==="diario"||rol==="ambos", inversion:!!a&&a.invierte===true};
+}
+function accUsos(a){ return usosDeRol(a&&(a.role==="inversion"||a.role==="extra")?a.role:accRole(a), a); }
+// El rol de dinero que corresponde a una combinación: sin recibos ni diario queda «solo inversión».
+function rolDeUsos(u){ return u.recibos&&u.diario?"ambos":(u.diario?"diario":(u.recibos?"fijos":(u.inversion?"inversion":null))); }
+// Encender/apagar un uso; null si quedaría sin ninguno (una cuenta siempre sirve para algo).
+function alternaUso(u, k){
+  const n={recibos:!!u.recibos, diario:!!u.diario, inversion:!!u.inversion}; n[k]=!n[k];
+  return (n.recibos||n.diario||n.inversion) ? n : null;
+}
+// Pone o quita la marca `invierte` sin tocar valor ni rol (el saldo no se mueve).
+function conMarcaInvierte(s, id, on){
+  let cambia=false;
+  const accounts=(s.accounts||[]).map(function(a){
+    if(a.id!==id || (a.invierte===true)===!!on) return a;
+    cambia=true; const n=Object.assign({},a);
+    if(on) n.invierte=true; else delete n.invierte;
+    return n;
+  });
+  return cambia ? Object.assign({},s,{accounts:accounts}) : s;
+}
+// Datos guardados: la «solo inversión» de antes guarda su marca para no perderla al combinar.
+function migraUsosCuentas(s){
+  if(!s||!Array.isArray(s.accounts)||!s.accounts.some(function(a){ return accInversion(a)&&a.invierte!==true; })) return s;
+  return Object.assign({},s,{accounts:s.accounts.map(function(a){ return accInversion(a)&&a.invierte!==true ? Object.assign({},a,{invierte:true}) : a; })});
+}
 // El sobre y las cuentas familiares no se ofrecen como elección de banco del widget.
 function widgetBankAccounts(s){
   return (s.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a) && a.ent!=="familia"; });
@@ -13110,7 +13153,7 @@ function loadState(){
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
-    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
+    const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -24666,13 +24709,16 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
      ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
      para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
+  /* #754 (04/12/2026): ya no es una sola opción. Recibos, día a día e inversiones se marcan a la vez
+     (TR hace las tres); «Las dos cosas» sobra porque es marcar recibos y día a día. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
+    : [["recibos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
      decisión que el usuario no ha tomado y, peor, animaría a pensar que ya afecta a los fijos. */
   const rolActual=a._obKey?null:(rolVista||accRole(a));
+  const usosActuales=rolActual ? usosDeRol(rolActual, a) : {recibos:false, diario:false, inversion:false};
   const guardaNombre=function(v){
     set(function(s){
       if(a._obKey){
@@ -24856,16 +24902,26 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement(NumPad,{value:saldo,onChange:cambiaSaldo})),
         React.createElement("div",{style:{padding:"14px 0 4px"}},
           React.createElement("div",{className:"v4-ficha-k"}, t("ac_role_q")),
-          React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:7}},
+          React.createElement("div",{role:"group","aria-label":t("ac_role_q"),style:{display:"flex",flexDirection:"column",gap:7}},
             roles.map(function(r){
-              const on=rolActual===r[0];
-              return React.createElement("button",{key:r[0],type:"button",className:"v4-ficha-op"+(on?" on":""),disabled:missingFx,
+              const on=!!usosActuales[r[0]];
+              return React.createElement("button",{key:r[0],type:"button",role:"checkbox","aria-checked":on?"true":"false",
+                className:"v4-ficha-op v4-ficha-multi"+(on?" on":""),disabled:missingFx,"data-uso":r[0],
                 /* `onRole` = `pickRole` del padre: no solo `applyAccountRole`. Un EXTRA de gasto
                    diario vive en `settings.expenseBanks`, y sin ese camino la ficha mentiría al
-                   tocar «Recibos» (dejaría el banco contando igual). */
-                onClick:function(){ if(typeof onRole==="function") onRole(a, r[0]);
-                  else set(function(s){ return applyAccountRole(s, totals, a.id, r[0]); }); }},
-                React.createElement("span",{className:"v4-ficha-radio"}),
+                   tocar «Recibos» (dejaría el banco contando igual). Lo que se pasa es el rol de
+                   DINERO de la combinación (`rolDeUsos`); «también invierto» va aparte en la marca. */
+                onClick:function(){
+                  const nuevos=efectivo ? {recibos:false, diario:true, inversion:false} : alternaUso(usosActuales, r[0]);
+                  if(!nuevos) return;                       // la última marcada no se apaga
+                  const rol=rolDeUsos(nuevos);
+                  if(rol!==rolActual){
+                    if(typeof onRole==="function") onRole(a, rol);
+                    else set(function(s){ return applyAccountRole(s, totals, a.id, rol); });
+                  }
+                  if(!a._obKey && !efectivo) set(function(s){ return conMarcaInvierte(s, a.id, nuevos.inversion); });
+                }},
+                React.createElement("span",{className:"v4-ficha-radio v4-ficha-check"}),
                 React.createElement("span",{style:{minWidth:0}},
                   React.createElement("span",{className:"v4-ficha-ot"}, t(r[1])),
                   React.createElement("span",{className:"v4-ficha-od"}, t(r[2])))
@@ -25037,10 +25093,12 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     const fixedEffOf=function(a){ return accRole(a)==="ambos" || (accFixed(a) && !(dailyEffOf(a) && dailyOnlyEnts(state).indexOf(a.ent)>=0)); };
     const roleLab=function(a){
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
-      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
-      if(dy) return t("rl_diario");
-      if(fx) return t("rl_fijos");
-      if(accInversion(a)) return t("rl_inversion");
+      // «También invierto» (#754) se suma a la etiqueta: «Diario + Recibos + Inversiones».
+      const inv=accInvierte(a)&&!accInversion(a) ? " + "+t("rl_inversion") : "";
+      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos")+inv;
+      if(dy) return t("rl_diario")+inv;
+      if(fx) return t("rl_fijos")+inv;
+      if(accInvierte(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).

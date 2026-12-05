@@ -10,6 +10,9 @@
  *    compras seguirían sumando al presupuesto con la ficha diciendo lo contrario.
  *  · El saldo de la fila no se mueve: sigue siendo dinero suyo.
  * La lógica fina (anclaje, recibos, reserva de Apuntar) la cubre tests/rol-cuenta-inversion.test.mjs.
+ *
+ * Desde #754 (04/12/2026) los usos se COMBINAN (casillas): «solo inversión» es marcar inversiones y
+ * desmarcar lo demás, y TR puede tener las tres a la vez (tests/cuenta-tres-usos.test.mjs).
  */
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
@@ -41,7 +44,7 @@ const ficha = (page) => page.locator(".v4-sheet");
 const OPCION = /Para inversiones|For investing|Per a inversions/i;
 const guardado = (page) => page.evaluate(() => {
   const s = JSON.parse(localStorage.getItem("micartera_v3") || "{}");
-  return { accounts: (s.accounts || []).map((a) => ({ id: a.id, role: a.role, spendFrom: !!a.spendFrom, value: a.value })),
+  return { accounts: (s.accounts || []).map((a) => ({ id: a.id, role: a.role, spendFrom: !!a.spendFrom, value: a.value, invierte: a.invierte === true })),
     expenseBanks: (s.settings && s.settings.expenseBanks) || [] };
 });
 const cerrar = async (page) => {
@@ -56,12 +59,16 @@ test("la ficha ofrece «Para inversiones» y marcarla no toca a la diaria ni el 
   await fila(page, "MyInvestor").click();
   await expect(ficha(page)).toBeVisible();
   const ops = ficha(page).locator(".v4-ficha-op");
-  await expect(ops).toHaveCount(4);
+  await expect(ops).toHaveCount(3);
   const inv = ops.filter({ hasText: OPCION });
   await expect(inv.locator(".v4-ficha-od")).not.toBeEmpty();
 
+  // Casillas: marcar inversiones SUMA (recibos sigue); quitar recibos la deja «solo inversión».
   await inv.click();
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(2);
+  await ops.filter({ hasText: /Para los recibos|For the bills|Per als rebuts/i }).click();
   await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);
+  await expect(inv).toHaveAttribute("aria-checked", "true");
   await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(OPCION);
   await test.info().attach("ficha-uso-inversion", { body: await page.screenshot(), contentType: "image/png" });
 
@@ -71,6 +78,9 @@ test("la ficha ofrece «Para inversiones» y marcarla no toca a la diaria ni el 
     const mi = s.accounts.find((a) => a.id === "mi"), tr = s.accounts.find((a) => a.id === "tr");
     return { mi: [mi.role, mi.spendFrom], tr: [tr.role, tr.spendFrom] };
   }).toEqual({ mi: ["inversion", false], tr: ["diario", true] });
+  // La última marcada no se apaga: una cuenta siempre sirve para algo.
+  await inv.click();
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);
 
   // Cerrar y volver a abrir: sigue marcada, y la fila lo dice debajo del banco sin mover el saldo.
   await cerrar(page);
@@ -87,6 +97,8 @@ test("marcar Revolut para inversiones la saca de los bancos de gasto diario", as
   await fila(page, "Revolut").click();
   await expect(ficha(page)).toBeVisible();
   await ficha(page).locator(".v4-ficha-op").filter({ hasText: OPCION }).click();
+  await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Para el día a día|For day to day|Per al dia a dia/i }).click();
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);
   await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(OPCION);
 
   await expect.poll(async () => {
@@ -95,11 +107,32 @@ test("marcar Revolut para inversiones la saca de los bancos de gasto diario", as
       tr: s.accounts.find((a) => a.id === "tr").spendFrom };
   }).toEqual({ cuenta: false, rv: "inversion", tr: true });
 
-  // Y de vuelta a «Para el día a día» vuelve a contar como extra, sin rol de inversión colgando.
+  // Y de vuelta a «Para el día a día» vuelve a contar como extra, sin rol de inversión colgando
+  // (la casilla de inversiones sigue: es «día a día + inversiones»).
   await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Para el día a día|For day to day|Per al dia a dia/i }).click();
-  await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(/día a día|day to day|dia a dia/i);
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(2);
   await expect.poll(async () => {
     const s = await guardado(page);
-    return { cuenta: s.expenseBanks.includes("revolut"), rv: s.accounts.find((a) => a.id === "rv").role };
-  }).toEqual({ cuenta: true, rv: "fijos" });
+    const rv = s.accounts.find((a) => a.id === "rv");
+    return { cuenta: s.expenseBanks.includes("revolut"), rv: rv.role, inv: rv.invierte };
+  }).toEqual({ cuenta: true, rv: "fijos", inv: true });
+});
+
+test("#754: TR sirve a la vez para recibos, día a día e inversiones", async ({ page }) => {
+  await abrirCartera(page);
+  const saldoAntes = await fila(page, "Tarjeta").locator(".am").innerText();
+  await fila(page, "Tarjeta").click();
+  await expect(ficha(page)).toBeVisible();
+  const ops = ficha(page).locator(".v4-ficha-op");
+  await ops.filter({ hasText: /Para los recibos|For the bills|Per als rebuts/i }).click();
+  await ops.filter({ hasText: OPCION }).click();
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(3);
+  await test.info().attach("ficha-tres-usos", { body: await page.screenshot(), contentType: "image/png" });
+  await expect.poll(async () => {
+    const tr = (await guardado(page)).accounts.find((a) => a.id === "tr");
+    return [tr.role, tr.spendFrom, tr.invierte];
+  }).toEqual(["ambos", true, true]);
+  await cerrar(page);
+  await expect(fila(page, "Tarjeta")).toContainText(/Inversiones|Investing|Inversions/);
+  await expect(fila(page, "Tarjeta").locator(".am")).toHaveText(saldoAntes);
 });
