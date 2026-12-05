@@ -97,7 +97,9 @@ test("marcar Revolut para inversiones la saca de los bancos de gasto diario", as
   await fila(page, "Revolut").click();
   await expect(ficha(page)).toBeVisible();
   await ficha(page).locator(".v4-ficha-op").filter({ hasText: OPCION }).click();
+  // Revolut se ve «recibos + día a día» (banco extra sin marca de solo-diario): se quitan las dos.
   await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Para el día a día|For day to day|Per al dia a dia/i }).click();
+  await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Para los recibos|For the bills|Per als rebuts/i }).click();
   await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);
   await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(OPCION);
 
