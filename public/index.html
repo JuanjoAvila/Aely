@@ -2709,7 +2709,7 @@
   .mc-cal-day.en-rango.fin{border-radius:0 10px 10px 0;}
   .mc-cal-day.en-rango.ini.fin{border-radius:10px;}
   .mc-cal-day.en-rango:is(.ini,.fin){background:rgba(95,208,138,.18);color:var(--mint);}
-  .mc-cal-day:disabled{opacity:.28;}
+  .mc-cal-day[aria-disabled="true"]{opacity:.28;cursor:default;}
   /* Campos: mismos 52 px, radio y foco menta que las celdas de las hojas de alta (.rpa-cell). */
   .ae-f{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:52px;padding:8px 14px;border-radius:16px;border:1px solid var(--line-soft);
     background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;
@@ -2717,7 +2717,7 @@
   input.ae-f{display:block;}
   input.ae-f::placeholder,.ae-f input::placeholder{color:var(--muted-2);font-weight:500;}
   .ae-f:focus,.ae-f:focus-within,.ae-f.on{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,208,138,.14);background:var(--surface-2);}
-  .ae-f input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:0;outline:none;}
+  .ae-f input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;outline:none;}
   .ae-f i{font-style:normal;color:var(--muted);font-weight:700;}
   .ae-sel,.ae-fecha{flex-wrap:wrap;column-gap:8px;row-gap:0;cursor:pointer;}
   .ae-l{flex:0 0 100%;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;}
@@ -2756,7 +2756,9 @@
   .ae-sw-bg.gris{background:var(--bg-2);color:var(--muted);}
   html[data-theme="light"] .ae-sw-bg.mint,html[data-theme="light"] .ae-opt.on,html[data-theme="light"] .mc-cal-day.en-rango:is(.ini,.fin){color:var(--mint-ink);}
   @media (prefers-reduced-motion:reduce){.ae-fold,.ae-fold.open,.mc-cal-in-r,.mc-cal-in-l{transition:none !important;animation:none !important;}}
-  .aely-sv-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) 44px;}
+  /* Concepto + papelera; debajo importe y banco, cada uno a lo ancho: con letra enorme a 360 px nada se corta. */
+  .aely-sv-grid{grid-template-columns:minmax(0,1fr) 44px;}
+  .aely-sv-grid .aely-sv-eur,.aely-sv-grid .ae-sel{grid-column:1/-1;}
   .aely-sv-grid .aely-sv-eur{min-width:0;flex:none;}
   .aely-sv-grid .aely-sv-eur input{text-align:left;}
   .aely-savings .ae-sw{margin:0 -2px;}
@@ -16487,9 +16489,10 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
         const enR=r0&&r1&&iso>=r0&&iso<=r1;
-        return React.createElement("button",{key:iso,type:"button",disabled:fuera,
+        // `aria-disabled`, no `disabled`: un botón deshabilitado no da pointerdown y el gesto de deslizar empezado encima se perdía.
+        return React.createElement("button",{key:iso,type:"button","aria-disabled":fuera?"true":undefined,
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
-          onClick:function(){ onPick(iso); }}, d);
+          onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
     ),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
@@ -16585,7 +16588,7 @@ function AeSwipe(p){
   const ev={
     onPointerDown:function(e){
       if(p.off||(e.button!=null&&e.button!==0)) return;
-      if(e.target&&e.target.closest&&e.target.closest("input,textarea,select,.ae-fold,[data-ae-noswipe]")) return;
+      if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
       g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
     },
     onPointerMove:function(e){
@@ -35332,17 +35335,18 @@ function SavingsPlanCard({state, set, totals, showToast}){
         // #754: campos de la app (sin <select> ni la ✕ de texto); deslizar a la izquierda quita, como el botón redondo.
         React.createElement(AeSwipe,{off:!!d.fuera,izq:{label:"",run:function(){ del(d.id); },queda:true}},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("input",{className:"ae-f","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
-          onChange:function(e){ setD(d.id,"name",e.target.value); }}),
+        // Concepto y papelera arriba; importe y banco a medias debajo: el importe entero cabe a 360 px con letra grande.
         React.createElement("div",{className:"ae-grid aely-sv-grid"},
+          React.createElement("input",{className:"ae-f aely-sv-name","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+            onChange:function(e){ setD(d.id,"name",e.target.value); }}),
+          React.createElement(AeQuitar,{label:t("sv_del_aria"),onClick:function(){ del(d.id); }}),
           React.createElement("label",{className:"ae-f aely-sv-eur"},
             React.createElement("input",{className:"num","aria-label":t("sv_amount_aria"),placeholder:"0",inputMode:"decimal",value:d.amount,
               onFocus:function(e){ e.target.select(); },onChange:function(e){ setD(d.id,"amount",e.target.value); }}),
             React.createElement("i",{"aria-hidden":"true"},"€")),
           React.createElement(AeSelect,{name:"banco",ariaLabel:t("sv_bank_aria"),value:d.ent,
             options:(d.ent?[]:[{value:"",label:t("sv_sin_banco")}]).concat(AP_ENTS.map(function(k){ return {value:k,label:entOf(k).label}; })),
-            onChange:function(v){ setD(d.id,"ent",v); }}),
-          React.createElement(AeQuitar,{label:t("sv_del_aria"),onClick:function(){ del(d.id); }}))))));
+            onChange:function(v){ setD(d.id,"ent",v); }}))))));
     }),
     editing && React.createElement("button",{type:"button",className:"btn btn-block ae-add",style:{marginTop:10},onClick:add}, "+ "+t("sv_add")),
     editing && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:8},"data-savings-save":"1",onClick:save}, t("fj_save"))
@@ -40417,7 +40421,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="a13f2a73cb3d2165ccf7d955de90e6938067099bdce0aa87137921a960c653d3";
+var _rnSha="9c50b9299dd5d9ff87b94f9deee22c94532eee361b28d3b5e410fe69525097b9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

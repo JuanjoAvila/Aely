@@ -2709,7 +2709,7 @@
   .mc-cal-day.en-rango.fin{border-radius:0 10px 10px 0;}
   .mc-cal-day.en-rango.ini.fin{border-radius:10px;}
   .mc-cal-day.en-rango:is(.ini,.fin){background:rgba(95,208,138,.18);color:var(--mint);}
-  .mc-cal-day:disabled{opacity:.28;}
+  .mc-cal-day[aria-disabled="true"]{opacity:.28;cursor:default;}
   /* Campos: mismos 52 px, radio y foco menta que las celdas de las hojas de alta (.rpa-cell). */
   .ae-f{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:52px;padding:8px 14px;border-radius:16px;border:1px solid var(--line-soft);
     background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;
@@ -2717,7 +2717,7 @@
   input.ae-f{display:block;}
   input.ae-f::placeholder,.ae-f input::placeholder{color:var(--muted-2);font-weight:500;}
   .ae-f:focus,.ae-f:focus-within,.ae-f.on{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,208,138,.14);background:var(--surface-2);}
-  .ae-f input{flex:1;min-width:0;border:0;background:transparent;color:inherit;font:inherit;padding:0;outline:none;}
+  .ae-f input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;outline:none;}
   .ae-f i{font-style:normal;color:var(--muted);font-weight:700;}
   .ae-sel,.ae-fecha{flex-wrap:wrap;column-gap:8px;row-gap:0;cursor:pointer;}
   .ae-l{flex:0 0 100%;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;}
@@ -2756,7 +2756,9 @@
   .ae-sw-bg.gris{background:var(--bg-2);color:var(--muted);}
   html[data-theme="light"] .ae-sw-bg.mint,html[data-theme="light"] .ae-opt.on,html[data-theme="light"] .mc-cal-day.en-rango:is(.ini,.fin){color:var(--mint-ink);}
   @media (prefers-reduced-motion:reduce){.ae-fold,.ae-fold.open,.mc-cal-in-r,.mc-cal-in-l{transition:none !important;animation:none !important;}}
-  .aely-sv-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.3fr) 44px;}
+  /* Concepto + papelera; debajo importe y banco, cada uno a lo ancho: con letra enorme a 360 px nada se corta. */
+  .aely-sv-grid{grid-template-columns:minmax(0,1fr) 44px;}
+  .aely-sv-grid .aely-sv-eur,.aely-sv-grid .ae-sel{grid-column:1/-1;}
   .aely-sv-grid .aely-sv-eur{min-width:0;flex:none;}
   .aely-sv-grid .aely-sv-eur input{text-align:left;}
   .aely-savings .ae-sw{margin:0 -2px;}

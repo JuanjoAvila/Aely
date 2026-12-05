@@ -68,6 +68,7 @@ test("Aportación mensual: sin <select>, banco con el desplegable de la app y de
   await expect(card.locator('.aely-fila-fold:not(.open) [data-savings-draft="ap2"]')).toHaveCount(1);
   await card.locator("[data-savings-save]").click();
   await expect(card.locator("[data-savings-row]")).toHaveCount(1);
+  await expect.poll(async () => ((await leer(page)).aportaciones || []).length).toBe(1);
   const s = await leer(page);
   expect(s.aportaciones.map((a) => [a.id, a.ent, a.amount])).toEqual([["ap1", "trade_republic", 500]]);
 });
@@ -116,9 +117,8 @@ test("Viaje › crear: fechas con el calendario de la app, nunca el nativo", asy
   await foto(page, "viaje-crear-listo");
   await f.locator('[data-act="viaje-crear"]').click();
   await expect(page.getByTestId("viaje")).toContainText("Roma");
-  const s = await leer(page);
-  const g = s.shared.find((x) => x.name === "Roma");
-  expect([g.viaje.desde, g.viaje.hasta]).toEqual(["2026-09-28", "2026-10-02"]);
+  await expect.poll(async () => { const g = ((await leer(page)).shared || []).find((x) => x.name === "Roma"); return g ? [g.viaje.desde, g.viaje.hasta] : null; })
+    .toEqual(["2026-09-28", "2026-10-02"]);
 });
 
 test("Viaje › gestos: deslizar quita un gasto y dice sí/no a un Bizum; pagador con chips", async ({ page }) => {
@@ -143,6 +143,7 @@ test("Viaje › gestos: deslizar quita un gasto y dice sí/no a un Bizum; pagado
   await foto(page, "viaje-cierre");
   await desliza(page, page.getByTestId("viaje-cobro"), 260);
   await expect(page.getByTestId("viaje-cobro")).toHaveCount(0);
+  await expect.poll(async () => ((await leer(page)).shared[0].viaje.pagos || []).length).toBe(1);
   const s = await leer(page);
   expect(s.shared[0].viaje.pagos.map((p) => [p.de, p.a, p.amount])).toEqual([["Marta", "Yo", 100]]);
 });

@@ -79,8 +79,10 @@ test("Viaje › crear uno nuevo desde Compartido", async ({ page }) => {
   await page.locator('[data-act="viaje-nuevo"]').click();
   const f = page.getByTestId("viaje-crear");
   await f.locator('[data-vj="name"]').fill("Roma");
-  await f.locator('[data-vj="desde"]').fill("2026-12-05");
-  await f.locator('[data-vj="hasta"]').fill("2026-12-08");
+  // Fechas con el calendario de la app (#754): hoy de ida y, en la vuelta que se abre sola, el día siguiente.
+  await f.locator('[data-vj="desde"]').click();
+  await f.getByTestId("mc-cal").getByRole("button", { name: /^(Hoy|Today|Avui)$/ }).click();
+  await expect(f.locator('[data-vj="hasta"]')).toHaveAttribute("aria-expanded", "true");
   await f.locator('[data-vj="con"]').fill("Ana, Leo");
   await f.locator('[data-act="viaje-crear"]').click();
   await expect(page.getByTestId("viaje")).toContainText("Roma");

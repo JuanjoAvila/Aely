@@ -2969,9 +2969,10 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
         if(!d) return React.createElement("div",{key:"e"+i});
         const iso=isoOf(d), fuera=!!(min&&iso<min);
         const enR=r0&&r1&&iso>=r0&&iso<=r1;
-        return React.createElement("button",{key:iso,type:"button",disabled:fuera,
+        // `aria-disabled`, no `disabled`: un botón deshabilitado no da pointerdown y el gesto de deslizar empezado encima se perdía.
+        return React.createElement("button",{key:iso,type:"button","aria-disabled":fuera?"true":undefined,
           className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
-          onClick:function(){ onPick(iso); }}, d);
+          onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
     ),
     React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
@@ -3067,7 +3068,7 @@ function AeSwipe(p){
   const ev={
     onPointerDown:function(e){
       if(p.off||(e.button!=null&&e.button!==0)) return;
-      if(e.target&&e.target.closest&&e.target.closest("input,textarea,select,.ae-fold,[data-ae-noswipe]")) return;
+      if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
       g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
     },
     onPointerMove:function(e){
