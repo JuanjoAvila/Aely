@@ -8615,21 +8615,24 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
   if(!ack || ack.cat!=="traspaso" || !withdrawalRowMatches(expense,ack)) return state;
   const matches=(state.expenses||[]).filter(function(e){ return e.id===expense.id; });
   if(matches.length!==1) return state;
-  const current=matches[0];
+  const current=matches[0], recibo=withdrawalReceiptLink(state,current);
+  /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le pone a la fila cuando llega la
+     prueba de pago con el UPDATE en vuelo es consecuencia de ESE vínculo, no otra identidad: cambia
+     el `source` (~recibo.<id>) y la hacía «cargo de recibo», así que la retirada confirmada no se
+     aplicaba (CI beta 283, retirada-bancaria «vínculo bajado»). Se compara sin ella y se va con la
+     prueba; sin prueba el efecto ya no la vuelve a poner. */
+  const marcada=!!(recibo&&current.reciboId&&current.reciboId===recibo.id);
+  const igual=marcada?Object.assign({},current,{reciboId:undefined}):current;
   if(!canRecognizeWithdrawal(current) || (current.category!==expense.category && current.category!=="traspaso")
-    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(current),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
+    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(igual),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
   let next=state;
-  if(withdrawalReceiptLink(state,current)){
+  if(recibo){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
     const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
-    const recibo=withdrawalReceiptLink(state,current);
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
-    /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le puso al llegar la prueba se va con
-       ella: si no, la fila seguía siendo «cargo de recibo» y la retirada confirmada no se aplicaba
-       (CI beta 283, retirada-bancaria «vínculo bajado»). Sin prueba el efecto ya no la vuelve a marcar. */
-    if(current.reciboId&&current.reciboId===recibo.id&&typeof desmarcarCargoEnlazado==="function"){
+    if(marcada&&typeof desmarcarCargoEnlazado==="function"){
       const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
     }
   }
@@ -18813,13 +18816,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           if(!sandbox) ack=await Promise.race([cloud.confirmExpenseWithdrawal(ex,function(){ return withdrawalState.current; }),new Promise(function(_,reject){
             timer=setTimeout(function(){ reject(new Error("withdrawal timeout")); },10000);
           })]);
-          let applied=false,receiptUndone=false;
+          let applied=false,receiptUndone=false,sinMarca=null;
           ReactDOM.flushSync(function(){ set(function(s){ const next=sandbox?applyRecognizedWithdrawal(s,ex,Date.now()):reconcileConfirmedWithdrawal(s,ex,ack,Date.now());
             receiptUndone=!!withdrawalReceiptLink(s,ex)&&!withdrawalReceiptLink(next,ex);
+            // La marca de recibo que se fue con el vínculo (#796) también se quita en la nube, como Deshacer.
+            const antes=(s.expenses||[]).find(function(e){ return e.id===ex.id; }),despues=(next.expenses||[]).find(function(e){ return e.id===ex.id; });
+            sinMarca=receiptUndone&&antes&&antes.reciboId&&despues&&!despues.reciboId?despues:null;
             applied=next!==s || canRecognizeWithdrawal(ex,s)&&(s.expenses||[]).some(function(e){ return e.id===ex.id && e.category==="traspaso"
               && withdrawalRowMatches(ex,{id:e.id,source:expenseSourceForCloud(e),fecha:e.date,importe:e.amount,comercio:e.merchant}); });
             return next; }); });
           setWithdrawalStatus({id:ex.id,status:applied?"done":"error",receiptUndone:receiptUndone});
+          if(applied&&sinMarca&&!sandbox&&cloud.enabled()) cloud.setExpenseRecibo(sinMarca).catch(function(){});
           showToast(t(applied?(receiptUndone?"f_withdraw_receipt_undone":"f_withdraw_done"):withdrawalReceiptLink(withdrawalState.current,ex)?"f_withdraw_receipt_blocked":"f_withdraw_error"));
         }catch(err){
           setWithdrawalStatus({id:ex.id,status:"error"});
@@ -40604,7 +40611,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="1ab618f890d0cede3a91fbc2d49f4dd76819cb97a6a35deea043e1a6cacb7e0f";
+var _rnSha="3505d2a3d1af55b661aba88826dba3c8ac593617a9bf785d658246fae383d2a0";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

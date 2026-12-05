@@ -762,13 +762,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           if(!sandbox) ack=await Promise.race([cloud.confirmExpenseWithdrawal(ex,function(){ return withdrawalState.current; }),new Promise(function(_,reject){
             timer=setTimeout(function(){ reject(new Error("withdrawal timeout")); },10000);
           })]);
-          let applied=false,receiptUndone=false;
+          let applied=false,receiptUndone=false,sinMarca=null;
           ReactDOM.flushSync(function(){ set(function(s){ const next=sandbox?applyRecognizedWithdrawal(s,ex,Date.now()):reconcileConfirmedWithdrawal(s,ex,ack,Date.now());
             receiptUndone=!!withdrawalReceiptLink(s,ex)&&!withdrawalReceiptLink(next,ex);
+            // La marca de recibo que se fue con el vínculo (#796) también se quita en la nube, como Deshacer.
+            const antes=(s.expenses||[]).find(function(e){ return e.id===ex.id; }),despues=(next.expenses||[]).find(function(e){ return e.id===ex.id; });
+            sinMarca=receiptUndone&&antes&&antes.reciboId&&despues&&!despues.reciboId?despues:null;
             applied=next!==s || canRecognizeWithdrawal(ex,s)&&(s.expenses||[]).some(function(e){ return e.id===ex.id && e.category==="traspaso"
               && withdrawalRowMatches(ex,{id:e.id,source:expenseSourceForCloud(e),fecha:e.date,importe:e.amount,comercio:e.merchant}); });
             return next; }); });
           setWithdrawalStatus({id:ex.id,status:applied?"done":"error",receiptUndone:receiptUndone});
+          if(applied&&sinMarca&&!sandbox&&cloud.enabled()) cloud.setExpenseRecibo(sinMarca).catch(function(){});
           showToast(t(applied?(receiptUndone?"f_withdraw_receipt_undone":"f_withdraw_done"):withdrawalReceiptLink(withdrawalState.current,ex)?"f_withdraw_receipt_blocked":"f_withdraw_error"));
         }catch(err){
           setWithdrawalStatus({id:ex.id,status:"error"});

@@ -4348,21 +4348,24 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
   if(!ack || ack.cat!=="traspaso" || !withdrawalRowMatches(expense,ack)) return state;
   const matches=(state.expenses||[]).filter(function(e){ return e.id===expense.id; });
   if(matches.length!==1) return state;
-  const current=matches[0];
+  const current=matches[0], recibo=withdrawalReceiptLink(state,current);
+  /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le pone a la fila cuando llega la
+     prueba de pago con el UPDATE en vuelo es consecuencia de ESE vínculo, no otra identidad: cambia
+     el `source` (~recibo.<id>) y la hacía «cargo de recibo», así que la retirada confirmada no se
+     aplicaba (CI beta 283, retirada-bancaria «vínculo bajado»). Se compara sin ella y se va con la
+     prueba; sin prueba el efecto ya no la vuelve a poner. */
+  const marcada=!!(recibo&&current.reciboId&&current.reciboId===recibo.id);
+  const igual=marcada?Object.assign({},current,{reciboId:undefined}):current;
   if(!canRecognizeWithdrawal(current) || (current.category!==expense.category && current.category!=="traspaso")
-    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(current),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
+    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(igual),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
   let next=state;
-  if(withdrawalReceiptLink(state,current)){
+  if(recibo){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
     const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
-    const recibo=withdrawalReceiptLink(state,current);
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
-    /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le puso al llegar la prueba se va con
-       ella: si no, la fila seguía siendo «cargo de recibo» y la retirada confirmada no se aplicaba
-       (CI beta 283, retirada-bancaria «vínculo bajado»). Sin prueba el efecto ya no la vuelve a marcar. */
-    if(current.reciboId&&current.reciboId===recibo.id&&typeof desmarcarCargoEnlazado==="function"){
+    if(marcada&&typeof desmarcarCargoEnlazado==="function"){
       const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
     }
   }
