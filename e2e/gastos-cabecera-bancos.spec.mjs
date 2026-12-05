@@ -54,10 +54,9 @@ test("cabecera Gastos baja al quitar un banco de gasto diario sin sync", async (
   /* Desde 4.19.77 «Editar» solo sale con obAccounts pendientes. El rol se cambia en la ficha. */
   await page.locator(".v4-card-list button.v4-mov").filter({ hasText: /Revolut/ }).first().click();
   await expect(page.locator(".v4-sheet")).toBeVisible();
-  // #754: los usos se marcan a la vez. Revolut ya es «recibos» pero sigue en expenseBanks: marcar y
-  // desmarcar el día a día vuelve a aplicar el rol de solo recibos, que es lo que lo saca del gasto.
+  // #754: los usos se marcan a la vez. Revolut es «recibos» y está en expenseBanks, así que la ficha
+  // ya enseña recibos + día a día (lo que cuenta de verdad): desmarcar el día a día lo saca del gasto.
   const diario = page.locator(".v4-sheet .v4-ficha-op").filter({ hasText: /Para el día a día|For day to day|Per al dia a dia/i });
-  await diario.click();
   await expect(diario).toHaveAttribute("aria-checked", "true");
   await diario.click();
   await expect(diario).toHaveAttribute("aria-checked", "false");
