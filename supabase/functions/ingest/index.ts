@@ -414,8 +414,14 @@ Deno.serve(async (req) => {
   let month: Record<string, number | string> | null = null;
   let widget: Record<string, number | string> | null = null;
   const widgetDiag: WidgetDiag = { motivo: "sin-estado" };
+  // #754-6: el nombre que él puso a un comercio que llega como código (`merchantAlias`, ver
+  // `comercioVisto` en 00-core.js). Solo para el texto de la noti; la fila sigue con el código.
+  let comercioVisto = comercio;
   try {
     const { data: st } = await supabase.from("app_state").select("data").eq("user_id", userId).maybeSingle();
+    const codigo = String(comercio || "").trim(), alias = st?.data?.merchantAlias;
+    if (/^\d{4,}$/.test(codigo) && alias && typeof alias === "object" && Object.prototype.hasOwnProperty.call(alias, codigo)
+      && typeof alias[codigo] === "string" && alias[codigo].trim()) comercioVisto = alias[codigo].trim();
     const now = new Date(fecha);
     // Misma ventana que la app (Europe/Madrid), no Date.UTC — B09-B 2026-09-07.
     const desdeMs = inicioDeMesMs(now);
@@ -513,7 +519,7 @@ Deno.serve(async (req) => {
   } catch (_) { /* opcional; el movimiento ya está guardado */ }
   await sinBloquear(logIngestWidget(supabase, userId, widget, widgetDiag));
 
-  return json({ ok: true, tipo, fecha, importe, comercio, cat, nota: nota || null,
+  return json({ ok: true, tipo, fecha, importe, comercio, comercio_visto: comercioVisto, cat, nota: nota || null,
     ack: ackId, alert, month, widget });
 });
 

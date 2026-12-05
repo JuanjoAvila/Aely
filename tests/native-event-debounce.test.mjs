@@ -52,7 +52,15 @@ const tail = text => {
   // arrancando justo después y eso sí se coteja byte a byte.
   return normalized.slice(start).replace(
     "        super.onListenerConnected();\n        conectado = true;\n        marca(\"lastOn\");\n",
-    "        super.onListenerConnected();\n");
+    "        super.onListenerConnected();\n")
+    // #754-6: al reconectar también se barren las notis activas antes de vaciar la cola; la cola
+    // en sí sigue intacta y se coteja igual.
+    .replace("        new Thread(() -> { barrerActivas(); vaciarCola(); }).start();\n",
+      "        new Thread(this::vaciarCola).start();\n")
+    // #754-6 paso 4b: la noti propia enseña el alias del comercio (`comercio_visto`); solo cambia
+    // el texto mostrado, el id y el deep-link siguen con el código.
+    .replace("            // #754-6: el nombre que él le puso a un comercio con código; ids y deep-link siguen con el código.\n            String visto = r.optString(\"comercio_visto\", comercio);\n", "")
+    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,");
 };
 assert.equal(tail(listener.toString("utf8")), tail(baseline.stdout), "hash/transporte/cola/ACK deben conservarse");
 
@@ -126,6 +134,7 @@ public class NotificationListenerService extends android.content.Context {
   public static final int MODE_PRIVATE=0;
   public static void requestRebind(android.content.ComponentName component){}
   public void onListenerDisconnected(){}
+  public StatusBarNotification[] getActiveNotifications(){return new StatusBarNotification[0];}
   private static final Map<String,MemoryPreferences> preferences=new HashMap<>();
   public static synchronized void resetPreferences(){preferences.clear();}
   public synchronized SharedPreferences getSharedPreferences(String name,int mode){
