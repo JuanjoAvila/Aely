@@ -6,13 +6,13 @@
 // la escribe el cliente y se puede forjar: aquí NUNCA se usa sin que lo confirme la base de datos
 // con la identidad del que llama (JWT) o, en ingest, con la tabla de miembros.
 //
-// Sin la migración 0032 aplicada (RPC o tabla inexistente) todo responde lo de hoy: el uid propio.
+// Sin la migración 0035 aplicada (RPC o tabla inexistente) todo responde lo de hoy: el uid propio.
 // Cualquier OTRO fallo (BD lenta, corte, respuesta rara) devuelve null y la función responde 503 sin
 // escribir: adivinar «el uid propio» metía el banco o el gasto del Atajo del invitado en su cartera de
 // antes, que no ve nadie, con un 200 (verificación de seguridad 03/12).
 //
-// ORDEN DE DESPLIEGUE: estas funciones ANTES que la migración 0032. Desplegadas sin la 0032 responden
-// como hoy (la RPC no existe → uid propio). Al revés, con la 0032 aplicada y funciones viejas, un
+// ORDEN DE DESPLIEGUE: estas funciones ANTES que la migración 0035. Desplegadas sin la 0035 responden
+// como hoy (la RPC no existe → uid propio). Al revés, con la 0035 aplicada y funciones viejas, un
 // invitado que se une vería la cartera del titular en el móvil mientras el servidor sigue leyendo y
 // escribiendo bancos, brókers y Atajos en la suya.
 // ============================================================

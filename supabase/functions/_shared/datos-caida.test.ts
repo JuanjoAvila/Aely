@@ -4,7 +4,7 @@ import { fixture, request, VALID } from "./input_handlers.fixture.ts";
 /* Cartera compartida (docs/ios/CARTERA-COMPARTIDA.md §5), con el index.ts REAL de cada función.
    Verificación 03/12: si la RPC datos_mi_dueno fallaba un momento, el invitado recibía su propio
    uid y el banco caía en su cartera de antes (la que no ve nadie) con un 200. Ahora: fallo pasajero
-   = 503 sin escribir nada; solo «la RPC no existe» (0032 sin aplicar) se comporta como hoy. */
+   = 503 sin escribir nada; solo «la RPC no existe» (0035 sin aplicar) se comporta como hoy. */
 
 const TITULAR = "11111111-1111-4111-8111-111111111111";
 const FUNCIONES = ["bank-sync", "bank-connect", "bank-disconnect", "myinvestor-sync", "myinvestor-connect", "myinvestor-disconnect"];
