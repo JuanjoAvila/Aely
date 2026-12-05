@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Cartera compartida con dos correos (docs/ios/CARTERA-COMPARTIDA.md §3, paquete P1, riesgos R1,
- * R2 y R10). La migración 0032 da a un segundo correo lectura y escritura de los datos de otro:
+ * R2 y R10). La migración 0035 da a un segundo correo lectura y escritura de los datos de otro:
  * es la llave más gorda que hay en la BD después del service role. Aquí no hay Postgres, así que
  * se vigila la FORMA de la migración — lo que se rompe al tocarla sin darse cuenta: la política
  * restrictiva que impide mezclar filas, el `search_path` de las SECURITY DEFINER, los grants y que
@@ -14,9 +14,9 @@ let fallos = 0;
 const t = (n, fn) => { try { fn(); console.log("  ✓ " + n); } catch (e) { fallos++; console.error("  ✗ " + n + "\n      " + (e && e.message)); } };
 console.log("datos-compartidos-sql");
 
-const RUTA = new URL("../supabase/migrations/0032_datos_compartidos.sql", import.meta.url);
+const RUTA = new URL("../supabase/migrations/0035_datos_compartidos.sql", import.meta.url);
 if (!fs.existsSync(RUTA)) {
-  console.error("  ✗ falta supabase/migrations/0032_datos_compartidos.sql");
+  console.error("  ✗ falta supabase/migrations/0035_datos_compartidos.sql");
   process.exit(1);
 }
 // Sin comentarios: un `-- grant … to anon` explicando por qué NO se hace no debe contar.
@@ -68,9 +68,9 @@ t("R10: unirse frena por usuario ANTES de buscar, cuenta los fallos y respeta el
   const iBusca = u.cuerpo.indexOf("from public.data_shares");
   assert.ok(iFreno > 0, "falta el freno por usuario");
   assert.ok(iFreno < iBusca, "el freno va antes de mirar la tabla");
-  // Revisión 03/12: llamar a hogar_fallos_globales_agotados() ataba la 0032 a la 0028, que
+  // Revisión 03/12: llamar a hogar_fallos_globales_agotados() ataba la 0035 a la 0028, que
   // docs/HOGAR.md da por sin aplicar → unirse lanzaba 42883. El tope global se lee aquí mismo.
-  assert.equal(/hogar_fallos_globales_agotados/.test(low), false, "0032 no puede depender de la 0028");
+  assert.equal(/hogar_fallos_globales_agotados/.test(low), false, "0035 no puede depender de la 0028");
   const iGlobal = u.cuerpo.indexOf("from public.rate_limits");
   assert.ok(iGlobal > 0 && iGlobal < iBusca, "falta el tope global antes de buscar");
   assert.match(u.cuerpo, /bucket = 'hh-join-miss-global'/, "el tope global no mira el cubo compartido con Hogar");

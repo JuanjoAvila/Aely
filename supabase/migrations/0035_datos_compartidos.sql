@@ -33,7 +33,7 @@ do $$
 begin
   if to_regclass('public.rate_limits') is null
      or to_regprocedure('public.check_rate_limit(text, integer, integer)') is null then
-    raise exception '0032 necesita antes la 0019_rate_limit (tabla rate_limits y check_rate_limit); aplica la 0019 y repite';
+    raise exception '0035 necesita antes la 0019_rate_limit (tabla rate_limits y check_rate_limit); aplica la 0019 y repite';
   end if;
 end
 $$;
