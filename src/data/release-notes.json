@@ -1,5 +1,41 @@
 [
   {
+    "v": "4.26.282",
+    "d": "2026-12-05",
+    "t": {
+      "es": "Cuentas con varios usos, nombres para tiendas y fondos de MyInvestor",
+      "en": "Multi-use accounts, names for shops and MyInvestor funds",
+      "ca": "Comptes amb diversos usos, noms per a botigues i fons de MyInvestor"
+    },
+    "items": {
+      "es": [
+        "Una cuenta puede servir a la vez para recibos, para el día a día y para inversiones, como pasa con Trade Republic.",
+        "El redondeo y el Saveback se configuran dentro de la ficha de cada bróker y se pueden usar con cualquier banco.",
+        "Cuando el banco pone un número en vez del nombre de la tienda, puedes ponerle nombre desde el gasto y se usa en los pagos de antes y de después, también en Inicio y en el aviso del móvil.",
+        "Si el móvil deja de leer los avisos un rato, al volver recoge los pagos de Trade Republic y Wallet que se quedaron sin apuntar, y un mismo pago avisado por Trade Republic y por Wallet, o con el código de la tienda, ya no se cuenta dos veces.",
+        "Con la app de Android al día, las compras de fondos de MyInvestor que te avisa el móvil se suman a tu posición sin duplicar el cargo del banco, y si borras una se resta lo sumado.",
+        "En la aportación mensual del hogar y en los viajes, las fechas se eligen con el calendario de la app, los bancos con su desplegable y las filas se quitan deslizando."
+      ],
+      "en": [
+        "An account can be used for bills, day-to-day spending and investments at the same time, as with Trade Republic.",
+        "Round-up and Saveback are set up inside each broker's card and work with any bank.",
+        "When the bank shows a number instead of the shop's name, you can name it from the expense and it is used for past and future payments, also on Home and in the phone notice.",
+        "If the phone stops reading notices for a while, it picks up the Trade Republic and Wallet payments that were left unrecorded when it comes back, and one payment reported by both Trade Republic and Wallet, or with the shop code, is no longer counted twice.",
+        "With the Android app up to date, MyInvestor fund purchases your phone tells you about are added to your holding without duplicating the bank charge, and deleting one takes back what was added.",
+        "In the household monthly contribution and in trips, dates are picked with the app's calendar, banks with its drop-down, and rows are removed by swiping."
+      ],
+      "ca": [
+        "Un compte pot servir alhora per a rebuts, per al dia a dia i per a inversions, com passa amb Trade Republic.",
+        "L'arrodoniment i el Saveback es configuren dins la fitxa de cada bròker i es poden fer servir amb qualsevol banc.",
+        "Quan el banc posa un número en lloc del nom de la botiga, pots posar-li nom des de la despesa i s'aplica als pagaments d'abans i de després, també a Inici i a l'avís del mòbil.",
+        "Si el mòbil deixa de llegir els avisos una estona, en tornar recull els pagaments de Trade Republic i Wallet que havien quedat sense apuntar, i un mateix pagament avisat per Trade Republic i per Wallet, o amb el codi de la botiga, ja no es compta dues vegades.",
+        "Amb l'app d'Android al dia, les compres de fons de MyInvestor que t'avisa el mòbil se sumen a la teva posició sense duplicar el càrrec del banc, i si n'esborres una es resta el que s'havia sumat.",
+        "A l'aportació mensual de la llar i als viatges, les dates es trien amb el calendari de l'app, els bancs amb el seu desplegable i les files es treuen lliscant."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.281",
     "d": "2026-12-03",
     "t": {
