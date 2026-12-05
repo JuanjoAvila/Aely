@@ -23,6 +23,9 @@ const widgetModule={exports:{}};
 new Function('module','exports',...Object.keys(budget),widgetJs)(widgetModule,widgetModule.exports,...Object.values(budget));
 const widgetBudget=widgetModule.exports;
 const entrada = await mod("supabase/functions/_shared/entrada.ts");
+// El dueño de los datos de la cartera compartida (P2): el real, que mira data_share_members en la
+// base falsa; sin fila de miembro responde el uid propio, como en producción sin compartir.
+const datos = await mod("supabase/functions/_shared/datos.ts");
 const stripped = read("supabase/functions/ingest/index.ts")
   .replace(/^import\s[\s\S]*?from\s+"[^"]+";\r?\n/gm, "");
 const handlerJs = transformSync(stripped, { loader: "ts" }).code;
@@ -153,7 +156,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     "bancosDeGastoDiario", "cuentaParaPresupuesto", "filasComoLaApp", "inicioDeMesMs", "statsDelMes",
     "widgetSnapshot", "widgetStart", "readWidgetRows", "snapshotConMotivo", "sinBloquear",
     "INGEST_MAX_BODY", "INGEST_MAX_COMERCIO", "INGEST_MAX_NOTA", "INGEST_MAX_TEXTO", "recortar", "timingSafeEqual",
-    "NOMBRE_RECOMPENSA", "recompensaTR",
+    "NOMBRE_RECOMPENSA", "recompensaTR", "duenoDeIngest",
   ];
   new Function(...names, code)(
     Deno, () => db, classifier.categorizar, classifier.clasificarConMotivo, logic.extraerComercio,
@@ -166,7 +169,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     widgetBudget.widgetSnapshot, widgetBudget.widgetStart, widgetBudget.readWidgetRows, widgetBudget.snapshotConMotivo, widgetBudget.sinBloquear,
     entrada.INGEST_MAX_BODY, entrada.INGEST_MAX_COMERCIO, entrada.INGEST_MAX_NOTA,
     entrada.INGEST_MAX_TEXTO, entrada.recortar, entrada.timingSafeEqual,
-    logic.NOMBRE_RECOMPENSA, logic.recompensaTR,
+    logic.NOMBRE_RECOMPENSA, logic.recompensaTR, datos.duenoDeIngest,
   );
   return handler;
 }
@@ -180,4 +183,4 @@ async function post(env, body, classifier=logic, code=handlerJs) {
 }
 
 
-export {root,read,mod,logic,wallet,identity,budget,widgetBudget,entrada,handlerJs,fakeDb,makeHandler,post};
+export {root,read,mod,logic,wallet,identity,budget,widgetBudget,entrada,datos,handlerJs,fakeDb,makeHandler,post};
