@@ -3644,6 +3644,14 @@
     flex:0 0 auto;margin-top:2px;}
   .v4-ficha-op.on .v4-ficha-radio{border-color:var(--mint);
     background:radial-gradient(circle,var(--mint) 0 45%,transparent 46%);}
+  /* Multi-selección (#754): misma fila, casilla redondeada con ✓ en vez del punto de la radio. */
+  .v4-ficha-radio.v4-ficha-check{border-radius:5px;position:relative;
+    transition:background-color .18s ease,border-color .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check{background:var(--mint);}
+  .v4-ficha-radio.v4-ficha-check::after{content:"";position:absolute;left:4px;top:0px;width:4px;height:8px;
+    border:solid var(--bg,#120c1f);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);
+    transition:transform .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check::after{transform:rotate(45deg) scale(1);}
   .v4-ficha-ot{display:block;font-size:13px;font-weight:800;line-height:1.3;}
   .v4-ficha-op.on .v4-ficha-ot{color:var(--mint);}
   .v4-ficha-od{display:block;font-size:11px;color:var(--muted-2);line-height:1.45;margin-top:2px;}
