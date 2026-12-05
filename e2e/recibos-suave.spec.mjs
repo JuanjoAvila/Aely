@@ -204,12 +204,19 @@ for (const conCifra of [false, true]) {
     const o = f.out, pasos = o.slice(1).map((x, i) => o[i].y - x.y), total = o[0].y - o[o.length - 1].y;
     const dbg = JSON.stringify(o.map((x) => Math.round(x.y) + "@" + Math.round(x.dt)));
     expect(total, "el importe ni se movió").toBeGreaterThan(80);
-    expect(Math.min(...pasos), "el importe bajó en algún fotograma " + dbg).toBeGreaterThan(-0.5);
+    /* Menos de 1 px hacia atrás es redondeo de subpíxel al asentarse (CI 282: −0,59 px en 16→17 con la
+       máquina cargada); un rebote de verdad son varios px. */
+    expect(Math.min(...pasos), "el importe bajó en algún fotograma " + dbg).toBeGreaterThan(-1);
     /* Ningún fotograma va más deprisa que la curva del teclado en su arranque (2,8 veces la media en .35 s),
-       con margen: un salto de un fotograma (116 px en 17 ms) es el doble. Por milisegundo, para que un
-       fotograma largo de la máquina no cuente como salto. */
+       con margen: un salto de un fotograma (116 px en 17 ms) es el doble. Por milisegundo y contando desde
+       que el importe se quedó en su sitio: si la máquina cargada pinta fotogramas sin avance (CI 282:
+       408@0, 408@33, 312@17), la curva ya corría y esos 96 px son de 50 ms, no de 17. */
     const tope = 1.6 * 2.8 * total / 350;
-    const rapido = o.slice(1).map((x, i) => pasos[i] / Math.max(1, x.dt));
+    let quieto = 0;
+    const rapido = o.slice(1).map((x, i) => {
+      if (i > 0 && Math.abs(pasos[i - 1]) > 0.5) quieto = i;
+      return pasos[i] / Math.max(1, x.t - o[quieto].t);
+    });
     expect(Math.max(...rapido), "salto de un fotograma " + dbg).toBeLessThan(tope);
     const ultimo = o.filter((x, i) => i > 0 && Math.abs(pasos[i - 1]) > 0.5).pop();
     expect(ultimo.t, "un segundo empujón cuando ya parecía quieto " + dbg).toBeLessThan(420);
