@@ -56,7 +56,11 @@ const tail = text => {
     // #754-6: al reconectar también se barren las notis activas antes de vaciar la cola; la cola
     // en sí sigue intacta y se coteja igual.
     .replace("        new Thread(() -> { barrerActivas(); vaciarCola(); }).start();\n",
-      "        new Thread(this::vaciarCola).start();\n");
+      "        new Thread(this::vaciarCola).start();\n")
+    // #754-6 paso 4b: la noti propia enseña el alias del comercio (`comercio_visto`); solo cambia
+    // el texto mostrado, el id y el deep-link siguen con el código.
+    .replace("            // #754-6: el nombre que él le puso a un comercio con código; ids y deep-link siguen con el código.\n            String visto = r.optString(\"comercio_visto\", comercio);\n", "")
+    .replace(/(Notif\.show\(this, "(?:💰 Dinero recibido|🔄 Bizum enviado apuntado|✓ Gasto apuntado|💥 Gasto tocho apuntado)",[^\n]*\+ )visto,/g, "$1comercio,");
 };
 assert.equal(tail(listener.toString("utf8")), tail(baseline.stdout), "hash/transporte/cola/ACK deben conservarse");
 

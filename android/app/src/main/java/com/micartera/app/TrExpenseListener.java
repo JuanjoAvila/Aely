@@ -544,6 +544,8 @@ public class TrExpenseListener extends NotificationListenerService {
 
             double importe = r.optDouble("importe", 0);
             String comercio = r.optString("comercio", "");
+            // #754-6: el nombre que él le puso a un comercio con código; ids y deep-link siguen con el código.
+            String visto = r.optString("comercio_visto", comercio);
             if (r.optBoolean("possibleDup", false)) {
                 /* Un alias TR/Wallet no es otro gasto confirmado ni algo que podamos borrar solos.
                    Queda fuera de las cifras y se abre en Gastos para decidir con el movimiento real. */
@@ -574,11 +576,11 @@ public class TrExpenseListener extends NotificationListenerService {
             String gotoTok = "exp|" + importe + "|" + comercio;
             if (confirm && !big) {
                 if (tipo.equals("ingreso")) {
-                    Notif.show(this, "💰 Dinero recibido", "+" + eur(-importe) + " · " + comercio, id, gotoTok);
+                    Notif.show(this, "💰 Dinero recibido", "+" + eur(-importe) + " · " + visto, id, gotoTok);
                 } else if (tipo.equals("gasto_nocard")) {
-                    Notif.show(this, "🔄 Bizum enviado apuntado", eur(importe) + " · " + comercio, id, gotoTok);
+                    Notif.show(this, "🔄 Bizum enviado apuntado", eur(importe) + " · " + visto, id, gotoTok);
                 } else {
-                    Notif.show(this, "✓ Gasto apuntado", eur(importe) + " en " + comercio, id, gotoTok);
+                    Notif.show(this, "✓ Gasto apuntado", eur(importe) + " en " + visto, id, gotoTok);
                 }
             }
 
@@ -597,7 +599,7 @@ public class TrExpenseListener extends NotificationListenerService {
                     Notif.show(this, "🟢 Mitad del presupuesto", eur0(spent) + " de " + eur0(budget) + " este mes", id + 1);
                 } else if (big) {
                     // Sustituye a la confirmación (arriba se salta): una sola noti, con su deep-link.
-                    Notif.show(this, "💥 Gasto tocho apuntado", eur(importe) + " en " + comercio, id + 1, gotoTok);
+                    Notif.show(this, "💥 Gasto tocho apuntado", eur(importe) + " en " + visto, id + 1, gotoTok);
                 }
             }
 

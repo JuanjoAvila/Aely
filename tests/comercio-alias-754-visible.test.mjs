@@ -35,7 +35,7 @@ console.log("  ✓ servidor: comercio_visto con el alias de app_state");
 const java = read("android/app/src/main/java/com/micartera/app/TrExpenseListener.java");
 assert.match(java, /String visto = r\.optString\("comercio_visto", comercio\);/);
 for (const titulo of ["💰 Dinero recibido", "🔄 Bizum enviado apuntado", "✓ Gasto apuntado", "💥 Gasto tocho apuntado"]) {
-  const i = java.indexOf('"' + titulo + '"'); assert.ok(i > 0, titulo);
+  const i = java.indexOf('Notif.show(this, "' + titulo + '"'); assert.ok(i > 0, titulo);
   const linea = java.slice(i, java.indexOf("\n", i));
   assert.match(linea, /\+ visto,/, titulo + " enseña el alias");
 }
