@@ -35,7 +35,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
   categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
-  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, type Fuente, type Tipo,
+  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
@@ -118,7 +118,7 @@ Deno.serve(async (req) => {
   /* DE QUÉ APP VENÍA (2026-08-06). El lector nativo lo manda desde la 4.16.0; sin el campo se
      asume Trade Republic, que es lo único que había antes — así una APK vieja sigue funcionando
      exactamente igual y no hay que actualizar para que nada se rompa. */
-  const fuente: Fuente = data.fuente === "wallet" ? "wallet" : "tr";
+  const fuente: Fuente = data.fuente === "wallet" ? "wallet" : data.fuente === "myinvestor" ? "myinvestor" : "tr";
 
   /* RASTRO DE LO QUE SE DESCARTA (14/9). Conserva el motivo y la forma, no la notificación: texto,
      comercio e importe ya son datos financieros aunque el panel sea solo-admin. */
@@ -206,8 +206,9 @@ Deno.serve(async (req) => {
     } else if (tipo === "inversion") {
       // Positivo, como la salida del efectivo hacia el fondo. Si cuenta o no en el saldo lo decide
       // la app por su nombre (el Saveback no sale de tu efectivo: lo pone TR).
-      comercio = nombreInversionTR(texto, titulo);
-      obName = comercio;
+      // MyInvestor (#754): el fondo es el comercio y la marca fija dice que es su compra.
+      comercio = fuente === "myinvestor" ? (fondoMI(texto, titulo) || NOMBRE_COMPRA_FONDO) : nombreInversionTR(texto, titulo);
+      obName = fuente === "myinvestor" ? NOMBRE_COMPRA_FONDO : comercio;
       cat = "inversion";
       noCard = true;                                      // no es una compra: no se redondea
     } else {
@@ -229,7 +230,10 @@ Deno.serve(async (req) => {
   const t0 = new Date(fecha).getTime();
   const fuentesIngest = ["macrodroid", "wallet", "ob:trade_republic#dup", "ob:wallet#dup"];
   let possibleDup = false;
-  if (eventKey) {
+  if (fuente === "myinvestor") {
+    /* MyInvestor (#754) no es otra puerta del mismo pago de TR: un cargo de TR del mismo importe no es
+       su gemelo. Su repetido lo corta el evento (ACK de arriba) y su cargo del banco lo empareja la app. */
+  } else if (eventKey) {
     let nearQuery = supabase.from("expenses").select("id,fecha,importe,ingest_event_id,source").eq("user_id", userId);
     if (!nativeTwins) nearQuery = nearQuery.in("source", fuentesIngest);
     const { data: cercanos } = await nearQuery
@@ -280,7 +284,8 @@ Deno.serve(async (req) => {
     if (!assigned) return json({ ok: false, error: "sin ranura en el día del pago" }, 503);
     fecha = assigned;
   }
-  const nativeSource = (pending: boolean) => sourceIngestOrdinal(ordinal, pending, nativeTwins ? eventKey : null, fechaOriginal);
+  // MyInvestor (#754) lleva su propia marca: la app lee de ella el banco (`expenseBankOf`), no TR.
+  const nativeSource = (pending: boolean) => fuente === "myinvestor" ? "myinvestor" : sourceIngestOrdinal(ordinal, pending, nativeTwins ? eventKey : null, fechaOriginal);
 
   /* La compra entra PENDIENTE y se libera después del INSERT. Es lo que cierra la carrera real
      Consum/Wallet + TR del 23/9: las dos peticiones consultaron antes de que la otra fila existiese.
@@ -291,7 +296,7 @@ Deno.serve(async (req) => {
     /* `#dup` es aquí una puerta TRANSITORIA: incluso un cliente anterior deja la fila fuera de
        las cifras mientras cerramos la carrera posterior al INSERT. En el camino normal se libera
        a `macrodroid` o se retira antes de responder; no se convierte en una decisión del usuario. */
-    source: eventKey ? nativeSource(necesitaPuertaCarrera)
+    source: fuente === "myinvestor" ? "myinvestor" : eventKey ? nativeSource(necesitaPuertaCarrera)
       : necesitaPuertaCarrera || possibleDup ? "ob:trade_republic#dup" : "macrodroid",
     no_card: noCard, nota: nota || null,
   };
@@ -537,7 +542,7 @@ async function logIngestError(supabase: any, userId: string | null, message: str
     const safe: Record<string, string | number> = {};
     if (typeof detail.tokenLength === "number" && Number.isFinite(detail.tokenLength)) safe.tokenLength = Math.max(0, Math.min(4096, Math.round(detail.tokenLength)));
     if (["23505", "23503", "23502", "42501", "42703", "42P01", "PGRST204", "race_check", "dup_delete", "release"].includes(String(detail.code))) safe.code = String(detail.code);
-    if (["wallet", "tr"].includes(String(detail.source))) safe.source = String(detail.source);
+    if (["wallet", "tr", "myinvestor"].includes(String(detail.source))) safe.source = String(detail.source);
     if (typeof detail.currency === "string" && /^[A-Z]{3}$/.test(detail.currency)) safe.currency = detail.currency;
     const label = message.startsWith("sin tipo de cambio para ") ? "sin tipo de cambio" : message;
     const messages = ["token inválido (lector nativo con token no registrado)", "sin tipo de cambio", "faltan las columnas de divisa (migración 0020): apuntado solo en euros", "no se pudo guardar el gasto", "no se pudo cerrar la comprobación anti-duplicado: queda pendiente y fuera de las cifras", "se detectó el aviso duplicado pero no se pudo retirar: queda fuera de las cifras", "no se pudo confirmar el gasto: queda pendiente y fuera de las cifras"];
