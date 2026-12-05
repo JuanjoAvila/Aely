@@ -4665,6 +4665,13 @@ const CATEGORIES = [
   { id:"hogar",      name:"Hogar",               color:"#B7C98A", icon:"🏠" },
   { id:"regalos",    name:"Regalos",             color:"#E89CB0", icon:"🎁" },
   { id:"joyeria",    name:"Joyería",             color:"#D4AF37", icon:"💍" },
+  /* CINCO CAJONES QUE PIDIÓ (#794, 05/12: «Si dale»). Coche ya existía (taller, ITV); estas cuatro
+     son nuevas. Solo las ponen las ALTAS (`categoriaNuevaDeAlta`) o él a mano: lo ya guardado como
+     Compras, Ocio o Recibos no se mueve, ni al releer ni en `migrate`. */
+  { id:"ropa",       name:"Ropa y calzado",      color:"#D98BB5", icon:"👕" },
+  { id:"seguros",    name:"Seguros",             color:"#7FA8D8", icon:"🛡️" },
+  { id:"deporte",    name:"Deporte",             color:"#5FC2A0", icon:"🏋️" },
+  { id:"comisiones", name:"Comisiones bancarias", color:"#A0A8B8", icon:"🏦" },
   /* Se conserva para LEER el histórico que ya se guardó como Bizum. Desde 4.26.42 no se ofrece
      al apuntar ni se adivina: Bizum es la forma de pago; el gasto real sigue siendo restaurante,
      salud, etc. No migramos filas antiguas a ciegas porque no podemos saber para qué eran. */
@@ -4958,8 +4965,25 @@ function aprendidoPorBase(map, merchant, cat, sufijo){
 }
 // Solo altas nuevas: autoCategory también se usa para leer/migrar «Otros» antiguos.
 // Una marca energética sola no prueba carburante; comida y suministros conservan su finalidad.
+/* LAS CATEGORÍAS NUEVAS DE #794 SOLO PARA ALTAS. Afinan lo que ya decía la palabra clave: la tienda
+   de ropa sale de Compras, el gimnasio de Ocio, la aseguradora de Recibos, la comisión de Otros. No
+   van en `KW` a propósito: `autoCategory` relee filas guardadas y `migrate` lo que está en «otros», y
+   así le cambiarían meses cerrados. Espejo EXACTO en `ingest_logic.ts` (guardián `categorias-dual`). */
+function categoriaNuevaDeAlta(c,cat){
+  if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
+    /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if((cat==="ocio"||cat==="compras"||cat==="otros") &&
+    /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  return null;
+}
 function mobilityCategoryOfNewMerchant(merchant,cat){
   const c=catKey(merchant);
+  const nueva=categoriaNuevaDeAlta(c,cat);
+  if(nueva) return nueva;
   // La sanción manda sobre el lugar donde ocurrió; una app de parking, una administración
   // o una autopista sin detalle no prueban estos destinos. Solo altas nuevas (petición3/10).
   if(cat==="transporte" || cat==="otros" || cat==="tasas" || cat==="parking"){
@@ -11295,7 +11319,7 @@ Object.assign(LANG.es,{
   g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro, sincroniza o apunta uno.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
   g_empty_period_t:"Aún no hay gastos en este período", g_empty_period_d:"Irán apareciendo según sincronices o apuntes.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
-  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
+  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_ropa:"Ropa y calzado", cat_seguros:"Seguros", cat_deporte:"Deporte", cat_comisiones:"Comisiones bancarias", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
   // Fijos
   af_floor:"Colchón mínimo de {bank}", af_floor_ph:"sin tope",
   af_fin_margin_ok:"La cuota te cabe: te quedarían {x}/mes libres", af_fin_margin_tight:"Justo: la cuota se come más de la mitad de tu margen libre ({x}/mes)",
@@ -40611,7 +40635,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="713b49125bcaa4407a322db78ad7200a879d88736f7b6e9bf7f2ed82f7df7c89";
+var _rnSha="f6643c2fcfe5361e6eb4b97621174faf95eb88ad2d6175c0cd92dc0a67f76d34";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
