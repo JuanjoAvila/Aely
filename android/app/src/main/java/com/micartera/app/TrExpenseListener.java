@@ -165,6 +165,33 @@ public class TrExpenseListener extends NotificationListenerService {
         return canal != null && canal.contains(WALLET_CHANNEL);
     }
 
+    /* BARRIDO AL RECONECTAR (#754-6, bar «1801086», 04/12/2026). TR y Wallet avisaron del mismo
+       pago a las 10:03 y el servidor no recibió NINGUNO (ni fila ni descarte), mientras otra compra
+       entró 27 min después: el lector estaba desenchufado (ColorOS) y Android no reentrega lo que
+       se publicó mientras tanto, aunque siga en la barra. Al reconectar se pasan las notis activas
+       de TR/Wallet por el MISMO camino que en vivo; la huella del evento (key + postTime) es la
+       misma, así que lo ya apuntado vuelve como «mismo evento nativo» y no duplica. */
+    static final long BARRIDO_MS = 24L * 60 * 60 * 1000;
+
+    static boolean barrible(String pkg, long postTime, long now) {
+        if (pkg == null || postTime <= 0 || now < postTime || now - postTime >= BARRIDO_MS) return false;
+        return TR_PACKAGE.equals(pkg) || WALLET_PACKAGES.contains(pkg);
+    }
+
+    private void barrerActivas() {
+        StatusBarNotification[] activas;
+        try { activas = getActiveNotifications(); } catch (Exception e) { return; }
+        if (activas == null) return;
+        long now = System.currentTimeMillis();
+        for (StatusBarNotification sbn : activas) {
+            try {
+                if (sbn == null || !barrible(sbn.getPackageName(), sbn.getPostTime(), now)) continue;
+                if (TR_PACKAGE.equals(sbn.getPackageName())) handleNotiGasto(sbn, "tr");
+                else if (esPagoDeWallet(sbn)) handleNotiGasto(sbn, "wallet");
+            } catch (Exception ignored) {}
+        }
+    }
+
     /**
      * Noti de banco tradicional: solo despierta sync OB. Sin leer importe/comercio
      * (las notis suelen ser genéricas y se rompen; PSD2 trae el movimiento real).
@@ -455,7 +482,7 @@ public class TrExpenseListener extends NotificationListenerService {
         super.onListenerConnected();
         conectado = true;
         marca("lastOn");
-        new Thread(this::vaciarCola).start();
+        new Thread(() -> { barrerActivas(); vaciarCola(); }).start();
     }
 
     /**
