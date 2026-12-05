@@ -1238,12 +1238,14 @@ function Projection({invested, defMonthly, state, currency, fmt, fmt0}){
    diseño 237 lo vio ofreciendo uno de MyInvestor, escondido al final de una fila con scroll. Ahora
    es una lista a todo el ancho, con el nombre entero y ✓ en la elegida. */
 function DestinoRecompensas({state,set}){
-  const tr=state.accounts.find(function(a){ return a.ent==="trade_republic"; });
-  const pos=posicionesTR(state);
+  // El banco de la tarjeta que lo pinta (#754-3): sus posiciones y su cuenta.
+  const ent=arguments[0].ent;
+  const tr=ent ? cuentaRecompensa(state, ent) : null;
+  const pos=posicionesRecompensa(state, ent);
   if(!tr || !pos.length) return null;
   const pon=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.id===tr.id?Object.assign({},a,patch):a; })}); }); };
   const grupo=function(k){
-    const actual=destinoRecompensa(state, k), campo=k==="roundup"?"rewardInv":"savebackInv";
+    const actual=destinoRecompensa(state, k, ent), campo=k==="roundup"?"rewardInv":"savebackInv";
     return React.createElement("div",{key:k,className:"rw-dest","data-rw":k},
       React.createElement("div",{className:"mlabel rw-dest-t"}, t(k==="roundup"?"rw_ru":"rw_sb")),
       pos.map(function(i){
@@ -1258,8 +1260,13 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
-function InvestmentRewards({state,set}){
-  const trAcc=state.accounts.find(function(a){ return a.spendFrom; });
+/* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
+   cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
+   total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
+   demás se elige si hay Round up, Saveback o ambos, y a qué posición va. Sin `ent`, la de gasto. */
+function InvestmentRewards({state,set,ent}){
+  const trAcc=ent ? cuentaRecompensa(state, ent) : state.accounts.find(function(a){ return a.spendFrom; });
+  const gasto=!!(trAcc&&trAcc.spendFrom);
   const monthStartMs=+startOfMonth();
   // Cartera permanece montada aunque no sea la pestaña visible. Antes este cálculo solo vivía
   // dentro de Herramientas; al traerlo a la portada no podemos recorrer todo el histórico en cada
@@ -1270,7 +1277,8 @@ function InvestmentRewards({state,set}){
     return Object.assign({hay:trAcc?recompensasReales(state, trAcc.ent, monthStartMs, +new Date(d.getFullYear(), d.getMonth()+1, 1)).hay:{}}, recompensasDelMes(state, trAcc, monthStartMs));
   },[state.expenses,state.fixed,state.oneoffs,state.reciboNo,monthStartMs,trAcc&&trAcc.roundup,trAcc&&trAcc.saveback]);
   if(!trAcc) return null;
-  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.spendFrom?Object.assign({},a,patch):a; })}); }); };
+  const esEsta=function(a){ return trAcc.id!=null ? a.id===trAcc.id : (a.ent===trAcc.ent && !!a.spendFrom===gasto); };
+  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return esEsta(a)?Object.assign({},a,patch):a; })}); }); };
   const setTot=function(v){ set(function(s){ return Object.assign({},s,{trRewardsTotal:v}); }); };
   const numOrNull=function(v){ v=String(v).trim(); return v===""?null:(parseFloat(v.replace(',','.'))||0); };
   const mult=trAcc.roundup||0;
@@ -1280,20 +1288,21 @@ function InvestmentRewards({state,set}){
   const invName=iv?iv.name:t("ru_pick");
   /* La cabecera dice adónde va: «desactivado» con un destino elegido se contradecía (filtro de
      diseño 237, F3). «Desactivado» solo sin destino, sin multiplicador y sin Saveback. */
-  const dRu=destinoRecompensa(state,"roundup");
+  const dRu=destinoRecompensa(state,"roundup",trAcc.ent);
   const sub=dRu?tf("ru_sub_dest",{name:dRu.name}):mult>0?tf("ru_sub_on",{m:mult}):trAcc.saveback?t("rw_sb"):t("ru_sub_off");
   const activo=!!(dRu||mult>0||trAcc.saveback);
-  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:"inv_ru",help:t("h_ru")},
+  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:gasto?"inv_ru":"inv_ru_"+trAcc.ent,help:t("h_ru")},
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",marginBottom:6}},t("ru_mult")),
     React.createElement("div",{className:"curtoggle ru-mult"},
       RU_MULTS.map(function(m){ return React.createElement("button",{key:m,type:"button",className:"curbtn inv-tap"+(mult===m?" on":""),onClick:function(){ setTr({roundup:m}); }}, m===0?t("ru_off"):"×"+m); })),
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"12px 0 6px"}},t("ru_dest")),
-    React.createElement(DestinoRecompensas,{state:state,set:set}),
+    React.createElement(DestinoRecompensas,{state:state,set:set,ent:trAcc.ent}),
     React.createElement("button",{type:"button",className:"costtoggle",style:{marginTop:12},role:"switch","aria-checked":!!trAcc.saveback,onClick:function(){ setTr({saveback:!trAcc.saveback}); }},
       React.createElement("span",{className:"cbx"+(trAcc.saveback?" on":"")}, trAcc.saveback?"✓":""),
       React.createElement("span",null,t("ru_saveback"))),
-    // Estos campos modelan el efectivo de TR; se conservan juntos para que el resumen y el
-    // cierre mensual sigan leyendo exactamente las mismas preferencias.
+    // Estos campos modelan el efectivo de la cuenta de gasto; se conservan juntos para que el resumen
+    // y el cierre mensual sigan leyendo exactamente las mismas preferencias. Solo en ella.
+    gasto && React.createElement(React.Fragment,null,
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
@@ -1313,7 +1322,7 @@ function InvestmentRewards({state,set}){
       React.createElement("span",{className:"muted"},t("ru_total")),
       React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
-    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio"))
+    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
 }
 
@@ -1774,11 +1783,17 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           // .v4-inv-drop: el mismo «rise» suave del resto de la app — antes las posiciones
           // aparecían de golpe al desplegar el bróker (feedback 2026-07-21).
           open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
-            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}))
+            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}),
+            // Round up y Saveback de este banco, dentro de su ficha (#754-3): antes iba suelta bajo la lista.
+            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]}))
         );
         })
       ),
-      React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set}))
+      /* Datos viejos: la cuenta de gasto con Round up o Saveback y ninguna posición de su banco no tiene
+         ficha donde ir; sin esto no se podría apagar lo que ya resta del saldo. */
+      (function(){ const g=state.accounts.find(function(a){ return a.spendFrom; });
+        return g && recompensaActiva(g) && !posicionesRecompensa(state, g.ent).length
+          && React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set,ent:g.ent})); })()
     )
   );
 }

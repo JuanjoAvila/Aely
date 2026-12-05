@@ -1084,7 +1084,7 @@ Object.assign(LANG.es,{
   // INC-0410 es: límite de la ayuda del reparto.
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
-  h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
+  h_ru:"Round up: tu banco redondea cada compra con tarjeta al euro y lo invierte. Saveback: un % de regalo por pagar con ella.",
 });
 Object.assign(LANG.en,{
   tour_1:"💰 Here's your money at a glance: how much you have in total and how the month is going.",
@@ -1104,7 +1104,7 @@ Object.assign(LANG.en,{
   // INC-0410 en: límite de la ayuda del reparto.
   ru_interest:"Annual interest (%)",
   ru_interest_hint:"TR pays {p}% p.a. on the 1st; the app adds it at each month close.",
-  h_ru:"Round up: TR rounds each card purchase up to the euro and invests it. Saveback: a 1% reward for paying by card.",
+  h_ru:"Round up: your bank rounds each card purchase up to the euro and invests it. Saveback: a % reward for paying by card.",
 });
 Object.assign(LANG.ca,{
   tour_1:"💰 Aquí veus els teus diners d'un cop d'ull: quant tens en total i com va el mes.",
@@ -1124,7 +1124,7 @@ Object.assign(LANG.ca,{
   // INC-0410 ca: límite de la ayuda del reparto.
   ru_interest:"Interès anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
-  h_ru:"Round up: TR arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un 1 % de regal per pagar-hi.",
+  h_ru:"Round up: el teu banc arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un % de regal per pagar-hi.",
 });
 /* Roles de cuenta + import OB + informe mensual */
 Object.assign(LANG.es,{
@@ -3658,14 +3658,26 @@ function recompensasEstimadas(state, acc, gastos, mesMs, manual){
 /* Solo una posición de TR puede recibirlos: TR invierte el redondeo en su casa, nunca en un fondo de
    otro bróker. Un `rewardInv` que apunte a otro (lo dejaba elegir el ajuste viejo, sin filtrar) no es
    destino: el aviso queda pendiente hasta elegir una de TR (filtro de diseño 237, F3). */
-function posicionesTR(state){
-  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent==="trade_republic"; });
+/* CUALQUIER BANCO (#754-3, 04/12/2026): «no sólo TRADE republic, hay otros bancos que permiten una u
+   otra o ambas cosas». Cada cuenta guarda los suyos (`roundup`, `saveback`, `rewardInv`, `savebackInv`)
+   y su destino es una posición de SU banco. Sin banco = Trade Republic, como siempre: los datos viejos
+   no se mueven. */
+function posicionesRecompensa(state, ent){
+  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent===ent; });
 }
-function destinoRecompensa(state, k){
-  const acc=((state&&state.accounts)||[]).find(function(a){ return a && a.ent==="trade_republic"; });
+function posicionesTR(state){ return posicionesRecompensa(state, "trade_republic"); }
+// La cuenta de ese banco que guarda sus recompensas: la de gasto diario si hay varias (la de siempre en TR).
+function cuentaRecompensa(state, ent){
+  const cs=((state&&state.accounts)||[]).filter(function(a){ return a && a.ent===ent; });
+  return cs.find(function(a){ return a.spendFrom; }) || cs[0] || null;
+}
+function recompensaActiva(acc){ return !!acc && ((acc.roundup||0)>0 || !!acc.saveback); }
+function destinoRecompensa(state, k, ent){
+  ent=ent||"trade_republic";
+  const acc=cuentaRecompensa(state, ent);
   if(!acc) return null;
   const id=k==="saveback" && acc.savebackInv!=null ? acc.savebackInv : acc.rewardInv;
-  return id ? (posicionesTR(state).find(function(i){ return i.id===id; })||null) : null;
+  return id ? (posicionesRecompensa(state, ent).find(function(i){ return i.id===id; })||null) : null;
 }
 const RECOMPENSA_VENTANA_MS=120*864e5;
 /* Avisos que aún no están en ninguna posición (sin destino elegido, o sin tipo de cambio para una en

@@ -80,7 +80,9 @@ t("la tarjeta va dentro de la ficha desplegada del bróker, no suelta bajo la li
   const lista = V06.slice(ini, fin);
   const drop = lista.slice(lista.indexOf("open && React.createElement(\"div\",{className:\"v4-inv-drop\""));
   assert.match(drop.slice(0, 600), /React\.createElement\(InvestmentRewards,\{state:state,set:set,ent:g\[0\]\}\)/);
-  assert.doesNotMatch(lista, /marginTop:12\}\},React\.createElement\(InvestmentRewards/);
+  // Suelta bajo la lista ya no; solo el resto de datos viejos sin ninguna posición de su banco.
+  assert.doesNotMatch(lista, /React\.createElement\(InvestmentRewards,\{state:state,set:set\}\)/);
+  assert.match(lista, /recompensaActiva\(g\) && !posicionesRecompensa\(state, g\.ent\)\.length/);
   // Ni la tarjeta ni el selector buscan ya Trade Republic a fuego.
   const card = V06.slice(V06.indexOf("function InvestmentRewards("), V06.indexOf("/* Tipo de una posición"));
   assert.doesNotMatch(card, /a\.spendFrom\?Object\.assign/);
