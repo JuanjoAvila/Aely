@@ -6626,6 +6626,10 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "obOrdinalSufijo"
       },
       {
@@ -15655,6 +15659,10 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "seedCatRules"
       },
       {
@@ -24175,6 +24183,10 @@
         "function": "mobilityCategoryOfNewMerchant"
       },
       {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
+      },
+      {
         "file": "src/modules/08-motor-bank.js",
         "function": "categoryOfBankTx"
       },
@@ -31575,6 +31587,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mobilityCategoryOfNewMerchant"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       },
       {
         "file": "src/modules/08-motor-bank.js",
