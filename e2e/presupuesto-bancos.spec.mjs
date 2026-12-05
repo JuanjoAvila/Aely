@@ -105,7 +105,9 @@ test("activar EXTRA en Cartera 40→60 sella el 50%; desactivar no borra filas",
   await expect.poll(() => expenseBanksOf(page)).toEqual(["caixabank", "sabadell"]);
   await expect.poll(() => page.evaluate((k) => localStorage.getItem(k), "_bn50_" + ym)).toBe("1");
 
+  // #754: los usos se marcan a la vez; pasar a solo recibos es marcar recibos y desmarcar el día a día.
   await tocarRol(page, /Para los recibos|For the bills|Per als rebuts/i);
+  await tocarRol(page, /Para el día a día|For day to day|Per al dia a dia/i);
   await expect.poll(() => expenseBanksOf(page)).toEqual(["sabadell"]);
   const after = await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]"));
   expect(after, "desactivar EXTRA no borra filas").toEqual(before);
