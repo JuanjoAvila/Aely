@@ -122,8 +122,22 @@ export function isAtmWithdrawal(comercio: string): boolean {
   return false;
 }
 // Espejo de altas nuevas del cliente: no modifica ninguna fila ni migra el histórico.
+// Espejo EXACTO de `categoriaNuevaDeAlta` en `00-core.js` (#794): ropa, seguros, deporte y comisiones solo en altas.
+function categoriaNuevaDeAlta(c: string, cat: string): string | null {
+  if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
+    /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if((cat==="ocio"||cat==="compras"||cat==="otros") &&
+    /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  return null;
+}
 function mobilityCategoryOfNewMerchant(comercio: string, cat: string): string {
   const c = norm(comercio);
+  const nueva = categoriaNuevaDeAlta(c, cat);
+  if (nueva) return nueva;
   // Una sanción explícita gana al lugar; apps, administraciones y autopistas sin detalle
   // conservan su categoría anterior. No se aplica a filas guardadas ni a migraciones.
   if (cat === "transporte" || cat === "otros" || cat === "tasas" || cat === "parking") {

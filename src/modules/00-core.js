@@ -398,6 +398,13 @@ const CATEGORIES = [
   { id:"hogar",      name:"Hogar",               color:"#B7C98A", icon:"🏠" },
   { id:"regalos",    name:"Regalos",             color:"#E89CB0", icon:"🎁" },
   { id:"joyeria",    name:"Joyería",             color:"#D4AF37", icon:"💍" },
+  /* CINCO CAJONES QUE PIDIÓ (#794, 05/12: «Si dale»). Coche ya existía (taller, ITV); estas cuatro
+     son nuevas. Solo las ponen las ALTAS (`categoriaNuevaDeAlta`) o él a mano: lo ya guardado como
+     Compras, Ocio o Recibos no se mueve, ni al releer ni en `migrate`. */
+  { id:"ropa",       name:"Ropa y calzado",      color:"#D98BB5", icon:"👕" },
+  { id:"seguros",    name:"Seguros",             color:"#7FA8D8", icon:"🛡️" },
+  { id:"deporte",    name:"Deporte",             color:"#5FC2A0", icon:"🏋️" },
+  { id:"comisiones", name:"Comisiones bancarias", color:"#A0A8B8", icon:"🏦" },
   /* Se conserva para LEER el histórico que ya se guardó como Bizum. Desde 4.26.42 no se ofrece
      al apuntar ni se adivina: Bizum es la forma de pago; el gasto real sigue siendo restaurante,
      salud, etc. No migramos filas antiguas a ciegas porque no podemos saber para qué eran. */
@@ -691,8 +698,25 @@ function aprendidoPorBase(map, merchant, cat, sufijo){
 }
 // Solo altas nuevas: autoCategory también se usa para leer/migrar «Otros» antiguos.
 // Una marca energética sola no prueba carburante; comida y suministros conservan su finalidad.
+/* LAS CATEGORÍAS NUEVAS DE #794 SOLO PARA ALTAS. Afinan lo que ya decía la palabra clave: la tienda
+   de ropa sale de Compras, el gimnasio de Ocio, la aseguradora de Recibos, la comisión de Otros. No
+   van en `KW` a propósito: `autoCategory` relee filas guardadas y `migrate` lo que está en «otros», y
+   así le cambiarían meses cerrados. Espejo EXACTO en `ingest_logic.ts` (guardián `categorias-dual`). */
+function categoriaNuevaDeAlta(c,cat){
+  if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
+    /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if((cat==="ocio"||cat==="compras"||cat==="otros") &&
+    /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  return null;
+}
 function mobilityCategoryOfNewMerchant(merchant,cat){
   const c=catKey(merchant);
+  const nueva=categoriaNuevaDeAlta(c,cat);
+  if(nueva) return nueva;
   // La sanción manda sobre el lugar donde ocurrió; una app de parking, una administración
   // o una autopista sin detalle no prueban estos destinos. Solo altas nuevas (petición3/10).
   if(cat==="transporte" || cat==="otros" || cat==="tasas" || cat==="parking"){
