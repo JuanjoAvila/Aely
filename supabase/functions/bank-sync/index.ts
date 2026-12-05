@@ -10,6 +10,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, ebFailure, ebSessionVerdict, jsonResp, makeJWT, mapTransaction, fetchBankTransactions } from "../_shared/enablebanking.ts";
 import { decryptSessionId } from "../_shared/token_store.ts";
 import { withCors } from "../_shared/cors.ts";
+import { cupoLecturaAuto, uidDeDatos } from "../_shared/datos.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { OB_DEMAND_MAX_PAGES, ackCursor, demandAccountDeadline, ackLinkKey, ackToken, chunkCursor, demandFloor, demandPlan, demandReadComplete, nextChunkDays, ymdAddDays, ymdSpan } from "./demand-window.ts";
@@ -177,6 +178,9 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: { user } } = await supa.auth.getUser();
     if (!user) return jsonResp({ ok: false, error: "sin sesión" }, 401);
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    const datosUid = await uidDeDatos(supa, user.id, req);
+    if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     // IMPORTAR HISTÓRICO (opcional): la app manda { dateFrom:"YYYY-MM-DD" } para traer los
     // movimientos desde esa fecha (tope PSD2 ~90 días). Modo LECTURA PURA: NO toca saldos ni el
@@ -210,15 +214,25 @@ Deno.serve(withCors(async (req: Request) => {
     // repetir lecturas PSD2 ni adelantar un cursor cuando la petición está limitada.
     // Veinte por diez minutos: el sync a demanda (§7) permite varios bancos y fases, pero no
     // un bucle que martillee PSD2 ni la Edge; variar dateFrom/acks no abre otro cubo.
-    const gate = await rateLimit(admin, "bank-sync:" + user.id, 30, 600);
+    const gate = await rateLimit(admin, "bank-sync:" + datosUid, 30, 600);
     if (!gate.ok) return jsonResp({ ok: false, error: "rate_limit" }, 429);
+    // Lectura sola (sin nadie pulsando): el tope de bankAutoToca pasa a contar por cartera, no por
+    // móvil. Solo la marca el cliente nuevo; el que no manda `auto` sigue como hasta ahora.
+    // LÍMITE conocido (verificación 03/12): el servidor no puede cerrarlo solo. Un cliente viejo
+    // manda el mismo cuerpo al entrar que al pulsar, así que topar aquí toda lectura sin `auto`
+    // dejaría sin botón a quien sincroniza a mano. El hueco real es pequeño: el invitado solo
+    // comparte con el cliente nuevo (es quien manda x-aely-datos), y ese tiene que mandar
+    // `auto: true` en la lectura sola para que este cupo cuente.
+    if (body?.auto === true && !(await cupoLecturaAuto(rateLimit, admin, datosUid)).ok) {
+      return jsonResp({ ok: false, error: "auto_cupo" }, 429);
+    }
     const { data: allLinks, error: linksError } = await admin
       .from("bank_links").select("*")
       // Y también los 'pending' (11/9/2026): un banco que se quedó a medio autorizar no entraba
       // aquí, así que no salía en la respuesta y la app no tenía NADA que avisar. Su CaixaBank
       // estuvo semanas en pendiente sin que ni el sync ni ninguna pantalla lo dijeran: «al
       // sincronizar no sale ni un aviso ni nada, he tenido que venir aquí para ver qué pasaba».
-      .eq("user_id", user.id).in("status", ["active", "expired", "error", "pending"]);
+      .eq("user_id", datosUid).in("status", ["active", "expired", "error", "pending"]);
     if (linksError) return jsonResp({ ok: false, error: "bank_links_unavailable" }, 503);
     const selectedLinks = hasAspspFilter
       ? (allLinks || []).filter((l) => wantedAspsps.includes(String(l.aspsp_name || "").trim().toLowerCase()))
@@ -264,14 +278,14 @@ Deno.serve(withCors(async (req: Request) => {
             accts.push({ uid, iban: ac.iban || null, name: ac.name || null, ok: true, count: all.length,
               transactions: all, truncated: tx.truncated, transactionError: tx.transactionError, readReason: tx.readReason, failureCode: tx.failureCode });
           } catch (err) {
-            logObReadFailure(admin, user.id, link.aspsp_name, err);
+            logObReadFailure(admin, datosUid, link.aspsp_name, err);
             /* Código cerrado y seguro: explica si fue espera, límite o permiso sin devolver el
                texto del proveedor, que puede contener referencias bancarias. */
             const code = obReadFailureCode(err);
             accts.push({ uid, iban: ac.iban || null, ok: false, error: code, failureCode: code, readReason: code === "timeout" ? "time_limit" : code === "page_limit" ? "page_limit" : code === "invalid_response" ? "invalid_response" : "provider_error", transactions: [] });
           }
         }
-        await logObHistoryResult(admin, user.id, link.aspsp_name, dateFrom, accts, Date.now() - startedAt);
+        await logObHistoryResult(admin, datosUid, link.aspsp_name, dateFrom, accts, Date.now() - startedAt);
         return { aspsp: link.aspsp_name, iban: link.iban, ok: accts.some(a => a.ok), accounts: accts };
       };
       /* Cola ESTRICTA: dos bancos a la vez dispararon el propio 429 en Caixa y Sabadell. Una
@@ -609,9 +623,9 @@ Deno.serve(withCors(async (req: Request) => {
       const readStatus = readPartial ? (readCount ? "partial" : "error") : (readCount ? "ok" : "empty");
       const pages = Object.values(r.used as Record<string, number>).reduce((n, x) => n + x, 0);
       const { reasons, failureCodes } = obReadLogDetails([r.entry, ...accts]);
-      await logObDemandResult(admin, user.id, r.link.aspsp_name, r.asked, readStatus, accts.length, readCount, pages, readTruncated, r.plan.gapBeyondCap, !!r.entry.gapPending, reasons, failureCodes);
+      await logObDemandResult(admin, datosUid, r.link.aspsp_name, r.asked, readStatus, accts.length, readCount, pages, readTruncated, r.plan.gapBeyondCap, !!r.entry.gapPending, reasons, failureCodes);
       // Aquí, con todos los bancos ya leídos: apuntarlo en el bucle de cuentas retrasaba las siguientes.
-      if (r.auth401) await logObAuthFailure(admin, user.id, r.link.aspsp_name, r.auth401, r.authSession);
+      if (r.auth401) await logObAuthFailure(admin, datosUid, r.link.aspsp_name, r.auth401, r.authSession);
       if (!phaseClient) {
         if (r.legacyHold) { r.entry.ok = false; r.entry.error = "balance_unavailable"; delete r.entry.ack; }
         // El legado usa ok tanto para saldos como para movimientos; un saldo válido sigue

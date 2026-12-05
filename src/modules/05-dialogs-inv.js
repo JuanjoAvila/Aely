@@ -1004,7 +1004,7 @@ var BRK_API=["ibkr","kraken","degiro"];
 var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000, degiro:30*60*1000 };
 var BRK_API_CODES=["flex_1012","flex_1015","flex_1013","flex_1014","flex_1018","flex_1019","flex_1025","flex_temp","flex_no_positions","flex_bad",
   "kraken_perm","kraken_no_funds","kraken_ip","kraken_otp","kraken_key","kraken_nonce","kraken_rate","kraken_temp","kraken_bad",
-  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net"];
+  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net","datos_no_disponibles"];
 /** Código cerrado del servidor → clave de texto. Lo desconocido, al genérico: nunca un texto del bróker. */
 function brkApiErr(code){ return BRK_API_CODES.indexOf(code)>=0?"bx_e_"+code:"bx_e_error"; }
 /* Respuesta de broker-connect/-sync → lo mismo que sale de un fichero. IBKR manda su XML tal cual

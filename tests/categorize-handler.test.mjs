@@ -369,7 +369,7 @@ await t("CORS real aplica la lista blanca a éxitos, errores y OPTIONS", async (
     const res = await h.request("Mercadona", { ...extra, origin });
     assert.equal(res.headers.get("Access-Control-Allow-Origin"), expected);
     assert.equal(res.headers.get("Vary"), "Origin");
-    assert.equal(res.headers.get("Access-Control-Allow-Headers"), "authorization, x-client-info, apikey, content-type, x-ingest-token");
+    assert.equal(res.headers.get("Access-Control-Allow-Headers"), "authorization, x-client-info, apikey, content-type, x-ingest-token, x-aely-datos");
     assert.equal(res.status, extra.method === "GET" ? 405 : extra.auth === null && !extra.method ? 401 : 200);
   }
 });

@@ -25,8 +25,8 @@ const handlerJs=transformSync(strip(deployedIngest),{loader:'ts'}).code;
 // Reusar exactamente el doble de BD/SDK del handler vigente, sin ejecutar su suite ni duplicarlo.
 const harness=read('tests/helpers/ingest-handler-fixture.mjs'),start=harness.indexOf('function fakeDb('),end=harness.indexOf('export {',start);
 assert.ok(start>0&&end>start,'límites del fixture existente');
-const {fakeDb,post}=new Function('handlerJs','logic','wallet','identity','budget','entrada','widgetBudget',harness.slice(start,end)+'\nreturn {fakeDb,post};')(
-  handlerJs,mods.ingest_logic,mods.wallet,mods.ingest_identity,mods.presupuesto,mods.entrada,{});
+const {fakeDb,post}=new Function('handlerJs','logic','wallet','identity','budget','entrada','widgetBudget','datos',harness.slice(start,end)+'\nreturn {fakeDb,post};')(
+  handlerJs,mods.ingest_logic,mods.wallet,mods.ingest_identity,mods.presupuesto,mods.entrada,{},{});
 const now=Date.now(),state={budget:100,accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],settings:{budgetCycle:true}};
 const env=fakeDb({state});
 const body={fuente:'tr',titulo:'Trade Republic',texto:'Has gastado 5,45 € en Compra sintética',fecha:String(now),evento:'compat-v50'};

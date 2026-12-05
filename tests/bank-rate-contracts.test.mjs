@@ -2,7 +2,7 @@
 // Entrada propia registrada en steps y en el recorte de servidor.
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { requestBodyPrelude } from "./helpers/request-body.mjs";
+import { requestBodyPrelude, datosPrelude } from "./helpers/request-body.mjs";
 import vm from "node:vm";
 import { webcrypto, createHash } from "node:crypto";
 import { transformSync } from "esbuild";
@@ -67,6 +67,7 @@ function handler(name, opts = {}, sources = source) {
     ebFailure: () => ({ status: 500, sessionEnded: false }), ebSessionVerdict: async () => ({ state: "UNKNOWN", ended: false }),
   }, { codeGeneration: { strings: false, wasm: false } });
   vm.runInContext(requestBodyPrelude, context, { filename: "request_body.ts" });
+  vm.runInContext(datosPrelude, context, { filename: "datos.ts" });
   const files = ["_shared/ratelimit.ts", "_shared/cors.ts", "_shared/entrada.ts", ...(name === "bank-sync" ? ["bank-sync/demand-window.ts"] : name === "bank-callback" ? ["bank-callback/reconnect.ts"] : []), name + "/index.ts"];
   for (const p of files) {
     assert.ok(!/\bimport\s*\(/.test(sources[p]), "sin import dinámico ni red");
@@ -152,12 +153,12 @@ const mutations = [
   ["sync ignora denegación", "bank-sync/index.ts", "if (!gate.ok)", "if (false)", s => denied("bank-sync", s)],
   ["callback ignora IP", "bank-callback/index.ts", "if (!ipGate.ok)", "if (false)", ipQuota],
   ["callback ignora usuario", "bank-callback/index.ts", "if (!userGate.ok)", "if (false)", callbackQuota],
-  ["connect sube límite", "bank-connect/index.ts", "user.id, 10, 600", "user.id, 11, 600", connectQuota],
-  ["sync sube límite", "bank-sync/index.ts", "user.id, 30, 600", "user.id, 31, 600", syncQuota],
+  ["connect sube límite", "bank-connect/index.ts", "datosUid, 10, 600", "datosUid, 11, 600", connectQuota],
+  ["sync sube límite", "bank-sync/index.ts", "datosUid, 30, 600", "datosUid, 31, 600", syncQuota],
   ["callback sube límite", "bank-callback/index.ts", "link.user_id, 10, 600", "link.user_id, 11, 600", callbackQuota],
   ["IP sube límite", "bank-callback/index.ts", "ipBucket, 60, 60", "ipBucket, 61, 60", ipQuota],
-  ["connect mezcla usuarios", "bank-connect/index.ts", '"bank-connect:" + user.id', '"bank-connect:shared"', connectQuota],
-  ["sync cambia ventana", "bank-sync/index.ts", "user.id, 30, 600", "user.id, 30, 60", syncQuota],
+  ["connect mezcla usuarios", "bank-connect/index.ts", '"bank-connect:" + datosUid', '"bank-connect:shared"', connectQuota],
+  ["sync cambia ventana", "bank-sync/index.ts", "datosUid, 30, 600", "datosUid, 30, 60", syncQuota],
   ["callback consume state al limitar", "bank-callback/index.ts", "if (!userGate.ok) return callbackRateLimited(fromApp);", 'if (!userGate.ok) { await admin.from("bank_links").update({ state: null }).eq("id", link.id); return callbackRateLimited(fromApp); }', callbackQuota],
   ["callback devuelve429", "bank-callback/index.ts", ': Response.redirect(`${APP_URL}?bank=error&msg=${encodeURIComponent(msg)}`, 302);', ': new Response("limit", { status: 429 });', s => denied("bank-callback", s)],
 ];

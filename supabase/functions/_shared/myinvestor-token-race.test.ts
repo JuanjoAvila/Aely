@@ -186,6 +186,8 @@ async function run(
     "_shared/request_body.ts",
     "_shared/myinvestor.ts",
       "_shared/myinvestor-refresh-save.ts",
+      // Los index.ts resuelven el uid de datos (cartera compartida) antes de nada.
+      "_shared/datos.ts",
       "myinvestor-" + actor + "/index.ts",
     ]
   ) {

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { requestBodyPrelude } from "./request-body.mjs";
+import { requestBodyPrelude, datosPrelude } from "./request-body.mjs";
 import vm from "node:vm";
 import { transformSync } from "esbuild";
 import { createLogicSandbox, extractPureLogicSource } from "../../scripts/load-pure-logic.mjs";
@@ -25,7 +25,7 @@ export const Reconnect = await modulo("supabase/functions/bank-callback/reconnec
 // asignación a una variable sin declarar pasaba aquí en silencio y en producción lanzaba: así
 // vivió `bank-callback` con un `getDiag = …` que convertía un fallo del GET en `msg=error`
 // sin que ningún test viera ni lo uno ni lo otro (revisión del 12/10).
-export const handlerSrc = (index, ...vecinos) => '"use strict";\n' + (index.includes('../_shared/request_body.ts') ? requestBodyPrelude : '') + vecinos.concat(index.includes('../_shared/ratelimit.ts') ? [read("supabase/functions/_shared/ratelimit.ts")] : []).map((v) => ts(v).replace(/^export /gm, "")).join("\n")
+export const handlerSrc = (index, ...vecinos) => '"use strict";\n' + (index.includes('../_shared/request_body.ts') ? requestBodyPrelude : '') + (index.includes('../_shared/datos.ts') ? datosPrelude : '') + vecinos.concat(index.includes('../_shared/ratelimit.ts') ? [read("supabase/functions/_shared/ratelimit.ts")] : []).map((v) => ts(v).replace(/^export /gm, "")).join("\n")
   + "\n" + transformSync(index.replace(/^import .*?;\r?\n/gm, ""), { loader: "ts" }).code;
 export const SYNC = handlerSrc(read("supabase/functions/bank-sync/index.ts"), read("supabase/functions/bank-sync/demand-window.ts"));
 export const CALLBACK = handlerSrc(read("supabase/functions/bank-callback/index.ts"), read("supabase/functions/bank-callback/reconnect.ts"));
@@ -280,8 +280,9 @@ const mAck = main.match(/const at=Date\.now\(\), ack=\{\};\s*links\.forEach\(fun
 const mEfecto = main.match(/useEffect\(function\(\)\{\s*(const p=obAckPend\.current;[\s\S]*?)\},\[state\.lastBankSync\]\);/);
 assert.ok(mBody && mImport && mAck && mEfecto, "no se encuentran las piezas del cliente en runBankSync");
 // Pasado por JSON, que es como viaja: el objeto nace en el contexto de la lógica.
-const cuerpo = new Function("obAckLoad", "return " + mBody[1] + ";");
-export const cuerpoNuevo = (obAckLoad) => JSON.parse(JSON.stringify(cuerpo(obAckLoad)));
+// `opts` es el de runBankSync: sin `auto` es la pulsación del botón, que es lo que simulan estos móviles.
+const cuerpo = new Function("obAckLoad", "opts", "return " + mBody[1] + ";");
+export const cuerpoNuevo = (obAckLoad, opts = {}) => JSON.parse(JSON.stringify(cuerpo(obAckLoad, opts)));
 export const importa = new Function("flattenBankTx", "importObExpenses", "prev", "links", mImport[0] + " return imported;");
 // `Date.now()` es la marca que une el acuse con sus filas. Aquí cada respuesta recibe una
 // distinta aunque el test vaya más rápido que el reloj: en un móvil hay una red en medio.

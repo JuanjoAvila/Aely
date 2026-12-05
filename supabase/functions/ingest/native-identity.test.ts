@@ -24,7 +24,7 @@ function storage(opts:any={}){
  gte(k:string,v:any){q.filters.push((r:any)=>r[k]>=v);return api;},lte(k:string,v:any){q.filters.push((r:any)=>r[k]<=v);return api;},lt(k:string,v:any){q.filters.push((r:any)=>r[k]<v);return api;},
  limit(n:number){q.limit=n;return api;},range(a:number,b:number){q.range=[a,b];return api;},order(){return api;},abortSignal(){return api;},
  upsert(row:any,opts:any){q.op='upsert';q.row={...row};q.options=opts;return api;},insert(row:any){q.op='insert';q.row={...row};return api;},update(row:any){q.op='update';q.row={...row};return api;},delete(){q.op='delete';return api;},
- async maybeSingle(){return name==='ingest_tokens'?{data:{user_id:q.token==='token-other'?'owner-other':'owner-synthetic'},error:null}:name==='app_state'?{data:{data:{accounts:[{ent:'trade_republic',role:'diario'}],settings:{}}},error:null}:{data:null,error:null};},
+ async maybeSingle(){if(name==='data_share_members')return opts.share?opts.share():{data:null,error:null};return name==='ingest_tokens'?{data:{user_id:q.token==='token-other'?'owner-other':'owner-synthetic'},error:null}:name==='app_state'?{data:{data:{accounts:[{ent:'trade_republic',role:'diario'}],settings:{}}},error:null}:{data:null,error:null};},
  then(resolve:any,reject:any){return Promise.resolve().then(insertOrder.length?runScheduled:run).then(async result=>{if(opts.syncPrechecks&&q.op==='select'&&q.cols==='id,fecha,importe,ingest_event_id,source'&&nearCount<2){nearCount++;if(nearCount===2)releaseNear();await bothNear;}return result;}).then(resolve,reject);}};
  function run(){
  if(name==='app_events'){events.push(q.row);return {data:null,error:null};}if(name!=='expenses')return {data:[],error:null};
@@ -218,4 +218,31 @@ Deno.test('ingest apunta en app_events el motivo de widget:null sin datos del ga
  const ev=s.events.filter((e:any)=>e.kind==='ingest_widget');equal(ev.length,1,'one widget trace per response');
  equal(ev[0].message,'INGEST widget: sin-periodo','reason in message');equal(JSON.parse(ev[0].detail).motivo,'sin-periodo','reason in detail');
  equal(/9[.,]95|SINTETICO/i.test(JSON.stringify(ev[0])),false,'no amount or merchant');
+});
+// Cartera compartida (docs/ios/CARTERA-COMPARTIDA.md §5, R4): el Atajo del invitado apunta en la del
+// titular. Y con la tabla de miembros caída un momento NO se apunta en la suya (verificación 03/12:
+// caía en su cartera de antes, que no ve nadie, con un 200): 503 sin escribir, el Atajo reintenta.
+Deno.test('cartera compartida: el token del invitado escribe en la del titular',async()=>{
+ const s=storage({share:()=>({data:{owner_id:'owner-titular'},error:null})});const r=await post(s,body('v1_share_ok'));
+ equal(r.status,200,'status');equal(s.writes.map((w:any)=>w.row.user_id),['owner-titular'],'gasto en la del titular');
+});
+Deno.test('cartera compartida: tabla de miembros caida = 503 y nada escrito',async()=>{
+ for(const share of [()=>({data:null,error:{code:'57014',message:'timeout'}}),()=>{throw Error('red');}]){
+  const s=storage({share});const r=await post(s,body('v1_share_caida'));
+  equal(r.status,503,'status');equal(r.data.error,'datos_no_disponibles','error');equal(s.writes.length,0,'sin escrituras');equal(s.rows.length,0,'sin filas');
+ }
+});
+// Verificación 03/12 (2ª): un fallo de un instante en la tabla de miembros daba 503 también a quien
+// no comparte, y el Atajo de iPhone no reintenta → gasto perdido. Se reintenta en el servidor antes
+// del 503: un corte pasajero ya no le cuesta el gasto a nadie, comparta o no.
+Deno.test('cartera compartida: un fallo pasajero de la tabla de miembros se reintenta y apunta',async()=>{
+ for(const [falla,dueno,esperado] of [[1,null,'owner-synthetic'],[2,null,'owner-synthetic'],[2,'owner-titular','owner-titular']] as const){
+  let n=0;const share=()=>{n++;if(n<=falla)return n===1?{data:null,error:{code:'57014',message:'timeout'}}:(()=>{throw Error('red');})();return {data:dueno?{owner_id:dueno}:null,error:null};};
+  const s=storage({share});const r=await post(s,body('v1_share_pasajero_'+falla+(dueno||'')));
+  equal(r.status,200,'status tras '+falla+' fallo(s)');equal(s.writes.map((w:any)=>w.row.user_id),[esperado],'gasto en la cartera que ve');equal(n,falla+1,'un intento por fallo');
+ }
+});
+Deno.test('cartera compartida: sin la migracion (tabla inexistente) apunta como hoy',async()=>{
+ const s=storage({share:()=>({data:null,error:{code:'42P01',message:'no existe'}})});const r=await post(s,body('v1_share_sin'));
+ equal(r.status,200,'status');equal(s.writes.map((w:any)=>w.row.user_id),['owner-synthetic'],'gasto en la suya');
 });
