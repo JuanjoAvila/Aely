@@ -957,11 +957,23 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // Solo si de ESTE cargo se dijo «no es este recibo»: confirmar lo deshace y repone la marca.
         const r=fixedId!=null&&reponerCargoDeRecibo(s,ex.id,fixedId,y,m,today,expected);
         if(r)return r.state;
-        return linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
+        const l=linkFixedPayment(s,ex.id,fixedId,y,m,today,expected);
+        // Enlazado, el cargo es del recibo: lleva su marca y deja de sumar en el presupuesto (02/12/2026).
+        return l===s?s:marcarCargosEnlazados(l,y,m,today,ex.id).state;
       };
       if(intended)return runSourceAction(ex,function(){return cloud.setExpenseRecibo(intended.e);},apply);
+      const marcada=fixedId!=null&&marcarCargosEnlazados(linkFixedPayment(withdrawalState.current,ex.id,fixedId,y,m,today,expected),y,m,today,ex.id).subir[0];
       set(apply);
+      // El enlace es local, como siempre (sin red también vale); la marca viaja aparte, como desde Plan.
+      if(marcada&&cloud.enabled()) cloud.setExpenseRecibo(marcada).catch(function(){});
     };
+    // El que enlazó él a mano (y ganó la marca al enlazar) se desenlaza como siempre, sin vetar ese cargo.
+    const aMano=fixedId==null&&desenlazarCargoAMano(state,ex.id,y,m,today);
+    if(aMano){
+      set(function(s){ const r=desenlazarCargoAMano(s,ex.id,y,m,today); return r?r.state:s; });
+      if(cloud.enabled()) cloud.setExpenseRecibo(aMano.e).catch(function(){});
+      return;
+    }
     // Deshacer el vínculo de un cargo marcado es decir «no es este recibo»: una sola salida.
     if(fixedId==null && cargoDeRecibo(ex,state)){ quitarRecibo(ex); return; }
     if(fixedId==null){ save(); return; }

@@ -205,6 +205,10 @@ jobs:
   # Cada job tiene su propio grupo de concurrencia: un push nuevo cancela el mismo trozo de la
   # pasada anterior, que es lo que interesa (el veredicto de la cabeza de beta, no el de un commit
   # ya superado), sin cancelar nunca la publicación del job `beta` de arriba.
+  #
+  # ⚠ Actions deja 20 jobs a la vez en la cuenta: beta + 3 unit + 8 beta-sources + 7 e2e +
+  # rendimiento = 20 justos (3/12/2026). Un trozo más en cualquier matriz y uno espera en cola a que
+  # acabe otro, que es lo que tenía la CI en 22 min. Si subes un número, baja otro.
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -351,6 +355,9 @@ jobs:
           PLAN: ${{ needs.plan.outputs.plan }}
           PART: ${{ matrix.part }}
           SHARD: ${{ matrix.shard }}
+          # 4 workers en los e2e funcionales, no los 2 que Playwright pone solo en 4 vCPU: con 2 los
+          # trozos iban a 13-19 min (run 46990970310). Rendimiento sigue con 1 (run-tests.mjs).
+          MC_E2E_WORKERS: "4"
         run: |
           printf '%s' "$PLAN" > relevant-plan.json
           node scripts/run-tests.mjs --plan relevant-plan.json --part "$PART" ${SHARD:+--shard "$SHARD"}

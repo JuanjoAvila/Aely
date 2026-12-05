@@ -1265,7 +1265,16 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
   los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
-  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 8).
+  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 7).
+  **Velocidad de la CI de beta (3/12/2026, objetivo <15 min).** Los e2e funcionales corren con
+  4 workers en CI (`MC_E2E_WORKERS=4` en beta.yml, test.yml y promote-beta.yml; Playwright ponía 2
+  en los runners de 4 vCPU) y rendimiento sigue con 1. Los specs más largos (`E2E_PARALELOS` en
+  `scripts/e2e-shards.mjs`) van en modo `parallel`: en modo normal un fichero entero va a un worker
+  y `fin04-plan-three-way` (14 min) era el suelo de su trozo. `ci-rapida.test` falla si un spec de
+  más de `MAX_SERIE_E2E` s sigue en serie o si beta.yml pide más de 20 jobs a la vez (el límite de
+  Actions en la cuenta: con 21, uno esperaba en cola y la CI llegaba a 22 min). Ni la caché de
+  `node_modules`/Chromium ni compartir el build como artefacto ganan nada aquí: `npm ci` y el
+  Chromium son 10-40 s por job, y un job previo de build dejaría las 19 máquinas paradas 3 min.
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
   los e2e). Ahora corren igual y el rojo de `tests` dice cuál de los trozos falló.
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras
@@ -1281,6 +1290,48 @@ npx playwright test --ui
 ```
 
 Abre una ventana donde ves el navegador y cada paso del test.
+
+## WebKit a tamaño de iPhone (`e2e-ios/`, 3/12/2026)
+
+Config aparte, `playwright.ios.config.mjs`: motor WebKit con `devices["iPhone 14"]`, siempre sin
+ventana, y salida propia en `test-results-ios/` (fuera de git) para no pisar la de Chromium.
+
+```powershell
+npx playwright install webkit                            # una vez
+npx playwright test --config=playwright.ios.config.mjs   # corre e2e-ios/
+```
+
+`MC_IOS_TESTDIR=e2e` pasa specs de la suite normal por WebKit y `MC_IOS_CONTROL=1` añade un
+Chromium con el mismo tamaño para saber si un fallo es propio de Safari. Qué no prueba ese motor
+(no es Safari de iOS): [`docs/ios/PWA.md`](ios/PWA.md).
+
+`MC_IOS_IPAD=1` añade dos proyectos a tamaño de iPad de 10,2" (810x1080): `webkit-ipad` (vertical)
+y `webkit-ipad-horizontal`. El humo solo deja capturas en `docs/ios/capturas/` con el iPhone; las de
+cualquier otro proyecto van a `test-results-ios/capturas/<proyecto>/` (fuera de git).
+
+```powershell
+$env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --project=webkit-ipad
+```
+
+**Un verde del humo en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
+horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero con la pantalla
+visiblemente rota (Ajustes asomando y tapando títulos, la pestaña estirada a todo el ancho). Lo que
+lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: en pantalla ancha, cajón de Ajustes cerrado
+fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el primer texto de cada
+pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
+(vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
+
+`e2e-ios/velo-perfil.spec.mjs` vigila que el velo del perfil salga del pintado al cerrarse
+(`visibility:hidden`, no solo opacidad 0) tras perfil → «Ir a Ajustes» → «Volver». En la app nativa
+de iOS el velo se quedaba pintado encima de todo con la capa ya a 0 (4/12/2026); ese fallo no sale
+en WebKit de escritorio, así que el brillo real lo comprueba el recorrido nativo (`ios/UITests/`,
+línea `MEDIDA … brillo tras cerrar Ajustes`, con la sonda `ios/UITests/sonda-capas.js` que el job
+`recorrido` pega solo en su copia de la app).
+
+**Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
+usan `playwright.config.mjs` y solo leen `e2e/`. Y el planificador no clasifica ni
+`e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium
+sin correr estos specs. Un verde de Actions no dice nada de esta carpeta.
 
 ---
 
@@ -1804,6 +1855,8 @@ Cubren dos eventos1990c, reenvío995c/ACK, tercer evento, carreras23505, propiet
 ### Ingest nativo: fase 1
 
 Los tests ingest-native-phase1 y ingest-native-slots cargan src real, no un HTML generado. El primero ejecuta el handler contra dobles SDK/storage, ambos órdenes OB y cloud.addExpense real; incluye colisiones reales de proyección SHA y el modo OFF. native-identity.test.ts usa INGEST_NATIVE_TWINS sintético explícito y cinco permisos env, sin red. Ver [contrato SEC02 y límites de evidencia](briefs/sec02-ingest-native-slots.md); los dobles no acreditan PostgreSQL/PostgREST ni despliegue.
+
+`supabase/functions/ingest/descartes-log.test.ts` (F6) monta el mismo handler real con los mismos permisos y comprueba que cada descarte deja una línea `ingest_descarte` en los logs sin importe, comercio, texto, token ni `user_id` entero.
 
 
 ## SEC02 F1 · Generación del guardado final

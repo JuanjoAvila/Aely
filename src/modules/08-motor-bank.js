@@ -260,7 +260,18 @@ function flowFilaCasa(s,f,x,y,m){
   const planned=flowDay(f,y,m), d=flowDiaRel(x,y,m), amt=Math.abs(Number(x.amount)), want=Number(f.amount);
   if(!(want>0)||d==null||planned!=null&&d<planned-FLOW_ADELANTO||flowFilaVetada(s,f,x)) return false;
   return recNameMatch(f.name,x.obName!=null?x.obName:x.merchant)||recNameMatch(f.name,x.merchant)
-    ? recAmtClose(want,amt) : Math.round(want*100)===Math.round(amt*100);
+    ? recAmtClose(want,amt) : flowImporteCasiExacto(f,want,amt);
+}
+/* SIN NOMBRE, UNA NÓMINA CASA CON UNA DIFERENCIA PEQUEÑA (fallo de la pareja, 02/12/2026): su «Sou» de
+   1.400 € cobró 1.400,25 en CaixaBank con el nombre de la empresa, y al céntimo no casaba nunca: ni sola
+   ni, en diciembre, se veía ya como cobrada. Un ingreso previsto de un BANCO (`flowFilaEncaja`: mismo
+   banco, que entra, no traspaso) casa hasta el 1 % con tope de 5 €; lo demás (lo que llega de otro
+   banco, un traspaso) sigue al céntimo. Sigue mandando la unicidad de `flowFilaAuto`: con dos
+   candidatos no elige ninguno. */
+const FLOW_TOL_SIN_NOMBRE=0.01, FLOW_TOL_SIN_NOMBRE_MAX=5;
+function flowImporteCasiExacto(f,want,amt){
+  if(Math.round(want*100)===Math.round(amt*100)) return true;
+  return f.kind==="income"&&Math.abs(want-amt)<=Math.max(CENTIMOS_REDONDEO/100,Math.min(want*FLOW_TOL_SIN_NOMBRE,FLOW_TOL_SIN_NOMBRE_MAX));
 }
 /* Uno y sin dudas: si casan dos movimientos, o el mismo casa con otra entrada que aún no ha llegado
    (dos nóminas iguales en el mismo banco), no se elige ninguno y se le pregunta a él. En un traspaso
@@ -3339,7 +3350,13 @@ const gemeloCache=new WeakMap(), gemeloDatosCache=new WeakMap(), gemeloDiasCache
 // Un comercio real no identifica un gemelo por importe: el extracto de recibos perdió
 // 750,50 al emparejar dos nombres distintos sin id (CI 13/10/2026). Sólo el genérico carece de identidad.
 // Una fila que él marcó como aportación a meta tampoco se esconde sola: su marca se perdería de vista.
-function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&sinComercioReal(e.obName!=null?e.obName:e.merchant); }
+/* LA COMPRA PROGRAMADA DE TR, AVISADA Y CARGADA (#684, 04/12/2026). `ingest` apunta el aviso «Plan de
+   inversión ejecutado» en Inversión con nombre fijo; el banco trae luego el cargo, a veces como
+   «Movimiento» y a veces con el texto del plan («Savings plan execution …»). Ese cargo con texto también
+   es la otra mitad del aviso, pero SOLO de un aviso de plan: una compra con tarjeta del mismo importe no
+   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). En línea y sin funciones
+   nuevas: las dos funciones las vigila el registro de tandas (beta-sources.json). */
+function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
 // El Saveback que avisa TR no es la otra mitad de ningún cargo: su banco trae DOS apuntes (abono y
 // retirada) que se neutralizan entre ellos (`reconcileObDupes`). Esconder solo la retirada dejaría el
 // abono subiendo el saldo (16/11/2026). Se mira en línea —su `obName` fijo, que solo pone `ingest`— y
@@ -3735,7 +3752,8 @@ function reconcileGemelosAutomaticos(s,prev){
     // La revisión contra manuales no puede saltar a un aviso por el orden del extracto.
     // Sin candidato manual, el ingreso genérico histórico conserva su emparejado de siempre.
     const manuales=group.filter(function(m){return isManualExpenseSource(m.source)&&m.category==="ingreso"&&!m.possibleDup&&!m.pending&&!m.reciboId&&!m.debtId;});
-    const banks=group.filter(function(e){return gemeloBancoAutomatico(e)&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
+    const hayPlan=notices.some(function(a){return a.category==="inversion"&&String(a.obName!=null?a.obName:(a.merchant||"")).trim()==="Plan de inversión";});
+    const banks=group.filter(function(e){return gemeloBancoAutomatico(e)&&(hayPlan||sinComercioReal(e.obName!=null?e.obName:e.merchant))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
     // Un histórico sin #dup puede contener «son distintos» de 117. Solo una notificación
     // NUEVA permite emparejar un banco sin pregunta; abrir una cartera nunca revoca esa respuesta.
     const normal=banks.filter(function(e){return !e.possibleDup&&!e.gemeloNuevo&&!e.autoGemelo;});
@@ -4554,6 +4572,51 @@ function reponerCargoDeRecibo(s, expenseId, fixedId, y, m, today, expected, ahor
   const e=marcar ? Object.assign({}, x, { reciboId:fixedId }) : null;
   const con=e ? Object.assign({}, link, { expenses:link.expenses.map(function(r){ return r===x ? e : r; }) }) : link;
   return { state:conSaldoMostrado(s, con), e:e };
+}
+/* EL CARGO QUE ÉL ENLAZA A UN RECIBO ES DEL RECIBO, NO DEL PRESUPUESTO (fallo de la pareja, 02/12/2026).
+   Su «Lloguer» de 600 € sale de Trade Republic, su cuenta «para todo»; lo enlazó a mano y el recibo quedó
+   pagado, pero la fila seguía sin marca: contaba en el Plan y otra vez en el gastado (852 € de un
+   presupuesto de 350). El que casa el motor lleva la marca y no suma; el enlazado a mano, la misma regla:
+   si la fila admite la marca (`admiteMarcaDe`: del banco del recibo) y la prueba de pago del mes es ESA
+   fila, se marca. El saldo pintado no se mueve (`conSaldoMostrado`). Quien no lo quiera como recibo lo
+   desenlaza («No es este recibo») y vuelve a ser un gasto. `soloId`: solo esa fila (el enlace a mano).
+   → {state, subir} (las filas a subir con su marca). */
+function marcarCargosEnlazados(s, y, m, today, soloId){
+  const subir=[], ym=y*12+m, porId={};
+  (s.fixed||[]).forEach(function(f){
+    const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+    if(!p||p.kind!=="expense"||!p.expenseId) return;
+    const x=(s.expenses||[]).find(function(r){ return r && r.id===p.expenseId; });
+    if(!x||soloId!=null&&x.id!==soloId||x.reciboId||porId[x.id]||!admiteMarcaDe(x, f)) return;
+    // Solo donde cuenta dos veces: en una cuenta de recibos la fila ya no suma y se queda como está.
+    if(!expenseCountsBudget(x, s)) return;
+    const st=fixedPaymentState(s, f, y, m, today);
+    if(!st.proof||st.proof.kind!=="expense"||st.proof.expenseId!==x.id) return;
+    porId[x.id]=Object.assign({}, x, { reciboId:f.id });
+    subir.push(porId[x.id]);
+  });
+  if(!subir.length) return { state:s, subir:subir };
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
+  return { state:conSaldoMostrado(s, con), subir:subir };
+}
+// Deshacer un enlace a mano también quita la marca que le puso `marcarCargosEnlazados`. → {state, e} o null.
+function desmarcarCargoEnlazado(s, expenseId, fixedId){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
+  if(!x||x.reciboId!==fixedId) return null;
+  const e=Object.assign({}, x); delete e.reciboId;
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  return { state:conSaldoMostrado(s, con), e:e };
+}
+/* Desenlazar desde la ficha un cargo enlazado a mano (su prueba de pago del mes es ESA fila y lleva la
+   marca de ese recibo) es lo de siempre: fuera el enlace y la marca, sin «No es este recibo». El cargo
+   que casó el motor (marca sin prueba) sigue por `quitarCargoDeRecibo`. → {state, e} o null. */
+function desenlazarCargoAMano(s, expenseId, y, m, today){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; }), ym=y*12+m;
+  const f=x&&x.reciboId&&(s.fixed||[]).find(function(r){ return r && r.id===x.reciboId; });
+  const p=f&&f.paymentProofs&&f.paymentProofs[ym];
+  if(!p||p.kind!=="expense"||p.expenseId!==x.id) return null;
+  const l=linkFixedPayment(s, x.id, null, y, m, today);
+  return l===s ? null : desmarcarCargoEnlazado(l, x.id, f.id);
 }
 /* BORRAR UN RECIBO O UN PUNTUAL DEVUELVE A GASTO NORMAL SUS CARGOS DEL PERIODO EN CURSO, y solo
    esos (13/10/2026). El periodo es el del gastado: mes natural o «Mi ciclo» (`budgetPeriodOf`).
@@ -5742,6 +5805,23 @@ function reconcileObDupes(state){
   const nuevaCat={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; });
   const quedan=exps.map(function(e){ return nuevaCat[e.id] ? Object.assign({},e,{category:nuevaCat[e.id]}) : e; });
   return { state:Object.assign({},state,{expenses:quedan}), borrar:[], recat:recat };
+}
+/* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
+   nube, y el Saveback llega al revés: primero su aviso (que baja con el pull) y horas después el abono y
+   la retirada del banco (que entran por la sincronización). Si el pull siguiente se saltaba por «servidor
+   al día», nadie volvía a mirar las tres filas juntas y la retirada se quedaba en «Otros», en la app y en
+   la nube (y el widget la sumaba como gasto). → el estado reconciliado y lo que hay que escribir en la
+   nube: las filas que acaban de entrar (`nuevos`) no, esas suben ya con su categoría buena. */
+function obDupesTrasImportar(state, nuevos){
+  const rec=reconcileObDupes(state);
+  if(!rec.recat.length) return { state:state, nube:[] };
+  const nuevo={}; (nuevos||[]).forEach(function(e){ if(e) nuevo[e.id]=1; });
+  return { state:rec.state, nube:rec.recat.filter(function(r){ return !nuevo[r.expense.id]; }) };
+}
+// Un traspaso propio se intenta una vez: si la nube no lo acepta, el pull siguiente no lo reescribe en
+// cada vuelta a primer plano (`marcarIntentoTraspaso`, re-revisión 230).
+function subirRecatObDupes(recat){
+  (recat||[]).forEach(function(r){ if(r.cat==="traspaso") marcarIntentoTraspaso(r.expense); cloud.setExpenseCat(r.expense, r.cat).catch(function(){}); });
 }
 /* LA SALIDA DE UN TRASPASO TUYO (su prueba de la 230, 12/11/2026). El 30/10 salieron de Sabadell dos
    «TRANSFERENCIA A <titular>» a sus propias cuentas de Trade Republic y MyInvestor, y

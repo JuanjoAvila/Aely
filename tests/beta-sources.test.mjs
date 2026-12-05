@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import {execFileSync} from "node:child_process";
+import {createHash} from "node:crypto";
 import {register} from "node:module";
 import {conShasReescritos} from "../scripts/shas-reescritura.mjs";
 // Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
@@ -287,6 +288,12 @@ const sinPull130=u=>u&&u.members?{...u,members:u.members.filter(m=>m!=="pullStat
 // (`cloud.myinvestorStatus`): los alcances que los leen ganan esos miembros AL FINAL (Catálogo247), y no por eso recortan lo que tenían.
 // Solo se descuentan del final: un alcance viejo que ya vigilaba `myinvestorStatus` en su sitio lo sigue teniendo ahí.
 const sinNube247=u=>{if(!(u&&u.data==="cloud"&&u.members))return u;const m=u.members.slice();while(m.length&&["addExpensesBatch","myinvestorStatus"].includes(m[m.length-1]))m.pop();return {...u,members:m};};
+// La 280 hace que widget-banco y beta-248 lean `cloud.logUso` (entra con «Descargar mis datos»): ganan ese miembro AL FINAL
+// (Catálogo280), y no por eso recortan lo que tenían. Igual que la 247, solo se descuenta del final.
+const sinUso280=u=>{if(!(u&&u.data==="cloud"&&u.members))return u;const m=u.members.slice();while(m.length&&m[m.length-1]==="logUso")m.pop();return {...u,members:m};};
+// La 281 hace que los alcances del widget y de la sync lean `cloud.peekStateRevision` (el sondeo de estado) y los de bancos
+// `cloud.setExpenseCat` (#684, reconcileObDupes): lo ganan AL FINAL (Catálogo280) y no recortan nada. Solo se descuenta del final.
+const sinNube281=u=>{if(!(u&&u.data==="cloud"&&u.members))return u;const m=u.members.slice();while(m.length&&["peekStateRevision","setExpenseCat"].includes(m[m.length-1]))m.pop();return {...u,members:m};};
 const sinBroker246=u=>u&&u.data==="cloud"&&u.members?{...u,members:u.members.filter(m=>m!=="brokerLinks"&&m!=="brokerSync")}:u;
 // Ronda E2 (integra 249): quito `syncPageTouchAction` y tres alcances de tandas viejas cambiaron de ancla (`ultimoScrollH`); misma unidad, otro `from`.
 const anclaE2249=u=>u&&u.file==="src/modules/11-app-main.js"&&u.to==="  const onPageScroll=function(e){"&&["  const syncPageTouchAction=function(pageEl, pageIdx){","  /* Ola nativa (`touch-action:pan-y` en `.page`) vs gestos de borde.","  const ultimoScrollH=useRef(0);"].includes(u.from)?{...u,from:"<ancla-E2>"}:u;
@@ -496,7 +503,7 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
   const integrated=JSON.parse(source120("scripts/beta-sources.json"));
   // Detrás de Inicio sólo ha entrado el alcance de la122 (el cargo de recibo en Gastos).
   assert.deepEqual(Object.keys(scopes),Object.keys(integrated).concat(id,"recibo-cargo-en-gastos","plan-scroll-lento","inicio-tarjeta-ciclo-limpia","bancos-reconexion-revoca","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","cuenta-parte-mia","inicio-recientes-sin-repetidos","scroll-borde-barra","inicio-grafica-reservas","compras-identicas-ids","myinvestor-contador-a-cero","deudas-metas-hoja-edicion","deudas-plazo-cuota-cuadran","gastos-actualizar-gastos","gastos-suscripciones-botones","compras-pendientes-otro-dia","deudas-plazo-cuota-encaja","deudas-metas-hoja-sin-parpadeo","deudas-metas-hoja-cierre-suave","teclado-atras-conserva","fichas-cierre-suave-atras","vibracion-borde-y-mi-ciclo","deudas-aviso-plazo","cuenta-saldo-cierre-atras","banco-pruebas-sin-aviso","vibracion-suave-ronda-2","deudas-guardar-motivo","recibo-renombrado-sigue-pagado","vibracion-suave-ronda-3","plan-por-confirmar-prestamo-youtube","vuelta-sin-tiron","deuda-bajar-cuota-alarga-plazo","cartera-ordenar-brokers","youtube-enlazar-recibo","vibracion-ajustador","pestanas-swipe-rapido","gestionar-plan-sin-ola","renombrar-y-notas-seguras","gestionar-plan-ola","vibracion-ajustador-r2","gestionar-plan-ola-r2","vibracion-r3","youtube-diagnostico","renombrar-lista-al-momento","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","youtube-ficha-reconoce","vibracion-r5","vibracion-r6","youtube-r4","recibos-meses-a-mano","gastos-dos-bancos","cartera-moneda","categoria-coche","deuda-nueva-desde-su-dia","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","inicio-mes-futuro","gastos-lag-ciclos-r3","recibo-vinculo-saldo","gastos-meses-letra-nombres","gastos-recibo-fila-textos-cortos","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","widget-pasado-del-limite","widget-se-actualiza-solo","inicio-anillo-usado","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","gastos-renombrar-otro-banco","gastos-renombrar-traspaso","recibos-anual-inversiones-eur","plan-recibos-t3","fin28-aviso-enlace-manual","tr-login-v2","barra-gastos-carga","inicio-traspasos","plan-recibos-t4","gastos-filtros-icono","plan-recibos-guardar-pagado","informe-mes-limite-del-mes","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","pro03-aviso-te-llega","deuda-ponle-dia","tr-inversion-mensual","deuda-lo-descuento","traspaso-propio-confirmado","recibo-anual-mes","plan-velo-fundido","recibo-quitar-deshacer","deuda-tae-con-descuento","recibo-cargo-pendiente","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-244","beta-245","beta-246","beta-247","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266","beta-267"),"Inicio y las altas de la122, la124, la126, la127, la128, la129, la130, la131, la132, la133, la134, la135, la137, la138, la139, la140, la141, la143, la144, la145, la146, la147, la148, la149, la150, la151, la152 y la153, sin retirar historia120");
-  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(anclaE2249).map(finSync277).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
+  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(anclaE2249).map(finSync277).map(sinUso280).map(sinNube281).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
   assert.equal(scope.unidades,true);
   for(const key of ["historial","auditoria","codigosCompatibles","compatibilidadGit","compatibilidadSha"])
     assert.equal(scope[key],undefined,"no hereda identidad anterior: "+key);
@@ -7127,14 +7134,64 @@ const sourceBeta276=sourceAt("8144fe2d644336ff50ed53bf6ee0f4c35e991a89");
 const sourceBeta277=sourceAt("c34a8fb8f04bb0bef4ac3fc062523b56e45ed4c3");
 // La 278 servida (cabeza de beta antes de la 279): 0c4f20e28, la 278 con los cinco fallos de la 277 y sus arneses. Catálogo278 pasa a histórico con la 279.
 const sourceBeta278=sourceAt("0c4f20e28745aa70663b55f453c50b5a0c67a29a");
+// La 279 servida (cabeza de beta antes de la 280): 3165c361a, la 279 con el e2e de divisas. Catálogo279 pasa a histórico con la 280.
+const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
+// 4.26.280 (03/12/2026): sobre la 4.26.279, en `claude/integra-280`: los tres fallos de la cuenta de la pareja
+// (`flowImporteCasiExacto`, `ownTransferAccount` sin IBAN, `marcarCargosEnlazados`), brókers por login (keepalive de TR,
+// relogin de MyInvestor, DEGIRO nativo, caducidad de IBKR, `logSesion`), «Descargar mis datos» y la vigilancia de caída.
+// Nota sin tanda nueva. Registro: solo sumas al final de cada alcance; la lista exacta se fija por su huella (son 1020
+// dependencias, demasiadas para escribirlas aquí). `build.gradle` sube a la 67; `apk.json` sigue en la 66 hasta que se publique.
+test("Catálogo280 abre la nota 4.26.281 (la candidata 280 renumerada: su APK 4.26.280 / 67 ya salió) sin tanda nueva, suma al registro lo que leen la pareja y los brókers, declara las vivas que cambian y prepara la APK 67",()=>{
+  const before=JSON.parse(sourceBeta279("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta279("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.279");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const jerga=/beta|tanda|panel|APK|contador|sello|(?<![a-z])versión|acuse|cursor|token|Edge|servidor|Open Banking|PSD2|FIN-|SES-|UX-|SEC-|DIS-|DIN-|zoom|PRO-|checksum|CSP|SHA|Flex|API|nonce|cifrad|lote|backfill|ingest|KW|regla de|CSS|KiB|IBAN|JSON|keepalive|relogin|RGPD|\d+\.\d+\.\d+|\d+ ?%/i;
+  for(const lang of ["es","en","ca"]){
+    assert.equal(notes[0].items[lang].length,13,lang+": trece puntos familiares (tres de la pareja, la descarga de datos, tres de brókers, el Saveback, las compras programadas, el aviso de actualización, iPhone, iPad y dos móviles)");
+    for(const text of [notes[0].t[lang],...notes[0].items[lang]])assert.equal(jerga.test(text),false,lang+": sin jerga: "+text);
+  }
+  // Registro: ni descriptores nuevos ni retirados, y cada alcance de la 279 es prefijo del de ahora (solo se suma al final).
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const suma=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    // Los miembros de la nube solo crecen por el final (`logUso`, que entra con «Descargar mis datos»): se comparan aparte.
+    const nube=u=>u&&u.data==="cloud"&&u.members?{...u,members:undefined}:u;
+    assert.deepEqual(b.slice(0,a.length).map(nube),a.map(nube),id+"."+capa+": lo de la 279 intacto y delante");
+    a.forEach((u,n)=>{if(!(u.data==="cloud"&&u.members))return;const m=b[n].members;assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": miembros previos intactos");for(const x of m.slice(u.members.length))suma.push(id+"|"+capa+"|cloud."+x);});
+    for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+  }
+  // 4.26.281: +268 (#684 arrastra reconcileObDupes y subirRecatObDupes; el sondeo de estado, STATE_PEEK_MS y mcSandboxTransition).
+  assert.equal(suma.length,1020,"1020 dependencias sumadas");
+  assert.equal(new Set(suma.map(s=>s.split("|")[0])).size,122,"en 122 alcances");
+  assert.equal(createHash("sha256").update(suma.join("\n")).digest("hex"),"9d6dc214753516ab4115141c4317018e9498bc3508bf9b82b70ad7d055b40414","la lista exacta de sumas");
+  const L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta279(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Cambian las trece: todas llegan a la sync del banco (que ahora marca los cargos enlazados a mano y arrastra la tolerancia
+  // de la nómina) o a `logSesion` (los 92 alcances que registran sesiones declaran `mcSesionRow` y `SESION_KINDS`).
+  assert.deepEqual(cambian,vivas,"cambian las trece vivas: todas llegan a lo que tocan la pareja o los brókers");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.match(source("android/app/build.gradle"),/versionCode 67\s+versionName "4\.26\.280"/,"build.gradle en la 67 con la versión de la web");
+  assert.ok(apk.versionCode===66&&apk.versionName==="4.26.270"||apk.versionCode===67&&apk.versionName==="4.26.280","apk.json: la 66 hasta que se publique la 67, nunca otra");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.279 (02/12/2026): sobre la 4.26.278, en `claude/backlog-275`: Modo viaje en Compartido (VIAJE-01, fase 1), módulo nuevo
 // `19-viaje.js` con su puerta en `Shared` (10), textos en 01 y CSS en el shell; #342 (la serie del patrimonio casa los
 // traspasos con `traspasoPropioDerivado`, la regla de Gastos) y el cuarto uso de cuenta «Para inversiones» (`accInversion`); «este mes» de la ficha de cuenta parte del cierre del mes
 // pasado (`accountMonthBase`, 02).
 // Nota sin tanda nueva. Registro: solo sumas al final de cada alcance (lista cerrada abajo). Sin APK nueva.
-test("Catálogo279 abre la nota 4.26.279 sin tanda nueva, suma al registro lo que leen #342 y «Para inversiones», declara las vivas que cambian y no toca la APK",()=>{
+test("Catálogo279 histórico abre la nota 4.26.279 sin tanda nueva, suma al registro lo que leen #342 y «Para inversiones», declara las vivas que cambian y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta278("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta278("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta279(f));
   assert.equal(before[0].v,"4.26.278");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

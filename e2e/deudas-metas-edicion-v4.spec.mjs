@@ -1,6 +1,9 @@
 import {test,expect} from "@playwright/test";
 import { datosDeuda } from "./plan-ficha-helpers.mjs";
 import {seedLoggedInDashboard,dismissNews,estadoHeredado,padTeclea,ponCelda} from "./fixtures.mjs";
+// En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
+// normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
+test.describe.configure({mode:"parallel"});
 const texts={es:{debts:"Deudas",goals:"Metas",editDebt:"Editar deuda",editGoal:"Editar meta",saveDebt:"Guardar cambios",saveGoal:"Guardar cambios",saved:"Cambios guardados",cancel:"Cancelar",deleteDebt:"Eliminar esta deuda",deleteGoal:"Eliminar meta"},
  en:{debts:"Debts",goals:"Goals",editDebt:"Edit debt",editGoal:"Edit goal",saveDebt:"Save changes",saveGoal:"Save changes",saved:"Changes saved",cancel:"Cancel",deleteDebt:"Delete this debt",deleteGoal:"Delete goal"},
  ca:{debts:"Deutes",goals:"Metes",editDebt:"Edita el deute",editGoal:"Edita la meta",saveDebt:"Desa els canvis",saveGoal:"Desa els canvis",saved:"Canvis desats",cancel:"Cancel·la",deleteDebt:"Elimina aquest deute",deleteGoal:"Elimina la meta"}};

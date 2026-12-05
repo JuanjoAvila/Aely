@@ -1031,7 +1031,10 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const huerfanos=(links||[]).filter(function(l){ return bankLinkSinCuentas(state,l); });
   const masNuevo=activos.reduce(function(m,l){ const at=estado(l).at, x=at?new Date(at).getTime():0; return x>m?x:m; },0);
   const obEnts={}; (links||[]).forEach(function(l){ const e=entFromAspsp(l.aspsp_name); if(e) obEnts[e]=1; });
-  const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut); });
+  // IBKR, Kraken y DEGIRO no llevan fila: su conexión es la tarjeta de `BrokerApiSection` y la ficha
+  // de bróker solo sabe montar TR, MyInvestor y Revolut. Con fila, salían dos veces y al tocar la
+  // primera se abría una hoja con la cabecera y nada dentro (detectado al rebasar brókers, 02/12).
+  const brFilas=brokersOn.filter(function(k){ return !(k==="revolut"&&obEnts.revolut) && BRK_API.indexOf(k)<0; });
 
   /* CONECTAR: una hoja con los logos de los bancos que la app conoce (sin teclado al entrar), ✓ en
      lo ya conectado, y «Otro banco» abre el buscador con la lista entera. Los brókers con conexión
@@ -1076,7 +1079,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
             /* IBKR y Kraken por API (rama brokers-api): sus baldosas solo salen si esa conexión
                existe en el bundle, y la abren por evento (`mc-open-broker-api`), así esta pantalla no
                depende de su código ni deja botones muertos sin ella. */
-            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].map(function(b){
+            (typeof BrokerApiSheet==="function") && [["ibkr","Interactive Brokers"],["kraken","Kraken"]].concat(typeof dgBridge==="function"&&dgBridge()?[["degiro","DEGIRO"]]:[]).map(function(b){
               return tileBtn(b[0],b[0],b[1],!!((state.brokerApi||{})[b[0]]),function(){
                 pk.close(); try{ window.dispatchEvent(new CustomEvent("mc-open-broker-api",{detail:{ent:b[0]}})); }catch(e){}
               },{"data-bk-tile":b[0]}); }))),
@@ -1110,7 +1113,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const fl=ficha && !fbk && (links||[]).find(function(l){ return l.aspsp_name===ficha; });
   /* La de un bróker: la misma cabecera, y dentro su conexión tal cual (las hojas por pasos de TR y
      MyInvestor son D2). Revolut aquí es solo su CSV de oro y acciones. */
-  const fichaBroker=fbk && (function(){
+  const fichaBroker=fbk && BRK_API.indexOf(fbk)<0 && (function(){
     const s=brSt(fbk);
     const chip=s==="ok"?["","mb_st_ok"]:(s==="dead"?[" bad","mb_st_dead_c"]:(s==="off"?[" warn","mb_st_off_c"]:null));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
@@ -2243,7 +2246,7 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
   const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
   const stateFields=useMemo(function(){
     // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
+    return backupChangedFields(snapshot,current,["_planSync","_stateSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
   },[snapshot,current]);
   const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
   const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
@@ -2562,6 +2565,9 @@ const SET_ICO=(function(){
     imphist:[["path",{d:"M3.5 12a8.5 8.5 0 1 0 2.5-6L3.5 8.5"}],["path",{d:"M3.5 4v4.5H8"}],["path",{d:"M12 8v4l3 2"}]],
     backup:[["rect",{x:3,y:4,width:18,height:5,rx:1.5}],["path",{d:"M5 9v10h14V9"}],["path",{d:"M10 13h4"}]],
     autoback:[["path",{d:"M7 18h10a4 4 0 0 0 .6-8A6 6 0 0 0 6.2 11.5 3.3 3.3 0 0 0 7 18z"}]],
+    // «Descargar mis datos» (4.26.280) llegó con 📤 en las dos filas: el filtro de diseño 240 quiere trazo y uno distinto por fila.
+    userdata:[["path",{d:"M6 3h8l4 4v14H6z"}],["path",{d:"M14 3v4h4"}],["path",{d:"M9 13h6M9 17h4"}]],
+    exportdata:[["path",{d:"M12 15V4"}],["path",{d:"M7 9l5-5 5 5"}],["path",{d:"M5 20h14"}]],
     report:[["rect",{x:3,y:5,width:18,height:14,rx:2}],["circle",{cx:9,cy:10,r:1.6}],["path",{d:"M4 18l5-5 3.5 3.5L16 13l4 4"}]],
     news:[["rect",{x:3.5,y:8,width:17,height:4.5,rx:1}],["path",{d:"M5.5 12.5V20h13v-7.5M12 8v12"}],["path",{d:"M12 8c-1.5-3.5-5.5-3.5-5.5-1.2S10 8 12 8c2 0 5.5 1.1 5.5-1.2S13.5 4.5 12 8z"}]],
     fb:[["path",{d:"M4 5h16v11H9l-5 4z"}]],
@@ -2858,7 +2864,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{style:{minWidth:0,flex:1}},
         React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Aely"),
         React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
-        React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local"))
+        // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
+        // dos veces seguidas (captura del iPad, 4/12/2026).
+        (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
       )
     ),
     /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, «Pregúntame» como el «?» redondo
@@ -3144,6 +3152,22 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        fichero manual era una vía paralela que además podía sobrescribir el estado entero de golpe. */
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
+    ),
+    grp("userdata","📤",t("st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t("st_export_data_row"),null,function(){
+        askConfirm({title:t("st_export_data"),sub:t("st_export_data_confirm"),ok:t("st_export_data_ok"),cancel:t("au_close")})
+          .then(function(ok){
+            if(!ok) return;
+            try{
+              const pack=mcBuildUserExport();
+              const data=JSON.stringify(pack,null,2);
+              const fname="aely-datos-"+new Date().toISOString().slice(0,10)+".json";
+              mcDownloadJsonFile(data,fname,showToast);
+              try{ cloud.enabled()&&cloud.logUso("export_backup"); }catch(e){}
+            }catch(e){ showToast(errTxt(e)); }
+          });
+      }),
+      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 12px"}}, t("st_export_data_hint"))
     ),
       // Era lo único de «Avanzado»: es un resumen de tus datos, no una opción avanzada.
       totals && suelta("report","📸",t("rp_btn").replace(/^[^ ]+ /,""),"informe report mes month resumen",function(){ shareMonthReport(state, totals, showToast); }),
@@ -3709,7 +3733,7 @@ class ErrorBoundary extends React.Component{
     // El detalle del error iba en #5a6b62 (contraste 3,31 sobre este fondo). Va el valor de
     // `--muted-2` del tema oscuro a pelo, no la variable: este fondo es oscuro en TODOS los temas y
     // la variable del claro (#5F6F66) se quedaría corta aquí (revisión externa 234).
-    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
+    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
     return React.createElement("div",{style:wrap},
       React.createElement("div",{style:{fontSize:46}},"🛟"),
       React.createElement("div",{style:{fontWeight:800,fontSize:21,fontFamily:"Fraunces,serif"}}, t("eb_title")),

@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
-import { trozoE2E } from "./e2e-shards.mjs";
+import { trozoE2E, argsWorkersE2E } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -105,6 +105,7 @@ const steps = [
   ["auth-disposal-fit", ["node", "tests/auth-disposal-fit.test.mjs"]],
   ["dashboard-memo-instrument", ["node", "tests/dashboard-memo-instrument.test.mjs"]],
   ["supabase-workflow", ["node", "tests/supabase-workflow.test.mjs"]],
+  ["uptime", ["node", "tests/uptime.test.mjs"]],
   ["debt-payment-state", ["node", "tests/debt-payment-state.test.mjs"]],
   ["plazos-deuda", ["node", "tests/plazos-deuda.test.mjs"]],
   ["deuda-ultima-cuota", ["node", "tests/deuda-ultima-cuota.test.mjs"]],
@@ -130,6 +131,7 @@ const steps = [
   ["own-transfer-confirm", ["node", "tests/own-transfer-confirm.test.mjs"]],
   ["source-action-recibo-ack", ["node", "tests/source-action-recibo-ack.test.mjs"]],
   ["backup-snapshot", ["node", "tests/backup-snapshot.test.mjs"]],
+  ["exportar-datos", ["node", "tests/exportar-datos.test.mjs"]],
   ["backup-sin-datos-banco", ["node", "tests/backup-sin-datos-banco.test.mjs"]],
   ["bank-merchant-category", ["node", "tests/bank-merchant-category.test.mjs"]],
   ["ob-sin-nombre-claves", ["node", "tests/ob-sin-nombre-claves.test.mjs"]],
@@ -216,6 +218,7 @@ const steps = [
   ["h2-account-phases", ["node", "tests/h2-account-phases.test.mjs"]],
   ["h2-account-identity", ["node", "tests/h2-account-identity.test.mjs"]],
   ["bank-sync-paging", ["node", "tests/bank-sync-paging.test.mjs"]],
+  ["bank-freno", ["node", "tests/bank-freno.test.mjs"]],
   ["bank-rate-contracts", ["node", "tests/bank-rate-contracts.test.mjs"]],
   ["bank-callback-state", ["node", "tests/bank-callback-state.test.mjs"]],
   ["bank-confirm", ["node", "tests/bank-confirm.test.mjs"]],
@@ -271,6 +274,7 @@ const steps = [
   ["meta-aportacion", ["node", "tests/meta-aportacion.test.mjs"]],
   ["widget-coherente", ["node", "tests/widget-coherente.test.mjs"]],
   ["traspaso-propio-derivado", ["node", "tests/traspaso-propio-derivado.test.mjs"]],
+  ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
   ["ciclo-ingreso-recurrente", ["node", "tests/ciclo-ingreso-recurrente.test.mjs"]],
   ["widget-arbitraje", ["node", "tests/widget-arbitraje.test.mjs"]],
@@ -300,6 +304,7 @@ const steps = [
   ["ingest-classify", ["node", "tests/ingest-classify.test.mjs"]],
   ["ingest-identity", ["node", "tests/ingest-identity.test.mjs"]],
   ["ingest-handler", ["node", "tests/ingest-handler.test.mjs"]],
+  ["ingest-atajos-ios", ["node", "tests/ingest-atajos-ios.test.mjs"]],
   ["revo-golden", ["node", "tests/revo-golden.test.mjs"]],
   ["import-hoja", ["node", "tests/import-hoja.test.mjs"]],
   ["import-docx-pdf", ["node", "tests/import-docx-pdf.test.mjs"]],
@@ -345,6 +350,7 @@ const steps = [
   ["broker-degiro", ["node", "tests/broker-degiro.test.mjs"]],
   ["broker-ibkr", ["node", "tests/broker-ibkr.test.mjs"]],
   ["broker-api", ["node", "tests/broker-api.test.mjs"]],
+  ["ibkr-caducidad", ["node", "tests/ibkr-caducidad.test.mjs"]],
   ["parsers-revolut", ["node", "tests/parsers/revolut.test.mjs"]],
   ["motor-debt", ["node", "tests/motor-debt.test.mjs"]],
   ["reconcile-bank", ["node", "tests/reconcile-bank.test.mjs"]],
@@ -373,6 +379,9 @@ const steps = [
   ["myinvestor-sync-outcomes", ["node", "tests/myinvestor-sync-outcomes.test.mjs"]],
   ["myinvestor-keepalive", ["node", "tests/myinvestor-keepalive.test.mjs"]],
   ["myinvestor-user-initiated", ["node", "tests/myinvestor-user-initiated.test.mjs"]],
+  ["brokers-sesiones", ["node", "tests/brokers-sesiones.test.mjs"]],
+  ["degiro-login", ["node", "tests/degiro-login.test.mjs"]],
+  ["brokers-sin-fichero", ["node", "tests/brokers-sin-fichero.test.mjs"]],
   ["cartel-reconectar", ["node", "tests/cartel-reconectar.test.mjs"]],
   ["bank-callback-msg", ["node", "tests/bank-callback-msg.test.mjs"]],
   ["ronda-e2-nucleo", ["node", "tests/ronda-e2-nucleo.test.mjs"]],
@@ -397,6 +406,7 @@ const steps = [
   ["tr-open-banking", ["node", "tests/tr-open-banking.test.mjs"]],
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
   ["tr-emparejado-automatico", ["node", "tests/tr-emparejado-automatico.test.mjs"]],
+  ["tr-plan-notis", ["node", "tests/tr-plan-notis.test.mjs"]],
   ["gemelo-deuda", ["node", "--test", "tests/gemelo-deuda.test.mjs"]],
   ["tr-emparejado-revision", ["node", "tests/tr-emparejado-revision.test.mjs"]],
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
@@ -406,6 +416,8 @@ const steps = [
   ["expense-note", ["node", "tests/expense-note.test.mjs"]],
   ["fin04-rename-note-ack", ["node", "--test", "tests/fin04-rename-note-ack.test.mjs"]],
   ["fin04-plan-three-way", ["node", "--test", "tests/fin04-plan-three-way.test.mjs"]],
+  ["state-merge-3way", ["node", "--test", "tests/state-merge-3way.test.mjs"]],
+  ["sondeo-estado", ["node", "--test", "tests/sondeo-estado.test.mjs"]],
   ["fin04-first-pull", ["node", "--test", "tests/fin04-first-pull.test.mjs"]],
   ["expense-id-cloud", ["node", "tests/expense-id-cloud.test.mjs"]],
   ["pull-historico-entero", ["node", "tests/pull-historico-entero.test.mjs"]],
@@ -448,6 +460,7 @@ const denoEnLista = [
   "supabase/functions/_shared/myinvestor_inputs.test.ts",
   "supabase/functions/ingest/ingest.test.ts",
   "supabase/functions/ingest/native-identity.test.ts",
+  "supabase/functions/ingest/descartes-log.test.ts",
   "supabase/functions/ingest/widget.test.ts",
   "supabase/functions/_shared/crypto.test.ts",
   "supabase/functions/_shared/enablebanking.test.ts",
@@ -540,7 +553,8 @@ if (runDeno) {
   const denoTests = denoEnLista;
   for (const testFile of denoTests) {
     const started = performance.now();
-    const denoArgs = testFile.includes("ingest/native-identity.test")
+    // descartes-log monta el MISMO handler real con los mismos dobles: mismos permisos acotados.
+    const denoArgs = testFile.includes("ingest/native-identity.test") || testFile.includes("ingest/descartes-log.test")
       ? ["test", "--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json", testFile]
       : testFile.includes("myinvestor_inputs.test")
       ? ["test", "--allow-read=supabase/functions,src/modules/00-core.js", testFile]
@@ -609,7 +623,7 @@ if (!e2ePart) {
   // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
   // Rendimiento NUNCA se trocea: va en su propio job.
   const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), []]] : []),
+    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
     ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
   ];
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");

@@ -8,10 +8,11 @@
 //   - ingreso       → bizum RECIBIDO: importe NEGATIVO + cat "ingreso" (resta del mes)
 //   - gasto_nocard  → bizum ENVIADO: gasto con no_card=true (sale del saldo,
 //                     pero NO alimenta el round-up: TR solo redondea tarjeta)
-//   - inversion     → Round up / Saveback ya invertidos (16/11/2026): cat "inversion",
+//   - inversion     → Round up / Saveback ya invertidos (16/11/2026) y plan de inversión
+//                     ejecutado (#684, 04/12/2026): cat "inversion",
 //                     comercio y ob_name fijos; la app elige a qué posición suma
-//   - ignorado      → ruido de TR: intereses, dividendos, órdenes, planes de
-//                     inversión, depósitos propios (ya modelados
+//   - ignorado      → ruido de TR: intereses, dividendos, órdenes, planes aún
+//                     no ejecutados, depósitos propios (ya modelados
 //                     con `inject`), transferencias no-bizum, avisos de seguridad…
 //
 // Además devuelve `alert` (presupuesto superado / 80% / gasto tocho) calculada
@@ -34,7 +35,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
   categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
-  limpiarTexto, NOMBRE_RECOMPENSA, recompensaTR, type Fuente, type Tipo,
+  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
@@ -67,7 +68,7 @@ Deno.serve(async (req) => {
   //    Así una pareja/amigo apunta sus gastos de TR en su propia cuenta, no en la del creador.
   const url = new URL(req.url);
   const token = url.searchParams.get("token") || req.headers.get("x-ingest-token") || "";
-  if (!token) return json({ ok: false, error: "sin token" }, 403);
+  if (!token) { logDescarte("sin token"); return json({ ok: false, error: "sin token" }, 403); }
 
   /* FRENO ANTES DE MIRAR EL TOKEN (2026-07-25). Esta función no pide sesión: su única
      credencial es este token, y sin freno se puede probar uno detrás de otro a la velocidad de
@@ -77,7 +78,7 @@ Deno.serve(async (req) => {
      cada vez que compras algo) y ridículo para fuerza bruta. Ver 0019_rate_limit.sql. */
   const ipBucket = await bucketKey("ingest-ip", callerIp(req));
   const gate = await rateLimit(supabase, ipBucket, 60, 60);
-  if (!gate.ok) return json({ ok: false, error: "demasiadas peticiones" }, 429);
+  if (!gate.ok) { logDescarte("demasiadas peticiones"); return json({ ok: false, error: "demasiadas peticiones" }, 429); }
 
   let userId: string | null = null;
   const legacyToken = Deno.env.get("INGEST_TOKEN");
@@ -94,6 +95,7 @@ Deno.serve(async (req) => {
     // sitio para guardar credenciales ni a medias. Con la longitud basta para distinguir «token
     // viejo/truncado» de «token de otro proyecto» (2026-07-24).
     await logIngestError(supabase, null, "token inválido (lector nativo con token no registrado)", { tokenLength: token.length });
+    logDescarte("token inválido", { tokenLength: token.length });
     return json({ ok: false, error: "token inválido" }, 403);
   }
 
@@ -101,9 +103,9 @@ Deno.serve(async (req) => {
   //    TOPE (SEC-01, 14/9): una notificación son unos cientos de caracteres. Sin tope, quien tenga un
   //    token podía mandar megas; se corta ANTES de leer el cuerpo si lo anuncia, y después si no.
   const anunciado = Number(req.headers.get("content-length") || 0);
-  if (anunciado > INGEST_MAX_BODY) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
+  if (anunciado > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
   const raw = await req.text();
-  if (raw.length > INGEST_MAX_BODY) return json({ ok: false, error: "cuerpo demasiado grande" }, 413);
+  if (raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
   let data: Record<string, string> = {};
   try { data = JSON.parse(raw); }
   catch { data = Object.fromEntries(new URLSearchParams(raw)); }
@@ -120,8 +122,10 @@ Deno.serve(async (req) => {
 
   /* RASTRO DE LO QUE SE DESCARTA (14/9). Conserva el motivo y la forma, no la notificación: texto,
      comercio e importe ya son datos financieros aunque el panel sea solo-admin. */
-  const skip = (motivo: string, extra: Record<string, unknown> = {}) =>
-    logIngestSkip(supabase, userId, motivo, fuente, texto.length, titulo.length).then(() => json({ ok: true, skipped: true, ...extra }));
+  const skip = (motivo: string, extra: Record<string, unknown> = {}) => {
+    logDescarte(motivo, { fuente, user: colaId(userId), textLength: texto.length, titleLength: titulo.length });
+    return logIngestSkip(supabase, userId, motivo, fuente, texto.length, titulo.length).then(() => json({ ok: true, skipped: true, ...extra }));
+  };
 
   /* ACK EXACTO (17/9). Un timeout puede ocurrir DESPUÉS del INSERT y antes de que el móvil reciba
      la respuesta. Reintentar entonces no es otro gasto: es el mismo evento esperando acuse. La
@@ -174,6 +178,7 @@ Deno.serve(async (req) => {
         await logIngestError(supabase, userId,
           "sin tipo de cambio para " + pago.divisa + ": el gasto NO se ha apuntado",
           { currency: pago.divisa });
+        logDescarte("sin tipo de cambio", { fuente, user: colaId(userId), currency: /^[A-Z]{3}$/.test(pago.divisa) ? pago.divisa : "?" });
         return json({ ok: true, tipo: "ignorado", skipped: true, error: "sin tipo para " + pago.divisa });
       }
       importeOrig = pago.importe;
@@ -201,7 +206,7 @@ Deno.serve(async (req) => {
     } else if (tipo === "inversion") {
       // Positivo, como la salida del efectivo hacia el fondo. Si cuenta o no en el saldo lo decide
       // la app por su nombre (el Saveback no sale de tu efectivo: lo pone TR).
-      comercio = NOMBRE_RECOMPENSA[recompensaTR(texto, titulo) || "roundup"];
+      comercio = nombreInversionTR(texto, titulo);
       obName = comercio;
       cat = "inversion";
       noCard = true;                                      // no es una compra: no se redondea
@@ -543,6 +548,19 @@ async function logIngestError(supabase: any, userId: string | null, message: str
       app_version: "edge", platform: "android",
     });
   } catch (_) { /* opcional */ }
+}
+
+/* RASTRO EN LOS LOGS DE LA FUNCIÓN (F6, 3/12/2026). Lo de `app_events` es best-effort: si el
+   insert falla, o el descarte ocurre antes de saber de quién es (sin token, token inválido, freno),
+   no queda nada y un «no me entró un gasto» no se puede seguir. Una línea JSON por descarte en
+   `supabase functions logs ingest`, con lo mínimo para atribuirlo: motivo, fuente, longitudes y
+   los 4 últimos caracteres del usuario. Nunca importe, comercio, texto, token ni id completo: esos
+   logs los ve cualquiera con acceso al proyecto y no caducan cuando el usuario borra su cuenta. */
+function logDescarte(motivo: string, campos: Record<string, string | number> = {}) {
+  console.warn(JSON.stringify({ ev: "ingest_descarte", motivo: String(motivo).slice(0, 80), ...campos }));
+}
+function colaId(id: string | null): string {
+  return id ? String(id).slice(-4) : "";
 }
 
 /* Rastro de un descarte (14/9). Solo del usuario del token y sin contenido de la notificación:

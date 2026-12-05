@@ -999,12 +999,12 @@ function brkApplyFile(s, ent, positions, map, goneMark, at, src){
      ya no está (solo lo que puso esta conexión). Una posición NUEVA no se crea sola: se propone
      (`pend`) y se revisa con la misma vista previa. Decisión del dueño, 19/11.
    · Solo con una lectura COMPLETA (`ok` y `snapshot`): una parcial no marca nada. */
-var BRK_API=["ibkr","kraken"];
+var BRK_API=["ibkr","kraken","degiro"];
 // IBKR da el cierre del último día hábil: más de dos veces al día no trae nada nuevo.
-var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000 };
+var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000, degiro:30*60*1000 };
 var BRK_API_CODES=["flex_1012","flex_1015","flex_1013","flex_1014","flex_1018","flex_1019","flex_1025","flex_temp","flex_no_positions","flex_bad",
   "kraken_perm","kraken_no_funds","kraken_ip","kraken_otp","kraken_key","kraken_nonce","kraken_rate","kraken_temp","kraken_bad",
-  "no_key","rate","expired","not_linked"];
+  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net"];
 /** Código cerrado del servidor → clave de texto. Lo desconocido, al genérico: nunca un texto del bróker. */
 function brkApiErr(code){ return BRK_API_CODES.indexOf(code)>=0?"bx_e_"+code:"bx_e_error"; }
 /* Respuesta de broker-connect/-sync → lo mismo que sale de un fichero. IBKR manda su XML tal cual
@@ -1025,6 +1025,7 @@ function brkApiSnapshot(res){
     const st=brkXmlTags(xml,"FlexStatement")[0]||{};
     return { positions:[], present:[], cash:[], warnings:[], skipped:0, dividends:0, fees:0, from:null, to:brkIsoDate(st.todate||"")||null, snapshot:true };
   }
+  if(res.broker==="degiro") return dgParsePortfolio(res.update, res.info, res.asOf);
   if(res.broker!=="kraken"||!Array.isArray(res.positions)) return null;
   const present=(Array.isArray(res.present)?res.present:[]).map(String);
   const positions=[];
@@ -1037,6 +1038,108 @@ function brkApiSnapshot(res){
   });
   return { positions:positions, present:present, cash:Array.isArray(res.cash)?res.cash:[], warnings:Array.isArray(res.warnings)?res.warnings:[],
     skipped:0, dividends:0, fees:0, from:null, to:/^\d{4}-\d{2}-\d{2}$/.test(String(res.asOf||""))?res.asOf:null, snapshot:true };
+}
+/* ---- DEGIRO por login nativo (pieza 7, 01/12/2026) ----
+   Sin API oficial: el móvil entra como su web (plugin `Degiro`, HTTP nativo: el fetch del WebView no
+   puede por CORS), guarda el sessionId y lo mantiene vivo con un worker; si el usuario lo acepta,
+   clave + semilla TOTP cifradas en el Keystore para volver a entrar solo. Aquí solo llega la cartera
+   en bruto (`update` + `info` de DEGIRO) y se convierte en lo mismo que sale de un fichero, así la
+   tarjeta, la vista previa y `brkApiAuto` son las de IBKR/Kraken. Nada pasa por el servidor. */
+function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?p:null; }catch(e){ return null; } }
+var DG_CODE={ totp:"dg_totp", inapp:"dg_inapp", rejected:"dg_rejected", captcha:"dg_captcha", waf:"rate", bad_input:"dg_input", expired:"expired", no_creds:"expired" };
+function dgCode(o){ return DG_CODE[o]||"dg_net"; }
+/** Estado del móvil → una fila como las de `broker_links`, para que `brkApiEstado` diga lo mismo:
+ *  caducada = «datos del…», último intento fallido = «sin actualizar desde…», nunca «al día». */
+function dgLink(st){
+  if(!st||!st.connected) return null;
+  const iso=function(ms){ return Number(ms)>0?new Date(Number(ms)).toISOString():null; };
+  const dead=Number(st.deadAt)>0;
+  return { broker:"degiro", status:dead?"expired":"active", last_sync:iso(st.syncAt), last_code:!dead&&st.code?dgCode(st.code):null, meta:{} };
+}
+function dgSyncRes(r){
+  if(r&&r.outcome==="ok") return { ok:true, broker:"degiro", snapshot:true, update:r.update, info:r.info, asOf:isoLocal() };
+  const why=r&&r.relogin&&r.relogin!=="ok"?r.relogin:(r&&r.outcome);
+  return { ok:false, broker:"degiro", code:dgCode(why), authExpired:!!r&&r.outcome==="expired" };
+}
+function dgVals(row){ const o={}; (row&&Array.isArray(row.value)?row.value:[]).forEach(function(f){ if(f&&f.name) o[f.name]=f.value; }); return o; }
+/* Cartera de DEGIRO (`/trading/secure/v5/update?portfolio=0` + `/product_search/.../products/info`).
+   Cada fila trae id, tipo, participaciones y precio en la moneda del producto; nombre, ISIN y
+   moneda vienen del `info`. Lo que no cuadre (sin moneda, cantidad o precio raros) queda «presente»:
+   no se marca como vendido. Las cerradas vienen con 0 participaciones: esas sí se van. El efectivo
+   (filas CASH) no entra todavía. */
+function dgParsePortfolio(updateJson, infoJson, asOf){
+  let up, info;
+  try{ up=typeof updateJson==="string"?JSON.parse(updateJson):updateJson; info=typeof infoJson==="string"?JSON.parse(infoJson||"{}"):(infoJson||{}); }catch(e){ return null; }
+  const rows=up&&up.portfolio&&up.portfolio.value;
+  if(!Array.isArray(rows)) return null;
+  const prods=(info&&info.data)||{}, positions=[], present=[];
+  rows.forEach(function(row){
+    const v=dgVals(row), id=String(row&&row.id!=null?row.id:(v.id||""));
+    if(v.positionType!=="PRODUCT"||!/^\d{1,15}$/.test(id)) return;
+    const q=Number(v.size);
+    if(q===0) return;
+    const p=prods[id]||{}, price=Number(v.price), be=Number(v.breakEvenPrice);
+    const cur=/^[A-Z]{3}$/.test(String(p.currency||""))?p.currency:null;
+    const sym=String(p.symbol||id);
+    if(!(q>0)||!(price>0)||!isFinite(q*price)||!cur){ present.push(sym); return; }
+    const cost=be>0&&isFinite(be)?+(be*q).toFixed(2):null;
+    positions.push({ key:"dg:"+id, isin:/^[A-Z]{2}[A-Z0-9]{9}\d$/.test(String(p.isin||""))?p.isin:null, sym:sym, exch:null,
+      name:String(p.name||sym), shares:q, cur:cur, valueHint:+(q*price).toFixed(2), price:price,
+      cost:cost, costEur:null, costWhy:cost==null?"api_nocost":null, buys:0, sells:0 });
+  });
+  return { positions:positions, present:present, cash:[], warnings:[], skipped:0, dividends:0, fees:0, from:null,
+    to:/^\d{4}-\d{2}-\d{2}$/.test(String(asOf||""))?asOf:null, snapshot:true };
+}
+/* Un solo sitio sabe de dónde sale cada bróker: IBKR/Kraken del servidor, DEGIRO del móvil. */
+function brkLinks(){
+  const dg=dgBridge();
+  const srv=cloud.enabled()&&cloud.brokerLinks?Promise.resolve(cloud.brokerLinks()).catch(function(){ return []; }):Promise.resolve([]);
+  const nat=dg?Promise.resolve(dg.status()).catch(function(){ return null; }):Promise.resolve(null);
+  return Promise.all([srv,nat]).then(function(a){
+    const l=(Array.isArray(a[0])?a[0]:[]).filter(function(x){ return x&&x.broker!=="degiro"; }), d=dgLink(a[1]);
+    return d?l.concat([d]):l;
+  });
+}
+function brkSync(ent, manual){
+  if(ent!=="degiro") return cloud.brokerSync(ent, manual);
+  const dg=dgBridge();
+  return dg?Promise.resolve(dg.sync()).then(dgSyncRes):Promise.resolve({ok:false, code:"not_linked"});
+}
+/** `f` = {a, b, c, d, remember}: IBKR/Kraken usan a y b; DEGIRO usuario, clave, código y semilla. */
+function brkConnect(ent, f){
+  if(ent!=="degiro") return cloud.brokerConnect(ent, f.a, f.b);
+  const dg=dgBridge();
+  if(!dg) return Promise.resolve({ok:false, code:"not_linked"});
+  return Promise.resolve(dg.login({username:f.a, password:f.b, otp:f.c||"", seed:f.d||"", remember:f.remember===true})).then(function(r){
+    if(!r||r.outcome!=="ok") return {ok:false, code:dgCode(r&&r.outcome)};
+    return brkSync("degiro", true).then(function(sync){ return {ok:true, sync:sync}; });
+  });
+}
+function brkDisconnect(ent){
+  if(ent!=="degiro") return cloud.brokerDisconnect(ent);
+  const dg=dgBridge();
+  return dg?Promise.resolve(dg.logout()):Promise.resolve({ok:true});
+}
+/* Qué dice la cabecera de la tarjeta (pieza 5, 01/12). El token Flex caduca y Flex solo lo dice
+   ya muerto: el servidor guarda la fecha estimada (`tokenExpiresAt`; enlaces viejos: alta + 365 d)
+   y aquí se avisa 15 días antes. Caducado o con la última lectura fallida, NUNCA «al día»: antes
+   salía «al día · 3 nov» con datos de semanas. `local` = state.brokerApi[ent] (pend, asOf). */
+var BRK_TOKEN_AVISO_D=15;
+function brkApiEstado(link, local, now){
+  if(!link) return null;
+  const m=link.meta||{}, dato=(local&&local.asOf)||link.last_sync;
+  const muerta=function(k){ return dato?{k:k, x:dato, warn:true}:{k:"bx_sub_exp", warn:true}; };
+  if(link.status!=="active") return muerta("bx_sub_exp_at");
+  const exp=Date.parse(m.tokenExpiresAt||"")||(Date.parse(m.connectedAt||"")+365*864e5);
+  if(isFinite(exp) && link.broker==="ibkr"){
+    const d=Math.ceil((exp-now)/864e5);
+    if(d<=0) return muerta("bx_tok_gone");
+    if(d<=BRK_TOKEN_AVISO_D) return {k:d===1?"bx_tok_1":"bx_tok_soon", n:d, warn:true};
+  }
+  if(link.last_code) return link.last_sync?{k:"bx_sub_stale", x:link.last_sync, warn:true}:{k:brkApiErr(link.last_code), warn:true};
+  const pend=(local&&local.pend)||[];
+  if(pend.length) return {k:pend.length===1?"bx_new_one":"bx_new_n", n:pend.length};
+  return link.last_sync?{k:"bx_sub_on", x:link.last_sync}:null;
 }
 function brkApiMeta(s, ent, meta){
   const o=Object.assign({},s.brokerApi||{}); o[ent]=meta;
@@ -1104,25 +1207,24 @@ function brkApiAuto(s, ent, parsed){
     n:Object.keys(map).length, pend:pend.length, gone:Object.keys(goneMark).length };
 }
 
-/* Lo que cambia por bróker al importar por fichero. El logo, el nombre y el estado los pone la
-   ficha del bróker en «Mis bancos» (D1, 19/11), así que aquí ya no hay monogramas ni colores. */
+/* Solo Revolut entra por fichero, y no por gusto: su parte de inversión no tiene conexión posible
+   (Open Banking no cubre la cuenta de bolsa y su API no da acciones; entrar por su web pide
+   aprobar en su app cada vez). Todos los demás brókers entran con su cuenta, como TR y MyInvestor
+   («sin csv ni excels», 01/12/2026): las tarjetas de fichero de DEGIRO e IBKR, que ya no se
+   pintaban desde el 19/11, se fueron con sus pasos de «exporta el CSV». */
 var BROKER_FILE_CARDS={
-  revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" },
-  degiro:{ btn:"bf_steps_btn", steps:"bf_degiro_steps", file:"bf_file", hint:"bf_hint", ph:"bf_paste_ph", accept:".csv,text/csv,text/plain" },
-  ibkr:{ btn:"bf_steps_btn", steps:"bf_ibkr_steps", file:"bf_file", hint:"bf_hint", ph:"bf_paste_ph", accept:".csv,.xml,text/csv,text/xml,application/xml,text/plain" }
+  revolut:{ btn:"bi_rev_steps_btn", steps:"bi_rev_steps", file:"bi_file", accept:".csv,text/csv,text/plain" }
 };
-/* Importación por fichero, dentro de la ficha del bróker en «Mis bancos».
+/* Importación por fichero, dentro de la ficha de Revolut en «Mis bancos».
    Previsualización obligatoria + mapeo por posición antes de aplicar: el usuario cuadra contra
    la app de su bróker y decide. Re-ancla participaciones y coste a las posiciones mapeadas (o
    crea nuevas). No pisa un ISIN real con el ticker. */
-function BrokerImport({state, set, fetchPrices, ent}){
-  ent=ent||"revolut";
-  const rev=ent==="revolut";
+function BrokerImport({state, set, fetchPrices}){
+  const ent="revolut";
   const card=BROKER_FILE_CARDS[ent];
   const [text,setText]=useState("");
   const [parsed,setParsed]=useState(null);
   const [map,setMap]=useState({});
-  const [gone,setGone]=useState({});        // posición que ya no está en el fichero → "" no tocar · "mark"
   const [mcost,setMcost]=useState({});      // coste € que TÚ tecleas para un metal (Revolut no lo trae)
   const [err,setErr]=useState(null);        // null | "bad" | "pnl" | "aux" | "other:<bróker>"
   /* La pata en EUROS de las conversiones a metal vive en el extracto de la cuenta NORMAL de
@@ -1156,7 +1258,6 @@ function BrokerImport({state, set, fetchPrices, ent}){
     const acc=r.acc;
     const m={};
     acc.positions.forEach(function(po){
-      if(!rev){ m[po.key]=brkSuggest(po, state.investments, ent)||""; return; }
       // el metal primero por su vía (más específica que el matcher por palabras del nombre)
       const sug=(po.metal?revoMetalSuggest(po.ticker,state.investments):null)
         || brokerSuggest({ticker:po.ticker,name:po.name}, brkSyncCandidates(state.investments, "revolut"));
@@ -1165,7 +1266,7 @@ function BrokerImport({state, set, fetchPrices, ent}){
       // la cartera vacía compensa crear todo de serie.
       m[po.key]=sug||((state.investments||[]).length?"":"__new");
     });
-    setParsed(acc); setMap(m); setGone({});
+    setParsed(acc); setMap(m);
   };
   const analyze=function(txt){ analyzeAll([txt!=null?txt:text]); };
   const onFile=function(e){
@@ -1180,20 +1281,8 @@ function BrokerImport({state, set, fetchPrices, ent}){
     });
   };
   const mappedN=parsed?parsed.positions.filter(function(p){ return map[p.key]; }).length:0;
-  // Lo que ya no está en el fichero se marca de serie (marcar no mueve dinero: solo avisa) y
-  // se puede dejar sin tocar. Borrarla sigue siendo cosa del usuario, desde Editar.
-  const goneList=(parsed && !rev && parsed.snapshot)?brkGoneOf(state.investments, ent, parsed.positions, map, parsed.present):[];
-  const goneMark={}; goneList.forEach(function(i){ if(gone[i.id]!=="") goneMark[i.id]=1; });
-  const goneN=Object.keys(goneMark).length;
   const apply=function(){
     const pos=parsed.positions;
-    if(!rev){
-      const at=parsed.to||isoLocal();
-      set(function(s){ return brkApplyFile(s, ent, pos, map, goneMark, at); });
-      setDoneN(mappedN+goneN); setParsed(null); setText("");
-      if(fetchPrices) setTimeout(function(){ fetchPrices(true); },50);
-      return;
-    }
     set(function(s){
       let inv=(s.investments||[]).map(function(i){
         const po=pos.find(function(p){ return map[p.ticker]===i.id; });
@@ -1230,12 +1319,12 @@ function BrokerImport({state, set, fetchPrices, ent}){
   };
   // Vive dentro de la ficha de su bróker en Mis bancos (D1, 19/11): sin tarjeta ni monograma propio.
   const cardProps={className:"bk-flow","data-broker-file":ent};
-  const errTxt=!err?null:(err==="aux"?t(rev?"bi_err_fiat":"bf_err_aux"):(err==="pnl"?t("bi_err_pnl")
+  // El fichero de otro bróker no se manda a «su tarjeta», que ya no existe: se dice que ese entra
+  // con su cuenta desde Mis bancos.
+  const errTxt=!err?null:(err==="aux"?t("bi_err_fiat"):(err==="pnl"?t("bi_err_pnl")
     :(err.indexOf("other:")===0?tf("bf_err_other",{x:entOf(err.slice(6)).label}):t("bi_err"))));
-  // Importe en su moneda, sin pasar a €: el cambio lo pone la app al pintar (y si no lo hay, «—»).
-  const natAmt=function(n,cur){ return n==null?"—":NF.format(n)+" "+(cur||"EUR"); };
   return React.createElement("div",cardProps,
-    React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t(card.hint||"bi_hint")),
+    React.createElement("div",{className:"hint",style:{marginTop:0,marginBottom:8}},t("bi_hint")),
     React.createElement("button",{className:"chip",style:{marginBottom:10},onClick:function(){ setSteps(!steps); }}, (steps?"▾ ":"▸ ")+t(card.btn)),
     steps && React.createElement("ol",{className:"bf-in",style:{margin:"0 0 12px",paddingLeft:18,fontSize:12.5,color:"var(--muted)",lineHeight:1.6}},
       (t(card.steps)||[]).map(function(st,i){ return React.createElement("li",{key:i,style:{marginBottom:4}}, st); })
@@ -1243,16 +1332,13 @@ function BrokerImport({state, set, fetchPrices, ent}){
     !parsed && doneN==null && React.createElement(React.Fragment,null,
       React.createElement("label",{className:"btn btn-ghost btn-block",style:{cursor:"pointer",marginBottom:8}}, t(card.file),
         React.createElement("input",{type:"file",accept:card.accept,multiple:true,style:{display:"none"},onChange:onFile})),
-      React.createElement("textarea",{className:"af-in",style:{width:"100%",minHeight:70,fontFamily:"monospace",fontSize:11,boxSizing:"border-box"},placeholder:t(card.ph||"bi_paste_ph"),value:text,onChange:function(e){ setText(e.target.value); }}),
+      React.createElement("textarea",{className:"af-in",style:{width:"100%",minHeight:70,fontFamily:"monospace",fontSize:11,boxSizing:"border-box"},placeholder:t("bi_paste_ph"),value:text,onChange:function(e){ setText(e.target.value); }}),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},disabled:!text.trim(),onClick:function(){ analyze(); }}, t("bi_analyze"))
     ),
     // «aux» no es un fallo: el fichero se leyó bien y sus datos están guardados. Va en caja
     // neutra (no de alarma) para no dar por roto lo que ha funcionado.
     err && React.createElement("div",{className:err==="aux"?"hint":"alarmbox",style:{marginTop:10}}, errTxt),
-    parsed && !rev && React.createElement(BrokerFilePreview,{parsed:parsed, ent:ent, state:state, map:map, setMap:setMap,
-      goneList:goneList, gone:gone, setGone:setGone, mappedN:mappedN, goneN:goneN, natAmt:natAmt,
-      apply:apply, cancel:function(){ setParsed(null); }}),
-    parsed && rev && React.createElement("div",{className:"bf-in"},
+    parsed && React.createElement("div",{className:"bf-in"},
       React.createElement("div",{className:"hint",style:{marginTop:6}}, tf(parsed.positions.length===1?"bi_summary_one":"bi_summary",{n:parsed.positions.length, from:parsed.from||"—", to:parsed.to||"—"})),
       parsed.skipped>0 && React.createElement("div",{className:"hint",style:{marginTop:0}}, tf("bi_skipped",{n:parsed.skipped})),
       mappedN<parsed.positions.length && React.createElement("div",{className:"hint",style:{marginTop:4}}, t("bi_unmatched_hint")),

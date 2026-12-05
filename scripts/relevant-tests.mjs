@@ -282,7 +282,9 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/textos-claros.spec.mjs"] },
   // Lote de menores del diseño 235: «‹» único de las subpantallas, X de Pregúntame, bienvenida con
   // un solo botón principal y colores del tema en candado y panel de cuenta.
-  { file: "src/modules/10-app-components.js", specs: ["e2e/atras-y-bienvenida.spec.mjs", "e2e/backup-restauracion.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/atras-y-bienvenida.spec.mjs", "e2e/backup-restauracion.spec.mjs", "e2e/exportar-datos.spec.mjs"] },
+  { file: "src/modules/00-core.js", specs: ["e2e/exportar-datos.spec.mjs"] },
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/exportar-datos.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/atras-y-bienvenida.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },
@@ -843,6 +845,9 @@ export const CROSSCUTTING = [
   "e2e/persistencia.spec.mjs",
   "e2e/lifecycle-inflight.spec.mjs",
   "e2e/sync-pull-refresco.spec.mjs",
+  /* Dos móviles con la misma cuenta (03/12): que B vea lo de A sin reiniciar depende del sondeo
+     de la revisión y de la fusión a tres vías del estado, no de una pantalla. */
+  "e2e/dos-moviles-convergen.spec.mjs",
   "e2e/cloud-historico-completo.spec.mjs",
   /* El banco espera a la nube (15/9): orden entre pull y sync, no una pantalla. */
   "e2e/banco-espera-nube.spec.mjs",
@@ -904,8 +909,8 @@ const STEPS_SUPABASE = [
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
-  "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
-  "grants-migraciones", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
+  "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
+  "grants-migraciones", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
   "broker-api",
@@ -1052,10 +1057,13 @@ export function planFromFiles(files) {
 
 /* REPARTO DE LA CI EN PARALELO (8/11/2026). En serie, la suite entera de beta eran ~3,5 h. Los
    jobs de beta.yml leen esto de GITHUB_OUTPUT: qué trozos hacen falta y en cuántas máquinas.
-   E2E: un shard por cada ~12 ficheros de spec, hasta E2E_SHARDS (los 212 de hoy → 8), más un job
+   E2E: un shard por cada ~12 ficheros de spec, hasta E2E_SHARDS, más un job
    aparte para los de rendimiento, que se miden con un worker y sin vecinos. Un plan acotado a tres
    specs no levanta ocho Chromium para nada. */
-export const E2E_SHARDS = 8;
+/* 8 → 7 (3/12/2026): Actions deja 20 jobs a la vez en la cuenta. Con beta + 3 unit + 8 beta-sources +
+   8 e2e + rendimiento eran 21 y uno esperaba a que acabase otro (run 46990970310: el e2e 8/8 salió a
+   los 7 min y fue el más tardío). Con 4 workers por máquina (argsWorkersE2E) 7 trozos bastan. */
+export const E2E_SHARDS = 7;
 // 4 → 8 (1/12/2026): con 4, el trozo más lento de un plan completo llegaba a 36 min (run 45759256790)
 // y era el cuello de toda la CI de beta. Los unitarios van en UNIT_SHARDS trozos (scripts/unit-shards.mjs).
 export const BETA_SOURCES_SHARDS = 8;

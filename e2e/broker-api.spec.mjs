@@ -77,6 +77,16 @@ test("Kraken: conectar en la hoja → vista previa → la posición entra en Car
   await expect(card.locator('[data-act="bx-open"]')).toHaveCount(0);
 });
 
+// Rebase de brókers (02/12): con IBKR y Kraken en `brokersOn`, «Mis bancos» les pintaba además una
+// fila de bróker cuya ficha salía con la cabecera y nada dentro. Su única entrada es su tarjeta.
+test("IBKR y Kraken: sin fila de ficha vacía, solo su tarjeta de conexión", async ({ page }) => {
+  await abrirBancos(page, { investments: [], settings: { brokersOn: ["ibkr", "kraken"] }, __cloudRows: { broker_links: [] } });
+  await expect(page.locator('[data-broker-api="ibkr"]')).toHaveCount(1);
+  await expect(page.locator('[data-broker-api="kraken"]')).toHaveCount(1);
+  await expect(page.locator('.bk-row[data-broker="ibkr"], .bk-row[data-broker="kraken"]')).toHaveCount(0);
+  await expect(page.locator('[data-bk-ficha="ibkr"], [data-bk-ficha="kraken"]')).toHaveCount(0);
+});
+
 test("Kraken: una clave que puede retirar se rechaza con su texto y no guarda nada", async ({ page }) => {
   await abrirBancos(page, { investments: [], settings: { brokersOn: ["kraken"] }, __cloudRows: { broker_links: [] },
     __cloudFns: { "broker-connect": { data: { ok: false, rejected: true, code: "kraken_perm", perm: "withdraw-funds" }, error: null } } });

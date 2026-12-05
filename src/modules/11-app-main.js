@@ -500,6 +500,7 @@ function App(){
   const cloudUpdatedAtRef=useRef(null);   // sello del servidor para sync sin pisar otro dispositivo
   const cloudReadRef=useRef(null);   // una lectura fallida o de otro titular nunca habilita escrituras
   const cloudPullRef=useRef(null);   // el refresco pendiente no borra la última lectura confirmada
+  const cloudPushPendingRef=useRef(false);   // hay una subida esperando su debounce: el sondeo no mira
   // El símbolo solo viaja entre estados de React: JSON no lo persiste ni lo envía a la nube.
   const cloudMergeKey=useRef(Symbol("cloud-merge"));
   const commitCloudRead=function(){
@@ -559,7 +560,7 @@ function App(){
         setStateRaw(function(prev){
           if(cloudReadRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return prev;
           if(cloudPullRef.current&&cloudPullRef.current.merging)return prev;
-          return planSyncAck(goalSyncAck(prev,u,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
+          return estadoSyncAck(planSyncAck(goalSyncAck(prev,u,sent,expected,r.updated_at),u,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
         });
       }
       return r;
@@ -782,9 +783,7 @@ function App(){
         // puede ser otro y el UPDATE no tocaría nada).
         if(rec.recat.length || kept.recat.length){
           setTimeout(function(){
-            // Un traspaso propio se intenta una vez: si la nube no lo acepta, el pull siguiente no lo
-            // reescribe en cada vuelta a primer plano (`marcarIntentoTraspaso`, re-revisión 230).
-            rec.recat.forEach(function(r){ if(r.cat==="traspaso") marcarIntentoTraspaso(r.expense); cloud.setExpenseCat(r.expense, r.cat).catch(function(){}); });
+            subirRecatObDupes(rec.recat);
             kept.recat.forEach(function(r){
               cloud.setExpenseCat(r.expense, r.cat).then(function(n){
                 if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
@@ -951,6 +950,19 @@ function App(){
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
           }
+          /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
+             las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
+             en vez de ganar enteras por `_savedAt` (el reloj del móvil): el saldo que puso el otro móvil ya
+             no se pierde porque este subiera una deuda. Sin base, con fresh login, con otra cuenta o con
+             Metas mandando la nube entera, todo sigue como arriba. Los conflictos no se enseñan: quedan en
+             `_stateSync.conflictos` para diagnóstico. Lo que viene después (reservas, lápidas, gemelos…)
+             sigue su camino sobre el resultado. */
+          const estadoSync=estadoSyncPull(prev,cloudState,u,cloudPack.updated_at,sameOwner&&!freshLogin&&!goalState._goalSync.cloudOnly,localNewer);
+          if(estadoSync.fusion){
+            const f=estadoSync.fusion;
+            f.claves.forEach(function(k){ if(Object.prototype.hasOwnProperty.call(f.estado,k)) baseObj[k]=f.estado[k]; else delete baseObj[k]; });
+          }
+          baseObj._stateSync=estadoSync._stateSync;
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
@@ -1058,7 +1070,8 @@ function App(){
     pullOkRef.current=pull.then(function(){ return true; }, function(){ return false; });
     reservaMensualAlDia(pullOkRef.current.then(mensualPuerta.vale));
     // INC-0410 mensual: límite del pull de estado del que depende el asiento.
-    completed.catch(function(e){ if(!read.replacement&&sessionRef.current===readSession) mcSiRedViva(function(){ if(sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); }); })   // si estás sin conexión, ni avisamos (es normal)
+    // Una lectura que lanzó el sondeo (`opts.sondeo`) no avisa si falla: nadie la pidió y el siguiente reintenta.
+    completed.catch(function(e){ if(!read.replacement&&sessionRef.current===readSession&&!(opts&&opts.sondeo)) mcSiRedViva(function(){ if(sessionRef.current===readSession) showToast(errTxt(e,"err_cloud_pull")); }); })   // si estás sin conexión, ni avisamos (es normal)
       // Pase lo que pase, el splash se va: lo que se vea a partir de aquí ya es lo definitivo
       // (o lo mejor que hay). Ver el porqué en el script del final de shell.html.
       .then(mcBootReady, mcBootReady);
@@ -1140,6 +1153,8 @@ function App(){
       }catch(e){}
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
+      let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
+      let obRecat=[];                                             // filas que ya estaban y reconcileObDupes recategoriza
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
@@ -1184,7 +1199,10 @@ function App(){
         // sincronización repartía otra vez todo el histórico, aunque el arranque ya
         // lo hubiera indexado (31/10/2026). Va después de los vínculos: los dos
         // lados comparten gemelos y solo se recalientan los grupos del alta.
-        const paired=reconcileGemelosAutomaticos(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),invState);
+        // Con lo del banco ya dentro, lo mismo que el pull: el Saveback y sus dos apuntes (#684).
+        const ob=obDupesTrasImportar(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),add);
+        obRecat=ob.nube;
+        const paired=reconcileGemelosAutomaticos(ob.state,invState);
         invState=paired;
         const pairedById={}; (paired.expenses||[]).forEach(function(e){ pairedById[e.id]=e; });
         obAdded=(add||[]).map(function(e){ return pairedById[e.id]||e; });
@@ -1195,7 +1213,11 @@ function App(){
         const withExp=(withNotes!==(invState.expenses||[])) ? Object.assign({},invState,{expenses:withNotes}) : invState;
         const now=new Date(), withTx=Object.assign({},withExp,{bankTx:txs});
         const withProofs=reconcileFixedPaymentProofs(withTx,now.getFullYear(),now.getMonth()+1,now.getDate());
-        const anchored=reconcileEarlyIncomeAnchors(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
+           pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
+        const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
+        if(marcados.subir.length) obMarcados=marcados.subir;
+        const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
         /* Cuándo se leyó el saldo de cada banco, dicho por el servidor. `last_sync` ya no vale
            para pintarlo: con el tramo antiguo a medias es un cursor que va por detrás. El banco
@@ -1206,6 +1228,8 @@ function App(){
       });
       // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
       setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
+      if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
+      if(obRecat.length) setTimeout(function(){ subirRecatObDupes(obRecat); }, 0);
       // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
       // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
       // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
@@ -1451,6 +1475,9 @@ function App(){
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
     // `soloMi`: la ficha de MyInvestor lee solo MyInvestor (fallo 4 de la 277).
     if(!opts.soloMi && bridge && bridge.status){
+      // Sube lo que el keepalive de fondo apuntó con la app cerrada (pieza 3). Aparte: no frena el sync.
+      if(typeof trKeepaliveDrain==="function") trKeepaliveDrain();
+      if(typeof dgKeepaliveDrain==="function") dgKeepaliveDrain();
       jobs.push(Promise.resolve(bridge.status()).then(function(r){
         if(!opts.manual) trLogStartupStatus(r);
         const hadPhone=typeof trPhoneSaved==="function"&&!!trPhoneSaved();
@@ -1482,6 +1509,10 @@ function App(){
     // MyInvestor — Edge Function (funciona en web y en app). `soloTr`: la vuelta de conectar un banco.
     if(!opts.soloTr && cloud.enabled() && sessionRef.current && (opts.manual || Date.now()-(st.lastMiSync||0) >= BROKER_SYNC_THROTTLE)){
       jobs.push(cloud.myinvestorStatus().then(function(r){
+        // Relogin silencioso (pieza 4, opt-in): a las 9 h del login o si ya caducó, antes de avisar.
+        const rel=(typeof miSilentRelogin==="function"&&r&&(r.status==="expired"||r.status==="active"))?miSilentRelogin(r.status):null;
+        return Promise.resolve(rel).then(function(x){ return x&&x.ok?Object.assign({},r,{status:"active"}):r; });
+      }).then(function(r){
         if(r&&r.status==="expired"){
           signalMiStatus(true);
           if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
@@ -1501,17 +1532,17 @@ function App(){
        re-ancla lo que ya casa y marca lo vendido (`brkApiAuto`); lo nuevo queda PROPUESTO en su
        tarjeta. Sin la primera revisión hecha en la vista previa no se toca nada. */
     // `typeof`: los tests que montan runBrokerSync a solas no cargan el motor de 05.
-    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
+    if(!opts.soloTr && !opts.soloMi && typeof BRK_API!=="undefined" && typeof brkLinks==="function" && cloud.enabled() && sessionRef.current && cloud.brokerLinks){
       const apiDue=BRK_API.filter(function(ent){
         const m=(st.brokerApi||{})[ent];
         return m && Array.isArray(m.known) && (opts.manual || Date.now()-(m.at||0) >= BRK_API_THROTTLE[ent]);
       });
-      if(apiDue.length) jobs.push(Promise.resolve(cloud.brokerLinks()).then(function(rows){
+      if(apiDue.length) jobs.push(brkLinks().then(function(rows){
         return Promise.all((rows||[]).filter(function(l){ return apiDue.indexOf(l.broker)>=0; }).map(function(l){
           const name=entOf(l.broker).label;
           if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
           tried++;
-          return cloud.brokerSync(l.broker, opts.manual===true).then(function(res){
+          return brkSync(l.broker, opts.manual===true).then(function(res){
             if(res&&res.authExpired){ expiredB.push(name); return; }
             const parsed=brkApiSnapshot(res);
             if(!parsed){ if(opts.manual) soft.push(name); return; }
@@ -1610,7 +1641,7 @@ function App(){
         }
         if(prev&&prev.user){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
-        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
@@ -1645,10 +1676,11 @@ function App(){
   useEffect(function(){
     let tmr=null;
     const queue=function(){
-      clearTimeout(tmr); tmr=null;
+      clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
       if(!uid||mcSandboxTransition()) return;
+      cloudPushPendingRef.current=true;
       tmr=setTimeout(function(){
-        tmr=null;
+        tmr=null; cloudPushPendingRef.current=false;
         if(obAbsorbedWriteBlocked.current||!sessionRef.current||sessionRef.current.user.id!==uid)return;
         pushAppState(uid,stateRef.current).then(function(r){
           if(r && r.conflict){ showToast(t("st_sync_conflict")); syncFromCloud(sessionRef.current); return; }
@@ -1657,7 +1689,7 @@ function App(){
     };
     const transition=function(){
       if(mcSandboxTransition()){
-        clearTimeout(tmr); tmr=null;
+        clearTimeout(tmr); tmr=null; cloudPushPendingRef.current=false;
         // Cerrar los escritores no autoriza escribir la cartera real: sembrar pruebas
         // debe ser un no-op sobre ella. El pagehide existente vuelca SOLO su búfer pendiente
         // cuando se cierra de verdad el documento (incluida la entrada al modo vacío).
@@ -1665,7 +1697,7 @@ function App(){
     };
     window.addEventListener("mc-sandbox-transition",transition);
     queue();
-    return function(){ clearTimeout(tmr); window.removeEventListener("mc-sandbox-transition",transition); };
+    return function(){ clearTimeout(tmr); cloudPushPendingRef.current=false; window.removeEventListener("mc-sandbox-transition",transition); };
   },[uploadState,uid]);
 
   // Al volver, los gastos pueden haber cambiado en la nube aunque el pull anterior sea reciente.
@@ -1720,6 +1752,57 @@ function App(){
       off=true;
       document.removeEventListener("visibilitychange", onVis);
       if(sub) sub.then(h=>h&&h.remove&&h.remove()).catch(()=>{});
+    };
+  },[uid]);
+
+  /* SONDEO DE app_state (03/12/2026): la misma cuenta en dos móviles. Antes B no veía lo que cambió A
+     hasta reiniciar la app (al volver solo se releían los gastos). Ahora, con la app VISIBLE, cada
+     `STATE_PEEK_MS` y al volver a primer plano se pregunta solo la revisión (`peekStateRevision`); si
+     es otra que la última conocida (lectura o ACK propio), se hace el `syncFromCloud` de siempre, que
+     ya fusiona a tres vías. Igual = nada: ni render ni escritura. La puerta (`estadoSondeoToca`) no
+     mira con una lectura o una subida en curso: lo local sube primero y, si choca, el CAS relee.
+     La bajada va con `sondeo:true` para no avisar si falla; las fichas abiertas guardan su borrador
+     en su propio estado, así que una bajada no las cierra (e2e/dos-moviles-convergen.spec.mjs, e). */
+  useEffect(function(){
+    if(!uid) return;
+    let tmr=null,off=false,fallos=0,mirando=false;
+    const visible=function(){ return document.visibilityState==="visible"; };
+    const puerta=function(){
+      const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
+      let offline=false; try{ offline=navigator.onLine===false; }catch(e){}
+      return estadoSondeoToca({uid:uid,sesion:s&&s.user&&s.user.id,offline:offline,sandbox:mcSandbox()||mcSandboxTransition(),visible:visible(),
+        leyendo:!!cloudPullRef.current,lecturaLista:!!(read&&read.owner===uid&&read.ready),subidaPendiente:cloudPushPendingRef.current,escribiendo:!!(writes&&writes[uid])});
+    };
+    const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
+    const mirar=function(){
+      clearTimeout(tmr); tmr=null;
+      if(off||mirando) return;
+      if(!puerta()) return programar(STATE_PEEK_MS);
+      mirando=true;
+      const conocida=cloudUpdatedAtRef.current,s=sessionRef.current;
+      cloud.peekStateRevision().then(function(rev){
+        fallos=0;
+        // Mientras llegaba la respuesta pudo subir este móvil (su ACK mueve la revisión), empezar otra
+        // lectura o cambiar la sesión: entonces esta respuesta ya no dice nada.
+        if(off||sessionRef.current!==s||cloudUpdatedAtRef.current!==conocida||!puerta()) return;
+        if(estadoSondeoCambio(conocida,rev)) return syncFromCloud(s,{sondeo:true});
+      },function(){ fallos++; }).catch(function(){}).then(function(){
+        mirando=false;
+        if(!off) programar(estadoSondeoEspera(fallos));
+      });
+    };
+    const onVis=function(){ if(visible()) mirar(); else { clearTimeout(tmr); tmr=null; } };
+    document.addEventListener("visibilitychange", onVis);
+    const A=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.App;
+    let sub;
+    if(A&&A.addListener){
+      try{ sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!off&&st&&st.isActive) mirar(); })); sub.catch(function(){}); }catch(e){}
+    }
+    programar(STATE_PEEK_MS);
+    return function(){
+      off=true; clearTimeout(tmr); tmr=null;
+      document.removeEventListener("visibilitychange", onVis);
+      if(sub) sub.then(function(h){ if(h&&h.remove) h.remove(); }).catch(function(){});
     };
   },[uid]);
 
@@ -1972,6 +2055,7 @@ function App(){
       mcScheduleIdle(function(){
         if(off||brokerBootOwner.current===uid||!sessionRef.current||sessionRef.current.user.id!==uid||cloudReadRef.current!==read||!read.ready||!read.valid)return;
         brokerBootOwner.current=uid;runBrokerSync();
+        if(typeof brokerSesionWatch==="function") brokerSesionWatch();   // piezas 3-4: registro TR y relogin MI con la app abierta
       });
     });
     return function(){off=true;};
@@ -2236,6 +2320,19 @@ function App(){
   // feedback 2026-07-17). SettingsPanel (pesado) sí se monta lazy la 1ª vez.
   const drawerRef=useRef(null), appShellRef=useRef(null), gestureMode=useRef(null);
   const dW=function(){ return window.innerWidth||360; };
+  /* RECORRIDO DEL CAJÓN EN PANTALLA ANCHA (iPad, 3/12/2026). Por encima de 520 px el cajón es la
+     columna centrada y aparca a `-(50vw + 50%)` (shell.html): de abierto a cerrado viaja
+     (pantalla + su ancho)/2, no su ancho. Arrastrarlo en `%` de su ancho medido con `innerWidth`
+     lo hacía saltar 145 px (280 tumbado) al reclamar el gesto y luego ir más lento que el dedo.
+     Aquí se pinta en px sobre ese recorrido. Devuelve 0 en el móvil: allí sigue el `%` de siempre,
+     que ya iba 1:1, para no cambiar ni un valor. Se lee UNA vez por gesto (offsetWidth fuerza
+     layout; ver el porqué de `trackW`). */
+  const drawerRecorrido=function(){
+    const w=window.innerWidth||360;
+    if(w<=520) return 0;
+    return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
+  };
+  const drawerRec=useRef(0);
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
@@ -2445,7 +2542,7 @@ function App(){
     return function(){ document.documentElement.classList.remove("profile-open"); };
   },[profileOpen]);
   const dSX=useRef(0), dSY=useRef(0), dAx=useRef(null), dDrag=useRef(false), dDX=useRef(0), dT=useRef(0);
-  const drawerStart=function(e){ const t=e.touches[0]; dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
+  const drawerStart=function(e){ const t=e.touches[0]; drawerRec.current=drawerRecorrido(); dSX.current=t.clientX; dSY.current=t.clientY; dAx.current=null; dDrag.current=true; dDX.current=0; dT.current=Date.now(); };
   const drawerMove=function(e){
     if(!dDrag.current) return;
     const t=e.touches[0], ddx=t.clientX-dSX.current, ddy=t.clientY-dSY.current;
@@ -2454,8 +2551,8 @@ function App(){
     // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
     if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; return; }
     dDX.current=ddx;
-    const closeProg=Math.min(1,Math.max(0,(-ddx)/dW()));
-    if(drawerRef.current) drawerRef.current.style.transform="translate3d("+(-closeProg*100)+"%,0,0)";
+    const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
+    if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
   };
   const drawerEnd=function(){
     if(!dDrag.current) return; dDrag.current=false;
@@ -2464,7 +2561,7 @@ function App(){
     const dist=dDX.current;
     const dt=Math.max(1,Date.now()-dT.current);
     const vel=dist/dt;
-    const closeProg=Math.min(1,Math.max(0,(-dist)/dW()));
+    const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
     const flick=vel<-0.35 && dist<-24;
     if(drawerRef.current) drawerRef.current.style.transform="";
     setDrawerOpen(!(closeProg>0.35 || flick));
@@ -3821,6 +3918,7 @@ function App(){
         const openSettings = ddx>0 && tab===0;
         if(openSettings){
           gestureMode.current="drawer";
+          drawerRec.current=drawerRecorrido();
           setDrawerMounted(true);   // por si el idle aún no ha premontado (1ª vez sin negro)
           if(drawerRef.current) drawerRef.current.classList.add("dragging");
           freezeShell(true,"drawer");
@@ -3899,8 +3997,8 @@ function App(){
       /* La guarda de eje retiene ~36 px antes de reclamar el gesto: pintar el delta crudo hacía
          aparecer Ajustes de golpe. Se pinta desde el ancla, igual que las pestañas; la decisión
          al soltar conserva `dx.current` para no endurecer la apertura (feedback 18/9, punto 22). */
-      const prog=Math.min(1,Math.max(0,(ddx-ancla.current)/drawerW()));
-      if(drawerRef.current) drawerRef.current.style.transform="translate3d("+(-100+prog*100)+"%,0,0)";
+      const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
+      if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
       if(e.cancelable) e.preventDefault();
       return;
     }
@@ -3979,7 +4077,7 @@ function App(){
       if(gestureMode.current==="drawer"){
         if(drawerRef.current) drawerRef.current.classList.remove("dragging");
         freezeShell(false);
-        const dw=drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
+        const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
         if(drawerRef.current) drawerRef.current.style.transform="";
         setDrawerOpen(open);

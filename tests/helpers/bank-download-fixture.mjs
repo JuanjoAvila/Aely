@@ -29,7 +29,7 @@ export const old={ent:"caixabank",id:"old",date:day(-2),amount:7,merchant:"Antes
 export function updater(source,links,overrides={},logic=ctx,commit=false){
   const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),end=source.indexOf("      // sube las importadas",start);
   assert.ok(start>=0&&end>start);
-  const names=["flattenBankTx","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo"];
+  const names=["flattenBankTx","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
   const proof=[];
   let state={accounts:[{id:"cx",ent:"caixabank",value:100,role:"diario"}],investments:[],fixed:[],oneoffs:[],flows:[],debts:[],goals:[],assets:[],obAccounts:[],settings:{expenseBanks:["caixabank"]},bankTx:[old],deleted:["lapida-sintetica"],gemelos:[{id:"gemelo-previo",status:"kept"}],expenses:[{id:"guardado",extId:"old",source:"ob",ent:"caixabank",date:day(-2),amount:7,merchant:"Antes",category:"otros",reciboId:"marca-previa"}]};
   state=Object.assign(state,overrides);
@@ -44,7 +44,7 @@ export function updater(source,links,overrides={},logic=ctx,commit=false){
   }
   const args=names.map(name=>name==="reconcileFixedPaymentProofs"?(s,...a)=>{proof.push(s.bankTx);return logic[name](s,...a);}:logic[name]);
   // `solo` es null: el arnés reproduce la lectura de TODOS los bancos (la de uno solo, 278, tiene su test).
-  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[];"+source.slice(start,end))(
+  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[],obMarcados=[],obRecat=[];"+source.slice(start,end))(
     set,links,[{aspsp_name:"CaixaBank",status:"active"}],vm.runInContext("DEUDA_CAT",logic),FakeDate,FakeDate.now(),null,...args
   );
   return {state,proof};
