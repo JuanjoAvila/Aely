@@ -108,6 +108,7 @@ test("Viaje › crear: fechas con el calendario de la app, nunca el nativo", asy
   await expect(f.locator('[data-vj="desde"]')).toHaveAttribute("data-value", "2026-09-28");
   // «Hasta» se abre sola tras elegir «Desde», con el tramo marcado; deslizar el calendario pasa de mes.
   await expect(f.getByTestId("mc-cal")).toBeVisible();
+  await expect(f.getByTestId("mc-cal-sale")).toHaveCount(0); // el de «Desde» acaba de plegarse: si no, el de «Hasta» aún se mueve bajo el dedo
   await desliza(page, f.getByTestId("mc-cal").locator(".mc-cal-grid").last(), -200);
   await expect(f.getByTestId("mc-cal").locator(".mc-cal-title")).toContainText(/octubre/i);
   await f.getByTestId("mc-cal").getByRole("button", { name: "2", exact: true }).click();
@@ -146,4 +147,30 @@ test("Viaje › gestos: deslizar quita un gasto y dice sí/no a un Bizum; pagado
   await expect.poll(async () => ((await leer(page)).shared[0].viaje.pagos || []).length).toBe(1);
   const s = await leer(page);
   expect(s.shared[0].viaje.pagos.map((p) => [p.de, p.a, p.amount])).toEqual([["Marta", "Yo", 100]]);
+});
+
+test("Convivencia: «desde» con el calendario de la app y banco con chips, sin date ni <select>", async ({ page }) => {
+  await arranca(page, { shared: [], expenses: [], accounts: [
+    { id: "a1", ent: "myinvestor", name: "Cuenta", balance: 1000 },
+    { id: "a2", ent: "trade_republic", name: "Cuenta TR", balance: 500 },
+  ] });
+  await page.evaluate(() => window.dispatchEvent(new Event("mc-open-shared")));
+  await page.getByTestId("cv-activar").click();
+  const f = page.getByTestId("cv-form");
+  await expect(f).toBeVisible();
+  await foto(page, "convivencia-form");
+  await expect(f.locator('input[type="date"]')).toHaveCount(0);
+  await expect(f.locator("select")).toHaveCount(0);
+  await expect(f.locator('[data-cv="desde"]')).toHaveAttribute("data-value", "2026-09-01");
+  await f.locator('[data-cv="desde"]').click();
+  await expect(f.getByTestId("mc-cal")).toBeVisible();
+  await foto(page, "convivencia-calendario");
+  await f.getByTestId("mc-cal").getByRole("button", { name: "15", exact: true }).click();
+  await expect(f.locator('[data-cv="desde"]')).toHaveAttribute("data-value", "2026-09-15");
+  await expect(f.getByTestId("mc-cal")).toHaveCount(0);
+  await f.locator('[data-ae-sel="cv-banco"]').click();
+  await f.locator('[data-ae-opts="cv-banco"] [role="option"]').nth(1).click();
+  await f.getByRole("button", { name: /guardar|save|desa/i }).first().click();
+  await expect.poll(async () => { const c = (await leer(page)).convivencia; return c ? [c.desde, c.banco] : null; })
+    .toEqual(["2026-09-15", "trade_republic"]);
 });
