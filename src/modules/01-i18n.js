@@ -3696,7 +3696,8 @@ function revertirRecompensa(state, id){
   // Una entrada compactada (más de un año, sin `inv` ni `x`) tampoco: borrarla haría que el aviso
   // volviera a contar como pendiente con la posición ya sumada (re-revisión 236).
   if(!f || f.puente || (!f.inv && !f.x)) return state;
-  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.eur) : state;
+  // La compra de fondo de MyInvestor (`k:"fondo"`, #754) no sumó al acumulado de recompensas de TR.
+  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.k==="fondo"?0:f.eur) : state;
   const nuevo=Object.assign({},led); delete nuevo[id];
   return Object.assign({},s,{ trRecompensas:nuevo });
 }
@@ -3726,7 +3727,9 @@ function avisoRecompensaGemelo(state, e){
    `obName` «Compra de fondo» (ingest). El dinero entra en la cuenta y sale al fondo en el mismo paso
    (neto 0 en el efectivo, `expenseSaleDelSaldo`) y se suma UNA vez a la posición de MyInvestor que case
    por nombre: todas las palabras propias de la posición («MSCI World») tienen que estar en el fondo.
-   Lo ya sumado vive en `miCompras[id]`, que viaja con la cartera como `trRecompensas`. Sin posición que
+   Lo ya sumado vive en el MISMO libro `trRecompensas[id]` (`k:"fondo"`, con su copia `x`): viaja con las
+   inversiones, y borrar la fila (lápida) o sacarla de Inversión lo devuelve igual que un Round up; si el
+   aviso vuelve a llegar, la lápida lo corta. Sin posición que
    case, o con dos, no se suma a ninguna. Si el puente de MyInvestor leyó la posición después del aviso
    (`brokerAt`), su cifra ya lo incluye. Pura; devuelve el MISMO estado si no hay nada nuevo. */
 function aplicarRecompensasTR(state, nowMs){
@@ -3736,7 +3739,7 @@ function aplicarRecompensasTR(state, nowMs){
     const exps=(state&&state.expenses)||[];
     const filas=exps.filter(function(e){ return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo"; });
     if(!filas.length) return state;
-    const prev=state.miCompras||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
+    const prev=state.trRecompensas||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
     const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
     const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
     let s=state, led=null;
@@ -3752,16 +3755,16 @@ function aplicarRecompensasTR(state, nowMs){
       if(casan.length!==1) return;
       const inv=casan[0], eur=+Number(e.amount).toFixed(2);
       if(!led) led=Object.assign({},prev);
-      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true }; return; }
+      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true, x:Object.assign({},e) }; return; }
       const c=fromEurAmt(eur, inv.cur||"EUR", s);
       if(c==null){ delete led[e.id]; return; }
       const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
       const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
       s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
-      led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:sh, c:c };
+      led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:Object.assign({},e) };
     });
     if(!led) return state;
-    return Object.assign({},s,{ miCompras:led });
+    return Object.assign({},s,{ trRecompensas:led });
   };
   const filas=filasRecompensa(state), prev=(state&&state.trRecompensas)||{};
   if(!filas.length && !Object.keys(prev).length) return comprasFondo(state);

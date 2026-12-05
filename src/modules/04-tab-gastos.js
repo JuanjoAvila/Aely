@@ -834,7 +834,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         /* Round up / Saveback de TR (revisión 236, P1-B): su dinero lo suma `aplicarRecompensasTR` una vez
            y lo apunta en `trRecompensas`. Aquí no se compra (ni por el aviso ni por su «Movimiento» del
            banco), y sacarlo de Inversión devuelve lo que sumó; si vuelve, lo suma otra vez el efecto. */
-        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e);
+        // La compra de fondo que avisa MyInvestor (#754) también la suma ese efecto, no esta ficha.
+        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
         } else if(!wasInv && willBeInv && esAviso){

@@ -130,7 +130,7 @@ test("app: borrar el aviso devuelve lo sumado a la posición y no se vuelve a su
   assert.equal(inv(s1, "msci").value, 4069.01);
   assert.ok(s1.trRecompensas && s1.trRecompensas[aviso().id], "el libro viaja con las inversiones (trRecompensas)");
   const s2 = c.aplicarRecompensasTR(borraMI(s1, s1.expenses[0]), NOW);
-  assert.deepEqual(inv(s2, "msci"), inv(s0, "msci"), "la posición vuelve a como estaba");
+  assert.equal(JSON.stringify(inv(s2, "msci")), JSON.stringify(inv(s0, "msci")), "la posición vuelve a como estaba");
   assert.equal(s2.trRewardsTotal || 0, 0, "no toca el acumulado de recompensas de TR");
   assert.equal(c.aplicarRecompensasTR(s2, NOW), s2);
   // El aviso repetido (mismo id o uno nuevo con el mismo contenido) cae en la lápida.
