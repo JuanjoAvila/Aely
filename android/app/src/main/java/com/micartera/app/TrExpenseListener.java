@@ -146,6 +146,12 @@ public class TrExpenseListener extends NotificationListenerService {
             if (esPagoDeWallet(sbn)) handleNotiGasto(sbn, "wallet");
             return;
         }
+        // MyInvestor (#754): solo su compra de fondo (Cargo de <fondo> en tu cuenta); el resto lo
+        // descarta el servidor. Por nombre de paquete: no hay un id verificado en su movil.
+        if (esMyInvestor(pkg)) {
+            handleNotiGasto(sbn, "myinvestor");
+            return;
+        }
         if (BANK_PACKAGES.contains(pkg)) {
             handleBankWake(pkg);
         }
@@ -328,6 +334,10 @@ public class TrExpenseListener extends NotificationListenerService {
         if (conImporte(bigText)) return conVerboCompra(cuerpo) ? cuerpo.trim() : "";
         if (conImporte(title) && conVerboCompra(title)) return (cuerpo + " " + title).trim();
         return "";
+    }
+
+    static boolean esMyInvestor(String pkg) {
+        return pkg != null && pkg.toLowerCase(Locale.ROOT).contains("myinvestor");
     }
 
     /** Huella estable y opaca. Si SHA-256 no existiera, se omite: nunca se usa un hash débil. */

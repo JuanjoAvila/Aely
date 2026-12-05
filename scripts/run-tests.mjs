@@ -407,6 +407,7 @@ const steps = [
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
   ["tr-emparejado-automatico", ["node", "tests/tr-emparejado-automatico.test.mjs"]],
   ["tr-plan-notis", ["node", "tests/tr-plan-notis.test.mjs"]],
+  ["mi-fondo-notis", ["node", "tests/mi-fondo-notis.test.mjs"]],
   ["gemelo-deuda", ["node", "--test", "tests/gemelo-deuda.test.mjs"]],
   ["tr-emparejado-revision", ["node", "tests/tr-emparejado-revision.test.mjs"]],
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
