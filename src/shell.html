@@ -2696,6 +2696,72 @@
   .mc-cal-day{min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--text);font-size:14px;font-weight:700;}
   .mc-cal-day.hoy{box-shadow:inset 0 0 0 1px var(--line-soft);}
   .mc-cal-day.on{background:rgba(95,208,138,.16);color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-deep);}
+  /* #754 edición moderna: el calendario se desliza de mes, marca el tramo (Viaje) y apaga lo que no vale. */
+  .mc-cal{touch-action:pan-y;}
+  .mc-cal-days{touch-action:pan-y;}
+  .mc-cal-in-r{animation:mccalr .26s var(--ease);}
+  .mc-cal-in-l{animation:mccall .26s var(--ease);}
+  @keyframes mccalr{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}
+  @keyframes mccall{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}
+  .mc-cal-day{transition:background .18s ease,color .18s ease,box-shadow .18s ease;}
+  .mc-cal-day.en-rango{background:rgba(95,208,138,.08);border-radius:0;}
+  .mc-cal-day.en-rango.ini{border-radius:10px 0 0 10px;}
+  .mc-cal-day.en-rango.fin{border-radius:0 10px 10px 0;}
+  .mc-cal-day.en-rango.ini.fin{border-radius:10px;}
+  .mc-cal-day.en-rango:is(.ini,.fin){background:rgba(95,208,138,.18);color:var(--mint);}
+  .mc-cal-day[aria-disabled="true"]{opacity:.28;cursor:default;}
+  /* Campos: mismos 52 px, radio y foco menta que las celdas de las hojas de alta (.rpa-cell). */
+  .ae-f{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:52px;padding:8px 14px;border-radius:16px;border:1px solid var(--line-soft);
+    background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;
+    transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;}
+  input.ae-f{display:block;}
+  input.ae-f::placeholder,.ae-f input::placeholder{color:var(--muted-2);font-weight:500;}
+  .ae-f:focus,.ae-f:focus-within,.ae-f.on{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,208,138,.14);background:var(--surface-2);}
+  .ae-f input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;outline:none;}
+  .ae-f i{font-style:normal;color:var(--muted);font-weight:700;}
+  .ae-sel,.ae-fecha{flex-wrap:wrap;column-gap:8px;row-gap:0;cursor:pointer;}
+  .ae-l{flex:0 0 100%;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;}
+  .ae-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ae-v.ph{color:var(--muted-2);font-weight:500;}
+  .ae-sel .ae-chev{transition:transform .26s var(--ease);color:var(--muted);flex:0 0 auto;}
+  .ae-fecha .ae-chev{color:var(--muted);flex:0 0 auto;}
+  .ae-sel.on .ae-chev{transform:rotate(180deg);color:var(--mint);}
+  /* Lo que se despliega cruza la fila entera de la rejilla y entra plegándose (abre y cierra igual de suave). */
+  .ae-pl{display:contents;}
+  .ae-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:8px;}
+  .ae-grid>.ae-full,.ae-fold{grid-column:1/-1;}
+  .ae-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s var(--ease),opacity .22s ease;}
+  .ae-fold.open{grid-template-rows:1fr;opacity:1;animation:aelyentra .3s var(--ease);}
+  .ae-fold>div{overflow:hidden;min-height:0;}
+  .ae-fold .mc-cal{margin:2px 0 4px;}
+  .ae-opts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px;max-height:212px;overflow-y:auto;}
+  .ae-opt{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--text);font-size:13.5px;font-weight:600;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .12s ease;}
+  .ae-opt:active{transform:scale(.96);}
+  .ae-opt.on{border-color:var(--mint);background:rgba(95,208,138,.16);color:var(--mint);}
+  .ae-quitar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--muted);
+    transition:color .18s ease,border-color .18s ease,background .18s ease,transform .12s ease;align-self:center;}
+  .ae-quitar:active{transform:scale(.92);}
+  .ae-quitar:hover,.ae-quitar:focus-visible{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 45%,transparent);}
+  .ae-add{min-height:48px;border-radius:16px;border:1px dashed var(--line);background:transparent;color:var(--mint);font-weight:700;}
+  /* Deslizar: el fondo crece desde el borde con la fila; nada se pinta debajo del texto. */
+  .ae-sw{position:relative;overflow:hidden;border-radius:14px;}
+  .ae-sw-fg{position:relative;touch-action:pan-y;will-change:transform;}
+  .ae-sw-bg{position:absolute;top:0;bottom:0;width:0;display:flex;align-items:center;overflow:hidden;font-size:13px;font-weight:800;white-space:nowrap;}
+  .ae-sw-bg span{display:flex;align-items:center;gap:6px;padding:0 16px;}
+  .ae-sw-bg.izq{right:0;justify-content:flex-end;}
+  .ae-sw-bg.der{left:0;justify-content:flex-start;}
+  .ae-sw-bg.coral{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--coral);}
+  .ae-sw-bg.mint{background:rgba(95,208,138,.18);color:var(--mint);}
+  .ae-sw-bg.gris{background:var(--bg-2);color:var(--muted);}
+  html[data-theme="light"] .ae-sw-bg.mint,html[data-theme="light"] .ae-opt.on,html[data-theme="light"] .mc-cal-day.en-rango:is(.ini,.fin){color:var(--mint-ink);}
+  @media (prefers-reduced-motion:reduce){.ae-fold,.ae-fold.open,.mc-cal-in-r,.mc-cal-in-l{transition:none !important;animation:none !important;}}
+  /* Concepto + papelera; debajo importe y banco, cada uno a lo ancho: con letra enorme a 360 px nada se corta. */
+  .aely-sv-grid{grid-template-columns:minmax(0,1fr) 44px;}
+  .aely-sv-grid .aely-sv-eur,.aely-sv-grid .ae-sel{grid-column:1/-1;}
+  .aely-sv-grid .aely-sv-eur{min-width:0;flex:none;}
+  .aely-sv-grid .aely-sv-eur input{text-align:left;}
+  .aely-savings .ae-sw{margin:0 -2px;}
   .range .v4-chip{flex:1;min-width:0;}
   .v4-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px;}
   /* P8 — el QA de la v4 se marco con «teclas 56» y estaban a 46. Se comprueba a 360x667 con el

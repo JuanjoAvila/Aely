@@ -2696,6 +2696,72 @@
   .mc-cal-day{min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--text);font-size:14px;font-weight:700;}
   .mc-cal-day.hoy{box-shadow:inset 0 0 0 1px var(--line-soft);}
   .mc-cal-day.on{background:rgba(95,208,138,.16);color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-deep);}
+  /* #754 edición moderna: el calendario se desliza de mes, marca el tramo (Viaje) y apaga lo que no vale. */
+  .mc-cal{touch-action:pan-y;}
+  .mc-cal-days{touch-action:pan-y;}
+  .mc-cal-in-r{animation:mccalr .26s var(--ease);}
+  .mc-cal-in-l{animation:mccall .26s var(--ease);}
+  @keyframes mccalr{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}
+  @keyframes mccall{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}
+  .mc-cal-day{transition:background .18s ease,color .18s ease,box-shadow .18s ease;}
+  .mc-cal-day.en-rango{background:rgba(95,208,138,.08);border-radius:0;}
+  .mc-cal-day.en-rango.ini{border-radius:10px 0 0 10px;}
+  .mc-cal-day.en-rango.fin{border-radius:0 10px 10px 0;}
+  .mc-cal-day.en-rango.ini.fin{border-radius:10px;}
+  .mc-cal-day.en-rango:is(.ini,.fin){background:rgba(95,208,138,.18);color:var(--mint);}
+  .mc-cal-day[aria-disabled="true"]{opacity:.28;cursor:default;}
+  /* Campos: mismos 52 px, radio y foco menta que las celdas de las hojas de alta (.rpa-cell). */
+  .ae-f{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:52px;padding:8px 14px;border-radius:16px;border:1px solid var(--line-soft);
+    background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;
+    transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;}
+  input.ae-f{display:block;}
+  input.ae-f::placeholder,.ae-f input::placeholder{color:var(--muted-2);font-weight:500;}
+  .ae-f:focus,.ae-f:focus-within,.ae-f.on{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,208,138,.14);background:var(--surface-2);}
+  .ae-f input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;outline:none;}
+  .ae-f i{font-style:normal;color:var(--muted);font-weight:700;}
+  .ae-sel,.ae-fecha{flex-wrap:wrap;column-gap:8px;row-gap:0;cursor:pointer;}
+  .ae-l{flex:0 0 100%;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;}
+  .ae-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ae-v.ph{color:var(--muted-2);font-weight:500;}
+  .ae-sel .ae-chev{transition:transform .26s var(--ease);color:var(--muted);flex:0 0 auto;}
+  .ae-fecha .ae-chev{color:var(--muted);flex:0 0 auto;}
+  .ae-sel.on .ae-chev{transform:rotate(180deg);color:var(--mint);}
+  /* Lo que se despliega cruza la fila entera de la rejilla y entra plegándose (abre y cierra igual de suave). */
+  .ae-pl{display:contents;}
+  .ae-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:8px;}
+  .ae-grid>.ae-full,.ae-fold{grid-column:1/-1;}
+  .ae-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s var(--ease),opacity .22s ease;}
+  .ae-fold.open{grid-template-rows:1fr;opacity:1;animation:aelyentra .3s var(--ease);}
+  .ae-fold>div{overflow:hidden;min-height:0;}
+  .ae-fold .mc-cal{margin:2px 0 4px;}
+  .ae-opts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px;max-height:212px;overflow-y:auto;}
+  .ae-opt{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--text);font-size:13.5px;font-weight:600;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .12s ease;}
+  .ae-opt:active{transform:scale(.96);}
+  .ae-opt.on{border-color:var(--mint);background:rgba(95,208,138,.16);color:var(--mint);}
+  .ae-quitar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--muted);
+    transition:color .18s ease,border-color .18s ease,background .18s ease,transform .12s ease;align-self:center;}
+  .ae-quitar:active{transform:scale(.92);}
+  .ae-quitar:hover,.ae-quitar:focus-visible{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 45%,transparent);}
+  .ae-add{min-height:48px;border-radius:16px;border:1px dashed var(--line);background:transparent;color:var(--mint);font-weight:700;}
+  /* Deslizar: el fondo crece desde el borde con la fila; nada se pinta debajo del texto. */
+  .ae-sw{position:relative;overflow:hidden;border-radius:14px;}
+  .ae-sw-fg{position:relative;touch-action:pan-y;will-change:transform;}
+  .ae-sw-bg{position:absolute;top:0;bottom:0;width:0;display:flex;align-items:center;overflow:hidden;font-size:13px;font-weight:800;white-space:nowrap;}
+  .ae-sw-bg span{display:flex;align-items:center;gap:6px;padding:0 16px;}
+  .ae-sw-bg.izq{right:0;justify-content:flex-end;}
+  .ae-sw-bg.der{left:0;justify-content:flex-start;}
+  .ae-sw-bg.coral{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--coral);}
+  .ae-sw-bg.mint{background:rgba(95,208,138,.18);color:var(--mint);}
+  .ae-sw-bg.gris{background:var(--bg-2);color:var(--muted);}
+  html[data-theme="light"] .ae-sw-bg.mint,html[data-theme="light"] .ae-opt.on,html[data-theme="light"] .mc-cal-day.en-rango:is(.ini,.fin){color:var(--mint-ink);}
+  @media (prefers-reduced-motion:reduce){.ae-fold,.ae-fold.open,.mc-cal-in-r,.mc-cal-in-l{transition:none !important;animation:none !important;}}
+  /* Concepto + papelera; debajo importe y banco, cada uno a lo ancho: con letra enorme a 360 px nada se corta. */
+  .aely-sv-grid{grid-template-columns:minmax(0,1fr) 44px;}
+  .aely-sv-grid .aely-sv-eur,.aely-sv-grid .ae-sel{grid-column:1/-1;}
+  .aely-sv-grid .aely-sv-eur{min-width:0;flex:none;}
+  .aely-sv-grid .aely-sv-eur input{text-align:left;}
+  .aely-savings .ae-sw{margin:0 -2px;}
   .range .v4-chip{flex:1;min-width:0;}
   .v4-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px;}
   /* P8 — el QA de la v4 se marco con «teclas 56» y estaban a 46. Se comprueba a 360x667 con el
@@ -16440,13 +16506,18 @@ function fmtIsoCorto(iso){
   return d.toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"});
 }
 // `soloMes`: el valor es un mes sin día (la fecha límite de una meta); ningún día queda marcado como elegido (filtro 253).
-function McCal({value, onPick, soloMes}){
+/* #754 (edición moderna): `rango` {desde,hasta} pinta el tramo (Viaje), `min` apaga los días anteriores y el mes se
+   pasa también DESLIZANDO la rejilla, con el mes nuevo entrando desde el lado del gesto. `data-noswipe`: el gesto es
+   del calendario, no del cambio de pestaña. `testid` deja que el que se está cerrando no choque con el que se abre. */
+function McCal({value, onPick, soloMes, rango, min, testid}){
   const hoy=isoLocal();
   const sel=String(value||hoy).slice(0,10);
   const [view,setView]=useState(function(){
     const p=sel.split("-");
-    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1};
+    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1, dir:0};
   });
+  const paso=function(d){ setView(function(v){ const m=v.m+d; return m<0?{y:v.y-1,m:11,dir:d}:m>11?{y:v.y+1,m:0,dir:d}:{y:v.y,m:m,dir:d}; }); };
+  const gest=useRef(null);
   const first=new Date(view.y, view.m, 1);
   const startDow=(first.getDay()+6)%7;   // lunes = 0
   const daysIn=new Date(view.y, view.m+1, 0).getDate();
@@ -16461,31 +16532,174 @@ function McCal({value, onPick, soloMes}){
     const m=view.m+1;
     return view.y+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d;
   };
-  return React.createElement("div",{className:"mc-cal","data-testid":"mc-cal"},
+  const r0=rango&&rango.desde||"", r1=rango&&rango.hasta||"";
+  // Deslizar: el dedo manda solo si el gesto sale horizontal; vertical, es scroll de la página.
+  const gestos={
+    onPointerDown:function(e){ if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
+    onPointerMove:function(e){
+      const g=gest.current; if(!g||g.id!==e.pointerId||g.h) return;
+      const mx=e.clientX-g.x, my=e.clientY-g.y;
+      if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2){ g.h=true; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} }
+      else if(Math.abs(my)>10) gest.current=null;
+    },
+    onPointerUp:function(e){
+      const g=gest.current; gest.current=null;
+      if(!g||!g.h) return;
+      const mx=e.clientX-g.x;
+      if(Math.abs(mx)>40){ g.fin=Date.now(); gest.last=Date.now(); paso(mx<0?1:-1); }
+    },
+    onPointerCancel:function(){ gest.current=null; },
+    onClickCapture:function(e){ if(gest.last&&Date.now()-gest.last<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  return React.createElement("div",{className:"mc-cal","data-testid":testid||"mc-cal","data-noswipe":"1"},
     React.createElement("div",{className:"mc-cal-nav"},
-      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){
-        setView(function(v){ const m=v.m-1; return m<0?{y:v.y-1,m:11}:{y:v.y,m:m}; });
-      }},"‹"),
-      React.createElement("div",{className:"mc-cal-title"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
-      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){
-        setView(function(v){ const m=v.m+1; return m>11?{y:v.y+1,m:0}:{y:v.y,m:m}; });
-      }},"›")
+      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){ paso(-1); }},"‹"),
+      React.createElement("div",{className:"mc-cal-title","aria-live":"polite"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
+      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){ paso(1); }},"›")
     ),
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",{className:"mc-cal-grid"},
+    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
-        const iso=isoOf(d);
-        return React.createElement("button",{key:iso,type:"button",
-          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":""),
-          onClick:function(){ onPick(iso); }}, d);
+        const iso=isoOf(d), fuera=!!(min&&iso<min);
+        const enR=r0&&r1&&iso>=r0&&iso<=r1;
+        // `aria-disabled`, no `disabled`: un botón deshabilitado no da pointerdown y el gesto de deslizar empezado encima se perdía.
+        return React.createElement("button",{key:iso,type:"button","aria-disabled":fuera?"true":undefined,
+          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
+          onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
     ),
-    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},
+    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
+}
+
+/* ============================================================
+   EDICIÓN MODERNA (#754, puntos 1 y 5 del encargo del 04/12). UN criterio para editar en toda la app:
+   · campos `.ae-f` (los mismos 52 px, radio y foco menta que las celdas de las hojas de alta);
+   · desplegable propio `AeSelect`: chips que se despliegan suaves debajo, nunca el <select> del sistema;
+   · fecha `AeFecha`: el calendario de la casa (McCal) plegado debajo, nunca `input type="date"`
+     (en Android abre el nativo gris; en iOS/iPad la rueda);
+   · quitar: botón redondo `.ae-quitar` y, donde hay filas, DESLIZAR (`AeSwipe`): izquierda quita,
+     derecha confirma. El botón se queda: deslizar es un atajo, no la única puerta.
+   AeSelect y AeFecha van en `display:contents`: en una rejilla `.ae-grid` el botón ocupa su celda y lo
+   que se despliega cruza la fila entera (grid-auto-flow dense rellena el hueco de al lado).
+   ============================================================ */
+function aeChevron(){
+  return React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M6 9l6 6 6-6"}));
+}
+// Lo que se despliega: montado mientras se abre y hasta que termina de cerrarse, para que también cierre suave.
+function useAePliegue(open){
+  const [vivo,setVivo]=useState(!!open);
+  useEffect(function(){
+    if(open){ setVivo(true); return; }
+    const id=setTimeout(function(){ setVivo(false); }, mcReduced()?0:300);
+    return function(){ clearTimeout(id); };
+  },[open]);
+  return vivo||!!open;
+}
+function AeSelect(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  const cur=(p.options||[]).find(function(x){ return x.value===p.value; });
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",{type:"button",className:"ae-f ae-sel"+(open?" on":""),"aria-label":p.ariaLabel||undefined,"aria-haspopup":"listbox","aria-expanded":open?"true":"false",
+      "data-ae-sel":p.name||"1",onClick:function(){ setOpen(!open); }},
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(cur?"":" ph")}, cur?cur.label:(p.placeholder||"—")),
+      aeChevron()),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement("div",{className:"ae-opts",role:"listbox","data-ae-opts":p.name||"1"},
+          (p.options||[]).map(function(x){
+            const on=x.value===p.value;
+            return React.createElement("button",{key:String(x.value),type:"button",role:"option","aria-selected":on?"true":"false",className:"ae-opt"+(on?" on":""),
+              onClick:function(){ p.onChange(x.value); setOpen(false); }}, x.label);
+          })))));
+}
+function AeFecha(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",Object.assign({type:"button",className:"ae-f ae-fecha"+(open?" on":""),"aria-expanded":open?"true":"false","data-value":p.value||""},p.attrs||{},{
+      onClick:function(){ setOpen(!open); }}),
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(p.value?"":" ph")}, p.value?fmtIsoCorto(p.value):"—"),
+      React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+        React.createElement("rect",{x:4,y:5,width:16,height:15,rx:3}),React.createElement("path",{d:"M4 10h16M9 3v4M15 3v4"}))),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement(McCal,{value:p.value,rango:p.rango,min:p.min,testid:open?"mc-cal":"mc-cal-sale",
+          onPick:function(iso){ p.onChange(iso); if(!p.sigue) setOpen(false); }}))));
+}
+// Papelera para el fondo de «deslizar para quitar» y para el botón redondo.
+function aePapelera(){
+  return React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"}));
+}
+function AeQuitar(p){
+  return React.createElement("button",{type:"button",className:"ae-quitar","aria-label":p.label,onClick:p.onClick}, aePapelera());
+}
+/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho, la fila sale por ese lado y se
+   ejecuta; antes, vuelve a su sitio. Sin acción en un lado, el gesto se frena (resistencia) y no hace nada. El
+   transform se escribe a mano en el nodo: un setState por `pointermove` es el lag de gesto que ya se cazó (lag-gesto).
+   `touch-action: pan-y`: el scroll vertical sigue siendo del navegador. Tras arrastrar, el toque no cuenta como clic. */
+function AeSwipe(p){
+  const root=useRef(null), fg=useRef(null), g=useRef(null), ult=useRef(0);
+  const pinta=function(x, anim){
+    const el=fg.current, r=root.current; if(!el||!r) return;
+    el.style.transition=anim?"transform .26s var(--ease)":"none";
+    el.style.transform=x?"translate3d("+x+"px,0,0)":"";
+    r.setAttribute("data-lado", x<0?"izq":x>0?"der":"");
+    const bi=r.querySelector(".ae-sw-bg.izq"), bd=r.querySelector(".ae-sw-bg.der");
+    [[bi,x<0],[bd,x>0]].forEach(function(b){ if(!b[0]) return; b[0].style.transition=el.style.transition.replace("transform","width");
+      b[0].style.width=b[1]?Math.abs(x)+"px":"0px"; });
+  };
+  const fin=function(){ const s=g.current; g.current=null; return s; };
+  const ev={
+    onPointerDown:function(e){
+      if(p.off||(e.button!=null&&e.button!==0)) return;
+      if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
+      g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
+    },
+    onPointerMove:function(e){
+      const s=g.current; if(!s||s.id!==e.pointerId) return;
+      const mx=e.clientX-s.x, my=e.clientY-s.y;
+      if(!s.h){
+        if(Math.abs(mx)<8&&Math.abs(my)<8) return;
+        if(Math.abs(mx)>Math.abs(my)*1.2){ s.h=true; try{ fg.current.setPointerCapture(e.pointerId); }catch(_){} }
+        else { g.current=null; return; }
+      }
+      let x=mx;
+      if((x<0&&!p.izq)||(x>0&&!p.der)) x=x/5;
+      x=Math.max(-s.w,Math.min(s.w,x));
+      s.dx=x; pinta(x,false);
+    },
+    onPointerUp:function(){
+      const s=fin(); if(!s||!s.h) return;
+      ult.current=Date.now();
+      const act=s.dx<0?p.izq:p.der;
+      if(act&&Math.abs(s.dx)>s.w*0.35){
+        pinta(s.dx<0?-s.w:s.w,true);
+        try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
+        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
+      } else pinta(0,true);
+    },
+    onPointerCancel:function(){ const s=fin(); if(s&&s.h) pinta(0,true); },
+    onClickCapture:function(e){ if(Date.now()-ult.current<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  const bg=function(lado,a){
+    return a&&React.createElement("div",{className:"ae-sw-bg "+lado+" "+(a.tono||(lado==="izq"?"coral":"mint")),"aria-hidden":"true"},
+      React.createElement("span",null, lado==="izq"&&!a.tono?aePapelera():null, a.label));
+  };
+  return React.createElement("div",Object.assign({ref:root,className:"ae-sw"+(p.className?" "+p.className:""),"data-noswipe":"1"},p.attrs||{}),
+    bg("izq",p.izq), bg("der",p.der),
+    React.createElement("div",Object.assign({ref:fg,className:"ae-sw-fg"},p.off?{}:ev), p.children));
 }
 
 /* Teclado numérico propio (Apuntar + Aportar a meta). Estaba copiado en dos sitios y cada
@@ -35239,20 +35453,23 @@ function SavingsPlanCard({state, set, totals, showToast}){
     editing && drafts.map(function(d){
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
+        // #754: campos de la app (sin <select> ni la ✕ de texto); deslizar a la izquierda quita, como el botón redondo.
+        React.createElement(AeSwipe,{off:!!d.fuera,izq:{label:"",run:function(){ del(d.id); },queda:true}},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
-          onChange:function(e){ setD(d.id,"name",e.target.value); }}),
-        React.createElement("div",{className:"aely-savings-edit-line"},
-          React.createElement("span",{className:"aely-sv-eur"},
-            React.createElement("input",{className:"af-in num","aria-label":t("sv_amount_aria"),placeholder:"0",inputMode:"decimal",value:d.amount,
+        // Concepto y papelera arriba; importe y banco a medias debajo: el importe entero cabe a 360 px con letra grande.
+        React.createElement("div",{className:"ae-grid aely-sv-grid"},
+          React.createElement("input",{className:"ae-f aely-sv-name","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+            onChange:function(e){ setD(d.id,"name",e.target.value); }}),
+          React.createElement(AeQuitar,{label:t("sv_del_aria"),onClick:function(){ del(d.id); }}),
+          React.createElement("label",{className:"ae-f aely-sv-eur"},
+            React.createElement("input",{className:"num","aria-label":t("sv_amount_aria"),placeholder:"0",inputMode:"decimal",value:d.amount,
               onFocus:function(e){ e.target.select(); },onChange:function(e){ setD(d.id,"amount",e.target.value); }}),
             React.createElement("i",{"aria-hidden":"true"},"€")),
-          React.createElement("select",{className:"af-in","aria-label":t("sv_bank_aria"),value:d.ent,onChange:function(e){ setD(d.id,"ent",e.target.value); }},
-            !d.ent&&React.createElement("option",{key:"",value:""},t("sv_sin_banco")),
-            AP_ENTS.map(function(k){ return React.createElement("option",{key:k,value:k},entOf(k).label); })),
-          React.createElement("button",{type:"button",className:"ex-del","aria-label":t("sv_del_aria"),onClick:function(){ del(d.id); }},"✕")))));
+          React.createElement(AeSelect,{name:"banco",ariaLabel:t("sv_bank_aria"),value:d.ent,
+            options:(d.ent?[]:[{value:"",label:t("sv_sin_banco")}]).concat(AP_ENTS.map(function(k){ return {value:k,label:entOf(k).label}; })),
+            onChange:function(v){ setD(d.id,"ent",v); }}))))));
     }),
-    editing && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:10},onClick:add}, "+ "+t("sv_add")),
+    editing && React.createElement("button",{type:"button",className:"btn btn-block ae-add",style:{marginTop:10},onClick:add}, "+ "+t("sv_add")),
     editing && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:8},"data-savings-save":"1",onClick:save}, t("fj_save"))
   );
 }
@@ -37870,21 +38087,27 @@ function ViajeView({state, set, g, onBack, onDelete}){
         gastos.map(function(e){
           const n=(e.parts&&e.parts.length)||g.people.length, quien=e.payer===yo?t("vj_paid_you"):tf("vj_paid_by",{who:e.payer});
           const open=abierto===e.id&&!cerrado;
+          // #754: deslizar a la izquierda lo quita (el toque sigue abriendo el reparto y su «Quitar»).
           return React.createElement(React.Fragment,{key:e.id},
+            React.createElement(AeSwipe,{off:cerrado,izq:{label:t("vj_remove"),run:function(){ quitar(e.id); }}},
             fila(e.id, fechaTile(e.date), e.desc, quien+" · "+(n===g.people.length?tf("vj_all",{n:n}):tf("vj_some",{a:n,n:g.people.length})),
-              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); }),
-            open&&React.createElement("div",{className:"vj-edit"},
+              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); })),
+            React.createElement("div",{className:"ae-fold"+(open?" open":"")}, React.createElement("div",{inert:open?undefined:""},
+            React.createElement("div",{className:"vj-edit"},
               React.createElement("div",{className:"mlabel"}, t("vj_split")),
               React.createElement("div",{className:"sh-parts"}, g.people.map(function(p){ const on=!(e.parts&&e.parts.length)||e.parts.indexOf(p)>=0;
                 return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ partes(e,p); }}, nombre(p)); })),
-              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))));
+              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))))));
         })),
       !cerrado&&(adding
         ? React.createElement("div",{key:"m",className:"add-form vj-add"},
-            React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
-            React.createElement("div",{className:"af-row"},
-              React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:NF.format(0)+" €",value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
-              React.createElement("select",{className:"af-in",value:f.payer,onChange:function(ev){ setF(Object.assign({},f,{payer:ev.target.value})); }}, g.people.map(function(p){ return React.createElement("option",{key:p,value:p},nombre(p)); }))),
+            React.createElement("input",{className:"ae-f",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
+            React.createElement("label",{className:"ae-f"},
+              React.createElement("input",{className:"num",inputMode:"decimal",placeholder:NF.format(0),value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
+              React.createElement("i",{"aria-hidden":"true"},"€")),
+            // Quién pagó: chips (los mismos del reparto), no el <select> del sistema (#754).
+            React.createElement("div",{className:"sh-parts vj-payer"}, g.people.map(function(p){ const on=(f.payer||yo)===p;
+              return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),"aria-pressed":on?"true":"false",onClick:function(){ setF(Object.assign({},f,{payer:p})); }}, nombre(p)); })),
             React.createElement("button",{className:"btn btn-primary btn-block",onClick:anadirManual}, t("vj_add_manual")),
             React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAdding(false); }}, t("sh_cancel")))
         : React.createElement("button",{key:"m",className:"btn btn-ghost btn-block vj-add-btn",onClick:function(){ setF({desc:"",amount:"",payer:yo}); setAdding(true); }}, "+ "+t("vj_add_manual")))
@@ -37908,21 +38131,25 @@ function ViajeView({state, set, g, onBack, onDelete}){
       React.createElement(VjHero,{key:"h",label:t(mio?"vj_to_collect":"vj_to_pay"),c:mio?sb.cobrar:sb.pagar,testid:"viaje-pendiente",sub:cerrado?t("vj_closed"):null}),
       prop.cobros.length>0&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
       prop.cobros.map(function(pr){
-        return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
+        // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
+        return React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_is_trip"),run:function(){ cobro(pr,true); }},izq:{label:t("vj_not_trip"),tono:"gris",run:function(){ cobro(pr,false); }}},
+          React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
           React.createElement("div",{className:"vj-cobro-t"}, pr.e.merchant||pr.de),
           React.createElement("div",{className:"meta"}, vjFecha(pr.e.date)+" · "+t("vj_is_trip_q")),
           React.createElement("div",{className:"vj-cobro-amt pos"}, "+"+vjMoney(vjCents(-pr.e.amount))),
           React.createElement("div",{className:"vj-cobro-btns"},
             React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"viaje-cobro-si",onClick:function(){ cobro(pr,true); }}, t("vj_is_trip")),
-            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip"))));
+            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip")))));
       }),
       React.createElement("div",{key:"sh",className:"v4-sec-h vj-sec"}, t("vj_who_pays")),
       React.createElement("div",{key:"s",className:"v4-card vj-card","data-testid":"viaje-liquidar"},
         sb.settle.length===0&&React.createElement("div",{className:"hint"}, t("vj_all_settled")),
         sb.settle.map(function(st,i){
           const tuyo=st.from===yo||st.to===yo;
-          return fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
-            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno");
+          // #754: deslizar a la derecha = «Marcar pagado» (pide confirmación igual que el toque).
+          return React.createElement(AeSwipe,{key:i,off:cerrado,der:{label:t("vj_mark_paid"),run:function(){ marcarPagado(st); }}},
+            fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
+            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno"));
         })),
       cerrado
         ? React.createElement("button",{key:"c",className:"btn btn-ghost btn-block vj-main",onClick:reabrir}, t("vj_reopen"))
@@ -37948,6 +38175,7 @@ function ViajeView({state, set, g, onBack, onDelete}){
 function ViajeCrear({set, onDone, onCancel}){
   const hoy=new Date(), iso=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
   const [f,setF]=useState({name:"",desde:iso(hoy),hasta:iso(hoy),con:""});
+  const [cal,setCal]=useState(null);   // qué fecha tiene el calendario abierto: "desde" | "hasta" | null
   const mal=vjDayMs(f.hasta)<vjDayMs(f.desde);
   const crear=function(){
     if(mal||!isFinite(vjDayMs(f.desde))||!isFinite(vjDayMs(f.hasta))) return;
@@ -37960,12 +38188,18 @@ function ViajeCrear({set, onDone, onCancel}){
   };
   const ch=function(k){ return function(e){ const o={}; o[k]=e.target.value; setF(Object.assign({},f,o)); }; };
   return React.createElement("div",{className:"add-form vj-crear","data-testid":"viaje-crear"},
-    React.createElement("input",{className:"af-in",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
-    React.createElement("div",{className:"af-row"},
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_from")), React.createElement("input",{type:"date",className:"af-in",value:f.desde,onChange:ch("desde"),"data-vj":"desde"})),
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_to")), React.createElement("input",{type:"date",className:"af-in",value:f.hasta,onChange:ch("hasta"),"data-vj":"hasta"}))),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
+    /* #754: el calendario de la app, nunca el `input type="date"` (nativo de Android, rueda en iOS). Elegir la ida abre la
+       vuelta con el tramo marcado; la vuelta no deja días anteriores a la ida. */
+    React.createElement("div",{className:"ae-grid"},
+      React.createElement(AeFecha,{label:t("vj_from"),value:f.desde,attrs:{"data-vj":"desde"},rango:{desde:f.desde,hasta:f.hasta},
+        open:cal==="desde",onOpen:function(o){ setCal(o?"desde":null); },
+        onChange:function(v){ setF(Object.assign({},f,{desde:v,hasta:vjDayMs(f.hasta)<vjDayMs(v)?v:f.hasta})); setCal("hasta"); },sigue:true}),
+      React.createElement(AeFecha,{label:t("vj_to"),value:f.hasta,attrs:{"data-vj":"hasta"},rango:{desde:f.desde,hasta:f.hasta},min:f.desde,
+        open:cal==="hasta",onOpen:function(o){ setCal(o?"hasta":null); },
+        onChange:function(v){ setF(Object.assign({},f,{hasta:v})); setCal(null); },sigue:true})),
     mal&&React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("vj_dates_bad")),
-    React.createElement("input",{className:"af-in",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
     React.createElement("button",{className:"btn btn-primary btn-block","data-act":"viaje-crear",disabled:mal,onClick:crear}, t("vj_create")),
     React.createElement("button",{className:"btn btn-ghost btn-block",onClick:onCancel}, t("sh_cancel")));
 }
@@ -40308,7 +40542,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="77921a1a07f04333741a874699024dd91582c97d3006a54f427637e368902f4e";
+var _rnSha="4e71a3b1551b5574d1771d09f5608cc6c93902ee36698ec69ec80e22a62ab3ed";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41507,9 +41741,13 @@ function HogarMesCard({state, set, showToast, uid:userId}){
         React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
         React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
       React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
-      React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
-      bancos.length>0&&React.createElement("select",{className:"af-in","data-testid":"cv-banco","aria-label":t("cv_banco"),style:{marginTop:8},value:form.banco,onChange:function(e){ setForm(Object.assign({},form,{banco:e.target.value})); }},
-        bancos.map(function(b){ return React.createElement("option",{key:b,value:b},entOf(b).label); })),
+      /* #754: el calendario y el desplegable de la app (AeFecha, AeSelect), nunca el date ni el <select> del sistema. */
+      React.createElement("div",{className:"ae-grid",style:{marginTop:8}},
+        React.createElement(AeFecha,{value:form.desde,attrs:{"data-cv":"desde"},
+          onChange:function(v){ setForm(Object.assign({},form,{desde:v})); }}),
+        bancos.length>0&&React.createElement(AeSelect,{name:"cv-banco",ariaLabel:t("cv_banco"),value:form.banco,
+          options:bancos.map(function(b){ return {value:b,label:entOf(b).label}; }),
+          onChange:function(v){ setForm(Object.assign({},form,{banco:v})); }})),
       React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
       React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),

@@ -213,21 +213,27 @@ function ViajeView({state, set, g, onBack, onDelete}){
         gastos.map(function(e){
           const n=(e.parts&&e.parts.length)||g.people.length, quien=e.payer===yo?t("vj_paid_you"):tf("vj_paid_by",{who:e.payer});
           const open=abierto===e.id&&!cerrado;
+          // #754: deslizar a la izquierda lo quita (el toque sigue abriendo el reparto y su «Quitar»).
           return React.createElement(React.Fragment,{key:e.id},
+            React.createElement(AeSwipe,{off:cerrado,izq:{label:t("vj_remove"),run:function(){ quitar(e.id); }}},
             fila(e.id, fechaTile(e.date), e.desc, quien+" · "+(n===g.people.length?tf("vj_all",{n:n}):tf("vj_some",{a:n,n:g.people.length})),
-              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); }),
-            open&&React.createElement("div",{className:"vj-edit"},
+              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); })),
+            React.createElement("div",{className:"ae-fold"+(open?" open":"")}, React.createElement("div",{inert:open?undefined:""},
+            React.createElement("div",{className:"vj-edit"},
               React.createElement("div",{className:"mlabel"}, t("vj_split")),
               React.createElement("div",{className:"sh-parts"}, g.people.map(function(p){ const on=!(e.parts&&e.parts.length)||e.parts.indexOf(p)>=0;
                 return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ partes(e,p); }}, nombre(p)); })),
-              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))));
+              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))))));
         })),
       !cerrado&&(adding
         ? React.createElement("div",{key:"m",className:"add-form vj-add"},
-            React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
-            React.createElement("div",{className:"af-row"},
-              React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:NF.format(0)+" €",value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
-              React.createElement("select",{className:"af-in",value:f.payer,onChange:function(ev){ setF(Object.assign({},f,{payer:ev.target.value})); }}, g.people.map(function(p){ return React.createElement("option",{key:p,value:p},nombre(p)); }))),
+            React.createElement("input",{className:"ae-f",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
+            React.createElement("label",{className:"ae-f"},
+              React.createElement("input",{className:"num",inputMode:"decimal",placeholder:NF.format(0),value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
+              React.createElement("i",{"aria-hidden":"true"},"€")),
+            // Quién pagó: chips (los mismos del reparto), no el <select> del sistema (#754).
+            React.createElement("div",{className:"sh-parts vj-payer"}, g.people.map(function(p){ const on=(f.payer||yo)===p;
+              return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),"aria-pressed":on?"true":"false",onClick:function(){ setF(Object.assign({},f,{payer:p})); }}, nombre(p)); })),
             React.createElement("button",{className:"btn btn-primary btn-block",onClick:anadirManual}, t("vj_add_manual")),
             React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAdding(false); }}, t("sh_cancel")))
         : React.createElement("button",{key:"m",className:"btn btn-ghost btn-block vj-add-btn",onClick:function(){ setF({desc:"",amount:"",payer:yo}); setAdding(true); }}, "+ "+t("vj_add_manual")))
@@ -251,21 +257,25 @@ function ViajeView({state, set, g, onBack, onDelete}){
       React.createElement(VjHero,{key:"h",label:t(mio?"vj_to_collect":"vj_to_pay"),c:mio?sb.cobrar:sb.pagar,testid:"viaje-pendiente",sub:cerrado?t("vj_closed"):null}),
       prop.cobros.length>0&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
       prop.cobros.map(function(pr){
-        return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
+        // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
+        return React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_is_trip"),run:function(){ cobro(pr,true); }},izq:{label:t("vj_not_trip"),tono:"gris",run:function(){ cobro(pr,false); }}},
+          React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
           React.createElement("div",{className:"vj-cobro-t"}, pr.e.merchant||pr.de),
           React.createElement("div",{className:"meta"}, vjFecha(pr.e.date)+" · "+t("vj_is_trip_q")),
           React.createElement("div",{className:"vj-cobro-amt pos"}, "+"+vjMoney(vjCents(-pr.e.amount))),
           React.createElement("div",{className:"vj-cobro-btns"},
             React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"viaje-cobro-si",onClick:function(){ cobro(pr,true); }}, t("vj_is_trip")),
-            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip"))));
+            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip")))));
       }),
       React.createElement("div",{key:"sh",className:"v4-sec-h vj-sec"}, t("vj_who_pays")),
       React.createElement("div",{key:"s",className:"v4-card vj-card","data-testid":"viaje-liquidar"},
         sb.settle.length===0&&React.createElement("div",{className:"hint"}, t("vj_all_settled")),
         sb.settle.map(function(st,i){
           const tuyo=st.from===yo||st.to===yo;
-          return fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
-            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno");
+          // #754: deslizar a la derecha = «Marcar pagado» (pide confirmación igual que el toque).
+          return React.createElement(AeSwipe,{key:i,off:cerrado,der:{label:t("vj_mark_paid"),run:function(){ marcarPagado(st); }}},
+            fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
+            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno"));
         })),
       cerrado
         ? React.createElement("button",{key:"c",className:"btn btn-ghost btn-block vj-main",onClick:reabrir}, t("vj_reopen"))
@@ -291,6 +301,7 @@ function ViajeView({state, set, g, onBack, onDelete}){
 function ViajeCrear({set, onDone, onCancel}){
   const hoy=new Date(), iso=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
   const [f,setF]=useState({name:"",desde:iso(hoy),hasta:iso(hoy),con:""});
+  const [cal,setCal]=useState(null);   // qué fecha tiene el calendario abierto: "desde" | "hasta" | null
   const mal=vjDayMs(f.hasta)<vjDayMs(f.desde);
   const crear=function(){
     if(mal||!isFinite(vjDayMs(f.desde))||!isFinite(vjDayMs(f.hasta))) return;
@@ -303,12 +314,18 @@ function ViajeCrear({set, onDone, onCancel}){
   };
   const ch=function(k){ return function(e){ const o={}; o[k]=e.target.value; setF(Object.assign({},f,o)); }; };
   return React.createElement("div",{className:"add-form vj-crear","data-testid":"viaje-crear"},
-    React.createElement("input",{className:"af-in",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
-    React.createElement("div",{className:"af-row"},
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_from")), React.createElement("input",{type:"date",className:"af-in",value:f.desde,onChange:ch("desde"),"data-vj":"desde"})),
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_to")), React.createElement("input",{type:"date",className:"af-in",value:f.hasta,onChange:ch("hasta"),"data-vj":"hasta"}))),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
+    /* #754: el calendario de la app, nunca el `input type="date"` (nativo de Android, rueda en iOS). Elegir la ida abre la
+       vuelta con el tramo marcado; la vuelta no deja días anteriores a la ida. */
+    React.createElement("div",{className:"ae-grid"},
+      React.createElement(AeFecha,{label:t("vj_from"),value:f.desde,attrs:{"data-vj":"desde"},rango:{desde:f.desde,hasta:f.hasta},
+        open:cal==="desde",onOpen:function(o){ setCal(o?"desde":null); },
+        onChange:function(v){ setF(Object.assign({},f,{desde:v,hasta:vjDayMs(f.hasta)<vjDayMs(v)?v:f.hasta})); setCal("hasta"); },sigue:true}),
+      React.createElement(AeFecha,{label:t("vj_to"),value:f.hasta,attrs:{"data-vj":"hasta"},rango:{desde:f.desde,hasta:f.hasta},min:f.desde,
+        open:cal==="hasta",onOpen:function(o){ setCal(o?"hasta":null); },
+        onChange:function(v){ setF(Object.assign({},f,{hasta:v})); setCal(null); },sigue:true})),
     mal&&React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("vj_dates_bad")),
-    React.createElement("input",{className:"af-in",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
     React.createElement("button",{className:"btn btn-primary btn-block","data-act":"viaje-crear",disabled:mal,onClick:crear}, t("vj_create")),
     React.createElement("button",{className:"btn btn-ghost btn-block",onClick:onCancel}, t("sh_cancel")));
 }
