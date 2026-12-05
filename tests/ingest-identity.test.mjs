@@ -41,6 +41,7 @@ t("la huella rechaza texto libre y Wallet solo se atribuye a la tarjeta nombrada
   assert.equal(normalizarEventoId("Pans & Company 9,95 €"), null);
   assert.equal(origenEvento("wallet", "9,95 € con Trade Republic Visa Card ••9116"), "wallet:trade_republic");
   assert.equal(origenEvento("wallet", "9,95 € con Revolut Visa ••1234"), "wallet:unknown");
+  assert.equal(origenEvento("myinvestor", "Compra de fondo 100,00 € con Trade Republic"), "myinvestor");
 });
 
 t("TR Pans + Wallet alias retrasado se reconoce como el mismo pago", () => {
