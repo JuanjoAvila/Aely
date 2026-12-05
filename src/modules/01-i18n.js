@@ -3080,8 +3080,9 @@ function expenseSaleDelSaldo(e, s){
   // El Saveback que avisa TR no sale de tu efectivo: lo pone TR y va directo al fondo (`recompensaDe`).
   if(e.category==="inversion" && recompensaDe(e)==="saveback") return false;
   // La compra del fondo que avisa MyInvestor (#754): el traspaso entra en su cuenta y sale al fondo en
-  // el mismo paso, neto 0 en el efectivo; el dinero va a la posición (`aplicarComprasFondo`).
-  if(e.category==="inversion" && esCompraFondo(e)) return false;
+  // el mismo paso, neto 0 en el efectivo; el dinero va a la posición (`aplicarRecompensasTR`).
+  // En línea, sin función nueva: este lector lo vigila el registro de tandas (beta-sources.json).
+  if(e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo") return false;
   /* El cargo de un recibo del Plan (`cargoDeRecibo`, 12/10/2026) se ve en la lista pero no mueve
      NINGUNA cifra, sea cual sea el rol del banco: el recibo ya resta por calendario
      (`monthNetForAccount`) y esta fila antes ni existía. Dejarla contar lo restaría dos veces
@@ -3728,43 +3729,42 @@ function avisoRecompensaGemelo(state, e){
    Lo ya sumado vive en `miCompras[id]`, que viaja con la cartera como `trRecompensas`. Sin posición que
    case, o con dos, no se suma a ninguna. Si el puente de MyInvestor leyó la posición después del aviso
    (`brokerAt`), su cifra ya lo incluye. Pura; devuelve el MISMO estado si no hay nada nuevo. */
-function esCompraFondo(e){
-  return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo";
-}
-function aplicarComprasFondo(state, nowMs){
-  const exps=(state&&state.expenses)||[];
-  const filas=exps.filter(esCompraFondo);
-  if(!filas.length) return state;
-  const prev=state.miCompras||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
-  const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
-  const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
-  let s=state, led=null;
-  filas.forEach(function(e){
-    const ms=dateMs(e.date);
-    if(prev[e.id] || (led&&led[e.id]) || e.possibleDup || e.pending || e.autoGemelo || !(Number(e.amount)>0) || !(ms>=desde) || expenseIsTombstoned(e,del)) return;
-    const fondo=palabras(e.merchant);
-    const casan=(s.investments||[]).filter(function(i){
-      if(!i || i.ent!=="myinvestor") return false;
-      const p=palabras(i.name);
-      return p.length>0 && p.every(function(w){ return fondo.indexOf(w)>=0; });
-    });
-    if(casan.length!==1) return;
-    const inv=casan[0], eur=+Number(e.amount).toFixed(2);
-    if(!led) led=Object.assign({},prev);
-    if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true }; return; }
-    const c=fromEurAmt(eur, inv.cur||"EUR", s);
-    if(c==null){ delete led[e.id]; return; }
-    const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
-    const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
-    s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
-    led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:sh, c:c };
-  });
-  if(!led) return state;
-  return Object.assign({},s,{ miCompras:led });
-}
 function aplicarRecompensasTR(state, nowMs){
+  // Las compras de fondo de MyInvestor (#754, comentario de arriba). En línea, sin función nueva que
+  // vigilar: este efecto lo vigila el registro de tandas (beta-sources.json).
+  const comprasFondo=function(state){
+    const exps=(state&&state.expenses)||[];
+    const filas=exps.filter(function(e){ return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo"; });
+    if(!filas.length) return state;
+    const prev=state.miCompras||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
+    const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
+    const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
+    let s=state, led=null;
+    filas.forEach(function(e){
+      const ms=dateMs(e.date);
+      if(prev[e.id] || (led&&led[e.id]) || e.possibleDup || e.pending || e.autoGemelo || !(Number(e.amount)>0) || !(ms>=desde) || expenseIsTombstoned(e,del)) return;
+      const fondo=palabras(e.merchant);
+      const casan=(s.investments||[]).filter(function(i){
+        if(!i || i.ent!=="myinvestor") return false;
+        const p=palabras(i.name);
+        return p.length>0 && p.every(function(w){ return fondo.indexOf(w)>=0; });
+      });
+      if(casan.length!==1) return;
+      const inv=casan[0], eur=+Number(e.amount).toFixed(2);
+      if(!led) led=Object.assign({},prev);
+      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true }; return; }
+      const c=fromEurAmt(eur, inv.cur||"EUR", s);
+      if(c==null){ delete led[e.id]; return; }
+      const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
+      const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
+      s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
+      led[e.id]={ d:ms, eur:eur, inv:inv.id, sh:sh, c:c };
+    });
+    if(!led) return state;
+    return Object.assign({},s,{ miCompras:led });
+  };
   const filas=filasRecompensa(state), prev=(state&&state.trRecompensas)||{};
-  if(!filas.length && !Object.keys(prev).length) return aplicarComprasFondo(state, nowMs);
+  if(!filas.length && !Object.keys(prev).length) return comprasFondo(state);
   const desde=nowMs-RECOMPENSA_VENTANA_MS, del=expenseDeletedSet(state);
   let led=null, s=state;
   const libro=function(){ if(!led) led=Object.assign({},prev); return led; };
@@ -3823,7 +3823,7 @@ function aplicarRecompensasTR(state, nowMs){
       trRewardsTotal:+(((s.trRewardsTotal||0)+eur)).toFixed(2) });
     libro()[e.id]={ k:k, d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:x };
   });
-  if(!led && s===state) return aplicarComprasFondo(state, nowMs);
+  if(!led && s===state) return comprasFondo(state);
   if(led){
     // Pasado el año ya no se deshace nada: se compacta a {k, d} para que no crezca, pero NO se borra
     // (sin entrada, `recompensasPendientes` lo volvería a contar).
@@ -3831,7 +3831,7 @@ function aplicarRecompensasTR(state, nowMs){
     s=Object.assign({},s,{ trRecompensas:led });
   }
   // Las compras de fondo de MyInvestor (#754) van en la misma pasada: mismo efecto, tras un pull bueno.
-  return aplicarComprasFondo(s, nowMs);
+  return comprasFondo(s);
 }
 
 /* ---- Metas de ahorro (#15): helpers de progreso/previsión + celebración ---- */
