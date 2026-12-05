@@ -414,6 +414,7 @@ const steps = [
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
   ["ob-iguales-ordinal", ["node", "tests/ob-iguales-ordinal.test.mjs"]],
   ["gemelos-incremental", ["node", "tests/gemelos-incremental.test.mjs"]],
+  ["dobles-conteos-282", ["node", "--test", "tests/dobles-conteos-282.test.mjs"]],
   ["huella-bundle", ["node", "tests/huella-bundle.test.mjs"]],
   ["expense-note", ["node", "tests/expense-note.test.mjs"]],
   ["fin04-rename-note-ack", ["node", "--test", "tests/fin04-rename-note-ack.test.mjs"]],
