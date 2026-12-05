@@ -51,3 +51,28 @@ for(const orden of [[wa,tr],[tr,wa]]) for(let i=0;i<5;i++){
   assert.ok(rs.every(r=>r.status===200||r.status===503),"sin errores raros: "+rs.map(r=>r.status));
 }
 console.log("  ✓ servidor: Wallet y TR a la vez con INGEST_NATIVE_TWINS=1 → una sola fila de 4,50 €");
+
+// 2b) servidor: el reloj de `created_at` (inicio de la transacción) no es el orden en que se ven las filas.
+// Wallet entra, no ve a TR y espera para liberarse; TR (más «antigua» por reloj) entra, ve a Wallet aún
+// pendiente y se libera; luego se libera Wallet. Antes: dos filas contando. Ahora: la última en liberarse
+// vuelve a mirar y, si ve a la otra ya contando, se retira la posterior.
+{
+  const base=fakeDb({nativeTwins:true,uuidIds:true});
+  const gate=()=>{let r;const p=new Promise(x=>{r=x;});return {p,r};};
+  const aEnUpsert=gate(),bEnLiberar=gate(),aHecha=gate();
+  const wrap=(hooks)=>({...base.db,from:(name)=>{
+    const api=base.db.from(name);if(name!=="expenses")return api;
+    let op=null;for(const m of ["upsert","update"]){const o=api[m];api[m]=(...a)=>{op=m;return o.apply(api,a);};}
+    const t=api.then;api.then=(res,rej)=>Promise.resolve(op&&hooks[op]?hooks[op]():null).then(()=>t.call(api,res,rej));
+    return api;
+  }});
+  let aUp=false,bUpd=false;
+  const envA={...base,db:wrap({upsert:async()=>{if(aUp)return;aUp=true;aEnUpsert.r();await bEnLiberar.p;}})};
+  const envB={...base,db:wrap({upsert:async()=>{await aEnUpsert.p;},update:async()=>{if(bUpd)return;bUpd=true;bEnLiberar.r();await aHecha.p;}})};
+  const pB=post(envB,{...wa,evento:"ev282_wa_reloj"});
+  const rA=await post(envA,{...tr,evento:"ev282_tr_reloj"});aHecha.r();
+  const rB=await pB;
+  assert.equal(base.rows.length,1,`reloj cruzado: ${base.rows.length} filas (${rA.status}/${rB.status})`);
+  assert.equal(base.rows[0].importe,4.5);assert.ok(!String(base.rows[0].source).includes("#dup"),"la que queda cuenta");
+}
+console.log("  ✓ servidor: con el reloj cruzado (TR «antes» pero vista después) sigue quedando una sola fila");

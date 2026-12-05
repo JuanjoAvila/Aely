@@ -376,7 +376,14 @@ Deno.serve(async (req) => {
       if (eventKey) return json({ ok: false, deferred: true, ack: ackId, error: "comprobación pendiente" }, 503);
       return skip("anti-dup: comprobación pendiente", { tipo, deferred: true, ack: ackId });
     }
-    const gemeloAnterior=tieneGemeloAnterior(actual, trasInsert || []);
+    /* #282 (bar «1801086», 4,50 €): `created_at` es la hora de INICIO de la transacción, no la de
+       visibilidad. Wallet pudo liberarse antes de que TR existiera y TR, «anterior» por reloj, se
+       liberaba también: dos filas. Un gemelo nativo YA LIBERADO ya cuenta el pago: el que llega
+       después se retira, sea cual sea su reloj. Nunca deja el pago sin fila: solo se retira quien
+       ve a la otra ya contando. */
+    const gemeloLiberado = eventKey ? (trasInsert || []).find((r) => String(r.id) !== String(ackId)
+      && esGemeloIngest(actual, r) && !!r.source && !String(r.source).includes("#dup")) : undefined;
+    const gemeloAnterior=!!gemeloLiberado || tieneGemeloAnterior(actual, trasInsert || []);
     if (!eventKey && (possibleDup || gemeloAnterior)) {
       /* Sin identidad nativa no hay prueba bastante para borrar. El APK antiguo recibe skipped
          y no duplica la confirmación; la fila queda fuera del total y se puede resolver. */
@@ -384,7 +391,7 @@ Deno.serve(async (req) => {
         { tipo, dup: true, possibleDup: true, ack: ackId });
     }
     if (gemeloAnterior) {
-      const survivor = (trasInsert || []).find((r) => tieneGemeloAnterior(actual, [r]));
+      const survivor = gemeloLiberado || (trasInsert || []).find((r) => tieneGemeloAnterior(actual, [r]));
       // La posterior espera: retirar su cola antes de que la anterior se libere puede dejar
       // el pago sin ninguna fila contable. La anterior sí puede reanudar su propia liberación.
       if (!survivor?.source || String(survivor.source).includes("#dup"))
@@ -410,6 +417,26 @@ Deno.serve(async (req) => {
       return skip("anti-dup: confirmación pendiente", { tipo, deferred: true, ack: ackId });
     }
     fila.source = eventKey ? nativeSource(false) : "macrodroid";
+    /* #282: la otra pudo comprobar antes de que esta fila existiera y liberarse mientras esta la
+       veía aún pendiente. Tras liberar se vuelve a mirar: de dos gemelas nativas ya liberadas se
+       retira la posterior (el mismo orden para las dos peticiones), sea esta o la otra. La última
+       en liberarse siempre ve a la otra, así que el pago no puede quedar contado dos veces. */
+    if (eventKey) {
+      const { data: trasLiberar } = await supabase.from("expenses").select(columnas).eq("user_id", userId)
+        .gte("importe", importe - 0.02).lte("importe", importe + 0.02)
+        .gte("fecha", new Date(t0 - ventana).toISOString())
+        .lte("fecha", new Date(t0 + ventana).toISOString());
+      const yo = (trasLiberar || []).find((r) => String(r.id) === String(ackId));
+      const liberadas = yo ? (trasLiberar || []).filter((r) => String(r.id) !== String(ackId)
+        && esGemeloIngest(yo, r) && !!r.source && !String(r.source).includes("#dup")) : [];
+      for (const otra of liberadas) {
+        const yoPosterior = tieneGemeloAnterior(yo, [otra]);
+        const quitar = yoPosterior ? yo : otra;
+        const { data: quitada } = await supabase.from("expenses").delete().eq("user_id", userId)
+          .eq("id", String(quitar.id)).eq("source", String(quitar.source)).select("id");
+        if (yoPosterior && quitada?.length) return skip("dup: mismo pago avisado por TR y Wallet", { tipo, dup: true, ack: otra.id });
+      }
+    }
   }
 
   // 4) Total del mes + alerta de presupuesto server-side (best-effort): el lector
