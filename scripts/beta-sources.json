@@ -2190,6 +2190,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -4282,6 +4306,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -6204,6 +6236,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -9210,6 +9250,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -11132,6 +11180,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -13821,6 +13877,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "unidades": true
@@ -17545,6 +17609,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -21203,6 +21287,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -24048,6 +24140,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -29280,6 +29388,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "edge": [
@@ -31911,6 +32035,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -34030,6 +34170,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -35393,6 +35549,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "APORTE_HOGAR_CAT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -41343,6 +41511,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -45094,6 +45270,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "STATE_PEEK_MAX_MS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "native": [
@@ -47094,6 +47278,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FLOW_TOL_SIN_NOMBRE_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -56128,6 +56336,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "edge": [
@@ -59934,6 +60166,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "migraUsosCuentas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
       }
     ],
     "unidades": true
@@ -62633,6 +62881,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "migraUsosCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -64154,6 +64422,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "usosDeRol"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "alternaUso"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "rolDeUsos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "conMarcaInvierte"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
       }
     ],
     "unidades": true
@@ -71565,6 +71853,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -78926,6 +79230,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "usosDeRol"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "alternaUso"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "rolDeUsos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "conMarcaInvierte"
       }
     ],
     "unidades": true
@@ -83234,6 +83554,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -85333,6 +85665,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -88165,6 +88513,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
       }
     ],
     "unidades": true
@@ -89842,6 +90202,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -95225,6 +95597,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "migraUsosCuentas"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -102187,6 +102583,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -105166,6 +105574,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "unidades": true
@@ -108344,6 +108760,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -110310,6 +110746,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -113097,6 +113549,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -114598,6 +115062,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -118195,6 +118671,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "edge": [
@@ -119532,6 +120024,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "unidades": true
@@ -124490,6 +124990,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -126873,6 +127389,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -128880,6 +129420,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -130882,6 +131438,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -132880,6 +133452,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -136740,6 +137328,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -140859,6 +141471,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -142936,6 +143572,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -144544,6 +145204,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -146930,6 +147610,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -149300,6 +150004,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -153315,6 +154035,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -159177,6 +159909,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
       }
     ],
     "unidades": true
@@ -163113,6 +163849,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -181068,6 +181816,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -189637,6 +190401,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "marcarCargosEnlazados"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -198791,6 +199571,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -201524,6 +202320,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -204308,6 +205120,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -206810,6 +207650,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -209577,6 +210433,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -211560,6 +212432,30 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -214104,6 +215000,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "recompensaActiva"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -215845,6 +216773,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "cuentaRecompensa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "posicionesRecompensa"
       }
     ],
     "unidades": true
@@ -217728,6 +218664,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "migraUsosCuentas"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "accInvierte"
       }
     ],
     "unidades": true
@@ -230356,6 +231300,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioAliasPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -234552,6 +235512,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
@@ -236411,6 +237383,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioVisto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "comercioCodigo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "COMERCIO_CODIGO_RE"
       }
     ],
     "unidades": true
