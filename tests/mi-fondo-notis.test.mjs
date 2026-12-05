@@ -119,3 +119,30 @@ for (const nombre of ["FIDELITY MSCI WORLD INDEX P AC", "Movimiento"]) {
     assert.equal(inv(s1, "msci").value, 4069.01, "la posición sube una vez, no dos");
   });
 }
+
+/* BORRAR EL AVISO DEVUELVE LO SUMADO (#754 punto 4, dinero). Borrar la fila de la compra (lápida, en este
+   u otro móvil) quita los 499,99 de la posición; si el aviso vuelve a llegar, la lápida lo corta y no se
+   suma otra vez. El libro va en `trRecompensas` (viaja con las inversiones, como el de TR). */
+const borraMI = (s, e) => Object.assign({}, s, { expenses: s.expenses.filter((x) => x.id !== e.id) }, c.lapidaPon(s, c.expenseDeletionKey(e)));
+test("app: borrar el aviso devuelve lo sumado a la posición y no se vuelve a sumar si llega otra vez", () => {
+  const s0 = state([aviso()]);
+  const s1 = c.aplicarRecompensasTR(s0, NOW);
+  assert.equal(inv(s1, "msci").value, 4069.01);
+  assert.ok(s1.trRecompensas && s1.trRecompensas[aviso().id], "el libro viaja con las inversiones (trRecompensas)");
+  const s2 = c.aplicarRecompensasTR(borraMI(s1, s1.expenses[0]), NOW);
+  assert.deepEqual(inv(s2, "msci"), inv(s0, "msci"), "la posición vuelve a como estaba");
+  assert.equal(s2.trRewardsTotal || 0, 0, "no toca el acumulado de recompensas de TR");
+  assert.equal(c.aplicarRecompensasTR(s2, NOW), s2);
+  // El aviso repetido (mismo id o uno nuevo con el mismo contenido) cae en la lápida.
+  for (const otra of [aviso(), aviso({ id: "00000000-0000-4000-8000-000000000755" })]) {
+    const s3 = c.aplicarRecompensasTR(Object.assign({}, s2, { expenses: [otra].concat(s2.expenses) }), NOW);
+    assert.equal(inv(s3, "msci").value, 3569.02, "no se vuelve a sumar: " + otra.id);
+  }
+});
+
+test("app: sacar la compra de Inversión devuelve lo sumado (el cambio de categoría usa revertirRecompensa)", () => {
+  const s1 = c.aplicarRecompensasTR(state([aviso()]), NOW);
+  const fuera = c.revertirRecompensa(s1, aviso().id);
+  assert.equal(inv(fuera, "msci").value, 3569.02);
+  assert.equal(fuera.trRewardsTotal || 0, 0);
+});
