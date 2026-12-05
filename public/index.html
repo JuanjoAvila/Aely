@@ -10963,7 +10963,7 @@ Object.assign(LANG.es,{
   bx_e_kraken_key:"Clave o clave privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rechazado la petición: prueba otra vez.",
   bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
   bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
-  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.", bx_e_datos_no_disponibles:"Ahora no se puede saber de quién es la cartera. Prueba en un rato.",
   bx_degiro_need:"Entra con tu usuario y contraseña de DEGIRO. Va del móvil a DEGIRO, sin pasar por nosotros.", bx_degiro_steps:["Usuario y contraseña: los de la web de DEGIRO.","Código: el de tu app de autenticación, si DEGIRO te lo pide.","Clave de la app de códigos (opcional): la que te dio DEGIRO al activar el 2FA. Con ella y «Recordar», el móvil vuelve a entrar solo."], bx_degiro_a:"Usuario", bx_degiro_b:"Contraseña", bx_degiro_c:"Código de 6 cifras (si lo pide)", bx_degiro_d:"Clave de tu app de códigos (opcional)", bx_degiro_rem:"Recordar en este móvil para no volver a entrar", bx_degiro_safe:"Solo lectura. Si eliges recordar, se guarda cifrado solo en este móvil.",
   bx_e_dg_totp:"DEGIRO pide el código de 6 cifras.", bx_e_dg_inapp:"DEGIRO pide aprobarlo en su app. Usa el código de 6 cifras.", bx_e_dg_rejected:"DEGIRO no acepta ese usuario o contraseña.", bx_e_dg_captcha:"DEGIRO pide una comprobación. Entra una vez en su web y vuelve a probar.", bx_e_dg_input:"Revisa los datos: el código son 6 cifras.", bx_e_dg_net:"No se ha podido hablar con DEGIRO. Prueba en un rato.",
   bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
@@ -22379,7 +22379,7 @@ var BRK_API=["ibkr","kraken","degiro"];
 var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000, degiro:30*60*1000 };
 var BRK_API_CODES=["flex_1012","flex_1015","flex_1013","flex_1014","flex_1018","flex_1019","flex_1025","flex_temp","flex_no_positions","flex_bad",
   "kraken_perm","kraken_no_funds","kraken_ip","kraken_otp","kraken_key","kraken_nonce","kraken_rate","kraken_temp","kraken_bad",
-  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net"];
+  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net","datos_no_disponibles"];
 /** Código cerrado del servidor → clave de texto. Lo desconocido, al genérico: nunca un texto del bróker. */
 function brkApiErr(code){ return BRK_API_CODES.indexOf(code)>=0?"bx_e_"+code:"bx_e_error"; }
 /* Respuesta de broker-connect/-sync → lo mismo que sale de un fichero. IBKR manda su XML tal cual
