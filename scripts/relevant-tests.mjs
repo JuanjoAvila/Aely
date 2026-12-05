@@ -481,6 +481,10 @@ export const E2E_MAP = [
   { file: "src/modules/01-i18n.js", specs: ["e2e/recibo-cargo-pendiente.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/recibo-cargo-pendiente.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-v6.spec.mjs"] },
+  // #796: el cargo enlazado gana la marca de recibo sin esperar al sync (efecto en 11, motor en 08).
+  { file: "src/modules/11-app-main.js", specs: ["e2e/recibo-enlazado-sin-sync.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-enlazado-sin-sync.spec.mjs"] },
+  { file: "src/modules/00-core.js", specs: ["e2e/recibo-enlazado-sin-sync.spec.mjs"] },
   // Tanda 2: avisos nuevos, casos especiales de la ficha, posponer y Pausar. La pausa se lee en
   // el motor (`planChargesMonth`, totales de 11) y en la mezcla con la nube (00-core).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-recibos-t2.spec.mjs"] },

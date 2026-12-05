@@ -4357,7 +4357,14 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
     const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
+    const recibo=withdrawalReceiptLink(state,current);
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
+    /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le puso al llegar la prueba se va con
+       ella: si no, la fila seguía siendo «cargo de recibo» y la retirada confirmada no se aplicaba
+       (CI beta 283, retirada-bancaria «vínculo bajado»). Sin prueba el efecto ya no la vuelve a marcar. */
+    if(current.reciboId&&current.reciboId===recibo.id&&typeof desmarcarCargoEnlazado==="function"){
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
+    }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
 }
