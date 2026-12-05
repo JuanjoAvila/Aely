@@ -5302,6 +5302,27 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
    Va ANTES de `mergeExpensesFromCloud` y solo prepara sus entradas: devuelve las mismas
    referencias si no hay nada que proteger, para no reescribir el histórico en cada pull. */
 function catRuleKey(e){ return catKey(e&&e.merchant)+"|"+((e&&e.ent)||"")+"|"+((e&&e.noCard)?"0":"1"); }
+/* ALIAS DE COMERCIO POR CÓDIGO (#754-6, 05/12/2026). Trade Republic avisa a veces con el código
+   del comercio («Gastaste 4,50 € en 1801086») y él quiere llamarlo por su nombre. El nombre se
+   guarda por código en `state.merchantAlias` (viaja con el estado, como `catRules`) y solo cambia
+   lo que SE VE: la fila conserva `merchant` = código porque forma parte de la clave de borrados
+   (`keyOfExpense`) y del casado del aviso de TR con el de Wallet. Así vale para los pagos pasados
+   y para los siguientes con ese código sin reescribir nada. Las apuntadas a mano no tienen código. */
+const COMERCIO_CODIGO_RE=/^\d{4,}$/;
+function comercioCodigo(e){
+  const m=String((e&&e.merchant)||"").trim();
+  return e&&!isManualExpenseSource(e.source)&&COMERCIO_CODIGO_RE.test(m)?m:"";
+}
+function comercioVisto(e,alias){
+  const c=comercioCodigo(e),a=c&&alias&&Object.prototype.hasOwnProperty.call(alias,c)?alias[c]:"";
+  return typeof a==="string"&&a.trim()?a.trim():((e&&e.merchant)||"");
+}
+// → el mapa nuevo; nombre vacío o igual al código lo olvida.
+function comercioAliasPon(alias,codigo,nombre){
+  const out=Object.assign({},alias||{}),n=String(nombre||"").trim();
+  if(!n||n===codigo) delete out[codigo]; else out[codigo]=n;
+  return out;
+}
 function catStaleAfter(e, newCat){
   if(!e || e.category===newCat || isManualExpenseSource(e.source)) return e&&e.catStale;
   const prev=(e.catStale||[]).filter(function(c){ return c!==newCat; });

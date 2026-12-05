@@ -22,7 +22,7 @@ function setup(mode,rows){
   const shown=env.c.comercioVisto(orig,env.stateRef.current.merchantAlias);
   f(env,mode,{id,merchant:shown,amount:String(Math.abs(orig.amount)),income:orig.amount<0,date:String(orig.date).slice(0,10)})(orig,extra);
  };
- env.shown=()=>env.stateRef.current.expenses.map(e=>env.c.comercioVisto(e,env.stateRef.current.merchantAlias));
+ env.shown=()=>plain(env.stateRef.current.expenses.map(e=>env.c.comercioVisto(e,env.stateRef.current.merchantAlias)));
  return env;
 }
 
@@ -63,8 +63,9 @@ for(const mode of ['offline','online'])test('renombrar 1801086 desde la ficha gu
 
 test('la lista, el grupo gris, la búsqueda y el borrado enseñan el alias',()=>{
  const movRow=section(html,'const MovRow=React.memo(function MovRow(','  const note=expenseNote(e);');
- assert.match(movRow,/comercioVisto\(|alias/);
- assert.match(section(html,'function GastosGris(','function grisDeGasto'),/comercioVisto\(/);
+ assert.match(movRow,/shownName=pendingName\?e\.renamePending\.merchant:\(alias\|\|e\.merchant\)/);
+ assert.match(section(html,'React.createElement(MovRow,{','reordenable:'),/alias:comercioCodigo\(g\.e\)\?comercioVisto\(g\.e,state\.merchantAlias\)/);
+ assert.match(section(html,'function GastosGris(','const MovRow=React.memo'),/comercioVisto\(/);
  assert.match(section(html,'      if(needle){','        if(!hay) continue;'),/comercioVisto\(/);
  assert.match(section(html,'  const doDel=function(){','  const lockedToast='),/comercioVisto\(/);
  assert.match(section(html,'  const editDe=function(e){','  const openDetail='),/comercioVisto\(/);

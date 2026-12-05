@@ -1129,13 +1129,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // La ficha sube cuando Gastos ya ha llegado (ver `mcTrasLlegar`), no a mitad del carrusel.
       // Sin cancelarla al limpiar: `clearFocus` vacía `focusExp` en este mismo paso y la anularía.
       mcTrasLlegar(function(){ return document.querySelector(".gx-root"); },function(){
-        setDetailId(porId.id); setEditExp({id:porId.id, merchant:porId.merchant||"", amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
+        setDetailId(porId.id); setEditExp({id:porId.id, merchant:comercioVisto(porId,state.merchantAlias), amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
       });
       if(clearFocus) clearFocus();
       return;
     }
     if(cands[0]){
-      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:cands[0].merchant||"", amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
+      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:comercioVisto(cands[0],state.merchantAlias), amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
       if(clearFocus) clearFocus();
       return;
     }
@@ -1145,7 +1145,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // pareja 2026-07-10, punto 8). Si en 12s no aparece, abrimos el más reciente como antes.
     const tm=setTimeout(function(){
       const e=(state.expenses||[]).slice().sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); })[0];
-      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
+      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
       if(clearFocus) clearFocus();
     }, 12000);
     return function(){ clearTimeout(tm); };
@@ -1156,7 +1156,21 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const amt=locked?Math.abs(orig.amount):(parseFloat(String(ed.amount).replace(',','.'))||0);
     if(amt<=0){ showToast(t("g_invalid")); return; }
     const signed=locked?orig.amount:(ed.income? -amt : amt);
-    const merch=(ed.merchant||"").trim()||orig.merchant;
+    let merch=(ed.merchant||"").trim()||orig.merchant;
+    /* Comercio que llega como código (#754-6): el nombre que le pone es un alias por código
+       (`comercioAliasPon`, 00-core) y la fila sigue con su código, que es su clave. */
+    const codigo=comercioCodigo(orig);
+    let aliasMap=state.merchantAlias||{};
+    let aliasCambio=false;
+    if(codigo){
+      if(merch!==comercioVisto(orig,aliasMap)){
+        aliasMap=comercioAliasPon(aliasMap,codigo,merch);
+        aliasCambio=true;
+        const nuevo=aliasMap;
+        set(function(s){ return Object.assign({},s,{merchantAlias:comercioAliasPon(s.merchantAlias,codigo,nuevo[codigo]||"")}); });
+      }
+      merch=orig.merchant;
+    }
     /* NO se pone `editExp` a null: eso CONGELABA LA PANTALLA (bug suyo 2026-08-17, «al modificarlo
        y guardarlo se bloquea, solo si tiras para atrás puedes seguir»). El sheet decide si pintarse
        con `!exp || !editExp`, pero sus candados (`useSheetSwipe`, que pone `overflow:hidden` y se
@@ -1169,12 +1183,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        vaciar el estado de edición era justo lo contrario. Ahora se deja sincronizado con lo
        guardado, que es lo que ese comentario prometía. */
     const sincroniza=function(e){
-      setEditExp({ id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount),
+      setEditExp({ id:e.id, merchant:comercioVisto(e,aliasMap), amount:montoEditable(e.amount),
         income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10) });
     };
     const origDay=String(orig.date||"").slice(0,10);
     const newDay=String(ed.date||origDay).slice(0,10);
-    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); return; }   // sin cambios
+    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); if(aliasCambio) showToast(t("g_edited")); return; }   // sin cambios
     // Renombrar cualquier negativo conserva su categoría: el signo no decide que sea ingreso.
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
@@ -1334,6 +1348,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // El concepto también se busca: si tu padre busca «alquiler» tiene que salir el bizum
         // cuyo mensaje lo dice, aunque el título sea solo el nombre de la persona (2026-07-24).
         const hay=(e.merchant||"").toLowerCase().indexOf(needle)!==-1
+          || comercioVisto(e,stateDef.merchantAlias).toLowerCase().indexOf(needle)!==-1
           || String(e.note||"").toLowerCase().indexOf(needle)!==-1
           || catName(e.category).toLowerCase().indexOf(needle)!==-1;
         if(!hay) continue;
@@ -1343,7 +1358,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return sortExpensesForDisplay(out,stateDef);
     // `state.settings`/`state.accounts` van en las dependencias porque `expenseBucket` los lee
     // (qué bancos son de gasto diario): cambiar eso tiene que re-filtrar la lista.
-  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo]);
+  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias]);
 
   /* El asa reclamaba el dedo para ordenar y se fue: le robaba ancho al comercio en cada fila
      (DIS-14). Ahora se REORDENA CON PULSACIÓN LARGA sobre la fila entera (petición del dueño,
@@ -1650,7 +1665,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Abrir la ficha de un movimiento. useCallback = referencia ESTABLE: si cambiara en cada render,
   // el React.memo de MovRow no serviría para nada y volveríamos al problema de siempre.
   const editDe=function(e){
-    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
+    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
   };
   const openDetail=useCallback(function(e){
     if(Date.now()<suppressOpenRef.current) return;
@@ -2442,11 +2457,11 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("span",{className:"gx-dia-t"},etiquetaDia(d)),
                   tot && React.createElement("span",{className:"gx-dia-tot num","data-testid":"gastos-dia-total"},tot)),
                 d.rows.map(function(g){
-                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, l:g.l, onOpen:openDetail, l10n:l10nKey,
+                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey,
                     bucket:g.bucket,recibo:g.recibo,conBanco:variosBancos,reordenable:d.rows.length>1});
                 }),
                 d.gris.slice().sort(function(a,b){ return GX_GRIS[a.kind].ord-GX_GRIS[b.kind].ord; }).map(function(g){
-                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
+                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, alias:state.merchantAlias, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
                 }));
             }),
         // El colchón: lo que falta por pintar, estimado, para que un fling no se estrelle aquí.
@@ -2770,7 +2785,7 @@ function gastosDePortada(s, n){
   }
   return out;
 }
-function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
+function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
   const [open,setOpen]=useState(false);
   const def=GX_GRIS[g.kind];
   const toggle=function(){ setOpen(function(o){ return !o; }); mcTickHaptic(); };
@@ -2792,7 +2807,7 @@ function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
       React.createElement("div",{className:"gx-gris-inner"},
         g.items.map(function(it){
           const e=it.e, bk=expenseBankOf(e);
-          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:e.merchant;
+          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:comercioVisto(e,alias);
           const fecha=new Date(it.ms).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"});
           return React.createElement("button",{key:e.id,type:"button",className:"gx-gris-it","data-gris-id":e.id,tabIndex:open?0:-1,onClick:function(){ onOpen(e); }},
             React.createElement("span",{className:"gx-gris-it-txt"},
@@ -3036,13 +3051,13 @@ function gxReorden(lista, op){
    `l10n` (idioma|símbolo de moneda) es un prop a posta: catName/entOf/eur leen globales que memo
    no puede ver, así que sin él cambiar de idioma o de moneda dejaría las filas en el idioma viejo.
    `onOpen` tiene que ser ESTABLE (useCallback) o el memo no sirve de nada. */
-const MovRow=React.memo(function MovRow({e, l, onOpen, bucket, recibo, conBanco, reordenable}){
+const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, conBanco, reordenable}){
   // `bucket` (string) lo pasa el padre: si se pasara `state` entero, el memo no acertaría nunca.
   const c=catOf(e.category);
   const isIncome=e.amount<0;
   const bk=expenseBankOf(e);
   const pendingName=!!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant);
-  const shownName=pendingName?e.renamePending.merchant:e.merchant;
+  const shownName=pendingName?e.renamePending.merchant:(alias||e.merchant);
   const note=expenseNote(e);   // concepto del bizum / descripción del banco (2026-07-24)
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
@@ -3384,7 +3399,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const dateIso=String(editExp.date||exp.date||"").slice(0,10);
   const closeSave=function(){ saveEdit(exp); };   // blur solo guarda; no cierra (cerrar al cambiar cat saltaba de pantalla — feedback 2026-07-17)
   const doDel=function(){
-    askConfirm({ title:tf("v4_exp_del_q",{name:(exp.merchant||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
+    askConfirm({ title:tf("v4_exp_del_q",{name:(comercioVisto(exp,state.merchantAlias)||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
       .then(function(yes){ if(!yes) return; swipe.close(function(){ delExpense(exp); onClose(true); }); });
   };
   const lockedToast=function(){ showToast(t("f_locked_toast")); };
