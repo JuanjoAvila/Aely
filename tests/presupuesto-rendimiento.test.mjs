@@ -608,7 +608,9 @@ const PRESUPUESTO = {
   // SUBIDO en la 4.26.282 (05/12/2026): +17 KB de #754 (calendario propio, edición moderna, tres usos, roundup, alias comercio,
   // notif MyInvestor); sin recorte seguro; recorte de verdad en tarea aparte. Medido 2312 / 636 KiB; tope = medido + 4 KiB de aire.
   // minifyIdentifiers descartado por el coordinador (regla vigente: no se renombra ningún símbolo).
-  minificado: 2316 * 1024,
+  // SUBIDO en #794 (05/12/2026): ropa, seguros, deporte y comisiones (catálogo, regla de altas, i18n ×3) pasan el
+  // tope por <1 KiB; gzip sigue dentro (638/640). +2 KiB, lo justo; el recorte sigue pendiente en tarea aparte.
+  minificado: 2318 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
