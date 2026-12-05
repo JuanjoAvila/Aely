@@ -428,6 +428,11 @@ const steps = [
   ["financing", ["node", "tests/financing.test.mjs"]],
   ["updates", ["node", "tests/updates.test.mjs"]],
   ["ota-firma", ["node", "tests/ota-firma.test.mjs"]],
+  // #754 (integra 282): alias de comercio numerico, bar del lector y recompensas en cualquier banco.
+  ["comercio-alias-754", ["node", "--test", "tests/comercio-alias-754.test.mjs"]],
+  ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
+  ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
+  ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).
