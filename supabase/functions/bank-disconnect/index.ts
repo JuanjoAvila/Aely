@@ -38,7 +38,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // Revocar en el proveedor es irreversible: frenar antes de DELETE /sessions ni borrar la fila.
-    const gate = await rateLimit(admin, "bank-disconnect:" + user.id, 10, 600);
+    const gate = await rateLimit(admin, "bank-disconnect:" + datosUid, 10, 600);
     if (!gate.ok) return jsonResp({ ok: false, error: "demasiadas peticiones" }, 429);
     // Localiza SOLO el enlace de ESTE usuario (filtro por user_id = aislamiento).
     const { data: link } = await admin.from("bank_links").select("*")
