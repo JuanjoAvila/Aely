@@ -7138,15 +7138,49 @@ const sourceBeta278=sourceAt("0c4f20e28745aa70663b55f453c50b5a0c67a29a");
 const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
 // La 281 servida (cabeza de beta antes de la 282): f3b0a0576, la 281 con el tope de tamaño de la build sellada. Catálogo280 pasa a histórico con la 282.
 const sourceBeta281=sourceAt("f3b0a0576db069d388312b782ca2f36b8f6d93fe");
+// La 284 servida (cabeza de beta antes de la 285): 3da533a72, la 284 con el rojo de la 283 arreglado. Catálogo281 pasa a histórico con la 285.
+const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
+// 4.26.285 (06/12/2026): sobre la 4.26.284, en `claude/integra-285`: #794 (Ropa y calzado, Seguros, Deporte y Comisiones
+// bancarias, solo para altas con `categoriaNuevaDeAlta`) y la APK 68 (`build.gradle` y `apk.json` de beta). Nota sin tanda
+// nueva. Registro: solo sumas al final de cada alcance (4 en 4 alcances, los que llegan a `mobilityCategoryOfNewMerchant`).
+test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68",()=>{
+  const before=JSON.parse(sourceBeta284("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta284("scripts/beta-sources.json"));
+  const source=f=>nl(read(f));
+  assert.equal(before[0].v,"4.26.284");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,1,lang+": un punto familiar (las cuatro categorías nuevas)");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const suma=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length),a,id+"."+capa+": lo de la 284 intacto y delante");
+    for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+  }
+  assert.equal(suma.length,4,"4 dependencias sumadas");
+  assert.deepEqual([...new Set(suma.map(s=>s.split("|")[2]))],[JSON.stringify({file:"src/modules/00-core.js",function:"categoriaNuevaDeAlta"})],"solo categoriaNuevaDeAlta");
+  assert.equal(createHash("sha256").update(suma.join("\n")).digest("hex"),"982016a755d632d567b071195d5b34716dba95d7022ca89b39e4b3cdf7916ce7","la lista exacta de sumas");
+  const apk=JSON.parse(source("public/apk.json"));
+  assert.match(source("android/app/build.gradle"),/versionCode 68\s+versionName "4\.26\.284"/,"build.gradle en la 68");
+  assert.equal(apk.versionCode,68);assert.equal(apk.versionName,"4.26.284","apk.json de beta en la 68");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.282 (05/12/2026): sobre la 4.26.281, en `claude/integra-282`: #754 (tres usos de cuenta a la vez con `accInvierte`/
 // `migraUsosCuentas`, Round up y Saveback dentro de la ficha de cada bróker, alias de comercio numérico, edición moderna
 // con calendario y desplegable propios, compras de fondo de MyInvestor por aviso), la CI que publica beta solo tras los tests
 // y el e2e de dos móviles con relojes desfasados. Nota sin tanda nueva. Registro: solo sumas al final de cada alcance (246 en
 // 63 alcances; lista fijada por su huella). `build.gradle` y `apk.json` siguen en la 67: el lector nativo de MyInvestor
 // llega con la próxima APK.
-test("Catálogo281 abre la nota 4.26.282 sin tanda nueva, suma al registro lo que leen los tres usos, el alias de comercio y las recompensas de #754, declara las vivas que cambian y no toca la APK",()=>{
+test("Catálogo281 abre la nota 4.26.282 sin tanda nueva, suma al registro lo que leen los tres usos, el alias de comercio y las recompensas de #754, declara las vivas que cambian y no toca la APK (histórico desde la 285)",()=>{
   const before=JSON.parse(sourceBeta281("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta281("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta284(f));
   assert.equal(before[0].v,"4.26.281");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

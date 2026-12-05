@@ -6626,10 +6626,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "categoriaNuevaDeAlta"
-      },
-      {
-        "file": "src/modules/00-core.js",
         "function": "obOrdinalSufijo"
       },
       {
@@ -7376,6 +7372,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "native": [
@@ -15659,10 +15659,6 @@
       },
       {
         "file": "src/modules/00-core.js",
-        "function": "categoriaNuevaDeAlta"
-      },
-      {
-        "file": "src/modules/00-core.js",
         "function": "seedCatRules"
       },
       {
@@ -17637,6 +17633,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -24183,10 +24183,6 @@
         "function": "mobilityCategoryOfNewMerchant"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "categoriaNuevaDeAlta"
-      },
-      {
         "file": "src/modules/08-motor-bank.js",
         "function": "categoryOfBankTx"
       },
@@ -25208,6 +25204,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -31589,10 +31589,6 @@
         "function": "mobilityCategoryOfNewMerchant"
       },
       {
-        "file": "src/modules/00-core.js",
-        "function": "categoriaNuevaDeAlta"
-      },
-      {
         "file": "src/modules/08-motor-bank.js",
         "data": "CUOTA_ALIAS_DIAS"
       },
@@ -32067,6 +32063,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
