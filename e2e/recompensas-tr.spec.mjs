@@ -69,6 +69,8 @@ test("Round up de TR: el destino solo ofrece posiciones de TR, a todo el ancho, 
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="cartera"]').click();
+  // #754-3: la tarjeta vive dentro de la ficha de su banco; se despliega Trade Republic primero.
+  await page.locator(".v4-card-list").filter({ hasText: /posici|position/ }).first().locator("button.v4-mov").filter({ hasText: "Trade Republic" }).click();
   const panel = tarjetaRu(page);
   await expect(panel).toContainText("Round up → Fondo Mundo Uno");
   await expect(panel).not.toContainText("desactivado");
