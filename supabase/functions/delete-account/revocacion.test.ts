@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { estadoBorrado } from "../_shared/datos.ts";
 
 // Se ejecuta el texto del handler real; solo se sustituyen sus fronteras (SDK, Auth, proveedor).
 // P3-06: borrar la cuenta revoca antes los consentimientos de Enable Banking, y si no se puede,
@@ -6,7 +7,7 @@ import assert from "node:assert/strict";
 type Row = Record<string, unknown>;
 let serial = 0;
 
-async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string | null)[]) => Promise<Row[]>; pass?: boolean }) {
+async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string | null)[]) => Promise<Row[]>; pass?: boolean; miembros?: string[]; owner?: string[] }) {
   const traza: string[] = [];
   const consola: string[] = [];
   let handler!: (req: Request) => Promise<Response>;
@@ -15,8 +16,15 @@ async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string
       const q: Row = {};
       q.select = (cols: string) => { traza.push("select " + tabla + " " + cols); return q; };
       q.delete = () => { traza.push("delete " + tabla); return q; };
-      q.eq = () => q;
-      q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: opts.sesiones.map((s) => ({ session_id: s })), error: null }).then(ok);
+      const f: [string, unknown][] = [];
+      q.eq = (k: string, v: unknown) => { f.push([k, v]); traza.push("eq " + k + "=" + v); return q; };
+      q.limit = () => q;
+      // Cartera compartida: miembros del titular «u-sintetico» (o de quien diga `owner`).
+      const filas = () => tabla === "data_share_members"
+        ? (opts.miembros || []).map((m, i) => ({ member_id: m, owner_id: (opts.owner || [])[i] || "u-sintetico" }))
+          .filter((x: Row) => f.every(([k, v]) => x[k] === v))
+        : opts.sesiones.map((s) => ({ session_id: s }));
+      q.then = (ok: (v: unknown) => unknown) => Promise.resolve({ data: filas(), error: null }).then(ok);
       return q;
     },
     auth: { admin: { deleteUser: async () => { traza.push("deleteUser"); return { error: null }; } } },
@@ -35,6 +43,7 @@ async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string
     withCors: (f: typeof handler) => f,
     readInput: async (req: Request) => ({ ok: true, body: await req.json() }),
     rateLimit: async () => ({ ok: true }),
+    estadoBorrado,
     revocarSesionesGuardadas: async (s: (string | null)[]) => {
       traza.push("revocar " + s.length);
       return opts.revocar ? opts.revocar(s) : s.map(() => ({ ok: true }));
@@ -86,3 +95,17 @@ Deno.test("contraseña mal: ni revoca ni borra", async () => {
   assert.equal(res.status, 403);
   assert.deepEqual(traza, []);
 });
+
+// R6 (docs/ios/CARTERA-COMPARTIDA.md §8): el CASCADE del titular se llevaría la cartera del otro.
+Deno.test("titular con miembros: 409 y no revoca ni borra nada", async () => {
+  const { res, traza } = await montar({ sesiones: ["s1"], miembros: ["u-pareja"] });
+  assert.equal(res.status, 409);
+  assert.ok(!traza.some((x) => x.startsWith("delete") || x.startsWith("revocar") || x === "deleteUser"), traza.join(" | "));
+});
+
+Deno.test("invitado: borra solo lo suyo y su pertenencia, nunca por el titular", async () => {
+  // «u-sintetico» es aquí el MIEMBRO de la cartera de «u-titular».
+  const { res, traza } = await montar({ sesiones: [], miembros: ["u-sintetico"], owner: ["u-titular"] });
+  assert.equal(res.status, 200);
+  assert.ok(traza.includes("delete data_share_members") && traza.includes("deleteUser"));
+})

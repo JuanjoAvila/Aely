@@ -14,6 +14,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, ebFailure, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { decryptSessionId } from "../_shared/token_store.ts";
 import { withCors } from "../_shared/cors.ts";
+import { uidDeDatos } from "../_shared/datos.ts";
 import { readInput } from "../_shared/request_body.ts";
 
 Deno.serve(withCors(async (req: Request) => {
@@ -26,6 +27,9 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: { user } } = await supa.auth.getUser();
     if (!user) return jsonResp({ ok: false, error: "sin sesión" }, 401);
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    const datosUid = await uidDeDatos(supa, user.id, req);
+    if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     const body = input.body;
     const aspsp_name = body.aspsp_name;
@@ -34,7 +38,7 @@ Deno.serve(withCors(async (req: Request) => {
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
     // Localiza SOLO el enlace de ESTE usuario (filtro por user_id = aislamiento).
     const { data: link } = await admin.from("bank_links").select("*")
-      .eq("user_id", user.id).eq("aspsp_name", aspsp_name).maybeSingle();
+      .eq("user_id", datosUid).eq("aspsp_name", aspsp_name).maybeSingle();
 
     // Sin snapshot no se puede revocar ni borrar una conexión que aparezca después de leer.
     if (!link) return jsonResp({ ok: true });
@@ -65,7 +69,7 @@ Deno.serve(withCors(async (req: Request) => {
         const failure = step === "decrypt" ? { status: 0, code: "DESCIFRADO" } : String((err as Error)?.message) === "revocation_timeout" ? { status: 0, code: "TIEMPO" } : ebFailure(err);
         try {
           await admin.from("app_events").insert({
-            user_id: user.id, email: null, kind: "error", message: "OB desconexión: revocación no completada",
+            user_id: datosUid, email: null, kind: "error", message: "OB desconexión: revocación no completada",
             detail: JSON.stringify({ step, status: failure.status, code: failure.code || "SIN_CODIGO" }),
             app_version: "edge", platform: "server",
           });
@@ -76,7 +80,7 @@ Deno.serve(withCors(async (req: Request) => {
     // Se borra solo la generación revocada. Borrar la nueva dejaría su consentimiento vivo
     // pero oculto en la app; el conflicto permite repetir sobre la autorización vigente.
     let deletion = admin.from("bank_links").delete()
-      .eq("user_id", user.id).eq("aspsp_name", aspsp_name).eq("id", link.id);
+      .eq("user_id", datosUid).eq("aspsp_name", aspsp_name).eq("id", link.id);
     deletion = link.session_id == null ? deletion.is("session_id", null) : deletion.eq("session_id", link.session_id);
     deletion = link.state_issued_at == null ? deletion.is("state_issued_at", null) : deletion.eq("state_issued_at", link.state_issued_at);
     const { data: removed, error } = await deletion.select("id");

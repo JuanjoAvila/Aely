@@ -12,7 +12,7 @@ const okSend = `<FlexStatementResponse><Status>Success</Status><ReferenceCode>55
 const fail = (c: string) => `<FlexStatementResponse><Status>Fail</Status><ErrorCode>${c}</ErrorCode></FlexStatementResponse>`;
 
 type Row = Record<string, unknown>;
-function montar(opts: { keyReady?: boolean; perms?: string[]; ibkr?: string[]; row?: Row | null; user?: boolean; rate?: boolean } = {}) {
+function montar(opts: { keyReady?: boolean; perms?: string[]; ibkr?: string[]; row?: Row | null; user?: boolean | "caida"; rate?: boolean } = {}) {
   const writes: { op: string; table: string; payload?: Row; filters: unknown[] }[] = [];
   const logs: string[] = [];
   const fetched: string[] = [];
@@ -38,7 +38,7 @@ function montar(opts: { keyReady?: boolean; perms?: string[]; ibkr?: string[]; r
     },
   };
   const deps: BrokerDeps = {
-    userOf: async () => opts.user === false ? null : { id: "u-sintetico" },
+    userOf: async () => opts.user === false ? null : { id: opts.user === "caida" ? null : "u-sintetico" },
     admin,
     fetch: async (url: string) => {
       fetched.push(url);
@@ -145,6 +145,16 @@ Deno.test("entrada inválida, sin sesión o con el freno agotado: ningún efecto
 const fila = (broker: string, a: string, b: string): Row => ({
   broker, cred_a: "enc:v1:" + btoa(a.split("").reverse().join("")), cred_b: "enc:v1:" + btoa(b.split("").reverse().join("")),
   status: "active", connection_version: "v-vieja", meta: {},
+});
+
+// Cartera compartida: si no se pudo confirmar de quién es la cartera (fallo pasajero de la BD), ni
+// se llama al bróker ni se escribe nada en la del invitado: 503 y el móvil reintenta.
+Deno.test("uid de datos sin confirmar: 503 en las tres, sin bróker ni escrituras", async () => {
+  const m = montar({ user: "caida", row: fila("ibkr", TOKEN, QID) });
+  assert.equal((await m.connect(m.req({ broker: "ibkr", a: TOKEN, b: QID }))).status, 503);
+  assert.equal((await m.sync(m.req({ broker: "ibkr", userInitiated: true }))).status, 503);
+  assert.equal((await m.disconnect(m.req({ broker: "ibkr" }))).status, 503);
+  assert.deepEqual(m.fetched, []); assert.deepEqual(m.writes, []);
 });
 
 Deno.test("sync IBKR: devuelve el XML sin escribir posiciones; 1012 caduca SOLO la misma conexión", async () => {

@@ -50,7 +50,7 @@ export function isAllowedOrigin(origin: string | null): boolean {
 }
 
 const BASE = {
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-ingest-token",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-ingest-token, x-aely-datos",
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
   "Access-Control-Max-Age": "86400",
   // Sin esto, una caché intermedia podría servirle a un origen la respuesta con el ACAO de otro.

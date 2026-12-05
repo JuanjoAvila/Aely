@@ -21,7 +21,8 @@ import { krakenCheckKeyInfo, krakenPrivate, krakenSnapshot } from "./kraken.ts";
 // deno-lint-ignore no-explicit-any
 type Any = any;
 export type BrokerDeps = {
-  userOf: (req: Request) => Promise<{ id: string } | null>;
+  // id null = hay sesión pero no se pudo confirmar la cartera compartida (_shared/datos.ts): 503.
+  userOf: (req: Request) => Promise<{ id: string | null } | null>;
   admin: Any;
   fetch: (url: string, init?: RequestInit) => Promise<Response>;
   sleep: (ms: number) => Promise<void>;
@@ -62,6 +63,8 @@ export function brokerConnectHandler(deps: BrokerDeps) {
       if (!input.ok) return json({ ok: false, error: input.error }, input.status);
       const user = await deps.userOf(req);
       if (!user) return json({ ok: false, error: "sin sesión" }, 401);
+      // Cartera compartida sin confirmar (BD caída): ni bróker ni escrituras en la del invitado.
+      if (!user.id) return json({ ok: false, code: "datos_no_disponibles" }, 503);
       const body = input.body as { broker: "ibkr" | "kraken"; a: string; b: string };
       const broker = body.broker, a = body.a.trim(), b = body.b.trim();
 
@@ -124,6 +127,8 @@ export function brokerSyncHandler(deps: BrokerDeps) {
       if (!input.ok) return json({ ok: false, error: input.error }, input.status);
       const user = await deps.userOf(req);
       if (!user) return json({ ok: false, error: "sin sesión" }, 401);
+      // Cartera compartida sin confirmar (BD caída): ni bróker ni escrituras en la del invitado.
+      if (!user.id) return json({ ok: false, code: "datos_no_disponibles" }, 503);
       const broker = (input.body as { broker: "ibkr" | "kraken" }).broker;
       const gate = await deps.rateLimit(deps.admin, "broker-sync:" + user.id + ":" + broker, 10, 600);
       if (!gate.ok) return json({ ok: false, code: "rate" }, 429);
@@ -203,6 +208,8 @@ export function brokerDisconnectHandler(deps: BrokerDeps) {
       if (!input.ok) return json({ ok: false, error: input.error }, input.status);
       const user = await deps.userOf(req);
       if (!user) return json({ ok: false, error: "sin sesión" }, 401);
+      // Cartera compartida sin confirmar (BD caída): ni bróker ni escrituras en la del invitado.
+      if (!user.id) return json({ ok: false, code: "datos_no_disponibles" }, 503);
       const broker = (input.body as { broker: string }).broker;
       // Revocar de verdad es cosa del bróker (borrar la clave o el token allí): la app lo dice.
       const { error } = await deps.admin.from("broker_links").delete().eq("user_id", user.id).eq("broker", broker);

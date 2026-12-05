@@ -17,6 +17,7 @@ import { jsonResp, MI_BASE, miHeaders, miPositionsFrom, miReadWithRefresh, miRef
 import { miTokensFromRow, miTokensToRow, isEncrypted } from "../_shared/token_store.ts";
 import { miSaveRefresh } from "../_shared/myinvestor-refresh-save.ts";
 import { withCors } from "../_shared/cors.ts";
+import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { readInput } from "../_shared/request_body.ts";
 
@@ -30,9 +31,12 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: { user } } = await supa.auth.getUser();
     if (!user) return jsonResp({ ok: false, error: "sin sesión" }, 401);
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    const datosUid = await uidDeDatos(supa, user.id, req);
+    if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    let { data: link } = await admin.from("myinvestor_links").select("*").eq("user_id", user.id).maybeSingle();
+    let { data: link } = await admin.from("myinvestor_links").select("*").eq("user_id", datosUid).maybeSingle();
     // El recifrado legacy también escribe tokens. Guardarlo con el mismo CAS y
     // releer evita comparar el plaintext anterior con el ciphertext recién creado.
     if (link?.connection_version && link.access_token && Deno.env.get("TOKEN_ENCRYPTION_KEY")
@@ -41,7 +45,7 @@ Deno.serve(withCors(async (req: Request) => {
       const enc = await miTokensToRow(plain.access!, plain.refresh);
       const saved = await miSaveRefresh(admin, link, enc, true);
       if (saved !== "saved") return jsonResp({ ok: false, softFail: true, code: saved === "raced" ? "refresh_raced" : "refresh_not_saved", error: "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada." });
-      const { data: now, error } = await admin.from("myinvestor_links").select("*").eq("user_id", user.id).maybeSingle();
+      const { data: now, error } = await admin.from("myinvestor_links").select("*").eq("user_id", datosUid).maybeSingle();
       if (error || !now) return jsonResp({ ok: false, softFail: true, code: "refresh_not_saved", error: "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada." });
       if (now.connection_version !== link.connection_version) return jsonResp({ ok: false, softFail: true, code: "refresh_raced", error: "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada." });
       link = now;
@@ -118,14 +122,14 @@ Deno.serve(withCors(async (req: Request) => {
        petición. Un fallo viejo sólo suma a su bucket viejo; no puede caducar una reconexión.
        Si el limitador no responde deja pasar, o sea que NO caduca. */
     const stuck = userInitiated && read.kind === "temporary" && read.code === "access_401_after_refresh"
-      && !(await rateLimit(admin, "mi-401-tras-refresco:" + user.id + ":" + counterVersion, 2, 6 * 3600)).ok;
+      && !(await rateLimit(admin, "mi-401-tras-refresco:" + datosUid + ":" + counterVersion, 2, 6 * 3600)).ok;
     /* El refresco rechazado solo es caducidad si la fila sigue teniendo el token que se usó.
        El keepalive corre cada 10 minutos con ese mismo token: si lo rotó mientras tanto, el
        rechazo es del token viejo y el enlace está vivo. Se descifra la fila actual para
        comparar la credencial, no ciphertexts que podrían tener IV distintos. El UPDATE
        posterior conserva además la guarda atómica de conexión, contador y snapshot. */
     if (read.kind === "expired") {
-      const { data: now } = await admin.from("myinvestor_links").select("*").eq("user_id", user.id).maybeSingle();
+      const { data: now } = await admin.from("myinvestor_links").select("*").eq("user_id", datosUid).maybeSingle();
       const current = now ? await miTokensFromRow(now) : null;
       if (current && current.refresh !== tokens.refresh) {
         return jsonResp({ ok: false, softFail: true, code: "refresh_raced", error: "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada." });
@@ -133,7 +137,7 @@ Deno.serve(withCors(async (req: Request) => {
     }
     if (read.kind === "expired" || stuck) {
       const expiry = admin.from("myinvestor_links").update({ status: "expired", updated_at: new Date().toISOString() })
-        .eq("user_id", user.id).eq("connection_version", connectionVersion).eq("access_counter_version", counterVersion);
+        .eq("user_id", datosUid).eq("connection_version", connectionVersion).eq("access_counter_version", counterVersion);
       if (link.refresh_token == null) expiry.is("refresh_token", null);
       else expiry.eq("refresh_token", link.refresh_token);
       const { data, error } = await expiry.select("user_id").maybeSingle();
@@ -182,12 +186,12 @@ Deno.serve(withCors(async (req: Request) => {
       const result = await admin.from("myinvestor_links").update({
         last_sync: new Date().toISOString(), status: "active", updated_at: new Date().toISOString(),
         access_counter_version: crypto.randomUUID(),
-      }).eq("user_id", user.id).eq("connection_version", connectionVersion).eq("access_counter_version", counterVersion).select("user_id").maybeSingle();
+      }).eq("user_id", datosUid).eq("connection_version", connectionVersion).eq("access_counter_version", counterVersion).select("user_id").maybeSingle();
       saved = result.data; saveError = !!result.error;
       if (!saveError && !saved) {
         const stamp = await admin.from("myinvestor_links").update({
           last_sync: new Date().toISOString(), updated_at: new Date().toISOString(),
-        }).eq("user_id", user.id).eq("connection_version", connectionVersion).select("user_id").maybeSingle();
+        }).eq("user_id", datosUid).eq("connection_version", connectionVersion).select("user_id").maybeSingle();
         saved = stamp.data; saveError = !!stamp.error;
         if (!saveError && !saved) return jsonResp({ ok: false, softFail: true, code: "refresh_raced", error: "MyInvestor no responde bien ahora. Prueba más tarde — tu sesión sigue guardada." });
       }

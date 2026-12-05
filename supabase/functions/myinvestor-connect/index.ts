@@ -19,6 +19,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { jsonResp, MI_BASE, miHeaders } from "../_shared/myinvestor.ts";
 import { miTokensToRow } from "../_shared/token_store.ts";
 import { withCors } from "../_shared/cors.ts";
+import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { readInput } from "../_shared/request_body.ts";
 
@@ -32,6 +33,9 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: { user } } = await supa.auth.getUser();
     if (!user) return jsonResp({ ok: false, error: "sin sesión" }, 401);
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    const datosUid = await uidDeDatos(supa, user.id, req);
+    if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     /* FRENO POR USUARIO (2026-07-25). Aquí van usuario y CONTRASEÑA reales hacia MyInvestor:
        si algo entra en bucle —un reintento del cliente, un dedo nervioso con el OTP— el banco
@@ -40,7 +44,7 @@ Deno.serve(withCors(async (req: Request) => {
        propio banco. 10 intentos cada 10 minutos da de sobra para equivocarse un par de veces
        con la contraseña y el OTP. Ver 0019_rate_limit.sql. */
     const admin0 = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const gate = await rateLimit(admin0, "mi-login:" + user.id, 10, 600);
+    const gate = await rateLimit(admin0, "mi-login:" + datosUid, 10, 600);
     if (!gate.ok) return jsonResp({ ok: false, error: "Demasiados intentos seguidos. Espera unos minutos antes de volver a probar (tu banco bloquea la cuenta si insistes)." }, 429);
 
     const body = input.body;
@@ -64,7 +68,7 @@ Deno.serve(withCors(async (req: Request) => {
       const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const enc = await miTokensToRow(access, refresh);
       const { error } = await admin.from("myinvestor_links").upsert({
-        user_id: user.id,
+        user_id: datosUid,
         device_id: devId,
         access_token: enc.access_token,
         refresh_token: enc.refresh_token,
@@ -125,7 +129,7 @@ Deno.serve(withCors(async (req: Request) => {
       const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
       const enc = await miTokensToRow(access, refresh || null);
       const { error } = await admin.from("myinvestor_links").upsert({
-        user_id: user.id,
+        user_id: datosUid,
         device_id: deviceId,
         access_token: enc.access_token,
         refresh_token: enc.refresh_token,
