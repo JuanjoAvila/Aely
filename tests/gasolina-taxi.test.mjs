@@ -22,7 +22,7 @@ const cases=[
   ["Repsol recàrrega elèctrica","transporte"], ["Repsol EV charging","transporte"], ["Restaurante Repsol","bares"], ["Repsol Luz","luz"],
   ["Repsol factura gas natural","gas"], ["Repsol","transporte"], ["Shell","transporte"],
   ["BP","otros"], ["Metro TMB","transporte"], ["Recarga electrica","transporte"],
-  ["Mapfre Seguros","recibos"], ["Boltwood","transporte"], ["Gasolinerama","otros"],
+  ["Mapfre Seguros","seguros"], ["Boltwood","transporte"], ["Gasolinerama","otros"],
   ["Diesel jeans","transporte"], ["Petrol station","gasolina"], ["Benzina","gasolina"],
 ];
 for(const [merchant,category] of cases) t(merchant+" → "+category,()=>{

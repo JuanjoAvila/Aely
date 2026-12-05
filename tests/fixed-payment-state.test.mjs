@@ -339,7 +339,8 @@ test("R3.2: tres creadores reales y categorías reales acreditan recibos sin cat
       assert.equal(c.fixedPaymentState(Object.assign({},state,{fixed:[bill,twin]}),bill,2026,9,30).paid,false,"candidato único sigue obligatorio");
     }
   }
-  assert.equal(categories.size,4,"cuatro categorías reales distintas");
+  // Desde #794 (4.26.285) Basic Fit es «deporte», no «ocio»: cinco categorías distintas.
+  assert.equal(categories.size,5,"cinco categorías reales distintas");
 });
 
 test("un cargo tiene un único recibo más específico desde la primera lectura",()=>{
