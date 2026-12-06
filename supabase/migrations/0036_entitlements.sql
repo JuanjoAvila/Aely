@@ -58,6 +58,10 @@ begin
   values (new.id, 'prueba', 'activo', now() + make_interval(days => public.entitlements_dias_prueba()), 'alta')
   on conflict (user_id) do nothing;
   return new;
+exception when others then
+  -- El alta del usuario nunca falla por esto: sin fila, tieneAcceso() decide (hoy true) y se arregla a mano.
+  raise warning 'entitlements_alta: no se pudo crear la fila de %: % (%)', new.id, sqlerrm, sqlstate;
+  return new;
 end;
 $$;
 

@@ -291,6 +291,19 @@ if (process.argv[2] === "--esquema") {
       const fila = psql(`select plan||'|'||estado||'|'||origen||'|'||coalesce(proveedor_ref,'-')||'|'||(trial_hasta > now() + make_interval(days => public.entitlements_dias_prueba() - 1) and trial_hasta <= now() + make_interval(days => public.entitlements_dias_prueba())) from public.entitlements where user_id = '${C}';`).out.trim();
       assert.equal(fila, "prueba|activo|alta|-|true");
     });
+    t("entitlements: si el INSERT del trigger falla, el alta en auth.users se completa igual", () => {
+      // Restricción temporal que hace fallar cualquier INSERT en entitlements; todo dentro de una transacción que se deshace.
+      const D = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+      const r2 = psql(`begin;
+alter table public.entitlements add constraint sonda_alta_falla check (false) not valid;
+insert into auth.users (id, email) values ('${D}', 'd@aisla.test');
+select 'alta:' || count(*) from auth.users where id = '${D}';
+select 'ent:' || count(*) from public.entitlements where user_id = '${D}';
+rollback;`, { parar: false });
+      assert.doesNotMatch(r2.err, /ERROR/, "el alta abortó: " + r2.err.slice(0, 500));
+      assert.match(r2.out, /alta:1/);
+      assert.match(r2.out, /ent:0/);
+    });
     // ---- delete-account de A: lo que hace supabase/functions/delete-account/index.ts ----
     const antesB = huellaNoDe(A);
     t("delete-account de A: 0 filas de A en public y ninguna de B tocada", () => {
