@@ -291,34 +291,35 @@ nuevo funciona igual que hoy (`datos_mi_dueno` inexistente → uid propio), como
 
 - **R11, arreglo u → du (P6, 05/12/2026): por qué la invitada no adoptaba la cartera de X.** Con dos
   correos hay dos uid: la IDENTIDAD `u` (quien tiene la sesión) y el dueño de los datos `du`
-  (`cloud.datosUid(s)`, 00-core.js:2568; `11-app-main.js:906` en `syncFromCloud`). La fila de X
+  (`cloud.datosUid(s)`, 00-core.js:2568; `11-app-main.js:909` en `syncFromCloud`). La fila de X
   lleva las colas de absorción (`obAbsorbedConfirmed`) empaquetadas a nombre de X, y las bases de
   Metas y Plan son de la cartera, no de quien la mira. `syncFromCloud` las desempaquetaba con `u`:
   salía null, se bloqueaban las escrituras de absorción (`obAbsorbedWriteBlocked`) y Metas/Plan
   quedaban inválidos. Efecto medido: B nunca adoptaba la fila de X (cuentas = [], `sinBase`), su
   sondeo no miraba (`lecturaLista:false`, puerta `estadoSondeoToca` en 00-core.js:5245) y solo veía
   lo de A al volver a primer plano o al reiniciar. Ahora `ob*`, Metas y Plan se leen con `du`
-  (`11-app-main.js:961` `obConfirmedMerge(…,du)`, `:1002` `goalSyncPull(…,du,…)`, `:1003`
-  `planSyncPull(…,du,…)`; comentario del porqué en `:922-926`). Sin delegación `du===u` y no cambia
+  (`11-app-main.js:964` `obConfirmedMerge(…,du)`, `:1005` `goalSyncPull(…,du,…)`, `:1006`
+  `planSyncPull(…,du,…)`; comentario del porqué en `:925-929`). Sin delegación `du===u` y no cambia
   nada. Lo vigila `e2e-ios/dos-correos.spec.mjs` («R11 sin volver», sin `test.fail`): rojo al
   devolver `11-app-main.js` al de antes del arreglo, verde con él (webkit iPhone y iPad).
 - **Colas de absorción guardadas con la identidad (`_obabs_<u>`, `_oback_<u>`): no se migran.** Son
   de la cartera propia de la invitada y cada entrada lleva su `owner`; pasarlas a X podría ocultar o
-  borrar gastos de X que casen por día e importe (`11-app-main.js:955` explica el porqué). Vuelven a
+  borrar gastos de X que casen por día e importe (`11-app-main.js:958` explica el porqué). Vuelven a
   contar si ella sale de la cartera compartida.
-- **Limitación 1: al cerrar sesión la invitada deja en el móvil las colas de absorción de du=X.**
-  Las bases y conflictos de Metas y Plan ya se borran con `du` (y con `u` si difiere,
-  `11-app-main.js:1722-1724`), pero la partición de confirmadas (`obConfirmedStorageKey(owner)`) y el
-  aviso se limpian solo con la identidad (`:1711-1716`), así que `_oback_`/`_obabs_` de X se quedan en
-  el disco. No se mezclan con nada (cada entrada lleva su `owner`).
+- **Cerrada (p-dc-menores, 06/12): al cerrar sesión la invitada se lleva también lo de du=X.** Antes
+  las confirmadas (`_oback_`), el aviso (`_obissue_`) y la cola (`_obabs_`) se limpiaban solo con la
+  identidad y las de X se quedaban en el disco. Ahora se recorre `[u, du]` (`11-app-main.js:1719-1725`)
+  y la cola de cada uno pasa a solo identificadores (`:1735`, la intención sin ACK sobrevive, FIN-11),
+  igual que con la identidad. Metas y Plan, como antes, con `du` y con `u` si difiere (`:1729-1732`).
+  Solo claves de este móvil y de esa sesión: lo de otros dueños y la nube no se tocan.
 - **Cerrada (p6-ack-du, 05/12): ACK, aviso de conflictos y reintento de absorciones usan `du`.**
   `retryObAbsorbedCloud` (`11-app-main.js:493-501`, `getOwner` devuelve `du`), `goalSyncAck`/`planSyncAck`
-  con `du` (`:575`) y `notifyGoalConflicts` compara `meta.owner` con `du` (`:586-589`). Antes iban con
+  con `du` (`:578`) y `notifyGoalConflicts` compara `meta.owner` con `du` (`:589-592`). Antes iban con
   `u` y para una invitada el ACK no avanzaba la base de Metas y Plan, ni se reintentaban sus
-  absorciones. Guardián: `tests/invitada-ack-du.test.mjs`. Resto de esa familia, leído y no probado:
-  `payloadKey` (`:547-551`) sigue usando `u` en `obConfirmedMerge/Join/Pack`; con confirmaciones de X
-  la invitada no reconocería «sin cambios» y subiría de más (falla seguro).
-- **Limitación 3: un PATCH de `app_state` sin cambios en `data` tras cada lectura que fusiona.** B
-  sube una vez por lectura que fusiona (a veces sin cambiar `data`); medido 2-3 PATCH de cola que
-  se apagan solos en unos 6 s. Acotado, no es un bucle; la quietud del e2e lo espera antes de medir
-  (como mucho 1 PATCH de B en 20 s quietos).
+  absorciones. Guardián: `tests/invitada-ack-du.test.mjs`.
+- **Cerrada (p-dc-menores, 06/12): B ya no sube un PATCH sin cambios tras cada lectura que fusiona.**
+  `payloadKey` (`11-app-main.js:552-556`) comparaba las confirmadas con la identidad: el paquete de
+  X (`o:X`, como lo deja `pushState`) no se abría, salía null y nunca había «sin cambios». Ahora usa
+  `du`, el mismo dueño que `pushState`. Guardianes: `tests/invitada-ack-du.test.mjs` (0 subidas tras
+  una lectura sin nada nuevo, 1 con un cambio) y la quietud de `e2e-ios/dos-correos.spec.mjs`, que
+  falla si B sube solo el sello (`_savedAt`/`lastSync`): sin el arreglo, 2 por prueba.
