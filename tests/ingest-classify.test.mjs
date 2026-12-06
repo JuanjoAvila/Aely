@@ -182,11 +182,11 @@ t("ChatGPT / Claude / Cursor caen en IA también en el ingest", () => {
   assert.equal(categorizar("Cursor AI"), "ia");
 });
 
-t("teléfono cae en Recibos y el seguro, desde #794, en Seguros; Movistar Plus sigue en ocio", () => {
-  assert.equal(categorizar("Vodafone España"), "recibos");
+t("teléfono cae en Telefonía (taxonomía 06/12) y el seguro, desde #794, en Seguros; Movistar Plus en Suscripciones", () => {
+  assert.equal(categorizar("Vodafone España"), "telefonia");
   assert.equal(categorizar("Mapfre Seguros"), "seguros");
-  assert.equal(categorizar("MOVISTAR ES"), "recibos");
-  assert.equal(categorizar("Movistar Plus"), "ocio");
+  assert.equal(categorizar("MOVISTAR ES"), "telefonia");
+  assert.equal(categorizar("Movistar Plus"), "suscripciones");
 });
 
 /* 14/9: «bizum», «recibido» y «transferencia» se buscaban también en el NOMBRE del comercio. */
