@@ -93,8 +93,9 @@ Deno.serve(withCors(async (req: Request) => {
   }
 
   /* CONSENTIMIENTO (privacidad-openai, OK suyo 06/12): el nombre del comercio solo sale hacia
-     OpenAI si la petición trae `aiOk:true`, que el cliente pone solo cuando la persona aceptó la
-     ayuda con OpenAI (el mismo permiso de Ajustes). Sin él: palabras clave y «otros», como sin clave. */
+     OpenAI si la petición trae `aiOk:true`, que un cliente solo puede poner tras un consentimiento
+     expreso. La app actual no llama aquí (clasifica en local; e2e apuntar-sugerencia lo vigila).
+     Sin él: palabras clave y «otros», como sin clave. Lo cuenta public/privacy*.html. */
   if (input.body.aiOk !== true) {
     return json({ ok: true, category: "otros", source: "kw", ai: "consent" });
   }
