@@ -2214,6 +2214,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -17637,6 +17653,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -19388,6 +19420,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -24168,6 +24216,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -25212,6 +25292,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -26261,6 +26357,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -29424,6 +29540,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "edge": [
@@ -32075,6 +32223,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -34214,6 +34394,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -47342,6 +47554,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -56412,6 +56640,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "edge": [
@@ -62961,6 +63221,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -71945,6 +72225,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -83674,6 +83986,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -85793,6 +86121,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -90338,6 +90698,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -95757,6 +96133,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -101450,6 +101858,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -102747,6 +103167,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -110926,6 +111362,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -113733,6 +114201,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -115250,6 +115734,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -118871,6 +119371,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "edge": [
@@ -121626,6 +122158,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "edge": [
@@ -125206,6 +125754,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -127617,6 +128197,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -129644,6 +130256,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -131666,6 +132310,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -133684,6 +134360,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -137572,6 +138280,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -141723,6 +142463,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
       }
     ],
     "unidades": true
@@ -143828,6 +144600,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -147870,6 +148674,42 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subEtiqueta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -150260,6 +151100,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -152390,6 +153262,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -154295,6 +155183,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -156358,6 +157262,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -157846,6 +158766,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "edge": [
@@ -160173,6 +161109,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -169863,6 +170815,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -172113,6 +173081,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -174233,6 +175217,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -176965,6 +177965,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -182136,6 +183152,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -185908,6 +186956,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -190741,6 +191805,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -192966,6 +194062,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -195076,6 +196188,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -197198,6 +198326,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -199927,6 +201071,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -202680,6 +203856,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -205496,6 +206704,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -208018,6 +209258,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -210805,6 +212077,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -212816,6 +214120,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
       }
     ],
     "unidades": true
@@ -215396,6 +216724,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -220484,6 +221844,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -223704,6 +225084,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -225720,6 +227120,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -228942,6 +230358,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -231716,6 +233148,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subRekey"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subSpentByCat"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -235928,6 +237392,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subName"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true
@@ -237803,6 +239287,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveSub"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subsOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "SUBCATS"
       }
     ],
     "unidades": true

@@ -7140,12 +7140,14 @@ const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
 const sourceBeta281=sourceAt("f3b0a0576db069d388312b782ca2f36b8f6d93fe");
 // La 284 servida (cabeza de beta antes de la 285): 3da533a72, la 284 con el rojo de la 283 arreglado. Catálogo281 pasa a histórico con la 285.
 const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
+// La 285 (409e7150c, VERSION 4.26.285): Catálogo284 pasa a histórico con #817, que suma al registro las dependencias de las subcategorías.
+const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 // 4.26.285 (06/12/2026): sobre la 4.26.284, en `claude/integra-285`: #794 (Ropa y calzado, Seguros, Deporte y Comisiones
 // bancarias, solo para altas con `categoriaNuevaDeAlta`) y la APK 68 (`build.gradle` y `apk.json` de beta). Nota sin tanda
 // nueva. Registro: solo sumas al final de cada alcance (107 en 107 alcances, los que llegan a `mobilityCategoryOfNewMerchant`).
 test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68",()=>{
   const before=JSON.parse(sourceBeta284("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta284("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta285(f));
   assert.equal(before[0].v,"4.26.284");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
