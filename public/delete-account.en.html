@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Delete my account — Aely</title>
+  <link rel="alternate" hreflang="es" href="delete-account.html">
+  <link rel="alternate" hreflang="en" href="delete-account.en.html">
+  <link rel="alternate" hreflang="ca" href="delete-account.ca.html">
+  <style>
+    /* La hoja `fonts/manrope.css` que se pedía aquí no existe: la página salía con la letra del
+       sistema. Mismas caras que la app, auto-hospedadas (18/11/2026). */
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+    :root { --bg:#06120C; --text:#E8F5EE; --muted:#8FA89A; --mint:#5FD08A; --line:#1a2e24; }
+    * { box-sizing: border-box; }
+    /* safe-area: en móvil con notch el título no debe quedar bajo la barra de estado («muy arriba»). */
+    body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 48px) calc(env(safe-area-inset-left,0px) + 20px); }
+    main { max-width:640px; margin:0 auto; }
+    h1 { font-size:1.6rem; margin:0 0 8px; }
+    h2 { font-size:1.05rem; margin:28px 0 8px; color:var(--mint); }
+    p, li { color:var(--text); font-size:15px; }
+    .muted { color:var(--muted); font-size:14px; }
+    a { color:var(--mint); }
+    ul { padding-left:1.2em; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    .back { text-decoration:none; font-weight:700; }
+    /* Dianas de 44 px: es lo que se pulsa con el pulgar en el móvil. */
+    .langs { display:flex; gap:4px; font-size:14px; font-weight:700; }
+    .langs a, .langs span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; text-decoration:none; }
+    .langs span { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <a class="back" href="./">← Back to Aely</a>
+      <nav class="langs" aria-label="Language"><a href="delete-account.html" hreflang="es" lang="es">ES</a><span aria-current="page">EN</span><a href="delete-account.ca.html" hreflang="ca" lang="ca">CA</a></nav>
+    </div>
+    <h1>Delete my account</h1>
+    <p class="muted">Last updated: 6 Dec 2026 · Aely (Juanjo Avila)</p>
+
+    <h2>How to delete it from the app</h2>
+    <p>Open Settings → Your account → Delete my account. The app asks you to confirm and to type your account password. Deletion happens right away and can't be undone.</p>
+
+    <h2>What gets deleted</h2>
+    <p>Your user and everything attached to it:</p>
+    <ul>
+      <li>Your portfolio, your settings and your expenses.</li>
+      <li>The daily backups the app keeps of your portfolio.</li>
+      <li>Your connections to banks, MyInvestor and brokers, and the keys you used to import transactions.</li>
+      <li>Your profile and your diagnostic and usage data.</li>
+      <li>Any Households you created and what you shared in them.</li>
+    </ul>
+
+    <h2>Good to know</h2>
+    <ul>
+      <li><strong>If you share your portfolio with someone,</strong> that person has to be removed from the shared portfolio first; until then the app won't delete the account, so it doesn't take their portfolio with it. If you are only a member of someone else's portfolio, you leave with your own data and the shared portfolio stays as it was.</li>
+      <li><strong>Banks:</strong> before deleting, the app asks the bank to close the read permission you gave. If the bank doesn't answer in time, the account is deleted anyway and that permission stays at the bank until it expires (up to 90 days).</li>
+      <li><strong>MyInvestor and brokers:</strong> we can't close the session or the read-only keys on their side from here; we stop using them and they expire on their own.</li>
+      <li>[PENDIENTE: confirm how long deleted data takes to disappear from the cloud provider's backups.]</li>
+    </ul>
+
+    <h2>If you no longer have the app</h2>
+    <p>Write from the email you signed up with to <a href="mailto:juanjo.avila.chavero@gmail.com">juanjo.avila.chavero@gmail.com</a> asking to delete your account.</p>
+    <p>[PENDIENTE: reply deadline and how we check the account is yours when it is requested by email.]</p>
+
+    <p class="muted">More in <a href="privacy.en.html">Privacy &amp; data</a>.</p>
+  </main>
+</body>
+</html>
