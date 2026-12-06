@@ -348,6 +348,8 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
         from: (t) => makeChain(t),
         rpc: async (nombre, args) => {
           (window.__e2eRpcCalls || (window.__e2eRpcCalls = [])).push({ name: nombre, args: args || null });
+          // `delayMs`: una RPC lenta deja ver qué hace la app MIENTRAS espera la respuesta (p2d).
+          if (cloudRpc[nombre] && cloudRpc[nombre].delayMs) await new Promise((r) => setTimeout(r, cloudRpc[nombre].delayMs));
           return cloudRpc[nombre] || { data: null, error: { code: "PGRST202", message: "Could not find the function public." + nombre } };
         },
         functions: { invoke: async (nombre, opts) => {
