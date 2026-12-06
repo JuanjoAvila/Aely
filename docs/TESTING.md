@@ -1329,9 +1329,17 @@ línea `MEDIDA … brillo tras cerrar Ajustes`, con la sonda `ios/UITests/sonda-
 `recorrido` pega solo en su copia de la app).
 
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
-usan `playwright.config.mjs` y solo leen `e2e/`. Y el planificador no clasifica ni
+usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es
+`tests/relevant-tests.test.mjs`: todo spec de `e2e-ios/` tiene que estar en `E2E_IOS`
+(`scripts/relevant-tests.mjs`) o falla — no lo hace correr, pero no queda uno sin apuntar. Y el planificador no clasifica ni
 `e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium
 sin correr estos specs. Un verde de Actions no dice nada de esta carpeta.
+
+Specs a mano de cartera compartida con dos correos (CARTERA-COMPARTIDA.md): `e2e-ios/compartir-datos.spec.mjs` (la hoja
+Ajustes › Compartir cartera: invitar, código malo, salir, sin la 0035; nube simulada, nunca la BD real) y
+`e2e-ios/dos-correos.spec.mjs` (R11: A y B con correos distintos convergen sin volver a primer plano, sin
+RLS ni duplicados; rojo al devolver `11-app-main.js` al de antes del arreglo u → du). Ambos corren en iPhone
+y en iPad (`MC_IOS_IPAD=1 … --project=webkit-ipad`).
 
 ---
 

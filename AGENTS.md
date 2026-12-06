@@ -253,6 +253,11 @@ VIEJO: **un solo push de una de ellas vuelve a subir esos datos.**
   el trabajo sobre la rama nueva (`cherry-pick` o diff neto sobre `origin/beta`).
 - Rama local sin ver desde el 30/11: antes de trabajar en ella, `git merge-base --is-ancestor`
   contra `origin/beta`. Si no es ancestro, es historial viejo.
+- **Nunca exportes `GIT_DIR`, `GIT_WORK_TREE` ni `GIT_INDEX_FILE` en la shell que corre tests.**
+  El 04/12/2026 (00:04-00:25) un agente lo hizo y los `git init`/`git config` de
+  `pre-push-historial` escribieron en el `.git` común: `core.bare=true`, `hooksPath` a un temporal
+  (la guarda dejó de correr) y commits firmados como «t». Un test que lance git le quita las `GIT_*`
+  heredadas y le da `cwd` en su temporal, como hace ese test (que ahora lo comprueba con un señuelo).
 
 ## 7. Verificar de verdad (no «debería funcionar»)
 

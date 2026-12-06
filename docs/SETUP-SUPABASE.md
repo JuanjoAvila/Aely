@@ -731,6 +731,42 @@ que genera el lector instalado. Para el histórico de CaixaBank se despliega ade
 después el cliente web que invoca un banco por petición. No afirmar que está resuelto con datos
 reales hasta probar CaixaBank seleccionada en solitario.
 
+### Migración 0035 — cartera compartida con dos correos (solo fichero, SIN aplicar)
+
+`supabase/migrations/0035_datos_compartidos.sql`. Diseño: `docs/ios/CARTERA-COMPARTIDA.md`. Crea
+`data_shares` y `data_share_members` (índice `data_share_members_owner_idx`), las funciones
+`datos_cabecera_uid`, `datos_dueno_delegado` y `datos_mi_dueno`, las RPC `datos_crear_invitacion`,
+`datos_unirse`, `datos_salir` y `datos_expulsar`, y políticas por membresía (permisiva) más por
+cabecera `x-aely-datos` (restrictiva) en `app_state`, `expenses`, `state_backups`, `bank_links` y
+`myinvestor_links`. Necesita antes la 0019 (`rate_limits`, `check_rate_limit`) y se para con un
+mensaje si falta. Es idempotente; el bloque «CÓMO SE DESHACE» está al final del fichero.
+
+**Orden obligatorio (un paso por vez, lo hace el dueño; nada de esto se ha ejecutado contra la BD real):**
+
+1. **Desplegar ANTES las Edge Functions** que entienden la cartera compartida: `ingest` (resuelve el
+   titular con `duenoDeIngest`), `bank-sync`, `bank-connect`, `bank-confirm`, `bank-disconnect`,
+   `broker-sync`, `broker-connect`, `broker-disconnect`, `myinvestor-sync`, `myinvestor-connect`,
+   `myinvestor-disconnect` (todas con `uidDeDatos`/`_shared/datos.ts`) y `delete-account` (con
+   `estadoBorrado`: el titular con miembros recibe 409). Con las funciones nuevas y sin la 0035 se
+   comportan como hasta ahora (no hay membresías). Al revés, con la 0035 y funciones viejas, el
+   CORS desplegado no admite la cabecera `x-aely-datos` (la fuente ya la lleva,
+   `supabase/functions/_shared/cors.ts:53`): un miembro que lee bancos desde la app falla en la
+   lectura (lo avisa `00-core.js:1739-1741`), y quien apunta por Atajo/`ingest` (sin CORS) actuaría
+   sobre su propia cartera.
+2. **Revisar el `EXPLAIN` antes de aplicar la 0035**, sobre una copia o rama de la BD: las políticas
+   de `app_state` y `expenses` llaman a `datos_dueno_delegado()` y `datos_cabecera_uid()` envueltas en
+   `(select …)`, para que Postgres las evalúe una vez como InitPlan y no por fila. Comprobar con
+   `EXPLAIN (ANALYZE, BUFFERS)` de `select * from expenses where user_id = '<uid>'` (con
+   `set request.headers = '{"x-aely-datos":"<uid>"}'`, `set request.jwt.claims = '{"sub":"<uid del miembro>"}'`
+   —`datos_dueno_delegado` usa `auth.uid()`, 0035:123— y rol `authenticated`) que sigue entrando por el
+   índice de `user_id` y que los InitPlan no cuelgan del bucle. Si sale `Seq Scan` o la función por
+   fila, no aplicar.
+3. **Aplicar la 0035** (SQL Editor o `supabase db push`).
+4. Probar en dos móviles con dos correos (invitar, unirse, apuntar en uno y verlo en el otro).
+
+Hasta el paso 3 el cliente nuevo funciona como antes: `datos_mi_dueno` no existe y se usa el uid
+propio; la hoja Compartir cartera avisa de que falta el servidor.
+
 ### Telemetría financiera de las Edge
 
 Los eventos de soporte de `bank-sync` son deliberadamente cerrados: banco, estado, número de

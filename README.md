@@ -186,6 +186,9 @@ mi-cartera/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
 │   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/) e imprime sus <link>
 │   └── stamp-version.mjs
+├── tests/state-merge-3way.test.mjs · tests/sondeo-estado.test.mjs · e2e/dos-moviles-convergen.spec.mjs # Dos móviles con la misma cuenta: fusión a tres vías del estado, sondeo de la revisión y el recorrido entero
+├── tests/ingest-atajos-ios.test.mjs · e2e/ingest-url-pwa.spec.mjs # Atajos de iOS: contrato con el handler real de ingest y la fila de Ajustes que copia la URL en la PWA
+├── e2e-ios/                # Playwright con WebKit a tamaño de iPhone; se lanza a mano (docs/TESTING.md)
 ├── docs/                   # BACKLOG, ARQUITECTURA, TESTING, SENTRY, ROADMAP…
 ├── playwright.config.mjs
 ├── playwright.ios.config.mjs # Config aparte de e2e-ios/: WebKit, iPhone 14 (iPad a petición con MC_IOS_IPAD=1), salida en test-results-ios/

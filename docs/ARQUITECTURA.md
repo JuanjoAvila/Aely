@@ -16,8 +16,48 @@ Antes, `syncFromCloud` (11) daba el estado ENTERO al lado con `_savedAt` mayor, 
 - **Coste**: un móvil visible añade ~1,3 GET por minuto de una fila sin datos; oculto, cero. Un fallo dobla la espera (`estadoSondeoEspera`) hasta 5 min y no avisa; `sondeo:true` calla también el toast de error de la bajada. El de nube con formato inválido se sigue enseñando (es un aviso de datos, no de red).
 - **UI durante la bajada**: `syncFromCloud` solo cambia el estado de la cartera; no toca qué ficha está abierta. Probado con la hoja «Añadir bien» a medio escribir (e2e, caso e): sigue abierta y con su texto. Las demás fichas no están probadas una a una; una que pinte su borrador desde el estado de la cartera vería el valor nuevo.
 - **Prueba**: `e2e/dos-moviles-convergen.spec.mjs`, dos contextos contra una nube en memoria con CAS por `updated_at`; el test acorta los 45 s envolviendo `setTimeout` en su contexto (como fin04 con el debounce), sin global nuevo en producción.
+- **Con dos correos** (la invitada lee la cartera de X) vale igual desde el 05/12/2026: hasta entonces la invitada desempaquetaba lo de X con su uid y no adoptaba nunca la fila, así que ni sondeaba. `e2e-ios/dos-correos.spec.mjs` («R11 sin volver») lo vigila.
 
 **Límites.** El estado se baja al arrancar, al iniciar sesión, tras un conflicto de CAS y con el sondeo de arriba (hasta 45 s de retraso con las dos apps abiertas; no hay Realtime). Una misma fila editada en los dos móviles se queda con la del reloj mayor (no campo a campo). Un móvil con una versión anterior sigue ganando entero por `_savedAt` al bajar. Tras fusionar, `_savedAt` es el del lado que ganaba entero, no la hora de la fusión. Las derivaciones del arranque (`seedFlows`, `reconcileTR`…) pueden hacer que lo local difiera de la base sin edición del usuario: en el peor caso esa clave se decide por `_savedAt`, como antes.
+
+### Cartera compartida con dos correos: identidad `u` y dueño de datos `du` (05/12/2026)
+
+Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo de datos tal como está.
+
+- **Dos uid.** `u` = identidad (sesión, quién lee, CAS, sondeo). `du` = de quién son los datos:
+  `mcDataUid(session)` (00-core.js:1643) devuelve el titular apuntado en `mc_datos_dueno` (`MC_DATOS_KEY`, 00-core.js:1633) para esa
+  identidad o `u` si no comparte (`mcDataUidDe`, 00-core.js:1638); `cloud.datosUid` lo expone
+  (00-core.js:2468). Sin delegación `du===u` y nada cambia.
+- **Quién apunta el dueño.** Solo la pregunta de arranque `datosPregunta` (11-app-main.js:877), que
+  llama a la RPC `datos_mi_dueno` y, si la respuesta cambió, baja la otra cartera como un inicio de
+  sesión (`freshLogin`), nunca con un push del estado vacío. Si falta la 0035 la RPC no existe y se
+  sigue con `u`.
+- **Cómo llega al servidor.** El `fetch` del cliente añade `x-aely-datos: <du>` cuando `du!==u`
+  (00-core.js:1743, salvo `prices` y `help-assistant`); la RLS de la 0035 (permisiva por membresía +
+  restrictiva por cabecera) deja solo las filas de ese titular, y las Edge Functions de banco y
+  broker usan `uidDeDatos` (`_shared/datos.ts:33`).
+- **Puerta común.** Lo local de la invitada nunca llega a la fila de X: `mcLocalEsDeDatos`
+  (00-core.js:1673) decide si lo local es de X y, si no, `mcApartarLocal` (00-core.js:1679) lo guarda
+  entero en `micartera_v3_apartado` y la base queda marcada `_sinBase` hasta adoptar la fila de X.
+  Detalle y límites en CARTERA-COMPARTIDA.md §10.
+- **Qué se desempaqueta con qué uid.** La fila de X trae las colas de absorción y las bases de
+  Metas/Plan a nombre de X, así que `syncFromCloud` y `commitCloudRead` usan `du` para `ob*`,
+  `goalSyncPull` y `planSyncPull` (11-app-main.js:959, 1000, 1001). Con `u` la invitada no adoptaba la
+  cartera de X ni sondeaba (arreglado el 05/12).
+- **Convergencia: sondeo de 45 s, sin Realtime.** El mismo sondeo de arriba (`STATE_PEEK_MS`,
+  00-core.js:5103; puerta `estadoSondeoToca`, 00-core.js:5114; efecto en 11-app-main.js:1836). Un
+  gasto o un ajuste de A mueve la revisión de `app_state`; B lo ve en el siguiente sondeo con la app
+  visible o al volver a primer plano. No hay suscripción Realtime ni migración de publicación.
+  Lo prueba `e2e-ios/dos-correos.spec.mjs` (dos contextos WebKit, nube en memoria con CAS y una RLS
+  de juguete por `user_id`; no toca la BD real).
+- **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js`,
+  `CompartirDatosSheet`; fila en 10-app-components.js:3182, montaje en :3324, solo con sesión y nube).
+  Casos: sola (Invitar / Tengo un código), titular (miembros con Quitar + Invitar a otra persona),
+  miembro (desde cuándo + Salir), sin la 0035 (aviso) y sin red (Reintentar). Usa las RPC de la 0035
+  envueltas en `cloud` (`createDataInvite`, `joinDataShare`, `leaveDataShare`, `kickDataMember`, en
+  `CLOUD_WRITES`) y la lectura `cloud.dataMembers()`. Unirse o salir no apunta el dueño: avisa,
+  cierra la hoja y recarga a los 800 ms; el arranque lo apunta. Unirse hace antes `backupState`.
+  Prueba: `e2e-ios/compartir-datos.spec.mjs` (iPhone y iPad).
 
 Candidata de entrada propia: writer singular setIncomeOwnTransfer en CLOUD_WRITES, CAS/ACK por fila y resultado parcial en operación secuencial. No incorpora marcas a source ni cambia schema; inversa individual. [Contrato y concurrencia](briefs/own-transfer-income-manual.md).
 

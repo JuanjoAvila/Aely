@@ -41,6 +41,11 @@ Lo probado aquí corre con el motor WebKit de Playwright en Windows, a tamaño d
 de iOS**: no prueba el modo «pantalla de inicio», las zonas seguras reales, el teclado, Face ID
 ni la pantalla de arranque. Todo eso queda en la lista de la sección 4.
 
+Dos móviles con la misma cuenta (`e2e-ios/dos-moviles-webkit.spec.mjs`, que reutiliza los casos de
+`e2e/dos-moviles-convergen.spec.mjs`) corre también en WebKit: cubre que los dos convergen sin perder
+ni duplicar nada con una nube simulada; NO cubre dos iPhone reales, ni la app suspendida por iOS en
+segundo plano (el segundo plano se finge con `visibilityState`).
+
 ## 6. iPad
 **No está probado en un iPad real.** Lo de abajo sale del mismo motor de pruebas, a tamaño de iPad
 de 10,2" (810x1080), en vertical y en horizontal (`MC_IOS_IPAD=1`, ver `docs/TESTING.md`).
