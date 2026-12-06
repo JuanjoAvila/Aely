@@ -43,9 +43,9 @@ t("el número no choca con la 0032/0033 de claude/vender-bd", () => {
   assert.ok(Number(file.slice(0, 4)) >= 34, file);
 });
 
-t("plazos: app_events 90, state_backups 30, lapidas_renombre_log 180", () => {
+t("plazos: app_events 365, state_backups 30, lapidas_renombre_log 180", () => {
   assert.deepEqual(P, {
-    app_events: { col: "created_at", dias: 90 },
+    app_events: { col: "created_at", dias: 365 },
     state_backups: { col: "day", dias: 30 },
     lapidas_renombre_log: { col: "created_at", dias: 180 },
   });

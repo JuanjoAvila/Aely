@@ -12,7 +12,7 @@
 --   · `lapidas_renombre_log` (0032) es un registro técnico para poder deshacer una migración puntual.
 --
 -- Plazos (detalle y motivos en docs/RETENCION.md; resumen llano en public/privacy*.html):
---   app_events ............ 90 días   (un error sin repetir en 3 meses ya no se va a investigar;
+--   app_events ............ 365 días (12 meses, decisión del dueño 06/12/2026;
 --                                       cubre de sobra el ciclo beta → main de cualquier versión)
 --   state_backups ......... 30 días   (lo que ya promete la app; ahora también sin abrirla)
 --   lapidas_renombre_log .. 180 días  (margen para devolver una lápida levantada por la 0032)
@@ -45,7 +45,7 @@ immutable
 set search_path = public, pg_temp
 as $fn$
   values
-    ('app_events'::text,           'created_at'::text, 90),
+    ('app_events'::text,           'created_at'::text, 365),
     ('state_backups'::text,        'day'::text,        30),
     ('lapidas_renombre_log'::text, 'created_at'::text, 180)
 $fn$;

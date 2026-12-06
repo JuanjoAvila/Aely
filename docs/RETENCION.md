@@ -13,7 +13,7 @@ internos. Nada que cambie un saldo.
 
 | Tabla | Qué es | Plazo | Por qué |
 |-------|--------|-------|---------|
-| `app_events` | errores, pantallas usadas y tiempos de sincronización | 90 días | Un error que no se repite en tres meses ya no se va a investigar, y cubre de sobra el paso beta → main de cualquier versión. Es lo único que lee alguien distinto del dueño del dato (el administrador): cuanto menos dure, mejor. |
+| `app_events` | errores, pantallas usadas y tiempos de sincronización | 365 días (12 meses) | Decisión del dueño (06/12/2026): un año permite comparar versiones y estacionalidad, y cubre de sobra el paso beta → main de cualquier versión. Es lo único que lee alguien distinto del dueño del dato (el administrador): cuanto menos dure, mejor. |
 | `state_backups` | copia diaria del estado para poder restaurar | 30 días | Es lo que la app ya promete y poda al abrirla; el servidor lo cumple también para quien deja de abrirla. |
 | `lapidas_renombre_log` | registro de lápidas levantadas por la migración 0032 | 180 días | Solo sirve para deshacer esa migración; seis meses de margen bastan para detectar un error. |
 | `rate_limits` | contadores de los frenos anti-abuso (incluye hashes de IP) | 2 días | Ya en la 0030: la ventana más larga de un freno es 1 día. |
@@ -33,14 +33,14 @@ saldos. (Medido el 2/12/2026: la mayor tiene 366 claves, unos KB; no es un probl
 
 | Tabla | Filas | Desde | Notas |
 |-------|-------|-------|-------|
-| `app_events` | 5.569 | 2026-07-10 | ~1.300 en 30 días; 1.026 ya con más de 90 días |
+| `app_events` | 5.569 | 2026-07-10 | ~1.300 en 30 días; 1.026 ya con más de 90 días (plazo anterior) |
 | `expenses` | 1.542 | 2026-06-18 | dato del usuario |
 | `state_backups` | 70 | 2026-11-02 | el cliente ya poda a 30 días |
 | `bank_links` · `ingest_tokens` · `profiles` · `app_state` | 7 · 3 · 3 · 3 | — | una por enlace/usuario |
 | `household_*` · `myinvestor_links` · `broker_links` | 1–2 · 1 · 0 | — | — |
 
 Lo que crece con el uso es `app_events` (por sesión) y `expenses` (por movimiento). El primero
-queda acotado a 90 días; el segundo es el dato del usuario.
+queda acotado a 365 días; el segundo es el dato del usuario.
 
 ## Cómo se aplica
 
