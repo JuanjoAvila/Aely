@@ -110,7 +110,7 @@ function makeHandler(options = {}, compiled = code) {
     const headers = { "Content-Type": "application/json" };
     if (extra.origin !== null) headers.Origin = extra.origin || "https://localhost";
     if (extra.auth !== null) headers.Authorization = extra.auth ?? "Bearer fixture-token";
-    const body = Object.hasOwn(extra, "rawBody") ? extra.rawBody : JSON.stringify(extra.body ?? { merchant });
+    const body = Object.hasOwn(extra, "rawBody") ? extra.rawBody : JSON.stringify(extra.body ?? { merchant, aiOk: true });
     const res = await handler(new Request("https://request.example.invalid/categorize", {
       method, headers, body: ["GET", "HEAD", "OPTIONS"].includes(method) ? undefined : body,
     }));
@@ -190,6 +190,17 @@ async function aiOracle(category, compiled = code) {
   assert.equal(h.calls.clients.length, 2);
   return h;
 }
+await t("sin consentimiento (aiOk) el comercio no sale hacia OpenAI", async () => {
+  for (const body of [{ merchant: "Comercio ficticio sin pistas" }, { merchant: "Comercio ficticio sin pistas", aiOk: false }]) {
+    const h = makeHandler({ key: true, category: "super" });
+    await expectResult(h, "", result("otros", "kw", { ai: "consent" }), { body });
+    assert.equal(h.calls.llm.length, 0, "sin aiOk:true no hay llamada al LLM");
+  }
+  const bad = makeHandler({ key: true });
+  const res = await bad.request("", { body: { merchant: "Comercio ficticio", aiOk: "si" } });
+  assert.equal(res.status, 400, "aiOk no booleano se rechaza");
+  assert.equal(bad.calls.llm.length, 0);
+});
 await t("el modelo acepta cada finalidad actual, incluidas las cinco de movilidad", async () => {
   for (const category of allowed) await aiOracle(category);
 });
@@ -340,7 +351,7 @@ await t("merchant se recorta a 120 caracteres y la sugerencia no envía otros ca
   const merchant = "  " + "x".repeat(125) + "  ";
   const h = makeHandler({ key: true, category: "salud", model: "fixture-model", userId: "fixture-other-user" });
   await expectResult(h, merchant, result("salud", "ai"), { body: {
-    merchant, amount: 123.45, account: "SYNTHETIC_ACCOUNT_ONLY", note: "SYNTHETIC_NOTE_ONLY",
+    merchant, aiOk: true, amount: 123.45, account: "SYNTHETIC_ACCOUNT_ONLY", note: "SYNTHETIC_NOTE_ONLY",
   } });
   const body = h.calls.llm[0].body;
   assert.deepEqual(Object.keys(body).sort(), ["max_tokens", "messages", "model", "temperature"]);

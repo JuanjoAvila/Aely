@@ -64,7 +64,7 @@ export function validInput(name: InputName, b: unknown): b is ObjectBody {
         && (v.length === 10 || /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(Date.parse(v))))
       && optional(b, "recoverGaps", (v) => typeof v === "boolean")
       && optional(b, "aspsps", (v) => Array.isArray(v) && v.every((s) => s === null || typeof s === "string"));
-    case "categorize": return text(b.merchant);
+    case "categorize": return text(b.merchant) && optional(b, "aiOk", (v) => typeof v === "boolean");
     case "broker-connect": return brokerApi(b.broker) && cred(b.a) && cred(b.b)
       && (b.broker !== "ibkr" || /^\s*\d{1,15}\s*$/.test(String(b.b))) && Object.keys(b).length === 3;
     case "broker-sync": return brokerApi(b.broker) && optional(b, "userInitiated", (v) => typeof v === "boolean");
