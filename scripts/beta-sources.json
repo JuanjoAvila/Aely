@@ -24164,6 +24164,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -29416,6 +29420,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -34202,6 +34210,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -37053,6 +37065,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -39605,6 +39621,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -43379,6 +43399,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_REINTENTO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -49155,6 +49179,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_REINTENTO_MS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -51657,6 +51685,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -56376,6 +56408,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -60198,6 +60234,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInversion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -62917,6 +62957,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -64458,6 +64502,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -67701,6 +67749,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -69805,6 +69857,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -71885,6 +71941,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -73607,6 +73667,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -74949,6 +75013,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -76279,6 +76347,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -77698,6 +77770,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -79262,6 +79338,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "conMarcaInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -80376,6 +80456,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -81824,6 +81908,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -83582,6 +83670,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -85697,6 +85789,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -86983,6 +87079,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -88541,6 +88641,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -90230,6 +90334,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -91718,6 +91826,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "native": [
@@ -93351,6 +93463,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -95637,6 +95753,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -97300,6 +97420,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -98792,6 +98916,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "native": [
@@ -100389,6 +100517,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -102611,6 +102743,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -105598,6 +105734,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -108796,6 +108936,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -110778,6 +110922,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -112278,6 +112426,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "native": [
@@ -113577,6 +113729,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -115090,6 +115246,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -116552,6 +116712,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -118703,6 +118867,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -120048,6 +120216,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -121450,6 +121622,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -122960,6 +123136,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -125022,6 +125202,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -127429,6 +127613,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -129452,6 +129640,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -131470,6 +131662,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -133484,6 +133680,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -137368,6 +137568,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -139474,6 +139678,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -141511,6 +141719,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -143612,6 +143824,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -147650,6 +147866,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -150036,6 +150256,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -152162,6 +152386,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -154063,6 +154291,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -156122,6 +156354,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -157606,6 +157842,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "edge": [
@@ -159929,6 +160169,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -161569,6 +161813,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -162884,6 +163132,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "native": [
@@ -165657,6 +165909,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -166978,6 +167234,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -169599,6 +169859,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -171845,6 +172109,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -173961,6 +174229,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -176689,6 +176961,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -177942,6 +178218,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "convivenciaImporteEn"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -179875,6 +180155,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -181848,6 +182132,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -183462,6 +183750,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -185612,6 +185904,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -186878,6 +187174,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -188505,6 +188805,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -190433,6 +190737,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -192654,6 +192962,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -194760,6 +195072,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -196878,6 +197194,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -199603,6 +199923,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -202352,6 +202676,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -205164,6 +205492,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -207682,6 +208014,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -210465,6 +210801,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -212472,6 +212812,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -215048,6 +215392,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -216797,6 +217145,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "posicionesRecompensa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -218688,6 +219040,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "accInvierte"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -220124,6 +220480,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -221914,6 +222274,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -223336,6 +223700,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -225348,6 +225716,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -227041,6 +227413,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_EXPORT_SCHEMA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -228562,6 +228938,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -231332,6 +231712,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -235540,6 +235924,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -237411,6 +237799,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -239335,6 +239727,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -241178,6 +241574,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -243073,6 +243473,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -245311,6 +245715,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
@@ -246622,6 +247030,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "SESION_KINDS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ],
     "unidades": true
