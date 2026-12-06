@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert";
 import {
   categorizar, clasificar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona, limpiarTexto,
-  recompensaTR,
+  parseFecha, recompensaTR,
 } from "../_shared/ingest_logic.ts";
 
 // ---- El bar del padre y el gasto de Splau (2026-08-06) ----
@@ -349,4 +349,21 @@ Deno.test("un pago real de TR sigue entrando como gasto", () => {
   // El comercio va detrás del « en »: una tienda «OFERTAS SL» no se tira.
   assertEquals(clasificar("Has gastado 12,00 € en OFERTAS SL", "Trade Republic"), "gasto");
   assertEquals(clasificar("76,08 € con Trade Republic Visa Card ••9116", "TIENDA GANA", "wallet"), "gasto");
+});
+
+// ---- parseFecha: ISO de los Atajos de iPhone (2026-12-06) ----
+Deno.test("parseFecha: epoch ms (Android) se lee igual que siempre", () => {
+  assertEquals(parseFecha("1796295600000"), new Date(1796295600000).toISOString());
+});
+
+Deno.test("parseFecha: ISO con y sin hora ya no cae en 1970", () => {
+  assertEquals(parseFecha("2026-12-03T10:00:00+01:00"), "2026-12-03T09:00:00.000Z");
+  assertEquals(parseFecha("2026-12-03"), "2026-12-03T00:00:00.000Z");
+});
+
+Deno.test("parseFecha: basura o vacío = hora de llegada, como antes", () => {
+  for (const t of ["basura", ""]) {
+    const ms = new Date(parseFecha(t)).getTime();
+    assertEquals(Math.abs(ms - Date.now()) < 60_000, true);
+  }
 });

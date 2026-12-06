@@ -96,6 +96,16 @@ const TRAS_EN = /\b(?:en|at)\s+(.+)$/i;
  * Fuera, pues: controles C0/C1, marcas de dirección y anchos-cero, y los espacios repetidos que
  * dejan al quitarlos.
  */
+// Epoch SOLO si son todo dígitos. Antes `parseInt` leía «2026-12-03T10:00…» como 2026 ms (1970):
+// los Atajos de iPhone mandan fecha ISO (2026-12-06). Android manda epoch ms y no cambia.
+// Basura o vacío: la hora de llegada, como siempre.
+export function parseFecha(t: string): string {
+  const s = String(t ?? "").trim();
+  const n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  const d = !isNaN(n) && n > 0 ? new Date(n) : new Date(s);
+  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
+
 export function limpiarTexto(s: string): string {
   // MOJIBAKE (bytes reales de su móvil, `dumpsys notification --noredact`, 2026-08-06): el título
   // era `10638 CORNELLA` + U+00C2 + U+009F + ` SPLAU SC`. Es UTF-8 (C2 9F) leído como Latin-1, o
