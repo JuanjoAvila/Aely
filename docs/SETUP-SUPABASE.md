@@ -751,7 +751,7 @@ mensaje si falta. Es idempotente; el bloque «CÓMO SE DESHACE» está al final 
    comportan como hasta ahora (no hay membresías). Al revés, con la 0035 y funciones viejas, el
    CORS desplegado no admite la cabecera `x-aely-datos` (la fuente ya la lleva,
    `supabase/functions/_shared/cors.ts:53`): un miembro que lee bancos desde la app falla en la
-   lectura (lo avisa `00-core.js:1739-1741`), y quien apunta por Atajo/`ingest` (sin CORS) actuaría
+   lectura (lo avisa `00-core.js:1836-1838`), y quien apunta por Atajo/`ingest` (sin CORS) actuaría
    sobre su propia cartera.
 2. **Revisar el `EXPLAIN` antes de aplicar la 0035**, sobre una copia o rama de la BD: las políticas
    de `app_state` y `expenses` llaman a `datos_dueno_delegado()` y `datos_cabecera_uid()` envueltas en

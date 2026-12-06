@@ -25,33 +25,33 @@ Antes, `syncFromCloud` (11) daba el estado ENTERO al lado con `_savedAt` mayor, 
 Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo de datos tal como está.
 
 - **Dos uid.** `u` = identidad (sesión, quién lee, CAS, sondeo). `du` = de quién son los datos:
-  `mcDataUid(session)` (00-core.js:1643) devuelve el titular apuntado en `mc_datos_dueno` (`MC_DATOS_KEY`, 00-core.js:1633) para esa
-  identidad o `u` si no comparte (`mcDataUidDe`, 00-core.js:1638); `cloud.datosUid` lo expone
-  (00-core.js:2468). Sin delegación `du===u` y nada cambia.
-- **Quién apunta el dueño.** Solo la pregunta de arranque `datosPregunta` (11-app-main.js:877), que
+  `mcDataUid(session)` (00-core.js:1740) devuelve el titular apuntado en `mc_datos_dueno` (`MC_DATOS_KEY`, 00-core.js:1730) para esa
+  identidad o `u` si no comparte (`mcDataUidDe`, 00-core.js:1735); `cloud.datosUid` lo expone
+  (00-core.js:2568). Sin delegación `du===u` y nada cambia.
+- **Quién apunta el dueño.** Solo la pregunta de arranque `datosPregunta` (11-app-main.js:879), que
   llama a la RPC `datos_mi_dueno` y, si la respuesta cambió, baja la otra cartera como un inicio de
   sesión (`freshLogin`), nunca con un push del estado vacío. Si falta la 0035 la RPC no existe y se
   sigue con `u`.
 - **Cómo llega al servidor.** El `fetch` del cliente añade `x-aely-datos: <du>` cuando `du!==u`
-  (00-core.js:1743, salvo `prices` y `help-assistant`); la RLS de la 0035 (permisiva por membresía +
+  (00-core.js:1840, salvo `prices` y `help-assistant`); la RLS de la 0035 (permisiva por membresía +
   restrictiva por cabecera) deja solo las filas de ese titular, y las Edge Functions de banco y
   broker usan `uidDeDatos` (`_shared/datos.ts:33`).
 - **Puerta común.** Lo local de la invitada nunca llega a la fila de X: `mcLocalEsDeDatos`
-  (00-core.js:1673) decide si lo local es de X y, si no, `mcApartarLocal` (00-core.js:1679) lo guarda
+  (00-core.js:1770) decide si lo local es de X y, si no, `mcApartarLocal` (00-core.js:1776) lo guarda
   entero en `micartera_v3_apartado` y la base queda marcada `_sinBase` hasta adoptar la fila de X.
   Detalle y límites en CARTERA-COMPARTIDA.md §10.
 - **Qué se desempaqueta con qué uid.** La fila de X trae las colas de absorción y las bases de
   Metas/Plan a nombre de X, así que `syncFromCloud` y `commitCloudRead` usan `du` para `ob*`,
-  `goalSyncPull` y `planSyncPull` (11-app-main.js:959, 1000, 1001). Con `u` la invitada no adoptaba la
+  `goalSyncPull` y `planSyncPull` (11-app-main.js:961, 1002, 1003). Con `u` la invitada no adoptaba la
   cartera de X ni sondeaba (arreglado el 05/12).
 - **Convergencia: sondeo de 45 s, sin Realtime.** El mismo sondeo de arriba (`STATE_PEEK_MS`,
-  00-core.js:5103; puerta `estadoSondeoToca`, 00-core.js:5114; efecto en 11-app-main.js:1836). Un
+  00-core.js:5234; puerta `estadoSondeoToca`, 00-core.js:5245; efecto en 11-app-main.js:1841). Un
   gasto o un ajuste de A mueve la revisión de `app_state`; B lo ve en el siguiente sondeo con la app
   visible o al volver a primer plano. No hay suscripción Realtime ni migración de publicación.
   Lo prueba `e2e-ios/dos-correos.spec.mjs` (dos contextos WebKit, nube en memoria con CAS y una RLS
   de juguete por `user_id`; no toca la BD real).
 - **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js`,
-  `CompartirDatosSheet`; fila en 10-app-components.js:3182, montaje en :3324, solo con sesión y nube).
+  `CompartirDatosSheet`; fila en 10-app-components.js:3220, montaje en :3362, solo con sesión y nube).
   Casos: sola (Invitar / Tengo un código), titular (miembros con Quitar + Invitar a otra persona),
   miembro (desde cuándo + Salir), sin la 0035 (aviso) y sin red (Reintentar). Usa las RPC de la 0035
   envueltas en `cloud` (`createDataInvite`, `joinDataShare`, `leaveDataShare`, `kickDataMember`, en

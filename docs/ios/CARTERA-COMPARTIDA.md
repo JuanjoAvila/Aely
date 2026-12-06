@@ -1,6 +1,9 @@
 # Cartera compartida: dos correos, una sola cartera
 
-Diseño (03/12/2026). Nada de esto está construido todavía: es el plano para hacerlo en paquetes.
+Diseño (03/12/2026), ya construido: el servidor llegó a `main` con la 4.26.285 y el cliente se
+integra sobre ella (06/12/2026). Las citas `fichero:línea` que nombran una función están al día con ese
+cliente; las listas de números sueltos del §4 son del código del 03/12, antes de construirlo: inventario de
+lo que se revisó, no la posición actual.
 
 ## 1. Qué se pide
 
@@ -10,8 +13,8 @@ Lo que apunta una lo ve la otra. La opción «el mismo correo en los dos móvile
 
 Lo que ya existe y se reutiliza:
 
-- Fusión a tres vías del estado (`fusionarEstado3`, `src/modules/00-core.js:4795`) y sondeo
-  ligero de la revisión (`peekStateRevision`, `00-core.js:1656`). Dos móviles sobre la misma
+- Fusión a tres vías del estado (`fusionarEstado3`, `src/modules/00-core.js:5127`) y sondeo
+  ligero de la revisión (`peekStateRevision`, `00-core.js:1874`). Dos móviles sobre la misma
   fila de `app_state` ya convergen: eso es justo lo que hace falta aquí.
 - El patrón de Hogar para invitar (código largo con caducidad, freno de intentos y tope global,
   `supabase/migrations/0028_hogar_endurecer.sql:82-158`; funciones `security definer` sin
@@ -108,15 +111,15 @@ que, con la cabecera, sea imposible mezclar filas propias y del titular en una m
 
 Pieza nueva en `00-core.js`: `mcDataUid(session)` (uid de datos, cacheado por identidad en
 `localStorage` para funcionar sin red) y el `fetch` del cliente de Supabase envuelto para añadir
-`x-aely-datos` cuando el uid de datos no es el propio (`createClient`, `00-core.js:1632`, opción
+`x-aely-datos` cuando el uid de datos no es el propio (`createClient`, `00-core.js:1850`, opción
 `global.fetch`). Así la cabecera llega también a `functions.invoke`.
 
 Lecturas que hoy NO filtran por `user_id` y se fían de la RLS (con dos filas visibles
 `maybeSingle` fallaría o mezclaría): **añadir `.eq('user_id', mcDataUid(...))`**
 
-- `pullState` `00-core.js:1651` · `peekStateRevision` `:1658` · `pullExpenses` `:1710`
-- `bankLinks` `:2310`
-- `getIngestToken` `:2393` se queda **por identidad** (el token es de la persona, ver §5).
+- `pullState` `00-core.js:1867` · `peekStateRevision` `:1874` · `pullExpenses` `:1918`
+- `bankLinks` `:2590`
+- `getIngestToken` `:2677` se queda **por identidad** (el token es de la persona, ver §5).
 
 Usos de `session.user.id` / `current.user.id` como dueño de datos → `mcDataUid(session)`:
 `00-core.js` 1599, 1664 (comprobación de titular en `pushState`), 1729, 1732, 1749, 1780, 1782,
@@ -124,9 +127,9 @@ Usos de `session.user.id` / `current.user.id` como dueño de datos → `mcDataUi
 1922, 1931, 1935, 1943, 1953, 1954, 1958, 1966, 1967, 1969, 1973, 1978, 1988, 1995, 2059, 2062,
 2066, 2067, 2070, 2075, 2110, 2114, 2120, 2137, 2138, 2145, 3005, 4053. Revisar uno a uno
 2374, 2386 (`setIngestToken`: identidad), 2403, 2419, 2468, 2488, 2534-2576 (Hogar: identidad).
-`backupState`/`listBackupDays`/`getBackup` `:2211-2233` reciben ya el uid: se les pasa el de datos.
+`backupState`/`listBackupDays`/`getBackup` `:2437-2465` reciben ya el uid: se les pasa el de datos.
 Las comprobaciones `obConfirmedCanUpload(e, uid, sb)` y el `obConfirmed*` por uid
-(`00-core.js:1665-1666`, `:1852-1858`) siguen igual con el uid de datos: el registro local de
+(`00-core.js:3300`, `:1949-1955`) siguen igual con el uid de datos: el registro local de
 confirmaciones queda bajo el titular y empieza vacío en el móvil del invitado.
 
 `src/modules/11-app-main.js`: `uid`/`u` = uid de datos en 489, 494, 508, 530, 552, 561, 568,
@@ -134,10 +137,10 @@ confirmaciones queda bajo el titular y empieza vacío en el móvil del invitado.
 918) pasa a ser el uid de datos. **Si `datos_mi_dueno()` cambia** (unirse, salir, expulsado) se
 trata como cambio de cuenta: ruta `freshLogin` con `dropTx` (918), nunca como «nube vacía».
 
-Otros: `10-app-components.js:127`, `04-tab-gastos.js:621`, `14-v4-screens.js:2894`.
+Otros: `10-app-components.js:127`, `04-tab-gastos.js:625`, `14-v4-screens.js:2910`.
 
 Modo pruebas: las RPC nuevas que escriben (`createDataInvite`, `joinDataShare`,
-`leaveDataShare`, `kickDataMember`) van a `CLOUD_WRITES` (`00-core.js:3201`);
+`leaveDataShare`, `kickDataMember`) van a `CLOUD_WRITES` (`00-core.js:3500`);
 `tests/security.test.mjs` ya aborta si falta una.
 
 ## 5. Bancos, Atajos y funciones
@@ -153,7 +156,7 @@ Modo pruebas: las RPC nuevas que escriben (`createDataInvite`, `joinDataShare`,
   disconnect`, `broker-sync:20-21`, `broker-connect/disconnect`. `bank-callback:233` ya usa
   `link.user_id` y no cambia. El cupo `rateLimit` pasa a ir por titular: los dos comparten tope.
 - **Cupo PSD2**: hoy el tope de lecturas automáticas vive en `localStorage` de cada móvil
-  (`08-motor-bank.js:6189-6250`, `bankAutoToca`). Dos móviles = el doble de lecturas y riesgo de
+  (`08-motor-bank.js:6711-6785`, `bankAutoToca`). Dos móviles = el doble de lecturas y riesgo de
   que el banco caduque el permiso. Se añade un tope en servidor para lecturas automáticas por
   titular y banco en `bank-sync` (mismo criterio: 6 h, 3 al día) antes de abrir la función a
   un segundo móvil.
@@ -288,25 +291,25 @@ nuevo funciona igual que hoy (`datos_mi_dueno` inexistente → uid propio), como
 
 - **R11, arreglo u → du (P6, 05/12/2026): por qué la invitada no adoptaba la cartera de X.** Con dos
   correos hay dos uid: la IDENTIDAD `u` (quien tiene la sesión) y el dueño de los datos `du`
-  (`cloud.datosUid(s)`, 00-core.js:2468; `11-app-main.js:904` en `syncFromCloud`). La fila de X
+  (`cloud.datosUid(s)`, 00-core.js:2568; `11-app-main.js:906` en `syncFromCloud`). La fila de X
   lleva las colas de absorción (`obAbsorbedConfirmed`) empaquetadas a nombre de X, y las bases de
   Metas y Plan son de la cartera, no de quien la mira. `syncFromCloud` las desempaquetaba con `u`:
   salía null, se bloqueaban las escrituras de absorción (`obAbsorbedWriteBlocked`) y Metas/Plan
   quedaban inválidos. Efecto medido: B nunca adoptaba la fila de X (cuentas = [], `sinBase`), su
-  sondeo no miraba (`lecturaLista:false`, puerta `estadoSondeoToca` en 00-core.js:5114) y solo veía
+  sondeo no miraba (`lecturaLista:false`, puerta `estadoSondeoToca` en 00-core.js:5245) y solo veía
   lo de A al volver a primer plano o al reiniciar. Ahora `ob*`, Metas y Plan se leen con `du`
-  (`11-app-main.js:950` `obConfirmedMerge(…,du)`, `:991` `goalSyncPull(…,du,…)`, `:992`
-  `planSyncPull(…,du,…)`; comentario del porqué en `:920-924`). Sin delegación `du===u` y no cambia
+  (`11-app-main.js:961` `obConfirmedMerge(…,du)`, `:1002` `goalSyncPull(…,du,…)`, `:1003`
+  `planSyncPull(…,du,…)`; comentario del porqué en `:922-926`). Sin delegación `du===u` y no cambia
   nada. Lo vigila `e2e-ios/dos-correos.spec.mjs` («R11 sin volver», sin `test.fail`): rojo al
   devolver `11-app-main.js` al de antes del arreglo, verde con él (webkit iPhone y iPad).
 - **Colas de absorción guardadas con la identidad (`_obabs_<u>`, `_oback_<u>`): no se migran.** Son
   de la cartera propia de la invitada y cada entrada lleva su `owner`; pasarlas a X podría ocultar o
-  borrar gastos de X que casen por día e importe (`11-app-main.js:953` explica el porqué). Vuelven a
+  borrar gastos de X que casen por día e importe (`11-app-main.js:955` explica el porqué). Vuelven a
   contar si ella sale de la cartera compartida.
 - **Limitación 1: al cerrar sesión la invitada deja en el móvil las colas de absorción de du=X.**
   Las bases y conflictos de Metas y Plan ya se borran con `du` (y con `u` si difiere,
-  `11-app-main.js:1717-1719`), pero la partición de confirmadas (`obConfirmedStorageKey(owner)`) y el
-  aviso se limpian solo con la identidad (`:1706-1711`), así que `_oback_`/`_obabs_` de X se quedan en
+  `11-app-main.js:1722-1724`), pero la partición de confirmadas (`obConfirmedStorageKey(owner)`) y el
+  aviso se limpian solo con la identidad (`:1711-1716`), así que `_oback_`/`_obabs_` de X se quedan en
   el disco. No se mezclan con nada (cada entrada lleva su `owner`).
 - **Cerrada (p6-ack-du, 05/12): ACK, aviso de conflictos y reintento de absorciones usan `du`.**
   `retryObAbsorbedCloud` (`11-app-main.js:493-501`, `getOwner` devuelve `du`), `goalSyncAck`/`planSyncAck`

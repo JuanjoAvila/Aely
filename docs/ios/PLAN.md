@@ -30,7 +30,7 @@ Evidencia: `fichero:línea` sobre `main` (4.26.274). JS = `src/modules/`, Java =
 | Vibración | `AelyHapticsPlugin.java:25-40` | IMPOSIBLE (Safari no vibra) | ADAPTAR (Core Haptics) | Ninguno: es adorno |
 | Guardar ficheros (exportar) | `FileSaver.java:59-79` | `<a download>` (`02-ui-shared.js:542`), a probar | ADAPTAR (hoja Compartir) | — |
 | Actualizaciones | APK + OTA Capgo (`12-boot.js:166-437`), vigilante cada 15 min | IGUAL: service worker de la web (`public/sw.js`) | Capgo tiene iOS; revisar norma de App Store | — |
-| Botón atrás | `backButton` (`11-app-main.js:2243`) | History API (`11:2054`); gesto de borde de Safari | No existe en iOS | — |
+| Botón atrás | `backButton` (`11-app-main.js:2243`) | History API (`02-ui-shared.js:2242`, `popstate`); gesto de borde de Safari | No existe en iOS | — |
 
 Ramas que hoy dan por hecho «nativo = Android» y habría que separar por plataforma antes de publicar la nativa: telemetría `platform:'android'` (`00-core.js:2418,2467,2487`), avisos de «actualizar APK» (`10-app-components.js:83,1828,2720`; `12-boot.js:517`), vuelta del banco (`00-core.js:2238-2243`). Detalle en `NATIVO.md`.
 
