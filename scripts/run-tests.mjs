@@ -394,6 +394,7 @@ const steps = [
   ["datos-compartidos-sql", ["node", "tests/datos-compartidos-sql.test.mjs"]],
   ["datos-myinvestor-sql", ["node", "tests/datos-myinvestor-sql.test.mjs"]],
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
+  ["rls-cobertura", ["node", "tests/rls-cobertura.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
   ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
