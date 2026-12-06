@@ -101,12 +101,13 @@ async function dosCorreos(browser, baseURL, info) {
   }
   const alVolver = async (page) => { await page.evaluate(() => window.__ponVis("hidden")); await page.waitForTimeout(300); await page.evaluate(() => window.__ponVis("visible")); };
   const importes = (page) => page.evaluate(() => (loadState().expenses || []).map((x) => x.amount).sort((a, b) => a - b));
-  /* Quietud sin ping-pong. Desde que B adopta la fila de X, cada lectura que fusiona acaba en una subida
-     suya (a veces sin cambiar nada de `data`) y A todavía corre sus arreglos de una vez tras leer
-     (`_catRulesSeed`, `_fixMovInvasion2`…): medido, dos o tres subidas que se apagan solas en unos 6 s.
+  /* Quietud sin ping-pong. Tras leer, A todavía corre sus arreglos de una vez (`_catRulesSeed`,
+     `_fixMovInvasion2`…) y B sube lo que la fusión le cambia: medido, dos o tres subidas que se apagan solas en unos 6 s.
      La ventana fija de antes (6 s) las cazaba. Ahora: 1) asentar, hasta 6 s sin ninguna subida (un rebote
      A↔B de verdad no se apaga y agota los 45 s); 2) 20 s quietos (unas 13 vueltas del sondeo a 1,5 s)
-     con como mucho UN PATCH de B, ninguno de A, ningún choque de CAS y ningún gasto nuevo. */
+     con como mucho UN PATCH de B, ninguno de A, ningún choque de CAS y ningún gasto nuevo. Y en TODA la prueba,
+     ninguna subida de B que solo cambie el sello (`_savedAt`/`lastSync`): era la de después de cada lectura que
+     fusionaba, con las confirmadas de X comparadas con la identidad (p-dc-menores, 06/12/2026). */
   const quietud = async (page) => {
     const subidas = () => requests.filter((r) => r.table === "app_state" && r.method === "PATCH");
     await expect.poll(() => Date.now() - Math.max(0, ...subidas().map((r) => r.at)), { timeout: 45_000, intervals: [500] }).toBeGreaterThan(PEEK_TEST_MS * 4);
@@ -116,6 +117,8 @@ async function dosCorreos(browser, baseURL, info) {
     expect(parches.filter((r) => r.actor === "A"), "A no vuelve a subir " + ver).toHaveLength(0);
     expect(parches.filter((r) => r.actor === "B").length, "B sube como mucho una vez " + ver).toBeLessThanOrEqual(1);
     expect(nube.gastos).toHaveLength(n);
+    const enBlanco = subidas().filter((r) => r.actor === "B" && Array.isArray(r.cambia) && r.cambia.every((k) => k === "_savedAt" || k === "lastSync"));
+    expect(enBlanco, "B no sube sin nada nuevo " + JSON.stringify(subidas().filter((r) => r.actor === "B").map((r) => r.cambia))).toHaveLength(0);
   };
   const cerrar = async () => { const ev = JSON.stringify({ gastos: nube.gastos, requests, errors }, null, 2); await writeFile(info.outputPath("evidencia.json"), ev); for (const c of contexts) await c.close(); };
   return { nube, requests, errors, movil, apuntar, alVolver, importes, quietud, cerrar };
