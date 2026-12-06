@@ -142,5 +142,12 @@ t("0030: purga diaria idempotente que solo llama a la función de la 0019", () =
   assert.ok(/window_start < now\(\) - interval '2 days'/.test(m19), "si cambia el margen de la purga, revisar las ventanas de los frenos");
 });
 
+t("delete-account borra los buckets de rate_limits con el uid, y después de Auth", () => {
+  const da = rd("supabase/functions/delete-account/index.ts");
+  const i = da.indexOf('.from("rate_limits").delete().like("bucket", "%" + user.id + "%")');
+  assert.ok(i > 0, "falta el borrado de rate_limits por uid (réplica en aislamiento-dos-usuarios)");
+  assert.ok(i > da.indexOf("admin.auth.admin.deleteUser(user.id)"), "antes de Auth dejaría sin freno los reintentos si Auth falla");
+});
+
 if (fallos) { console.error(`seguridad-hogar-eventos: ${fallos} fallo(s)`); process.exit(1); }
 console.log("seguridad-hogar-eventos: OK");

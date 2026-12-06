@@ -136,7 +136,8 @@ const TABLAS = [
 // Sin dueño: solo service_role. Ni B ni anon deben ver una fila.
 const SIN_DUENO = [
   { t: "cron_secrets", sembrar: `insert into public.cron_secrets (name) values ('aisla')` },
-  { t: "rate_limits", sembrar: `insert into public.rate_limits (bucket, hits) values ('delete-account:${A}', 1)` },
+  // El uid va dentro del texto del bucket: «de A» es el bucket que lo contiene. El de B no se puede tocar.
+  { t: "rate_limits", de: (u) => `bucket like '%${u}%'`, sembrar: `insert into public.rate_limits (bucket, hits) values ('delete-account:${A}', 1), ('mi-401-tras-refresco:${A}:3', 1), ('delete-account:${B}', 1)` },
 ];
 
 const CLAIMS = (u, rol = "authenticated") => JSON.stringify(u ? { sub: u, role: rol } : { role: rol });
@@ -180,7 +181,7 @@ function sembrar() {
 function huellaNoDe(u) {
   const out = {};
   for (const x of TABLAS) out[x.t] = psql(`select count(*)||':'||coalesce(md5(string_agg(t::text, '|' order by t::text)), '-') from public.${x.t} t where not (${x.de(u)});`).out.trim();
-  for (const x of SIN_DUENO) out[x.t] = psql(`select count(*)||':'||coalesce(md5(string_agg(t::text, '|' order by t::text)), '-') from public.${x.t} t;`).out.trim();
+  for (const x of SIN_DUENO) out[x.t] = psql(`select count(*)||':'||coalesce(md5(string_agg(t::text, '|' order by t::text)), '-') from public.${x.t} t${x.de ? ` where not (${x.de(u)})` : ""};`).out.trim();
   return out;
 }
 
@@ -290,7 +291,11 @@ delete from public.ingest_tokens where user_id = '${A}';
 delete from public.data_share_members where member_id = '${A}';
 commit;
 -- auth.admin.deleteUser (GoTrue, como supabase_auth_admin)
-delete from auth.users where id = '${A}';`);
+delete from auth.users where id = '${A}';
+-- tras Auth: los buckets de rate_limits con el uid de A dentro del texto
+begin; set local role service_role;
+delete from public.rate_limits where bucket like '%${A}%';
+commit;`);
       const restos = psql(`select c.table_name||'.'||c.column_name from information_schema.columns c
         join information_schema.tables t using (table_schema, table_name)
         where c.table_schema='public' and t.table_type='BASE TABLE' and c.data_type='uuid' order by 1;`).out.trim().split(/\r?\n/)
@@ -300,7 +305,7 @@ delete from auth.users where id = '${A}';`);
       const buckets = psql(`select count(*) from public.rate_limits where bucket like '%${A}%';`).out.trim();
       assert.deepEqual(restos, [], "filas de A tras borrar la cuenta");
       assert.deepEqual(huellaNoDe(A), antesB, "el borrado de A tocó filas que no eran suyas");
-      if (buckets !== "0") console.log(`  · hallazgo (no bloquea): rate_limits conserva ${buckets} bucket(s) con el uid de A hasta la purga diaria (0030)`);
+      assert.equal(buckets, "0", "rate_limits conserva buckets con el uid de A: delete-account debe borrarlos");
     });
     console.log("aislamiento-dos-usuarios: OK (" + sondas.length + " sondas)");
   } finally {
