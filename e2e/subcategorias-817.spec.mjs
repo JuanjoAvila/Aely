@@ -34,6 +34,13 @@ test("es: elegir sub al apuntar, etiqueta, desglose y filtro por sub",async({pag
   await expect(sheet.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed","false");
   for(const d of "12") await sheet.locator(".v4-keys").getByRole("button",{name:d,exact:true}).click();
   await page.waitForTimeout(350);
+  // La fila de subs entera a la vista: ni cortada por el numérico (sticky) ni por el borde del cuerpo.
+  await expect.poll(async()=>page.evaluate(()=>{
+    const f=document.querySelector('[data-testid="ap-subs"]'), k=document.querySelector('.v4-exp-sheet .v4-keys'), b=f&&f.closest(".v4-ficha-body");
+    if(!f||!k||!b) return "falta";
+    const r=f.getBoundingClientRect(), rk=k.getBoundingClientRect(), rb=b.getBoundingClientRect();
+    return r.bottom<=rk.top+0.5&&r.bottom<=rb.bottom+0.5&&b.scrollHeight-b.clientHeight<=1?"ok":[r.bottom,rk.top,rb.bottom,b.scrollHeight-b.clientHeight].join("/");
+  }),{timeout:3000}).toBe("ok");
   if(CAPT) await page.screenshot({path:CAPT+"/1-apuntar-salud-farmacia.png"});
   await sheet.locator(".v4-cta").click(); await expect(sheet).toHaveCount(0);
   const guardado=await page.evaluate(()=>{ const s=mcLoadRaw("micartera_v3"); const e=s.expenses.find(x=>x.merchant==="Farmacia Collado");
@@ -72,5 +79,17 @@ test("es: elegir sub al apuntar, etiqueta, desglose y filtro por sub",async({pag
   const lista=gastosRoot(page).locator(".nm");
   await expect(lista.filter({hasText:"Farmacia Collado"})).toBeVisible();
   await expect(lista.filter({hasText:"Clinica Dental"})).toHaveCount(0);
+  // La cifra grande rueda sus dígitos al cambiar: se fotografía (y se comprueba) ya quieta.
+  await expect(gastosRoot(page).locator('[data-testid="gastos-cifra"]')).toHaveText(/^12,00\s€$/);
+  await page.evaluate(()=>Promise.all([...document.querySelectorAll(".gx-num")].flatMap(e=>e.getAnimations({subtree:true}).map(a=>a.finished))));
+  const tiras=await gastosRoot(page).locator(".gx-num-ent .gx-dig-tira, .gx-num-dec .gx-dig-tira").evaluateAll(ts=>ts.map(t=>{
+    const m=new DOMMatrix(getComputedStyle(t).transform); return Math.abs(Math.round(m.m42/t.getBoundingClientRect().height*10));}));
+  expect(tiras).toEqual([1,2,0,0]);
   if(CAPT) await page.screenshot({path:CAPT+"/4-filtro-salud-farmacia.png"});
+  // Inicio no cambia con #817: solo se fotografía para compararlo a ojo.
+  if(CAPT){
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    await page.waitForTimeout(700);
+    await page.screenshot({path:CAPT+"/5-inicio.png"});
+  }
 });

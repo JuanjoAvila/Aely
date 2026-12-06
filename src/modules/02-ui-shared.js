@@ -3530,9 +3530,12 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
      por 2 px y desbordaba por 3 subía y bajaba sin fin dentro del layout effect y la app caía al
      pulsar «+» (React #185, QA 4.26.272 con letra Pequeña a 393×727, 1/12/2026). */
   const filasTopeRef=useRef(null), filasTopeClaveRef=useRef("");
+  /* #817: la fila de subcategorías también ocupa alto. Sin contarla, al elegir Salud aparecía bajo las
+     dos filas de baldosas y quedaba cortada contra el numérico (verificador, captura 1 de Apuntar). */
+  const conSubs=!!onSub&&!isIn&&subsOf(category).length>0;
   useLayoutEffect(function(){
     if(!catRowsMax||todasEnFila) return undefined;
-    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb].join("|");
+    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb,conSubs].join("|");
     if(filasTopeClaveRef.current!==clave){ filasTopeClaveRef.current=clave; filasTopeRef.current=null; }
     const mide=function(){
       const body=bodyRef.current, hoja=body&&body.parentElement; if(!hoja) return;
@@ -3568,7 +3571,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     const alCambiarAlto=function(){ filasTopeRef.current=null; cuando(); };
     window.addEventListener("resize",alCambiarAlto);
     return function(){ clearTimeout(tm); window.removeEventListener("resize",alCambiarAlto); };
-  },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept]);
+  },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept,conSubs]);
   /* El borde de la hoja no parte por la mitad lo que hay detrás (crítico de la v5: en Apuntar a 393,
      la línea «gastado en septiembre · …»; y en la ficha, el total a 360 o un movimiento a 412). Si el
      borde cae dentro de un texto de la pantalla de detrás, sube lo justo para taparlo entero, con
