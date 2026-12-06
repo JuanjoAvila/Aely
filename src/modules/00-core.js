@@ -464,6 +464,16 @@ function subPon(map,e,sub){
   if(v) out[k]=v; else delete out[k];
   return out;
 }
+/* Editar importe/fecha/comercio (o el ACK de un renombrado) cambia `keyOfExpense`: la sub se
+   muda a la clave nueva, o se quedaba huérfana y el gasto volvía a «sin concretar» en todos los
+   móviles. Si la principal cambió y la sub no le vale, se cae. */
+function subRekey(s,old,next){
+  const m=s&&s.subcats,k=old&&keyOfExpense(old),v=m&&typeof m==="object"&&k?m[k]:null;
+  if(!v||!next||keyOfExpense(next)===k&&resolveSub(next.category,v))return s;
+  const out=Object.assign({},m);delete out[k];
+  const nv=resolveSub(next.category,v);if(nv)out[keyOfExpense(next)]=nv;
+  return Object.assign({},s,{subcats:out});
+}
 function subName(id){ return t("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 
@@ -3779,7 +3789,7 @@ function expenseRenameAck(s,orig,intent,ack){
     if(!e.notePending&&(e.noteEditAt||0)===(orig.noteEditAt||0)&&e.note===orig.note&&ack.nota_edit){after.note=ack.nota||undefined;after.noteEdited=true;}
     return after;
   });
-  return before?rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after)),before,after):s;
+  return before?subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{expenses:rows},lapidasAlRenombrar(s,before,after)),before,after),before,after):s;
 }
 // → {deleted[, deletedAt]}. La lista local, tal cual, si la nube no aporta nada: la leen los `useMemo`.
 function lapidasUnion(local, nube){

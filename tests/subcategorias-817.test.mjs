@@ -109,5 +109,27 @@ t("no viaja en la fila de la tabla: `subcats` va con el estado (sin columna ni m
   assert.deepEqual(JSON.parse(JSON.stringify(base.subcats)), { a: "farmacia" });
 });
 
+t("sync: dos móviles ponen subs distintas y se fusionan clave a clave (fusionarEstado3)", () => {
+  const k1 = cli.keyOfExpense(farm), k2 = cli.keyOfExpense(dent);
+  const base = { _savedAt: 1, subcats: {} };
+  const local = { _savedAt: 2, subcats: { [k1]: "farmacia" } };
+  const nube = { _savedAt: 3, subcats: { [k2]: "dentista" } };
+  const r = cli.fusionarEstado3(cli.estadoSyncBase(base), local, nube);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.estado.subcats)), { [k1]: "farmacia", [k2]: "dentista" });
+  assert.equal(r.conflictos.length, 0);
+});
+
+t("editar importe/fecha/comercio muda la sub a la clave nueva (no se pierde)", () => {
+  const st = { subcats: cli.subPon({}, farm, "farmacia") };
+  const upd = Object.assign({}, farm, { amount: 14, merchant: "Farmacia Sol" });
+  const r = cli.subRekey(st, farm, upd);
+  assert.equal(cli.subOf(upd, r), "farmacia");
+  assert.equal(Object.keys(r.subcats).length, 1);
+  assert.equal(cli.subRekey(st, farm, farm), st, "sin cambio de clave, mismo estado");
+  const aIngreso = Object.assign({}, upd, { category: "ingreso" });
+  assert.equal(Object.keys(cli.subRekey(st, farm, aIngreso).subcats).length, 0, "la sub no vale bajo otra principal");
+  assert.equal(cli.subRekey({}, farm, upd).subcats, undefined);
+});
+
 if (failed) { console.error(`\n${failed} fallo(s)`); process.exit(1); }
 console.log("OK");

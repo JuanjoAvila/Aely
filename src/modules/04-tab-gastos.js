@@ -1232,9 +1232,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       ["category","noCard"].forEach(function(k){if(upd[k]!==orig[k])pending[k]=upd[k];});
       if(Object.keys(pending).length)upd.expenseEditPending=pending;
     }
-    set(function(s){ return rekeyFixedPaymentExpense(Object.assign({},s,{
+    set(function(s){ return subRekey(rekeyFixedPaymentExpense(Object.assign({},s,{
       expenses:s.expenses.map(function(x){ return x.id===orig.id?upd:x; })
-    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd))),orig,upd); });
+    },soloNombreBanco?lapidasAlRenombrar(s,orig,upd):lapidasAlEditar(s,expenseDeletionKey(orig),expenseDeletionKey(upd))),orig,upd),orig,upd); });
     // Borrado y alta en la nube, en orden y detrás de la edición anterior (`subeEdicionesDeGasto`).
     if(cloud.enabled()){ editCola.current.pend.push({orig:orig, upd:upd}); subeEdicionesDeGasto(editCola.current); }
     sincroniza(upd); showToast(t(splitByEdit?"g_auto_edit_separated":"g_edited"));
