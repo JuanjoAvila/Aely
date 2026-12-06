@@ -997,9 +997,29 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       ok:t(warnings.length?"f_receipt_other_payment":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
   };
   // Marca/desmarca un gasto como "no tarjeta" (bizum/transferencia) para que no cuente el round-up TR.
+  // La decisión queda en `expenseEditPending` hasta el acuse: sin red o con el dueño de los datos
+  // sin saber, la escritura no llega (null), y antes la primera bajada la revertía en silencio
+  // con la fila vieja de la nube (p2d, 04/12/2026). Se guarda como booleano para que «quitar»
+  // también sobreviva al reinicio (un undefined no se serializa).
   const setCardFlag=function(ex,noCard){
-    set(function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{noCard:noCard?true:undefined}):e; })}); });
-    if(cloud.enabled()) cloud.setExpenseNoCard(ex,noCard).catch(function(){});   // durable en la tabla
+    const v=!!noCard;
+    set(function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{noCard:v?true:undefined,expenseEditPending:Object.assign({},e.expenseEditPending,{noCard:v})}):e; })}); });
+    if(!cloud.enabled()) return;
+    const suelta=function(){
+      set(function(s){ let hit=false; const exp=s.expenses.map(function(e){
+        if(e.id!==ex.id||!e.expenseEditPending||e.expenseEditPending.noCard!==v) return e;
+        hit=true; const rest=Object.assign({},e.expenseEditPending); delete rest.noCard;
+        const out=Object.assign({},e); if(Object.keys(rest).length) out.expenseEditPending=rest; else delete out.expenseEditPending; return out;
+      }); return hit?Object.assign({},s,{expenses:exp}):s; });
+    };
+    // Tres reintentos espaciados cubren lo que tarda en saberse el dueño o en volver la red; si
+    // no hay acuse, la marca sigue pendiente y la bajada no la pisa.
+    const sube=function(n){
+      cloud.setExpenseNoCard(ex,v).then(function(r){ return !!(r&&r.acknowledged); },function(){ return false; }).then(function(ok){
+        if(ok) suelta(); else if(n<3) setTimeout(function(){ sube(n+1); },[5000,15000,45000][n]);
+      });
+    };
+    sube(0);
   };
   // Cambia el BANCO de un gasto manual (petición 2026-07-18). Solo manuales: los de OB/TR ya
   // vienen con su banco real y cambiárselo sería mentirse.

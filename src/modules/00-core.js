@@ -1721,12 +1721,133 @@ function hhCodigoFlojo(hh, nowMs){
   return isFinite(ms)&&ms<(nowMs!=null?nowMs:Date.now());
 }
 
+/* CARTERA COMPARTIDA CON DOS CORREOS (docs/ios/CARTERA-COMPARTIDA.md, 03/12/2026). Sus padres
+   entran cada uno con SU correo y ven las mismas cuentas: el invitado trabaja sobre las filas del
+   titular. `mcDataUid(session)` es el uid de los DATOS (el de la identidad si no comparte) y se
+   recuerda por identidad en localStorage, porque sin red hay que seguir sabiendo de quién es la
+   cartera. Solo lo cambia una respuesta de `datos_mi_dueno`: sin la migración 0035 la RPC no existe
+   y todo queda como antes. Hogar, el token del Atajo y la telemetría siguen siendo de la identidad. */
+const MC_DATOS_KEY="mc_datos_dueno", MC_DATOS_CLIENTE=1;
+const MC_UUID_RE=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+function mcDatosMapa(){
+  try{ const m=JSON.parse(localStorage.getItem(MC_DATOS_KEY)||"{}"); return m&&typeof m==="object"&&!Array.isArray(m)?m:{}; }catch(e){ return {}; }
+}
+function mcDataUidDe(me){
+  if(!me) return null;
+  const d=mcDatosMapa()[me];
+  return typeof d==="string"&&MC_UUID_RE.test(d)?d:me;
+}
+function mcDataUid(session){ return mcDataUidDe(session&&session.user&&session.user.id||null); }
+function mcDatosRecordar(me,owner){
+  if(!me) return;
+  const m=mcDatosMapa();
+  // Lo propio también se apunta: «es mío, confirmado» no es lo mismo que «no lo sé» (medio 2 de p2b).
+  if(owner) m[me]=owner; else delete m[me];
+  try{ if(Object.keys(m).length) localStorage.setItem(MC_DATOS_KEY,JSON.stringify(m)); else localStorage.removeItem(MC_DATOS_KEY); }catch(e){}
+}
+// Sin la función (servidor sin 0035) se vuelve a lo propio. Cualquier otro fallo —sin red, 500—
+// NO borra lo sabido: perder el dueño por un túnel dejaría al invitado viendo una cartera vacía.
+// Y si no hay nada sabido, falla CERRADO (null): contestar con el uid propio mandaba a un invitado
+// recién instalado, sin red, a escribir en una cartera suya vacía (verif-p2, medio 2).
+function mcDatosSinFuncion(err){
+  const c=err&&String(err.code||""),st=err&&Number(err.status);
+  return c==="PGRST202"||c==="42883"||st===404;
+}
+function mcDatosSabido(me){ return me&&Object.prototype.hasOwnProperty.call(mcDatosMapa(),me)?mcDataUidDe(me):null; }
+/* El «falla cerrado» de arriba solo era un null que nadie miraba: las escrituras seguían saliendo con
+   el uid propio (verif-p2b, medio 1). Esta es la identidad cuyo dueño NO se sabe, mientras se
+   pregunta o porque la RPC cayó sin nada apuntado. Con ella puesta no sale ninguna escritura de
+   DATOS (envoltorio de CLOUD_WRITES) y la App no baja la cartera: se espera a saberlo. */
+let mcDatosSinSaber=null;
+// Sin nada apuntado para esta identidad tampoco se sabe: la primera vez se espera a preguntarlo.
+function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(me)); }
+/* PUERTA COMÚN de la cartera compartida (verif-p2d 2.ª, 04/12/2026). Tres pasadas tapando caminos uno a
+   uno y el verificador encontraba otro: los gastos de la invitada mezclados y subidos a la tabla de X,
+   el rescate por formato inválido y las claves que la fila de X no trae (quedaba el valor de ella).
+   Todos salían de lo mismo: lo LOCAL de la invitada entraba en la mezcla con X. Con datos de otro
+   (du≠me), lo local solo es de X si lleva su marca; si no, se aparta ENTERO antes de mezclar nada y la
+   base pasa a ser un estado vacío ya marcado como de X: no queda nada suyo que mezclar ni que subir. */
+function mcLocalEsDeDatos(s, me, du){
+  if(!s||!me||!du||du===me) return true;   // con lo propio manda la mezcla de siempre (y su fresh login)
+  return s._historyOwner===du;
+}
+// Lo apartado no se pierde: queda tal cual en el móvil, por titular, y sigue en la fila propia de la nube.
+const MC_APARTADO_SUFIJO="_apartado";
+function mcApartarLocal(s, me, du){
+  const de=s&&s._historyOwner||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
+  try{
+    const todos=store.get(key)||{},antes=todos[de];
+    // Un apartado vacío no pisa uno con datos, ni uno viejo al más nuevo.
+    if(s&&(s.accounts||[]).length+(s.expenses||[]).length&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
+      const copia=Object.assign({},s); delete copia._goalSync; delete copia._planSync; delete copia._stateSync;
+      todos[de]=copia; store.set(key,todos);
+    }
+  }catch(e){}
+  const base=buildEmpty();
+  base.onboarded=!!(s&&s.onboarded); base.tourSeen=!!(s&&s.tourSeen); base.setupHint=false;
+  base._historyOwner=du;
+  /* INVARIANTE (verif-p2d 3.ª, 04/12/2026): la marca de X no basta para subir a la fila de X. Esta base
+     NO salió de la nube de X: lleva `_sinBase` hasta que `syncFromCloud` adopte la fila de X (es lo único
+     que la quita). Mientras la lleve, no se sube a X (`pushAppState`) ni gana a la nube en la primera
+     mezcla, aunque una edición le selle `_savedAt`: lo apuntado en ese rato va ENCIMA de la fila de X
+     (`mcEncimaDeDatos`), con esta foto vacía como base de la fusión a tres vías. */
+  base._sinBase={owner:du,base:estadoSyncBase(base)};
+  return base;
+}
+// Una base que no salió de la nube de `du` (la apartada).
+function mcSinBase(s, du){ return !!(s&&s._sinBase&&s._sinBase.owner===du); }
+/* Lo que la invitada cambió sobre la base apartada, aplicado sobre la fila de X: fusión a tres vías con
+   la foto vacía de base; si choca con algo de X, gana X (`localNewer:false`). → {estado, claves} o null. */
+function mcEncimaDeDatos(prev, nube, du){
+  if(!mcSinBase(prev,du)||!nube) return null;
+  const f=fusionarEstado3(prev._sinBase.base,prev,nube,{localNewer:false});
+  return f.claves.length?f:null;
+}
+/* Se aplica a la entrada de `syncFromCloud` y `syncCloudExpenses` (11): lo local de otra cartera se
+   aparta ya en la referencia (lo que lean a continuación) y en el estado de React. */
+function mcApartarSiAjeno(ref, set, u, du){
+  if(mcLocalEsDeDatos(ref.current,u,du)) return false;
+  ref.current=mcApartarLocal(ref.current,u,du);
+  set(function(prev){ return mcLocalEsDeDatos(prev,u,du)?prev:mcApartarLocal(prev,u,du); },false);
+  return true;
+}
+function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
+// El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
+// una variable global, para que otra sesión en el mismo móvil no herede la cabecera de la anterior.
+function mcJwtSub(auth){
+  const m=/^Bearer\s+[^.]+\.([^.]+)\./.exec(String(auth||""));
+  if(!m) return null;
+  try{
+    const b=m[1].replace(/-/g,"+").replace(/_/g,"/"),p=JSON.parse(atob(b+"===".slice((b.length+3)%4)));
+    return p&&typeof p.sub==="string"?p.sub:null;
+  }catch(e){ return null; }
+}
+/* Las lecturas filtran por el uid de datos y no se fían solo de la RLS: un invitado con la cabecera
+   podría ver dos filas, y `maybeSingle` fallaría o daría la que no es. Sin sesión, como antes. */
+function mcDatosFiltro(q, session){
+  const du=mcDataUid(session);
+  return du?q.eq('user_id',du):q;
+}
+// Va como `global.fetch` del cliente: así la cabecera llega a tablas, RPC y `functions.invoke`.
+// Los móviles con versión vieja no la mandan y la RLS les enseña solo lo suyo (sin mezclar).
+function mcDatosFetch(input, init){
+  try{
+    const h=new Headers(init&&init.headers),me=mcJwtSub(h.get("Authorization")),du=mcDataUidDe(me);
+    // `prices` y `help-assistant` no llevan datos de nadie (cotizaciones; la pregunta y el cupo son de
+    // la identidad) y con su CORS desplegado rechazan la cabecera: sin ella, y no dependen de
+    // redesplegarlas para que la invitada tenga precios y ayuda (medio 4 de p2b, medio 2 de verif-p2b).
+    const url=String(input&&input.url||input||"");
+    if(me&&du!==me&&!/\/functions\/v1\/(?:prices|help-assistant)(?:[?#/]|$)/.test(url)){ h.set("x-aely-datos",du); init=Object.assign({},init,{headers:h}); }
+  }catch(e){}
+  return (typeof fetch==="function"?fetch:window.fetch)(input, init);
+}
+
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
   try {
     if (window.supabase && CONFIG.SUPABASE_URL && CONFIG.SUPABASE_ANON_KEY) {
-      sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+      sb = window.supabase.createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY, { global:{ fetch:mcDatosFetch } });
     }
   } catch(e){ sb = null; }
   return {
@@ -1745,20 +1866,23 @@ const cloud = (function(){
     async updatePassword(newPass){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.updateUser({ password:newPass }); if(error) throw error; },
     async pullState(){
       if(!sb) return null;
-      const {data,error}=await sb.from('app_state').select('data,updated_at').maybeSingle();
+      const {data,error}=await mcDatosFiltro(sb.from('app_state').select('data,updated_at'),await this.session()).maybeSingle();
       if(error) throw error;
       return data ? { data:data.data, updated_at:data.updated_at } : null;
     },
     // Solo la revisión, sin el estado: es lo que pregunta el sondeo cada 45 s (`estadoSondeoToca`).
     async peekStateRevision(){
       if(!sb) return null;
-      const {data,error}=await sb.from('app_state').select('updated_at').maybeSingle();
+      const {data,error}=await mcDatosFiltro(sb.from('app_state').select('updated_at'),await this.session()).maybeSingle();
       if(error) throw error;
       return data&&data.updated_at||null;
     },
     async pushState(uid, data, lastKnownUpdatedAt){
       if(!sb || !uid) return null;
-      const current=await this.session();if(!current||current.user.id!==uid)throw new Error("ob_confirmed_owner");
+      const current=await this.session();if(!current||mcDataUid(current)!==uid)throw new Error("ob_confirmed_owner");
+      // Un estado cargado para OTRA cartera (cambio de cuenta o de dueño a medias) no sube encima de
+      // esta: pisaría la fila del titular con lo de otro (verif-p2, medio 3).
+      if(data&&data._historyOwner&&data._historyOwner!==uid)throw new Error("state_owner");
       const confirmed=obConfirmedMerge(data,null,uid);if(!confirmed)throw new Error("ob_confirmed_merge");
       data=Object.assign({},data,{obAbsorbedConfirmed:obConfirmedPack(confirmed,uid)});delete data.obAbsorbedIssue;
       if((data.obAbsorbedPending||[]).some(function(p){return !obAbsorbedValid(p,uid);})||(data.obAbsorbedPending||[]).length>OB_ABSORBED_MAX)throw new Error("ob_absorbed_owner");
@@ -1773,17 +1897,20 @@ const cloud = (function(){
           .eq('user_id', uid).eq('updated_at', lastKnownUpdatedAt)
           .select('updated_at');
         if(error) throw error;
-        const ownerAfter=await this.session();if(!ownerAfter||ownerAfter.user.id!==uid)throw new Error("ob_confirmed_owner");
+        const ownerAfter=await this.session();if(!ownerAfter||mcDataUid(ownerAfter)!==uid)throw new Error("ob_confirmed_owner");
         if(!rows || rows.length!==1 || !rows[0].updated_at) return { conflict:true };
         statePushCache.set(uid,{body:body,revision:rows[0].updated_at});
         return { updated_at:rows[0].updated_at };
       }
+      // Crear la fila es cosa de su titular. Una invitada sin fila del titular que leer subía SU
+      // cartera a nombre de X (verif-p2c, medio de dinero): falla cerrado, no-op como sin saber el dueño.
+      if(current.user.id!==uid) return null;
       const {data:rows,error}=await sb.from('app_state')
         // Sin revisión solo se puede crear: otro móvil pudo dar de alta la fila tras el pull.
         .insert({ user_id:uid, data:data, updated_at:now })
         .select('updated_at');
       if(error) throw error;
-      const ownerAfter=await this.session();if(!ownerAfter||ownerAfter.user.id!==uid)throw new Error("ob_confirmed_owner");
+      const ownerAfter=await this.session();if(!ownerAfter||mcDataUid(ownerAfter)!==uid)throw new Error("ob_confirmed_owner");
       if(!rows || rows.length!==1 || !rows[0].updated_at) return { conflict:true };
       statePushCache.set(uid,{body:body,revision:rows[0].updated_at});
       return { updated_at: rows[0].updated_at };
@@ -1797,14 +1924,14 @@ const cloud = (function(){
         const {data,error}=await sb.auth.getSession();
         const s=data&&data.session;
         if(error) throw error;
-        if(!s || !s.user || !s.user.id || (s.expires_at!=null
+        if(!s || !s.user || !mcDataUid(s) || (s.expires_at!=null
           && (!Number.isFinite(Number(s.expires_at)) || Number(s.expires_at)*1000<=Date.now()))) throw new Error("exp_pull_session");
-        return s.user.id;
+        return mcDataUid(s);
       };
       const readUser=readProof?await readSession():null;
-      const PAGE=1000;
+      const PAGE=1000,current=await this.session();
       const fetchPage=async function(cursor){
-        let q=sb.from('expenses').select('*')
+        let q=mcDatosFiltro(sb.from('expenses').select('*'),current)
           .order('id',{ascending:false})
           .limit(PAGE);
         if(cursor) q=q.lt('id',cursor);
@@ -1823,10 +1950,10 @@ const cloud = (function(){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))return null;
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return null;
       // source lleva el banco embebido (ob:caixa…) para filtrar en Gastos tras reinstalación
       // sin columna nueva en Supabase (feedback 2026-07-16).
-      const base={ user_id:session.user.id, fecha:e.date, importe:e.amount, comercio:e.merchant, cat:e.category, source:expenseSourceForCloud(e), no_card:!!e.noCard };
+      const base={ user_id:mcDataUid(session), fecha:e.date, importe:e.amount, comercio:e.merchant, cat:e.category, source:expenseSourceForCloud(e), no_card:!!e.noCard };
       // La huella existente también debe sobrevivir si otro móvil vuelve a insertar esta fila.
       if(e.nativeTwin&&e.ingestEventId) base.ingest_event_id=e.ingestEventId;
       // Id local = id de fila cuando es uuid (2026-09-07). Sin esto la tabla genera otro uuid
@@ -1843,7 +1970,7 @@ const cloud = (function(){
       let denied=false;
       const r=await withNotaFallback(
         async function(conNota, conDivisa, conObName){
-          if(!await obConfirmedCanUpload(e,session.user.id,sb)){denied=true;return {data:null,error:null};}
+          if(!await obConfirmedCanUpload(e,mcDataUid(session),sb)){denied=true;return {data:null,error:null};}
           let fila=base;
           if(conNota) fila=Object.assign({},fila,nota);
           if(conDivisa) fila=Object.assign({},fila,divisa);
@@ -1874,9 +2001,9 @@ const cloud = (function(){
       if(!sb || !e || !e.ent) throw new Error("expense unavailable");
       const {data:{session}}=await sb.auth.getSession();
       if(!session) throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("expense upload denied");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("expense upload denied");
       const {data,error}=await sb.from('expenses').select('user_id,id,source,fecha,importe,comercio,cat')
-        .eq('user_id',session.user.id).eq('fecha',e.date).eq('importe',e.amount).eq('comercio',e.merchant);
+        .eq('user_id',mcDataUid(session)).eq('fecha',e.date).eq('importe',e.amount).eq('comercio',e.merchant);
       if(error) throw error;
       const rows=[],keys=["user_id","id","source","fecha","importe","comercio","cat"];
       let alreadyApplied=true;
@@ -1884,16 +2011,16 @@ const cloud = (function(){
         const m=/^(ob|ob-hist):([^~#]+)(~recibo\.[^~#]*)?((?:#.*)?)$/.exec(String(r.source||""));
         if(!m || m[2]!==e.ent || (e.reciboId && m[4].indexOf("#dup")>=0)) continue;
         const src=m[1]+":"+m[2]+reciboSufijo(e.reciboId)+m[4];
-        if(!isExpenseUuid(r.id)||r.user_id!==session.user.id||!keys.every(function(k){return Object.prototype.hasOwnProperty.call(r,k);}))throw new Error("expense snapshot unavailable");
-        if(!await obConfirmedCanUpload(expenseFromRow(r),session.user.id,sb))throw new Error("expense upload denied");
+        if(!isExpenseUuid(r.id)||r.user_id!==mcDataUid(session)||!keys.every(function(k){return Object.prototype.hasOwnProperty.call(r,k);}))throw new Error("expense snapshot unavailable");
+        if(!await obConfirmedCanUpload(expenseFromRow(r),mcDataUid(session),sb))throw new Error("expense upload denied");
         // Una marca ya leída y validada no necesita otra escritura para acreditar el mismo estado.
         if(src===r.source){rows.push({id:r.id});continue;}
-        const w=await expenseSourcePatch(sb,session.user.id,e,{source:src},r);
+        const w=await expenseSourcePatch(sb,mcDataUid(session),e,{source:src},r);
         if(w.error) throw w.error;
         rows.push.apply(rows,w.data);alreadyApplied=false;
       }
       if(!rows.length)throw new Error("expense source unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("expense owner changed");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("expense owner changed");
       return {acknowledged:true,rows:rows,alreadyApplied:alreadyApplied};
     },
     /* LA MARCA DE APORTACIÓN A META (24/10/2026), con la misma búsqueda que la del recibo y por lo
@@ -1906,9 +2033,9 @@ const cloud = (function(){
       if(!sb || !e || !e.ent) return 0;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return 0;
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))return 0;
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return 0;
       const {data,error}=await sb.from('expenses').select('id,source,fecha,importe,comercio')
-        .eq('user_id',session.user.id).eq('fecha',e.date).eq('importe',e.amount).eq('comercio',e.merchant);
+        .eq('user_id',mcDataUid(session)).eq('fecha',e.date).eq('importe',e.amount).eq('comercio',e.merchant);
       if(error) throw error;
       // La fila tiene que ser ESA y no su gemela: dos bizums iguales del mismo día solo se
       // distinguen por el ordinal (`#n<k>`) y la referencia del banco (`#ref`). Sin mirarlos, marcar
@@ -1927,8 +2054,8 @@ const cloud = (function(){
         if(ref && refNube && refNube!==ref) continue;
         const src=m[1]+":"+m[2]+metaSufijo(e.goalId)+m[4];
         if(src===r.source){ n++; continue; }
-        if(!await obConfirmedCanUpload(expenseFromRow(r),session.user.id,sb))continue;
-        const w=await sb.from('expenses').update({ source:src }).eq('user_id',session.user.id).eq('id',r.id).eq('source',r.source).select('id');
+        if(!await obConfirmedCanUpload(expenseFromRow(r),mcDataUid(session),sb))continue;
+        const w=await sb.from('expenses').update({ source:src }).eq('user_id',mcDataUid(session)).eq('id',r.id).eq('source',r.source).select('id');
         if(w.error) throw w.error;
         if(Array.isArray(w.data)&&w.data.length) n++;
       }
@@ -1942,15 +2069,15 @@ const cloud = (function(){
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return { cloudIds:[], offline:true };
       const candidates=(expenses||[]).filter(Boolean),list=[];
-      for(const e of candidates)if(await obConfirmedCanUpload(e,session.user.id,sb))list.push(e);
+      for(const e of candidates)if(await obConfirmedCanUpload(e,mcDataUid(session),sb))list.push(e);
       if(!list.length) return { cloudIds:[], offline:false };
-      const uid=session.user.id;
+      const uid=mcDataUid(session);
       const r=await withNotaFallback(async function(conNota, conDivisa, conObName){
         const checked=[];for(const e of list)if(await obConfirmedCanUpload(e,uid,sb))checked.push(e);
         // Una fila posterior puede haber cambiado de sesión después de aprobar la anterior.
         // Desde esta barrera hasta construir el envío no hay más awaits; el registro se relee después.
         const current=await sb.auth.getSession(),activeSession=!current.error&&current.data&&current.data.session;
-        if(!activeSession||!activeSession.user||activeSession.user.id!==uid||(activeSession.expires_at!=null&&(!Number.isFinite(Number(activeSession.expires_at))||Number(activeSession.expires_at)*1000<=Date.now())))return {data:[],error:null};
+        if(!activeSession||!activeSession.user||mcDataUid(activeSession)!==uid||(activeSession.expires_at!=null&&(!Number.isFinite(Number(activeSession.expires_at))||Number(activeSession.expires_at)*1000<=Date.now())))return {data:[],error:null};
         const records=obConfirmedRead(uid);
         const active=records&&!obConfirmedBlocked.has(uid)?checked.filter(function(e){return !obConfirmedMatches(e,records,uid);}):[];
         const filas=active.map(function(e){
@@ -1981,7 +2108,7 @@ const cloud = (function(){
       if(!session) throw new Error("session unavailable");
       const uuids=(ids||[]).filter(isExpenseUuid);
       if(!uuids.length) return;
-      const {error}=await sb.from('expenses').delete().eq('user_id', session.user.id).in('id', uuids);
+      const {error}=await sb.from('expenses').delete().eq('user_id', mcDataUid(session)).in('id', uuids);
       if(error) throw error;
     },
     // Persiste el BANCO elegido de un gasto (va embebido en source: manual:caixabank…) para
@@ -1990,9 +2117,9 @@ const cloud = (function(){
       if(!sb || !e) throw new Error("expense unavailable");
       const {data:{session}}=await sb.auth.getSession();
       if(!session) throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb)||!await obConfirmedCanUpload(Object.assign({},e,{ent:ent||undefined}),session.user.id,sb))throw new Error("expense upload denied");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb)||!await obConfirmedCanUpload(Object.assign({},e,{ent:ent||undefined}),mcDataUid(session),sb))throw new Error("expense upload denied");
       const src=expenseSourceForCloud(Object.assign({},e,{ent:ent||undefined}));
-      const {data,error}=await expenseSourcePatch(sb,session.user.id,e,{source:src});
+      const {data,error}=await expenseSourcePatch(sb,mcDataUid(session),e,{source:src});
       if(error) throw error;
       return {acknowledged:true,rows:data,alreadyApplied:false};
     },
@@ -2004,9 +2131,9 @@ const cloud = (function(){
       if(!sb || !e) throw new Error("expense unavailable");
       const {data:{session}}=await sb.auth.getSession();
       if(!session) throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("expense upload denied");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("expense upload denied");
       const src=expenseSourceForCloud(Object.assign({},e,{possibleDup:!!isDup}));
-      const {data,error}=await expenseSourcePatch(sb,session.user.id,e,{source:src});
+      const {data,error}=await expenseSourcePatch(sb,mcDataUid(session),e,{source:src});
       if(error) throw error;
       return {acknowledged:true,rows:data,alreadyApplied:false};
     },
@@ -2015,9 +2142,11 @@ const cloud = (function(){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))return;
-      const {error}=await expenseCloudEq(sb.from('expenses').update({ no_card:!!noCard }), session.user.id, e);
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return;
+      const {error}=await expenseCloudEq(sb.from('expenses').update({ no_card:!!noCard }), mcDataUid(session), e);
       if(error) throw error;
+      // El acuse suelta la marca pendiente de la ficha; sin él se reintenta (04-tab-gastos).
+      return {acknowledged:true};
     },
     // Concepto escrito a mano (o corregido) por el usuario. `nota_edit` lo blinda: el siguiente
     // sync del banco no lo pisa con la descripción cruda del extracto (2026-07-24).
@@ -2025,11 +2154,11 @@ const cloud = (function(){
       if(!sb) throw new Error("cloud unavailable");
       const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
       if(!session) throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("expense unavailable");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("expense unavailable");
       // Si la migración 0017 aún no está aplicada, esto no puede hacer nada útil: se avisa al
       // llamante en vez de fallar mudo (aquí el concepto ES el dato que el usuario quiere guardar).
       const raw=String(note||"").slice(0,160)||null;
-      const q=expenseCloudEq(sb.from('expenses').update({ nota:raw, nota_edit:true }), session.user.id, e);
+      const q=expenseCloudEq(sb.from('expenses').update({ nota:raw, nota_edit:true }), mcDataUid(session), e);
       if(typeof q.select!=="function")throw new Error("note identity unavailable");
       const {data,error}=await q.select("id,user_id,fecha,importe,comercio,nota,nota_edit");
       if(error){ if(_isMissingNotaCol(error)) _mcNotaCols=false; throw error; }
@@ -2037,7 +2166,7 @@ const cloud = (function(){
       const row=Array.isArray(data)&&data.length===1&&data[0], k=expenseCloudKeys(e);
       // Éxito HTTP con cero filas no confirma nada. Tampoco una respuesta de otra identidad
       // o una sesión que cambió mientras se guardaba (FIN04, 19/10/2026).
-      if(!active||active.user.id!==session.user.id||!row||!isExpenseUuid(row.id)||row.user_id!==session.user.id||row.nota!==raw||row.nota_edit!==true||
+      if(!active||mcDataUid(active)!==mcDataUid(session)||!row||!isExpenseUuid(row.id)||row.user_id!==mcDataUid(session)||row.nota!==raw||row.nota_edit!==true||
         (k.by==="id"?row.id!==k.id:k.by!=="attrs"||Date.parse(row.fecha)!==Date.parse(k.fecha)||Number(row.importe)!==Number(k.importe)||row.comercio!==k.comercio))throw new Error("note unconfirmed");
       return row;
     },
@@ -2047,12 +2176,12 @@ const cloud = (function(){
       if(!sb)throw new Error("cloud unavailable");
       const auth=await sb.auth.getSession(), session=!auth.error&&auth.data&&auth.data.session;
       if(!session)throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("expense unavailable");
-      const lookup=function(){return expenseCloudEq(sb.from('expenses').select('*'),session.user.id,e);};
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("expense unavailable");
+      const lookup=function(){return expenseCloudEq(sb.from('expenses').select('*'),mcDataUid(session),e);};
       let read=await lookup();
       if(!read.error&&Array.isArray(read.data)&&read.data.length===0&&allowCreate){
         const now=await sb.auth.getSession();
-        if(now.error||!now.data.session||now.data.session.user.id!==session.user.id)throw new Error("session unavailable");
+        if(now.error||!now.data.session||mcDataUid(now.data.session)!==mcDataUid(session))throw new Error("session unavailable");
         // El alta existente ignora duplicados: nunca sustituye una nota de otro móvil.
         // Después se exige la MISMA identidad; una colisión de terna no confirma nada.
         await cloud.addExpense(e);read=await lookup();
@@ -2060,19 +2189,19 @@ const cloud = (function(){
       const rows=read.data;
       if(read.error)throw read.error;
       const row=Array.isArray(rows)&&rows.length===1&&rows[0], name=String(merchant||"").trim();
-      if(!row||!name||!isExpenseUuid(row.id)||row.user_id!==session.user.id||Date.parse(row.fecha)!==Date.parse(e.date)||Number(row.importe)!==Number(e.amount)||(row.comercio!==(e.merchant||"")&&row.comercio!==name))throw new Error("rename identity changed");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb)||!await obConfirmedCanUpload(expenseFromRow(row),session.user.id,sb))throw new Error("expense unavailable");
+      if(!row||!name||!isExpenseUuid(row.id)||row.user_id!==mcDataUid(session)||Date.parse(row.fecha)!==Date.parse(e.date)||Number(row.importe)!==Number(e.amount)||(row.comercio!==(e.merchant||"")&&row.comercio!==name))throw new Error("rename identity changed");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb)||!await obConfirmedCanUpload(expenseFromRow(row),mcDataUid(session),sb))throw new Error("expense unavailable");
       const current=await sb.auth.getSession(), active=!current.error&&current.data&&current.data.session;
-      if(!active||active.user.id!==session.user.id)throw new Error("session unavailable");
+      if(!active||mcDataUid(active)!==mcDataUid(session))throw new Error("session unavailable");
       if(row.comercio===name)return row; // ACK perdido tras commit: reintento idempotente.
       const patch={comercio:name};
       if(/^(ob|ob-hist):/.test(row.source||"")&&row.ob_name==null)patch.ob_name=row.comercio;
-      const result=await sb.from('expenses').update(patch).eq('user_id',session.user.id).eq('id',row.id)
+      const result=await sb.from('expenses').update(patch).eq('user_id',mcDataUid(session)).eq('id',row.id)
         .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio).eq('source',row.source).select('*');
       if(result.error)throw result.error;
       const ack=Array.isArray(result.data)&&result.data.length===1&&result.data[0];
       const after=await sb.auth.getSession(), still=!after.error&&after.data&&after.data.session;
-      if(!still||still.user.id!==session.user.id||!ack||ack.id!==row.id||ack.user_id!==session.user.id||ack.comercio!==name||Number(ack.importe)!==Number(row.importe)||Date.parse(ack.fecha)!==Date.parse(row.fecha)||ack.source!==row.source)throw new Error("rename unconfirmed");
+      if(!still||mcDataUid(still)!==mcDataUid(session)||!ack||ack.id!==row.id||ack.user_id!==mcDataUid(session)||ack.comercio!==name||Number(ack.importe)!==Number(row.importe)||Date.parse(ack.fecha)!==Date.parse(row.fecha)||ack.source!==row.source)throw new Error("rename unconfirmed");
       return ack;
     },
     // CATEGORÍA en la tabla. Sin esto, `syncCloudExpenses` —que reemplaza los gastos de origen
@@ -2082,14 +2211,14 @@ const cloud = (function(){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))return 0;
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return 0;
       const upd={ cat:String(cat||"otros") };
       // Sacar una cuota de «Deudas» a mano le quita también la marca en la nube; si no, el
       // siguiente pull le devolvería el `debtId` (4.21.0).
       if(e&&e.debtId&&cat!=="deudas") upd.source=expenseSourceForCloud(Object.assign({},e,{debtId:undefined}));
       // Devuelve cuántas filas cambió: un UPDATE por id que no casa no da error, y sin ese número
       // la app daba por subida una categoría que la tabla nunca recibió (2026-10-02).
-      const q=expenseCloudEq(sb.from('expenses').update(upd), session.user.id, e);
+      const q=expenseCloudEq(sb.from('expenses').update(upd), mcDataUid(session), e);
       const {data,error}=await (typeof q.select==="function" ? q.select("id") : q);
       if(error) throw error;
       return Array.isArray(data) ? data.length : 0;
@@ -2135,7 +2264,7 @@ const cloud = (function(){
       const ready=function(){return !mcSandbox()&&!mcSandboxTransition()&&ownTransferPlanValid(readState(),plan);};
       if(!sb||!ready())return false;
       const owner=plan.owner,cols="id,user_id,source,cat,fecha,importe,comercio";
-      const sessionOK=async function(){const r=await sb.auth.getSession(),s=!r.error&&r.data&&r.data.session;return !!s&&s.user&&s.user.id===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now());};
+      const sessionOK=async function(){const r=await sb.auth.getSession(),s=!r.error&&r.data&&r.data.session;return !!s&&s.user&&mcDataUid(s)===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now());};
       try{
         if(!await sessionOK()||!ready())return false;
         for(const e of [plan.outgoing,plan.incoming]){
@@ -2149,34 +2278,34 @@ const cloud = (function(){
     // No buscar gemelos por parecido ni tocar importe, origen o saldo para salvar esa identidad.
     async confirmTrMonthlyInvestment(e, readState){
       let expectedOwner=null;
-      const ready=function(){ const s=readState(); return s&&s.user&&(!expectedOwner||s.user.id===expectedOwner)&&trMonthlyProposal(s,e,Date.now()); };
+      const ready=function(){ const s=readState(); return s&&s.user&&(!expectedOwner||mcDataUid(s)===expectedOwner)&&trMonthlyProposal(s,e,Date.now()); };
       if(!sb || !ready() || !isExpenseUuid(e&&e.id)) throw new Error("monthly investment unavailable");
       const owner=await sb.auth.getSession(), session=owner.data&&owner.data.session;
       if(owner.error||!session) throw new Error("session unavailable");
-      expectedOwner=session.user.id;
+      expectedOwner=mcDataUid(session);
       if(!ready()) throw new Error("session unavailable");
       const cols="id,user_id,fecha,importe,comercio,source,cat,nota,ob_name,no_card,nota_edit,ingest_event_id";
-      const read=await sb.from('expenses').select(cols).eq('user_id',session.user.id).eq('id',e.id).maybeSingle();
+      const read=await sb.from('expenses').select(cols).eq('user_id',mcDataUid(session)).eq('id',e.id).maybeSingle();
       if(read.error||!read.data||read.data.user_id!==expectedOwner||!trMonthlyRowMatches(e,read.data)) throw new Error("monthly investment changed");
       const row=read.data;
       const active=await sb.auth.getSession();
-      if(active.error||!active.data.session||active.data.session.user.id!==session.user.id||!ready()) throw new Error("session unavailable");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb)) throw new Error("monthly investment unavailable");
+      if(active.error||!active.data.session||mcDataUid(active.data.session)!==mcDataUid(session)||!ready()) throw new Error("session unavailable");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb)) throw new Error("monthly investment unavailable");
       // El timeout o un cambio de fila/titular durante la guardia retira el permiso antes del envío.
       if(!ready()) throw new Error("monthly investment unavailable");
-      let q=sb.from('expenses').update({cat:"inversion"}).eq('user_id',session.user.id).eq('id',e.id);
+      let q=sb.from('expenses').update({cat:"inversion"}).eq('user_id',mcDataUid(session)).eq('id',e.id);
       // El NULL del extracto también forma parte de la foto que la persona confirmó.
       ["fecha","importe","comercio","source","cat","nota","ob_name","no_card","nota_edit","ingest_event_id"].forEach(function(k){ q=row[k]==null?q.is(k,null):q.eq(k,row[k]); });
       const result=await q.select(cols), after=await sb.auth.getSession();
       const ack=Array.isArray(result.data)&&result.data.length===1&&result.data[0];
-      if(result.error||after.error||!after.data.session||after.data.session.user.id!==session.user.id||!ready()||!ack||ack.user_id!==session.user.id||ack.cat!=="inversion"||!trMonthlyRowMatches(e,ack,true)||["fecha","importe","comercio","source","nota","ob_name","no_card","nota_edit","ingest_event_id"].some(function(k){return ack[k]!==row[k];})) throw new Error("monthly investment unconfirmed");
+      if(result.error||after.error||!after.data.session||mcDataUid(after.data.session)!==mcDataUid(session)||!ready()||!ack||ack.user_id!==mcDataUid(session)||ack.cat!=="inversion"||!trMonthlyRowMatches(e,ack,true)||["fecha","importe","comercio","source","nota","ob_name","no_card","nota_edit","ingest_event_id"].some(function(k){return ack[k]!==row[k];})) throw new Error("monthly investment unconfirmed");
       return ack;
     },
     async decideOwnTransfer(plan, decision, readState){
       const ready=function(){return ownTransferPlanValid(readState(),plan);};
       if(!sb||!["yes","no"].includes(decision)||!ready())throw new Error("transfer unavailable");
       const owner=plan.owner, cols="id,user_id,source,cat,fecha,importe,comercio";
-      const sessionOK=async function(){const r=await sb.auth.getSession(),s=!r.error&&r.data&&r.data.session;return !!s&&s.user&&s.user.id===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now());};
+      const sessionOK=async function(){const r=await sb.auth.getSession(),s=!r.error&&r.data&&r.data.session;return !!s&&s.user&&mcDataUid(s)===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now());};
       if(!await sessionOK())throw new Error("transfer owner changed");
       const read=async function(e){
         const r=await sb.from('expenses').select(cols).eq('user_id',owner).eq('id',e.id).maybeSingle();
@@ -2204,17 +2333,17 @@ const cloud = (function(){
       const {data:{session}}=await sb.auth.getSession();
       if(!session) throw new Error("session unavailable");
       const cols="id,source,cat,fecha,importe,comercio";
-      const read=await sb.from('expenses').select(cols).eq('user_id',session.user.id).eq('id',e.id).maybeSingle();
+      const read=await sb.from('expenses').select(cols).eq('user_id',mcDataUid(session)).eq('id',e.id).maybeSingle();
       if(read.error) throw read.error;
       const row=read.data;
       if(!withdrawalRowMatches(e,row)) throw new Error("withdrawal identity changed");
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))throw new Error("withdrawal unavailable");
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))throw new Error("withdrawal unavailable");
       // El vínculo puede llegar mientras se consulta la fila: no neutralizar un pago compartido.
       if(!ready()) throw new Error("withdrawal unavailable");
       if(row.cat==="traspaso") return row;
       if(row.cat!==e.category) throw new Error("withdrawal category changed");
       const result=await sb.from('expenses').update({cat:"traspaso"})
-        .eq('user_id',session.user.id).eq('id',e.id).eq('source',row.source).eq('cat',row.cat)
+        .eq('user_id',mcDataUid(session)).eq('id',e.id).eq('source',row.source).eq('cat',row.cat)
         .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio).select(cols);
       if(result.error) throw result.error;
       const ack=result.data;
@@ -2231,15 +2360,15 @@ const cloud = (function(){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
-      if(!await obConfirmedCanUpload(e,session.user.id,sb))return;
-      const {error}=await expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), session.user.id, e);
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return;
+      const {error}=await expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), mcDataUid(session), e);
       if(error) throw error;
     },
     async deleteExpense(e){
       if(!sb) return;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return;
-      const {error}=await expenseCloudEq(sb.from('expenses').delete(), session.user.id, e);
+      const {error}=await expenseCloudEq(sb.from('expenses').delete(), mcDataUid(session), e);
       if(error) throw error;
     },
     // El acuse pertenece al objetivo leído, nunca a una referencia compartida con la superviviente.
@@ -2249,7 +2378,7 @@ const cloud = (function(){
       const active=async function(){
         if(currentOwner()!==owner)return false;
         const r=await sb.auth.getSession(),s=r.data&&r.data.session;
-        return !r.error&&s&&s.user.id===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now())&&currentOwner()===owner;
+        return !r.error&&s&&mcDataUid(s)===owner&&(s.expires_at==null||Number.isFinite(Number(s.expires_at))&&Number(s.expires_at)*1000>Date.now())&&currentOwner()===owner;
       };
       const query=async function(q){const r=await q.abortSignal(controller.signal);if(r.error||!Array.isArray(r.data))throw new Error("ob_absorbed_read");return r.data;};
       const columns="id,fecha,importe,comercio,source,ob_name";
@@ -2309,12 +2438,18 @@ const cloud = (function(){
       const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync;
       if(!sb || !uid) return;
       const today=new Date().toISOString().slice(0,10);
+      // La invitada solo tiene SELECT e INSERT delegados (0035): si el titular ya hizo la copia de hoy,
+      // un upsert normal pide UPDATE y falla. La suya no pisa la del día ni poda.
+      // Sin `this`: los arneses de copia sacan el método suelto, y sin sesión legible se queda como antes.
+      let me=null; try{ const r=await sb.auth.getSession(); me=r&&r.data&&r.data.session&&r.data.session.user&&r.data.session.user.id||null; }catch(e){}
+      const ajena=!!me&&me!==uid;
       const {error}=await sb.from('state_backups').upsert(
         // Sin los datos tipo banco del perfil (decisión del dueño, 14/10/2026): la copia también sale de aquí.
         { user_id:uid, day:today, data:perfilSinDatosBanco(snapshot) },
-        { onConflict:'user_id,day' }
+        ajena?{ onConflict:'user_id,day', ignoreDuplicates:true }:{ onConflict:'user_id,day' }
       );
       if(error) throw error;
+      if(ajena) return;
       const cutoff=new Date(Date.now()-30*86400000).toISOString().slice(0,10);
       try{ await sb.from('state_backups').delete().eq('user_id',uid).lt('day',cutoff); }catch(e){}
     },
@@ -2379,7 +2514,12 @@ const cloud = (function(){
       const uno=Array.isArray(aspsps)&&aspsps.length>0; bankAutoCuenta(uno);
       if(uno) body=Object.assign({},body,{aspsps:aspsps});
       const {data,error}=await sb.functions.invoke('bank-sync',{ body });
-      if(error){ if(bankRateLimited(error)) bankAutoPausa(); throw error; }
+      if(error){
+        // `auto_cupo`: la lectura sola de la cartera ya la hizo otro móvil (cupo compartido, P5). Es
+        // «ya leído», no un 429 del banco: pausar hasta mañana dejaría a este sin leer en todo el día.
+        if(body&&body.auto===true&&await edgeErrorCode(error)==="auto_cupo") throw new Error("auto_cupo");
+        if(bankRateLimited(error)) bankAutoPausa(); throw error;
+      }
       if(!data || !data.ok){ if(data&&data.error==="rate_limit") bankAutoPausa(); throw new Error((data&&data.error)||"sync falló"); }
       if(bankAutoFrena(data.links)) bankAutoPausa();
       return data;   // { ok, dryRun, links:[{aspsp, iban, balances, transactions}] }
@@ -2404,10 +2544,52 @@ const cloud = (function(){
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo quitar el banco");
       return data;   // { ok }
     },
+    /* ¿De quién son los datos que enseño? Se pregunta al entrar y al sondear; si la respuesta
+       cambia (unirse, salir, expulsado) la App lo trata como cambio de cuenta. Devuelve el uid de
+       datos que queda, o null sin sesión o si la sesión cambió mientras se preguntaba. */
+    async datosMiDueno(){
+      if(!sb) return null;
+      const s=await this.session(),me=s&&s.user&&s.user.id;
+      if(!me) return null;
+      const sabido=function(){ const d=mcDatosSabido(me); mcDatosSinSaber=d?null:me; return d; };
+      if(!mcDatosSabido(me)) mcDatosSinSaber=me;   // mientras se pregunta tampoco se sabe
+      else if(mcDatosSinSaber!==me) mcDatosSinSaber=null;
+      let r=null;
+      try{ r=await sb.rpc('datos_mi_dueno'); }catch(e){ return sabido(); }
+      const s2=await this.session();
+      if(!s2||!s2.user||s2.user.id!==me) return null;
+      if(r&&r.error){ if(!mcDatosSinFuncion(r.error)) return sabido(); mcDatosRecordar(me,me); mcDatosSinSaber=null; return me; }
+      const owner=r&&typeof r.data==="string"?r.data.toLowerCase():"";
+      if(!MC_UUID_RE.test(owner)) return sabido();
+      mcDatosRecordar(me,owner); mcDatosSinSaber=null;
+      return mcDataUidDe(me);
+    },
+    // Lo que la App necesita saber del dueño sin leer la caché por su cuenta (síncronas, sin red).
+    datosUid(session){ return mcDataUid(session); },
+    datosDudoso(me){ return mcDatosDudoso(me); },
+    datosSabido(me){ return mcDatosSabido(me); },
+    // Las cuatro escriben: van a CLOUD_WRITES. Devuelven el jsonb tal cual ({ok, code, …}).
+    async datosRpc(name, args){
+      if(!sb) throw new Error("nube no disponible");
+      const {data,error}=await sb.rpc(name, args||{});
+      if(error) throw error;
+      return data;
+    },
+    async createDataInvite(){ return this.datosRpc('datos_crear_invitacion'); },
+    async joinDataShare(code){ return this.datosRpc('datos_unirse',{ p_code:String(code||"").replace(/[^A-Za-z0-9]/g,"").toUpperCase(), p_cliente:MC_DATOS_CLIENTE }); },
+    async leaveDataShare(){ return this.datosRpc('datos_salir'); },
+    async kickDataMember(memberId){ return this.datosRpc('datos_expulsar',{ p_member:memberId }); },
+    // Enganche de la hoja «Compartir cartera» (19). Solo lectura: la RLS de la 0035 da al titular sus miembros y al miembro su fila.
+    async dataMembers(){
+      if(!sb) return [];
+      const {data,error}=await sb.from('data_share_members').select('member_id,owner_id,joined_at');
+      if(error) throw error;
+      return data||[];
+    },
     // Estado de los enlaces para pintar "conectado ✓" / caducidad (RLS: solo lo del usuario).
     async bankLinks(){
       if(!sb) return [];
-      const {data,error}=await sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts');
+      const {data,error}=await mcDatosFiltro(sb.from('bank_links').select('aspsp_name,aspsp_country,iban,status,valid_until,last_sync,accounts'),await this.session());
       if(error) throw error;
       return data||[];
     },
@@ -2471,7 +2653,9 @@ const cloud = (function(){
       if(!session) return null;
       // Solo columnas NO sensibles (grant a nivel de columna; los tokens no se exponen).
       // device_id: para reutilizar el mismo móvil al reconectar (menos captchas).
-      const {data,error}=await sb.from('myinvestor_links').select('status,last_sync,updated_at,device_id').eq('user_id',session.user.id).maybeSingle();
+      // Es el de la CARTERA: `myinvestor-connect` guarda el enlace con el uid de datos (P5), y la
+      // invitada lo lee por la política delegada de la 0035 (p2c). Sin compartir, el suyo, como antes.
+      const {data,error}=await mcDatosFiltro(sb.from('myinvestor_links').select('status,last_sync,updated_at,device_id'),session).maybeSingle();
       // Sin fila no hay enlace; un fallo al consultarlo no permite callar el resultado manual.
       if(error) throw error;
       return data||null;
@@ -2627,7 +2811,8 @@ const cloud = (function(){
     async deleteAccount(password){
       if(!sb) throw new Error("nube no disponible");
       const {data,error}=await sb.functions.invoke('delete-account',{ body:{ password:password } });
-      if(error) throw error;
+      // 409: es titular de una cartera compartida y borrarla se llevaría la del otro (R6).
+      if(error){ if(await edgeErrorCode(error)==="titular_con_miembros") throw new Error("titular_con_miembros"); throw error; }
       if(!data || !data.ok) throw new Error((data&&data.error)||"no se pudo borrar la cuenta");
       await sb.auth.signOut();
       return data;
@@ -3116,7 +3301,7 @@ async function obConfirmedCanUpload(e,owner,sdk){
   // Revalidar el MISMO SDK que enviará la escritura, incluso en métodos ligados a otra instancia.
   if(!sdk||!sdk.auth||typeof sdk.auth.getSession!=="function")return false;
   const response=await sdk.auth.getSession(),session=!response.error&&response.data&&response.data.session;
-  if(!session||!session.user||session.user.id!==owner||(session.expires_at!=null&&(!Number.isFinite(Number(session.expires_at))||Number(session.expires_at)*1000<=Date.now())))return false;
+  if(!session||!session.user||mcDataUid(session)!==owner||(session.expires_at!=null&&(!Number.isFinite(Number(session.expires_at))||Number(session.expires_at)*1000<=Date.now())))return false;
   const list=obConfirmedRead(owner);
   if(!list||obConfirmedBlocked.has(owner)){obAbsorbedWarn("confirmed_merge",owner);return false;}
   return !obConfirmedMatches(e,list,owner);
@@ -3320,12 +3505,18 @@ const CLOUD_WRITES=[
   "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
   "regenHouseholdCode","kickHouseholdMember",
+  "createDataInvite","joinDataShare","leaveDataShare","kickDataMember",
 ];
 
 /* Lecturas que METEN DATOS en la cartera. Solo se cortan en MODO INICIAL (mcSandboxVacio), nunca
    en el banco de pruebas normal. Sin esto, la cartera vacía dura lo que tarda el primer pull.
    `prices` y las de sesión se quedan fuera a propósito: no traen movimientos
    ni saldos, y cortarlas haría que la app pareciera rota en vez de recién instalada. */
+/* Las de la PERSONA y no de la cartera: siguen aunque no se sepa de quién son los datos. Unirse
+   tiene que poder ir justo cuando no se sabe, y la telemetría o Hogar no escriben en la cartera. */
+const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport",
+  "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold","regenHouseholdCode",
+  "kickHouseholdMember","createDataInvite","joinDataShare","leaveDataShare","kickDataMember"];
 const CLOUD_READS_QUE_LLENAN=[
   "pullState","pullExpenses","bankSync","bankSyncHistory","bankLinks","bankAspsps",
   "myinvestorSync","myinvestorStatus","brokerSync","brokerLinks","listBackupDays","getBackup","fetchHouseholdBundle",
@@ -3347,6 +3538,16 @@ const CLOUD_READS_QUE_LLENAN=[
       if(mcSandboxVacio()) return Promise.resolve(name==="pullExpenses" ? [] : null);
       return real.apply(cloud, arguments);
     };
+  });
+})();
+
+// Dueño de los datos sin saber (p2c, medio 1): las escrituras de la cartera son un no-op como en
+// pruebas, que los llamantes ya conocen. Envoltorio aparte del de pruebas: cada uno con su motivo.
+(function(){
+  CLOUD_WRITES.forEach(function(name){
+    const real=cloud[name];
+    if(typeof real!=="function"||CLOUD_WRITES_IDENTIDAD.indexOf(name)>=0) return;
+    cloud[name]=function(){ return mcDatosSinSaber?Promise.resolve(null):real.apply(cloud, arguments); };
   });
 })();
 
@@ -4165,7 +4366,7 @@ function ownTransferCents(e){
 }
 const INCOME_OWN_TRANSFER_COLS="id,user_id,source,cat,fecha,importe,comercio,nota,ob_name";
 function incomeOwnTransferSession(session,owner){
-  return !!session&&!!session.user&&session.user.id===owner&&(session.expires_at==null||Number.isFinite(Number(session.expires_at))&&Number(session.expires_at)*1000>Date.now());
+  return !!session&&!!session.user&&mcDataUid(session)===owner&&(session.expires_at==null||Number.isFinite(Number(session.expires_at))&&Number(session.expires_at)*1000>Date.now());
 }
 function incomeOwnTransferExcluded(s,e){
   return /\bbizum\b/.test(recNorm([e.merchant,e.note,e.concept,e.obName].join(" ")))
@@ -5038,11 +5239,13 @@ function estadoSondeoEspera(fallos){
 /* La puerta del sondeo, pura. Ante la duda NO se mira: lo de antes (bajar al arrancar y al chocar
    al subir) sigue funcionando sin él. Sin sesión, sin red, en pruebas, oculta, con una lectura en
    vuelo o sin una lectura válida de este titular (eso lo resuelve el camino de siempre), y con una
-   subida pendiente o en vuelo: primero sube; si choca, el CAS ya relee y fusiona. */
+   subida pendiente o en vuelo: primero sube; si choca, el CAS ya relee y fusiona. Tampoco con la
+   subida BLOQUEADA (`obAbsorbedWriteBlocked`): el debounce retorna sin dejar nada pendiente y la
+   puerta veía vía libre para bajar encima de un local sin subir (riesgo 6 de la relectura). */
 function estadoSondeoToca(c){
   if(!c||!c.uid||!c.sesion||c.sesion!==c.uid)return false;
   if(c.offline||c.sandbox||!c.visible)return false;
-  if(c.leyendo||!c.lecturaLista||c.subidaPendiente||c.escribiendo)return false;
+  if(c.leyendo||!c.lecturaLista||c.subidaPendiente||c.escribiendo||c.subidaBloqueada)return false;
   return true;
 }
 // Solo una revisión DISTINTA y real justifica bajar. Sin fila (null) no se baja: crear la fila
@@ -5077,7 +5280,10 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
   let out=local;
   const preserved=local.uuidPreserved||{};
   const editPending=local.expenseEditPending||{};
-  const protects=function(k){return incoming[k]!==local[k]&&((Object.prototype.hasOwnProperty.call(preserved,k)&&preserved[k]===local[k])||(Object.prototype.hasOwnProperty.call(editPending,k)&&editPending[k]===local[k]));};
+  // `noCard` pendiente se guarda como booleano (false sobrevive al reinicio); en el gasto y en la
+  // nube viaja como true/undefined, así que se compara por su valor de verdad.
+  const igual=function(k,a,b){return k==="noCard"?!!a===!!b:a===b;};
+  const protects=function(k){return !igual(k,incoming[k],local[k])&&((Object.prototype.hasOwnProperty.call(preserved,k)&&preserved[k]===local[k])||(Object.prototype.hasOwnProperty.call(editPending,k)&&igual(k,editPending[k],local[k])));};
   const put=function(k,v){
     const a=local[k], b=v;
     if(a===b) return;
@@ -5159,7 +5365,7 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
   // Una coincidencia semántica con otro UUID no es el recibo de esta escritura de ficha.
   // keepCategoryChoices puede sintetizar categoría desde catStale o una regla aprendida:
   // esa protección no es un eco remoto. Los otros campos se confirman por separado.
-  const editConfirmed=local.id&&local.id===incoming.id?Object.keys(editPending).filter(function(k){return editPending[k]===local[k]&&incoming[k]===editPending[k]&&(k!=="category"||(!local.catStale&&!incoming.catStale));}):[];
+  const editConfirmed=local.id&&local.id===incoming.id?Object.keys(editPending).filter(function(k){return igual(k,editPending[k],local[k])&&igual(k,incoming[k],editPending[k])&&(k!=="category"||(!local.catStale&&!incoming.catStale));}):[];
   if(editConfirmed.length){
     if(out===local)out=Object.assign({},local);
     const rest=Object.assign({},editPending);editConfirmed.forEach(function(k){delete rest[k];});
@@ -6036,7 +6242,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;
@@ -6109,6 +6315,11 @@ const bio = {
    aunque el banco diga «Operación realizada correctamente». Un candado compartido por Cartera y
    Mis bancos evita gastar el permiso dos veces. */
 // El SDK conserva el Response en context; no se deduce la cuota del texto libre del banco.
+// El código que devuelve una Edge Function con un status no 2xx: supabase-js deja la respuesta en
+// `error.context` sin leer. Se clona para no gastar el cuerpo a quien venga detrás.
+async function edgeErrorCode(e){
+  try{ const r=e&&e.context; if(!r||typeof r.clone!=="function") return null; const j=await r.clone().json(); return j&&typeof j.error==="string"?j.error:null; }catch(_){ return null; }
+}
 function bankRateLimited(e){ return !!(e&&((e.context&&e.context.status===429)||e.message==="rate_limit")); }
 var _bankConnectBusy=null;
 /* TRADE REPUBLIC POR OPEN BANKING: CONVIVE, NO SE BLOQUEA (2026-08-01).

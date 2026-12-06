@@ -491,7 +491,11 @@ function App(){
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);
   const retryObAbsorbedCloud=function(){
-    const getOwner=function(){return obAbsorbedLive.current&&sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id;};
+    /* La cola es de la cartera cuyas filas se borran: `syncFromCloud` la guarda con du y
+       `settleObAbsorbed` ya exige que la sesión apunte a ese dueño. Con la identidad, la invitada
+       salía en la puerta (su `_historyOwner` es X) y sus absorciones no se confirmaban nunca en la
+       nube (p6-ack-du, 05/12/2026). Sin cartera compartida du===u: nada cambia. */
+    const getOwner=function(){const s=obAbsorbedLive.current&&sessionRef.current;return s&&s.user&&(cloud.datosUid?cloud.datosUid(s):s.user.id);};
     const owner=getOwner(),cursor=obAbsorbedCursor.current;
     if(cursor.owner!==owner){cursor.owner=owner;cursor.offset=0;}
     return obAbsorbedRetry(function(){return stateRef.current;},getOwner,function(updater){set(updater,false);},cursor.offset).then(function(offset){if(getOwner()===owner)cursor.offset=offset;});
@@ -515,9 +519,10 @@ function App(){
       showToast(t("plan_sync_invalid"));return;
     }
     // La persistencia y los avisos también esperan al commit; un render descartado no escribe.
+    // Se guardan a nombre de la cartera leída (`read.du`), como los escribió `syncFromCloud`.
     const pending=state.obAbsorbedPending||[],confirmed=state.obAbsorbedConfirmed||[];
-    if(marker.blocked||pending.length&&!obAbsorbedPersist(read.owner,pending)||confirmed.length&&!obConfirmedPersist(read.owner,confirmed)){
-      obAbsorbedWriteBlocked.current=true;read.merging=false;read.commit(false);obAbsorbedWarn("merge",read.owner);return;
+    if(marker.blocked||pending.length&&!obAbsorbedPersist(read.du,pending)||confirmed.length&&!obConfirmedPersist(read.du,confirmed)){
+      obAbsorbedWriteBlocked.current=true;read.merging=false;read.commit(false);obAbsorbedWarn("merge",read.du);return;
     }
     stateRef.current=state;
     cloudUpdatedAtRef.current=read.revision;cloudReadRef.current=read;
@@ -528,6 +533,8 @@ function App(){
   const pushAppState=function(u,snapshot){
     const read=cloudReadRef.current;
     if(!sessionRef.current || sessionRef.current.user.id!==u) return Promise.resolve(null);
+    // Invariante (00-core, `mcApartarLocal`): una base que no salió de la fila de X no sube a X.
+    if(mcSinBase(snapshot,cloud.datosUid?cloud.datosUid(sessionRef.current):u))return Promise.resolve(null);
     if(cloudPullRef.current&&cloudPullRef.current.merging)return Promise.resolve(null);
     if(!read || read.owner!==u || !read.ready){
       // Reintentar la lectura, no el snapshot anterior a ella: el estado mezclado tendrá su debounce.
@@ -548,7 +555,9 @@ function App(){
     const writes=cloudReadRef.pendingWrites||(cloudReadRef.pendingWrites=Object.create(null));
     if(!writes[u]&&sentKey!==null&&read.baseData&&payloadKey(read.baseData,true)===sentKey)return Promise.resolve({updated_at:expected,unchanged:true});
     writes[u]=(writes[u]||0)+1;read.baseData=null;
-    return cloud.pushState(u,sent,expected).then(function(r){
+    // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
+    const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
+    return cloud.pushState(du,sent,expected).then(function(r){
       if(cloudReadRef.current!==read || !sessionRef.current || !sessionRef.current.user || sessionRef.current.user.id!==u) return null;
       // Un ACK anterior tampoco acredita la base mientras React prepara otra lectura.
       if(cloudPullRef.current&&cloudPullRef.current.merging)return null;
@@ -560,7 +569,10 @@ function App(){
         setStateRaw(function(prev){
           if(cloudReadRef.current!==read||!sessionRef.current||sessionRef.current.user.id!==u)return prev;
           if(cloudPullRef.current&&cloudPullRef.current.merging)return prev;
-          return estadoSyncAck(planSyncAck(goalSyncAck(prev,u,sent,expected,r.updated_at),u,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
+          /* Metas y Plan se acusan con el mismo dueño con que los marcó `syncFromCloud` (du); con la
+             identidad, a la invitada el ACK no le casaba y su base se quedaba en la revisión de antes
+             de subir (p6-ack-du, 05/12/2026). `_stateSync` va con u en la bajada y aquí igual. */
+          return estadoSyncAck(planSyncAck(goalSyncAck(prev,du,sent,expected,r.updated_at),du,sent,expected,r.updated_at),u,sent,expected,r.updated_at);
         });
       }
       return r;
@@ -572,8 +584,9 @@ function App(){
     }).finally(function(){if(--writes[u]===0)delete writes[u];});
   };
   const notifyGoalConflicts=function(){
-    const meta=state._goalSync;
-    if(meta && meta.owner===uid) goalSyncNotify(mcStateKey(),meta,function(){cloud.logEvent("error","GOALS_SYNC_CONFLICT");});
+    // Los conflictos llevan el dueño de los datos: con la identidad la invitada no se enteraba nunca.
+    const meta=state._goalSync,du=uid&&cloud.datosUid?cloud.datosUid(session):uid;
+    if(meta && meta.owner===du) goalSyncNotify(mcStateKey(),meta,function(){cloud.logEvent("error","GOALS_SYNC_CONFLICT");});
   };
   useEffect(function(){
     notifyGoalConflicts();
@@ -638,6 +651,8 @@ function App(){
     const readStartedAt=Date.now();
     const readSession=sessionRef.current;
     const readOwner=sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id;
+    const readDu=readOwner&&cloud.datosUid?cloud.datosUid(readSession):readOwner;
+    if(readOwner) mcApartarSiAjeno(stateRef,set,readOwner,readDu);
     // Una petición nueva puede llegar tras una escritura remota que el GET en vuelo no vio.
     // Compartimos su promesa, pero ésta no termina hasta drenar la relectura pendiente.
     if(wP.current&&wOwner.current&&wOwner.current.session===readSession&&wOwner.current.owner===readOwner){
@@ -721,7 +736,7 @@ function App(){
       // ese apunte no cuenta, y la tabla no tiene que volver a verlo.
       // En lotes (`subirGastosEnLotes`): la primera vez, sin nada en la nube, es el histórico entero.
       const backfill=[];
-      (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) backfill.push(e); });
+      if(mcLocalEsDeDatos(stateRef.current,readOwner,readDu)) (stateRef.current.expenses||[]).forEach(function(e){ if(e.amount!==0 && !tableKeys[keyOfExpense(e)] && !tableRenames[renameCoverageKey(e)] && !expenseIsTombstoned(e, delSet)) backfill.push(e); });
       subirGastosEnLotes(backfill, "backfill");
       /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS (B09-D, 2026-09-08).
          Lo escribí y lo retiré: `addExpense` va con ignoreDuplicates y nunca cambia el `source` de
@@ -854,11 +869,46 @@ function App(){
     return completed;
   };
 
+  /* ¿De quién son los datos? (p2c, 4c). Se pregunta una vez por identidad y arranque, en la primera
+     bajada. Con algo ya sabido se baja a la vez y quien no comparte no espera a nadie; sin nada
+     sabido se espera la respuesta, y si no llega no se baja ni se sube (la invitada recién instalada
+     sin red escribiría en una cartera suya vacía): se reintenta. Si la respuesta cambia lo sabido
+     (unirse, salir, expulsada) es OTRA cartera: se baja como un inicio de sesión y sin el extracto
+     local, nunca subiendo lo de antes encima. Devuelve true si se queda con la bajada. */
+  const datosRef=useRef({me:null});
+  const datosPregunta=function(s,opts){
+    const me=s.user.id;let d=datosRef.current;
+    if(d.me!==me){clearTimeout(d.tmr);datosRef.current=d={me:me,hecho:false,vuelo:false,tmr:null};}
+    // Ya preguntado o preguntándose: sigue la bajada normal, cuya puerta para si aún no se sabe.
+    if(d.hecho||d.vuelo) return false;
+    d.vuelo=true;
+    const antes=cloud.datosSabido(me),sigue=Object.assign({},opts,{datosVisto:true});
+    if(antes) syncFromCloud(s,sigue);
+    cloud.datosMiDueno().then(function(du){
+      d.vuelo=false;
+      const cur=sessionRef.current;
+      if(datosRef.current!==d||!cur||!cur.user||cur.user.id!==me) return;
+      if(!du){ if(!antes) d.tmr=setTimeout(function(){ const c=sessionRef.current; if(datosRef.current===d&&c&&c.user&&c.user.id===me) syncFromCloud(c,opts); },30000); return; }
+      d.hecho=true;
+      if(!antes){ syncFromCloud(cur,sigue); return; }
+      if(du===antes) return;
+      // La lectura en vuelo era de la cartera de antes: se suelta, igual que al cambiar de cuenta.
+      if(cloudPullRef.current&&cloudPullRef.current.commit)cloudPullRef.current.commit(false);
+      cloudReadRef.current=null;cloudUpdatedAtRef.current=null;cloudPullRef.current=null;
+      syncFromCloud(cur,{freshLogin:true,dropTx:true,datosVisto:true});
+    },function(){ d.vuelo=false; });
+    return true;
+  };
+
   // Al iniciar sesión: adopta el estado de la nube (o sube el local la 1ª vez) y trae gastos.
   const syncFromCloud=function(s, opts){
     if(!s || !s.user) return;
-    const u=s.user.id;
+    const u=s.user.id,du=cloud.datosUid?cloud.datosUid(s):u;
     if(!sessionRef.current || sessionRef.current.user.id!==u)return;
+    if(!(opts&&opts.datosVisto)&&typeof cloud.datosMiDueno==="function"&&datosPregunta(s,opts))return;
+    // Sin saber de quién es la cartera no se baja: se daría por lista la propia, vacía (p2c, medio 1).
+    if(cloud.datosDudoso&&cloud.datosDudoso(u))return;
+    mcApartarSiAjeno(stateRef,set,u,du);   // la puerta común (00-core), antes de leer nada
     const STATE_READ_PLAZO=25000,readSession=sessionRef.current;
     if(cloudPullRef.current&&cloudPullRef.current.owner===u&&cloudPullRef.current.session===readSession){
       const current=cloudPullRef.current;
@@ -869,8 +919,13 @@ function App(){
     // El primer disparador tras renovar consume también las opciones del vuelo cancelado.
     const resume=cloudPullRef.resume;
     if(resume&&resume.owner===u){opts=resume.opts;cloudPullRef.resume=null;}
-    const read={owner:u,session:readSession,opts:opts,startedAt:Date.now(),waiting:true,again:false,ready:false,editIntent:planSyncEditToken(stateRef.current)};cloudPullRef.current=read;
-    goalSyncActivate(mcStateKey(),u);planSyncActivate(mcStateKey(),u);
+    /* `owner` es la IDENTIDAD (quién lee: sesión, sondeo, CAS); `du` es de quién es la cartera leída. Las
+       colas de absorción, sus ACK y las bases de Metas y Plan son de la cartera, no de quien la mira: la
+       fila de X las trae empaquetadas a nombre de X (`obConfirmedPack`), y desempaquetarlas con el uid
+       de una invitada daba null → escrituras bloqueadas y plan inválido. La invitada no adoptaba nunca
+       la cartera de X ni sondeaba (R11, P6 2.ª pasada, 05/12/2026). Sin delegación du===u: nada cambia. */
+    const read={owner:u,du:du,session:readSession,opts:opts,startedAt:Date.now(),waiting:true,again:false,ready:false,editIntent:planSyncEditToken(stateRef.current)};cloudPullRef.current=read;
+    goalSyncActivate(mcStateKey(),du);planSyncActivate(mcStateKey(),du);
     const freshLogin=!!(opts&&opts.freshLogin);   // acaba de INICIAR SESIÓN (no un reconecta del mismo user)
     // INC-0410 mensual: el asiento solo vale si ESTE pull leyó un estado válido (o aún no hay ninguno).
     const mensualPuerta=reservaMensualPuerta();
@@ -887,7 +942,9 @@ function App(){
         // Una revisión real permite rescatar la copia del mismo titular con CAS. No acredita
         // un mes sin aportar, ni permite crear una fila o enviar datos de otra cuenta.
         const local=stateRef.current;
-        if(cloudPack.updated_at&&validCloudState(local)&&(!local._historyOwner||local._historyOwner===u)&&(!freshLogin||local._historyOwner===u)){
+        // Con datos de otro, solo una copia de X con algo dentro: la base apartada (vacía) no rescata nada.
+        if(cloudPack.updated_at&&validCloudState(local)&&(!local._historyOwner||local._historyOwner===du)&&(!freshLogin||local._historyOwner===du)
+          &&mcLocalEsDeDatos(local,u,du)&&!mcSinBase(local,du)&&(du===u||(local.accounts||[]).length)){
           cloudUpdatedAtRef.current=cloudPack.updated_at;cloudReadRef.current=read;read.ready=true;
           return pushAppState(u,local).then(function(r){if(r&&r.conflict)read.collision=true;});
         }
@@ -895,12 +952,17 @@ function App(){
       }
       // Si dos colas llenas no caben juntas, no se pierde ninguna ni se sobrescribe la remota.
       // El CAS se conserva sin avanzar hasta poder unirlas; el refresco siguiente puede reintentarlo.
+      /* Lo guardado a nombre de la IDENTIDAD de una invitada (`_obabs_<uid>`, `_oback_<uid>`) no se migra
+         a la clave de X ni se lee junto a ella: cada entrada lleva su `owner` y habla de filas de SU
+         cartera (user_id propio); pasarla a X ocultaría o borraría gastos de X que casaran por día e
+         importe. Nunca hubo nada de X bajo esa clave (las escrituras validan `p.owner`). Se queda en el
+         disco sin tocar y vuelve a contar si sale de la cartera compartida (du vuelve a ser ella). */
       if(cloudState){
-        read.confirmed=obConfirmedMerge(stateRef.current,cloudState,u);
+        read.confirmed=obConfirmedMerge(stateRef.current,cloudState,du);
         if(!read.confirmed){obAbsorbedWriteBlocked.current=true;return;}
-        const own=stateRef.current._historyOwner===u?stateRef.current.obAbsorbedPending:[];
-        const pending=obAbsorbedMerge(own,cloudState.obAbsorbedPending,u);
-        if(!pending||pending.length&&!obAbsorbedPersist(u,pending)){obAbsorbedWriteBlocked.current=true;return;}
+        const own=stateRef.current._historyOwner===du?stateRef.current.obAbsorbedPending:[];
+        const pending=obAbsorbedMerge(own,cloudState.obAbsorbedPending,du);
+        if(!pending||pending.length&&!obAbsorbedPersist(du,pending)){obAbsorbedWriteBlocked.current=true;return;}
         read.pending=pending;read.at=Date.now();
       }
       obAbsorbedWriteBlocked.current=false;
@@ -917,18 +979,28 @@ function App(){
           // Cerrar sesión mientras llega el pull no autoriza aplicar una cartera vieja
           // ni sustituir los 400 cierres locales por la ventana corta de nube.
           if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
-          const sameOwner=!(opts&&opts.dropTx)&&(!freshLogin||prev._historyOwner===u)&&(!prev._historyOwner||prev._historyOwner===u);
+          /* Lo local solo es de este titular si lleva su marca, o si no la lleva y el titular es quien entra.
+             Una invitada que ya traía cartera propia (marca suya o ninguna) y se une a X sin nada apuntado
+             en `mc_datos_dueno` no hacía fresh login: si su `_savedAt` era más nuevo que la fila de X, lo
+             local quedaba de base, se marcaba como de X y se SUBÍA encima de la fila de X (verificador de
+             p2d, 04/12/2026). Sin ser de X, lo local no gana nunca a la nube de X. */
+          const localDeDu=prev._historyOwner?prev._historyOwner===du:du===u;
+          const sameOwner=!(opts&&opts.dropTx)&&(!freshLogin||prev._historyOwner===du)&&localDeDu;
           const preferenceDeleted=expenseDeletedSet({deleted:(cloudState.deleted||[]).concat(sameOwner?prev.deleted||[]:[])});
           const merged=mergeExpenses(prev.expenses, cloudState.expenses||[], preferenceDeleted);
-          const localNewer=!freshLogin && (prev._savedAt||0) > (cloudState._savedAt||0);
+          /* Una base que NO salió de la fila de X (la apartada, `_sinBase`) no gana nunca a la nube de X,
+             aunque una edición de este rato le haya sellado `_savedAt` (verif-p2d 3.ª: la fila de X acababa
+             VACÍA). La nube es la base y lo apuntado se pone encima (`mcEncimaDeDatos`, más abajo). */
+          const sinBase=mcSinBase(prev,du);
+          const localNewer=!freshLogin && localDeDu && !sinBase && (prev._savedAt||0) > (cloudState._savedAt||0);
           let baseObj = localNewer ? Object.assign({},prev,{expenses:merged.list})
                                      : Object.assign({},prev,cloudState,{expenses:merged.list});
           // Igual las lápidas y los recibos borrados (13/10/2026): un borrado que vio un móvil no
           // lo deshace el estado más antiguo del otro. Ver `lapidasUnion` y `recibosBorradosUnion`.
           // Solo con lo local del MISMO titular: la lápida de otra cuenta que hubo en este móvil
           // escondería un gasto de esta que coincidiera en día, importe y comercio.
-          const goalState=goalSyncPull(prev,cloudState,u,cloudPack.updated_at,!sameOwner,localNewer);
-          const planState=planSyncPull(Object.assign({},prev,{expenses:sameOwner?merged.list:cloudState.expenses||[]}),cloudState,u,cloudPack.updated_at,!sameOwner,localNewer);
+          const goalState=goalSyncPull(prev,cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
+          const planState=planSyncPull(Object.assign({},prev,{expenses:sameOwner?merged.list:cloudState.expenses||[]}),cloudState,du,cloudPack.updated_at,!sameOwner||sinBase,localNewer);
           if(!planState)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,planInvalid:true}});
           if(goalState._goalSync.cloudOnly) baseObj=Object.assign({},prev,cloudState,{expenses:merged.list,bankTx:prev.bankTx});
           Object.assign(baseObj,goalState,planState);
@@ -957,7 +1029,11 @@ function App(){
              Metas mandando la nube entera, todo sigue como arriba. Los conflictos no se enseñan: quedan en
              `_stateSync.conflictos` para diagnóstico. Lo que viene después (reservas, lápidas, gemelos…)
              sigue su camino sobre el resultado. */
-          const estadoSync=estadoSyncPull(prev,cloudState,u,cloudPack.updated_at,sameOwner&&!freshLogin&&!goalState._goalSync.cloudOnly,localNewer);
+          const estadoSync=estadoSyncPull(prev,cloudState,u,cloudPack.updated_at,sameOwner&&!freshLogin&&!sinBase&&!goalState._goalSync.cloudOnly,localNewer);
+          const encima=sinBase?mcEncimaDeDatos(prev,cloudState,du):null;
+          if(encima) encima.claves.forEach(function(k){ if(Object.prototype.hasOwnProperty.call(encima.estado,k)) baseObj[k]=encima.estado[k]; else delete baseObj[k]; });
+          // Adoptada la fila de X, la base ya salió de ella: es lo único que quita la marca.
+          delete baseObj._sinBase;
           if(estadoSync.fusion){
             const f=estadoSync.fusion;
             f.claves.forEach(function(k){ if(Object.prototype.hasOwnProperty.call(f.estado,k)) baseObj[k]=f.estado[k]; else delete baseObj[k]; });
@@ -974,8 +1050,8 @@ function App(){
             if(prev.deleted||cloudState.deleted) Object.assign(baseObj, lapidasUnion(prev, cloudState));
             if(prev.reciboBorrado||cloudState.reciboBorrado) Object.assign(baseObj, recibosBorradosUnion(baseObj, prev, cloudState));
           }
-          const pending=obAbsorbedJoin(sameOwner?prev.obAbsorbedPending:[],read.pending,u,true);
-          const confirmed=obConfirmedJoin(sameOwner?prev.obAbsorbedConfirmed:[],read.confirmed,u,true,read.at,true);
+          const pending=obAbsorbedJoin(sameOwner?prev.obAbsorbedPending:[],read.pending,du,true);
+          const confirmed=obConfirmedJoin(sameOwner?prev.obAbsorbedConfirmed:[],read.confirmed,du,true,read.at,true);
           if(!pending||!confirmed)return Object.assign({},prev,{[cloudMergeKey.current]:{read:read,blocked:true}});
           baseObj.obAbsorbedPending=pending;
           baseObj.obAbsorbedConfirmed=confirmed;
@@ -984,7 +1060,7 @@ function App(){
           if(sessionRef.current&&sessionRef.current.user&&sessionRef.current.user.id===u){
             baseObj.accountBalanceHistory=sameOwner?mergeAccountBalanceHistory(prev.accountBalanceHistory,baseObj.accountBalanceHistory):cloudState.accountBalanceHistory||{};
             baseObj.assetValueHistory=sameOwner?mergeAccountBalanceHistory(prev.assetValueHistory,baseObj.assetValueHistory):cloudState.assetValueHistory||{};
-            baseObj._historyOwner=u;
+            baseObj._historyOwner=du;
           }
           // El extracto local no pertenece a la nube: al cambiar de usuario podría confirmar
           // una nómina ajena. Los eventos de arranque/refresco compiten con getSession y no
@@ -1132,7 +1208,7 @@ function App(){
          dispositivo cuando sus filas ya estaban en disco (`obAckLoad`, 00-core). `acks` va
          siempre, aunque esté vacío: es lo que le dice al servidor que espere al acuse en vez
          de avanzar por su cuenta. */
-      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1}, solo&&solo.aspsps), pDb]);
+      return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1,auto:opts.auto===true}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
       const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
       const links=obSoloMarca((res&&res.links)||[], solo);
@@ -1639,7 +1715,14 @@ function App(){
           obConfirmedReadCache.delete(key);obConfirmedBlocked.delete(owner);
           obAbsorbedClearNotice(owner);
         }
-        if(prev&&prev.user){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
+        /* Los conflictos de Metas/Plan se guardan con el dueño de los DATOS: con solo la identidad, los
+           de la invitada (de X) se quedaban en el móvil y sin bloquear. Se borra también lo que quedara
+           a nombre propio de antes de unirse, y el bloqueo queda en du, el de lo vivo (p6-ack-du). */
+        if(prev&&prev.user){
+          const du=cloud.datosUid?cloud.datosUid(prev):prev.user.id;
+          if(du!==prev.user.id){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
+          goalSyncClear(mcStateKey(),du);planSyncClear(mcStateKey(),du);
+        }
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
         set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
       }
@@ -1771,7 +1854,9 @@ function App(){
       const read=cloudReadRef.current,s=sessionRef.current,writes=cloudReadRef.pendingWrites;
       let offline=false; try{ offline=navigator.onLine===false; }catch(e){}
       return estadoSondeoToca({uid:uid,sesion:s&&s.user&&s.user.id,offline:offline,sandbox:mcSandbox()||mcSandboxTransition(),visible:visible(),
-        leyendo:!!cloudPullRef.current,lecturaLista:!!(read&&read.owner===uid&&read.ready),subidaPendiente:cloudPushPendingRef.current,escribiendo:!!(writes&&writes[uid])});
+        leyendo:!!cloudPullRef.current,lecturaLista:!!(read&&read.owner===uid&&read.ready),subidaPendiente:cloudPushPendingRef.current,escribiendo:!!(writes&&writes[uid]),
+        // Riesgo 6: con la subida bloqueada lo local no sube; bajar encima lo enterraría.
+        subidaBloqueada:!!obAbsorbedWriteBlocked.current});
     };
     const programar=function(ms){ clearTimeout(tmr); tmr=null; if(off||!visible()) return; tmr=setTimeout(mirar,ms); };
     const mirar=function(){

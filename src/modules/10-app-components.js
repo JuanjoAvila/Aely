@@ -2549,6 +2549,8 @@ const SET_ICO=(function(){
     budgetcycle:[["rect",{x:3,y:5,width:18,height:16,rx:2.5}],["path",{d:"M3 10h18M8 3v4M16 3v4"}]],
     bills:[["path",{d:"M6 3h12v18l-3-2-3 2-3-2-3 2z"}],["path",{d:"M9 8h6M9 12h6"}]],
     banks:banco,
+    // Un móvil con la flecha de «entra solo»: el emoji 📲 no tiene la caja de 24 de los trazos y se iba unos px a la derecha (verif-3).
+    iosshortcut:[["rect",{x:6.5,y:2.5,width:11,height:19,rx:2.5}],["path",{d:"M12 7v6M9.5 10.5L12 13l2.5-2.5"}],["path",{d:"M10.5 18h3"}]],
     bankmanage:[["path",{d:"M4 7h9M17 7h3M4 17h3M11 17h9"}],["circle",{cx:15,cy:7,r:2}],["circle",{cx:9,cy:17,r:2}]],
     banksync:[["path",{d:"M20 11a8 8 0 0 0-14.5-4.5L4 8"}],["path",{d:"M4 4v4h4"}],["path",{d:"M4 13a8 8 0 0 0 14.5 4.5L20 16"}],["path",{d:"M20 20v-4h-4"}]],
     notifs:[["path",{d:"M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"}],["path",{d:"M10 21h4"}]],
@@ -2577,7 +2579,9 @@ const SET_ICO=(function(){
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
-    delacc:[["path",{d:"M4 7h16"}],["path",{d:"M9 7V4h6v3"}],["path",{d:"M6 7l1 13h10l1-13"}]]
+    delacc:[["path",{d:"M4 7h16"}],["path",{d:"M9 7V4h6v3"}],["path",{d:"M6 7l1 13h10l1-13"}]],
+    // Dos personas: compartir la cartera con otro correo (19-compartir-datos.js).
+    datosshare:[["circle",{cx:9,cy:8,r:3.5}],["path",{d:"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"}],["circle",{cx:17,cy:9,r:2.8}],["path",{d:"M17 14.2c2.6.3 4.5 2.4 4.5 5.3"}]]
   };
 })();
 function setIco(k, fallback){
@@ -2810,6 +2814,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const simOn=!!(state.settings&&state.settings.simpleMode);
   // Conversor de monedas: pantalla propia (CurConverterPanel), no acordeón — ver su comentario.
   const [convOpen,setConvOpen]=useState(false);
+  const [cdOpen,setCdOpen]=useState(false);   // compartir la cartera con otro correo (19-compartir-datos.js)
   const segBtn=function(on){ return Object.assign({},btn,{flex:"1 1 30%",marginTop:0,background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)"}); };
   // ── Secciones colapsables + buscador (feedback 2026-07-13: «Ajustes se está haciendo
   // kilométrico»). Cada tarjeta es ahora un grupo plegado (estado en localStorage); el
@@ -3054,6 +3059,33 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       );
       return g && React.cloneElement(g,{"data-bank-grp":""});
     })(),
+    /* ATAJO DE IPHONE (aely-ios, 03/12). En Android el lector nativo recibe la URL de `ingest` sin
+       que nadie la vea; en la PWA no hay puente y la URL no salía en ningún sitio, así que en un
+       iPhone era imposible montar el Atajo que apunta las compras de Apple Pay (docs/ios/ATAJOS.md).
+       Misma clave y misma URL que usa Android (`mcIngestUrl`): se reutiliza la de su tabla y solo
+       si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
+    !natPlugin() && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
+      React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
+        const urlP=cloud.getIngestToken().then(function(enNube){
+          const tok=enNube||mcRandomToken();
+          if(!tok) throw new Error(t("st_tring_nornd"));
+          return Promise.resolve(enNube?null:cloud.setIngestToken(tok)).then(function(){ return mcIngestUrl(tok); });
+        });
+        const aviso=function(m){ showToast(m===t("hv_copied")?t("st_ios_copied"):m); };
+        const aMano=function(){ urlP.then(function(u){ copiarTexto(u,aviso); }).catch(function(e){ showToast(errTxt(e)); }); };
+        // Safari solo deja escribir en el portapapeles dentro del toque: tras esperar a la nube,
+        // `writeText` falla. Con un ClipboardItem que recibe la PROMESA el permiso se pide ya.
+        if(window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+          try{
+            navigator.clipboard.write([new ClipboardItem({"text/plain":urlP.then(function(u){ return new Blob([u],{type:"text/plain"}); })})])
+              .then(function(){ showToast(t("st_ios_copied")); },aMano);
+            return;
+          }catch(e){}
+        }
+        aMano();
+      }),{"data-ios":"url"}),
+      React.createElement("div",{className:"hint",style:{padding:"0 14px 12px"}},t("st_ios_hint"))
+    ),
     (function(){
       const nat=natPlugin();
       if(!nat || (!nat.setNotifPrefs && !nat.notifAccess)) return null;
@@ -3185,6 +3217,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     newsOpen && React.createElement(WhatsNew,{onClose:function(){ setNewsOpen(false); },showToast:showToast,set:set,state:state}),
     fbOpen && ReactDOM.createPortal(React.createElement(FeedbackPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setFbOpen(false); }}), document.body),
     seccion(t("v4_set_g_account"),
+    cloud.enabled() && uid && suelta("datosshare","👥",t("cd_title"),"compartir cartera share wallet compartida pareja padres invitar codigo unirse",function(){ setCdOpen(true); }),
     cloud.enabled() && uid && grp("account","👤",t("st_account"),"cuenta privacidad borrar delete privacy huella biometria fingerprint cerrar sesion logout salir",null,
       meEmail && React.createElement("div",{style:{padding:"0 16px 10px",fontSize:12.5,color:"var(--muted)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}, meEmail),
       // Huella y cerrar sesión volvieron aquí (2026-07-18): con el rediseño solo existían
@@ -3211,7 +3244,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
                 cloud.deleteAccount(String(pwd)).then(function(){
                   showToast(t("st_delete_acc_done"));
                   onClose();
-                }).catch(function(e){ showToast(errTxt(e)); });
+                }).catch(function(e){ showToast(e&&e.message==="titular_con_miembros"?t("st_delete_acc_members"):errTxt(e)); });
               });
           });
       })
@@ -3326,6 +3359,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
     actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
     privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{onClose:function(){ setPrivOpen(false); }}), document.body),
+    cdOpen && React.createElement(CompartirDatosSheet,{uid:uid,state:state,showToast:showToast,onClose:function(){ setCdOpen(false); }}),
     convOpen && ReactDOM.createPortal(React.createElement(CurConverterPanel,{state:state,refreshFx:refreshFx,onClose:function(){ setConvOpen(false); }}), document.body),
 
     (function(){ const nq=normQ(q).trim(); return (nq&&grpMatches===0)?React.createElement("div",{className:"hint",style:{marginTop:14,textAlign:"center"}},t("st_search_none")):null; })(),
