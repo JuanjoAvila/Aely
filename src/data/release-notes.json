@@ -1,5 +1,26 @@
 [
   {
+    "v": "4.26.285",
+    "d": "2026-12-06",
+    "t": {
+      "es": "Cuatro categorías nuevas",
+      "en": "Four new categories",
+      "ca": "Quatre categories noves"
+    },
+    "items": {
+      "es": [
+        "Ropa y calzado, Seguros, Deporte y Comisiones bancarias: los gastos nuevos se colocan solos en ellas; lo que ya tenías no cambia."
+      ],
+      "en": [
+        "Clothing & shoes, Insurance, Sport and Bank fees: new expenses go into them automatically; what you already had stays as it was."
+      ],
+      "ca": [
+        "Roba i calçat, Assegurances, Esport i Comissions bancàries: les despeses noves s'hi col·loquen soles; el que ja tenies no canvia."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.284",
     "d": "2026-12-05",
     "t": {

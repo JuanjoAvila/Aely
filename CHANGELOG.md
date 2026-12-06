@@ -1,3 +1,9 @@
+## [4.26.285] — 2026-12-06 · Candidata de beta: #794 (cuatro categorías nuevas solo para altas) y APK 68
+
+- **#794: Ropa y calzado, Seguros, Deporte y Comisiones bancarias.** `categoriaNuevaDeAlta` afina la categoría de los gastos NUEVOS (app y `ingest_logic.ts`, espejo vigilado por `categorias-dual`); no entra en `KW`, así `autoCategory`/`migrate` no tocan meses cerrados. `beta-sources` la vigila al final de los 107 alcances que llegan a `mobilityCategoryOfNewMerchant`.
+- **APK 68.** `build.gradle` en `versionCode` 68 y `public/apk.json` de beta apuntando a la APK 68 (lector nativo del #754).
+- **Qué lleva (sobre la 4.26.284, rama `claude/integra-285`).** Merge de `claude/794-categorias` (593ea40e9) y cherry-pick de los dos commits de `apk68`; VERSION al final, por fast-forward sobre 3da533a72.
+
 ## [4.26.284] — 2026-12-05 · Candidata de beta (la 4.26.282 renumerada dos veces, nunca publicada): #754 (tres usos de cuenta a la vez, Round up y Saveback dentro de la ficha del bróker, alias de comercio numérico, edición moderna, compras de fondo de MyInvestor por aviso) y la CI que publica beta solo tras los tests
 
 - **284: rojo de la 283 arreglado.** Con el efecto del #796 la fila cuyo vínculo de recibo llegaba con la retirada en vuelo quedaba marcada `~recibo`, la conciliación no la reconocía y la retirada confirmada no se aplicaba (retirada-bancaria «vínculo bajado»). `reconcileConfirmedWithdrawal` compara sin esa marca y la quita con la prueba, también en la nube; `recibo-enlazado-sin-sync` entra en `E2E_MAP`.
