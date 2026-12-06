@@ -74,6 +74,8 @@ Deno.serve(withCors(async (req: Request) => {
     await admin.from("ingest_tokens").delete().eq("user_id", user.id);
     // Su pertenencia también cae con el CASCADE de auth.users; se quita antes por si el borrado de Auth falla.
     await admin.from("data_share_members").delete().eq("member_id", user.id);
+    // Entitlements (0036): cuelga de auth.users con CASCADE, pero se borra explícito como el resto.
+    await admin.from("entitlements").delete().eq("user_id", user.id);
 
     const { error: delErr } = await admin.auth.admin.deleteUser(user.id);
     // P3-09: el texto de Auth/PostgREST se queda en el servidor; al cliente, un código cerrado.

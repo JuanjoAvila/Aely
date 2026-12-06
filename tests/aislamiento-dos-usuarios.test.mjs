@@ -127,6 +127,8 @@ const TABLAS = [
   { t: "broker_links", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.broker_links (user_id, broker, cred_a) values ('${u}', 'kraken', 'k-${u}')` },
   { t: "lapidas_renombre_log", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.lapidas_renombre_log (user_id, clave, levantada_ms) values ('${u}', 'k', 1)` },
   { t: "profiles", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.profiles (user_id, is_admin) values ('${u}', true) on conflict (user_id) do nothing` },
+  // 0036: la fila la crea el trigger del alta; el `on conflict` deja la suya. B intentará colarla a nombre de C.
+  { t: "entitlements", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.entitlements (user_id, plan, origen) values ('${u}', 'pro', 'manual') on conflict (user_id) do nothing` },
   { t: "households", de: (u) => `created_by = '${u}'`, sembrar: (u) => `insert into public.households (id, invite_code, created_by) values (${hog(u)}, 'INV${u.replace(/-/g, "").toUpperCase()}', '${u}')` },
   { t: "household_members", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.household_members (household_id, user_id, role) values (${hog(u)}, '${u}', 'owner')` },
   { t: "household_snapshots", de: (u) => `user_id = '${u}'`, sembrar: (u) => `insert into public.household_snapshots (household_id, user_id, payload) values (${hog(u)}, '${u}', '{"x":1}')` },
@@ -253,6 +255,11 @@ if (process.argv[2] === "--esquema") {
     sondas.push(sonda(`household_snapshots:B-publica-en-hogar-de-A`, {}, tocar(`insert into public.household_snapshots (household_id, user_id, payload) values (${hA}, '${B}', '{}')`)));
     sondas.push(sonda(`data_share_members:B-se-une-a-A`, {}, tocar(`insert into public.data_share_members (member_id, owner_id) values ('${B}', '${A}')`)));
     sondas.push(sonda(`profiles:B-se-hace-admin`, {}, tocar(`update public.profiles set is_admin = true where user_id = '${B}'`)));
+    // Entitlements: B solo lee lo suyo; ni se da «pro», ni alarga su prueba, ni borra su fila (solo service_role escribe).
+    sondas.push(sonda(`entitlements:B-se-hace-pro`, {}, tocar(`update public.entitlements set plan = 'pro', trial_hasta = now() + interval '10 years' where user_id = '${B}'`)));
+    sondas.push(sonda(`entitlements:B-se-hace-borrar`, {}, tocar(`delete from public.entitlements where user_id = '${B}'`)));
+    sondas.push(sonda(`entitlements:B-se-hace-insertar`, {}, tocar(`insert into public.entitlements (user_id, plan) values ('${B}', 'pro') on conflict (user_id) do update set plan = 'pro'`)));
+    sondas.push(sonda(`entitlements:B-se-hace-insertar-como-anon`, { u: null, rol: "anon" }, tocar(`insert into public.entitlements (user_id, plan) values ('${C}', 'pro')`)));
 
     const { err } = psql(sondas.join("\n"));
     const r = leerSondas(err);
@@ -275,11 +282,15 @@ if (process.argv[2] === "--esquema") {
       assert.deepEqual(malas, [], "fugas");
     });
     t("control positivo: B sí ve lo suyo (el verde no es un permiso denegado en todo)", () => {
-      for (const x of ["app_state", "expenses", "state_backups", "bank_links", "myinvestor_links", "ingest_tokens", "profiles", "households", "household_members", "household_snapshots", "data_shares"]) {
+      for (const x of ["app_state", "expenses", "state_backups", "bank_links", "myinvestor_links", "ingest_tokens", "profiles", "entitlements", "households", "household_members", "household_snapshots", "data_shares"]) {
         assert.equal(r.get(`${x}:propio-visible`), "1", `${x}: B no ve su propia fila`);
       }
     });
 
+    t("entitlements: el alta da la prueba de N días (trigger) y nada más", () => {
+      const fila = psql(`select plan||'|'||estado||'|'||origen||'|'||coalesce(proveedor_ref,'-')||'|'||(trial_hasta > now() + make_interval(days => public.entitlements_dias_prueba() - 1) and trial_hasta <= now() + make_interval(days => public.entitlements_dias_prueba())) from public.entitlements where user_id = '${C}';`).out.trim();
+      assert.equal(fila, "prueba|activo|alta|-|true");
+    });
     // ---- delete-account de A: lo que hace supabase/functions/delete-account/index.ts ----
     const antesB = huellaNoDe(A);
     t("delete-account de A: 0 filas de A en public y ninguna de B tocada", () => {
@@ -289,6 +300,7 @@ delete from public.broker_links where user_id = '${A}';
 delete from public.bank_links where user_id = '${A}';
 delete from public.ingest_tokens where user_id = '${A}';
 delete from public.data_share_members where member_id = '${A}';
+delete from public.entitlements where user_id = '${A}';
 commit;
 -- auth.admin.deleteUser (GoTrue, como supabase_auth_admin)
 delete from auth.users where id = '${A}';

@@ -138,7 +138,7 @@ console.log("rls-cobertura");
 const { tablas, politicas, funciones, raros } = analizar(leerMigraciones());
 
 t("el recorrido encuentra las tablas de siempre (el parser no se ha quedado ciego)", () => {
-  for (const tb of ["expenses", "app_state", "bank_links", "households", "broker_links", "data_shares"]) {
+  for (const tb of ["expenses", "app_state", "bank_links", "households", "broker_links", "data_shares", "entitlements"]) {
     assert.ok(tablas.has(tb), "no encuentro la tabla " + tb);
   }
   assert.ok(politicas.size >= 20, "pocas políticas encontradas: " + politicas.size);
@@ -168,6 +168,16 @@ t("tablas sin políticas = exactamente SOLO_SERVICE_ROLE", () => {
   const sinPol = [...tablas.keys()].filter((k) => !conPol.has(k)).sort();
   assert.deepEqual(sinPol, [...SOLO_SERVICE_ROLE].sort(),
     "una tabla sin políticas solo vale si está en SOLO_SERVICE_ROLE (y una de la lista que gane políticas sale de ella)");
+});
+
+t("entitlements (0036): RLS, una sola política de LECTURA ligada al uid, y ninguna que deje escribir", () => {
+  assert.equal(tablas.get("entitlements")?.rls, true);
+  const pols = [...politicas.values()].filter((p) => p.tabla === "entitlements");
+  assert.deepEqual(pols.map((p) => p.nombre), ["entitlements_own_read"]);
+  assert.match(pols[0].cuerpo, /^\s*for\s+select\s+to\s+authenticated\s+using\s*\(\s*auth\.uid\(\)\s*=\s*user_id\s*\)/i);
+  const sql = leerMigraciones().map((m) => sinComentarios(m.sql)).join("\n");
+  assert.match(sql, /revoke\s+all\s+on\s+table\s+public\.entitlements\s+from\s+anon,\s*authenticated/i);
+  assert.doesNotMatch(sql, /grant\s+[^;]*\b(insert|update|delete|all)\b[^;]*on\s+(table\s+)?public\.entitlements\s+to\s+[^;]*\b(anon|authenticated)\b/i);
 });
 
 t("el detector muerde: SQL sintético sin RLS, con (true) y suelta salen rojos", () => {
