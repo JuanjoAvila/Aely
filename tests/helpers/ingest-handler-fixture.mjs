@@ -151,7 +151,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
   })[k] || "" } };
   const names = [
     "Deno", "createClient", "categorizar", "clasificarConMotivo", "extraerComercio",
-    "extraerConcepto", "extraerImporte", "extraerPersona", "limpiarTexto", "aEuros", "parseWallet",
+    "extraerConcepto", "extraerImporte", "extraerPersona", "limpiarTexto", "parseFecha", "aEuros", "parseWallet",
     "claveEvento", "esGemeloIngest", "tieneGemeloAnterior", "ordinalIngest", "fechaEventoOrdinal", "sourceIngestOrdinal", "ordinalEvento", "bucketKey", "callerIp", "rateLimit",
     "bancosDeGastoDiario", "cuentaParaPresupuesto", "filasComoLaApp", "inicioDeMesMs", "statsDelMes",
     "widgetSnapshot", "widgetStart", "readWidgetRows", "snapshotConMotivo", "sinBloquear",
@@ -160,7 +160,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
   ];
   new Function(...names, code)(
     Deno, () => db, classifier.categorizar, classifier.clasificarConMotivo, logic.extraerComercio,
-    logic.extraerConcepto, logic.extraerImporte, logic.extraerPersona, logic.limpiarTexto,
+    logic.extraerConcepto, logic.extraerImporte, logic.extraerPersona, logic.limpiarTexto, logic.parseFecha,
     wallet.aEuros, wallet.parseWallet, identity.claveEvento, identity.esGemeloIngest,
     identity.tieneGemeloAnterior, identity.ordinalIngest, identity.fechaEventoOrdinal, identity.sourceIngestOrdinal, identity.ordinalEvento,
     async () => "bucket", () => "127.0.0.1", async () => ({ ok: true }),
