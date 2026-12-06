@@ -127,7 +127,7 @@ test('4b: el estado de MyInvestor es el de la cartera (uid de datos); quien no c
 
 test('4c/medio 1 en la App: pregunta el dueño al entrar y sube con el uid de DATOS',()=>{
   assert.match(APP,/cloud\.datosMiDueno\(\)/,'la App no pregunta nunca de quién son los datos');
-  assert.match(APP,/const du=cloud\.datosUid\?cloud\.datosUid\(sessionRef\.current\):u;\s*return cloud\.pushState\(du,/,'pushState debe recibir el uid de datos (si no, la invitada choca con ob_confirmed_owner)');
+  assert.match(APP,/const du=cloud\.datosUid\?cloud\.datosUid\(sessionRef\.current\):u;[^]{0,1600}?return cloud\.pushState\(du,/,'pushState debe recibir el uid de datos (si no, la invitada choca con ob_confirmed_owner)');
   assert.match(APP,/baseObj\._historyOwner=du;/,'_historyOwner es el dueño de los datos, no la identidad');
   assert.match(APP,/if\(cloud\.datosDudoso&&cloud\.datosDudoso\(u\)\)return;/,'con el dueño sin saber no se baja ni se da la lectura por lista');
 });

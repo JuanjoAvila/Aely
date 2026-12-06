@@ -542,12 +542,17 @@ function App(){
       return Promise.resolve(null);
     }
     const sent=slimForCloud(snapshot),expected=cloudUpdatedAtRef.current;
+    // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
+    const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     // Tras releer a otro móvil, el cache del último ACK tiene otra revisión. Un sello local
     // por sí solo tampoco justifica un CAS contra esa foto: realimentaría los dos clientes.
+    /* Las confirmadas se comparan con du, el mismo dueño con que las empaqueta `pushState`. Con la
+       identidad, a la invitada el paquete de X no se abría (null) y cada lectura que fusionaba
+       acababa en un PATCH sin nada nuevo (p-dc-menores, 06/12/2026). */
     const payloadKey=function(data,remote){
-      const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],u):obConfirmedMerge(value,null,u);
+      const value=slimForCloud(data),confirmed=remote?obConfirmedJoin(value.obAbsorbedConfirmed,[],du):obConfirmedMerge(value,null,du);
       if(!confirmed)return null;
-      value.obAbsorbedConfirmed=obConfirmedPack(confirmed,u);delete value._savedAt;delete value.lastSync;
+      value.obAbsorbedConfirmed=obConfirmedPack(confirmed,du);delete value._savedAt;delete value.lastSync;
       return obStateCanonical(value);
     };
     const sentKey=payloadKey(sent);
@@ -555,8 +560,6 @@ function App(){
     const writes=cloudReadRef.pendingWrites||(cloudReadRef.pendingWrites=Object.create(null));
     if(!writes[u]&&sentKey!==null&&read.baseData&&payloadKey(read.baseData,true)===sentKey)return Promise.resolve({updated_at:expected,unchanged:true});
     writes[u]=(writes[u]||0)+1;read.baseData=null;
-    // El uid de los DATOS: con la cartera compartida el núcleo rechaza la identidad (ob_confirmed_owner).
-    const du=cloud.datosUid?cloud.datosUid(sessionRef.current):u;
     return cloud.pushState(du,sent,expected).then(function(r){
       if(cloudReadRef.current!==read || !sessionRef.current || !sessionRef.current.user || sessionRef.current.user.id!==u) return null;
       // Un ACK anterior tampoco acredita la base mientras React prepara otra lectura.
@@ -1709,22 +1712,27 @@ function App(){
       if(!s&&ev==="SIGNED_OUT"){
         // El evento ya trae sesión nula: la partición pertenece a la sesión saliente.
         const owner=prev&&prev.user&&prev.user.id;
-        if(owner){
-          const key=obConfirmedStorageKey(owner);
+        const du=prev&&prev.user?(cloud.datosUid?cloud.datosUid(prev):prev.user.id):null;
+        /* La invitada guarda lo de la cartera de X con el dueño de los DATOS (du): absorciones confirmadas,
+           su aviso y la cola. Con solo la identidad, al salir se quedaba todo eso de X en su móvil
+           (p-dc-menores, 06/12/2026). Solo las claves de esta sesión y de este móvil: la nube no se toca. */
+        const salientes=owner?(du&&du!==owner?[owner,du]:[owner]):[];
+        salientes.forEach(function(o){
+          const key=obConfirmedStorageKey(o);
           try{obConfirmedStorage().removeItem(key);}catch(e){}
-          obConfirmedReadCache.delete(key);obConfirmedBlocked.delete(owner);
-          obAbsorbedClearNotice(owner);
-        }
+          obConfirmedReadCache.delete(key);obConfirmedBlocked.delete(o);
+          obAbsorbedClearNotice(o);
+        });
         /* Los conflictos de Metas/Plan se guardan con el dueño de los DATOS: con solo la identidad, los
            de la invitada (de X) se quedaban en el móvil y sin bloquear. Se borra también lo que quedara
            a nombre propio de antes de unirse, y el bloqueo queda en du, el de lo vivo (p6-ack-du). */
         if(prev&&prev.user){
-          const du=cloud.datosUid?cloud.datosUid(prev):prev.user.id;
           if(du!==prev.user.id){goalSyncClear(mcStateKey(),prev.user.id);planSyncClear(mcStateKey(),prev.user.id);}
           goalSyncClear(mcStateKey(),du);planSyncClear(mcStateKey(),du);
         }
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
-        set(p=>{obAbsorbedSignOut(owner,p);return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        // De la cola de cada dueño quedan solo los identificadores: sin ACK, la intención sobrevive al cierre (FIN-11).
+        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
