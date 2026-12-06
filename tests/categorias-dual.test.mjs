@@ -145,9 +145,9 @@ t("★ los comercios del 19/11 caen en SU categoría, en la app y en el servidor
     ["lizarran", "bares"], ["bocatta", "bares"],
     ["waylet", "transporte"], ["cooltra", "transporte"], ["zity", "transporte"], ["free2move", "transporte"], ["yego", "transporte"],
     ["petronor", "gasolina", "transporte"], ["meroil", "gasolina", "transporte"], ["esclatoil", "gasolina", "transporte"],
-    ["skyshowtime", "ocio"], ["vivagym", "deporte", "ocio"], ["viva gym", "deporte", "ocio"], ["altafit", "deporte", "ocio"], ["anytime fitness", "deporte", "ocio"],
+    ["skyshowtime", "suscripciones", "ocio"], ["vivagym", "deporte", "ocio"], ["viva gym", "deporte", "ocio"], ["altafit", "deporte", "ocio"], ["anytime fitness", "deporte", "ocio"],
     ["holmes place", "deporte", "ocio"], ["go fit", "deporte", "ocio"], ["gofit", "deporte", "ocio"], ["dreamfit", "deporte", "ocio"],
-    ["avatel", "recibos"], ["adamo", "recibos"], ["euskaltel", "recibos"], ["telecable", "recibos"], ["catalana occidente", "seguros", "recibos"],
+    ["avatel", "telefonia", "recibos"], ["adamo", "telefonia", "recibos"], ["euskaltel", "telefonia", "recibos"], ["telecable", "telefonia", "recibos"], ["catalana occidente", "seguros", "recibos"],
     ["conforama", "hogar"], ["jysk", "hogar"], ["maisons du monde", "hogar"], ["kave home", "hogar"], ["bricor", "hogar"],
     // Como llegan en el extracto.
     ["GO FIT VALLSUREDA", "deporte", "ocio"], ["BONAREA 0123 GUISSONA", "super"], ["E.LECLERC PAMPLONA", "super"],
@@ -162,7 +162,7 @@ t("★ los comercios del 19/11 caen en SU categoría, en la app y en el servidor
     ["BONAREA GASOLINERA GUISSONA", "gasolina"], ["E.LECLERC ESTACION DE SERVICIO", "gasolina"],
     ["LECLERC CARBURANTE", "gasolina"], ["Carrefour gas", "gasolina"],
     ["Parking Leclerc", "parking"], ["PARKING MERCADONA", "parking"], ["Aparcament Bonpreu", "parking"],
-    ["ADAMO TELECOM IBERIA", "recibos"], ["Adamo Telecom", "recibos"],
+    ["ADAMO TELECOM IBERIA", "telefonia", "recibos"], ["Adamo Telecom", "telefonia", "recibos"],
     ["IBERIA LAE", "viajes"], ["Iberia Express", "viajes"], ["Mercadona", "super"], ["Carrefour Market", "super"],
   ];
   const mal = [];

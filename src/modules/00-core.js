@@ -405,6 +405,16 @@ const CATEGORIES = [
   { id:"seguros",    name:"Seguros",             color:"#7FA8D8", icon:"🛡️" },
   { id:"deporte",    name:"Deporte",             color:"#5FC2A0", icon:"🏋️" },
   { id:"comisiones", name:"Comisiones bancarias", color:"#A0A8B8", icon:"🏦" },
+  /* OCHO MÁS DE LA TAXONOMÍA (06/12, «todas y mas… que no se me escape nada»). Igual que las cuatro de
+     arriba: solo altas (`categoriaNuevaDeAlta`) o a mano. Préstamos NO es categoría: son subs de Deudas. */
+  { id:"vivienda",   name:"Vivienda",            color:"#9C7FD1", icon:"🔑" },
+  { id:"telefonia",  name:"Teléfono e internet", color:"#45B5AA", icon:"📶" },
+  { id:"suscripciones", name:"Suscripciones",    color:"#E86F8F", icon:"📺" },
+  { id:"juego",      name:"Lotería y apuestas",  color:"#F2B134", icon:"🎰" },
+  { id:"tabaco",     name:"Tabaco y vapeo",      color:"#9E8B7A", icon:"🚬" },
+  { id:"hijos",      name:"Hijos",               color:"#FFB38A", icon:"🧸" },
+  { id:"donaciones", name:"ONG y donaciones",    color:"#6FB3D9", icon:"🤝" },
+  { id:"autonomo",   name:"Trabajo y autónomo",  color:"#7D9A5C", icon:"💼" },
   /* Se conserva para LEER el histórico que ya se guardó como Bizum. Desde 4.26.42 no se ofrece
      al apuntar ni se adivina: Bizum es la forma de pago; el gasto real sigue siendo restaurante,
      salud, etc. No migramos filas antiguas a ciegas porque no podemos saber para qué eran. */
@@ -447,10 +457,30 @@ const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la cat
    (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
    ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
    que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
-const SUBCATS={bares:["cafe","restaurante","delivery"],salud:["farmacia","dentista","optica","medico"],
-  coche:["taller","itv","lavado","ruedas"],hogar:["muebles","reformas","limpieza"],ocio:["conciertos","museos","parques"],
-  compras:["electronica","libros","online"],mascotas:["veterinario","pienso"],viajes:["alojamiento","vuelos","actividades"],
-  deporte:["gimnasio","equipamiento"],seguros:["seg_coche","seg_hogar","seg_salud","seg_vida"],educacion:["cursos","material"]};
+const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
+  salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
+  coche:["taller","itv","lavado","ruedas","recambios","renting"],
+  hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
+  ocio:["conciertos","museos","parques","teatro","hobbies"],
+  compras:["electronica","libros","online","cosmetica","segunda_mano","grandes_almacenes"],
+  mascotas:["veterinario","pienso","peluqueria_canina","guarderia_canina"],
+  viajes:["alojamiento","vuelos","actividades","tren_larga","ferry_crucero","alquiler_coche"],
+  deporte:["gimnasio","equipamiento","clases","inscripciones","esqui"],
+  seguros:["seg_coche","seg_hogar","seg_salud","seg_vida","seg_decesos","seg_mascota"],
+  educacion:["cursos","material","colegio","universidad","idiomas","autoescuela"],
+  /* Taxonomía completa (06/12): subs de las ocho nuevas, de las que no tenían y de los ingresos. La de
+     Deudas recoge lo que iba a ser la categoría Préstamos. Ids únicos en todo el catálogo (i18n `sub_<id>`). */
+  vivienda:["alquiler_vivienda","hipoteca","comunidad","trastero"],telefonia:["movil","fibra","fijo"],
+  suscripciones:["streaming_video","musica","nube","software","prensa","deporte_tv"],
+  juego:["loterias","once","apuestas","casino"],tabaco:["estanco","vapeo"],
+  hijos:["guarderia","comedor","extraescolares","juguetes","bebe","canguro"],donaciones:["ong","iglesia","micromecenazgo"],
+  autonomo:["cuota_reta","gestoria","coworking","material_trabajo","col_prof"],
+  deudas:["cuota_prestamo","financiacion","tarjeta_credito","intereses_deuda"],
+  transporte:["publico","sharing","carga_ev","carsharing"],ropa:["ropa_adulto","calzado","ropa_deporte","complementos"],
+  recibos:["alarma"],tasas:["irpf","ibi","notaria"],pelu:["barberia","estetica","depilacion"],
+  comisiones:["mantenimiento","tarjeta","descubierto","cajero","broker","cripto_fee","divisa"],regalos:["flores","celebraciones"],
+  ingreso:["nomina","pension","paro","ayudas","alquiler_cobrado","devolucion_hacienda","venta_2mano","bizum_recibido",
+    "reembolso","intereses_cobrados","dividendos","facturas","premios","regalo_recibido","gastos_empresa"]};
 function subsOf(cat){ return Object.prototype.hasOwnProperty.call(SUBCATS,cat)?SUBCATS[cat]:[]; }
 function resolveSub(cat,sub){ return sub&&subsOf(cat).indexOf(sub)>=0?sub:null; }
 function subOf(e,s){
@@ -737,6 +767,15 @@ function aprendidoPorBase(map, merchant, cat, sufijo){
    van en `KW` a propósito: `autoCategory` relee filas guardadas y `migrate` lo que está en «otros», y
    así le cambiarían meses cerrados. Espejo EXACTO en `ingest_logic.ts` (guardián `categorias-dual`). */
 function categoriaNuevaDeAlta(c,cat){
+  /* TRES QUE YA SALÍAN MAL (taxonomía 06/12): una palabra corta de otra lista casaba dentro del
+     nombre. PokerStars ⊂ «poke» (bares), Grimaldi ⊂ «aldi» (súper), BiciMAD ⊂ «cima» (salud). Solo
+     altas: en `KW` cambiarían lo ya guardado. */
+  if(cat==="super" && /\bgrimaldi\b/.test(c)) return "viajes";
+  if((cat==="salud"||cat==="otros") && /\bbicimad\b/.test(c)) return "transporte";
+  /* Juego ANTES que nada: «sportium» empieza por «sport» (ocio) y «pokerstars» por «poke» (bares). */
+  /* «JUEGOS ONCE» casa «gos » (perro en catalán, mascotas) en la app. */
+  if((cat==="otros"||cat==="bares"||cat==="ocio"||cat==="compras"||cat==="tasas"||cat==="mascotas") &&
+    /\b(loterias?|loteria nacional|selae|la primitiva|bonoloto|euromillones?|tulotero|juegos ?once|cupon (?:de la )?once|bet365|codere|sportium|bwin|luckia|william hill|betfair|kirolbet|retabet|marathonbet|casinos?|bingo|pokerstars|casumo)\b/.test(c)) return "juego";
   if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
     /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
   if((cat==="recibos"||cat==="otros") &&
@@ -745,6 +784,22 @@ function categoriaNuevaDeAlta(c,cat){
     /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
   if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
     /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
+     una solo desde la que hoy se lleva ese gasto. Préstamos no es categoría: cuelga de Deudas. */
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(movistar|vodafone|orange (?:es|espana|spain|fibra|movil)|yoigo|simyo|lowi|digi (?:mobil|espa|mov)[a-z]*|pepephone|lebara|lycamobile|o2 (?:es|espa)[a-z]*|jazztel|masmovil|mas movil|finetwork|avatel|adamo|parlem|euskaltel|telecable|virgin telco|fibra optica|telefono fijo|telefonia|linia fixa)\b/.test(c)) return "telefonia";
+  if((cat==="recibos"||cat==="otros"||cat==="compras") &&
+    /\b(alquiler (?:de )?(?:la )?(?:vivienda|piso|casa|habitacion)|lloguer (?:del? )?(?:pis|habitatge)|fianza alquiler|hipotecas?|prestamo hipotecario|mortgage|rent payment|comunidad (?:de )?(?:prop[a-z]*|vecinos)|cuota comunidad|comunitat (?:de )?(?:propietaris|veins)|administracion de fincas|administrador de fincas|derrama|trastero|guardamuebles|bluespace|homebox|idealista|fotocasa|habitaclia)\b/.test(c)) return "vivienda";
+  if((cat==="ocio"||cat==="compras"||cat==="otros"||cat==="recibos") &&
+    /\b(netflix|hbo|hbo max|max\.com|disneyplus|disney plus|prime video|amazon prime|filmin|movistar plus|skyshowtime|atresplayer|mitele plus|apple tv|spotify|apple music|youtube (?:music|premium)|deezer|tidal|audible|storytel|kindle unlimited|icloud|google one|dropbox|onedrive|microsoft 365|office 365|adobe|notion|canva|duolingo|1password|nordvpn|kiosko y mas|zinio|nytimes|dazn|laliga tv|movistar laliga|nba league pass)\b|\bdisney\+/.test(c)) return "suscripciones";
+  if((cat==="otros"||cat==="compras") &&
+    /\b(estanco|estanc|expendeduria|tabacos?|tabac|tabacs|tabaqueria|vape|vapeo|vaper|vapers|iqos|smokers)\b/.test(c)) return "tabaco";
+  if((cat==="educacion"||cat==="compras"||cat==="otros"||cat==="ocio") && !/\b(canin[ao]s?|perros?|gossos?)\b/.test(c) &&
+    /\b(guarderias?|escola bressol|escoles bressol|escuela infantil|llar d.?infants|kindergarten|nursery|comedor escolar|menjador escolar|ampa|extraescolar(?:es|s)?|casal d.?estiu|campamentos?|colonias|summer camp|kids ?& ?us|juguettos|toys ?r ?us|imaginarium|toy planet|jugueteria|joguineria|lego store|prenatal|chicco|bebitus|tuc tuc|okaidi|panales|canguro|cangur|babysitter|nanny|sitly)\b/.test(c)) return "hijos";
+  if((cat==="otros"||cat==="recibos"||cat==="compras"||cat==="ocio") &&
+    /\b(cruz roja|creu roja|caritas|unicef|acnur|medicos sin fronteras|metges sense fronteres|msf|oxfam|intermon|save the children|greenpeace|aldeas infantiles|manos unidas|wwf|amnistia internacional|aecc|donativos?|donacion|donacio|parroquia|diocesis|xtantos|patreon|verkami|goteo|gofundme|ko-fi|kickstarter)\b/.test(c)) return "donaciones";
+  if((cat==="tasas"||cat==="otros"||cat==="compras"||cat==="educacion"||cat==="recibos") &&
+    /\b(cuota (?:de )?autonomos?|autonomos|autonoms|tgss reta|cuota reta|reta autonomos|regimen especial (?:de )?trabajadores autonomos|coworking|wework|talent garden|regus|utopicus|taxdown|quipu|holded|infoautonomos|cuota colegial|colegio oficial|ilustre colegio)\b/.test(c)) return "autonomo";
   return null;
 }
 function mobilityCategoryOfNewMerchant(merchant,cat){

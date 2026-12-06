@@ -31,7 +31,9 @@ t("catálogo: salud y coche tienen subs; el súper (la de por defecto al apuntar
   assert.equal(cli.subsOf("super").length, 0);
   assert.equal(cli.subsOf("gasolina").length, 0, "Gasolina sigue siendo principal, sin subs");
   assert.equal(cli.subsOf("nada").length, 0);
-  for (const cat of Object.keys(ev("SUBCATS"))) assert.ok(cli.subsOf(cat).length <= 5, cat + " con más de 5 subs");
+  /* Tope subido de 5 a 9 con la taxonomía completa (06/12, «todas y mas»): la fila de Apuntar ya
+     desliza en horizontal. Ingreso no sale en Apuntar (`!isIn`) y lleva las 15 suyas. */
+  for (const cat of Object.keys(ev("SUBCATS"))) assert.ok(cli.subsOf(cat).length <= (cat === "ingreso" ? 15 : 9), cat + " con demasiadas subs");
 });
 
 t("resolveSub: una sub solo vale bajo su principal", () => {

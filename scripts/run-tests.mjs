@@ -156,6 +156,7 @@ const steps = [
   ["categorias-dual", ["node", "tests/categorias-dual.test.mjs"]],
   ["categorias-nuevas-794", ["node", "tests/categorias-nuevas-794.test.mjs"]],
   ["subcategorias-817", ["node", "tests/subcategorias-817.test.mjs"]],
+  ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
