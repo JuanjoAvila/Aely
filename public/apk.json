@@ -1,6 +1,7 @@
 {
-  "versionCode": 67,
-  "versionName": "4.26.280",
-  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.280/Aely-4.26.280.apk",
-  "notes": "APK 4.26.280 (67): se instala encima sin desinstalar ni perder datos."
+  "versionCode": 68,
+  "versionName": "4.26.284",
+  "url": "https://github.com/JuanjoAvila/Aely/releases/download/beta/Aely-4.26.284-beta-68.apk",
+  "sha256": "643d5c106f3d52e4c11a0736095eb1fcc7bd78c61680247e839157e737a32475",
+  "notes": "APK 4.26.284 (68): se instala encima sin desinstalar ni perder datos. Lleva el lector de notificaciones nuevo (TR/Wallet de las últimas 24 h) y la notificación de MyInvestor."
 }

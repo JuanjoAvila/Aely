@@ -59,13 +59,16 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
      ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
      para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
+  /* #754 (04/12/2026): ya no es una sola opción. Recibos, día a día e inversiones se marcan a la vez
+     (TR hace las tres); «Las dos cosas» sobra porque es marcar recibos y día a día. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
+    : [["recibos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
      decisión que el usuario no ha tomado y, peor, animaría a pensar que ya afecta a los fijos. */
   const rolActual=a._obKey?null:(rolVista||accRole(a));
+  const usosActuales=rolActual ? usosDeRol(rolActual, a) : {recibos:false, diario:false, inversion:false};
   const guardaNombre=function(v){
     set(function(s){
       if(a._obKey){
@@ -249,16 +252,26 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement(NumPad,{value:saldo,onChange:cambiaSaldo})),
         React.createElement("div",{style:{padding:"14px 0 4px"}},
           React.createElement("div",{className:"v4-ficha-k"}, t("ac_role_q")),
-          React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:7}},
+          React.createElement("div",{role:"group","aria-label":t("ac_role_q"),style:{display:"flex",flexDirection:"column",gap:7}},
             roles.map(function(r){
-              const on=rolActual===r[0];
-              return React.createElement("button",{key:r[0],type:"button",className:"v4-ficha-op"+(on?" on":""),disabled:missingFx,
+              const on=!!usosActuales[r[0]];
+              return React.createElement("button",{key:r[0],type:"button",role:"checkbox","aria-checked":on?"true":"false",
+                className:"v4-ficha-op v4-ficha-multi"+(on?" on":""),disabled:missingFx,"data-uso":r[0],
                 /* `onRole` = `pickRole` del padre: no solo `applyAccountRole`. Un EXTRA de gasto
                    diario vive en `settings.expenseBanks`, y sin ese camino la ficha mentiría al
-                   tocar «Recibos» (dejaría el banco contando igual). */
-                onClick:function(){ if(typeof onRole==="function") onRole(a, r[0]);
-                  else set(function(s){ return applyAccountRole(s, totals, a.id, r[0]); }); }},
-                React.createElement("span",{className:"v4-ficha-radio"}),
+                   tocar «Recibos» (dejaría el banco contando igual). Lo que se pasa es el rol de
+                   DINERO de la combinación (`rolDeUsos`); «también invierto» va aparte en la marca. */
+                onClick:function(){
+                  const nuevos=efectivo ? {recibos:false, diario:true, inversion:false} : alternaUso(usosActuales, r[0]);
+                  if(!nuevos) return;                       // la última marcada no se apaga
+                  const rol=rolDeUsos(nuevos);
+                  if(rol!==rolActual){
+                    if(typeof onRole==="function") onRole(a, rol);
+                    else set(function(s){ return applyAccountRole(s, totals, a.id, rol); });
+                  }
+                  if(!a._obKey && !efectivo) set(function(s){ return conMarcaInvierte(s, a.id, nuevos.inversion); });
+                }},
+                React.createElement("span",{className:"v4-ficha-radio v4-ficha-check"}),
                 React.createElement("span",{style:{minWidth:0}},
                   React.createElement("span",{className:"v4-ficha-ot"}, t(r[1])),
                   React.createElement("span",{className:"v4-ficha-od"}, t(r[2])))
@@ -430,10 +443,12 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     const fixedEffOf=function(a){ return accRole(a)==="ambos" || (accFixed(a) && !(dailyEffOf(a) && dailyOnlyEnts(state).indexOf(a.ent)>=0)); };
     const roleLab=function(a){
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
-      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
-      if(dy) return t("rl_diario");
-      if(fx) return t("rl_fijos");
-      if(accInversion(a)) return t("rl_inversion");
+      // «También invierto» (#754) se suma a la etiqueta: «Diario + Recibos + Inversiones».
+      const inv=accInvierte(a)&&!accInversion(a) ? " + "+t("rl_inversion") : "";
+      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos")+inv;
+      if(dy) return t("rl_diario")+inv;
+      if(fx) return t("rl_fijos")+inv;
+      if(accInvierte(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).

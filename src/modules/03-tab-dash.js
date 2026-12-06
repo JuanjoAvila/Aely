@@ -652,7 +652,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
                   tocable(function(){ if(onGoGastos) onGoGastos(e); })),
                 React.createElement("div",{className:"tile",style:{background:(c.color||"#5FD08A")+"22"}}, c.icon||"📦"),
                 React.createElement("div",{style:{flex:1,minWidth:0}},
-                  React.createElement("div",{className:"nm"}, e.merchant||catName(e.category)),
+                  React.createElement("div",{className:"nm"}, comercioVisto(e,state.merchantAlias)||catName(e.category)),
                   React.createElement("div",{className:"meta"}, catName(e.category)+(recibo?" · "+recibo:""))
                 ),
                 React.createElement("div",{className:"am num"+(pos?" pos":"")}, (pos?"+":"")+eur(Math.abs(e.amount)))

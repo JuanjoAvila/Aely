@@ -282,11 +282,11 @@ test("cada rol lleva su frase, y sale marcado el que tiene", async ({ page }) =>
   await expect(ficha(page)).toBeVisible();
 
   const ops = ficha(page).locator(".v4-ficha-op");
-  // Cuatro desde el 2/12/2026: «Para inversiones» (e2e/cartera-uso-inversion.spec.mjs).
-  await expect(ops).toHaveCount(4);
+  // Tres casillas combinables desde #754 (recibos, día a día, inversiones; «Las dos cosas» = dos marcadas).
+  await expect(ops).toHaveCount(3);
   /* Lo que se venía haciendo mal: tres chips y la explicación en un `hint` al final de la tarjeta,
      así que había que bajar a buscarla. Cada opción tiene que explicarse sola. */
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 3; i++) {
     await expect(ops.nth(i).locator(".v4-ficha-od")).not.toBeEmpty();
   }
   await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(1);
@@ -298,14 +298,15 @@ test("cambiar el rol desde la ficha se guarda solo, sin botón de guardar", asyn
   await fila(page, "Revolut").click();
   await expect(ficha(page)).toBeVisible();
 
-  await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Las dos cosas|Both|Les dues coses/i }).click();
-  await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(/Las dos cosas|Both|Les dues coses/i);
+  await ficha(page).locator(".v4-ficha-op").filter({ hasText: /Para los recibos|For the bills|Per als rebuts/i }).click();
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(2);
 
   // Cerrar tocando fuera y volver a abrir: el rol nuevo tiene que seguir puesto.
   await page.locator(".v4-sheet-back").click({ position: { x: 10, y: 10 } });
   await expect(ficha(page)).toHaveCount(0);
   await fila(page, "Revolut").click();
-  await expect(ficha(page).locator(".v4-ficha-op.on")).toContainText(/Las dos cosas|Both|Les dues coses/i);
+  await expect(ficha(page).locator(".v4-ficha-op.on")).toHaveCount(2);
+  await expect(ficha(page).locator(".v4-ficha-op.on").first()).toContainText(/recibos|bills|rebuts/i);
 });
 
 test("quitar la cuenta pregunta antes, y se puede cancelar", async ({ page }) => {

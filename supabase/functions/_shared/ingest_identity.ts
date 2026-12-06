@@ -7,7 +7,7 @@
  * conserva la primera. Dos avisos por la MISMA puerta siguen siendo dos compras distintas.
  */
 
-export type FuenteIngest = "tr" | "wallet";
+export type FuenteIngest = "tr" | "wallet" | "myinvestor";
 
 export type CandidatoIngest = {
   id?: string | null;
@@ -32,6 +32,8 @@ export function normalizarEventoId(raw: unknown): string | null {
 /** Wallet solo se atribuye a TR cuando la propia notificación nombra esa tarjeta. */
 export function origenEvento(fuente: FuenteIngest, texto: string): string {
   if (fuente === "tr") return "tr:trade_republic";
+  // MyInvestor (#754) tiene su propia puerta: nunca es la mitad Wallet de un pago de TR.
+  if (fuente === "myinvestor") return "myinvestor";
   const s = String(texto || "").toLowerCase();
   if (/trade\s+republic/.test(s) || /e\s+republic\s+visa/.test(s)) return "wallet:trade_republic";
   return "wallet:unknown";

@@ -35,11 +35,12 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
   categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
-  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, type Fuente, type Tipo,
+  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
 import { bucketKey, callerIp, rateLimit } from "../_shared/ratelimit.ts";
+import { duenoDeIngest } from "../_shared/datos.ts";
 import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMesMs, statsDelMes } from "../_shared/presupuesto.ts";
 import { readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
@@ -98,6 +99,13 @@ Deno.serve(async (req) => {
     logDescarte("token inválido", { tokenLength: token.length });
     return json({ ok: false, error: "token inválido" }, 403);
   }
+  // El token es de la persona, pero el gasto va a la cartera que ve: si es miembro de una
+  // compartida, la del titular (docs/ios/CARTERA-COMPARTIDA.md §5). Sin la migración, la suya.
+  // Si no se puede saber ni tras reintentar (BD caída), NO se apunta en la suya: 503. Android lo
+  // reintenta; el Atajo de iPhone no, así que ese gasto se pierde (docs/ios/ATAJOS.md, «Límites»).
+  const dueno = await duenoDeIngest(supabase, userId);
+  if (!dueno) return json({ ok: false, error: "datos_no_disponibles" }, 503);
+  userId = dueno;
 
   // 2) Parseo del cuerpo (JSON o form-urlencoded, compat MacroDroid)
   //    TOPE (SEC-01, 14/9): una notificación son unos cientos de caracteres. Sin tope, quien tenga un
@@ -118,7 +126,7 @@ Deno.serve(async (req) => {
   /* DE QUÉ APP VENÍA (2026-08-06). El lector nativo lo manda desde la 4.16.0; sin el campo se
      asume Trade Republic, que es lo único que había antes — así una APK vieja sigue funcionando
      exactamente igual y no hay que actualizar para que nada se rompa. */
-  const fuente: Fuente = data.fuente === "wallet" ? "wallet" : "tr";
+  const fuente: Fuente = data.fuente === "wallet" ? "wallet" : data.fuente === "myinvestor" ? "myinvestor" : "tr";
 
   /* RASTRO DE LO QUE SE DESCARTA (14/9). Conserva el motivo y la forma, no la notificación: texto,
      comercio e importe ya son datos financieros aunque el panel sea solo-admin. */
@@ -206,8 +214,9 @@ Deno.serve(async (req) => {
     } else if (tipo === "inversion") {
       // Positivo, como la salida del efectivo hacia el fondo. Si cuenta o no en el saldo lo decide
       // la app por su nombre (el Saveback no sale de tu efectivo: lo pone TR).
-      comercio = nombreInversionTR(texto, titulo);
-      obName = comercio;
+      // MyInvestor (#754): el fondo es el comercio y la marca fija dice que es su compra.
+      comercio = fuente === "myinvestor" ? (fondoMI(texto, titulo) || NOMBRE_COMPRA_FONDO) : nombreInversionTR(texto, titulo);
+      obName = fuente === "myinvestor" ? NOMBRE_COMPRA_FONDO : comercio;
       cat = "inversion";
       noCard = true;                                      // no es una compra: no se redondea
     } else {
@@ -229,7 +238,10 @@ Deno.serve(async (req) => {
   const t0 = new Date(fecha).getTime();
   const fuentesIngest = ["macrodroid", "wallet", "ob:trade_republic#dup", "ob:wallet#dup"];
   let possibleDup = false;
-  if (eventKey) {
+  if (fuente === "myinvestor") {
+    /* MyInvestor (#754) no es otra puerta del mismo pago de TR: un cargo de TR del mismo importe no es
+       su gemelo. Su repetido lo corta el evento (ACK de arriba) y su cargo del banco lo empareja la app. */
+  } else if (eventKey) {
     let nearQuery = supabase.from("expenses").select("id,fecha,importe,ingest_event_id,source").eq("user_id", userId);
     if (!nativeTwins) nearQuery = nearQuery.in("source", fuentesIngest);
     const { data: cercanos } = await nearQuery
@@ -280,7 +292,8 @@ Deno.serve(async (req) => {
     if (!assigned) return json({ ok: false, error: "sin ranura en el día del pago" }, 503);
     fecha = assigned;
   }
-  const nativeSource = (pending: boolean) => sourceIngestOrdinal(ordinal, pending, nativeTwins ? eventKey : null, fechaOriginal);
+  // MyInvestor (#754) lleva su propia marca: la app lee de ella el banco (`expenseBankOf`), no TR.
+  const nativeSource = (pending: boolean) => fuente === "myinvestor" ? "myinvestor" : sourceIngestOrdinal(ordinal, pending, nativeTwins ? eventKey : null, fechaOriginal);
 
   /* La compra entra PENDIENTE y se libera después del INSERT. Es lo que cierra la carrera real
      Consum/Wallet + TR del 23/9: las dos peticiones consultaron antes de que la otra fila existiese.
@@ -291,7 +304,7 @@ Deno.serve(async (req) => {
     /* `#dup` es aquí una puerta TRANSITORIA: incluso un cliente anterior deja la fila fuera de
        las cifras mientras cerramos la carrera posterior al INSERT. En el camino normal se libera
        a `macrodroid` o se retira antes de responder; no se convierte en una decisión del usuario. */
-    source: eventKey ? nativeSource(necesitaPuertaCarrera)
+    source: fuente === "myinvestor" ? "myinvestor" : eventKey ? nativeSource(necesitaPuertaCarrera)
       : necesitaPuertaCarrera || possibleDup ? "ob:trade_republic#dup" : "macrodroid",
     no_card: noCard, nota: nota || null,
   };
@@ -371,7 +384,14 @@ Deno.serve(async (req) => {
       if (eventKey) return json({ ok: false, deferred: true, ack: ackId, error: "comprobación pendiente" }, 503);
       return skip("anti-dup: comprobación pendiente", { tipo, deferred: true, ack: ackId });
     }
-    const gemeloAnterior=tieneGemeloAnterior(actual, trasInsert || []);
+    /* #282 (bar «1801086», 4,50 €): `created_at` es la hora de INICIO de la transacción, no la de
+       visibilidad. Wallet pudo liberarse antes de que TR existiera y TR, «anterior» por reloj, se
+       liberaba también: dos filas. Un gemelo nativo YA LIBERADO ya cuenta el pago: el que llega
+       después se retira, sea cual sea su reloj. Nunca deja el pago sin fila: solo se retira quien
+       ve a la otra ya contando. */
+    const gemeloLiberado = eventKey ? (trasInsert || []).find((r) => String(r.id) !== String(ackId)
+      && esGemeloIngest(actual, r) && !!r.source && !String(r.source).includes("#dup")) : undefined;
+    const gemeloAnterior=!!gemeloLiberado || tieneGemeloAnterior(actual, trasInsert || []);
     if (!eventKey && (possibleDup || gemeloAnterior)) {
       /* Sin identidad nativa no hay prueba bastante para borrar. El APK antiguo recibe skipped
          y no duplica la confirmación; la fila queda fuera del total y se puede resolver. */
@@ -379,7 +399,7 @@ Deno.serve(async (req) => {
         { tipo, dup: true, possibleDup: true, ack: ackId });
     }
     if (gemeloAnterior) {
-      const survivor = (trasInsert || []).find((r) => tieneGemeloAnterior(actual, [r]));
+      const survivor = gemeloLiberado || (trasInsert || []).find((r) => tieneGemeloAnterior(actual, [r]));
       // La posterior espera: retirar su cola antes de que la anterior se libere puede dejar
       // el pago sin ninguna fila contable. La anterior sí puede reanudar su propia liberación.
       if (!survivor?.source || String(survivor.source).includes("#dup"))
@@ -405,6 +425,26 @@ Deno.serve(async (req) => {
       return skip("anti-dup: confirmación pendiente", { tipo, deferred: true, ack: ackId });
     }
     fila.source = eventKey ? nativeSource(false) : "macrodroid";
+    /* #282: la otra pudo comprobar antes de que esta fila existiera y liberarse mientras esta la
+       veía aún pendiente. Tras liberar se vuelve a mirar: de dos gemelas nativas ya liberadas se
+       retira la posterior (el mismo orden para las dos peticiones), sea esta o la otra. La última
+       en liberarse siempre ve a la otra, así que el pago no puede quedar contado dos veces. */
+    if (eventKey) {
+      const { data: trasLiberar } = await supabase.from("expenses").select(columnas).eq("user_id", userId)
+        .gte("importe", importe - 0.02).lte("importe", importe + 0.02)
+        .gte("fecha", new Date(t0 - ventana).toISOString())
+        .lte("fecha", new Date(t0 + ventana).toISOString());
+      const yo = (trasLiberar || []).find((r) => String(r.id) === String(ackId));
+      const liberadas = yo ? (trasLiberar || []).filter((r) => String(r.id) !== String(ackId)
+        && esGemeloIngest(yo, r) && !!r.source && !String(r.source).includes("#dup")) : [];
+      for (const otra of liberadas) {
+        const yoPosterior = tieneGemeloAnterior(yo, [otra]);
+        const quitar = yoPosterior ? yo : otra;
+        const { data: quitada } = await supabase.from("expenses").delete().eq("user_id", userId)
+          .eq("id", String(quitar.id)).eq("source", String(quitar.source)).select("id");
+        if (yoPosterior && quitada?.length) return skip("dup: mismo pago avisado por TR y Wallet", { tipo, dup: true, ack: otra.id });
+      }
+    }
   }
 
   // 4) Total del mes + alerta de presupuesto server-side (best-effort): el lector
@@ -414,8 +454,14 @@ Deno.serve(async (req) => {
   let month: Record<string, number | string> | null = null;
   let widget: Record<string, number | string> | null = null;
   const widgetDiag: WidgetDiag = { motivo: "sin-estado" };
+  // #754-6: el nombre que él puso a un comercio que llega como código (`merchantAlias`, ver
+  // `comercioVisto` en 00-core.js). Solo para el texto de la noti; la fila sigue con el código.
+  let comercioVisto = comercio;
   try {
     const { data: st } = await supabase.from("app_state").select("data").eq("user_id", userId).maybeSingle();
+    const codigo = String(comercio || "").trim(), alias = st?.data?.merchantAlias;
+    if (/^\d{4,}$/.test(codigo) && alias && typeof alias === "object" && Object.prototype.hasOwnProperty.call(alias, codigo)
+      && typeof alias[codigo] === "string" && alias[codigo].trim()) comercioVisto = alias[codigo].trim();
     const now = new Date(fecha);
     // Misma ventana que la app (Europe/Madrid), no Date.UTC — B09-B 2026-09-07.
     const desdeMs = inicioDeMesMs(now);
@@ -513,7 +559,7 @@ Deno.serve(async (req) => {
   } catch (_) { /* opcional; el movimiento ya está guardado */ }
   await sinBloquear(logIngestWidget(supabase, userId, widget, widgetDiag));
 
-  return json({ ok: true, tipo, fecha, importe, comercio, cat, nota: nota || null,
+  return json({ ok: true, tipo, fecha, importe, comercio, comercio_visto: comercioVisto, cat, nota: nota || null,
     ack: ackId, alert, month, widget });
 });
 
@@ -537,7 +583,7 @@ async function logIngestError(supabase: any, userId: string | null, message: str
     const safe: Record<string, string | number> = {};
     if (typeof detail.tokenLength === "number" && Number.isFinite(detail.tokenLength)) safe.tokenLength = Math.max(0, Math.min(4096, Math.round(detail.tokenLength)));
     if (["23505", "23503", "23502", "42501", "42703", "42P01", "PGRST204", "race_check", "dup_delete", "release"].includes(String(detail.code))) safe.code = String(detail.code);
-    if (["wallet", "tr"].includes(String(detail.source))) safe.source = String(detail.source);
+    if (["wallet", "tr", "myinvestor"].includes(String(detail.source))) safe.source = String(detail.source);
     if (typeof detail.currency === "string" && /^[A-Z]{3}$/.test(detail.currency)) safe.currency = detail.currency;
     const label = message.startsWith("sin tipo de cambio para ") ? "sin tipo de cambio" : message;
     const messages = ["token inválido (lector nativo con token no registrado)", "sin tipo de cambio", "faltan las columnas de divisa (migración 0020): apuntado solo en euros", "no se pudo guardar el gasto", "no se pudo cerrar la comprobación anti-duplicado: queda pendiente y fuera de las cifras", "se detectó el aviso duplicado pero no se pudo retirar: queda fuera de las cifras", "no se pudo confirmar el gasto: queda pendiente y fuera de las cifras"];

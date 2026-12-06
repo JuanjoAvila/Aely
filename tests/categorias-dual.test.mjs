@@ -145,12 +145,12 @@ t("★ los comercios del 19/11 caen en SU categoría, en la app y en el servidor
     ["lizarran", "bares"], ["bocatta", "bares"],
     ["waylet", "transporte"], ["cooltra", "transporte"], ["zity", "transporte"], ["free2move", "transporte"], ["yego", "transporte"],
     ["petronor", "gasolina", "transporte"], ["meroil", "gasolina", "transporte"], ["esclatoil", "gasolina", "transporte"],
-    ["skyshowtime", "ocio"], ["vivagym", "ocio"], ["viva gym", "ocio"], ["altafit", "ocio"], ["anytime fitness", "ocio"],
-    ["holmes place", "ocio"], ["go fit", "ocio"], ["gofit", "ocio"], ["dreamfit", "ocio"],
-    ["avatel", "recibos"], ["adamo", "recibos"], ["euskaltel", "recibos"], ["telecable", "recibos"], ["catalana occidente", "recibos"],
+    ["skyshowtime", "ocio"], ["vivagym", "deporte", "ocio"], ["viva gym", "deporte", "ocio"], ["altafit", "deporte", "ocio"], ["anytime fitness", "deporte", "ocio"],
+    ["holmes place", "deporte", "ocio"], ["go fit", "deporte", "ocio"], ["gofit", "deporte", "ocio"], ["dreamfit", "deporte", "ocio"],
+    ["avatel", "recibos"], ["adamo", "recibos"], ["euskaltel", "recibos"], ["telecable", "recibos"], ["catalana occidente", "seguros", "recibos"],
     ["conforama", "hogar"], ["jysk", "hogar"], ["maisons du monde", "hogar"], ["kave home", "hogar"], ["bricor", "hogar"],
     // Como llegan en el extracto.
-    ["GO FIT VALLSUREDA", "ocio"], ["BONAREA 0123 GUISSONA", "super"], ["E.LECLERC PAMPLONA", "super"],
+    ["GO FIT VALLSUREDA", "deporte", "ocio"], ["BONAREA 0123 GUISSONA", "super"], ["E.LECLERC PAMPLONA", "super"],
     /* Y lo que esas palabras NO pueden llevarse (medido contra la base antes de añadirlas): una
        persona, un apellido, otra empresa, la farmacia de la calle y el surtidor del súper. */
     ["Transferencia a Diego Fitó", "otros"], ["Santiago Fita", "otros"], ["CARBON AREA SL", "otros"],

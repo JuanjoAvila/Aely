@@ -127,4 +127,17 @@ public class TrExpenseListenerTextoTest {
         assertEquals("9,95 € con Tarjeta ••0000",
                 TrExpenseListener.textoConImporte("wallet", "9,95 € con Tarjeta ••0000", "", "COMERCIO SINTETICO"));
     }
+
+    // ---- Barrido al reconectar (#754-6) ----
+
+    @Test
+    public void barreTrYWalletRecientesYNadaMas() {
+        long now = 10L * TrExpenseListener.BARRIDO_MS;
+        assertEquals(true, TrExpenseListener.barrible("de.traderepublic.app", now - 60000, now));
+        assertEquals(true, TrExpenseListener.barrible("com.google.android.apps.walletnfcrel", now - 60000, now));
+        assertEquals(false, TrExpenseListener.barrible("com.whatsapp", now - 60000, now));
+        assertEquals(false, TrExpenseListener.barrible("de.traderepublic.app", now - TrExpenseListener.BARRIDO_MS, now));
+        assertEquals(false, TrExpenseListener.barrible("de.traderepublic.app", now + 1, now));
+        assertEquals(false, TrExpenseListener.barrible("de.traderepublic.app", 0, now));
+    }
 }

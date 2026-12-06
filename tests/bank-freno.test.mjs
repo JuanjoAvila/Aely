@@ -17,10 +17,12 @@ const t = (n, fn) => {
 
 console.log("bank-freno");
 
+// Dos correos (#782): las rutas con cartera compartida cuentan el cupo por titular (datosUid),
+// como pide supabase/functions/_shared/datos-funciones.test.ts; bank-aspsps no es de la cartera.
 const JWT_FNS = [
-  ["bank-connect", 10, '"bank-connect:" + user.id', "rate_limit"],
-  ["bank-sync", 30, '"bank-sync:" + user.id', "rate_limit"],
-  ["bank-disconnect", 10, '"bank-disconnect:" + user.id', "demasiadas peticiones"],
+  ["bank-connect", 10, '"bank-connect:" + datosUid', "rate_limit"],
+  ["bank-sync", 30, '"bank-sync:" + datosUid', "rate_limit"],
+  ["bank-disconnect", 10, '"bank-disconnect:" + datosUid', "demasiadas peticiones"],
   ["bank-aspsps", 60, '"bank-aspsps:" + user.id', "demasiadas peticiones"],
 ];
 

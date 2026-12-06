@@ -2910,13 +2910,18 @@ function fmtIsoCorto(iso){
   return d.toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"});
 }
 // `soloMes`: el valor es un mes sin día (la fecha límite de una meta); ningún día queda marcado como elegido (filtro 253).
-function McCal({value, onPick, soloMes}){
+/* #754 (edición moderna): `rango` {desde,hasta} pinta el tramo (Viaje), `min` apaga los días anteriores y el mes se
+   pasa también DESLIZANDO la rejilla, con el mes nuevo entrando desde el lado del gesto. `data-noswipe`: el gesto es
+   del calendario, no del cambio de pestaña. `testid` deja que el que se está cerrando no choque con el que se abre. */
+function McCal({value, onPick, soloMes, rango, min, testid}){
   const hoy=isoLocal();
   const sel=String(value||hoy).slice(0,10);
   const [view,setView]=useState(function(){
     const p=sel.split("-");
-    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1};
+    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1, dir:0};
   });
+  const paso=function(d){ setView(function(v){ const m=v.m+d; return m<0?{y:v.y-1,m:11,dir:d}:m>11?{y:v.y+1,m:0,dir:d}:{y:v.y,m:m,dir:d}; }); };
+  const gest=useRef(null);
   const first=new Date(view.y, view.m, 1);
   const startDow=(first.getDay()+6)%7;   // lunes = 0
   const daysIn=new Date(view.y, view.m+1, 0).getDate();
@@ -2931,31 +2936,174 @@ function McCal({value, onPick, soloMes}){
     const m=view.m+1;
     return view.y+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d;
   };
-  return React.createElement("div",{className:"mc-cal","data-testid":"mc-cal"},
+  const r0=rango&&rango.desde||"", r1=rango&&rango.hasta||"";
+  // Deslizar: el dedo manda solo si el gesto sale horizontal; vertical, es scroll de la página.
+  const gestos={
+    onPointerDown:function(e){ if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
+    onPointerMove:function(e){
+      const g=gest.current; if(!g||g.id!==e.pointerId||g.h) return;
+      const mx=e.clientX-g.x, my=e.clientY-g.y;
+      if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2){ g.h=true; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} }
+      else if(Math.abs(my)>10) gest.current=null;
+    },
+    onPointerUp:function(e){
+      const g=gest.current; gest.current=null;
+      if(!g||!g.h) return;
+      const mx=e.clientX-g.x;
+      if(Math.abs(mx)>40){ g.fin=Date.now(); gest.last=Date.now(); paso(mx<0?1:-1); }
+    },
+    onPointerCancel:function(){ gest.current=null; },
+    onClickCapture:function(e){ if(gest.last&&Date.now()-gest.last<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  return React.createElement("div",{className:"mc-cal","data-testid":testid||"mc-cal","data-noswipe":"1"},
     React.createElement("div",{className:"mc-cal-nav"},
-      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){
-        setView(function(v){ const m=v.m-1; return m<0?{y:v.y-1,m:11}:{y:v.y,m:m}; });
-      }},"‹"),
-      React.createElement("div",{className:"mc-cal-title"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
-      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){
-        setView(function(v){ const m=v.m+1; return m>11?{y:v.y+1,m:0}:{y:v.y,m:m}; });
-      }},"›")
+      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){ paso(-1); }},"‹"),
+      React.createElement("div",{className:"mc-cal-title","aria-live":"polite"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
+      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){ paso(1); }},"›")
     ),
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",{className:"mc-cal-grid"},
+    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
-        const iso=isoOf(d);
-        return React.createElement("button",{key:iso,type:"button",
-          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":""),
-          onClick:function(){ onPick(iso); }}, d);
+        const iso=isoOf(d), fuera=!!(min&&iso<min);
+        const enR=r0&&r1&&iso>=r0&&iso<=r1;
+        // `aria-disabled`, no `disabled`: un botón deshabilitado no da pointerdown y el gesto de deslizar empezado encima se perdía.
+        return React.createElement("button",{key:iso,type:"button","aria-disabled":fuera?"true":undefined,
+          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
+          onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
     ),
-    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},
+    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
+}
+
+/* ============================================================
+   EDICIÓN MODERNA (#754, puntos 1 y 5 del encargo del 04/12). UN criterio para editar en toda la app:
+   · campos `.ae-f` (los mismos 52 px, radio y foco menta que las celdas de las hojas de alta);
+   · desplegable propio `AeSelect`: chips que se despliegan suaves debajo, nunca el <select> del sistema;
+   · fecha `AeFecha`: el calendario de la casa (McCal) plegado debajo, nunca `input type="date"`
+     (en Android abre el nativo gris; en iOS/iPad la rueda);
+   · quitar: botón redondo `.ae-quitar` y, donde hay filas, DESLIZAR (`AeSwipe`): izquierda quita,
+     derecha confirma. El botón se queda: deslizar es un atajo, no la única puerta.
+   AeSelect y AeFecha van en `display:contents`: en una rejilla `.ae-grid` el botón ocupa su celda y lo
+   que se despliega cruza la fila entera (grid-auto-flow dense rellena el hueco de al lado).
+   ============================================================ */
+function aeChevron(){
+  return React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M6 9l6 6 6-6"}));
+}
+// Lo que se despliega: montado mientras se abre y hasta que termina de cerrarse, para que también cierre suave.
+function useAePliegue(open){
+  const [vivo,setVivo]=useState(!!open);
+  useEffect(function(){
+    if(open){ setVivo(true); return; }
+    const id=setTimeout(function(){ setVivo(false); }, mcReduced()?0:300);
+    return function(){ clearTimeout(id); };
+  },[open]);
+  return vivo||!!open;
+}
+function AeSelect(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  const cur=(p.options||[]).find(function(x){ return x.value===p.value; });
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",{type:"button",className:"ae-f ae-sel"+(open?" on":""),"aria-label":p.ariaLabel||undefined,"aria-haspopup":"listbox","aria-expanded":open?"true":"false",
+      "data-ae-sel":p.name||"1",onClick:function(){ setOpen(!open); }},
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(cur?"":" ph")}, cur?cur.label:(p.placeholder||"—")),
+      aeChevron()),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement("div",{className:"ae-opts",role:"listbox","data-ae-opts":p.name||"1"},
+          (p.options||[]).map(function(x){
+            const on=x.value===p.value;
+            return React.createElement("button",{key:String(x.value),type:"button",role:"option","aria-selected":on?"true":"false",className:"ae-opt"+(on?" on":""),
+              onClick:function(){ p.onChange(x.value); setOpen(false); }}, x.label);
+          })))));
+}
+function AeFecha(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",Object.assign({type:"button",className:"ae-f ae-fecha"+(open?" on":""),"aria-expanded":open?"true":"false","data-value":p.value||""},p.attrs||{},{
+      onClick:function(){ setOpen(!open); }}),
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(p.value?"":" ph")}, p.value?fmtIsoCorto(p.value):"—"),
+      React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+        React.createElement("rect",{x:4,y:5,width:16,height:15,rx:3}),React.createElement("path",{d:"M4 10h16M9 3v4M15 3v4"}))),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement(McCal,{value:p.value,rango:p.rango,min:p.min,testid:open?"mc-cal":"mc-cal-sale",
+          onPick:function(iso){ p.onChange(iso); if(!p.sigue) setOpen(false); }}))));
+}
+// Papelera para el fondo de «deslizar para quitar» y para el botón redondo.
+function aePapelera(){
+  return React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"}));
+}
+function AeQuitar(p){
+  return React.createElement("button",{type:"button",className:"ae-quitar","aria-label":p.label,onClick:p.onClick}, aePapelera());
+}
+/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho, la fila sale por ese lado y se
+   ejecuta; antes, vuelve a su sitio. Sin acción en un lado, el gesto se frena (resistencia) y no hace nada. El
+   transform se escribe a mano en el nodo: un setState por `pointermove` es el lag de gesto que ya se cazó (lag-gesto).
+   `touch-action: pan-y`: el scroll vertical sigue siendo del navegador. Tras arrastrar, el toque no cuenta como clic. */
+function AeSwipe(p){
+  const root=useRef(null), fg=useRef(null), g=useRef(null), ult=useRef(0);
+  const pinta=function(x, anim){
+    const el=fg.current, r=root.current; if(!el||!r) return;
+    el.style.transition=anim?"transform .26s var(--ease)":"none";
+    el.style.transform=x?"translate3d("+x+"px,0,0)":"";
+    r.setAttribute("data-lado", x<0?"izq":x>0?"der":"");
+    const bi=r.querySelector(".ae-sw-bg.izq"), bd=r.querySelector(".ae-sw-bg.der");
+    [[bi,x<0],[bd,x>0]].forEach(function(b){ if(!b[0]) return; b[0].style.transition=el.style.transition.replace("transform","width");
+      b[0].style.width=b[1]?Math.abs(x)+"px":"0px"; });
+  };
+  const fin=function(){ const s=g.current; g.current=null; return s; };
+  const ev={
+    onPointerDown:function(e){
+      if(p.off||(e.button!=null&&e.button!==0)) return;
+      if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
+      g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
+    },
+    onPointerMove:function(e){
+      const s=g.current; if(!s||s.id!==e.pointerId) return;
+      const mx=e.clientX-s.x, my=e.clientY-s.y;
+      if(!s.h){
+        if(Math.abs(mx)<8&&Math.abs(my)<8) return;
+        if(Math.abs(mx)>Math.abs(my)*1.2){ s.h=true; try{ fg.current.setPointerCapture(e.pointerId); }catch(_){} }
+        else { g.current=null; return; }
+      }
+      let x=mx;
+      if((x<0&&!p.izq)||(x>0&&!p.der)) x=x/5;
+      x=Math.max(-s.w,Math.min(s.w,x));
+      s.dx=x; pinta(x,false);
+    },
+    onPointerUp:function(){
+      const s=fin(); if(!s||!s.h) return;
+      ult.current=Date.now();
+      const act=s.dx<0?p.izq:p.der;
+      if(act&&Math.abs(s.dx)>s.w*0.35){
+        pinta(s.dx<0?-s.w:s.w,true);
+        try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
+        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
+      } else pinta(0,true);
+    },
+    onPointerCancel:function(){ const s=fin(); if(s&&s.h) pinta(0,true); },
+    onClickCapture:function(e){ if(Date.now()-ult.current<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  const bg=function(lado,a){
+    return a&&React.createElement("div",{className:"ae-sw-bg "+lado+" "+(a.tono||(lado==="izq"?"coral":"mint")),"aria-hidden":"true"},
+      React.createElement("span",null, lado==="izq"&&!a.tono?aePapelera():null, a.label));
+  };
+  return React.createElement("div",Object.assign({ref:root,className:"ae-sw"+(p.className?" "+p.className:""),"data-noswipe":"1"},p.attrs||{}),
+    bg("izq",p.izq), bg("der",p.der),
+    React.createElement("div",Object.assign({ref:fg,className:"ae-sw-fg"},p.off?{}:ev), p.children));
 }
 
 /* Teclado numérico propio (Apuntar + Aportar a meta). Estaba copiado en dos sitios y cada

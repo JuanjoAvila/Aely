@@ -126,7 +126,7 @@ test("90 días generados por beta123: 180 preguntas menos y gastado mensual idé
 test("mutaciones causales de cuenta, límites y decisión persistida",()=>{
   const mutants=[
     ["reutilizar aviso","occupied.has(b.id)||used.has(a.id)","occupied.has(b.id)"],
-    ["perder manual","!isManualExpenseSource(e.source)&&",""],
+    ["perder manual","!esFilaDeBanco(e)&&!isManualExpenseSource(e.source)&&","!esFilaDeBanco(e)&&"],
     ["cruzar banco",'grupo:ent+"|"','grupo:""+"|"'],
     ["cruzar ventana","Math.abs(x.dia-y.dia)<=ventana","true"],
     ["cruzar importe","Math.round(amount*100),dia:","1200,dia:"],

@@ -8,6 +8,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { withCors } from "../_shared/cors.ts";
+import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
 import { readInput } from "../_shared/request_body.ts";
 
@@ -22,6 +23,9 @@ Deno.serve(withCors(async (req: Request) => {
     });
     const { data: { user } } = await supa.auth.getUser();
     if (!user) return jsonResp({ ok: false, error: "sin sesión" }, 401);
+    // Uid de datos: el titular si un miembro lo pide y la BD lo confirma (_shared/datos.ts).
+    const datosUid = await uidDeDatos(supa, user.id, req);
+    if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     const body = input.body;
     const aspsp_name = body.aspsp_name || "Banco de Sabadell";
@@ -30,7 +34,7 @@ Deno.serve(withCors(async (req: Request) => {
     // El cupo pertenece al usuario, no al banco enviado: cambiar el nombre no debe abrir
     // otro permiso. Se frena antes de llamar al banco o sustituir un state pendiente.
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-    const gate = await rateLimit(admin, "bank-connect:" + user.id, 10, 600);
+    const gate = await rateLimit(admin, "bank-connect:" + datosUid, 10, 600);
     if (!gate.ok) return jsonResp({ ok: false, error: "rate_limit" }, 429);
 
     const { appId, pem } = ebConfig();
@@ -59,7 +63,7 @@ Deno.serve(withCors(async (req: Request) => {
 
     // Guarda/actualiza el enlace 'pending' (service role salta RLS).
     const { error } = await admin.from("bank_links").upsert({
-      user_id: user.id,
+      user_id: datosUid,
       aspsp_name,
       aspsp_country,
       state,

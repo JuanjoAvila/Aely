@@ -2696,6 +2696,72 @@
   .mc-cal-day{min-height:44px;border-radius:10px;border:0;background:transparent;color:var(--text);font-size:14px;font-weight:700;}
   .mc-cal-day.hoy{box-shadow:inset 0 0 0 1px var(--line-soft);}
   .mc-cal-day.on{background:rgba(95,208,138,.16);color:var(--mint);box-shadow:inset 0 0 0 1px var(--mint-deep);}
+  /* #754 edición moderna: el calendario se desliza de mes, marca el tramo (Viaje) y apaga lo que no vale. */
+  .mc-cal{touch-action:pan-y;}
+  .mc-cal-days{touch-action:pan-y;}
+  .mc-cal-in-r{animation:mccalr .26s var(--ease);}
+  .mc-cal-in-l{animation:mccall .26s var(--ease);}
+  @keyframes mccalr{from{opacity:0;transform:translateX(28px);}to{opacity:1;transform:none;}}
+  @keyframes mccall{from{opacity:0;transform:translateX(-28px);}to{opacity:1;transform:none;}}
+  .mc-cal-day{transition:background .18s ease,color .18s ease,box-shadow .18s ease;}
+  .mc-cal-day.en-rango{background:rgba(95,208,138,.08);border-radius:0;}
+  .mc-cal-day.en-rango.ini{border-radius:10px 0 0 10px;}
+  .mc-cal-day.en-rango.fin{border-radius:0 10px 10px 0;}
+  .mc-cal-day.en-rango.ini.fin{border-radius:10px;}
+  .mc-cal-day.en-rango:is(.ini,.fin){background:rgba(95,208,138,.18);color:var(--mint);}
+  .mc-cal-day[aria-disabled="true"]{opacity:.28;cursor:default;}
+  /* Campos: mismos 52 px, radio y foco menta que las celdas de las hojas de alta (.rpa-cell). */
+  .ae-f{display:flex;align-items:center;gap:8px;width:100%;min-width:0;min-height:52px;padding:8px 14px;border-radius:16px;border:1px solid var(--line-soft);
+    background:var(--surface);color:var(--text);font:inherit;font-size:15px;font-weight:600;text-align:left;
+    transition:border-color .2s ease,box-shadow .2s ease,background .2s ease;}
+  input.ae-f{display:block;}
+  input.ae-f::placeholder,.ae-f input::placeholder{color:var(--muted-2);font-weight:500;}
+  .ae-f:focus,.ae-f:focus-within,.ae-f.on{outline:none;border-color:var(--mint);box-shadow:0 0 0 3px rgba(95,208,138,.14);background:var(--surface-2);}
+  .ae-f input{flex:1;min-width:0;width:100%;border:0;background:transparent;color:inherit;font:inherit;padding:0 2px;outline:none;}
+  .ae-f i{font-style:normal;color:var(--muted);font-weight:700;}
+  .ae-sel,.ae-fecha{flex-wrap:wrap;column-gap:8px;row-gap:0;cursor:pointer;}
+  .ae-l{flex:0 0 100%;font-size:11.5px;font-weight:600;color:var(--muted);line-height:1.2;}
+  .ae-v{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .ae-v.ph{color:var(--muted-2);font-weight:500;}
+  .ae-sel .ae-chev{transition:transform .26s var(--ease);color:var(--muted);flex:0 0 auto;}
+  .ae-fecha .ae-chev{color:var(--muted);flex:0 0 auto;}
+  .ae-sel.on .ae-chev{transform:rotate(180deg);color:var(--mint);}
+  /* Lo que se despliega cruza la fila entera de la rejilla y entra plegándose (abre y cierra igual de suave). */
+  .ae-pl{display:contents;}
+  .ae-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:8px;}
+  .ae-grid>.ae-full,.ae-fold{grid-column:1/-1;}
+  .ae-fold{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .3s var(--ease),opacity .22s ease;}
+  .ae-fold.open{grid-template-rows:1fr;opacity:1;animation:aelyentra .3s var(--ease);}
+  .ae-fold>div{overflow:hidden;min-height:0;}
+  .ae-fold .mc-cal{margin:2px 0 4px;}
+  .ae-opts{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 6px;max-height:212px;overflow-y:auto;}
+  .ae-opt{min-height:40px;padding:8px 14px;border-radius:12px;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--text);font-size:13.5px;font-weight:600;
+    transition:background .18s ease,border-color .18s ease,color .18s ease,transform .12s ease;}
+  .ae-opt:active{transform:scale(.96);}
+  .ae-opt.on{border-color:var(--mint);background:rgba(95,208,138,.16);color:var(--mint);}
+  .ae-quitar{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line-soft);background:var(--bg-2);color:var(--muted);
+    transition:color .18s ease,border-color .18s ease,background .18s ease,transform .12s ease;align-self:center;}
+  .ae-quitar:active{transform:scale(.92);}
+  .ae-quitar:hover,.ae-quitar:focus-visible{color:var(--coral);border-color:color-mix(in srgb,var(--coral) 45%,transparent);}
+  .ae-add{min-height:48px;border-radius:16px;border:1px dashed var(--line);background:transparent;color:var(--mint);font-weight:700;}
+  /* Deslizar: el fondo crece desde el borde con la fila; nada se pinta debajo del texto. */
+  .ae-sw{position:relative;overflow:hidden;border-radius:14px;}
+  .ae-sw-fg{position:relative;touch-action:pan-y;will-change:transform;}
+  .ae-sw-bg{position:absolute;top:0;bottom:0;width:0;display:flex;align-items:center;overflow:hidden;font-size:13px;font-weight:800;white-space:nowrap;}
+  .ae-sw-bg span{display:flex;align-items:center;gap:6px;padding:0 16px;}
+  .ae-sw-bg.izq{right:0;justify-content:flex-end;}
+  .ae-sw-bg.der{left:0;justify-content:flex-start;}
+  .ae-sw-bg.coral{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--coral);}
+  .ae-sw-bg.mint{background:rgba(95,208,138,.18);color:var(--mint);}
+  .ae-sw-bg.gris{background:var(--bg-2);color:var(--muted);}
+  html[data-theme="light"] .ae-sw-bg.mint,html[data-theme="light"] .ae-opt.on,html[data-theme="light"] .mc-cal-day.en-rango:is(.ini,.fin){color:var(--mint-ink);}
+  @media (prefers-reduced-motion:reduce){.ae-fold,.ae-fold.open,.mc-cal-in-r,.mc-cal-in-l{transition:none !important;animation:none !important;}}
+  /* Concepto + papelera; debajo importe y banco, cada uno a lo ancho: con letra enorme a 360 px nada se corta. */
+  .aely-sv-grid{grid-template-columns:minmax(0,1fr) 44px;}
+  .aely-sv-grid .aely-sv-eur,.aely-sv-grid .ae-sel{grid-column:1/-1;}
+  .aely-sv-grid .aely-sv-eur{min-width:0;flex:none;}
+  .aely-sv-grid .aely-sv-eur input{text-align:left;}
+  .aely-savings .ae-sw{margin:0 -2px;}
   .range .v4-chip{flex:1;min-width:0;}
   .v4-keys{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:6px 0 12px;}
   /* P8 — el QA de la v4 se marco con «teclas 56» y estaban a 46. Se comprueba a 360x667 con el
@@ -3644,6 +3710,14 @@
     flex:0 0 auto;margin-top:2px;}
   .v4-ficha-op.on .v4-ficha-radio{border-color:var(--mint);
     background:radial-gradient(circle,var(--mint) 0 45%,transparent 46%);}
+  /* Multi-selección (#754): misma fila, casilla redondeada con ✓ en vez del punto de la radio. */
+  .v4-ficha-radio.v4-ficha-check{border-radius:5px;position:relative;
+    transition:background-color .18s ease,border-color .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check{background:var(--mint);}
+  .v4-ficha-radio.v4-ficha-check::after{content:"";position:absolute;left:4px;top:0px;width:4px;height:8px;
+    border:solid var(--bg,#120c1f);border-width:0 2px 2px 0;transform:rotate(45deg) scale(0);
+    transition:transform .18s ease;}
+  .v4-ficha-op.on .v4-ficha-radio.v4-ficha-check::after{transform:rotate(45deg) scale(1);}
   .v4-ficha-ot{display:block;font-size:13px;font-weight:800;line-height:1.3;}
   .v4-ficha-op.on .v4-ficha-ot{color:var(--mint);}
   .v4-ficha-od{display:block;font-size:11px;color:var(--muted-2);line-height:1.45;margin-top:2px;}
@@ -4591,6 +4665,13 @@ const CATEGORIES = [
   { id:"hogar",      name:"Hogar",               color:"#B7C98A", icon:"🏠" },
   { id:"regalos",    name:"Regalos",             color:"#E89CB0", icon:"🎁" },
   { id:"joyeria",    name:"Joyería",             color:"#D4AF37", icon:"💍" },
+  /* CINCO CAJONES QUE PIDIÓ (#794, 05/12: «Si dale»). Coche ya existía (taller, ITV); estas cuatro
+     son nuevas. Solo las ponen las ALTAS (`categoriaNuevaDeAlta`) o él a mano: lo ya guardado como
+     Compras, Ocio o Recibos no se mueve, ni al releer ni en `migrate`. */
+  { id:"ropa",       name:"Ropa y calzado",      color:"#D98BB5", icon:"👕" },
+  { id:"seguros",    name:"Seguros",             color:"#7FA8D8", icon:"🛡️" },
+  { id:"deporte",    name:"Deporte",             color:"#5FC2A0", icon:"🏋️" },
+  { id:"comisiones", name:"Comisiones bancarias", color:"#A0A8B8", icon:"🏦" },
   /* Se conserva para LEER el histórico que ya se guardó como Bizum. Desde 4.26.42 no se ofrece
      al apuntar ni se adivina: Bizum es la forma de pago; el gasto real sigue siendo restaurante,
      salud, etc. No migramos filas antiguas a ciegas porque no podemos saber para qué eran. */
@@ -4884,8 +4965,25 @@ function aprendidoPorBase(map, merchant, cat, sufijo){
 }
 // Solo altas nuevas: autoCategory también se usa para leer/migrar «Otros» antiguos.
 // Una marca energética sola no prueba carburante; comida y suministros conservan su finalidad.
+/* LAS CATEGORÍAS NUEVAS DE #794 SOLO PARA ALTAS. Afinan lo que ya decía la palabra clave: la tienda
+   de ropa sale de Compras, el gimnasio de Ocio, la aseguradora de Recibos, la comisión de Otros. No
+   van en `KW` a propósito: `autoCategory` relee filas guardadas y `migrate` lo que está en «otros», y
+   así le cambiarían meses cerrados. Espejo EXACTO en `ingest_logic.ts` (guardián `categorias-dual`). */
+function categoriaNuevaDeAlta(c,cat){
+  if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
+    /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if((cat==="ocio"||cat==="compras"||cat==="otros") &&
+    /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  return null;
+}
 function mobilityCategoryOfNewMerchant(merchant,cat){
   const c=catKey(merchant);
+  const nueva=categoriaNuevaDeAlta(c,cat);
+  if(nueva) return nueva;
   // La sanción manda sobre el lugar donde ocurrió; una app de parking, una administración
   // o una autopista sin detalle no prueban estos destinos. Solo altas nuevas (petición3/10).
   if(cat==="transporte" || cat==="otros" || cat==="tasas" || cat==="parking"){
@@ -8066,6 +8164,7 @@ function expenseBankOf(e){
   if(e.ent) return e.ent;
   const s=String(e.source||"");
   if(s==="macrodroid"||s==="tr"||s.indexOf("native:trade_republic#")===0) return "trade_republic";
+  if(s==="myinvestor") return "myinvestor";      // aviso de MyInvestor (#754): la compra de su fondo
   if(s.indexOf("ob:")===0) return partirEntDeuda(s.slice(3).split("#")[0]).ent;   // «#dup» = posible repetido (B09-D); «~deuda.» = cuota
   // El histórico lleva las mismas marcas («~recibo.», «#dup», «#n2») y el banco tiene que salir igual de limpio.
   if(s.indexOf("ob-hist:")===0) return partirEntDeuda(s.slice(8).split("#")[0]).ent;
@@ -8540,16 +8639,26 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
   if(!ack || ack.cat!=="traspaso" || !withdrawalRowMatches(expense,ack)) return state;
   const matches=(state.expenses||[]).filter(function(e){ return e.id===expense.id; });
   if(matches.length!==1) return state;
-  const current=matches[0];
+  const current=matches[0], recibo=withdrawalReceiptLink(state,current);
+  /* La marca que el efecto del #796 (`marcarCargosEnlazados`) le pone a la fila cuando llega la
+     prueba de pago con el UPDATE en vuelo es consecuencia de ESE vínculo, no otra identidad: cambia
+     el `source` (~recibo.<id>) y la hacía «cargo de recibo», así que la retirada confirmada no se
+     aplicaba (CI beta 283, retirada-bancaria «vínculo bajado»). Se compara sin ella y se va con la
+     prueba; sin prueba el efecto ya no la vuelve a poner. */
+  const marcada=!!(recibo&&current.reciboId&&current.reciboId===recibo.id);
+  const igual=marcada?Object.assign({},current,{reciboId:undefined}):current;
   if(!canRecognizeWithdrawal(current) || (current.category!==expense.category && current.category!=="traspaso")
-    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(current),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
+    || !withdrawalRowMatches(expense,{id:current.id,source:expenseSourceForCloud(igual),fecha:current.date,importe:current.amount,comercio:current.merchant})) return state;
   let next=state;
-  if(withdrawalReceiptLink(state,current)){
+  if(recibo){
     // Solo un UPDATE confirmado permite deshacer el vínculo que llegó durante su envío.
     // Se sincronizan metadatos por la misma puerta de Deshacer, sin tocar dinero ni otros pagos.
     if(ack.withdrawalUpdated!==true) return state;
     const ds=String(current.date).slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7));
     next=linkFixedPayment(state,current.id,null,y,m,new Date(y,m,0).getDate());
+    if(marcada&&typeof desmarcarCargoEnlazado==="function"){
+      const d=desmarcarCargoEnlazado(next,current.id,recibo.id); if(d) next=d.state;
+    }
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
 }
@@ -9495,6 +9604,27 @@ function mergeExpensesFromCloud(prevList, incoming, readStartedAt, delSet,identi
    Va ANTES de `mergeExpensesFromCloud` y solo prepara sus entradas: devuelve las mismas
    referencias si no hay nada que proteger, para no reescribir el histórico en cada pull. */
 function catRuleKey(e){ return catKey(e&&e.merchant)+"|"+((e&&e.ent)||"")+"|"+((e&&e.noCard)?"0":"1"); }
+/* ALIAS DE COMERCIO POR CÓDIGO (#754-6, 05/12/2026). Trade Republic avisa a veces con el código
+   del comercio («Gastaste 4,50 € en 1801086») y él quiere llamarlo por su nombre. El nombre se
+   guarda por código en `state.merchantAlias` (viaja con el estado, como `catRules`) y solo cambia
+   lo que SE VE: la fila conserva `merchant` = código porque forma parte de la clave de borrados
+   (`keyOfExpense`) y del casado del aviso de TR con el de Wallet. Así vale para los pagos pasados
+   y para los siguientes con ese código sin reescribir nada. Las apuntadas a mano no tienen código. */
+const COMERCIO_CODIGO_RE=/^\d{4,}$/;
+function comercioCodigo(e){
+  const m=String((e&&e.merchant)||"").trim();
+  return e&&!isManualExpenseSource(e.source)&&COMERCIO_CODIGO_RE.test(m)?m:"";
+}
+function comercioVisto(e,alias){
+  const c=comercioCodigo(e),a=c&&alias&&Object.prototype.hasOwnProperty.call(alias,c)?alias[c]:"";
+  return typeof a==="string"&&a.trim()?a.trim():((e&&e.merchant)||"");
+}
+// → el mapa nuevo; nombre vacío o igual al código lo olvida.
+function comercioAliasPon(alias,codigo,nombre){
+  const out=Object.assign({},alias||{}),n=String(nombre||"").trim();
+  if(!n||n===codigo) delete out[codigo]; else out[codigo]=n;
+  return out;
+}
 function catStaleAfter(e, newCat){
   if(!e || e.category===newCat || isManualExpenseSource(e.source)) return e&&e.catStale;
   const prev=(e.catStale||[]).filter(function(c){ return c!==newCat; });
@@ -10798,7 +10928,7 @@ Object.assign(LANG.es,{
   // INC-0410 es: límite de la ayuda del reparto.
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
-  h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
+  h_ru:"Round up: tu banco redondea cada compra con tarjeta al euro y lo invierte. Saveback: un % de regalo por pagar con ella.",
 });
 
 
@@ -10808,7 +10938,7 @@ Object.assign(LANG.es,{
   ac_rename:"Renombrar", ac_manual_sub:"{bank} · la llevas a mano", ac_synced_sub:"{bank} · se actualiza sola", ac_balance_today:"SALDO DE HOY",
   ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_delta_since:"↑ {x} desde el {d}", ac_delta_since_down:"↓ {x} desde el {d}", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Conectar banco", ac_sync_now:"↻ Sincronizar ahora", ac_reconnect:"⚠ Reconectar", ac_role_q:"¿Para qué la usas?",
-  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Solo para invertir: ni recibos ni día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
+  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Desde aquí inviertes. Puedes sumarle recibos y día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
   st_stale:"datos del {day}",
   rl_fijos:"Recibos", rl_diario:"Diario", rl_inversion:"Inversiones",
   ob_imported:"🏦 {n} compras con tarjeta añadidas a Gastos",
@@ -10963,7 +11093,7 @@ Object.assign(LANG.es,{
   bx_e_kraken_key:"Clave o clave privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rechazado la petición: prueba otra vez.",
   bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
   bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
-  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.", bx_e_datos_no_disponibles:"Ahora no se puede saber de quién es la cartera. Prueba en un rato.",
   bx_degiro_need:"Entra con tu usuario y contraseña de DEGIRO. Va del móvil a DEGIRO, sin pasar por nosotros.", bx_degiro_steps:["Usuario y contraseña: los de la web de DEGIRO.","Código: el de tu app de autenticación, si DEGIRO te lo pide.","Clave de la app de códigos (opcional): la que te dio DEGIRO al activar el 2FA. Con ella y «Recordar», el móvil vuelve a entrar solo."], bx_degiro_a:"Usuario", bx_degiro_b:"Contraseña", bx_degiro_c:"Código de 6 cifras (si lo pide)", bx_degiro_d:"Clave de tu app de códigos (opcional)", bx_degiro_rem:"Recordar en este móvil para no volver a entrar", bx_degiro_safe:"Solo lectura. Si eliges recordar, se guarda cifrado solo en este móvil.",
   bx_e_dg_totp:"DEGIRO pide el código de 6 cifras.", bx_e_dg_inapp:"DEGIRO pide aprobarlo en su app. Usa el código de 6 cifras.", bx_e_dg_rejected:"DEGIRO no acepta ese usuario o contraseña.", bx_e_dg_captcha:"DEGIRO pide una comprobación. Entra una vez en su web y vuelve a probar.", bx_e_dg_input:"Revisa los datos: el código son 6 cifras.", bx_e_dg_net:"No se ha podido hablar con DEGIRO. Prueba en un rato.",
   bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
@@ -11189,7 +11319,7 @@ Object.assign(LANG.es,{
   g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro, sincroniza o apunta uno.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
   g_empty_period_t:"Aún no hay gastos en este período", g_empty_period_d:"Irán apareciendo según sincronices o apuntes.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
-  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
+  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_ropa:"Ropa y calzado", cat_seguros:"Seguros", cat_deporte:"Deporte", cat_comisiones:"Comisiones bancarias", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
   // Fijos
   af_floor:"Colchón mínimo de {bank}", af_floor_ph:"sin tope",
   af_fin_margin_ok:"La cuota te cabe: te quedarían {x}/mes libres", af_fin_margin_tight:"Justo: la cuota se come más de la mitad de tu margen libre ({x}/mes)",
@@ -11591,6 +11721,41 @@ function accDaily(a){ const r=accRole(a); return r==="diario"||r==="ambos"; }   
 // «extra» ya lo leían como cuenta de inversión el banco de reserva de Apuntar y el traspaso a
 // inversión (14): se sigue respetando igual, la ficha solo escribe «inversion».
 function accInversion(a){ const r=a&&a.role; return r==="inversion"||r==="extra"; }
+/* LOS TRES USOS A LA VEZ (#754, 04/12/2026: «TRADE republic da el caso que puede hacer las 3 cosas
+   inversiones, gastos y recibos»). `role` sigue mandando en el dinero (recibos/diario/ambos y la
+   «solo inversión» de `accInversion`, que ni lleva recibos ni cuenta gasto); `invierte` es una marca
+   APARTE que dice «también invierto desde aquí». Así marcar inversiones en TR no le quita el día a día
+   ni los recibos, y ningún lector del saldo cambia. Una «solo inversión» vieja lee `inversion:true`
+   aunque no lleve la marca (`migraUsosCuentas` se la pone al cargar, idempotente). */
+function accInvierte(a){ return !!a&&(accInversion(a)||a.invierte===true); }
+function usosDeRol(rol, a){
+  if(rol==="inversion"||rol==="extra") return {recibos:false, diario:false, inversion:true};
+  return {recibos:rol==="fijos"||rol==="ambos", diario:rol==="diario"||rol==="ambos", inversion:!!a&&a.invierte===true};
+}
+function accUsos(a){ return usosDeRol(a&&(a.role==="inversion"||a.role==="extra")?a.role:accRole(a), a); }
+// El rol de dinero que corresponde a una combinación: sin recibos ni diario queda «solo inversión».
+function rolDeUsos(u){ return u.recibos&&u.diario?"ambos":(u.diario?"diario":(u.recibos?"fijos":(u.inversion?"inversion":null))); }
+// Encender/apagar un uso; null si quedaría sin ninguno (una cuenta siempre sirve para algo).
+function alternaUso(u, k){
+  const n={recibos:!!u.recibos, diario:!!u.diario, inversion:!!u.inversion}; n[k]=!n[k];
+  return (n.recibos||n.diario||n.inversion) ? n : null;
+}
+// Pone o quita la marca `invierte` sin tocar valor ni rol (el saldo no se mueve).
+function conMarcaInvierte(s, id, on){
+  let cambia=false;
+  const accounts=(s.accounts||[]).map(function(a){
+    if(a.id!==id || (a.invierte===true)===!!on) return a;
+    cambia=true; const n=Object.assign({},a);
+    if(on) n.invierte=true; else delete n.invierte;
+    return n;
+  });
+  return cambia ? Object.assign({},s,{accounts:accounts}) : s;
+}
+// Datos guardados: la «solo inversión» de antes guarda su marca para no perderla al combinar.
+function migraUsosCuentas(s){
+  if(!s||!Array.isArray(s.accounts)||!s.accounts.some(function(a){ return accInversion(a)&&a.invierte!==true; })) return s;
+  return Object.assign({},s,{accounts:s.accounts.map(function(a){ return accInversion(a)&&a.invierte!==true ? Object.assign({},a,{invierte:true}) : a; })});
+}
 // El sobre y las cuentas familiares no se ofrecen como elección de banco del widget.
 function widgetBankAccounts(s){
   return (s.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a) && a.ent!=="familia"; });
@@ -11677,6 +11842,10 @@ function expenseSaleDelSaldo(e, s){
   if(e.possibleDup) return false;
   // El Saveback que avisa TR no sale de tu efectivo: lo pone TR y va directo al fondo (`recompensaDe`).
   if(e.category==="inversion" && recompensaDe(e)==="saveback") return false;
+  // La compra del fondo que avisa MyInvestor (#754): el traspaso entra en su cuenta y sale al fondo en
+  // el mismo paso, neto 0 en el efectivo; el dinero va a la posición (`aplicarRecompensasTR`).
+  // En línea, sin función nueva: este lector lo vigila el registro de tandas (beta-sources.json).
+  if(e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo") return false;
   /* El cargo de un recibo del Plan (`cargoDeRecibo`, 12/10/2026) se ve en la lista pero no mueve
      NINGUNA cifra, sea cual sea el rol del banco: el recibo ya resta por calendario
      (`monthNetForAccount`) y esta fila antes ni existía. Dejarla contar lo restaría dos veces
@@ -12256,14 +12425,26 @@ function recompensasEstimadas(state, acc, gastos, mesMs, manual){
 /* Solo una posición de TR puede recibirlos: TR invierte el redondeo en su casa, nunca en un fondo de
    otro bróker. Un `rewardInv` que apunte a otro (lo dejaba elegir el ajuste viejo, sin filtrar) no es
    destino: el aviso queda pendiente hasta elegir una de TR (filtro de diseño 237, F3). */
-function posicionesTR(state){
-  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent==="trade_republic"; });
+/* CUALQUIER BANCO (#754-3, 04/12/2026): «no sólo TRADE republic, hay otros bancos que permiten una u
+   otra o ambas cosas». Cada cuenta guarda los suyos (`roundup`, `saveback`, `rewardInv`, `savebackInv`)
+   y su destino es una posición de SU banco. Sin banco = Trade Republic, como siempre: los datos viejos
+   no se mueven. */
+function posicionesRecompensa(state, ent){
+  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent===ent; });
 }
-function destinoRecompensa(state, k){
-  const acc=((state&&state.accounts)||[]).find(function(a){ return a && a.ent==="trade_republic"; });
+function posicionesTR(state){ return posicionesRecompensa(state, "trade_republic"); }
+// La cuenta de ese banco que guarda sus recompensas: la de gasto diario si hay varias (la de siempre en TR).
+function cuentaRecompensa(state, ent){
+  const cs=((state&&state.accounts)||[]).filter(function(a){ return a && a.ent===ent; });
+  return cs.find(function(a){ return a.spendFrom; }) || cs[0] || null;
+}
+function recompensaActiva(acc){ return !!acc && ((acc.roundup||0)>0 || !!acc.saveback); }
+function destinoRecompensa(state, k, ent){
+  ent=ent||"trade_republic";
+  const acc=cuentaRecompensa(state, ent);
   if(!acc) return null;
   const id=k==="saveback" && acc.savebackInv!=null ? acc.savebackInv : acc.rewardInv;
-  return id ? (posicionesTR(state).find(function(i){ return i.id===id; })||null) : null;
+  return id ? (posicionesRecompensa(state, ent).find(function(i){ return i.id===id; })||null) : null;
 }
 const RECOMPENSA_VENTANA_MS=120*864e5;
 /* Avisos que aún no están en ninguna posición (sin destino elegido, o sin tipo de cambio para una en
@@ -12290,7 +12471,8 @@ function revertirRecompensa(state, id){
   // Una entrada compactada (más de un año, sin `inv` ni `x`) tampoco: borrarla haría que el aviso
   // volviera a contar como pendiente con la posición ya sumada (re-revisión 236).
   if(!f || f.puente || (!f.inv && !f.x)) return state;
-  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.eur) : state;
+  // La compra de fondo de MyInvestor (`k:"fondo"`, #754) no sumó al acumulado de recompensas de TR.
+  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.k==="fondo"?0:f.eur) : state;
   const nuevo=Object.assign({},led); delete nuevo[id];
   return Object.assign({},s,{ trRecompensas:nuevo });
 }
@@ -12315,9 +12497,52 @@ function avisoRecompensaGemelo(state, e){
    · El PRIMER aviso de cada tipo apaga para siempre su estimación (`trAvisosDesde`) y deshace la del
      último cierre de mes (`trCierreEstimado`): ese dinero lo paga ahora el aviso real (P2-E).
    Pura; devuelve el MISMO estado si no hay nada nuevo (corre en un efecto con cada cambio). */
+/* LA COMPRA DEL FONDO QUE AVISA MYINVESTOR (#754 punto 4, encargo del dueño 04/12/2026). El aviso
+   «Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta» llega como Inversión con el fondo de comercio y
+   `obName` «Compra de fondo» (ingest). El dinero entra en la cuenta y sale al fondo en el mismo paso
+   (neto 0 en el efectivo, `expenseSaleDelSaldo`) y se suma UNA vez a la posición de MyInvestor que case
+   por nombre: todas las palabras propias de la posición («MSCI World») tienen que estar en el fondo.
+   Lo ya sumado vive en el MISMO libro `trRecompensas[id]` (`k:"fondo"`, con su copia `x`): viaja con las
+   inversiones, y borrar la fila (lápida) o sacarla de Inversión lo devuelve igual que un Round up; si el
+   aviso vuelve a llegar, la lápida lo corta. Sin posición que
+   case, o con dos, no se suma a ninguna. Si el puente de MyInvestor leyó la posición después del aviso
+   (`brokerAt`), su cifra ya lo incluye. Pura; devuelve el MISMO estado si no hay nada nuevo. */
 function aplicarRecompensasTR(state, nowMs){
+  // Las compras de fondo de MyInvestor (#754, comentario de arriba). En línea, sin función nueva que
+  // vigilar: este efecto lo vigila el registro de tandas (beta-sources.json).
+  const comprasFondo=function(state){
+    const exps=(state&&state.expenses)||[];
+    const filas=exps.filter(function(e){ return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo"; });
+    if(!filas.length) return state;
+    const prev=state.trRecompensas||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
+    const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
+    const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
+    let s=state, led=null;
+    filas.forEach(function(e){
+      const ms=dateMs(e.date);
+      if(prev[e.id] || (led&&led[e.id]) || e.possibleDup || e.pending || e.autoGemelo || !(Number(e.amount)>0) || !(ms>=desde) || expenseIsTombstoned(e,del)) return;
+      const fondo=palabras(e.merchant);
+      const casan=(s.investments||[]).filter(function(i){
+        if(!i || i.ent!=="myinvestor") return false;
+        const p=palabras(i.name);
+        return p.length>0 && p.every(function(w){ return fondo.indexOf(w)>=0; });
+      });
+      if(casan.length!==1) return;
+      const inv=casan[0], eur=+Number(e.amount).toFixed(2);
+      if(!led) led=Object.assign({},prev);
+      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true, x:Object.assign({},e) }; return; }
+      const c=fromEurAmt(eur, inv.cur||"EUR", s);
+      if(c==null){ delete led[e.id]; return; }
+      const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
+      const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
+      s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
+      led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:Object.assign({},e) };
+    });
+    if(!led) return state;
+    return Object.assign({},s,{ trRecompensas:led });
+  };
   const filas=filasRecompensa(state), prev=(state&&state.trRecompensas)||{};
-  if(!filas.length && !Object.keys(prev).length) return state;
+  if(!filas.length && !Object.keys(prev).length) return comprasFondo(state);
   const desde=nowMs-RECOMPENSA_VENTANA_MS, del=expenseDeletedSet(state);
   let led=null, s=state;
   const libro=function(){ if(!led) led=Object.assign({},prev); return led; };
@@ -12376,14 +12601,15 @@ function aplicarRecompensasTR(state, nowMs){
       trRewardsTotal:+(((s.trRewardsTotal||0)+eur)).toFixed(2) });
     libro()[e.id]={ k:k, d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:x };
   });
-  if(!led && s===state) return state;
+  if(!led && s===state) return comprasFondo(state);
   if(led){
     // Pasado el año ya no se deshace nada: se compacta a {k, d} para que no crezca, pero NO se borra
     // (sin entrada, `recompensasPendientes` lo volvería a contar).
     Object.keys(led).forEach(function(id){ const f=led[id]; if(f && !(f.d>=nowMs-365*864e5) && f.x) led[id]={ k:f.k, d:f.d }; });
     s=Object.assign({},s,{ trRecompensas:led });
   }
-  return s;
+  // Las compras de fondo de MyInvestor (#754) van en la misma pasada: mismo efecto, tras un pull bueno.
+  return comprasFondo(s);
 }
 
 /* ---- Metas de ahorro (#15): helpers de progreso/previsión + celebración ---- */
@@ -13110,7 +13336,7 @@ function loadState(){
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
-    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
+    const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);
@@ -16364,13 +16590,18 @@ function fmtIsoCorto(iso){
   return d.toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"});
 }
 // `soloMes`: el valor es un mes sin día (la fecha límite de una meta); ningún día queda marcado como elegido (filtro 253).
-function McCal({value, onPick, soloMes}){
+/* #754 (edición moderna): `rango` {desde,hasta} pinta el tramo (Viaje), `min` apaga los días anteriores y el mes se
+   pasa también DESLIZANDO la rejilla, con el mes nuevo entrando desde el lado del gesto. `data-noswipe`: el gesto es
+   del calendario, no del cambio de pestaña. `testid` deja que el que se está cerrando no choque con el que se abre. */
+function McCal({value, onPick, soloMes, rango, min, testid}){
   const hoy=isoLocal();
   const sel=String(value||hoy).slice(0,10);
   const [view,setView]=useState(function(){
     const p=sel.split("-");
-    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1};
+    return {y:+p[0]||new Date().getFullYear(), m:(+(p[1]||1))-1, dir:0};
   });
+  const paso=function(d){ setView(function(v){ const m=v.m+d; return m<0?{y:v.y-1,m:11,dir:d}:m>11?{y:v.y+1,m:0,dir:d}:{y:v.y,m:m,dir:d}; }); };
+  const gest=useRef(null);
   const first=new Date(view.y, view.m, 1);
   const startDow=(first.getDay()+6)%7;   // lunes = 0
   const daysIn=new Date(view.y, view.m+1, 0).getDate();
@@ -16385,31 +16616,174 @@ function McCal({value, onPick, soloMes}){
     const m=view.m+1;
     return view.y+"-"+(m<10?"0":"")+m+"-"+(d<10?"0":"")+d;
   };
-  return React.createElement("div",{className:"mc-cal","data-testid":"mc-cal"},
+  const r0=rango&&rango.desde||"", r1=rango&&rango.hasta||"";
+  // Deslizar: el dedo manda solo si el gesto sale horizontal; vertical, es scroll de la página.
+  const gestos={
+    onPointerDown:function(e){ if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
+    onPointerMove:function(e){
+      const g=gest.current; if(!g||g.id!==e.pointerId||g.h) return;
+      const mx=e.clientX-g.x, my=e.clientY-g.y;
+      if(Math.abs(mx)>10&&Math.abs(mx)>Math.abs(my)*1.2){ g.h=true; try{ e.currentTarget.setPointerCapture(e.pointerId); }catch(_){} }
+      else if(Math.abs(my)>10) gest.current=null;
+    },
+    onPointerUp:function(e){
+      const g=gest.current; gest.current=null;
+      if(!g||!g.h) return;
+      const mx=e.clientX-g.x;
+      if(Math.abs(mx)>40){ g.fin=Date.now(); gest.last=Date.now(); paso(mx<0?1:-1); }
+    },
+    onPointerCancel:function(){ gest.current=null; },
+    onClickCapture:function(e){ if(gest.last&&Date.now()-gest.last<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  return React.createElement("div",{className:"mc-cal","data-testid":testid||"mc-cal","data-noswipe":"1"},
     React.createElement("div",{className:"mc-cal-nav"},
-      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){
-        setView(function(v){ const m=v.m-1; return m<0?{y:v.y-1,m:11}:{y:v.y,m:m}; });
-      }},"‹"),
-      React.createElement("div",{className:"mc-cal-title"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
-      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){
-        setView(function(v){ const m=v.m+1; return m>11?{y:v.y+1,m:0}:{y:v.y,m:m}; });
-      }},"›")
+      React.createElement("button",{type:"button","aria-label":t("cal_prev"),onClick:function(){ paso(-1); }},"‹"),
+      React.createElement("div",{className:"mc-cal-title","aria-live":"polite"}, first.toLocaleDateString(loc(),{month:"long",year:"numeric"})),
+      React.createElement("button",{type:"button","aria-label":t("cal_next"),onClick:function(){ paso(1); }},"›")
     ),
     React.createElement("div",{className:"mc-cal-grid mc-cal-wd"},
       wd.map(function(w,i){ return React.createElement("div",{key:i}, w); })
     ),
-    React.createElement("div",{className:"mc-cal-grid"},
+    React.createElement("div",Object.assign({key:view.y+"-"+view.m,className:"mc-cal-grid mc-cal-days"+(view.dir>0?" mc-cal-in-r":view.dir<0?" mc-cal-in-l":"")},gestos),
       cells.map(function(d,i){
         if(!d) return React.createElement("div",{key:"e"+i});
-        const iso=isoOf(d);
-        return React.createElement("button",{key:iso,type:"button",
-          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":""),
-          onClick:function(){ onPick(iso); }}, d);
+        const iso=isoOf(d), fuera=!!(min&&iso<min);
+        const enR=r0&&r1&&iso>=r0&&iso<=r1;
+        // `aria-disabled`, no `disabled`: un botón deshabilitado no da pointerdown y el gesto de deslizar empezado encima se perdía.
+        return React.createElement("button",{key:iso,type:"button","aria-disabled":fuera?"true":undefined,
+          className:"mc-cal-day"+(iso===sel&&!soloMes?" on":"")+(iso===hoy?" hoy":"")+(enR?" en-rango":"")+(enR&&iso===r0?" ini":"")+(enR&&iso===r1?" fin":""),
+          onClick:function(){ if(!fuera) onPick(iso); }}, d);
       })
     ),
-    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},
+    React.createElement("button",{type:"button",className:"v4-chip"+(sel===hoy?" on":""),style:{marginTop:8},disabled:!!(min&&hoy<min),
       onClick:function(){ onPick(hoy); }}, t("cal_today"))
   );
+}
+
+/* ============================================================
+   EDICIÓN MODERNA (#754, puntos 1 y 5 del encargo del 04/12). UN criterio para editar en toda la app:
+   · campos `.ae-f` (los mismos 52 px, radio y foco menta que las celdas de las hojas de alta);
+   · desplegable propio `AeSelect`: chips que se despliegan suaves debajo, nunca el <select> del sistema;
+   · fecha `AeFecha`: el calendario de la casa (McCal) plegado debajo, nunca `input type="date"`
+     (en Android abre el nativo gris; en iOS/iPad la rueda);
+   · quitar: botón redondo `.ae-quitar` y, donde hay filas, DESLIZAR (`AeSwipe`): izquierda quita,
+     derecha confirma. El botón se queda: deslizar es un atajo, no la única puerta.
+   AeSelect y AeFecha van en `display:contents`: en una rejilla `.ae-grid` el botón ocupa su celda y lo
+   que se despliega cruza la fila entera (grid-auto-flow dense rellena el hueco de al lado).
+   ============================================================ */
+function aeChevron(){
+  return React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M6 9l6 6 6-6"}));
+}
+// Lo que se despliega: montado mientras se abre y hasta que termina de cerrarse, para que también cierre suave.
+function useAePliegue(open){
+  const [vivo,setVivo]=useState(!!open);
+  useEffect(function(){
+    if(open){ setVivo(true); return; }
+    const id=setTimeout(function(){ setVivo(false); }, mcReduced()?0:300);
+    return function(){ clearTimeout(id); };
+  },[open]);
+  return vivo||!!open;
+}
+function AeSelect(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  const cur=(p.options||[]).find(function(x){ return x.value===p.value; });
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",{type:"button",className:"ae-f ae-sel"+(open?" on":""),"aria-label":p.ariaLabel||undefined,"aria-haspopup":"listbox","aria-expanded":open?"true":"false",
+      "data-ae-sel":p.name||"1",onClick:function(){ setOpen(!open); }},
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(cur?"":" ph")}, cur?cur.label:(p.placeholder||"—")),
+      aeChevron()),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement("div",{className:"ae-opts",role:"listbox","data-ae-opts":p.name||"1"},
+          (p.options||[]).map(function(x){
+            const on=x.value===p.value;
+            return React.createElement("button",{key:String(x.value),type:"button",role:"option","aria-selected":on?"true":"false",className:"ae-opt"+(on?" on":""),
+              onClick:function(){ p.onChange(x.value); setOpen(false); }}, x.label);
+          })))));
+}
+function AeFecha(p){
+  const [o,setO]=useState(false);
+  const open=p.open!=null?!!p.open:o, setOpen=p.onOpen||setO;
+  const vivo=useAePliegue(open);
+  return React.createElement("div",{className:"ae-pl"},
+    React.createElement("button",Object.assign({type:"button",className:"ae-f ae-fecha"+(open?" on":""),"aria-expanded":open?"true":"false","data-value":p.value||""},p.attrs||{},{
+      onClick:function(){ setOpen(!open); }}),
+      p.label&&React.createElement("span",{className:"ae-l"}, p.label),
+      React.createElement("span",{className:"ae-v"+(p.value?"":" ph")}, p.value?fmtIsoCorto(p.value):"—"),
+      React.createElement("svg",{className:"ae-chev",width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+        React.createElement("rect",{x:4,y:5,width:16,height:15,rx:3}),React.createElement("path",{d:"M4 10h16M9 3v4M15 3v4"}))),
+    vivo&&React.createElement("div",{className:"ae-fold"+(open?" open":"")},
+      React.createElement("div",{inert:open?undefined:""},
+        React.createElement(McCal,{value:p.value,rango:p.rango,min:p.min,testid:open?"mc-cal":"mc-cal-sale",
+          onPick:function(iso){ p.onChange(iso); if(!p.sigue) setOpen(false); }}))));
+}
+// Papelera para el fondo de «deslizar para quitar» y para el botón redondo.
+function aePapelera(){
+  return React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
+    React.createElement("path",{d:"M4 7h16M10 11v6M14 11v6M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M9 7V4h6v3"}));
+}
+function AeQuitar(p){
+  return React.createElement("button",{type:"button",className:"ae-quitar","aria-label":p.label,onClick:p.onClick}, aePapelera());
+}
+/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho, la fila sale por ese lado y se
+   ejecuta; antes, vuelve a su sitio. Sin acción en un lado, el gesto se frena (resistencia) y no hace nada. El
+   transform se escribe a mano en el nodo: un setState por `pointermove` es el lag de gesto que ya se cazó (lag-gesto).
+   `touch-action: pan-y`: el scroll vertical sigue siendo del navegador. Tras arrastrar, el toque no cuenta como clic. */
+function AeSwipe(p){
+  const root=useRef(null), fg=useRef(null), g=useRef(null), ult=useRef(0);
+  const pinta=function(x, anim){
+    const el=fg.current, r=root.current; if(!el||!r) return;
+    el.style.transition=anim?"transform .26s var(--ease)":"none";
+    el.style.transform=x?"translate3d("+x+"px,0,0)":"";
+    r.setAttribute("data-lado", x<0?"izq":x>0?"der":"");
+    const bi=r.querySelector(".ae-sw-bg.izq"), bd=r.querySelector(".ae-sw-bg.der");
+    [[bi,x<0],[bd,x>0]].forEach(function(b){ if(!b[0]) return; b[0].style.transition=el.style.transition.replace("transform","width");
+      b[0].style.width=b[1]?Math.abs(x)+"px":"0px"; });
+  };
+  const fin=function(){ const s=g.current; g.current=null; return s; };
+  const ev={
+    onPointerDown:function(e){
+      if(p.off||(e.button!=null&&e.button!==0)) return;
+      if(e.target&&e.target.closest&&e.target.closest("select,.ae-fold,[data-ae-noswipe]")) return;
+      g.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false,dx:0,w:(root.current&&root.current.offsetWidth)||320};
+    },
+    onPointerMove:function(e){
+      const s=g.current; if(!s||s.id!==e.pointerId) return;
+      const mx=e.clientX-s.x, my=e.clientY-s.y;
+      if(!s.h){
+        if(Math.abs(mx)<8&&Math.abs(my)<8) return;
+        if(Math.abs(mx)>Math.abs(my)*1.2){ s.h=true; try{ fg.current.setPointerCapture(e.pointerId); }catch(_){} }
+        else { g.current=null; return; }
+      }
+      let x=mx;
+      if((x<0&&!p.izq)||(x>0&&!p.der)) x=x/5;
+      x=Math.max(-s.w,Math.min(s.w,x));
+      s.dx=x; pinta(x,false);
+    },
+    onPointerUp:function(){
+      const s=fin(); if(!s||!s.h) return;
+      ult.current=Date.now();
+      const act=s.dx<0?p.izq:p.der;
+      if(act&&Math.abs(s.dx)>s.w*0.35){
+        pinta(s.dx<0?-s.w:s.w,true);
+        try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
+        setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
+      } else pinta(0,true);
+    },
+    onPointerCancel:function(){ const s=fin(); if(s&&s.h) pinta(0,true); },
+    onClickCapture:function(e){ if(Date.now()-ult.current<350){ e.stopPropagation(); e.preventDefault(); } }
+  };
+  const bg=function(lado,a){
+    return a&&React.createElement("div",{className:"ae-sw-bg "+lado+" "+(a.tono||(lado==="izq"?"coral":"mint")),"aria-hidden":"true"},
+      React.createElement("span",null, lado==="izq"&&!a.tono?aePapelera():null, a.label));
+  };
+  return React.createElement("div",Object.assign({ref:root,className:"ae-sw"+(p.className?" "+p.className:""),"data-noswipe":"1"},p.attrs||{}),
+    bg("izq",p.izq), bg("der",p.der),
+    React.createElement("div",Object.assign({ref:fg,className:"ae-sw-fg"},p.off?{}:ev), p.children));
 }
 
 /* Teclado numérico propio (Apuntar + Aportar a meta). Estaba copiado en dos sitios y cada
@@ -17692,7 +18066,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
                   tocable(function(){ if(onGoGastos) onGoGastos(e); })),
                 React.createElement("div",{className:"tile",style:{background:(c.color||"#5FD08A")+"22"}}, c.icon||"📦"),
                 React.createElement("div",{style:{flex:1,minWidth:0}},
-                  React.createElement("div",{className:"nm"}, e.merchant||catName(e.category)),
+                  React.createElement("div",{className:"nm"}, comercioVisto(e,state.merchantAlias)||catName(e.category)),
                   React.createElement("div",{className:"meta"}, catName(e.category)+(recibo?" · "+recibo:""))
                 ),
                 React.createElement("div",{className:"am num"+(pos?" pos":"")}, (pos?"+":"")+eur(Math.abs(e.amount)))
@@ -18466,13 +18840,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           if(!sandbox) ack=await Promise.race([cloud.confirmExpenseWithdrawal(ex,function(){ return withdrawalState.current; }),new Promise(function(_,reject){
             timer=setTimeout(function(){ reject(new Error("withdrawal timeout")); },10000);
           })]);
-          let applied=false,receiptUndone=false;
+          let applied=false,receiptUndone=false,sinMarca=null;
           ReactDOM.flushSync(function(){ set(function(s){ const next=sandbox?applyRecognizedWithdrawal(s,ex,Date.now()):reconcileConfirmedWithdrawal(s,ex,ack,Date.now());
             receiptUndone=!!withdrawalReceiptLink(s,ex)&&!withdrawalReceiptLink(next,ex);
+            // La marca de recibo que se fue con el vínculo (#796) también se quita en la nube, como Deshacer.
+            const antes=(s.expenses||[]).find(function(e){ return e.id===ex.id; }),despues=(next.expenses||[]).find(function(e){ return e.id===ex.id; });
+            sinMarca=receiptUndone&&antes&&antes.reciboId&&despues&&!despues.reciboId?despues:null;
             applied=next!==s || canRecognizeWithdrawal(ex,s)&&(s.expenses||[]).some(function(e){ return e.id===ex.id && e.category==="traspaso"
               && withdrawalRowMatches(ex,{id:e.id,source:expenseSourceForCloud(e),fecha:e.date,importe:e.amount,comercio:e.merchant}); });
             return next; }); });
           setWithdrawalStatus({id:ex.id,status:applied?"done":"error",receiptUndone:receiptUndone});
+          if(applied&&sinMarca&&!sandbox&&cloud.enabled()) cloud.setExpenseRecibo(sinMarca).catch(function(){});
           showToast(t(applied?(receiptUndone?"f_withdraw_receipt_undone":"f_withdraw_done"):withdrawalReceiptLink(withdrawalState.current,ex)?"f_withdraw_receipt_blocked":"f_withdraw_error"));
         }catch(err){
           setWithdrawalStatus({id:ex.id,status:"error"});
@@ -18538,7 +18916,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         /* Round up / Saveback de TR (revisión 236, P1-B): su dinero lo suma `aplicarRecompensasTR` una vez
            y lo apunta en `trRecompensas`. Aquí no se compra (ni por el aviso ni por su «Movimiento» del
            banco), y sacarlo de Inversión devuelve lo que sumó; si vuelve, lo suma otra vez el efecto. */
-        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e);
+        // La compra de fondo que avisa MyInvestor (#754) también la suma ese efecto, no esta ficha.
+        const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
         } else if(!wasInv && willBeInv && esAviso){
@@ -18833,13 +19212,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // La ficha sube cuando Gastos ya ha llegado (ver `mcTrasLlegar`), no a mitad del carrusel.
       // Sin cancelarla al limpiar: `clearFocus` vacía `focusExp` en este mismo paso y la anularía.
       mcTrasLlegar(function(){ return document.querySelector(".gx-root"); },function(){
-        setDetailId(porId.id); setEditExp({id:porId.id, merchant:porId.merchant||"", amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
+        setDetailId(porId.id); setEditExp({id:porId.id, merchant:comercioVisto(porId,state.merchantAlias), amount:montoEditable(porId.amount), income:porId.amount<0, date:String(porId.date||"").slice(0,10)});
       });
       if(clearFocus) clearFocus();
       return;
     }
     if(cands[0]){
-      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:cands[0].merchant||"", amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
+      setDetailId(cands[0].id); setEditExp({id:cands[0].id, merchant:comercioVisto(cands[0],state.merchantAlias), amount:montoEditable(cands[0].amount), income:cands[0].amount<0, date:String(cands[0].date||"").slice(0,10)});
       if(clearFocus) clearFocus();
       return;
     }
@@ -18849,7 +19228,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // pareja 2026-07-10, punto 8). Si en 12s no aparece, abrimos el más reciente como antes.
     const tm=setTimeout(function(){
       const e=(state.expenses||[]).slice().sort(function(a,b){ return dateMs(b.date)-dateMs(a.date); })[0];
-      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
+      if(e){ setDetailId(e.id); setEditExp({id:e.id, merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, date:String(e.date||"").slice(0,10)}); }
       if(clearFocus) clearFocus();
     }, 12000);
     return function(){ clearTimeout(tm); };
@@ -18860,7 +19239,21 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const amt=locked?Math.abs(orig.amount):(parseFloat(String(ed.amount).replace(',','.'))||0);
     if(amt<=0){ showToast(t("g_invalid")); return; }
     const signed=locked?orig.amount:(ed.income? -amt : amt);
-    const merch=(ed.merchant||"").trim()||orig.merchant;
+    let merch=(ed.merchant||"").trim()||orig.merchant;
+    /* Comercio que llega como código (#754-6): el nombre que le pone es un alias por código
+       (`comercioAliasPon`, 00-core) y la fila sigue con su código, que es su clave. */
+    const codigo=comercioCodigo(orig);
+    let aliasMap=state.merchantAlias||{};
+    let aliasCambio=false;
+    if(codigo){
+      if(merch!==comercioVisto(orig,aliasMap)){
+        aliasMap=comercioAliasPon(aliasMap,codigo,merch);
+        aliasCambio=true;
+        const nuevo=aliasMap;
+        set(function(s){ return Object.assign({},s,{merchantAlias:comercioAliasPon(s.merchantAlias,codigo,nuevo[codigo]||"")}); });
+      }
+      merch=orig.merchant;
+    }
     /* NO se pone `editExp` a null: eso CONGELABA LA PANTALLA (bug suyo 2026-08-17, «al modificarlo
        y guardarlo se bloquea, solo si tiras para atrás puedes seguir»). El sheet decide si pintarse
        con `!exp || !editExp`, pero sus candados (`useSheetSwipe`, que pone `overflow:hidden` y se
@@ -18873,12 +19266,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        vaciar el estado de edición era justo lo contrario. Ahora se deja sincronizado con lo
        guardado, que es lo que ese comentario prometía. */
     const sincroniza=function(e){
-      setEditExp({ id:e.id, merchant:e.merchant||"", amount:montoEditable(e.amount),
+      setEditExp({ id:e.id, merchant:comercioVisto(e,aliasMap), amount:montoEditable(e.amount),
         income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10) });
     };
     const origDay=String(orig.date||"").slice(0,10);
     const newDay=String(ed.date||origDay).slice(0,10);
-    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); return; }   // sin cambios
+    if(signed===orig.amount && merch===(orig.merchant||"") && newDay===origDay&&!orig.renamePending){ sincroniza(orig); if(aliasCambio) showToast(t("g_edited")); return; }   // sin cambios
     // Renombrar cualquier negativo conserva su categoría: el signo no decide que sea ingreso.
     const cat = ed.income ? (orig.amount<0 ? orig.category : "ingreso") : (orig.category==="ingreso" ? autoCategory(merch) : orig.category);
     const splitByEdit=(signed!==orig.amount||newDay!==origDay)&&!!gemeloAutomaticoDe(state,orig);
@@ -19038,6 +19431,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         // El concepto también se busca: si tu padre busca «alquiler» tiene que salir el bizum
         // cuyo mensaje lo dice, aunque el título sea solo el nombre de la persona (2026-07-24).
         const hay=(e.merchant||"").toLowerCase().indexOf(needle)!==-1
+          || comercioVisto(e,stateDef.merchantAlias).toLowerCase().indexOf(needle)!==-1
           || String(e.note||"").toLowerCase().indexOf(needle)!==-1
           || catName(e.category).toLowerCase().indexOf(needle)!==-1;
         if(!hay) continue;
@@ -19047,7 +19441,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return sortExpensesForDisplay(out,stateDef);
     // `state.settings`/`state.accounts` van en las dependencias porque `expenseBucket` los lee
     // (qué bancos son de gasto diario): cambiar eso tiene que re-filtrar la lista.
-  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo]);
+  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias]);
 
   /* El asa reclamaba el dedo para ordenar y se fue: le robaba ancho al comercio en cada fila
      (DIS-14). Ahora se REORDENA CON PULSACIÓN LARGA sobre la fila entera (petición del dueño,
@@ -19354,7 +19748,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // Abrir la ficha de un movimiento. useCallback = referencia ESTABLE: si cambiara en cada render,
   // el React.memo de MovRow no serviría para nada y volveríamos al problema de siempre.
   const editDe=function(e){
-    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:e.merchant||"", amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
+    return {id:e.id, merchant:e.renamePending?e.renamePending.merchant:comercioVisto(e,state.merchantAlias), amount:montoEditable(e.amount), income:e.amount<0, note:e.note||"", date:String(e.date||"").slice(0,10)};
   };
   const openDetail=useCallback(function(e){
     if(Date.now()<suppressOpenRef.current) return;
@@ -20146,11 +20540,11 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("span",{className:"gx-dia-t"},etiquetaDia(d)),
                   tot && React.createElement("span",{className:"gx-dia-tot num","data-testid":"gastos-dia-total"},tot)),
                 d.rows.map(function(g){
-                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, l:g.l, onOpen:openDetail, l10n:l10nKey,
+                  return React.createElement(MovRow,{key:g.e.id||g.ms, e:g.e, alias:comercioCodigo(g.e)?comercioVisto(g.e,state.merchantAlias):"", l:g.l, onOpen:openDetail, l10n:l10nKey,
                     bucket:g.bucket,recibo:g.recibo,conBanco:variosBancos,reordenable:d.rows.length>1});
                 }),
                 d.gris.slice().sort(function(a,b){ return GX_GRIS[a.kind].ord-GX_GRIS[b.kind].ord; }).map(function(g){
-                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
+                  return React.createElement(GastosGris,{key:d.k+"|"+g.kind, g:g, alias:state.merchantAlias, onOpen:openDetail, onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple});
                 }));
             }),
         // El colchón: lo que falta por pintar, estimado, para que un fling no se estrelle aquí.
@@ -20474,7 +20868,7 @@ function gastosDePortada(s, n){
   }
   return out;
 }
-function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
+function GastosGris({g, alias, onOpen, onGoPlan, onGoInversiones, simple}){
   const [open,setOpen]=useState(false);
   const def=GX_GRIS[g.kind];
   const toggle=function(){ setOpen(function(o){ return !o; }); mcTickHaptic(); };
@@ -20496,7 +20890,7 @@ function GastosGris({g, onOpen, onGoPlan, onGoInversiones, simple}){
       React.createElement("div",{className:"gx-gris-inner"},
         g.items.map(function(it){
           const e=it.e, bk=expenseBankOf(e);
-          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:e.merchant;
+          const nombre=e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant?e.renamePending.merchant:comercioVisto(e,alias);
           const fecha=new Date(it.ms).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"});
           return React.createElement("button",{key:e.id,type:"button",className:"gx-gris-it","data-gris-id":e.id,tabIndex:open?0:-1,onClick:function(){ onOpen(e); }},
             React.createElement("span",{className:"gx-gris-it-txt"},
@@ -20740,13 +21134,13 @@ function gxReorden(lista, op){
    `l10n` (idioma|símbolo de moneda) es un prop a posta: catName/entOf/eur leen globales que memo
    no puede ver, así que sin él cambiar de idioma o de moneda dejaría las filas en el idioma viejo.
    `onOpen` tiene que ser ESTABLE (useCallback) o el memo no sirve de nada. */
-const MovRow=React.memo(function MovRow({e, l, onOpen, bucket, recibo, conBanco, reordenable}){
+const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, conBanco, reordenable}){
   // `bucket` (string) lo pasa el padre: si se pasara `state` entero, el memo no acertaría nunca.
   const c=catOf(e.category);
   const isIncome=e.amount<0;
   const bk=expenseBankOf(e);
   const pendingName=!!(e.renamePending&&!e.renamePending.quarantined&&e.renamePending.merchant);
-  const shownName=pendingName?e.renamePending.merchant:e.merchant;
+  const shownName=pendingName?e.renamePending.merchant:(alias||e.merchant);
   const note=expenseNote(e);   // concepto del bizum / descripción del banco (2026-07-24)
   // Un ingreso NO va apagado: entra dinero, no es un gasto que se descarta. Solo se atenúan los
   // dos cajones que no mueven el presupuesto, y cada uno dice el suyo en vez de un «no afecta»
@@ -21088,7 +21482,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
   const dateIso=String(editExp.date||exp.date||"").slice(0,10);
   const closeSave=function(){ saveEdit(exp); };   // blur solo guarda; no cierra (cerrar al cambiar cat saltaba de pantalla — feedback 2026-07-17)
   const doDel=function(){
-    askConfirm({ title:tf("v4_exp_del_q",{name:(exp.merchant||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
+    askConfirm({ title:tf("v4_exp_del_q",{name:(comercioVisto(exp,state.merchantAlias)||"—")+" · "+eur(Math.abs(exp.amount))}), sub:t("v4_exp_del_sub"), ok:t("v4_exp_del"), danger:true })
       .then(function(yes){ if(!yes) return; swipe.close(function(){ delExpense(exp); onClose(true); }); });
   };
   const lockedToast=function(){ showToast(t("f_locked_toast")); };
@@ -22379,7 +22773,7 @@ var BRK_API=["ibkr","kraken","degiro"];
 var BRK_API_THROTTLE={ ibkr:12*3600*1000, kraken:30*60*1000, degiro:30*60*1000 };
 var BRK_API_CODES=["flex_1012","flex_1015","flex_1013","flex_1014","flex_1018","flex_1019","flex_1025","flex_temp","flex_no_positions","flex_bad",
   "kraken_perm","kraken_no_funds","kraken_ip","kraken_otp","kraken_key","kraken_nonce","kraken_rate","kraken_temp","kraken_bad",
-  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net"];
+  "no_key","rate","expired","not_linked","dg_totp","dg_inapp","dg_rejected","dg_captcha","dg_input","dg_net","datos_no_disponibles"];
 /** Código cerrado del servidor → clave de texto. Lo desconocido, al genérico: nunca un texto del bróker. */
 function brkApiErr(code){ return BRK_API_CODES.indexOf(code)>=0?"bx_e_"+code:"bx_e_error"; }
 /* Respuesta de broker-connect/-sync → lo mismo que sale de un fichero. IBKR manda su XML tal cual
@@ -24060,12 +24454,14 @@ function Projection({invested, defMonthly, state, currency, fmt, fmt0}){
    diseño 237 lo vio ofreciendo uno de MyInvestor, escondido al final de una fila con scroll. Ahora
    es una lista a todo el ancho, con el nombre entero y ✓ en la elegida. */
 function DestinoRecompensas({state,set}){
-  const tr=state.accounts.find(function(a){ return a.ent==="trade_republic"; });
-  const pos=posicionesTR(state);
+  // El banco de la tarjeta que lo pinta (#754-3): sus posiciones y su cuenta.
+  const ent=arguments[0].ent;
+  const tr=ent ? cuentaRecompensa(state, ent) : null;
+  const pos=posicionesRecompensa(state, ent);
   if(!tr || !pos.length) return null;
   const pon=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.id===tr.id?Object.assign({},a,patch):a; })}); }); };
   const grupo=function(k){
-    const actual=destinoRecompensa(state, k), campo=k==="roundup"?"rewardInv":"savebackInv";
+    const actual=destinoRecompensa(state, k, ent), campo=k==="roundup"?"rewardInv":"savebackInv";
     return React.createElement("div",{key:k,className:"rw-dest","data-rw":k},
       React.createElement("div",{className:"mlabel rw-dest-t"}, t(k==="roundup"?"rw_ru":"rw_sb")),
       pos.map(function(i){
@@ -24080,8 +24476,13 @@ function DestinoRecompensas({state,set}){
   return React.createElement("div",{className:"rw-dests"}, grupo("roundup"), grupo("saveback"));
 }
 
-function InvestmentRewards({state,set}){
-  const trAcc=state.accounts.find(function(a){ return a.spendFrom; });
+/* ROUND UP Y SAVEBACK DE CUALQUIER BANCO (#754-3, 04/12/2026): va DENTRO de la ficha desplegada de
+   cada bróker (`ent`), con lo de su cuenta. Las cifras estimadas del mes, el plan, el interés y el
+   total solo los mueve la cuenta de gasto diario (la que usan el saldo y el cierre de mes): en las
+   demás se elige si hay Round up, Saveback o ambos, y a qué posición va. Sin `ent`, la de gasto. */
+function InvestmentRewards({state,set,ent}){
+  const trAcc=ent ? cuentaRecompensa(state, ent) : state.accounts.find(function(a){ return a.spendFrom; });
+  const gasto=!!(trAcc&&trAcc.spendFrom);
   const monthStartMs=+startOfMonth();
   // Cartera permanece montada aunque no sea la pestaña visible. Antes este cálculo solo vivía
   // dentro de Herramientas; al traerlo a la portada no podemos recorrer todo el histórico en cada
@@ -24092,7 +24493,8 @@ function InvestmentRewards({state,set}){
     return Object.assign({hay:trAcc?recompensasReales(state, trAcc.ent, monthStartMs, +new Date(d.getFullYear(), d.getMonth()+1, 1)).hay:{}}, recompensasDelMes(state, trAcc, monthStartMs));
   },[state.expenses,state.fixed,state.oneoffs,state.reciboNo,monthStartMs,trAcc&&trAcc.roundup,trAcc&&trAcc.saveback]);
   if(!trAcc) return null;
-  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return a.spendFrom?Object.assign({},a,patch):a; })}); }); };
+  const esEsta=function(a){ return trAcc.id!=null ? a.id===trAcc.id : (a.ent===trAcc.ent && !!a.spendFrom===gasto); };
+  const setTr=function(patch){ set(function(s){ return Object.assign({},s,{accounts:s.accounts.map(function(a){ return esEsta(a)?Object.assign({},a,patch):a; })}); }); };
   const setTot=function(v){ set(function(s){ return Object.assign({},s,{trRewardsTotal:v}); }); };
   const numOrNull=function(v){ v=String(v).trim(); return v===""?null:(parseFloat(v.replace(',','.'))||0); };
   const mult=trAcc.roundup||0;
@@ -24102,20 +24504,21 @@ function InvestmentRewards({state,set}){
   const invName=iv?iv.name:t("ru_pick");
   /* La cabecera dice adónde va: «desactivado» con un destino elegido se contradecía (filtro de
      diseño 237, F3). «Desactivado» solo sin destino, sin multiplicador y sin Saveback. */
-  const dRu=destinoRecompensa(state,"roundup");
+  const dRu=destinoRecompensa(state,"roundup",trAcc.ent);
   const sub=dRu?tf("ru_sub_dest",{name:dRu.name}):mult>0?tf("ru_sub_on",{m:mult}):trAcc.saveback?t("rw_sb"):t("ru_sub_off");
   const activo=!!(dRu||mult>0||trAcc.saveback);
-  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:"inv_ru",help:t("h_ru")},
+  return React.createElement(CollapsibleCard,{title:SIMPLEMODE?t("ru_title_simple"):t("ru_title"),sub:SIMPLEMODE?t("ru_sub_simple"):sub,dot:activo?"var(--tan)":"var(--muted-2)",defaultOpen:false,storageKey:gasto?"inv_ru":"inv_ru_"+trAcc.ent,help:t("h_ru")},
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",marginBottom:6}},t("ru_mult")),
     React.createElement("div",{className:"curtoggle ru-mult"},
       RU_MULTS.map(function(m){ return React.createElement("button",{key:m,type:"button",className:"curbtn inv-tap"+(mult===m?" on":""),onClick:function(){ setTr({roundup:m}); }}, m===0?t("ru_off"):"×"+m); })),
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"12px 0 6px"}},t("ru_dest")),
-    React.createElement(DestinoRecompensas,{state:state,set:set}),
+    React.createElement(DestinoRecompensas,{state:state,set:set,ent:trAcc.ent}),
     React.createElement("button",{type:"button",className:"costtoggle",style:{marginTop:12},role:"switch","aria-checked":!!trAcc.saveback,onClick:function(){ setTr({saveback:!trAcc.saveback}); }},
       React.createElement("span",{className:"cbx"+(trAcc.saveback?" on":"")}, trAcc.saveback?"✓":""),
       React.createElement("span",null,t("ru_saveback"))),
-    // Estos campos modelan el efectivo de TR; se conservan juntos para que el resumen y el
-    // cierre mensual sigan leyendo exactamente las mismas preferencias.
+    // Estos campos modelan el efectivo de la cuenta de gasto; se conservan juntos para que el resumen
+    // y el cierre mensual sigan leyendo exactamente las mismas preferencias. Solo en ella.
+    gasto && React.createElement(React.Fragment,null,
     React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"14px 0 6px"}},t("ru_plan")),
     React.createElement("div",{className:"ru-edit"},
       React.createElement("span",{className:"muted"},t("ru_plan_amt")),
@@ -24135,7 +24538,7 @@ function InvestmentRewards({state,set}){
       React.createElement("span",{className:"muted"},t("ru_total")),
       React.createElement("input",{className:"af-in num",style:{width:96,textAlign:"right",padding:"7px 9px"},inputMode:"decimal",placeholder:"0",value:tot||"",onChange:function(e){ setTot(parseFloat(String(e.target.value).replace(',','.'))||0); }})),
     // Una línea: los campos de arriba vacíos se calculan solos (filtro de diseño 237: eran tres renglones).
-    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio"))
+    React.createElement("div",{className:"hint",style:{marginTop:8}}, SIMPLEMODE?t("ru_hint_simple"):t("ru_vacio")))
   );
 }
 
@@ -24596,11 +24999,17 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
           // .v4-inv-drop: el mismo «rise» suave del resto de la app — antes las posiciones
           // aparecían de golpe al desplegar el bróker (feedback 2026-07-21).
           open && React.createElement("div",{className:"v4-inv-drop",style:{padding:"0 2px 8px"}},
-            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}))
+            React.createElement(InvRows,{items:items,st:state,fmt:f2,onValue:pedirValor}),
+            // Round up y Saveback de este banco, dentro de su ficha (#754-3): antes iba suelta bajo la lista.
+            React.createElement(InvestmentRewards,{state:state,set:set,ent:g[0]}))
         );
         })
       ),
-      React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set}))
+      /* Datos viejos: la cuenta de gasto con Round up o Saveback y ninguna posición de su banco no tiene
+         ficha donde ir; sin esto no se podría apagar lo que ya resta del saldo. */
+      (function(){ const g=state.accounts.find(function(a){ return a.spendFrom; });
+        return g && recompensaActiva(g) && !posicionesRecompensa(state, g.ent).length
+          && React.createElement("div",{style:{marginTop:12}},React.createElement(InvestmentRewards,{state:state,set:set,ent:g.ent})); })()
     )
   );
 }
@@ -24666,13 +25075,16 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
      uno. El efectivo SOLO es gasto diario (hotfix 13/9): no tiene recibos domiciliados ni puede
      ser la cuenta principal (eso es TR). La cuarta, «Para inversiones», la pidió él (2/12/2026)
      para MyInvestor y Revolut: ni recibos ni día a día, pero su saldo sigue siendo suyo. */
+  /* #754 (04/12/2026): ya no es una sola opción. Recibos, día a día e inversiones se marcan a la vez
+     (TR hace las tres); «Las dos cosas» sobra porque es marcar recibos y día a día. */
   const roles=efectivo ? [["diario","ac_role_diario","ac_role_diario_d"]]
-    : [["fijos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["ambos","ac_role_ambos","ac_role_ambos_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
+    : [["recibos","ac_role_fijos","ac_role_fijos_d"],["diario","ac_role_diario","ac_role_diario_d"],["inversion","ac_role_inversion","ac_role_inversion_d"]];
   /* `rolVista` = lo que se VE (gasto diario efectivo, extras incluidos). `accRole` solo mira el
      campo de la cuenta y mentiría en un EXTRA de expenseBanks. */
   /* Una cuenta OB nueva todavía NO tiene rol. Pintar «Recibos» por defecto sería afirmar una
      decisión que el usuario no ha tomado y, peor, animaría a pensar que ya afecta a los fijos. */
   const rolActual=a._obKey?null:(rolVista||accRole(a));
+  const usosActuales=rolActual ? usosDeRol(rolActual, a) : {recibos:false, diario:false, inversion:false};
   const guardaNombre=function(v){
     set(function(s){
       if(a._obKey){
@@ -24856,16 +25268,26 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           React.createElement(NumPad,{value:saldo,onChange:cambiaSaldo})),
         React.createElement("div",{style:{padding:"14px 0 4px"}},
           React.createElement("div",{className:"v4-ficha-k"}, t("ac_role_q")),
-          React.createElement("div",{style:{display:"flex",flexDirection:"column",gap:7}},
+          React.createElement("div",{role:"group","aria-label":t("ac_role_q"),style:{display:"flex",flexDirection:"column",gap:7}},
             roles.map(function(r){
-              const on=rolActual===r[0];
-              return React.createElement("button",{key:r[0],type:"button",className:"v4-ficha-op"+(on?" on":""),disabled:missingFx,
+              const on=!!usosActuales[r[0]];
+              return React.createElement("button",{key:r[0],type:"button",role:"checkbox","aria-checked":on?"true":"false",
+                className:"v4-ficha-op v4-ficha-multi"+(on?" on":""),disabled:missingFx,"data-uso":r[0],
                 /* `onRole` = `pickRole` del padre: no solo `applyAccountRole`. Un EXTRA de gasto
                    diario vive en `settings.expenseBanks`, y sin ese camino la ficha mentiría al
-                   tocar «Recibos» (dejaría el banco contando igual). */
-                onClick:function(){ if(typeof onRole==="function") onRole(a, r[0]);
-                  else set(function(s){ return applyAccountRole(s, totals, a.id, r[0]); }); }},
-                React.createElement("span",{className:"v4-ficha-radio"}),
+                   tocar «Recibos» (dejaría el banco contando igual). Lo que se pasa es el rol de
+                   DINERO de la combinación (`rolDeUsos`); «también invierto» va aparte en la marca. */
+                onClick:function(){
+                  const nuevos=efectivo ? {recibos:false, diario:true, inversion:false} : alternaUso(usosActuales, r[0]);
+                  if(!nuevos) return;                       // la última marcada no se apaga
+                  const rol=rolDeUsos(nuevos);
+                  if(rol!==rolActual){
+                    if(typeof onRole==="function") onRole(a, rol);
+                    else set(function(s){ return applyAccountRole(s, totals, a.id, rol); });
+                  }
+                  if(!a._obKey && !efectivo) set(function(s){ return conMarcaInvierte(s, a.id, nuevos.inversion); });
+                }},
+                React.createElement("span",{className:"v4-ficha-radio v4-ficha-check"}),
                 React.createElement("span",{style:{minWidth:0}},
                   React.createElement("span",{className:"v4-ficha-ot"}, t(r[1])),
                   React.createElement("span",{className:"v4-ficha-od"}, t(r[2])))
@@ -25037,10 +25459,12 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     const fixedEffOf=function(a){ return accRole(a)==="ambos" || (accFixed(a) && !(dailyEffOf(a) && dailyOnlyEnts(state).indexOf(a.ent)>=0)); };
     const roleLab=function(a){
       const dy=dailyEffOf(a), fx=fixedEffOf(a);
-      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos");
-      if(dy) return t("rl_diario");
-      if(fx) return t("rl_fijos");
-      if(accInversion(a)) return t("rl_inversion");
+      // «También invierto» (#754) se suma a la etiqueta: «Diario + Recibos + Inversiones».
+      const inv=accInvierte(a)&&!accInversion(a) ? " + "+t("rl_inversion") : "";
+      if(dy&&fx) return t("rl_diario")+" + "+t("rl_fijos")+inv;
+      if(dy) return t("rl_diario")+inv;
+      if(fx) return t("rl_fijos")+inv;
+      if(accInvierte(a)) return t("rl_inversion");
       return a.name||"";
     };
     // Cuenta re-anclada por Open Banking: su saldo lo trae el banco (no se edita a mano).
@@ -29185,9 +29609,13 @@ const gemeloCache=new WeakMap(), gemeloDatosCache=new WeakMap(), gemeloDiasCache
    inversión ejecutado» en Inversión con nombre fijo; el banco trae luego el cargo, a veces como
    «Movimiento» y a veces con el texto del plan («Savings plan execution …»). Ese cargo con texto también
    es la otra mitad del aviso, pero SOLO de un aviso de plan: una compra con tarjeta del mismo importe no
-   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). En línea y sin funciones
+   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). Igual el cargo de MyInvestor
+   (#754): la otra mitad del aviso «Compra de fondo», venga con el nombre del fondo o como «Movimiento». Y el cargo de
+   TR con el CÓDIGO de comercio (#282, bar «1801086», 4,50 €): el banco a veces trae el mismo código que el aviso en
+   vez de «Movimiento»; es la otra mitad SOLO de un aviso con ese mismo código (otro código es otro comercio, y
+   nunca de un aviso de plan). Sin esto el gastado contaba 9 € en vez de 4,50. En línea y sin funciones
    nuevas: las dos funciones las vigila el registro de tandas (beta-sources.json). */
-function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
+function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="myinvestor"&&Number(e.amount)>0)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/^\d{4,}$/.test(String(e.obName!=null?e.obName:(e.merchant||"")).trim()))||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
 // El Saveback que avisa TR no es la otra mitad de ningún cargo: su banco trae DOS apuntes (abono y
 // retirada) que se neutralizan entre ellos (`reconcileObDupes`). Esconder solo la retirada dejaría el
 // abono subiendo el saldo (16/11/2026). Se mira en línea —su `obName` fijo, que solo pone `ingest`— y
@@ -29583,8 +30011,8 @@ function reconcileGemelosAutomaticos(s,prev){
     // La revisión contra manuales no puede saltar a un aviso por el orden del extracto.
     // Sin candidato manual, el ingreso genérico histórico conserva su emparejado de siempre.
     const manuales=group.filter(function(m){return isManualExpenseSource(m.source)&&m.category==="ingreso"&&!m.possibleDup&&!m.pending&&!m.reciboId&&!m.debtId;});
-    const hayPlan=notices.some(function(a){return a.category==="inversion"&&String(a.obName!=null?a.obName:(a.merchant||"")).trim()==="Plan de inversión";});
-    const banks=group.filter(function(e){return gemeloBancoAutomatico(e)&&(hayPlan||sinComercioReal(e.obName!=null?e.obName:e.merchant))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
+    const hayPlan=notices.some(function(a){const n=String(a.obName!=null?a.obName:(a.merchant||"")).trim();return a.category==="inversion"&&(n==="Plan de inversión"||n==="Compra de fondo");});
+    const banks=group.filter(function(e){const n=String(e.obName!=null?e.obName:(e.merchant||"")).trim();return gemeloBancoAutomatico(e)&&(sinComercioReal(n)||(/^\d{4,}$/.test(n)?notices.some(function(a){return String(a.obName!=null?a.obName:(a.merchant||"")).trim()===n;}):hayPlan))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
     // Un histórico sin #dup puede contener «son distintos» de 117. Solo una notificación
     // NUEVA permite emparejar un banco sin pregunta; abrir una cartera nunca revoca esa respuesta.
     const normal=banks.filter(function(e){return !e.possibleDup&&!e.gemeloNuevo&&!e.autoGemelo;});
@@ -35118,20 +35546,23 @@ function SavingsPlanCard({state, set, totals, showToast}){
     editing && drafts.map(function(d){
       return React.createElement("div",{key:d.id,className:"v4-bol-fold aely-fila-fold"+(d.fuera?"":" open")+(d.nuevo?" aely-entra":"")},
         React.createElement("div",{inert:d.fuera?"":undefined},
+        // #754: campos de la app (sin <select> ni la ✕ de texto); deslizar a la izquierda quita, como el botón redondo.
+        React.createElement(AeSwipe,{off:!!d.fuera,izq:{label:"",run:function(){ del(d.id); },queda:true}},
         React.createElement("div",{className:"aely-savings-edit-row","data-savings-draft":d.id},
-        React.createElement("input",{className:"af-in","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
-          onChange:function(e){ setD(d.id,"name",e.target.value); }}),
-        React.createElement("div",{className:"aely-savings-edit-line"},
-          React.createElement("span",{className:"aely-sv-eur"},
-            React.createElement("input",{className:"af-in num","aria-label":t("sv_amount_aria"),placeholder:"0",inputMode:"decimal",value:d.amount,
+        // Concepto y papelera arriba; importe y banco a medias debajo: el importe entero cabe a 360 px con letra grande.
+        React.createElement("div",{className:"ae-grid aely-sv-grid"},
+          React.createElement("input",{className:"ae-f aely-sv-name","aria-label":t("sv_name_aria"),placeholder:t("sv_name_ph"),value:d.name,
+            onChange:function(e){ setD(d.id,"name",e.target.value); }}),
+          React.createElement(AeQuitar,{label:t("sv_del_aria"),onClick:function(){ del(d.id); }}),
+          React.createElement("label",{className:"ae-f aely-sv-eur"},
+            React.createElement("input",{className:"num","aria-label":t("sv_amount_aria"),placeholder:"0",inputMode:"decimal",value:d.amount,
               onFocus:function(e){ e.target.select(); },onChange:function(e){ setD(d.id,"amount",e.target.value); }}),
             React.createElement("i",{"aria-hidden":"true"},"€")),
-          React.createElement("select",{className:"af-in","aria-label":t("sv_bank_aria"),value:d.ent,onChange:function(e){ setD(d.id,"ent",e.target.value); }},
-            !d.ent&&React.createElement("option",{key:"",value:""},t("sv_sin_banco")),
-            AP_ENTS.map(function(k){ return React.createElement("option",{key:k,value:k},entOf(k).label); })),
-          React.createElement("button",{type:"button",className:"ex-del","aria-label":t("sv_del_aria"),onClick:function(){ del(d.id); }},"✕")))));
+          React.createElement(AeSelect,{name:"banco",ariaLabel:t("sv_bank_aria"),value:d.ent,
+            options:(d.ent?[]:[{value:"",label:t("sv_sin_banco")}]).concat(AP_ENTS.map(function(k){ return {value:k,label:entOf(k).label}; })),
+            onChange:function(v){ setD(d.id,"ent",v); }}))))));
     }),
-    editing && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:10},onClick:add}, "+ "+t("sv_add")),
+    editing && React.createElement("button",{type:"button",className:"btn btn-block ae-add",style:{marginTop:10},onClick:add}, "+ "+t("sv_add")),
     editing && React.createElement("button",{type:"button",className:"btn btn-primary btn-block",style:{marginTop:8},"data-savings-save":"1",onClick:save}, t("fj_save"))
   );
 }
@@ -37749,21 +38180,27 @@ function ViajeView({state, set, g, onBack, onDelete}){
         gastos.map(function(e){
           const n=(e.parts&&e.parts.length)||g.people.length, quien=e.payer===yo?t("vj_paid_you"):tf("vj_paid_by",{who:e.payer});
           const open=abierto===e.id&&!cerrado;
+          // #754: deslizar a la izquierda lo quita (el toque sigue abriendo el reparto y su «Quitar»).
           return React.createElement(React.Fragment,{key:e.id},
+            React.createElement(AeSwipe,{off:cerrado,izq:{label:t("vj_remove"),run:function(){ quitar(e.id); }}},
             fila(e.id, fechaTile(e.date), e.desc, quien+" · "+(n===g.people.length?tf("vj_all",{n:n}):tf("vj_some",{a:n,n:g.people.length})),
-              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); }),
-            open&&React.createElement("div",{className:"vj-edit"},
+              amEl(vjCents(e.amount),vjOrig(e.orig),e.amount<0?"pos":null), null, cerrado?null:function(){ setAbierto(open?null:e.id); })),
+            React.createElement("div",{className:"ae-fold"+(open?" open":"")}, React.createElement("div",{inert:open?undefined:""},
+            React.createElement("div",{className:"vj-edit"},
               React.createElement("div",{className:"mlabel"}, t("vj_split")),
               React.createElement("div",{className:"sh-parts"}, g.people.map(function(p){ const on=!(e.parts&&e.parts.length)||e.parts.indexOf(p)>=0;
                 return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ partes(e,p); }}, nombre(p)); })),
-              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))));
+              React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{color:"var(--coral)"},onClick:function(){ quitar(e.id); }}, t("vj_remove"))))));
         })),
       !cerrado&&(adding
         ? React.createElement("div",{key:"m",className:"add-form vj-add"},
-            React.createElement("input",{className:"af-in",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
-            React.createElement("div",{className:"af-row"},
-              React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:NF.format(0)+" €",value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
-              React.createElement("select",{className:"af-in",value:f.payer,onChange:function(ev){ setF(Object.assign({},f,{payer:ev.target.value})); }}, g.people.map(function(p){ return React.createElement("option",{key:p,value:p},nombre(p)); }))),
+            React.createElement("input",{className:"ae-f",placeholder:t("sh_exp_ph"),value:f.desc,onChange:function(ev){ setF(Object.assign({},f,{desc:ev.target.value})); }}),
+            React.createElement("label",{className:"ae-f"},
+              React.createElement("input",{className:"num",inputMode:"decimal",placeholder:NF.format(0),value:f.amount,onChange:function(ev){ setF(Object.assign({},f,{amount:ev.target.value})); }}),
+              React.createElement("i",{"aria-hidden":"true"},"€")),
+            // Quién pagó: chips (los mismos del reparto), no el <select> del sistema (#754).
+            React.createElement("div",{className:"sh-parts vj-payer"}, g.people.map(function(p){ const on=(f.payer||yo)===p;
+              return React.createElement("button",{key:p,type:"button",className:"sh-part"+(on?" on":""),"aria-pressed":on?"true":"false",onClick:function(){ setF(Object.assign({},f,{payer:p})); }}, nombre(p)); })),
             React.createElement("button",{className:"btn btn-primary btn-block",onClick:anadirManual}, t("vj_add_manual")),
             React.createElement("button",{className:"btn btn-ghost btn-block",onClick:function(){ setAdding(false); }}, t("sh_cancel")))
         : React.createElement("button",{key:"m",className:"btn btn-ghost btn-block vj-add-btn",onClick:function(){ setF({desc:"",amount:"",payer:yo}); setAdding(true); }}, "+ "+t("vj_add_manual")))
@@ -37787,21 +38224,25 @@ function ViajeView({state, set, g, onBack, onDelete}){
       React.createElement(VjHero,{key:"h",label:t(mio?"vj_to_collect":"vj_to_pay"),c:mio?sb.cobrar:sb.pagar,testid:"viaje-pendiente",sub:cerrado?t("vj_closed"):null}),
       prop.cobros.length>0&&React.createElement("div",{key:"dh",className:"v4-sec-h vj-sec"}, t("vj_detected")),
       prop.cobros.map(function(pr){
-        return React.createElement("div",{key:pr.e.id,className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
+        // #754: a la derecha «es del viaje», a la izquierda «no»; los dos botones siguen debajo.
+        return React.createElement(AeSwipe,{key:pr.e.id,className:"vj-cobro-sw",der:{label:t("vj_is_trip"),run:function(){ cobro(pr,true); }},izq:{label:t("vj_not_trip"),tono:"gris",run:function(){ cobro(pr,false); }}},
+          React.createElement("div",{className:"v4-card vj-card vj-cobro","data-testid":"viaje-cobro"},
           React.createElement("div",{className:"vj-cobro-t"}, pr.e.merchant||pr.de),
           React.createElement("div",{className:"meta"}, vjFecha(pr.e.date)+" · "+t("vj_is_trip_q")),
           React.createElement("div",{className:"vj-cobro-amt pos"}, "+"+vjMoney(vjCents(-pr.e.amount))),
           React.createElement("div",{className:"vj-cobro-btns"},
             React.createElement("button",{type:"button",className:"btn btn-ghost","data-act":"viaje-cobro-si",onClick:function(){ cobro(pr,true); }}, t("vj_is_trip")),
-            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip"))));
+            React.createElement("button",{type:"button",className:"btn btn-ghost vj-no","data-act":"viaje-cobro-no",onClick:function(){ cobro(pr,false); }}, t("vj_not_trip")))));
       }),
       React.createElement("div",{key:"sh",className:"v4-sec-h vj-sec"}, t("vj_who_pays")),
       React.createElement("div",{key:"s",className:"v4-card vj-card","data-testid":"viaje-liquidar"},
         sb.settle.length===0&&React.createElement("div",{className:"hint"}, t("vj_all_settled")),
         sb.settle.map(function(st,i){
           const tuyo=st.from===yo||st.to===yo;
-          return fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
-            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno");
+          // #754: deslizar a la derecha = «Marcar pagado» (pide confirmación igual que el toque).
+          return React.createElement(AeSwipe,{key:i,off:cerrado,der:{label:t("vj_mark_paid"),run:function(){ marcarPagado(st); }}},
+            fila(i, avatar(tuyo?(st.from===yo?st.to:st.from):st.from), nombre(st.from)+" → "+nombre(st.to), tuyo?t("vj_pending"):t("vj_between"),
+            React.createElement("div",{className:"am vj-am"}, vjMoney(st.c)), null, cerrado?null:function(){ marcarPagado(st); }, tuyo?null:"ajeno"));
         })),
       cerrado
         ? React.createElement("button",{key:"c",className:"btn btn-ghost btn-block vj-main",onClick:reabrir}, t("vj_reopen"))
@@ -37827,6 +38268,7 @@ function ViajeView({state, set, g, onBack, onDelete}){
 function ViajeCrear({set, onDone, onCancel}){
   const hoy=new Date(), iso=function(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
   const [f,setF]=useState({name:"",desde:iso(hoy),hasta:iso(hoy),con:""});
+  const [cal,setCal]=useState(null);   // qué fecha tiene el calendario abierto: "desde" | "hasta" | null
   const mal=vjDayMs(f.hasta)<vjDayMs(f.desde);
   const crear=function(){
     if(mal||!isFinite(vjDayMs(f.desde))||!isFinite(vjDayMs(f.hasta))) return;
@@ -37839,12 +38281,18 @@ function ViajeCrear({set, onDone, onCancel}){
   };
   const ch=function(k){ return function(e){ const o={}; o[k]=e.target.value; setF(Object.assign({},f,o)); }; };
   return React.createElement("div",{className:"add-form vj-crear","data-testid":"viaje-crear"},
-    React.createElement("input",{className:"af-in",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
-    React.createElement("div",{className:"af-row"},
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_from")), React.createElement("input",{type:"date",className:"af-in",value:f.desde,onChange:ch("desde"),"data-vj":"desde"})),
-      React.createElement("label",{className:"vj-date-in"}, React.createElement("span",null,t("vj_to")), React.createElement("input",{type:"date",className:"af-in",value:f.hasta,onChange:ch("hasta"),"data-vj":"hasta"}))),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_name_ph"),value:f.name,onChange:ch("name"),"data-vj":"name"}),
+    /* #754: el calendario de la app, nunca el `input type="date"` (nativo de Android, rueda en iOS). Elegir la ida abre la
+       vuelta con el tramo marcado; la vuelta no deja días anteriores a la ida. */
+    React.createElement("div",{className:"ae-grid"},
+      React.createElement(AeFecha,{label:t("vj_from"),value:f.desde,attrs:{"data-vj":"desde"},rango:{desde:f.desde,hasta:f.hasta},
+        open:cal==="desde",onOpen:function(o){ setCal(o?"desde":null); },
+        onChange:function(v){ setF(Object.assign({},f,{desde:v,hasta:vjDayMs(f.hasta)<vjDayMs(v)?v:f.hasta})); setCal("hasta"); },sigue:true}),
+      React.createElement(AeFecha,{label:t("vj_to"),value:f.hasta,attrs:{"data-vj":"hasta"},rango:{desde:f.desde,hasta:f.hasta},min:f.desde,
+        open:cal==="hasta",onOpen:function(o){ setCal(o?"hasta":null); },
+        onChange:function(v){ setF(Object.assign({},f,{hasta:v})); setCal(null); },sigue:true})),
     mal&&React.createElement("div",{className:"hint",style:{color:"var(--coral)"}}, t("vj_dates_bad")),
-    React.createElement("input",{className:"af-in",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
+    React.createElement("input",{className:"ae-f",placeholder:t("vj_people_ph"),value:f.con,onChange:ch("con"),"data-vj":"con"}),
     React.createElement("button",{className:"btn btn-primary btn-block","data-act":"viaje-crear",disabled:mal,onClick:crear}, t("vj_create")),
     React.createElement("button",{className:"btn btn-ghost btn-block",onClick:onCancel}, t("sh_cancel")));
 }
@@ -40187,7 +40635,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="529b55280f4f7eca28303cf1cd2985878ee76076867eaf4d6daeb752505af3f6";
+var _rnSha="6100ccfa5b285681c4a232ee1a7c534632e2477562bbee7e787b6270070e0578";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41386,9 +41834,13 @@ function HogarMesCard({state, set, showToast, uid:userId}){
         React.createElement("input",{className:"af-in",placeholder:t("cv_persona_ph"),value:form.persona,onChange:function(e){ setForm(Object.assign({},form,{persona:e.target.value})); }}),
         React.createElement("input",{className:"af-in num",inputMode:"decimal",value:form.importe,onChange:function(e){ setForm(Object.assign({},form,{importe:e.target.value})); }})),
       React.createElement("input",{className:"af-in",style:{marginTop:8},placeholder:t("cv_texto_ph"),value:form.texto,onChange:function(e){ setForm(Object.assign({},form,{texto:e.target.value})); }}),
-      React.createElement("input",{className:"af-in",type:"date",style:{marginTop:8},value:form.desde,onChange:function(e){ setForm(Object.assign({},form,{desde:e.target.value})); }}),
-      bancos.length>0&&React.createElement("select",{className:"af-in","data-testid":"cv-banco","aria-label":t("cv_banco"),style:{marginTop:8},value:form.banco,onChange:function(e){ setForm(Object.assign({},form,{banco:e.target.value})); }},
-        bancos.map(function(b){ return React.createElement("option",{key:b,value:b},entOf(b).label); })),
+      /* #754: el calendario y el desplegable de la app (AeFecha, AeSelect), nunca el date ni el <select> del sistema. */
+      React.createElement("div",{className:"ae-grid",style:{marginTop:8}},
+        React.createElement(AeFecha,{value:form.desde,attrs:{"data-cv":"desde"},
+          onChange:function(v){ setForm(Object.assign({},form,{desde:v})); }}),
+        bancos.length>0&&React.createElement(AeSelect,{name:"cv-banco",ariaLabel:t("cv_banco"),value:form.banco,
+          options:bancos.map(function(b){ return {value:b,label:entOf(b).label}; }),
+          onChange:function(v){ setForm(Object.assign({},form,{banco:v})); }})),
       React.createElement("div",{className:"mlabel",style:{textAlign:"left",margin:"8px 0 4px"}}, t("cv_cats")),
       React.createElement("div",{className:"sh-parts"}, XC.map(function(c){ const on=form.cats.indexOf(c.id)>=0; return React.createElement("button",{key:c.id,type:"button",className:"sh-part"+(on?" on":""),onClick:function(){ togCat(c.id); }}, c.icon+" "+catName(c.id)); })),
       React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},onClick:guardar}, t("cv_save")),
@@ -50093,6 +50545,20 @@ function App(){
       cloud.setExpenseDeuda(e).catch(function(err){ cloud.logEvent("error","setExpenseDeuda: "+keyOfExpense(e), _errCloudMsg(err)); });
     });
   },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
+
+  /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
+     281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
+     pareja se enlazó el 1/12 con una versión anterior y su banco no se volvía a leer (último sync el
+     3/12): la prueba de pago estaba, la fila seguía sin marca y el ciclo de Inicio la contaba (200 %).
+     Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
+     y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
+  useEffect(function(){
+    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+    const r=marcarCargosEnlazados(stateRef.current, y, m, d);
+    if(!r.subir.length) return;
+    set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
+    if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  },[state.expenses, state.fixed, state.reciboNo]);
 
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado

@@ -20,7 +20,8 @@ const methods=["postIngest","encolar","vaciarCola","leerCola","splitIngest","rea
   return m[0].replaceAll("android.content.SharedPreferences","Prefs").replaceAll("org.json.","");
 }).join("\n");
 assert.match(listener,/if \(postIngest\(INGEST_URL, body\) == REINTENTAR\) encolar\(INGEST_URL, body\)/);
-assert.match(listener,/new Thread\(this::vaciarCola\)\.start\(\)/);
+// #754-6: al reconectar se barre lo activo y DESPUÉS se vacía la cola; la cola sigue arrancando.
+assert.match(listener,/new Thread\(\(\) -> \{ barrerActivas\(\); vaciarCola\(\); \}\)\.start\(\)/);
 const jdk=process.env.JAVA_HOME;
 const bin=jdk?path.join(jdk,"bin"):"C:/Program Files/Android/Android Studio/jbr/bin";
 const javac=fs.existsSync(path.join(bin,"javac.exe"))?path.join(bin,"javac.exe"):"javac";

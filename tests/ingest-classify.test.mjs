@@ -182,9 +182,9 @@ t("ChatGPT / Claude / Cursor caen en IA también en el ingest", () => {
   assert.equal(categorizar("Cursor AI"), "ia");
 });
 
-t("teléfono / seguro caen en Recibos; Movistar Plus sigue en ocio", () => {
+t("teléfono cae en Recibos y el seguro, desde #794, en Seguros; Movistar Plus sigue en ocio", () => {
   assert.equal(categorizar("Vodafone España"), "recibos");
-  assert.equal(categorizar("Mapfre Seguros"), "recibos");
+  assert.equal(categorizar("Mapfre Seguros"), "seguros");
   assert.equal(categorizar("MOVISTAR ES"), "recibos");
   assert.equal(categorizar("Movistar Plus"), "ocio");
 });

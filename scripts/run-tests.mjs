@@ -154,6 +154,7 @@ const steps = [
   ["beta-sources", ["node", "tests/beta-sources.test.mjs"]],
   ["novedades-idiomas", ["node", "tests/novedades-idiomas.test.mjs"]],
   ["categorias-dual", ["node", "tests/categorias-dual.test.mjs"]],
+  ["categorias-nuevas-794", ["node", "tests/categorias-nuevas-794.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
@@ -368,6 +369,7 @@ const steps = [
   ["cifras-por-idioma", ["node", "tests/cifras-por-idioma.test.mjs"]],
   ["rol-cuenta-sin-salto", ["node", "tests/rol-cuenta-sin-salto.test.mjs"]],
   ["rol-cuenta-inversion", ["node", "tests/rol-cuenta-inversion.test.mjs"]],
+  ["cuenta-tres-usos", ["node", "tests/cuenta-tres-usos.test.mjs"]],
   ["ota-bases-espejo", ["node", "tests/ota-bases-espejo.test.mjs"]],
   ["hist-dia-local", ["node", "tests/hist-dia-local.test.mjs"]],
   ["hist-fecha-que-baila", ["node", "tests/hist-fecha-que-baila.test.mjs"]],
@@ -389,6 +391,8 @@ const steps = [
   ["categorize-limitador", ["node", "tests/categorize-limitador.test.mjs"]],
   ["categorize-handler", ["node", "tests/categorize-handler.test.mjs"]],
   ["seguridad-hogar-eventos", ["node", "tests/seguridad-hogar-eventos.test.mjs"]],
+  ["datos-compartidos-sql", ["node", "tests/datos-compartidos-sql.test.mjs"]],
+  ["datos-myinvestor-sql", ["node", "tests/datos-myinvestor-sql.test.mjs"]],
   ["grants-migraciones", ["node", "tests/grants-migraciones.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
@@ -407,11 +411,13 @@ const steps = [
   ["tr-login-v2", ["node", "tests/tr-login-v2.test.mjs"]],
   ["tr-emparejado-automatico", ["node", "tests/tr-emparejado-automatico.test.mjs"]],
   ["tr-plan-notis", ["node", "tests/tr-plan-notis.test.mjs"]],
+  ["mi-fondo-notis", ["node", "tests/mi-fondo-notis.test.mjs"]],
   ["gemelo-deuda", ["node", "--test", "tests/gemelo-deuda.test.mjs"]],
   ["tr-emparejado-revision", ["node", "tests/tr-emparejado-revision.test.mjs"]],
   ["tr-emparejado-nogo2", ["node", "tests/tr-emparejado-nogo2.test.mjs"]],
   ["ob-iguales-ordinal", ["node", "tests/ob-iguales-ordinal.test.mjs"]],
   ["gemelos-incremental", ["node", "tests/gemelos-incremental.test.mjs"]],
+  ["dobles-conteos-282", ["node", "--test", "tests/dobles-conteos-282.test.mjs"]],
   ["huella-bundle", ["node", "tests/huella-bundle.test.mjs"]],
   ["expense-note", ["node", "tests/expense-note.test.mjs"]],
   ["fin04-rename-note-ack", ["node", "--test", "tests/fin04-rename-note-ack.test.mjs"]],
@@ -427,6 +433,11 @@ const steps = [
   ["financing", ["node", "tests/financing.test.mjs"]],
   ["updates", ["node", "tests/updates.test.mjs"]],
   ["ota-firma", ["node", "tests/ota-firma.test.mjs"]],
+  // #754 (integra 282): alias de comercio numerico, bar del lector y recompensas en cualquier banco.
+  ["comercio-alias-754", ["node", "--test", "tests/comercio-alias-754.test.mjs"]],
+  ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
+  ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
+  ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).
@@ -485,6 +496,12 @@ const denoEnLista = [
   "supabase/functions/_shared/brokers/kraken.test.ts",
   "supabase/functions/_shared/brokers/ibkr.test.ts",
   "supabase/functions/_shared/brokers/handlers.test.ts",
+  // Cartera compartida con dos correos (P5): uid de datos solo si la BD lo confirma, el Atajo del
+  // invitado apunta al titular y el titular con miembros no puede borrar la cuenta.
+  "supabase/functions/_shared/datos.test.ts",
+  "supabase/functions/_shared/datos-funciones.test.ts",
+  // Fallo pasajero de la RPC = 503 sin escribir, con el index.ts real de cada función (verificación 03/12).
+  "supabase/functions/_shared/datos-caida.test.ts",
 ];
 const buscaDeno = (dir) => fs.readdirSync(path.join(root, dir), { withFileTypes: true })
   .flatMap((d) => d.isDirectory() ? buscaDeno(dir + "/" + d.name)
@@ -568,7 +585,7 @@ if (runDeno) {
       ? ["test", "--cached-only", "--no-lock", "--no-prompt", "--node-modules-dir=none", "--allow-read=supabase/functions,src/modules", "--fail-fast=1", testFile]
       : /myinvestor-(counter|token-race)\.test|bank-callback\/generation-fence\.test/.test(testFile)
       ? ["test", "--node-modules-dir=none", "--allow-read=supabase/functions", ...(testFile.includes("generation-fence.test") ? ["--fail-fast=1"] : []), testFile]
-      : /imports-fijos\.test|bank-sync\/demand-deadline\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test/.test(testFile)
+      : /imports-fijos\.test|bank-sync\/demand-deadline\.test|delete-account\/revocacion\.test|errores-cerrados\.test|brokers\/handlers\.test|datos-(funciones|caida)\.test/.test(testFile)
       ? ["test", "--allow-read=supabase/functions", testFile]
       : testFile.includes("crypto.test")
       ? ["test", "--allow-env", testFile]

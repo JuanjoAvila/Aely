@@ -162,7 +162,7 @@ const keywords = [
 ];
 const allowed = ["super", "pan", "bares", "cine", "padel", "heladeria", "ia", "ocio", "gaming", "viajes",
   "transporte", "gasolina", "taxi", "parking", "multas", "zona_azul", "peajes", "coche", "agua", "luz", "gas",
-  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "otros"];
+  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones", "otros"];
 
 async function keywordOracle(compiled = code) {
   for (const [merchant, category] of keywords) {
@@ -369,7 +369,7 @@ await t("CORS real aplica la lista blanca a éxitos, errores y OPTIONS", async (
     const res = await h.request("Mercadona", { ...extra, origin });
     assert.equal(res.headers.get("Access-Control-Allow-Origin"), expected);
     assert.equal(res.headers.get("Vary"), "Origin");
-    assert.equal(res.headers.get("Access-Control-Allow-Headers"), "authorization, x-client-info, apikey, content-type, x-ingest-token");
+    assert.equal(res.headers.get("Access-Control-Allow-Headers"), "authorization, x-client-info, apikey, content-type, x-ingest-token, x-aely-datos");
     assert.equal(res.status, extra.method === "GET" ? 405 : extra.auth === null && !extra.method ? 401 : 200);
   }
 });
@@ -389,7 +389,7 @@ await t("controles negativos en memoria rechazan regresiones con los mismos orá
   const mutations = [
     ["keyword de movilidad perdida", "logic", "return mobilityCategoryOfNewMerchant(comercio, cat);", "return cat;", keywordOracle],
     ["taxi fuera del catálogo IA", "handler", '"gasolina", "taxi", "parking"', '"gasolina", "parking"', (c) => aiOracle("taxi", c)],
-    ["Bizum vuelve como finalidad IA", "handler", '"joyeria", "otros"', '"joyeria", "bizum", "otros"', rejectedCategoryOracle],
+    ["Bizum vuelve como finalidad IA", "handler", '"comisiones", "otros"', '"comisiones", "bizum", "otros"', rejectedCategoryOracle],
     ["mensaje SQL libre", "rate", "rateLogCode(error)", "error.message", sqlOracle],
     ["limitador desatendido", "handler", "if (!gate.ok)", "if (false)", limitOracle],
     ["bucket no pertenece al usuario", "handler", '"categorize-ai:" + user.id', '"categorize-ai:shared"', (c) => aiOracle("salud", c)],

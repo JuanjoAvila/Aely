@@ -3354,9 +3354,13 @@ const gemeloCache=new WeakMap(), gemeloDatosCache=new WeakMap(), gemeloDiasCache
    inversión ejecutado» en Inversión con nombre fijo; el banco trae luego el cargo, a veces como
    «Movimiento» y a veces con el texto del plan («Savings plan execution …»). Ese cargo con texto también
    es la otra mitad del aviso, pero SOLO de un aviso de plan: una compra con tarjeta del mismo importe no
-   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). En línea y sin funciones
+   se lo puede quedar (lo filtra el reparto de `reconcileGemelosAutomaticos`). Igual el cargo de MyInvestor
+   (#754): la otra mitad del aviso «Compra de fondo», venga con el nombre del fondo o como «Movimiento». Y el cargo de
+   TR con el CÓDIGO de comercio (#282, bar «1801086», 4,50 €): el banco a veces trae el mismo código que el aviso en
+   vez de «Movimiento»; es la otra mitad SOLO de un aviso con ese mismo código (otro código es otro comercio, y
+   nunca de un aviso de plan). Sin esto el gastado contaba 9 € en vez de 4,50. En línea y sin funciones
    nuevas: las dos funciones las vigila el registro de tandas (beta-sources.json). */
-function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
+function gemeloBancoAutomatico(e){ return !!(e&&e.id)&&esFilaDeBanco(e)&&!e.extId&&!e.reciboId&&!e.debtId&&!e.goalId&&(sinComercioReal(e.obName!=null?e.obName:e.merchant)||(e.ent==="myinvestor"&&Number(e.amount)>0)||(e.ent==="trade_republic"&&Number(e.amount)>0&&/^\d{4,}$/.test(String(e.obName!=null?e.obName:(e.merchant||"")).trim()))||(e.ent==="trade_republic"&&Number(e.amount)>0&&/\b(?:sparplan|savings plans?|plan(?:es)? de inversi[oó]n|pla d'inversi[oó])\b/i.test(String(e.obName!=null?e.obName:(e.merchant||""))))); }
 // El Saveback que avisa TR no es la otra mitad de ningún cargo: su banco trae DOS apuntes (abono y
 // retirada) que se neutralizan entre ellos (`reconcileObDupes`). Esconder solo la retirada dejaría el
 // abono subiendo el saldo (16/11/2026). Se mira en línea —su `obName` fijo, que solo pone `ingest`— y
@@ -3752,8 +3756,8 @@ function reconcileGemelosAutomaticos(s,prev){
     // La revisión contra manuales no puede saltar a un aviso por el orden del extracto.
     // Sin candidato manual, el ingreso genérico histórico conserva su emparejado de siempre.
     const manuales=group.filter(function(m){return isManualExpenseSource(m.source)&&m.category==="ingreso"&&!m.possibleDup&&!m.pending&&!m.reciboId&&!m.debtId;});
-    const hayPlan=notices.some(function(a){return a.category==="inversion"&&String(a.obName!=null?a.obName:(a.merchant||"")).trim()==="Plan de inversión";});
-    const banks=group.filter(function(e){return gemeloBancoAutomatico(e)&&(hayPlan||sinComercioReal(e.obName!=null?e.obName:e.merchant))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
+    const hayPlan=notices.some(function(a){const n=String(a.obName!=null?a.obName:(a.merchant||"")).trim();return a.category==="inversion"&&(n==="Plan de inversión"||n==="Compra de fondo");});
+    const banks=group.filter(function(e){const n=String(e.obName!=null?e.obName:(e.merchant||"")).trim();return gemeloBancoAutomatico(e)&&(sinComercioReal(n)||(/^\d{4,}$/.test(n)?notices.some(function(a){return String(a.obName!=null?a.obName:(a.merchant||"")).trim()===n;}):hayPlan))&&!occupied.has(e.id)&&!(e.amount<0&&e.possibleDup&&!e.possibleDupOf&&manuales.some(function(m){return Math.abs(dateMs(e.date)-dateMs(m.date))<=DUP_DIAS_MS;}));});
     // Un histórico sin #dup puede contener «son distintos» de 117. Solo una notificación
     // NUEVA permite emparejar un banco sin pregunta; abrir una cartera nunca revoca esa respuesta.
     const normal=banks.filter(function(e){return !e.possibleDup&&!e.gemeloNuevo&&!e.autoGemelo;});

@@ -122,8 +122,22 @@ export function isAtmWithdrawal(comercio: string): boolean {
   return false;
 }
 // Espejo de altas nuevas del cliente: no modifica ninguna fila ni migra el histórico.
+// Espejo EXACTO de `categoriaNuevaDeAlta` en `00-core.js` (#794): ropa, seguros, deporte y comisiones solo en altas.
+function categoriaNuevaDeAlta(c: string, cat: string): string | null {
+  if((cat==="otros"||cat==="recibos"||cat==="tasas") && !/\bobreras\b/.test(c) &&
+    /\b(comision(?:es)?|comissio(?:ns)?|commissions?|cuota (?:de )?mantenimiento|mantenimiento (?:de )?(?:la )?(?:cuenta|tarjeta)|quota (?:de )?manteniment|cuota (?:anual )?(?:de )?tarjeta|descubierto|bank fees?|card fees?|account fees?|monthly fees?)\b/.test(c)) return "comisiones";
+  if((cat==="recibos"||cat==="otros") &&
+    /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
+  if((cat==="ocio"||cat==="compras"||cat==="otros") &&
+    /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  return null;
+}
 function mobilityCategoryOfNewMerchant(comercio: string, cat: string): string {
   const c = norm(comercio);
+  const nueva = categoriaNuevaDeAlta(c, cat);
+  if (nueva) return nueva;
   // Una sanción explícita gana al lugar; apps, administraciones y autopistas sin detalle
   // conservan su categoría anterior. No se aplica a filas guardadas ni a migraciones.
   if (cat === "transporte" || cat === "otros" || cat === "tasas" || cat === "parking") {
@@ -242,7 +256,25 @@ export function nombreInversionTR(texto: string, titulo: string): string {
  * · "wallet" → Google Wallet. **El título ES el nombre del comercio** y el importe va en el texto
  *              («10638 CORNELLA SPLAU SC» / «76,08 € con Trade Republic Visa Card ••9116»).
  */
-export type Fuente = "tr" | "wallet";
+export type Fuente = "tr" | "wallet" | "myinvestor";
+
+/* LA APORTACIÓN AL FONDO DE MYINVESTOR SE APUNTA POR SU AVISO (#754 punto 4, encargo del dueño 04/12/2026).
+   Aviso real: título «Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta», texto «Se ha realizado un
+   cargo de -499,99 € en tu cuenta». Es el dinero que llega a la cuenta y sale al fondo en el mismo paso:
+   entra en Inversión con el NOMBRE DEL FONDO como comercio y `ob_name` fijo «Compra de fondo»; la app lo
+   suma a la posición que case (`aplicarComprasFondo`, 01-i18n.js) y lo empareja con el cargo del banco
+   (como el plan de TR, #684b). Solo un cargo YA hecho y de algo que es un fondo: un recibo domiciliado
+   («Cargo de RECIBO ENDESA …») o cualquier otro aviso de MyInvestor sigue fuera. */
+export const NOMBRE_COMPRA_FONDO = "Compra de fondo";
+const RE_FONDO = /\b(index|indice|fund|fondo|fi|etf|ucits|msci|ftse|s&p|stoxx|nasdaq|acc|ac|dist|clase|class|cartera)\b/;
+export function fondoMI(texto: string, titulo: string): string | null {
+  const m = limpiarTexto(titulo || "").trim().match(/^cargo de (.+?) en tu cuenta\.?$/i);
+  if (!m) return null;
+  const t = norm(limpiarTexto(texto || ""));
+  if (!/\bse ha realizado un cargo de\b/.test(t) || RE_NEGADO.test(t)) return null;
+  if (!RE_FONDO.test(norm(m[1])) || !(extraerImporte(texto) > 0)) return null;
+  return m[1].trim();
+}
 
 export function clasificar(texto: string, titulo: string, fuente: Fuente = "tr"): Tipo {
   return clasificarConMotivo(texto, titulo, fuente).tipo;
@@ -285,6 +317,8 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      detrás del « en ». Pero en Wallet el comercio va en el TÍTULO, así que el mismo bug volvería
      entero por la otra puerta: un «BAR STOP» o un «CÓDIGO BCN» en el título de Wallet se
      descartaría como ruido. Con `wallet` el título se deja fuera de las dos búsquedas. */
+  // MyInvestor solo aporta la compra de su fondo; el resto de sus avisos no es gasto de nadie.
+  if (fuente === "myinvestor") return fondoMI(texto, titulo) ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "myinvestor: no es compra de fondo" };
   const escaneable = fuente === "wallet" ? "" : titulo;
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };

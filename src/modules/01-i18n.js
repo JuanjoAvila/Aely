@@ -1084,7 +1084,7 @@ Object.assign(LANG.es,{
   // INC-0410 es: límite de la ayuda del reparto.
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
-  h_ru:"Round up: TR redondea cada compra con tarjeta al euro y lo invierte. Saveback: un 1 % de regalo por pagar con ella.",
+  h_ru:"Round up: tu banco redondea cada compra con tarjeta al euro y lo invierte. Saveback: un % de regalo por pagar con ella.",
 });
 Object.assign(LANG.en,{
   tour_1:"💰 Here's your money at a glance: how much you have in total and how the month is going.",
@@ -1104,7 +1104,7 @@ Object.assign(LANG.en,{
   // INC-0410 en: límite de la ayuda del reparto.
   ru_interest:"Annual interest (%)",
   ru_interest_hint:"TR pays {p}% p.a. on the 1st; the app adds it at each month close.",
-  h_ru:"Round up: TR rounds each card purchase up to the euro and invests it. Saveback: a 1% reward for paying by card.",
+  h_ru:"Round up: your bank rounds each card purchase up to the euro and invests it. Saveback: a % reward for paying by card.",
 });
 Object.assign(LANG.ca,{
   tour_1:"💰 Aquí veus els teus diners d'un cop d'ull: quant tens en total i com va el mes.",
@@ -1124,7 +1124,7 @@ Object.assign(LANG.ca,{
   // INC-0410 ca: límite de la ayuda del reparto.
   ru_interest:"Interès anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
-  h_ru:"Round up: TR arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un 1 % de regal per pagar-hi.",
+  h_ru:"Round up: el teu banc arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un % de regal per pagar-hi.",
 });
 /* Roles de cuenta + import OB + informe mensual */
 Object.assign(LANG.es,{
@@ -1132,7 +1132,7 @@ Object.assign(LANG.es,{
   ac_rename:"Renombrar", ac_manual_sub:"{bank} · la llevas a mano", ac_synced_sub:"{bank} · se actualiza sola", ac_balance_today:"SALDO DE HOY",
   ac_delta_month:"↑ {x} este mes", ac_delta_month_down:"↓ {x} este mes", ac_delta_since:"↑ {x} desde el {d}", ac_delta_since_down:"↓ {x} desde el {d}", ac_eom:"a fin de mes: {x}", ac_spark_from:"hace 14 días", ac_spark_to:"hoy", ac_spark_new:"gráfico desde hoy",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Conectar banco", ac_sync_now:"↻ Sincronizar ahora", ac_reconnect:"⚠ Reconectar", ac_role_q:"¿Para qué la usas?",
-  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_ambos:"Las dos cosas", ac_role_ambos_d:"Recibos y día a día salen de aquí.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Solo para invertir: ni recibos ni día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
+  ac_role_fijos:"Para los recibos", ac_role_fijos_d:"De aquí salen la luz, el móvil y el alquiler.", ac_role_diario:"Para el día a día", ac_role_diario_d:"Con esta pagas el súper y los bares.", ac_role_inversion:"Para inversiones", ac_role_inversion_d:"Desde aquí inviertes. Puedes sumarle recibos y día a día.", ac_last_movs:"Lo último de esta cuenta", ac_last_bank:"Lo último de {bank}", ac_see_all:"Ver todo ›", ac_change_sign:"Cambiar signo",
   st_stale:"datos del {day}",
   rl_fijos:"Recibos", rl_diario:"Diario", rl_inversion:"Inversiones",
   ob_imported:"🏦 {n} compras con tarjeta añadidas a Gastos",
@@ -1174,7 +1174,7 @@ Object.assign(LANG.en,{
   ac_rename:"Rename", ac_manual_sub:"{bank} · you keep it by hand", ac_synced_sub:"{bank} · updates itself", ac_balance_today:"BALANCE TODAY",
   ac_delta_month:"↑ {x} this month", ac_delta_month_down:"↓ {x} this month", ac_delta_since:"↑ {x} since day {d}", ac_delta_since_down:"↓ {x} since day {d}", ac_eom:"end of month: {x}", ac_spark_from:"14 days ago", ac_spark_to:"today", ac_spark_new:"chart from today",
   ac_fix_balance:"✏️ Fix balance", ac_connect:"🔗 Connect bank", ac_sync_now:"↻ Sync now", ac_reconnect:"⚠ Reconnect", ac_role_q:"What do you use it for?",
-  ac_role_fijos:"For the bills", ac_role_fijos_d:"Power, phone and rent come out of here.", ac_role_diario:"For day to day", ac_role_diario_d:"This is the card you pay groceries and bars with.", ac_role_ambos:"Both", ac_role_ambos_d:"Bills and day to day come out of here.", ac_role_inversion:"For investing", ac_role_inversion_d:"Only for investing: no bills, no day to day.", ac_last_movs:"Latest from this account", ac_last_bank:"Latest from {bank}", ac_see_all:"See all ›", ac_change_sign:"Change sign",
+  ac_role_fijos:"For the bills", ac_role_fijos_d:"Power, phone and rent come out of here.", ac_role_diario:"For day to day", ac_role_diario_d:"This is the card you pay groceries and bars with.", ac_role_inversion:"For investing", ac_role_inversion_d:"You invest from here. Bills and day to day can go along.", ac_last_movs:"Latest from this account", ac_last_bank:"Latest from {bank}", ac_see_all:"See all ›", ac_change_sign:"Change sign",
   st_stale:"data from {day}",
   rl_fijos:"Bills", rl_diario:"Daily", rl_inversion:"Investing",
   ob_imported:"🏦 {n} card purchases added to Spending",
@@ -1216,7 +1216,7 @@ Object.assign(LANG.ca,{
   ac_rename:"Reanomenar", ac_manual_sub:"{bank} · la portes a mà", ac_synced_sub:"{bank} · s'actualitza sola", ac_balance_today:"SALDO D'AVUI",
   ac_delta_month:"↑ {x} aquest mes", ac_delta_month_down:"↓ {x} aquest mes", ac_delta_since:"↑ {x} des del dia {d}", ac_delta_since_down:"↓ {x} des del dia {d}", ac_eom:"a final de mes: {x}", ac_spark_from:"fa 14 dies", ac_spark_to:"avui", ac_spark_new:"gràfic des d'avui",
   ac_fix_balance:"✏️ Corregir saldo", ac_connect:"🔗 Connectar banc", ac_sync_now:"↻ Sincronitzar ara", ac_reconnect:"⚠ Reconnectar", ac_role_q:"Per a què la fas servir?",
-  ac_role_fijos:"Per als rebuts", ac_role_fijos_d:"D'aquí surten la llum, el mòbil i el lloguer.", ac_role_diario:"Per al dia a dia", ac_role_diario_d:"Amb aquesta pagues el súper i els bars.", ac_role_ambos:"Les dues coses", ac_role_ambos_d:"Rebuts i dia a dia surten d'aquí.", ac_role_inversion:"Per a inversions", ac_role_inversion_d:"Només per invertir: ni rebuts ni dia a dia.", ac_last_movs:"L'últim d'aquest compte", ac_last_bank:"L'últim de {bank}", ac_see_all:"Veure-ho tot ›", ac_change_sign:"Canviar el signe",
+  ac_role_fijos:"Per als rebuts", ac_role_fijos_d:"D'aquí surten la llum, el mòbil i el lloguer.", ac_role_diario:"Per al dia a dia", ac_role_diario_d:"Amb aquesta pagues el súper i els bars.", ac_role_inversion:"Per a inversions", ac_role_inversion_d:"Des d'aquí inverteixes. Hi pots sumar rebuts i dia a dia.", ac_last_movs:"L'últim d'aquest compte", ac_last_bank:"L'últim de {bank}", ac_see_all:"Veure-ho tot ›", ac_change_sign:"Canviar el signe",
   st_stale:"dades del {day}",
   rl_fijos:"Rebuts", rl_diario:"Diari", rl_inversion:"Inversions",
   ob_imported:"🏦 {n} compres amb targeta afegides a Despeses",
@@ -1521,7 +1521,7 @@ Object.assign(LANG.es,{
   bx_e_kraken_key:"Clave o clave privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rechazado la petición: prueba otra vez.",
   bx_e_kraken_rate:"Demasiadas peticiones a Kraken: prueba en un minuto.", bx_e_kraken_temp:"Kraken no responde: prueba en un rato.",
   bx_e_kraken_bad:"Kraken ha respondido algo inesperado: prueba en un rato.",
-  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.",
+  bx_e_no_key:"Ahora no se puede guardar de forma segura. Prueba más tarde.", bx_e_rate:"Demasiados intentos: espera unos minutos.", bx_e_datos_no_disponibles:"Ahora no se puede saber de quién es la cartera. Prueba en un rato.",
   bx_degiro_need:"Entra con tu usuario y contraseña de DEGIRO. Va del móvil a DEGIRO, sin pasar por nosotros.", bx_degiro_steps:["Usuario y contraseña: los de la web de DEGIRO.","Código: el de tu app de autenticación, si DEGIRO te lo pide.","Clave de la app de códigos (opcional): la que te dio DEGIRO al activar el 2FA. Con ella y «Recordar», el móvil vuelve a entrar solo."], bx_degiro_a:"Usuario", bx_degiro_b:"Contraseña", bx_degiro_c:"Código de 6 cifras (si lo pide)", bx_degiro_d:"Clave de tu app de códigos (opcional)", bx_degiro_rem:"Recordar en este móvil para no volver a entrar", bx_degiro_safe:"Solo lectura. Si eliges recordar, se guarda cifrado solo en este móvil.",
   bx_e_dg_totp:"DEGIRO pide el código de 6 cifras.", bx_e_dg_inapp:"DEGIRO pide aprobarlo en su app. Usa el código de 6 cifras.", bx_e_dg_rejected:"DEGIRO no acepta ese usuario o contraseña.", bx_e_dg_captcha:"DEGIRO pide una comprobación. Entra una vez en su web y vuelve a probar.", bx_e_dg_input:"Revisa los datos: el código son 6 cifras.", bx_e_dg_net:"No se ha podido hablar con DEGIRO. Prueba en un rato.",
   bx_e_expired:"Hay que volver a conectar.", bx_e_not_linked:"No está conectado.", bx_e_error:"No se ha podido. Prueba en un rato."
@@ -1554,7 +1554,7 @@ Object.assign(LANG.en,{
   bx_e_kraken_key:"Wrong API key or private key.", bx_e_kraken_nonce:"Kraken rejected the request: try again.",
   bx_e_kraken_rate:"Too many requests to Kraken: try in a minute.", bx_e_kraken_temp:"Kraken isn't responding: try later.",
   bx_e_kraken_bad:"Kraken replied something unexpected: try later.",
-  bx_e_no_key:"It can't be stored safely right now. Try later.", bx_e_rate:"Too many attempts: wait a few minutes.",
+  bx_e_no_key:"It can't be stored safely right now. Try later.", bx_e_rate:"Too many attempts: wait a few minutes.", bx_e_datos_no_disponibles:"We can't tell whose portfolio this is right now. Try again in a while.",
   bx_degiro_need:"Sign in with your DEGIRO username and password. It goes from your phone to DEGIRO, not through us.", bx_degiro_steps:["Username and password: the ones for the DEGIRO website.","Code: from your authenticator app, if DEGIRO asks.","Authenticator key (optional): the one DEGIRO gave you when enabling 2FA. With it and «Remember», the phone signs in again by itself."], bx_degiro_a:"Username", bx_degiro_b:"Password", bx_degiro_c:"6-digit code (if asked)", bx_degiro_d:"Authenticator key (optional)", bx_degiro_rem:"Remember on this phone so I don't sign in again", bx_degiro_safe:"Read-only. If you choose remember, it is stored encrypted on this phone only.",
   bx_e_dg_totp:"DEGIRO asks for the 6-digit code.", bx_e_dg_inapp:"DEGIRO wants approval in its app. Use the 6-digit code.", bx_e_dg_rejected:"DEGIRO does not accept that username or password.", bx_e_dg_captcha:"DEGIRO wants a check. Sign in once on its website and try again.", bx_e_dg_input:"Check the details: the code is 6 digits.", bx_e_dg_net:"Couldn't reach DEGIRO. Try later.",
   bx_e_expired:"It needs reconnecting.", bx_e_not_linked:"Not connected.", bx_e_error:"That didn't work. Try later."
@@ -1587,7 +1587,7 @@ Object.assign(LANG.ca,{
   bx_e_kraken_key:"Clau o clau privada incorrecta.", bx_e_kraken_nonce:"Kraken ha rebutjat la petició: torna-ho a provar.",
   bx_e_kraken_rate:"Massa peticions a Kraken: prova d'aquí a un minut.", bx_e_kraken_temp:"Kraken no respon: prova-ho d'aquí a una estona.",
   bx_e_kraken_bad:"Kraken ha respost una cosa inesperada: prova-ho d'aquí a una estona.",
-  bx_e_no_key:"Ara no es pot desar de forma segura. Prova-ho més tard.", bx_e_rate:"Massa intents: espera uns minuts.",
+  bx_e_no_key:"Ara no es pot desar de forma segura. Prova-ho més tard.", bx_e_rate:"Massa intents: espera uns minuts.", bx_e_datos_no_disponibles:"Ara no es pot saber de qui és la cartera. Prova-ho d'aquí a una estona.",
   bx_degiro_need:"Entra amb el teu usuari i contrasenya de DEGIRO. Va del mòbil a DEGIRO, sense passar per nosaltres.", bx_degiro_steps:["Usuari i contrasenya: els de la web de DEGIRO.","Codi: el de la teva app d'autenticació, si DEGIRO te'l demana.","Clau de l'app de codis (opcional): la que et va donar DEGIRO en activar el 2FA. Amb ella i «Recordar», el mòbil torna a entrar sol."], bx_degiro_a:"Usuari", bx_degiro_b:"Contrasenya", bx_degiro_c:"Codi de 6 xifres (si el demana)", bx_degiro_d:"Clau de la teva app de codis (opcional)", bx_degiro_rem:"Recordar en aquest mòbil per no tornar a entrar", bx_degiro_safe:"Només lectura. Si tries recordar, es desa xifrat només en aquest mòbil.",
   bx_e_dg_totp:"DEGIRO demana el codi de 6 xifres.", bx_e_dg_inapp:"DEGIRO demana aprovar-ho a la seva app. Fes servir el codi de 6 xifres.", bx_e_dg_rejected:"DEGIRO no accepta aquest usuari o contrasenya.", bx_e_dg_captcha:"DEGIRO demana una comprovació. Entra un cop a la seva web i torna a provar.", bx_e_dg_input:"Revisa les dades: el codi són 6 xifres.", bx_e_dg_net:"No s'ha pogut parlar amb DEGIRO. Prova-ho d'aquí a una estona.",
   bx_e_expired:"Cal tornar a connectar.", bx_e_not_linked:"No està connectat.", bx_e_error:"No s'ha pogut. Prova-ho d'aquí a una estona."
@@ -2051,7 +2051,7 @@ Object.assign(LANG.es,{
   g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro, sincroniza o apunta uno.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
   g_empty_period_t:"Aún no hay gastos en este período", g_empty_period_d:"Irán apareciendo según sincronices o apuntes.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
-  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
+  cat_super:"Supermercado", cat_pan:"Panadería", cat_bares:"Bares y restaurantes", cat_cine:"Cine", cat_padel:"Pádel", cat_heladeria:"Heladería", cat_ia:"Inteligencia artificial", cat_ocio:"Ocio", cat_gaming:"Videojuegos", cat_viajes:"Viajes", cat_transporte:"Transporte", cat_gasolina:"Gasolina", cat_taxi:"Taxi", cat_multas:"Multas", cat_zona_azul:"Zona azul", cat_peajes:"Peajes", cat_coche:"Coche", cat_parking:"Parking", cat_agua:"Agua", cat_luz:"Luz", cat_gas:"Gas", cat_tasas:"Impuestos y multas", cat_recibos:"Recibos", cat_compras:"Compras", cat_educacion:"Educación", cat_salud:"Salud", cat_pelu:"Peluquería", cat_mascotas:"Mascotas", cat_hogar:"Hogar", cat_regalos:"Regalos", cat_joyeria:"Joyería", cat_ropa:"Ropa y calzado", cat_seguros:"Seguros", cat_deporte:"Deporte", cat_comisiones:"Comisiones bancarias", cat_bizum:"Bizum", cat_otros:"Otros", cat_ingreso:"Ingreso", cat_inversion:"Inversión", cat_traspaso:"Traspaso", cat_deudas:"Cuota", cat_hogar_aporte:"Aportación pareja",
   // Fijos
   af_floor:"Colchón mínimo de {bank}", af_floor_ph:"sin tope",
   af_fin_margin_ok:"La cuota te cabe: te quedarían {x}/mes libres", af_fin_margin_tight:"Justo: la cuota se come más de la mitad de tu margen libre ({x}/mes)",
@@ -2103,7 +2103,7 @@ Object.assign(LANG.en,{
   g_empty_t:"No expenses here", g_empty_d:"Change the filter, sync or add one.", g_empty_add:"Add an expense", g_loadmore:"Loading more…",
   g_empty_period_t:"No expenses yet this period", g_empty_period_d:"They'll show up as you sync or add them.",
   g_today:"Today", g_yesterday:"Yesterday", g_invalid:"Enter a valid amount",
-  cat_super:"Groceries", cat_pan:"Bakery", cat_bares:"Bars & restaurants", cat_cine:"Cinema", cat_padel:"Padel", cat_heladeria:"Ice cream", cat_ia:"Artificial intelligence", cat_ocio:"Leisure", cat_gaming:"Games", cat_viajes:"Travel", cat_transporte:"Transport", cat_gasolina:"Fuel", cat_taxi:"Taxi", cat_multas:"Fines", cat_zona_azul:"Blue zone", cat_peajes:"Tolls", cat_coche:"Car", cat_parking:"Parking", cat_agua:"Water", cat_luz:"Power", cat_gas:"Gas", cat_tasas:"Taxes & fines", cat_recibos:"Bills", cat_compras:"Shopping", cat_educacion:"Education", cat_salud:"Health", cat_pelu:"Hair & beauty", cat_mascotas:"Pets", cat_hogar:"Home", cat_regalos:"Gifts", cat_joyeria:"Jewellery", cat_bizum:"Bizum", cat_otros:"Other", cat_ingreso:"Income", cat_inversion:"Investment", cat_traspaso:"Transfer", cat_deudas:"Debt payment", cat_hogar_aporte:"Partner contribution",
+  cat_super:"Groceries", cat_pan:"Bakery", cat_bares:"Bars & restaurants", cat_cine:"Cinema", cat_padel:"Padel", cat_heladeria:"Ice cream", cat_ia:"Artificial intelligence", cat_ocio:"Leisure", cat_gaming:"Games", cat_viajes:"Travel", cat_transporte:"Transport", cat_gasolina:"Fuel", cat_taxi:"Taxi", cat_multas:"Fines", cat_zona_azul:"Blue zone", cat_peajes:"Tolls", cat_coche:"Car", cat_parking:"Parking", cat_agua:"Water", cat_luz:"Power", cat_gas:"Gas", cat_tasas:"Taxes & fines", cat_recibos:"Bills", cat_compras:"Shopping", cat_educacion:"Education", cat_salud:"Health", cat_pelu:"Hair & beauty", cat_mascotas:"Pets", cat_hogar:"Home", cat_regalos:"Gifts", cat_joyeria:"Jewellery", cat_ropa:"Clothing & shoes", cat_seguros:"Insurance", cat_deporte:"Sport", cat_comisiones:"Bank fees", cat_bizum:"Bizum", cat_otros:"Other", cat_ingreso:"Income", cat_inversion:"Investment", cat_traspaso:"Transfer", cat_deudas:"Debt payment", cat_hogar_aporte:"Partner contribution",
   af_floor:"{bank} safety floor", af_floor_ph:"no floor",
   af_fin_margin_ok:"It fits: you'd keep {x}/mo free", af_fin_margin_tight:"Tight: the instalment eats over half your free margin ({x}/mo)",
   af_fin_margin_no:"It doesn't fit: your free monthly margin is {x}", af_fin_margin_none:"Log your salary (Plan → Manage → income) and I'll tell you if the instalment fits each month.",
@@ -2154,7 +2154,7 @@ Object.assign(LANG.ca,{
   g_empty_t:"No hi ha despeses aquí", g_empty_d:"Canvia el filtre, sincronitza o apunta'n una.", g_empty_add:"Apunta una despesa", g_loadmore:"Carregant més…",
   g_empty_period_t:"Encara no hi ha despeses en aquest període", g_empty_period_d:"Aniran sortint a mesura que sincronitzis o apuntis.",
   g_today:"Avui", g_yesterday:"Ahir", g_invalid:"Posa un import vàlid",
-  cat_super:"Supermercat", cat_pan:"Fleca", cat_bares:"Bars i restaurants", cat_cine:"Cinema", cat_padel:"Pàdel", cat_heladeria:"Gelateria", cat_ia:"Intel·ligència artificial", cat_ocio:"Oci", cat_gaming:"Videojocs", cat_viajes:"Viatges", cat_transporte:"Transport", cat_gasolina:"Benzina", cat_taxi:"Taxi", cat_multas:"Multes", cat_zona_azul:"Zona blava", cat_peajes:"Peatges", cat_coche:"Cotxe", cat_parking:"Pàrquing", cat_agua:"Aigua", cat_luz:"Llum", cat_gas:"Gas", cat_tasas:"Impostos i multes", cat_recibos:"Rebuts", cat_compras:"Compres", cat_educacion:"Educació", cat_salud:"Salut", cat_pelu:"Perruqueria", cat_mascotas:"Mascotes", cat_hogar:"Llar", cat_regalos:"Regals", cat_joyeria:"Joieria", cat_bizum:"Bizum", cat_otros:"Altres", cat_ingreso:"Ingrés", cat_inversion:"Inversió", cat_traspaso:"Traspàs", cat_deudas:"Quota de deute", cat_hogar_aporte:"Aportació parella",
+  cat_super:"Supermercat", cat_pan:"Fleca", cat_bares:"Bars i restaurants", cat_cine:"Cinema", cat_padel:"Pàdel", cat_heladeria:"Gelateria", cat_ia:"Intel·ligència artificial", cat_ocio:"Oci", cat_gaming:"Videojocs", cat_viajes:"Viatges", cat_transporte:"Transport", cat_gasolina:"Benzina", cat_taxi:"Taxi", cat_multas:"Multes", cat_zona_azul:"Zona blava", cat_peajes:"Peatges", cat_coche:"Cotxe", cat_parking:"Pàrquing", cat_agua:"Aigua", cat_luz:"Llum", cat_gas:"Gas", cat_tasas:"Impostos i multes", cat_recibos:"Rebuts", cat_compras:"Compres", cat_educacion:"Educació", cat_salud:"Salut", cat_pelu:"Perruqueria", cat_mascotas:"Mascotes", cat_hogar:"Llar", cat_regalos:"Regals", cat_joyeria:"Joieria", cat_ropa:"Roba i calçat", cat_seguros:"Assegurances", cat_deporte:"Esport", cat_comisiones:"Comissions bancàries", cat_bizum:"Bizum", cat_otros:"Altres", cat_ingreso:"Ingrés", cat_inversion:"Inversió", cat_traspaso:"Traspàs", cat_deudas:"Quota de deute", cat_hogar_aporte:"Aportació parella",
   af_floor:"Coixí mínim de {bank}", af_floor_ph:"sense límit",
   af_fin_margin_ok:"La quota t'hi cap: et quedarien {x}/mes lliures", af_fin_margin_tight:"Just: la quota es menja més de la meitat del teu marge lliure ({x}/mes)",
   af_fin_margin_no:"No t'hi cap: el teu marge lliure mensual és {x}", af_fin_margin_none:"Apunta la teva nòmina (Pla → Gestionar → ingressos) i et dic si la quota t'hi cap cada mes.",
@@ -2993,6 +2993,41 @@ function accDaily(a){ const r=accRole(a); return r==="diario"||r==="ambos"; }   
 // «extra» ya lo leían como cuenta de inversión el banco de reserva de Apuntar y el traspaso a
 // inversión (14): se sigue respetando igual, la ficha solo escribe «inversion».
 function accInversion(a){ const r=a&&a.role; return r==="inversion"||r==="extra"; }
+/* LOS TRES USOS A LA VEZ (#754, 04/12/2026: «TRADE republic da el caso que puede hacer las 3 cosas
+   inversiones, gastos y recibos»). `role` sigue mandando en el dinero (recibos/diario/ambos y la
+   «solo inversión» de `accInversion`, que ni lleva recibos ni cuenta gasto); `invierte` es una marca
+   APARTE que dice «también invierto desde aquí». Así marcar inversiones en TR no le quita el día a día
+   ni los recibos, y ningún lector del saldo cambia. Una «solo inversión» vieja lee `inversion:true`
+   aunque no lleve la marca (`migraUsosCuentas` se la pone al cargar, idempotente). */
+function accInvierte(a){ return !!a&&(accInversion(a)||a.invierte===true); }
+function usosDeRol(rol, a){
+  if(rol==="inversion"||rol==="extra") return {recibos:false, diario:false, inversion:true};
+  return {recibos:rol==="fijos"||rol==="ambos", diario:rol==="diario"||rol==="ambos", inversion:!!a&&a.invierte===true};
+}
+function accUsos(a){ return usosDeRol(a&&(a.role==="inversion"||a.role==="extra")?a.role:accRole(a), a); }
+// El rol de dinero que corresponde a una combinación: sin recibos ni diario queda «solo inversión».
+function rolDeUsos(u){ return u.recibos&&u.diario?"ambos":(u.diario?"diario":(u.recibos?"fijos":(u.inversion?"inversion":null))); }
+// Encender/apagar un uso; null si quedaría sin ninguno (una cuenta siempre sirve para algo).
+function alternaUso(u, k){
+  const n={recibos:!!u.recibos, diario:!!u.diario, inversion:!!u.inversion}; n[k]=!n[k];
+  return (n.recibos||n.diario||n.inversion) ? n : null;
+}
+// Pone o quita la marca `invierte` sin tocar valor ni rol (el saldo no se mueve).
+function conMarcaInvierte(s, id, on){
+  let cambia=false;
+  const accounts=(s.accounts||[]).map(function(a){
+    if(a.id!==id || (a.invierte===true)===!!on) return a;
+    cambia=true; const n=Object.assign({},a);
+    if(on) n.invierte=true; else delete n.invierte;
+    return n;
+  });
+  return cambia ? Object.assign({},s,{accounts:accounts}) : s;
+}
+// Datos guardados: la «solo inversión» de antes guarda su marca para no perderla al combinar.
+function migraUsosCuentas(s){
+  if(!s||!Array.isArray(s.accounts)||!s.accounts.some(function(a){ return accInversion(a)&&a.invierte!==true; })) return s;
+  return Object.assign({},s,{accounts:s.accounts.map(function(a){ return accInversion(a)&&a.invierte!==true ? Object.assign({},a,{invierte:true}) : a; })});
+}
 // El sobre y las cuentas familiares no se ofrecen como elección de banco del widget.
 function widgetBankAccounts(s){
   return (s.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a) && a.ent!=="familia"; });
@@ -3079,6 +3114,10 @@ function expenseSaleDelSaldo(e, s){
   if(e.possibleDup) return false;
   // El Saveback que avisa TR no sale de tu efectivo: lo pone TR y va directo al fondo (`recompensaDe`).
   if(e.category==="inversion" && recompensaDe(e)==="saveback") return false;
+  // La compra del fondo que avisa MyInvestor (#754): el traspaso entra en su cuenta y sale al fondo en
+  // el mismo paso, neto 0 en el efectivo; el dinero va a la posición (`aplicarRecompensasTR`).
+  // En línea, sin función nueva: este lector lo vigila el registro de tandas (beta-sources.json).
+  if(e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo") return false;
   /* El cargo de un recibo del Plan (`cargoDeRecibo`, 12/10/2026) se ve en la lista pero no mueve
      NINGUNA cifra, sea cual sea el rol del banco: el recibo ya resta por calendario
      (`monthNetForAccount`) y esta fila antes ni existía. Dejarla contar lo restaría dos veces
@@ -3658,14 +3697,26 @@ function recompensasEstimadas(state, acc, gastos, mesMs, manual){
 /* Solo una posición de TR puede recibirlos: TR invierte el redondeo en su casa, nunca en un fondo de
    otro bróker. Un `rewardInv` que apunte a otro (lo dejaba elegir el ajuste viejo, sin filtrar) no es
    destino: el aviso queda pendiente hasta elegir una de TR (filtro de diseño 237, F3). */
-function posicionesTR(state){
-  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent==="trade_republic"; });
+/* CUALQUIER BANCO (#754-3, 04/12/2026): «no sólo TRADE republic, hay otros bancos que permiten una u
+   otra o ambas cosas». Cada cuenta guarda los suyos (`roundup`, `saveback`, `rewardInv`, `savebackInv`)
+   y su destino es una posición de SU banco. Sin banco = Trade Republic, como siempre: los datos viejos
+   no se mueven. */
+function posicionesRecompensa(state, ent){
+  return ((state&&state.investments)||[]).filter(function(i){ return i && i.ent===ent; });
 }
-function destinoRecompensa(state, k){
-  const acc=((state&&state.accounts)||[]).find(function(a){ return a && a.ent==="trade_republic"; });
+function posicionesTR(state){ return posicionesRecompensa(state, "trade_republic"); }
+// La cuenta de ese banco que guarda sus recompensas: la de gasto diario si hay varias (la de siempre en TR).
+function cuentaRecompensa(state, ent){
+  const cs=((state&&state.accounts)||[]).filter(function(a){ return a && a.ent===ent; });
+  return cs.find(function(a){ return a.spendFrom; }) || cs[0] || null;
+}
+function recompensaActiva(acc){ return !!acc && ((acc.roundup||0)>0 || !!acc.saveback); }
+function destinoRecompensa(state, k, ent){
+  ent=ent||"trade_republic";
+  const acc=cuentaRecompensa(state, ent);
   if(!acc) return null;
   const id=k==="saveback" && acc.savebackInv!=null ? acc.savebackInv : acc.rewardInv;
-  return id ? (posicionesTR(state).find(function(i){ return i.id===id; })||null) : null;
+  return id ? (posicionesRecompensa(state, ent).find(function(i){ return i.id===id; })||null) : null;
 }
 const RECOMPENSA_VENTANA_MS=120*864e5;
 /* Avisos que aún no están en ninguna posición (sin destino elegido, o sin tipo de cambio para una en
@@ -3692,7 +3743,8 @@ function revertirRecompensa(state, id){
   // Una entrada compactada (más de un año, sin `inv` ni `x`) tampoco: borrarla haría que el aviso
   // volviera a contar como pendiente con la posición ya sumada (re-revisión 236).
   if(!f || f.puente || (!f.inv && !f.x)) return state;
-  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.eur) : state;
+  // La compra de fondo de MyInvestor (`k:"fondo"`, #754) no sumó al acumulado de recompensas de TR.
+  const s=f.inv ? reverseInvestBuy(state, f.inv, f.sh, f.c, f.k==="fondo"?0:f.eur) : state;
   const nuevo=Object.assign({},led); delete nuevo[id];
   return Object.assign({},s,{ trRecompensas:nuevo });
 }
@@ -3717,9 +3769,52 @@ function avisoRecompensaGemelo(state, e){
    · El PRIMER aviso de cada tipo apaga para siempre su estimación (`trAvisosDesde`) y deshace la del
      último cierre de mes (`trCierreEstimado`): ese dinero lo paga ahora el aviso real (P2-E).
    Pura; devuelve el MISMO estado si no hay nada nuevo (corre en un efecto con cada cambio). */
+/* LA COMPRA DEL FONDO QUE AVISA MYINVESTOR (#754 punto 4, encargo del dueño 04/12/2026). El aviso
+   «Cargo de FIDELITY MSCI WORLD INDEX P AC en tu cuenta» llega como Inversión con el fondo de comercio y
+   `obName` «Compra de fondo» (ingest). El dinero entra en la cuenta y sale al fondo en el mismo paso
+   (neto 0 en el efectivo, `expenseSaleDelSaldo`) y se suma UNA vez a la posición de MyInvestor que case
+   por nombre: todas las palabras propias de la posición («MSCI World») tienen que estar en el fondo.
+   Lo ya sumado vive en el MISMO libro `trRecompensas[id]` (`k:"fondo"`, con su copia `x`): viaja con las
+   inversiones, y borrar la fila (lápida) o sacarla de Inversión lo devuelve igual que un Round up; si el
+   aviso vuelve a llegar, la lápida lo corta. Sin posición que
+   case, o con dos, no se suma a ninguna. Si el puente de MyInvestor leyó la posición después del aviso
+   (`brokerAt`), su cifra ya lo incluye. Pura; devuelve el MISMO estado si no hay nada nuevo. */
 function aplicarRecompensasTR(state, nowMs){
+  // Las compras de fondo de MyInvestor (#754, comentario de arriba). En línea, sin función nueva que
+  // vigilar: este efecto lo vigila el registro de tandas (beta-sources.json).
+  const comprasFondo=function(state){
+    const exps=(state&&state.expenses)||[];
+    const filas=exps.filter(function(e){ return !!e && e.category==="inversion" && expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo"; });
+    if(!filas.length) return state;
+    const prev=state.trRecompensas||{}, del=expenseDeletedSet(state), desde=nowMs-RECOMPENSA_VENTANA_MS;
+    const GENERICAS={index:1,indice:1,fund:1,fondo:1,fi:1,etf:1,ucits:1,acc:1,ac:1,dist:1,p:1,a:1,i:1,c:1,eur:1,usd:1,clase:1,class:1,de:1,the:1};
+    const palabras=function(t){ return String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").split(/[^a-z0-9&]+/).filter(function(w){ return w && !GENERICAS[w]; }); };
+    let s=state, led=null;
+    filas.forEach(function(e){
+      const ms=dateMs(e.date);
+      if(prev[e.id] || (led&&led[e.id]) || e.possibleDup || e.pending || e.autoGemelo || !(Number(e.amount)>0) || !(ms>=desde) || expenseIsTombstoned(e,del)) return;
+      const fondo=palabras(e.merchant);
+      const casan=(s.investments||[]).filter(function(i){
+        if(!i || i.ent!=="myinvestor") return false;
+        const p=palabras(i.name);
+        return p.length>0 && p.every(function(w){ return fondo.indexOf(w)>=0; });
+      });
+      if(casan.length!==1) return;
+      const inv=casan[0], eur=+Number(e.amount).toFixed(2);
+      if(!led) led=Object.assign({},prev);
+      if(inv.brokerAt && inv.brokerAt>=ms){ led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:0, c:0, puente:true, x:Object.assign({},e) }; return; }
+      const c=fromEurAmt(eur, inv.cur||"EUR", s);
+      if(c==null){ delete led[e.id]; return; }
+      const sh=(inv.shares>0 && inv.value>0) ? +(c/(inv.value/inv.shares)).toFixed(6) : 0;
+      const nuevo=Object.assign({},inv,{ shares:+(((inv.shares||0)+sh)).toFixed(6), value:+(((inv.value||0)+c)).toFixed(2), cost:+(((inv.cost||0)+c)).toFixed(2) });
+      s=Object.assign({},s,{ investments:(s.investments||[]).map(function(i){ return i.id===inv.id?nuevo:i; }) });
+      led[e.id]={ k:"fondo", d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:Object.assign({},e) };
+    });
+    if(!led) return state;
+    return Object.assign({},s,{ trRecompensas:led });
+  };
   const filas=filasRecompensa(state), prev=(state&&state.trRecompensas)||{};
-  if(!filas.length && !Object.keys(prev).length) return state;
+  if(!filas.length && !Object.keys(prev).length) return comprasFondo(state);
   const desde=nowMs-RECOMPENSA_VENTANA_MS, del=expenseDeletedSet(state);
   let led=null, s=state;
   const libro=function(){ if(!led) led=Object.assign({},prev); return led; };
@@ -3778,14 +3873,15 @@ function aplicarRecompensasTR(state, nowMs){
       trRewardsTotal:+(((s.trRewardsTotal||0)+eur)).toFixed(2) });
     libro()[e.id]={ k:k, d:ms, eur:eur, inv:inv.id, sh:sh, c:c, x:x };
   });
-  if(!led && s===state) return state;
+  if(!led && s===state) return comprasFondo(state);
   if(led){
     // Pasado el año ya no se deshace nada: se compacta a {k, d} para que no crezca, pero NO se borra
     // (sin entrada, `recompensasPendientes` lo volvería a contar).
     Object.keys(led).forEach(function(id){ const f=led[id]; if(f && !(f.d>=nowMs-365*864e5) && f.x) led[id]={ k:f.k, d:f.d }; });
     s=Object.assign({},s,{ trRecompensas:led });
   }
-  return s;
+  // Las compras de fondo de MyInvestor (#754) van en la misma pasada: mismo efecto, tras un pull bueno.
+  return comprasFondo(s);
 }
 
 /* ---- Metas de ahorro (#15): helpers de progreso/previsión + celebración ---- */
@@ -4512,7 +4608,7 @@ function loadState(){
     const seeded = seedFlows(fixMovInvasion(fixRevoDupes(fixInvAuto(fixInvSold(reconcileTR((saved._dataVer>=6) ? saved : migrate(saved)))))));
     // Dos cuentas con la misma clave mezclaban sus cierres en la gráfica (R8, 15/11/2026): cada una la suya.
     // `ahorroMes` nace de la suma de las aportaciones (diseño de Metas, 29/11/2026): una vez e idempotente (`ahorroMesMigrado`, 00).
-    const now=new Date(), s=ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate()))))));
+    const now=new Date(), s=migraUsosCuentas(ahorroMesMigrado(accountKeysUnicas(liberarReservasHuerfanas(perfilSinDatosBanco(reconcileGemelosAutomaticos(reconcileEarlyIncomeAnchors(seeded,now.getFullYear(),now.getMonth()+1,now.getDate())))))));
     if(writeBack || s!==seeded) mcSaveRaw(mcStateKey(), s);
     applyTheme(s.settings&&s.settings.theme);
     applyA11y(s);

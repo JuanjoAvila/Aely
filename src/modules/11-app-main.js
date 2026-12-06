@@ -2073,6 +2073,20 @@ function App(){
     });
   },[state.expenses, state.debts, state.cuotaNo, state.cuotaAlias]);
 
+  /* El cargo enlazado a su recibo gana la marca SIN esperar a leer el banco (#796, 05/12/2026). En la
+     281 la pasada solo corría al enlazar y con la respuesta del sync del banco; el «Lloguer» de la
+     pareja se enlazó el 1/12 con una versión anterior y su banco no se volvía a leer (último sync el
+     3/12): la prueba de pago estaba, la fila seguía sin marca y el ciclo de Inicio la contaba (200 %).
+     Igual que las cuotas: corre con cualquier cambio de gastos o recibos (arranque, pull, otro móvil)
+     y no vuelve a disparar en bucle porque una fila marcada ya no se marca otra vez. */
+  useEffect(function(){
+    const now=new Date(), y=now.getFullYear(), m=now.getMonth()+1, d=now.getDate();
+    const r=marcarCargosEnlazados(stateRef.current, y, m, d);
+    if(!r.subir.length) return;
+    set(function(prev){ return marcarCargosEnlazados(prev, y, m, d).state; },false);
+    if(cloud.enabled()) r.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  },[state.expenses, state.fixed, state.reciboNo]);
+
   /* Round up / Saveback que avisa TR → a su posición, una sola vez (16/11/2026, `aplicarRecompensasTR`).
      Llegan por cualquier vía que traiga gastos (pull, otro móvil) y la pasada devuelve el mismo estado
      si no hay nada nuevo. Cambia la cartera, así que NUNCA sobre una foto vieja: primero se baja el
