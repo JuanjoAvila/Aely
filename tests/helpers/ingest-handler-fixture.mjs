@@ -156,7 +156,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     "bancosDeGastoDiario", "cuentaParaPresupuesto", "filasComoLaApp", "inicioDeMesMs", "statsDelMes",
     "widgetSnapshot", "widgetStart", "readWidgetRows", "snapshotConMotivo", "sinBloquear",
     "INGEST_MAX_BODY", "INGEST_MAX_COMERCIO", "INGEST_MAX_NOTA", "INGEST_MAX_TEXTO", "recortar", "timingSafeEqual",
-    "NOMBRE_RECOMPENSA", "recompensaTR", "nombreInversionTR", "fondoMI", "NOMBRE_COMPRA_FONDO", "duenoDeIngest",
+    "NOMBRE_RECOMPENSA", "recompensaTR", "nombreInversionTR", "planTR", "importePlanTR", "fondoMI", "NOMBRE_COMPRA_FONDO", "duenoDeIngest",
   ];
   new Function(...names, code)(
     Deno, () => db, classifier.categorizar, classifier.clasificarConMotivo, logic.extraerComercio,
@@ -169,7 +169,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     widgetBudget.widgetSnapshot, widgetBudget.widgetStart, widgetBudget.readWidgetRows, widgetBudget.snapshotConMotivo, widgetBudget.sinBloquear,
     entrada.INGEST_MAX_BODY, entrada.INGEST_MAX_COMERCIO, entrada.INGEST_MAX_NOTA,
     entrada.INGEST_MAX_TEXTO, entrada.recortar, entrada.timingSafeEqual,
-    logic.NOMBRE_RECOMPENSA, logic.recompensaTR, logic.nombreInversionTR, logic.fondoMI, logic.NOMBRE_COMPRA_FONDO, datos.duenoDeIngest,
+    logic.NOMBRE_RECOMPENSA, logic.recompensaTR, logic.nombreInversionTR, logic.planTR, logic.importePlanTR, logic.fondoMI, logic.NOMBRE_COMPRA_FONDO, datos.duenoDeIngest,
   );
   return handler;
 }

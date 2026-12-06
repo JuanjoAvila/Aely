@@ -235,11 +235,30 @@ export const NOMBRE_PLAN = "Plan de inversión";
 const RE_PLAN = /\b(plan(?:es)? de inversion|pla d'inversio|savings plans?|sparplan|inversion programada|aporte periodico)\b/;
 const RE_EJECUTADO = /\b(ejecutad[oa]s?|ha ejecutado|executat|executed|ausgefuhrt|completad[oa])\b/;
 const RE_PLAN_FUTURO = /\b(se ejecutara|ejecutaremos|s'executara|will be executed|will execute|wird ausgefuhrt|pendiente|pending|manana|tomorrow|morgen|proxim[oa])\b/;
-export function planTR(texto: string, titulo: string): boolean {
-  const t = norm(limpiarTexto(titulo + " " + texto));
+/* #684c (06/12): el aviso real del 02/12 se tiró igual. TR pone el plan en euros ENTEROS («50 €», «€50»),
+   que `extraerImporte` no ve (pide decimales), a veces el importe solo en el título, el precio por acción
+   al lado, y la coletilla «Próxima ejecución: 02/01» / «Next execution», que NO es futuro: este ya se hizo. */
+const RE_PROXIMA_EJEC = /\b(proxima ejecucion|siguiente ejecucion|propera execucio|next execution|nachste ausfuhrung)\b.*$/;
+function planEjecutadoTR(texto: string, titulo: string): boolean {
+  const t = norm(limpiarTexto(titulo + " " + texto)).replace(RE_PROXIMA_EJEC, "");
   if (!RE_PLAN.test(t) || !RE_EJECUTADO.test(t) || RE_PLAN_FUTURO.test(t) || RE_NEGADO.test(t)) return false;
-  if (/\b(no se ha|no ha|not|nicht)\b/.test(t)) return false;
-  return extraerImporte(texto) > 0;
+  return !/\b(no se ha|no ha|not|nicht)\b/.test(t);
+}
+const RE_EUROS = /€\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)|(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b)/i;
+function euros(s: string): number {
+  const m = (s || "").match(RE_EUROS);
+  if (!m) return 0;
+  const n = m[1] || m[2];
+  const dec = n.match(/[.,](\d{1,2})$/);
+  const ent = (dec ? n.slice(0, -dec[0].length) : n).replace(/[.,]/g, "");
+  return parseFloat(ent + (dec ? "." + dec[1] : "")) || 0;
+}
+/** Importe del plan: el primero pegado a «€»/«EUR» del texto y, si no hay, del título. */
+export function importePlanTR(texto: string, titulo: string): number {
+  return euros(texto) || euros(titulo);
+}
+export function planTR(texto: string, titulo: string): boolean {
+  return planEjecutadoTR(texto, titulo) && importePlanTR(texto, titulo) > 0;
 }
 /** Nombre fijo de una fila `inversion` de TR: «Round up», «Saveback» o «Plan de inversión». */
 export function nombreInversionTR(texto: string, titulo: string): string {
@@ -322,7 +341,10 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   const escaneable = fuente === "wallet" ? "" : titulo;
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
-  if (fuente === "tr" && planTR(texto, titulo)) return { tipo: "inversion", motivo: null };
+  if (fuente === "tr" && planEjecutadoTR(texto, titulo)) {
+    // Ejecutado pero sin importe en ningún sitio: fuera, con motivo propio para verlo en app_events.
+    return importePlanTR(texto, titulo) > 0 ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "plan sin importe" };
+  }
   const t = norm(escaneable + " " + texto);
   const IGNORAR = [
     "interes", "dividendo", "rendimiento", "rentabilidad",
