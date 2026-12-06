@@ -7149,7 +7149,9 @@ const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 // claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
 // `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
 // Registro: solo sumas al final de los alcances que llegan a la nube, cada una dependencia real del alcance (función o dato
-// leído), y los métodos nuevos de `cloud` al final de los suyos. La lista exacta queda fijada por su huella.
+// leído), y los métodos nuevos de `cloud` al final de los suyos. La lista exacta queda fijada por su huella. La rama iOS no
+// conocía la 285: inc-0710-appstate-listener-cleanup, que con el sondeo de la revisión pasa a llegar a la nube, suma también
+// `categoriaNuevaDeAlta` (#794) y `cloud.logEvent`, que pedían «cada llamada de lógica…» y «los métodos realmente leídos».
 test("Dos correos sobre la 285: sin nota nueva, el registro solo suma al final lo que leen los alcances que llegan a la nube, declara las vivas que cambian y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta285("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta285("scripts/beta-sources.json"));
   const source=f=>nl(read(f)),antes=f=>nl(sourceBeta285(f));
@@ -7166,7 +7168,12 @@ test("Dos correos sobre la 285: sin nota nueva, el registro solo suma al final l
     assert.deepEqual(b.slice(0,a.length).map(sinMiembros),a.map(sinMiembros),id+"."+capa+": lo de la 285 intacto y delante");
     a.forEach((u,i)=>{if(!(u&&u.members))return;const m=b[i].members;
       assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": métodos de antes intactos y delante");
-      for(const x of m.slice(u.members.length)){assert.ok(METODOS.includes(x),id+": método nuevo "+x);metodos.push(id+"|"+capa+"|"+x);}});
+      const nuevos=m.slice(u.members.length);if(!nuevos.length)return;
+      // Los de la cartera compartida (de quién son los datos y el sondeo de la revisión) y, si no, uno que el alcance usa de verdad
+      // (`cloud.x` en su código o en lo que alcanza, como en «los métodos realmente leídos»: `logEvent` en appstate-listener-cleanup).
+      const texts=b.filter(s=>s!==b[i]).map(s=>scopeText(s,source)).concat(scopeDependencies(registro[id],source,fns).map(fn=>fn.text));
+      const usados=new Set(texts.flatMap(text=>[...codeMask(text).matchAll(/\bcloud\.([\w$]+)/g)].map(x=>x[1])));
+      for(const x of nuevos){assert.ok(METODOS.includes(x)||usados.has(x),id+": método nuevo sin usarlo "+x);metodos.push(id+"|"+capa+"|"+x);}});
     const nuevas=b.slice(a.length);if(!nuevas.length)continue;
     const deps=new Set(scopeDependencies(registro[id],source,fns).map(fn=>fn.file+"|"+fn.name));
     const datos=new Set(scopeDataDependencies(registro[id],source,fns,dat).map(v=>v.file+"|"+v.name));
@@ -7176,8 +7183,8 @@ test("Dos correos sobre la 285: sin nota nueva, el registro solo suma al final l
     }
   }
   const huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
-  assert.deepEqual([suma.length,new Set(suma.map(s=>s.split("|")[0])).size,metodos.length],[1860,132,33],"1860 dependencias sumadas en 132 alcances y 33 métodos de `cloud`");
-  assert.deepEqual([huella(suma),huella(metodos)],["9363ad86d2f67f9dc947389303bd1d4dd4730ae225b5ce1d6cad7df31486d223","7e5e85245cde9a1f3bf4dc6508b9c3f05335d313cb8d732a6970ced335397617"],"la lista exacta de sumas y de métodos");
+  assert.deepEqual([suma.length,new Set(suma.map(s=>s.split("|")[0])).size,metodos.length],[1861,132,34],"1861 dependencias sumadas en 132 alcances y 34 métodos de `cloud`");
+  assert.deepEqual([huella(suma),huella(metodos)],["883e3ccc8421061ec07c3f52a7923b48fdb2f4b96de9f8cce46623e04d7eb309","f411682ac71812906176ccb43c56171ef15269464cc654dfa3eee047772f7cc1"],"la lista exacta de sumas y de métodos");
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   // Las trece llegan a la nube (sincronizan estado o gastos) y su registro suma el uid de los datos: vuelven a pedir revisión.

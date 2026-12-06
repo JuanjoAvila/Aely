@@ -35215,7 +35215,8 @@
         "file": "src/modules/00-core.js",
         "data": "cloud",
         "members": [
-          "peekStateRevision"
+          "peekStateRevision",
+          "logEvent"
         ]
       },
       {
@@ -36253,6 +36254,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "trMonthlyText"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "categoriaNuevaDeAlta"
       }
     ]
   },
