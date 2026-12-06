@@ -115,8 +115,8 @@ console.log("security");
   // El sondeo (93df95348) lee esta marca para no mirar con una subida en cola: tiene que seguir
   // al temporizador del debounce, o el sondeo pisaría una edición local aún sin subir.
   const cloudPushPendingRef={current:false};
-  const {obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,planSyncAck,estadoSyncAck}=loadPureLogicFromFile();
-  const ctx=vm.createContext({obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,state,stateRef:{current:state},uid:'synthetic-user',cloudPullRef:{current:null},cloudReadRef:{current:{owner:'synthetic-user',ready:true}},cloudUpdatedAtRef,cloudPushPendingRef,sessionRef:{current:{user:{id:'synthetic-user'}}},obAbsorbedWriteBlocked:{current:false},
+  const {obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,planSyncAck,estadoSyncAck,mcSinBase}=loadPureLogicFromFile();
+  const ctx=vm.createContext({obConfirmedMerge,obConfirmedJoin,obConfirmedPack,obStateCanonical,mcSinBase,state,stateRef:{current:state},uid:'synthetic-user',cloudPullRef:{current:null},cloudReadRef:{current:{owner:'synthetic-user',ready:true}},cloudUpdatedAtRef,cloudPushPendingRef,sessionRef:{current:{user:{id:'synthetic-user'}}},obAbsorbedWriteBlocked:{current:false},
     useRef:value=>({current:value}),cloudMergeKey:{current:Symbol('cloud-merge')},goalSyncMetadataOnly:()=>false,planSyncAck,estadoSyncAck,
     setStateRaw:fn=>fn(state),goalSyncAck:(prev,uid,sent,expected,updated)=>{acks.push({prev,uid,sent,expected,updated});return prev;},
     useEffect:fn=>fn(),setTimeout:fn=>{const id=++next;timers.set(id,fn);return id;},clearTimeout:id=>timers.delete(id),

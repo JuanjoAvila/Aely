@@ -57,9 +57,9 @@ await check("fallo de disco no acredita guardar",()=>{const save=storage.setItem
 
 const core=sourceFile("src/modules/00-core.js"), body=core.match(/async confirmTrMonthlyInvestment\(e, readState\)\{([\s\S]*?)\n    \},/)[1];
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-const method=new AsyncFunction("Date","sb","isExpenseUuid","trMonthlyProposal","trMonthlyRowMatches","obConfirmedCanUpload","e","readState",body);
+const method=new AsyncFunction("Date","sb","isExpenseUuid","trMonthlyProposal","trMonthlyRowMatches","obConfirmedCanUpload","mcDataUid","e","readState",body);
 function client(opts={}){const data=plain(opts.row||remote()),ops=[];let sessions=0;return {ops,sb:{auth:{getSession:async()=>{sessions++;if(opts.onSession)await opts.onSession(sessions);return {data:{session:opts.noSession?null:{user:{id:opts.switchSession&&sessions>1?"other":owner}}}};}},from(table){let patch=null;const filters=[];const q={select(v){ops.push(["select",v]);return q;},eq(k,v){assert.notEqual(v,null,"eq null forbidden");filters.push(["eq",k,v]);return q;},is(k,v){filters.push(["is",k,v]);return q;},update(v){ops.push(["update-call",table,v]);patch=v;return q;},async maybeSingle(){return {data:opts.missing?null:plain(data),error:opts.readError?Error("read"):null};},then(resolve){ops.push(["update",table,patch,filters]);return resolve({data:opts.zero?[]:opts.multi?[{...data,...patch},{...data,...patch}]:opts.ack||[{...data,...patch}],error:opts.error?Error("write"):null});}};return q;}}};}
-const run=(cl,e=expense(),read=()=>state(),canUpload=async()=>true)=>method(c.Date,cl.sb,c.isExpenseUuid,c.trMonthlyProposal,c.trMonthlyRowMatches,canUpload,e,read);
+const run=(cl,e=expense(),read=()=>state(),canUpload=async()=>true)=>method(c.Date,cl.sb,c.isExpenseUuid,c.trMonthlyProposal,c.trMonthlyRowMatches,canUpload,c.mcDataUid,e,read);
 now=Date.parse("2026-11-04T12:00:00Z");
 await check("writer UUID+titular y CAS completo; solo cat",async()=>{const cl=client(),ack=await run(cl);assert.equal(ack.cat,"inversion");const op=cl.ops.find(x=>x[0]==="update");assert.deepEqual(op[2],{cat:"inversion"});for(const k of ["user_id","id","fecha","importe","comercio","source","cat","nota","ob_name","no_card","nota_edit","ingest_event_id"])assert.ok(op[3].some(x=>x[1]===k),k);});
 await check("writer usa is(null)",async()=>{const e=expense({note:undefined,obName:undefined}),s=state({expenses:[e],bankTx:[tx({note:""})]}),cl=client({row:remote(e)});await run(cl,e,()=>s);const op=cl.ops.find(x=>x[0]==="update");assert.ok(op[3].some(x=>x[0]==="is"&&x[1]==="nota"));});
@@ -157,9 +157,9 @@ function timeoutHarness(){
     }};return q;
   }};
   const cloud=vm.runInContext("cloud",cc);
-  cloud.confirmTrMonthlyInvestment=(e,read)=>method(cc.Date,sdk,cc.isExpenseUuid,cc.trMonthlyProposal,cc.trMonthlyRowMatches,cc.obConfirmedCanUpload,e,read).then(ack=>{api.acceptedAcks++;return ack;});
-  const addBody=core.match(/async addExpense\(e\)\{([\s\S]*?)\n    \},/)[1],add=new AsyncFunction("sb","obConfirmedCanUpload","expenseSourceForCloud","isExpenseUuid","withNotaFallback","e",addBody);
-  cloud.enabled=()=>true;cloud.addExpense=e=>add(sdk,cc.obConfirmedCanUpload,cc.expenseSourceForCloud,cc.isExpenseUuid,cc.withNotaFallback,e);cloud.logEvent=()=>Promise.resolve();
+  cloud.confirmTrMonthlyInvestment=(e,read)=>method(cc.Date,sdk,cc.isExpenseUuid,cc.trMonthlyProposal,cc.trMonthlyRowMatches,cc.obConfirmedCanUpload,cc.mcDataUid,e,read).then(ack=>{api.acceptedAcks++;return ack;});
+  const addBody=core.match(/async addExpense\(e\)\{([\s\S]*?)\n    \},/)[1],add=new AsyncFunction("sb","obConfirmedCanUpload","expenseSourceForCloud","isExpenseUuid","withNotaFallback","mcDataUid","e",addBody);
+  cloud.enabled=()=>true;cloud.addExpense=e=>add(sdk,cc.obConfirmedCanUpload,cc.expenseSourceForCloud,cc.isExpenseUuid,cc.withNotaFallback,cc.mcDataUid,e);cloud.logEvent=()=>Promise.resolve();
   cloud.pullExpenses=async proof=>{api.reads++;const rows=api.server.user_id===api.sessionRef.current?.user?.id?[plain(api.server)]:[];if(api.readGate)await api.readGate.promise;if(api.failRead)throw Error("synthetic offline");proof.valid=true;proof.userId=api.sessionRef.current.user.id;return rows;};
   cloud.pullState=async()=>null;
   for(const name of ["setExpenseCat","setExpenseRecibo","setExpenseDup"])cloud[name]=async(...args)=>{api.writes.push([name,...args]);return 0;};

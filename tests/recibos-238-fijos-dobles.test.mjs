@@ -208,11 +208,11 @@ test("dos cuentas sin id del mismo banco: el neto lo carga una sola",()=>{
 // migraban: 1.000/560 en vez de 970/500, y subido así.
 // El bloque REAL de último-que-escribe de `syncFromCloud` (como `ob-iguales-ordinal`), con los
 // helpers reales del bundle; `localNewer` sale de los `_savedAt` igual que en la app.
-const mPull=main.match(/const sameOwner=![^\n]*\n\s*const preferenceDeleted=[\s\S]*?if\(gem!==baseObj\.gemelos\) baseObj\.gemelos=gem;/);
+const mPull=main.match(/const localDeDu=[^\n]*\n\s*const sameOwner=![^\n]*\n\s*const preferenceDeleted=[\s\S]*?if\(gem!==baseObj\.gemelos\) baseObj\.gemelos=gem;/);
 assert.ok(mPull,"no se encuentra el bloque de último-que-escribe en syncFromCloud");
 assert.ok(mPull[0].includes("_netoUnaCuenta"),"la marca se decide dentro del bloque");
-const bloquePull=new Function("prev","cloudState","freshLogin","mergeExpenses","fusionarGemelos","opts","u","cloudPack","goalSyncPull","goalSyncCopy","expenseDeletedSet","planSyncPull","estadoSyncPull",mPull[0]+"\nreturn baseObj;");
-const mezclaPull=(prev,nube)=>bloquePull(prev,nube,false,(p,n)=>({list:p}),c.fusionarGemelos,{},"e2e-user",{updated_at:"2026-11-16T10:59:00Z"},c.goalSyncPull,c.goalSyncCopy,c.expenseDeletedSet,c.planSyncPull,c.estadoSyncPull);
+const bloquePull=new Function("prev","cloudState","freshLogin","mergeExpenses","fusionarGemelos","opts","u","cloudPack","goalSyncPull","goalSyncCopy","expenseDeletedSet","planSyncPull","estadoSyncPull","du","mcSinBase","mcEncimaDeDatos",mPull[0]+"\nreturn baseObj;");
+const mezclaPull=(prev,nube)=>bloquePull(prev,nube,false,(p,n)=>({list:p}),c.fusionarGemelos,{},"e2e-user",{updated_at:"2026-11-16T10:59:00Z"},c.goalSyncPull,c.goalSyncCopy,c.expenseDeletedSet,c.planSyncPull,c.estadoSyncPull,"e2e-user",c.mcSinBase,c.mcEncimaDeDatos);
 // Después, la misma cadena que la app: cierre de mes → `seedFlows`.
 const tirar=(prev,nube)=>c.seedFlows(c.reconcileTR(mezclaPull(json(prev),json(nube))));
 const ayerEnLaNube=()=>{ const acc=cuentas();acc[0].value=1030;acc[1].value=560; return Object.assign(sinMarca({accounts:acc}),{_savedAt:1000}); };

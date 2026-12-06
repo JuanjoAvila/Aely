@@ -5,18 +5,24 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
+import { mkdtempSync, writeFileSync, rmSync, readdirSync, readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
 const HOOKS = resolve("scripts/hooks");
-const git = (cwd, args, input) => execFileSync("git", args, { cwd, input, encoding: "utf8" }).trim();
+// Cada git de esta suite va SIN las variables GIT_* del que la llama (GIT_DIR, GIT_WORK_TREE,
+// GIT_INDEX_FILE, GIT_COMMON_DIR, GIT_CONFIG*…) y con cwd en su temporal: con GIT_DIR exportado,
+// `git init`/`git config` escriben en ESE repo, no en el temporal (incidente 04/12/2026, abajo).
+const GIT_ENV = Object.fromEntries(Object.entries(process.env).filter(([k]) => !/^GIT_/i.test(k)));
+const git = (cwd, args, input) => execFileSync("git", args, { cwd, input, env: GIT_ENV, encoding: "utf8" }).trim();
 
 function repo() {
   const dir = mkdtempSync(join(tmpdir(), "aely-prepush-"));
   const work = join(dir, "work"), remote = join(dir, "remote.git");
-  execFileSync("git", ["init", "-q", "--bare", remote]);
-  execFileSync("git", ["init", "-q", work]);
+  execFileSync("git", ["init", "-q", "--bare", remote], { cwd: dir, env: GIT_ENV });
+  execFileSync("git", ["init", "-q", work], { cwd: dir, env: GIT_ENV });
   for (const [k, v] of [["user.name", "t"], ["user.email", "t@example.invalid"], ["core.hooksPath", HOOKS]]) git(work, ["config", k, v]);
   git(work, ["remote", "add", "origin", remote]);
   // Un commit con un solo fichero, sin tocar el árbol de trabajo (plumbing puro).
@@ -26,7 +32,7 @@ function repo() {
     return { blob, sha: git(work, ["commit-tree", tree, "-m", name, ...(parent ? ["-p", parent] : [])]) };
   };
   const gitDir = join(work, ".git");
-  const push = (sha, ref) => spawnSync("git", ["push", "origin", `${sha}:refs/heads/${ref}`], { cwd: work, encoding: "utf8" });
+  const push = (sha, ref) => spawnSync("git", ["push", "origin", `${sha}:refs/heads/${ref}`], { cwd: work, env: GIT_ENV, encoding: "utf8" });
   return { dir, work, gitDir, commit, push };
 }
 
@@ -75,4 +81,32 @@ test("en un clon sin listas (posterior a la reescritura) no bloquea", () => {
     const out = r.push(c.sha, "clon");
     assert.equal(out.status, 0, out.stderr);
   } finally { rmSync(r.dir, { recursive: true, force: true }); }
+});
+
+// Incidente 04/12/2026 00:04-00:25: un agente corrió esta suite con GIT_DIR exportado y los
+// `git init`/`git config` de arriba escribieron en el .git COMÚN del repo real (core.bare=true,
+// hooksPath al temporal, user «t»): git dejó de ir en todos los worktrees, la guarda pre-push
+// quedó sin efecto y salieron dos commits firmados como «t». Se reproduce con un repo señuelo:
+// la suite corre en un hijo con GIT_DIR apuntándole y el señuelo tiene que quedar byte a byte igual.
+test("con GIT_DIR exportado hacia otro repo, la suite no lo toca", { skip: !!process.env.AELY_PREPUSH_HIJO }, () => {
+  const dir = mkdtempSync(join(tmpdir(), "aely-senuelo-"));
+  try {
+    const senuelo = join(dir, "senuelo");
+    execFileSync("git", ["init", "-q", senuelo], { cwd: dir, env: GIT_ENV });
+    const foto = () => {
+      const out = {};
+      const walk = (p, rel) => { for (const e of readdirSync(p, { withFileTypes: true })) {
+        const abs = join(p, e.name), r = rel + "/" + e.name;
+        if (e.isDirectory()) walk(abs, r); else out[r] = createHash("sha256").update(readFileSync(abs)).digest("hex");
+      } };
+      walk(join(senuelo, ".git"), "");
+      return out;
+    };
+    const antes = foto();
+    const env = { ...process.env, GIT_DIR: join(senuelo, ".git"), AELY_PREPUSH_HIJO: "1" };
+    delete env.NODE_TEST_CONTEXT;
+    const hijo = spawnSync(process.execPath, [fileURLToPath(import.meta.url)], { cwd: resolve("."), env, encoding: "utf8" });
+    assert.deepEqual(foto(), antes, "la suite escribió en el repo de GIT_DIR");
+    assert.equal(hijo.status, 0, (hijo.stdout || "").split("\n").filter(l => /not ok|fatal|Error/.test(l)).slice(0, 6).join("\n"));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });

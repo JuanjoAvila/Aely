@@ -80,6 +80,11 @@ test("seleccion focal estable, sin shell y con permisos limitados por archivo ex
   for (const call of child.calls) { assert.equal(call.command, "deno"); assert.equal(call.options.cwd, cwd); assert.equal(call.options.shell, false); }
 }));
 
+test("los tests de la cartera compartida leen las funciones reales: mismo --allow-read que en run-tests.mjs", () => {
+  for (const f of ["supabase/functions/_shared/datos-funciones.test.ts", "supabase/functions/_shared/datos-caida.test.ts"])
+    assert.ok(denoArgs(f).includes("--allow-read=supabase/functions"), f + " sin --allow-read: NotCapable con el runner");
+});
+
 test("ruta ajena, traversal o seleccion vacia nunca arrancan procesos", () => fixture(cwd => {
   for (const files of [[], ["../outside.test.ts"], [A, "supabase/absent.test.ts"], ["supabase/functions/../functions/nested/deeper/new_test.ts"]]) {
     const report = runDenoTests({ cwd, files, spawn() { assert.fail("No debe ejecutar nada"); } });

@@ -23,6 +23,8 @@ function client(){
   // Los helpers de privacidad se insertan junto al transporte, no se prueban copias del código.
   if(core.includes("function mcLogCode"))vm.runInContext(core.slice(core.indexOf("function mcLogCode"),core.indexOf("var _mcSentryReady")),c);
   vm.runInContext(core.slice(core.indexOf("const USO_OK="),core.indexOf("/* Orden del objeto")),c);
+  // El cliente de la nube nace con el fetch y los filtros del uid de datos (P2): el bloque real, no un doble.
+  vm.runInContext(core.slice(core.indexOf("const MC_DATOS_KEY="),core.indexOf("const cloud = (function()")),c);
   vm.runInContext(core.slice(core.indexOf("const cloud = (function()"),core.indexOf("/* Escritura de gastos"))+";globalThis.cloud=cloud;",c);
   return {c,db,rows,captures,logs,options:()=>options};
 }

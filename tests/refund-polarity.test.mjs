@@ -150,10 +150,11 @@ function zeroCycle(f,raw=clientSource,initial=[]){
  assert.ok(a>=0&&b>a&&p>=0&&q>p,'bloques reales encontrados');
  const names=['flattenBankTx','importObExpenses','trMonthlyImportPlan','applyInvestBuy','cuotasDeDeudaPorMarcar','gemelosDeImportacion','pushGemelos','reconcileGemelosAutomaticos','enrichNotesFromBankTx','tagObAccountsFromBankTx','reconcileFixedPaymentProofs','marcarCargosEnlazados','reconcileEarlyIncomeAnchors','applyBankBalances','bankIssuesOf','bankIssuesTrasLeer','bankSelloSolo','obDupesTrasImportar','expenseFromRow','expensesFromRows','expenseIsTombstoned','expenseDeletedSet','keyOfExpense','isExpenseUuid','expenseRenameKey','expenseKnownIdentity','obOrdinalOf','esFilaDeBanco','expenseIdentityScopes','expenseMergeKey','keepCategoryChoices','mergeExpensesFromCloud','fusionarGemelos','quitaPublicidadNoti'];
  const readSession={user:{id:'synthetic'}};
+ // La puerta común (p2d) va con la función real: titular = lector, así que no aparta nada.
  // El repaso del pull sube en lotes desde la 4.26.247 (`subirGastosEnLotes`). El arnés
  // anota cada fila igual que anotaba `subirGasto`: el cero sigue sin ser una subida.
- const namesExtra=['set','links','dbLinks','DEUDA_CAT','Date','at','setTimeout','subirGasto','subirGastosEnLotes','opts','showToast','tf','stateRef','rows','readStartedAt','cloudGemelos','cloud','ps','wS','readSession','sessionRef','readProof','readOwner','solo','borrarGastoNube'];
- const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic',null,e=>deleted.push(e));
+ const namesExtra=['set','links','dbLinks','DEUDA_CAT','Date','at','setTimeout','subirGasto','subirGastosEnLotes','opts','showToast','tf','stateRef','rows','readStartedAt','cloudGemelos','cloud','ps','wS','readSession','sessionRef','readProof','readOwner','solo','borrarGastoNube','readDu','mcLocalEsDeDatos'];
+ const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic',null,e=>deleted.push(e),'synthetic',c.mcLocalEsDeDatos);
  for(let i=0;i<3;i++){
   const u=uploaded.length,n=notices.length;
   invoke('let obAdded=[],obMarcados=[],obRecat=[];'+raw.slice(a,b),[]);

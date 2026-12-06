@@ -93,7 +93,7 @@ t("fuente: las cinco escrituras van por expenseCloudEq (rama id/attrs)", () => {
     // El writer comparte ahora el CAS de source: vigilar también su filtro real,
     // sin exigir que la llamada siga inline ni permitir que se pierda la identidad.
     if (/expenseSourcePatch\(/.test(chunk)) {
-      assert.match(chunk, /expenseSourcePatch\(sb,session\.user\.id,e,/, n + " debe pasar dueño y fila al helper");
+      assert.match(chunk, /expenseSourcePatch\(sb,mcDataUid\(session\),e,/, n + " debe pasar dueño y fila al helper");
       const start=core.indexOf("async function expenseSourcePatch("),mask=codeMask(core);
       assert.ok(start>=0,"falta expenseSourcePatch");
       let end=mask.indexOf("{",start)+1,depth=1;
@@ -137,7 +137,9 @@ t("altas de gasto usan mcExpenseId; uid() global intacto", () => {
 // Ejecuta el método real con una sesión desaparecida: resolver sin DELETE mentía a la UI.
 const deleteSource = core.match(/async deleteExpensesByIds\(ids\)\{([\s\S]*?)\n    \},/)[1];
 const AsyncFunction = Object.getPrototypeOf(async function(){}).constructor;
-const deleteBatch = new AsyncFunction("sb", "isExpenseUuid", "ids", deleteSource);
+// mcDataUid es el real del bundle: el DELETE filtra por el dueño de los datos (uid de datos, P2).
+const deleteBatch0 = new AsyncFunction("sb", "isExpenseUuid", "mcDataUid", "ids", deleteSource);
+const deleteBatch = (sb, isUuid, ids) => deleteBatch0(sb, isUuid, ctx.mcDataUid, ids);
 await assert.rejects(() => deleteBatch(null, ctx.isExpenseUuid, ["550e8400-e29b-41d4-a716-446655440000"]));
 await assert.rejects(() => deleteBatch({ auth:{ getSession:async()=>({data:{session:null}}) } }, ctx.isExpenseUuid,
   ["550e8400-e29b-41d4-a716-446655440000"]));

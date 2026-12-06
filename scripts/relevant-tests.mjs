@@ -291,6 +291,7 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/atras-y-bienvenida.spec.mjs", "e2e/backup-restauracion.spec.mjs", "e2e/exportar-datos.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/exportar-datos.spec.mjs"] },
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/exportar-datos.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/ingest-url-pwa.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/atras-y-bienvenida.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/red-falsa-offline.spec.mjs"] },
@@ -590,6 +591,8 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/recibos-ronda-f.spec.mjs"] },
   // SEG-10 (ronda F): Hogar con y sin la 0028, regenerar el código y quitar a un miembro.
   { file: "src/modules/13-hogar.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
+  // Hoja «Compartir cartera» de Ajustes (P4): la monta el cajón de Ajustes; su e2e de WebKit va en E2E_IOS.
+  { file: "src/modules/19-compartir-datos.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -859,6 +862,15 @@ export const CROSSCUTTING = [
   /* Dos móviles con la misma cuenta (03/12): que B vea lo de A sin reiniciar depende del sondeo
      de la revisión y de la fusión a tres vías del estado, no de una pantalla. */
   "e2e/dos-moviles-convergen.spec.mjs",
+  /* De quién son los datos (p2c, 03/12): la App lo pregunta en la primera bajada y sin saberlo no
+     baja ni sube. Es el orden del arranque contra la nube, no una pantalla. */
+  "e2e/datos-dueno-app.spec.mjs",
+  /* La invitada que ya traía cartera no la sube encima de la del titular (p2d, 04/12): mezcla del pull. */
+  "e2e/invitada-cartera-propia.spec.mjs",
+  /* Y la puerta común (verif-p2d 2.ª, 04/12): lo local sin la marca de X se aparta antes de mezclar o subir. */
+  "e2e/invitada-local-apartado.spec.mjs",
+  /* Y el invariante (verif-p2d 3.ª, 04/12): solo sube a X un estado cuya base salió de la fila de X. */
+  "e2e/invitada-base-de-x.spec.mjs",
   "e2e/cloud-historico-completo.spec.mjs",
   /* El banco espera a la nube (15/9): orden entre pull y sync, no una pantalla. */
   "e2e/banco-espera-nube.spec.mjs",
@@ -925,6 +937,21 @@ const STEPS_SUPABASE = [
   "categorize-limitador", "categorize-handler",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
   "broker-api",
+];
+
+/* Specs de WebKit a tamaño de iPhone (`e2e-ios/`, playwright.ios.config.mjs). Hoy NO los corre la CI:
+   se lanzan a mano (docs/TESTING.md). Estar aquí no los hace correr; obliga a que quien añade uno lo
+   apunte, igual que E2E_MAP con `e2e/`, y tests/relevant-tests.test.mjs falla si hay uno sin apuntar
+   o una línea que ya no existe (03/12: un spec nuevo en e2e-ios/ no hacía saltar nada). */
+export const E2E_IOS = [
+  "e2e-ios/dos-moviles-webkit.spec.mjs",
+  "e2e-ios/humo-iphone.spec.mjs",
+  "e2e-ios/ipad-columna.spec.mjs",
+  "e2e-ios/splash-ios.spec.mjs",
+  "e2e-ios/velo-perfil.spec.mjs",
+  "e2e-ios/sw-aviso-version.spec.mjs",
+  "e2e-ios/compartir-datos.spec.mjs",
+  "e2e-ios/dos-correos.spec.mjs",
 ];
 
 export function posixPath(p) {
