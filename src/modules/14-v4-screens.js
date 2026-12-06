@@ -5029,6 +5029,9 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
   const [raw,setRaw]=useState("");
   const [note,setNote]=useState("");
   const [cat,setCat]=useState("super");
+  // Subcategoría opcional (#817): cambiar de principal (a mano o la automática) la limpia.
+  const [sub,setSub]=useState(null);
+  useEffect(function(){ setSub(null); },[cat]);
   const [nc,setNc]=useState(false);
   // Moneda en la que tecleas el importe (NO la de pantalla). Por defecto la de visualización;
   // se puede cambiar a liras/dólares/… sin tocar Ajustes.
@@ -5288,7 +5291,8 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(bank) e.ent=bank;   // banco elegido → filtro por banco en Gastos (y viaja en source)
     // Rastro del importe original (informativo; la lista sigue en la moneda de visualización).
     if(entryCur!=="EUR"){ e.origAmount=amt; e.origCur=entryCur; }
-    set(function(s){ return Object.assign({},s,{expenses:(s.expenses||[]).concat([e])}); });
+    const subE=!isIn&&resolveSub(e.category,sub);
+    set(function(s){ return Object.assign({},s,{expenses:(s.expenses||[]).concat([e])},subE?{subcats:subPon(s.subcats,e,subE)}:null); });
     if(cloud.enabled()) subirGasto(e, "v4-apuntar");
     swipe.close();
     if(goGastos) goGastos();
@@ -5402,7 +5406,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
             document.addEventListener("click",fin,true);
             const tm=setTimeout(fin,600);
           },kb:kbVista,
-          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },
+          categoryItems:fichaCats,allCategoryItems:cats,category:cat,onCategory:pickCat,onAllCategories:function(){ setAllCatsOpen(true); },sub:sub,onSub:setSub,
           numpad:React.createElement(NumPad,{value:raw,onChange:setRaw}),testPrefix:"ap",catRowsMax:2,
           catsFirst:textSizeOf(state)==="big"||textSizeOf(state)==="huge",
           // Con letra Muy grande o Enorme no cabe la fila de cabecera: «Todas ›» va al final de la fila que se desliza.

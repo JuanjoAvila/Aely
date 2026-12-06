@@ -1997,6 +1997,34 @@
   .gx-cat .v4-gastos-cat-hint{margin-top:-4px;}
   .gx-cat .bar{display:block;height:4px;margin-top:0;border:0;border-radius:2px;background:var(--bg);}
   .gx-cat-rel{display:block;height:4px;border-radius:2px;background:var(--bg);overflow:hidden;}
+  /* #817 subcategorías: fila de chips bajo las baldosas (mockup 1) y desglose en Categorías (mockup 2). */
+  /* En una fila que se desliza: en Apuntar el alto está contado (baldosas + teclado) y al envolver se cortaba. */
+  .v4-ficha-subs{display:flex;flex-wrap:nowrap;flex:none;overflow-x:auto;scrollbar-width:none;gap:6px;margin:8px 0 4px;padding:2px 0 2px 10px;border-left:2px solid var(--mint);
+    animation:subEntra .26s cubic-bezier(.2,.8,.2,1) both;}
+  .v4-ficha-subs::-webkit-scrollbar{display:none;}
+  .v4-ficha-subs .v4-chip{flex:none;white-space:nowrap;font-size:12.5px;padding:6px 11px;min-height:32px;}
+  @keyframes subEntra{from{opacity:0;transform:translateY(-4px);}to{opacity:1;transform:none;}}
+  .gx-cat[aria-expanded]::after{content:"›";margin-left:2px;color:var(--muted);font-size:18px;transition:transform .25s ease;}
+  .gx-cat[aria-expanded="true"]::after{transform:rotate(90deg);}
+  .gx-cat-subs{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s cubic-bezier(.2,.8,.2,1),opacity .25s ease;opacity:0;}
+  .gx-cat-subs.open{grid-template-rows:1fr;opacity:1;}
+  .gx-cat-subs-in{overflow:hidden;min-height:0;padding:0 16px 0 66px;}
+  .gx-cat-subs.open .gx-cat-subs-in{padding-bottom:8px;}
+  .gx-cat-subs-barra{display:flex;height:6px;border-radius:3px;overflow:hidden;margin:2px 0 6px;background:var(--bg);}
+  .gx-cat-subs-barra i{display:block;height:100%;}
+  .gx-cat-sub{display:flex;align-items:center;gap:8px;width:100%;padding:8px 2px;background:none;border:0;border-bottom:1px solid var(--line);
+    color:var(--text);font:inherit;font-size:14px;text-align:left;cursor:pointer;}
+  .gx-cat-sub-dot{width:9px;height:9px;border-radius:50%;flex:none;}
+  .gx-cat-sub-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .gx-cat-sub-v{font-weight:600;}
+  .gx-cat-sub-p{color:var(--muted);min-width:38px;text-align:right;}
+  .gx-cat-subs-todo{background:none;border:0;color:var(--mint);font:inherit;font-size:13px;padding:8px 2px 2px;cursor:pointer;}
+  @media (prefers-reduced-motion: reduce){
+    .v4-ficha-subs{animation:none;}
+    .gx-cat-subs,.gx-cat[aria-expanded]::after{transition:none;}
+  }
+  html.reduce-motion .v4-ficha-subs{animation:none;}
+  html.reduce-motion .gx-cat-subs,html.reduce-motion .gx-cat[aria-expanded]::after{transition:none;}
   .gx-cat-rel i{display:block;height:100%;border-radius:2px;}
   /* Mientras se mantiene pulsada (límite), la fila se marca: sin eso no se sabe si «ha cogido». */
   .gx-cat:active{background:var(--sur2);}

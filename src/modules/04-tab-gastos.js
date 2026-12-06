@@ -783,6 +783,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   };
   // Recategorizar un gasto a mano: actualiza ESTE, recuerda el comercio (catOverrides) para los
   // futuros y arregla otros gastos del mismo comercio que estuvieran en "Otros".
+  // Subcategoría (#817): solo `state.subcats`; la fila del gasto y la nube no cambian.
+  const setSub=function(ex,sub){ set(function(s){ return Object.assign({},s,{subcats:subPon(s.subcats,ex,sub)}); }); };
   const setCat=function(ex,newCat){
     if(withdrawalPending.current[ex.id]||sourceActionBusy(ex.id)) return;
     if(newCat==="traspaso" && canRecognizeWithdrawal(ex)){ recognizeWithdrawal(ex); return; }
@@ -864,6 +866,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(twinId){ const tw=s.expenses.find(function(e){ return e.id===twinId; }); if(tw) cloud.setExpenseCat(tw,newCat).catch(function(){}); }
       }
       const fuera={expenses:exps,catOverrides:ov,catRules:rules};
+      // Cambiar de principal limpia la sub (#817): una sub solo vale bajo la suya.
+      if(newCat!==ex.category && subOf(ex,s)) fuera.subcats=subPon(s.subcats,ex,null);
       /* Sacar él de traspaso una salida del banco es «esto no es un traspaso mío»: sin comercio
          («Movimiento») no se aprende regla ni override y la sincronización la volvía a pasar a traspaso
          (`salidasTraspasoPropio`, re-revisión 230, P2-2). Va en `reciboNo`, que viaja entre móviles. */
@@ -1342,6 +1346,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(fil){
         if(filVentana && (ms<filVentana.startMs || ms>=filVentana.todayEndMs)) continue;
         if(catOf(e.category||"otros").id!==fil.id) continue;
+        if(fil.sub!==undefined && (subOf(e,stateDef)||"")!==fil.sub) continue;
         // Los cargos de las filas grises (recibos, cuotas, metas, inversiones) no se enseñan con
         // filtro (SPEC §4.4): no suman a la categoría. Siguen en Movimientos sin filtro (los recibos, sueltos).
         if(grisDeGasto(e, expenseBucket(e, stateDef))) continue;
@@ -1364,7 +1369,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return sortExpensesForDisplay(out,stateDef);
     // `state.settings`/`state.accounts` van en las dependencias porque `expenseBucket` los lee
     // (qué bancos son de gasto diario): cambiar eso tiene que re-filtrar la lista.
-  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias]);
+  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias,state.subcats]);
 
   /* El asa reclamaba el dedo para ordenar y se fue: le robaba ancho al comercio en cada fila
      (DIS-14). Ahora se REORDENA CON PULSACIÓN LARGA sobre la fila entera (petición del dueño,
@@ -1431,13 +1436,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   /* Lo mismo para el filtro de categoría: sus sumas por día con la regla del desglose. En «meses»
      se acumula por mes sobre el histórico entero (para comparar con la misma categoría el mes
      anterior); en Mi ciclo / Rango / Todo, dentro de la ventana. Solo existe con filtro puesto. */
-  const catFilId=catFil&&catFil.id;
+  const catFilId=catFil&&catFil.id, catFilSub=catFil?catFil.sub:undefined;
   const cifraCat=useMemo(function(){
     if(!catFilId) return null;
     const months=preset==="months";
     const to=months||bounds.to===Infinity?Infinity:bounds.to+1;
-    return gastosCifraDias(stateDef, expensesDef, {cycle:null}, months?-Infinity:bounds.from, to, months, gastosFilaCat(catFilId));
-  },[catFilId,lapidasDef,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,preset,bounds,todayKey,madridDay]);
+    return gastosCifraDias(stateDef, expensesDef, {cycle:null}, months?-Infinity:bounds.from, to, months, gastosFilaCat(catFilId,catFilSub));
+  },[catFilId,catFilSub,state.subcats,lapidasDef,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,preset,bounds,todayKey,madridDay]);
   /* Las sumas de LO QUE SE VE con los filtros de la hoja (tanda 6: categorías, bancos o «Qué
      contar»): las mismas filas que la lista (`filtered`, misma referencia de cada gasto; si además
      hay búsqueda, también la cuenta) y, de ellas, las que la tarjeta no marca como «no cuenta» —
@@ -2000,9 +2005,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      mes que enseña Categorías, arriba del todo. Las categorías de la hoja de Filtros se sueltan:
      las dos a la vez podían dejar la lista vacía sin que la píldora dijera por qué. Sin vibración:
      es un toque normal; vibra la pulsación larga, que es la que abre el límite. */
-  const filtraCat=useCallback(function(id){
+  // `sub` (#817): undefined = la principal entera; "" = sin concretar; un id = esa sub.
+  const filtraCat=useCallback(function(id,sub){
     const h=hostDe(); if(h && h.scrollTop>0) h.scrollTo({top:0, behavior:"auto"});
-    setSel([]); setCatFil({id:id, ym:mesSelRef.current}); setSecc("movs");
+    setSel([]); setCatFil({id:id, sub:sub, ym:mesSelRef.current}); setSecc("movs");
   },[]);
   const quitaCatFil=useCallback(function(){ setCatFil(null); },[]);
   /* La fila de meses de Categorías y del filtro (fija, SPEC §2.1) CAMBIA el mes enseñado en vez de
@@ -2010,7 +2016,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const eligeMes=useCallback(function(ym){
     const v=ym===madridYmdParts(Date.now()).ym?null:ym;
     setMesSel(v);
-    setCatFil(function(c){ return c&&c.ym!==v?{id:c.id, ym:v}:c; });
+    setCatFil(function(c){ return c&&c.ym!==v?{id:c.id, sub:c.sub, ym:v}:c; });
     const h=hostDe(); if(h && h.scrollTop>0) h.scrollTo({top:0, behavior:"auto"});
   },[]);
   /* La fila de ciclos CAMBIA el ciclo enseñado (lista, cifra y desglose a la vez); con filtro de
@@ -2156,6 +2162,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return React.createElement("div",{key:id,className:"gx-secc","data-gx-secc":id,ref:function(el){ seccElRef.current[id]=el; },
       role:"tabpanel","aria-label":t(GX_SECC_TXT[id]),style:secc===id?null:GX_OCULTO,"aria-hidden":secc!==id}, hijo);
   };
+  /* SUBCATEGORÍAS EN CATEGORÍAS (#817, mockup 2). Solo las principales con alguna sub puesta en el
+     periodo: tocar su fila despliega el desglose (barra apilada + filas) en vez de filtrar; cada fila
+     filtra por su sub y «Ver todos» por la principal. Sin subs puestas, la fila filtra como siempre. */
+  const subsCats=useMemo(function(){ return subSpentByCat(stateDef,null,null,catsPeriod); },
+    [lapidasDef,state.subcats,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,catsPeriod,todayKey,madridDay]);
+  const [catAbierta,setCatAbierta]=useState(null);
   const catsMax=catBreakdown.reduce(function(m,r){ return Math.max(m,r.spent); },0);
   const cabVista=secc==="movs"?cab:cabSecc;
   /* La píldora del filtro (SPEC §4.1) y, a su lado, el chip del LÍMITE de esa categoría: la otra
@@ -2214,7 +2226,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
           React.createElement("button",{type:"button",className:"gx-fil-pil","data-cat":catFil.id,onClick:quitaCatFil,
               "aria-label":tf("gv5_fil_quitar",{x:catName(catFil.id)}),
               style:{background:(filCat.color||"#6CC688")+"26",borderColor:(filCat.color||"#6CC688")+"66",color:filCat.color}},
-            React.createElement("span",{className:"gx-fil-pil-t"},catName(catFil.id)+" · "+(filYm?cab.etiquetaMes(filYm):monthSummary.periodLabel)),
+            React.createElement("span",{className:"gx-fil-pil-t"},catName(catFil.id)+(catFil.sub!==undefined?" › "+(catFil.sub?subName(catFil.sub):t("sub_none")):"")+" · "+(filYm?cab.etiquetaMes(filYm):monthSummary.periodLabel)),
             React.createElement("span",{className:"gx-fil-x","aria-hidden":true},"✕")),
           React.createElement("button",{type:"button",className:"v4-chip gx-fil-lim"+(filManda&&filLim>0&&filQueda<0?" sobre":""),"data-testid":"gastos-filtro-limite",
             onClick:function(){ editCatBudget(catFil.id); }},filLimTxt))
@@ -2244,8 +2256,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
             const cat=catOf(row.id);
             const lim=row.limit;
             const pct=lim>0?Math.min(100, row.spent/lim*100):0;
-            return React.createElement("button",Object.assign({key:row.id,type:"button",className:"v4-gastos-cat gx-cat",
-                "data-cat":row.id},catPulsa(row.id)),
+            const subsRow=subsCats[row.id], abierta=!!subsRow&&catAbierta===row.id;
+            const pulsa=catPulsa(row.id);
+            if(subsRow) pulsa.onClick=function(){ if(Date.now()<largaHechaRef.current) return; setCatAbierta(function(a){ return a===row.id?null:row.id; }); };
+            const fila=React.createElement("button",Object.assign({key:"f",type:"button",className:"v4-gastos-cat gx-cat",
+                "data-cat":row.id,"aria-expanded":subsRow?abierta:undefined},pulsa),
               React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(cat.color||"#6CC688")+"22",color:cat.color}},cat.icon||""),
               React.createElement("span",{className:"gx-cat-txt"},
                 React.createElement("span",{className:"v4-gastos-cat-row"},
@@ -2259,6 +2274,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
                   // Sin límite, la barra es relativa a la categoría que más lleva: solo compara.
                   : React.createElement("span",{className:"gx-cat-rel","aria-hidden":true},
                       React.createElement("i",{style:{width:(catsMax>0?row.spent/catsMax*100:0)+"%",background:cat.color||"var(--mint)"}}))));
+            if(!subsRow) return React.createElement(React.Fragment,{key:row.id},fila);
+            return React.createElement(React.Fragment,{key:row.id},fila,
+              React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraCat}));
           })))),
     /* SUSCRIPCIONES (SPEC §6): bandeja de las que piden decisión (activas, sin pasar a Recibos, sin
        descartar ni dar de baja), una tarjeta por cada una y su ficha al tocarla. Vacía, lo dice en
@@ -2293,7 +2311,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(!skipSave && ex && editExp) saveEdit(ex);
         setDetailId(null); setEditExp(null);
       },
-      setCat:setCat, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:delExpense, saveEdit:saveEdit, saveNote:saveNote,
+      setCat:setCat, setSub:setSub, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:delExpense, saveEdit:saveEdit, saveNote:saveNote,
       resolveDup:resolveDup, separarGemelo:separarGemelo, recognizeWithdrawal:recognizeWithdrawal, withdrawalStatus:withdrawalStatus,confirmMonthlyInvestment:confirmMonthlyInvestment,monthlyStatus:monthlyStatus,
       recognizeOwnTransfer:recognizeOwnTransfer,ownTransferStatus:ownTransferStatus[state._historyOwner+"|"+detailId]||null,
       setIncomeTransfer:setIncomeTransfer,incomeTransferStatus:incomeTransferStatus[state._historyOwner+"|"+detailId]||null,
@@ -2500,13 +2518,38 @@ const GX_TANDA=30, GX_ANTES=3000, GX_COLCHON_FILAS=80;
    recalculaba para TODAS las filas ya pintadas (recibos, metas y deudas buscados en el estado),
    y el coste de bajar crecía con lo bajado. */
 let _gxFilaCache={s:null, k:null, m:null};
+/* Desglose de una principal por sus subs (#817): barra apilada y una fila por sub con importe y %.
+   Se pliega con grid-rows (siempre montado, para animar); cerrado no se puede tabular. */
+const GX_SUB_ALFA=["","cc","99","70","52"];
+function GxCatSubs({id, color, subs, abierta, onFiltra}){
+  const partes=subsOf(id).filter(function(k){ return subs[k]>0; }).map(function(k){ return {k:k, v:subs[k]}; })
+    .sort(function(a,b){ return b.v-a.v; });
+  if(subs[""]>0) partes.push({k:"", v:subs[""]});
+  const tot=partes.reduce(function(m,p){ return m+p.v; },0)||1;
+  const col=function(p,i){ return p.k===""?"var(--muted-2)":color+(i<GX_SUB_ALFA.length?GX_SUB_ALFA[i]:"40"); };
+  const ti=abierta?undefined:-1;
+  return React.createElement("div",{className:"gx-cat-subs"+(abierta?" open":""),"data-testid":"gastos-cat-subs-"+id,"aria-hidden":!abierta},
+    React.createElement("div",{className:"gx-cat-subs-in"},
+      React.createElement("span",{className:"gx-cat-subs-barra","aria-hidden":true},partes.map(function(p,i){
+        return React.createElement("i",{key:p.k||"_",style:{width:(p.v/tot*100)+"%",background:col(p,i)}}); })),
+      partes.map(function(p,i){
+        return React.createElement("button",{key:p.k||"_",type:"button",className:"gx-cat-sub",tabIndex:ti,
+            "data-testid":"gastos-cat-sub-"+(p.k||"none"),onClick:function(){ onFiltra(id,p.k); }},
+          React.createElement("i",{className:"gx-cat-sub-dot","aria-hidden":true,style:{background:col(p,i)}}),
+          React.createElement("span",{className:"gx-cat-sub-n"},p.k?subName(p.k):t("sub_none")),
+          React.createElement("span",{className:"gx-cat-sub-v num"},eur(p.v)),
+          React.createElement("small",{className:"gx-cat-sub-p"},Math.round(p.v/tot*100)+" %"));
+      }),
+      React.createElement("button",{type:"button",className:"gx-cat-subs-todo",tabIndex:ti,"data-testid":"gastos-cat-subs-todo-"+id,
+        onClick:function(){ onFiltra(id); }},t("sub_ver_todo")+" ›")));
+}
 function gxFilaInfo(e, s, l10n){
   const c=_gxFilaCache;
   if(c.s!==s || c.k!==l10n){ c.s=s; c.k=l10n; c.m=new WeakMap(); }
   let v=c.m.get(e);
   if(v) return v;
   const bucket=expenseBucket(e, s), gris=grisDeGasto(e, bucket);
-  const l=e.debtId&&filterSelLabel("debt:"+e.debtId,s.debts);
+  const l=e.debtId&&filterSelLabel("debt:"+e.debtId,s.debts)||subEtiqueta(e,s)||null;
   // En una aportación, la «etiqueta» es la meta (o el bróker): la fila suelta (buscando) y la gris dicen cuál.
   const recibo=gris==="meta"?metaEtiqueta(s,e):gris==="inversion"?inversionEtiqueta(s,e):reciboEtiqueta(s,e);
   v={ms:dateMs(e.date), bucket:bucket, gris:gris, l:l, recibo:recibo};
@@ -3281,7 +3324,7 @@ function expensePaymentLabelUI(state,e,kind,relation){
   var rows=(kind==="debt"?state.debts||[]:(state.fixed||[]).concat(state.oneoffs||[])).filter(function(x){return x&&x.id===id;});
   return rows.length===1&&String(rows[0].name||"").trim()?tf("f_link_unconfirmed",{name:rows[0].name}):"—";
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -3649,6 +3692,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setCuota
           amount:String(editExp.amount||"0"),amountEmpty:!editExp.amount,currency:"€",locked:auto,onLocked:lockedToast,focused:editaImporte&&!auto,
           concept:editExp.merchant,onConcept:function(v){ setEditExp(function(p){ return Object.assign({},p,{merchant:v}); }); },onConceptBlur:closeSave,fxHint:fxHint,
           payRow:payRow,afterMeta:afterMeta,categoryItems:fichaCats,allCategoryItems:catList,category:exp.category,
+          sub:subOf(exp,state),onSub:setSub?function(v){ setSub(exp,v); }:undefined,
           onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },adjustments:adjustments,
           numpadOpen:editaImporte&&!auto,onAmount:function(){ setAdjustOpen(null); setEditaImporte(function(v){ return !v; }); },onCloseNumpad:function(){ setEditaImporte(false); },
           numpad:React.createElement(NumPad,{value:editExp.amount,onChange:amountChange}),footer:footer,testPrefix:"exp"})
