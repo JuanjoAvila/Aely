@@ -7,6 +7,7 @@
  */
 import assert from "node:assert/strict";
 import vm from "node:vm";
+import fs from "node:fs";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const cli = loadPureLogicFromFile();
@@ -86,12 +87,12 @@ t("el filtro de la categoría acota por sub sin cambiar el de la principal", () 
 
 t("la etiqueta de la fila dice «Salud · Farmacia» solo si hay sub", () => {
   const st = { subcats: cli.subPon({}, farm, "farmacia") };
-  assert.equal(cli.subEtiqueta(farm, st), cli.catName("salud") + " · " + cli.subName("farmacia"));
+  assert.equal(cli.subEtiqueta(farm, st), ev("catName")("salud") + " · " + cli.subName("farmacia"));
   assert.equal(cli.subEtiqueta(dent, st), "");
 });
 
 t("i18n: cada sub y los textos nuevos existen en es/en/ca", () => {
-  const LANG = ev("LANG");
+  const LANG = { es: ev("LANG").es, en: JSON.parse(fs.readFileSync("public/i18n/en.json", "utf8")), ca: JSON.parse(fs.readFileSync("public/i18n/ca.json", "utf8")) };
   const ids = Object.values(ev("SUBCATS")).flat();
   for (const lang of ["es", "en", "ca"]) {
     for (const id of ids) assert.ok(LANG[lang]["sub_" + id], lang + " sin sub_" + id);

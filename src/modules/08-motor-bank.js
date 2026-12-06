@@ -5668,6 +5668,25 @@ function categorySpentByMonth(state, nowMs, hastaMs, selectedPeriod){
   });
 }
 
+/* Desglose de cada principal por sus subs (#817), con la misma ventana y regla que
+   `categorySpentByMonth`. Solo salen las principales con alguna sub puesta; "" = sin concretar. */
+function subSpentByCat(state, nowMs, hastaMs, selectedPeriod){
+  const period=selectedPeriod||budgetPeriodOf(state,nowMs);
+  const endMs=(hastaMs!=null && isFinite(hastaMs)) ? Number(hastaMs) : period.todayEndMs;
+  const by={}, con={};
+  (state.expenses||[]).forEach(function(e){
+    const ms=dateMs(e.date);
+    if(ms<period.startMs || ms>=endMs || !(e.amount>0) || !expenseCountsBudget(e, state)) return;
+    const id=catOf(e.category||"otros").id, v=subOf(e,state)||"";
+    if(v) con[id]=1;
+    const m=by[id]||(by[id]={});
+    m[v]=+((m[v]||0)+e.amount).toFixed(2);
+  });
+  const out={};
+  Object.keys(con).forEach(function(id){ out[id]=by[id]; });
+  return out;
+}
+
 /* INFORME DEL MES CERRADO (brief 2026-09-08). Primeros días del mes nuevo: tarjeta en Inicio
    con cifras del mes ANTERIOR (monthBudgetStats + hastaMs). Descartar = settings.closedMonthDismissed. */
 var CLOSED_MONTH_CARD_DAYS=5;

@@ -154,8 +154,9 @@ function gastosCifraDias(state, expenses, period, fromMs, toMs, porMes, fila){
    cuenta en el presupuesto, y la categoría tal como se PINTA (`catOf`: un id retirado suma en
    «Otros», como la fila de Categorías). Así el total del filtro es exactamente la cifra de su fila
    en Categorías, y la suma de los días del filtro, ese total. */
-function gastosFilaCat(id){
-  return function(e, st){ return e.amount>0 && catOf(e.category||"otros").id===id && expenseCountsBudget(e, st) ? e.amount : 0; };
+// `sub` (#817): undefined = toda la principal; "" = sin concretar; un id = solo esa sub.
+function gastosFilaCat(id, sub){
+  return function(e, st){ return e.amount>0 && catOf(e.category||"otros").id===id && (sub===undefined || (subOf(e,st)||"")===sub) && expenseCountsBudget(e, st) ? e.amount : 0; };
 }
 /* La regla por fila de los filtros de la hoja: solo lo que está en la lista (`filtrados`), y de
    ello lo que la tarjeta no pinta como «no cuenta» (recibos y cuotas, inversiones y traspasos, otro

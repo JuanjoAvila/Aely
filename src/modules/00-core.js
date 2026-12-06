@@ -442,6 +442,30 @@ const CAT_HOGAR_IN = { hogar_aporte:1 };
 const CAT_NEUTRAS = { inversion:1, traspaso:1, deudas:1, hogar_aporte:1 };
 const catOf = (id)=> id==="ingreso" ? INGRESO_CAT : (id==="inversion" ? INVERSION_CAT : (id==="traspaso" ? TRASPASO_CAT : (id==="deudas" ? DEUDA_CAT : (id==="hogar_aporte" ? APORTE_HOGAR_CAT : (CAT[id] || CAT.otros)))));
 const catName = (id)=> t("cat_"+(catOf(id).id));   // nombre traducido de la categoría
+/* SUBCATEGORÍAS OPCIONALES (#817, 06/12: «lo de las subcategorias me gusta»). La principal no cambia
+   (presupuestos, límites, filtros y servidor leen solo `category`). La sub vive en `state.subcats`
+   (clave del gasto → id) y viaja con el estado como `merchantAlias`: sin columna en `expenses`,
+   ningún upsert de un móvil viejo la puede borrar. Una sub solo vale bajo su principal. El súper,
+   que es la de por defecto al apuntar, no tiene: Apuntar se ve igual que antes. */
+const SUBCATS={bares:["cafe","restaurante","delivery"],salud:["farmacia","dentista","optica","medico"],
+  coche:["taller","itv","lavado","ruedas"],hogar:["muebles","reformas","limpieza"],ocio:["conciertos","museos","parques"],
+  compras:["electronica","libros","online"],mascotas:["veterinario","pienso"],viajes:["alojamiento","vuelos","actividades"],
+  deporte:["gimnasio","equipamiento"],seguros:["seg_coche","seg_hogar","seg_salud","seg_vida"],educacion:["cursos","material"]};
+function subsOf(cat){ return Object.prototype.hasOwnProperty.call(SUBCATS,cat)?SUBCATS[cat]:[]; }
+function resolveSub(cat,sub){ return sub&&subsOf(cat).indexOf(sub)>=0?sub:null; }
+function subOf(e,s){
+  const m=s&&s.subcats;
+  return e&&m&&typeof m==="object"?resolveSub(e.category,m[keyOfExpense(e)]):null;
+}
+function subPon(map,e,sub){
+  const k=keyOfExpense(e),v=sub==null?null:resolveSub(e&&e.category,sub);
+  if(sub!=null&&!v) return map;
+  const out=Object.assign({},map||{});
+  if(v) out[k]=v; else delete out[k];
+  return out;
+}
+function subName(id){ return t("sub_"+id); }
+function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
