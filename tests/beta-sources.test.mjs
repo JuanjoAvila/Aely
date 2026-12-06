@@ -7143,12 +7143,56 @@ const sourceBeta279=sourceAt("3165c361ac9c71d6a4b99bfbee0b327bf1217a49");
 const sourceBeta281=sourceAt("f3b0a0576db069d388312b782ca2f36b8f6d93fe");
 // La 284 servida (cabeza de beta antes de la 285): 3da533a72, la 284 con el rojo de la 283 arreglado. Catálogo281 pasa a histórico con la 285.
 const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
+// La 285 servida (cabeza de beta antes de dos correos): 409e7150c. Catálogo284 pasa a histórico con el cliente de dos correos.
+const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
+// Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
+// claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
+// `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
+// Registro: solo sumas al final de los alcances que llegan a la nube, cada una dependencia real del alcance (función o dato
+// leído), y los métodos nuevos de `cloud` al final de los suyos. La lista exacta queda fijada por su huella.
+test("Dos correos sobre la 285: sin nota nueva, el registro solo suma al final lo que leen los alcances que llegan a la nube, declara las vivas que cambian y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta285("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta285("scripts/beta-sources.json"));
+  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta285(f));
+  assert.equal(before[0].v,"4.26.285");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.deepEqual(notes,before,"sin nota nueva: la versión la sube quien integre");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const METODOS=["datosMiDueno","datosSabido","peekStateRevision","datosUid","datosDudoso"],sinMiembros=x=>x&&x.members?{...x,members:undefined}:x;
+  const fns=logicFunctions(source),dat=logicData(source),suma=[],metodos=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length).map(sinMiembros),a.map(sinMiembros),id+"."+capa+": lo de la 285 intacto y delante");
+    a.forEach((u,i)=>{if(!(u&&u.members))return;const m=b[i].members;
+      assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": métodos de antes intactos y delante");
+      for(const x of m.slice(u.members.length)){assert.ok(METODOS.includes(x),id+": método nuevo "+x);metodos.push(id+"|"+capa+"|"+x);}});
+    const nuevas=b.slice(a.length);if(!nuevas.length)continue;
+    const deps=new Set(scopeDependencies(registro[id],source,fns).map(fn=>fn.file+"|"+fn.name));
+    const datos=new Set(scopeDataDependencies(registro[id],source,fns,dat).map(v=>v.file+"|"+v.name));
+    for(const u of nuevas){
+      assert.ok(u.function?deps.has(u.file+"|"+u.function):datos.has(u.file+"|"+u.data),id+": suma "+(u.function||u.data)+" sin leerlo");
+      suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+    }
+  }
+  const huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  assert.deepEqual([suma.length,new Set(suma.map(s=>s.split("|")[0])).size,metodos.length],[1860,132,33],"1860 dependencias sumadas en 132 alcances y 33 métodos de `cloud`");
+  assert.deepEqual([huella(suma),huella(metodos)],["9363ad86d2f67f9dc947389303bd1d4dd4730ae225b5ce1d6cad7df31486d223","7e5e85245cde9a1f3bf4dc6508b9c3f05335d313cb8d732a6970ced335397617"],"la lista exacta de sumas y de métodos");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Las trece llegan a la nube (sincronizan estado o gastos) y su registro suma el uid de los datos: vuelven a pedir revisión.
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas llegan a la nube");
+  assert.equal(source("android/app/build.gradle"),antes("android/app/build.gradle"),"sin Java nuevo");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.285 (06/12/2026): sobre la 4.26.284, en `claude/integra-285`: #794 (Ropa y calzado, Seguros, Deporte y Comisiones
 // bancarias, solo para altas con `categoriaNuevaDeAlta`) y la APK 68 (`build.gradle` y `apk.json` de beta). Nota sin tanda
 // nueva. Registro: solo sumas al final de cada alcance (107 en 107 alcances, los que llegan a `mobilityCategoryOfNewMerchant`).
-test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68",()=>{
+test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68 (histórico desde dos correos)",()=>{
   const before=JSON.parse(sourceBeta284("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta284("scripts/beta-sources.json"));
-  const source=f=>nl(read(f));
+  const source=f=>nl(sourceBeta285(f));
   assert.equal(before[0].v,"4.26.284");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
@@ -7523,41 +7567,13 @@ test("Catálogo274 histórico abre la nota 4.26.274 sin tanda nueva, declara las
   assert.ok(w7.some(u=>u.function==="debtPaymentState")&&!w7.some(u=>u.function==="centimosRedondeo"),"beta-247 llegaba al pago sin el redondeo");
   w7.push({file:M8,function:"centimosRedondeo"},{file:M8,data:"CENTIMOS_REDONDEO"});
   assert.deepEqual(Object.keys(esperado).filter(k=>(esperado[k].web||[]).some(u=>u.function==="debtPaymentState")&&!esperado[k].web.some(u=>u.function==="centimosRedondeo")),[],"todo alcance que llega al pago vigila el redondeo");
-  // Cartera compartida (rama ios, p2c/p2d): las escrituras y la bajada salen con el uid de los DATOS (`mcDataUid`), y lo
-  // leen auth-disposal y las funciones de la nube a las que llega Inicio. Los dos alcances lo suman al final, con su mapa y sus constantes.
-  const C0="src/modules/00-core.js",datosUid=[{file:C0,function:"mcDataUid"},{file:C0,function:"mcDataUidDe"},{file:C0,function:"mcDatosMapa"},{file:C0,data:"MC_DATOS_KEY"},{file:C0,data:"MC_DATOS_CLIENTE"},{file:C0,data:"MC_UUID_RE"}];
-  for(const id of ["inc-0710-auth-disposal","inicio-patrimonio-flujos"]){
-    assert.ok(!esperado[id].web.some(u=>u.function==="mcDataUid"),id+" no vigilaba el uid de datos en la 273");
-    esperado[id].web.push(...structuredClone(datosUid));
-  }
-  // p6-ack-du (05/12/2026): al cerrar sesión auth-disposal borra los conflictos de Metas/Plan con `cloud.datosUid` (la
-  // invitada los guarda a nombre del dueño de los DATOS), así que vigila también ese método, al final de los suyos.
-  esperado["inc-0710-auth-disposal"].web.find(u=>u.data==="cloud"&&u.members).members.push("datosUid");
-  // Y el resto (verificador de p2d, 04/12/2026): las funciones de la nube salen ahora con el uid de los DATOS, preguntan de quién
-  // son (`datosMiDueno`, `datosSabido`), sondean la revisión (`peekStateRevision`, STATE_PEEK_MS) y mezclan a tres vías
-  // (`estadoSyncPull`, ESTADO3_*). Los 130 alcances que llegan a la nube lo suman AL FINAL; lo anterior queda intacto y
-  // delante, y cada pieza nueva es una dependencia real del alcance (función o dato leído, o método de `cloud` usado).
-  const nuevos=Object.keys(registro).filter(id=>JSON.stringify(registro[id])!==JSON.stringify(esperado[id]));
-  assert.equal(nuevos.length,130,"los alcances que llegan a la nube de la cartera compartida");
-  for(const id of nuevos){
-    const antes=esperado[id].web,ahora=registro[id].web,sinMiembros=x=>x.members?{...x,members:undefined}:x;
-    assert.deepEqual(ahora.slice(0,antes.length).map(sinMiembros),antes.map(sinMiembros),id+": lo anterior intacto y delante");
-    const deps=new Set(scopeDependencies(registro[id],source).map(fn=>fn.file+"|"+fn.name));
-    const datos=new Set(scopeDataDependencies(registro[id],source,logicFunctions(source),logicData(source)).map(v=>v.file+"|"+v.name));
-    for(const u of ahora.slice(antes.length))assert.ok(u.function?deps.has(u.file+"|"+u.function):datos.has(u.file+"|"+u.data),id+": suma "+(u.function||u.data)+" sin leerlo");
-    const c0=antes.find(x=>x.members),c1=ahora.find(x=>x.members);
-    if(c0){assert.deepEqual(c1.members.slice(0,c0.members.length),c0.members,id+": métodos de antes intactos");
-      for(const m of c1.members.slice(c0.members.length))assert.ok(["datosMiDueno","datosSabido","peekStateRevision","datosUid","datosDudoso"].includes(m),id+": método nuevo "+m);}
-    esperado[id]=registro[id];
-  }
-  assert.deepEqual(registro,esperado,"el registro suma metaTarjeta en beta-266, el redondeo en beta-247 y el uid de datos en auth-disposal e Inicio");
+  assert.deepEqual(registro,esperado,"el registro suma metaTarjeta en beta-266 y el redondeo en beta-247");
   const L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,f=>nl(sourceBeta273(f)),L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   // El cuadre toca el reparto (17), Plan › Deudas y Metas (18), la tarjeta de Inicio (03), «¿Te llega?» (08/14) y el pago de
   // una cuota con varias piezas a mano (`debtPaymentState`, 08), que vigilan doce de las trece: vuelven a pedir revisión.
-  // beta-246 no alcanza el cuadre, pero sí `goalSyncSnapshot`, que en la rama ios deja fuera `_stateSync` (la fusión a tres
-  // vías del estado, f4fc5e6d5): también vuelve a pedir revisión.
-  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"cambian las que vigilan el motor de recibos y deudas");
+  // beta-246 no lo alcanza.
+  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-245","beta-244","beta-243","dinero-242"],"cambian las que vigilan el motor de recibos y deudas");
   // Sin Java nuevo: sigue la APK 66 que salió con la 270.
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
