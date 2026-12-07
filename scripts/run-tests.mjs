@@ -63,6 +63,7 @@ const steps = [
   ["recibos-manual-pausa", ["node", "tests/recibos-manual-pausa.test.mjs"]],
   ["tr-notis-sordo", ["node", "tests/tr-notis-sordo.test.mjs"]],
   ["pro03-receipt-eve-forecast", ["node", "tests/pro03-receipt-eve-forecast.test.mjs"]],
+  ["recibos-vispera-cambio-de-mes", ["node", "tests/recibos-vispera-cambio-de-mes.test.mjs"]],
   ["pr297-r2-plan-sync", ["node", "--test", "--test-concurrency=1", "tests/pr297-r2-plan-sync.test.mjs"]],
   ["fin04-commit", ["node", "--test", "--test-concurrency=1", "tests/fin04-commit.test.mjs"]],
   ["fin36-debt-madrid-month", ["node", "tests/fin36-debt-madrid-month.test.mjs"]],
