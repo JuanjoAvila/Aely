@@ -327,6 +327,14 @@ public class MiCarteraPlugin extends Plugin {
     public void installApk(PluginCall call) {
         final String url = call.getString("url", "");
         if (url == null || url.isEmpty()) { call.reject("falta url"); return; }
+        // Variante Play (Col.1 #7): no lleva REQUEST_INSTALL_PACKAGES; las versiones llegan por Play.
+        if (BuildConfig.PLAY) {
+            JSObject r = new JSObject();
+            r.put("ok", false);
+            r.put("play", true);
+            call.resolve(r);
+            return;
+        }
         final Context ctx = getContext();
         // Android 8+: sin el permiso "instalar apps desconocidas" el instalador ni se abre.
         // Lo llevamos a su ajuste (es un toggle por app, se concede UNA vez) y la web reintenta.
