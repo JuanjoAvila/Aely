@@ -92,6 +92,14 @@ Deno.serve(withCors(async (req: Request) => {
     return json({ ok: true, category: "otros", source: "kw", ai: false });
   }
 
+  /* CONSENTIMIENTO (privacidad-openai, OK suyo 06/12): el nombre del comercio solo sale hacia
+     OpenAI si la petición trae `aiOk:true`, que un cliente solo puede poner tras un consentimiento
+     expreso. La app actual no llama aquí (clasifica en local; e2e apuntar-sugerencia lo vigila).
+     Sin él: palabras clave y «otros», como sin clave. Lo cuenta public/privacy*.html. */
+  if (input.body.aiOk !== true) {
+    return json({ ok: true, category: "otros", source: "kw", ai: "consent" });
+  }
+
   /* FRENO POR USUARIO SOLO EN EL CAMINO DE PAGO (13/9, SEC-02 y brief «sugerir al escribir»).
      Hasta ahora esto se pedía a mano, gasto a gasto. En cuanto Apuntar lo pida al escribir el
      concepto, un bucle del cliente o un dedo nervioso serían llamadas al LLM que cuestan dinero.
