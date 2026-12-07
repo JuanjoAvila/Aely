@@ -84,6 +84,16 @@ export function norm(s: string): string {
 // se escaneaba como frase y «BAR STOP» se tiraba por «stop» (28/11/2026).
 const TRAS_EN = /\b(?:en|at)\s+(.+)$/i;
 
+// Epoch SOLO si son todo dígitos. Antes `parseInt` leía «2026-12-03T10:00…» como 2026 ms (1970):
+// los Atajos de iPhone mandan fecha ISO (2026-12-06). Android manda epoch ms y no cambia.
+// Basura o vacío: la hora de llegada, como siempre.
+export function parseFecha(t: string): string {
+  const s = String(t ?? "").trim();
+  const n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
+  const d = !isNaN(n) && n > 0 ? new Date(n) : new Date(s);
+  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+}
+
 /**
  * Deja el texto de la noti en condiciones de guardarse (2026-08-06).
  *

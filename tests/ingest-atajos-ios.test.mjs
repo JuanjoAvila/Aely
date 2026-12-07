@@ -105,11 +105,10 @@ await t("`evento` con caracteres no válidos cae al camino viejo y esconde la 2�
   assert.equal(filasGasto(env).length, 1);
 });
 
-await t("TRAMPA conocida: `fecha` ISO se lee como 1970 (por eso el Atajo NO manda fecha)", async () => {
+await t("`fecha` ISO se lee bien (antes caía en 1970; el Atajo igualmente NO la manda)", async () => {
   const env = env0();
   const r = await post(env, { ...atajo("MERCADONA", "1,00 €", "ios-iso"), fecha: "2026-12-03T10:00:00+01:00" });
-  // Si alguien arregla parseFecha (diff en docs/ios/ATAJOS.md), este caso pasará a 2026: actualizar doc y test.
-  assert.equal(r.data.fecha.slice(0, 4), "1970");
+  assert.equal(r.data.fecha.slice(0, 10), "2026-12-03");
   const ms = await post(env0(), { ...atajo("MERCADONA", "1,00 €", "ios-ms"), fecha: "1796295600000" });
   assert.equal(ms.data.fecha.slice(0, 10), "2026-12-03");
 });

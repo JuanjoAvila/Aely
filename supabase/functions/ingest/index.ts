@@ -35,7 +35,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
   categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
-  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
+  limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, parseFecha, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
 import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaEventoOrdinal, sourceIngestOrdinal, ordinalEvento } from "../_shared/ingest_identity.ts";
@@ -47,12 +47,6 @@ import { readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, wid
 import {
   INGEST_MAX_BODY, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
 } from "../_shared/entrada.ts";
-
-function parseFecha(t: string): string {
-  const n = parseInt(t);
-  const d = !isNaN(n) && n > 0 ? new Date(n) : new Date(t);
-  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
-}
 
 Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });

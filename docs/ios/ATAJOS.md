@@ -11,7 +11,7 @@ EN iPHONE REAL**: toques y formato de variables según iOS 17, pendientes de con
 - Importe: número + símbolo o código, en cualquier orden y separador (`wallet.ts:54-98`). «12,50 €», «1.234,56 €», «€12.50», «EUR 12.50» valen; «12,50» sin moneda, «0,00 €» o vacío → `200 {skipped:true, error:"wallet: sin importe reconocible"}`, no se apunta (`index.ts:163`).
 - Otra divisa: se convierte con los tipos de la app; sin tipo no se apunta (`index.ts:165-178`).
 - `evento`: solo `[A-Za-z0-9_-]`, máx. 160 (`_shared/ingest_identity.ts:26-31`). Mismo evento otra vez → `200 {dup:true, ack}` sin fila nueva (`index.ts:132-139`). Un evento no válido cae al camino viejo, que ESCONDE una segunda compra igual el mismo día (test lo demuestra).
-- `fecha`: NO mandarla; el servidor pone la hora de llegada. Una fecha ISO se lee como 1970 (`index.ts:49-53`: `parseInt("2026-12-03T…")` = 2026 ms). Epoch en ms sí funciona.
+- `fecha`: NO mandarla; el servidor pone la hora de llegada. Una fecha ISO y el epoch en ms se leen bien (`parseFecha` en `_shared/ingest_logic.ts`; hasta 06/12 la ISO caía en 1970).
 - OK → `200 {ok:true, tipo:"gasto", fecha, importe, comercio, cat, …}` (`index.ts:511`).
 
 ## Cuerpo JSON exacto que manda el Atajo
