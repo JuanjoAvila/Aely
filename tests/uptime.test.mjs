@@ -9,12 +9,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
-  APP_URL, FUNCION, comprobar, decidir, ejecutar, redactar, urlSupabase,
+  APP_URL, FUNCION, VERSION_URL, REST_RUTA, comprobar, configPublica, envConPublica, decidir, ejecutar, redactar, urlSupabase,
 } from "../scripts/uptime.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const CLAVE = "anon-de-prueba-9f3c1a";
 const BASE = "https://proyecto.supabase.co";
+const VERSION_JSON = JSON.stringify({ version: "4.26.285", url: "https://x/bundle.zip" });
 
 function envBase(extra) {
   return { SUPABASE_URL: BASE, SUPABASE_ANON_KEY: CLAVE, ...extra };
@@ -28,8 +29,9 @@ function fetchSano() {
   const vistas = [];
   const fetchImpl = async (url, init = {}) => {
     vistas.push({ url: String(url), method: init.method, headers: init.headers || {}, redirect: init.redirect });
+    if (String(url) === VERSION_URL) return respuesta(200, VERSION_JSON);
     if (String(url) === APP_URL) return respuesta(200, "<!doctype html><title>Aely</title><p>hola</p>");
-    if (String(url) === BASE + "/rest/v1/") return respuesta(200, "{\"openapi\":\"3.0.0\"}");
+    if (String(url) === BASE + REST_RUTA) return respuesta(200, "[]");
     if (String(url) === BASE + "/functions/v1/" + FUNCION) return respuesta(200, "ok");
     throw new Error("url inesperada " + url);
   };
@@ -73,14 +75,18 @@ await t("sano: 200 con título, REST 2xx y OPTIONS de la función sin 5xx", asyn
   assert.equal(r.ok, true);
   assert.equal(r.configurado, true);
   assert.deepEqual(r.fallos, []);
-  assert.equal(vistas.length, 3);
+  assert.equal(vistas.length, 4);
   const pagina = vistas[0];
+  const version = vistas[1];
+  assert.equal(version.url, VERSION_URL);
+  assert.equal(version.headers.apikey, undefined, "version.json no recibe la clave");
+  vistas.splice(1, 1);
   assert.equal(pagina.url, APP_URL);
   assert.equal(pagina.method, "GET");
   assert.equal(pagina.headers.apikey, undefined, "la página no recibe la clave");
   assert.equal(pagina.headers.Authorization, undefined);
   const rest = vistas[1];
-  assert.equal(rest.url, BASE + "/rest/v1/");
+  assert.equal(rest.url, BASE + REST_RUTA);
   assert.equal(rest.redirect, "manual");
   assert.equal(rest.headers.apikey, CLAVE);
   const fn = vistas[2];
@@ -96,6 +102,7 @@ await t("sano: 200 con título, REST 2xx y OPTIONS de la función sin 5xx", asyn
 
 await t("un 401 de la función no es caída; un 5xx sí", async () => {
   const fetchImpl = async (url) => {
+    if (String(url) === VERSION_URL) return respuesta(200, VERSION_JSON);
     if (String(url) === APP_URL) return respuesta(200, "<title>Aely</title>");
     if (String(url).includes("/rest/v1/")) return respuesta(200, "{}");
     return respuesta(401, "unauthorized");
@@ -114,6 +121,7 @@ await t("un 401 de la función no es caída; un 5xx sí", async () => {
 await t("dos intentos mal y el tercero bien siguen siendo sano", async () => {
   let pagina = 0;
   const fetchImpl = async (url) => {
+    if (String(url) === VERSION_URL) return respuesta(200, VERSION_JSON);
     if (String(url) === APP_URL) {
       pagina++;
       if (pagina < 3) throw new Error("blip " + CLAVE);
@@ -152,7 +160,7 @@ await t("caída: la segunda vez abre «Caída: …»; la primera no", async () =
   });
   assert.equal(dos.codigo, 1);
   assert.equal(dos.accion, "abrir");
-  assert.equal(dos.titulo, "Caída: página, base de datos, función de ayuda");
+  assert.equal(dos.titulo, "Caída: página, versión publicada, base de datos, función de ayuda");
   assert.match(dos.cuerpo, /dos veces seguidas/);
   assert.match(dos.cuerpo, /No hay datos de cuentas/);
   const crear = segunda.llamadas.find((a) => a[0] === "issue" && a[1] === "create");
@@ -174,7 +182,7 @@ await t("si ya hay un issue con la etiqueta, comenta y no abre otro", async () =
   });
   const out = await ejecutar({
     env: envBase(), forzarGh: true, gh, reintentos: 0, timeoutMs: 50, log: () => {},
-    fetch: async (url) => String(url) === APP_URL ? respuesta(200, "<title>Aely</title>") : respuesta(500, "x"),
+    fetch: async (url) => String(url) === VERSION_URL ? respuesta(200, VERSION_JSON) : String(url) === APP_URL ? respuesta(200, "<title>Aely</title>") : respuesta(500, "x"),
   });
   assert.equal(out.accion, "comentar");
   assert.equal(out.titulo, "Caída: base de datos, función de ayuda");
@@ -275,7 +283,7 @@ await t("el workflow vigila con cron, dispatch y los nombres de supabase.yml", a
   assert.match(yml, /workflow_dispatch:/);
   assert.match(yml, /vars\.SUPABASE_URL/);
   assert.match(yml, /vars\.SUPABASE_PROJECT_REF/);
-  assert.match(yml, /secrets\.SUPABASE_ANON_KEY/);
+  assert.doesNotMatch(yml, /secrets\.SUPABASE_ANON_KEY/, "sin secretos nuevos: la clave anon sale del cliente");
   assert.match(yml, /github\.token/);
   assert.doesNotMatch(yml, /secrets\.SUPABASE_ACCESS_TOKEN/);
   assert.doesNotMatch(yml, /secrets\.SUPABASE_DB_PASSWORD/);
@@ -286,6 +294,68 @@ await t("el workflow vigila con cron, dispatch y los nombres de supabase.yml", a
   assert.match(yml, /actions\/setup-node@[0-9a-f]{40}/);
   const pasos = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
   assert.match(pasos, /\["uptime", \["node", "tests\/uptime\.test\.mjs"\]\]/);
+});
+
+await t("version.json: 404 o sin versión es caída; con versión, sano", async () => {
+  const base = async (url) => {
+    if (String(url) === APP_URL) return respuesta(200, "<title>Aely</title>");
+    if (String(url).includes("/rest/v1/")) return respuesta(200, "{}");
+    return respuesta(200, "ok");
+  };
+  for (const [st, body, ok] of [[404, "no", false], [200, "{\"url\":\"x\"}", false], [200, "<html>", false], [200, VERSION_JSON, true]]) {
+    const r = await comprobar({
+      env: envBase(), reintentos: 0, timeoutMs: 50,
+      fetch: async (url) => String(url) === VERSION_URL ? respuesta(st, body) : base(url),
+    });
+    assert.equal(r.ok, ok, st + " " + body);
+    if (!ok) assert.deepEqual(r.fallos.map((f) => f.id), ["version"]);
+  }
+});
+
+await t("sin secreto: URL y clave anon salen de 00-core.js, el secreto manda si está", async () => {
+  const core = fs.readFileSync(path.join(root, "src/modules/00-core.js"), "utf8");
+  const pub = configPublica(core);
+  assert.match(pub.SUPABASE_URL, /^https:\/\/[a-z0-9]+\.supabase\.co$/);
+  assert.ok(pub.SUPABASE_ANON_KEY.length > 20);
+  const env = envConPublica({}, core);
+  assert.equal(env.SUPABASE_URL, pub.SUPABASE_URL);
+  assert.equal(env.SUPABASE_ANON_KEY, pub.SUPABASE_ANON_KEY);
+  const conSecreto = envConPublica({ SUPABASE_ANON_KEY: CLAVE, SUPABASE_URL: BASE }, core);
+  assert.equal(conSecreto.SUPABASE_ANON_KEY, CLAVE);
+  assert.equal(conSecreto.SUPABASE_URL, BASE);
+  assert.deepEqual(configPublica(""), { SUPABASE_URL: "", SUPABASE_ANON_KEY: "" });
+});
+
+await t("workflow y script sin secretos nuevos ni correo personal", async () => {
+  const yml = fs.readFileSync(path.join(root, ".github/workflows/uptime.yml"), "utf8");
+  const script = fs.readFileSync(path.join(root, "scripts/uptime.mjs"), "utf8");
+  for (const txt of [yml, script]) {
+    assert.doesNotMatch(txt, /@(gmail|hotmail|outlook|yahoo|icloud)\./i);
+    assert.doesNotMatch(txt, /eyJ[A-Za-z0-9_-]{10,}/);
+  }
+  const secretos = [...yml.matchAll(/secrets\.([A-Z0-9_]+)/g)].map((m) => m[1]);
+  assert.deepEqual(secretos, []);
+});
+
+await t("REST: 42501 de Postgres es base viva; 401 de clave mala o 5xx, caída", async () => {
+  const resto = async (url) => {
+    if (String(url) === VERSION_URL) return respuesta(200, VERSION_JSON);
+    if (String(url) === APP_URL) return respuesta(200, "<title>Aely</title>");
+    return respuesta(200, "ok");
+  };
+  const casos = [
+    [401, JSON.stringify({ code: "42501", message: "permission denied" }), true],
+    [401, JSON.stringify({ message: "Invalid API key" }), false],
+    [404, JSON.stringify({ code: "PGRST205" }), false],
+    [503, "down", false],
+  ];
+  for (const [st, body, ok] of casos) {
+    const r = await comprobar({
+      env: envBase(), reintentos: 0, timeoutMs: 50,
+      fetch: async (url) => String(url).includes("/rest/v1/") ? respuesta(st, body) : resto(url),
+    });
+    assert.equal(r.ok, ok, st + " " + body);
+  }
 });
 
 console.log(n + " ✓");

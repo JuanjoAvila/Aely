@@ -2,7 +2,9 @@ name: Uptime
 
 # Cada cuarto de hora, en un minuto que no es en punto, para no coincidir con el
 # resto de crons. Una sola caída no abre issue: el script espera a la pasada
-# anterior. La clave anon entra por secreto; este fichero no lleva ningún valor.
+# anterior. Comprueba la página, version.json (OTA), el REST y una función.
+# Sin secretos nuevos: la URL y la clave anon (pública, con RLS) las lee el
+# script de src/modules/00-core.js; este fichero no lleva ningún valor.
 #
 # supabase.yml usa SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD y
 # SUPABASE_PROJECT_REF. Aquí se reutiliza el project ref. El token de gestión y
@@ -37,10 +39,9 @@ jobs:
         with:
           node-version: 20
 
-      - name: Comprobar página, base y función
+      - name: Comprobar página, version.json, base y función
         env:
           GH_TOKEN: ${{ github.token }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: node scripts/uptime.mjs

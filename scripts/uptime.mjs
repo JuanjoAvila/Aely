@@ -18,10 +18,13 @@
  * issue. Uno suelto no: un timeout no es una caída. Al volver, se cierra.
  */
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const APP_URL = "https://juanjoavila.github.io/Aely/";
+/** Manifiesto del OTA: si falta o no trae versión, los móviles no se actualizan. */
+export const VERSION_URL = APP_URL + "version.json";
 export const FUNCION = "help-assistant";
 export const TIMEOUT_MS = 10_000;
 export const REINTENTOS = 2;
@@ -101,15 +104,61 @@ async function comprobarPagina(fetchImpl, timeoutMs) {
   return { ok, detalle: ok ? "ok" : detalleDe(hecho.status, hecho.status === 200 ? tituloOk : undefined) };
 }
 
+async function comprobarVersion(fetchImpl, timeoutMs) {
+  const hecho = await unaVez(fetchImpl, VERSION_URL, { method: "GET", redirect: "follow", headers: { Accept: "application/json" } }, timeoutMs);
+  if (!hecho.res) return { ok: false, detalle: hecho.detalle || "sin respuesta" };
+  if (hecho.status !== 200) { await descartar(hecho.res); return { ok: false, detalle: "HTTP " + hecho.status }; }
+  let datos = null;
+  try { datos = JSON.parse(await hecho.res.text()); }
+  catch { datos = null; }
+  const ok = !!(datos && /^\d+\.\d+\.\d+$/.test(String(datos.version || "")));
+  return { ok, detalle: ok ? "ok" : "HTTP 200 sin versión" };
+}
+
+/**
+ * La URL y la clave anon ya son públicas: van en `src/modules/00-core.js`
+ * (protegidas con RLS). Si el workflow no trae secreto, se leen de ahí, así
+ * que no hace falta crear ninguno. Nunca se imprimen.
+ */
+export function configPublica(texto) {
+  const s = String(texto || "");
+  const url = (s.match(/SUPABASE_URL:\s*"([^"]+)"/) || [])[1] || "";
+  const key = (s.match(/SUPABASE_ANON_KEY:\s*"([^"]+)"/) || [])[1] || "";
+  return { SUPABASE_URL: url, SUPABASE_ANON_KEY: key };
+}
+
+export function envConPublica(env, textoCore) {
+  const out = { ...(env || {}) };
+  const pub = configPublica(textoCore);
+  if (!String(out.SUPABASE_ANON_KEY || "").trim() && pub.SUPABASE_ANON_KEY) out.SUPABASE_ANON_KEY = pub.SUPABASE_ANON_KEY;
+  if (!urlSupabase(out) && pub.SUPABASE_URL) out.SUPABASE_URL = pub.SUPABASE_URL;
+  return out;
+}
+
+/**
+ * La raíz `/rest/v1/` (OpenAPI) ya solo la abre la service_role: con la anon
+ * contesta 401 siempre, aunque todo esté bien. Se pide una tabla real con
+ * `limit=0`: un 2xx vale, y un 401/403 con código 42501 también, porque ese
+ * «sin permiso» lo da Postgres en persona (la base está viva). Sin filas.
+ */
+export const REST_RUTA = "/rest/v1/app_events?select=id&limit=0";
+
 async function comprobarRest(fetchImpl, base, key, timeoutMs) {
-  const hecho = await unaVez(fetchImpl, base + "/rest/v1/", {
+  const hecho = await unaVez(fetchImpl, base + REST_RUTA, {
     method: "GET",
     redirect: "manual",
     headers: { apikey: key, Authorization: "Bearer " + key, Accept: "application/json" },
   }, timeoutMs);
-  if (hecho.res) await descartar(hecho.res);
   if (!hecho.status) return { ok: false, detalle: hecho.detalle || "sin respuesta" };
-  const ok = hecho.status >= 200 && hecho.status < 300;
+  if (hecho.status >= 200 && hecho.status < 300) { await descartar(hecho.res); return { ok: true, detalle: "ok" }; }
+  let codigo = "";
+  if (hecho.status === 401 || hecho.status === 403) {
+    try { codigo = String((JSON.parse(await hecho.res.text()) || {}).code || ""); }
+    catch { codigo = ""; }
+  } else {
+    await descartar(hecho.res);
+  }
+  const ok = codigo === "42501";
   return { ok, detalle: ok ? "ok" : "HTTP " + hecho.status };
 }
 
@@ -145,6 +194,7 @@ export async function comprobar(opts) {
   }
   const piezas = [
     ["pagina", "página", () => comprobarPagina(fetchImpl, timeoutMs)],
+    ["version", "versión publicada", () => comprobarVersion(fetchImpl, timeoutMs)],
     ["rest", "base de datos", () => comprobarRest(fetchImpl, base, key, timeoutMs)],
     ["funcion", "función de ayuda", () => comprobarFuncion(fetchImpl, base, key, timeoutMs)],
   ];
@@ -307,9 +357,13 @@ function ghReal(args) {
 
 const esMain = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
 if (esMain) {
-  const secretos = [process.env.SUPABASE_ANON_KEY, process.env.GITHUB_TOKEN, process.env.GH_TOKEN].filter(Boolean);
+  let core = "";
+  try { core = fs.readFileSync(path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), "src/modules/00-core.js"), "utf8"); }
+  catch { core = ""; }
+  const env = envConPublica(process.env, core);
+  const secretos = [env.SUPABASE_ANON_KEY, process.env.GITHUB_TOKEN, process.env.GH_TOKEN].filter(Boolean);
   ejecutar({
-    env: process.env,
+    env,
     fetch: globalThis.fetch,
     gh: ghReal,
     log: (l) => console.log(l),
