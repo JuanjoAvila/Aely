@@ -19,7 +19,11 @@ Deno.test("…y el ruido de TR se sigue tirando igual", () => {
   // El redondeo YA invertido dejó de ser ruido el 16/11/2026: entra en Inversión (ver abajo).
   assertEquals(clasificar("Se ha invertido tu redondeo de 0,42 € en iShares Core", ""), "inversion");
   assertEquals(clasificar("Tus intereses de 3,10 € ya están en tu cuenta", ""), "ignorado");
-  assertEquals(clasificar("Tu plan de inversión ha ejecutado 50 € en Vanguard", ""), "ignorado");
+  // Plan ejecutado CON importe (aunque sea en euros enteros) dejó de ser ruido el 06/12 (#684c): entra en Inversión.
+  assertEquals(clasificar("Tu plan de inversión ha ejecutado 50 € en Vanguard", ""), "inversion");
+  // Sin importe en ningún sitio sigue fuera, con motivo propio; y el aviso de antes de ejecutarse también.
+  assertEquals(clasificarConMotivo("Tu plan de inversión se ha ejecutado en Vanguard", "", "tr"), { tipo: "ignorado", motivo: "plan sin importe" });
+  assertEquals(clasificar("Tu plan de inversión se ejecutará mañana: 50 € en Vanguard", ""), "ignorado");
   assertEquals(clasificar("Nuevo inicio de sesión en tu cuenta", ""), "ignorado");
 });
 
@@ -327,8 +331,10 @@ Deno.test("recompensas: no se confunden con otras notificaciones de TR", () => {
   // Bizum recibido: ingreso, no recompensa.
   assertEquals(recompensaTR("Has recibido 12,96 € de María por bizum", "Trade Republic"), null);
   assertEquals(clasificar("Has recibido 12,96 € de María por bizum", "Trade Republic"), "ingreso");
-  // Un plan de inversión sin redondeo ni saveback sigue siendo ruido.
-  assertEquals(clasificar("Tu plan de inversión ha ejecutado 50 € en Vanguard", ""), "ignorado");
+  // Un plan ejecutado con importe es Inversión (#684c), no recompensa; sin importe sigue siendo ruido.
+  assertEquals(recompensaTR("Tu plan de inversión ha ejecutado 50 € en Vanguard", ""), null);
+  assertEquals(clasificar("Tu plan de inversión ha ejecutado 50 € en Vanguard", ""), "inversion");
+  assertEquals(clasificar("Tu plan de inversión se ha ejecutado en Vanguard", ""), "ignorado");
   // Wallet nunca trae recompensas de TR: su título es el comercio.
   assertEquals(clasificar("12,96 € con Trade Republic Visa Card", "ROUND UP INVESTED BAR", "wallet"), "gasto");
 });
