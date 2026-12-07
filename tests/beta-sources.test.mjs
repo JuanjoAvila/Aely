@@ -7145,6 +7145,7 @@ const sourceBeta281=sourceAt("f3b0a0576db069d388312b782ca2f36b8f6d93fe");
 const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
 // La 285 (409e7150c, VERSION 4.26.285): Catálogo284 pasa a histórico con #817, que suma al registro las dependencias de las subcategorías.
 const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
+const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
 // Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
 // claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
 // `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
@@ -7157,9 +7158,9 @@ const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 // (cliente + menores), fecha ISO de ingest, #684c y páginas de borrado de cuenta. Nota sin tanda nueva. Registro fusionado
 // por JSON a tres vías: lo de la 285 delante, luego las sumas de #817 y las de dos correos (2236 en 133 alcances y 34
 // métodos de `cloud`; lista fijada por su huella). Las trece vivas llegan a la nube y cambian. APK sin tocar (68).
-test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de #817 y dos correos, declara las vivas que cambian y no toca la APK",()=>{
+test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de #817 y dos correos, declara las vivas que cambian y no toca la APK (histórico desde la 287)",()=>{
   const before=JSON.parse(sourceBeta285("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta285("scripts/beta-sources.json"));
-  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta285(f));
+  const source=f=>nl(sourceBeta286(f)),antes=f=>nl(sourceBeta285(f));
   assert.equal(before[0].v,"4.26.285");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
@@ -7194,7 +7195,6 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
 // suscripciones, víspera del día 1, presupuesto en frío con la cifra de Inicio, MyInvestor sin falso aviso de caída),
 // Col.1 #8 (aviso antes del acceso a notificaciones), Col.1 #6/#7 (SDK 36 y variante `play`) y beta.yml con always().
 // Nota sin tanda nueva y registro sin tocar. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
-const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
 test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, deja el registro igual y no publica APK",()=>{
   const before=JSON.parse(sourceBeta286("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta286("scripts/beta-sources.json"));
   const source=f=>nl(read(f)),antes=f=>nl(sourceBeta286(f));
