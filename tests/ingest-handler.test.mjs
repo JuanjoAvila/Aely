@@ -318,6 +318,13 @@ await t("handler completo: el plan de inversión ejecutado entra en Inversión",
   assert.equal(fila.ob_name,"Plan de inversión");assert.equal(fila.no_card,true);
   if(pl.data.month){assert.equal(pl.data.month.counts,0);assert.equal(pl.data.month.cashCounts,1);}
 });
+// #684c (06/12): el plan en euros enteros y con «Próxima ejecución» también entra, con su importe.
+await t("handler completo: el plan en euros enteros (forma real de TR) entra con 50 €",async()=>{
+  const env=fakeDb({});
+  const pl=await post(env,{fuente:"tr",titulo:"Savings plan executed",texto:"You invested €50 in Vanguard FTSE All-World. Next execution: 02/01.",fecha:String(Date.now()),evento:"plan-684c"});
+  assert.equal(pl.data.ok,true);assert.equal(pl.data.tipo,"inversion");
+  assert.equal(pl.data.comercio,"Plan de inversión");assert.equal(pl.data.importe,50);
+});
 // Compra del fondo de MyInvestor (#754, aviso real del 04/12/2026): Inversión con el fondo de comercio,
 // marca propia «myinvestor» (no TR) y el mismo aviso repetido no crea otra fila.
 await t("handler completo: la compra del fondo de MyInvestor entra en Inversión con su marca",async()=>{

@@ -86,3 +86,31 @@ test("app: el cargo con texto de plan no se lo queda una compra con tarjeta del 
   const s = sync(state([compra]), [tx("Savings plan execution IE00B4L5Y983")]);
   assert.equal(visibles(s).length, 2, "la compra y el plan son dos cosas distintas");
 });
+
+/* #684c (06/12): EL AVISO REAL DEL 02/12 SE TIRÓ. En PROD quedó `INGEST skip: ruido:plan de inversion`
+   (título de 27 caracteres = «Plan de inversión ejecutado», texto de 74-75) y `ruido:savings plan`
+   (título 21 = «Savings plan executed», texto 70). El texto real no se guarda (solo longitudes), así que
+   aquí van las formas de TR que el filtro de 04/12 todavía tiraba: importe en euros enteros («50 €»,
+   «€50»), la coletilla «Próxima ejecución / Next execution» (no es futuro: el plan YA se ejecutó), el
+   importe solo en el título, y el precio por acción delante del importe. */
+const REALES = [
+  ["Has invertido 50 € en Vanguard FTSE All-World. Próxima ejecución: 02/01.", "Plan de inversión ejecutado", 50],
+  ["You invested €50 in Vanguard FTSE All-World. Next execution: 02/01.", "Savings plan executed", 50],
+  ["Tu plan de inversión en Core MSCI World se ha ejecutado correctamente.", "Plan de inversión de 50 € ejecutado", 50],
+  ["Bought 0.4123 shares of FTSE All-World for €50.00 at €121.27 per share", "Savings plan executed", 50],
+  ["Se han invertido 1.250 € en tu plan de inversión de Core MSCI World.", "Plan de inversión ejecutado", 1250],
+];
+test("servidor #684c: el aviso del plan con las formas reales de TR entra con su importe", () => {
+  assert.equal(typeof srv.importePlanTR, "function", "falta importePlanTR en ingest_logic.ts");
+  for (const [tx, ti, eur] of REALES) {
+    assert.deepEqual(srv.clasificarConMotivo(tx, ti, "tr"), { tipo: "inversion", motivo: null }, tx);
+    assert.equal(srv.nombreInversionTR(tx, ti), "Plan de inversión", tx);
+    assert.equal(srv.importePlanTR(tx, ti), eur, tx);
+  }
+  // sigue fuera lo no ejecutado aunque lleve euros enteros
+  assert.notEqual(srv.clasificar("Tu plan de inversión de 50 € se ejecutará mañana", "Plan de inversión"), "inversion");
+  assert.notEqual(srv.clasificar("Your savings plan of €50 will be executed tomorrow. Next execution: 02/01", "Savings plan"), "inversion");
+  // ejecutado pero sin importe en ningún sitio: fuera, con un motivo propio para verlo en app_events
+  assert.deepEqual(srv.clasificarConMotivo("Tu plan de inversión en Core MSCI World se ha ejecutado.", "Plan de inversión ejecutado", "tr"),
+    { tipo: "ignorado", motivo: "plan sin importe" });
+});
