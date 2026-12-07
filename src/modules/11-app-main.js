@@ -3340,14 +3340,20 @@ function App(){
   // Calendario de cargos del mes (fijos + cuotas) para el intercambio con el nativo: lo usan
   // el efecto de avisos de la víspera Y el push al AlertCheckWorker — misma lista en ambos.
   const alertCalendar=useMemo(function(){
-    const cm=totals.curMonth, cy=totals.curYear;
+    // El último día del mes la víspera ya es del mes siguiente: el worker solo avisa si el
+    // calendario es del mes de MAÑANA, y con el del mes en curso el alquiler o la cuota del
+    // día 1 no avisaban nunca (f860b). Ese día se manda el mes siguiente, sin nada cobrado aún.
+    const sig=totals.today===new Date(totals.curYear,totals.curMonth,0).getDate();
+    const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
     const ym=cy+"-"+String(cm).padStart(2,"0");
     const charges=[];
-    const eveOf=receiptEveProducer(state,totals);
+    const eveMes=receiptEveProducer(state,totals);
+    // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
+    const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
     (state.fixed||[]).forEach(function(e){
       // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
       if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
-      if(isPaidIn(e,cm,totals.today,cy,state)||fixedPagadoFuera(state,e,cy,cm,totals.today)) return;
+      if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
       const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
       if(d==null||!(amt>0)) return;
       const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
@@ -3355,7 +3361,7 @@ function App(){
     });
     (state.debts||[]).forEach(function(d){
       if(!debtActive(d)||!(d.monthly>0)) return;
-      const cp=debtCuotaPartes(state,d,cy,cm,totals.today);
+      const cp=debtCuotaPartes(state,d,cy,cm,td);
       if(cp.paid) return;
       const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm)};
       c.eve=eveOf(c,d.account); charges.push(c);
@@ -3380,10 +3386,11 @@ function App(){
     const cm=totals.curMonth,cy=totals.curYear;
     const minAmt=Math.max(80, (totals.fijosMensual||0)*0.12);
     const cal=alertCalendarOf();
-    const ym=cal.ym;
+    // El último día el calendario ya es del mes siguiente: los sellos de este mes van con su mes.
+    const ym=cy+"-"+String(cm).padStart(2,"0");
     let cancelled=false;
-    const messageOf=function(id,name,amt){
-      const c=cal.charges.find(function(c){ return c.id===id; });
+    const messageOf=function(id,name,amt,mes){
+      const c=cal.ym===(mes||ym)&&cal.charges.find(function(c){ return c.id===id; });
       return c&&c.eve||{title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",{name:name||"?",x:eur(amt)})};
     };
     const notify=function(key,title,body){
@@ -3418,6 +3425,24 @@ function App(){
         const msg=messageOf("debt_"+d.id,d.name,cp.falta);
         notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body);
       });
+      // Víspera que cruza de mes: lo del día 1 se avisa el último día del mes anterior (f860b).
+      if(today!==new Date(cy,cm,0).getDate()) return;
+      const nm=cm%12+1, ny=cm===12?cy+1:cy, nym=ny+"-"+String(nm).padStart(2,"0");
+      (state.fixed||[]).forEach(function(e){
+        if(!occursIn(e,nm,ny)||fixedSinCobroIn(e,ny,nm)||dayIn(e,nm,ny)!==1) return;
+        if(isPaidIn(e,nm,0,ny,state)||fixedPagadoFuera(state,e,ny,nm,0)) return;
+        const amt=occAmountIn(e,nm,ny)||0;
+        if(!(amt>0)) return;
+        const msg=messageOf(String(e.id),e.name,amt,nym);
+        notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body);
+      });
+      (state.debts||[]).forEach(function(d){
+        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm)!==1) return;
+        const cp=debtCuotaPartes(state,d,ny,nm,0);
+        if(cp.paid||!(cp.falta>0)) return;
+        const msg=messageOf("debt_"+d.id,d.name,cp.falta,nym);
+        notify("_rc1_debt_"+d.id+"_"+nym, msg.title, msg.body);
+      });
     };
     // ANTES de avisar, sella lo que el NATIVO ya avisó. Este efecto corría en paralelo al
     // intercambio de sellos (asíncrono) y ganaba la carrera: el worker había avisado la víspera
@@ -3425,7 +3450,7 @@ function App(){
     if(nat.setAlertData){
       try{
         nat.setAlertData(cal).then(function(r){
-          ((r&&r.fired)||[]).forEach(function(id){ try{ localStorage.setItem("_rc1_"+id+"_"+ym,"1"); }catch(e){} });
+          ((r&&r.fired)||[]).forEach(function(id){ try{ localStorage.setItem("_rc1_"+id+"_"+cal.ym,"1"); }catch(e){} });
           run();
         }).catch(run);
       }catch(e){ run(); }

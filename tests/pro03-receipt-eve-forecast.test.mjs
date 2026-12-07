@@ -208,8 +208,9 @@ test("M22","dependencias reales refrescan ambos efectos",()=>{
 });
 test("M23","mes y año no heredan previsión",()=>{
   const h=harness(),s=fixture();h.clock(2026,10,31);s.fixed[0].day=1;s.fixed[0].wait=2026*12+10;
-  const t=h.totals(s),cal=h.calendar(s,t);assert.equal(cal.ym,"2026-10");assert(cal.charges.every(c=>c.eve.coverage==="unknown"));
-  h.clock(2026,12,31);s.fixed=[{...s.fixed[0],wait:2026*12+12}];const dec=h.calendar(s,h.totals(s));assert.equal(dec.ym,"2026-12");assert(dec.charges.every(c=>c.eve.coverage==="unknown"));
+  // f860b: el último día el calendario es del mes de mañana (víspera del día 1), sin previsión heredada.
+  const t=h.totals(s),cal=h.calendar(s,t);assert.equal(cal.ym,"2026-11");assert(cal.charges.every(c=>c.eve.coverage==="unknown"));
+  h.clock(2026,12,31);s.fixed=[{...s.fixed[0],wait:2026*12+12}];const dec=h.calendar(s,h.totals(s));assert.equal(dec.ym,"2027-01");assert(dec.charges.every(c=>c.eve.coverage==="unknown"));
 });
 test("M24","sandbox y cleanup no transportan ni mutan",async()=>{
   const {h,s,totals}=evaluate(),before=JSON.stringify(s),cal=h.calendar(s,totals),st=storage();let calls=0;
