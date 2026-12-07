@@ -19,6 +19,31 @@ function askDialog(o){
 }
 function askText(o){ return askDialog(Object.assign({input:true},o)); }
 function askConfirm(o){ return askDialog(Object.assign({input:false},o)); }
+/* ACCESO A NOTIFICACIONES CON AVISO DESTACADO (col.1 #8, política de Play de datos sensibles).
+   Antes de mandar a Ajustes de Android se dice qué lee, para qué y qué sale del móvil, y se pide un
+   «Aceptar» explícito. Sin él NO se abre el ajuste. El consentimiento es del móvil (el permiso
+   también lo es): se guarda en `mc_notis_consent`. `deps` solo para los tests. */
+var NOTIS_CONSENT_KEY="mc_notis_consent";
+function notisConsentido(store){
+  try{ var v=JSON.parse((store||localStorage).getItem(NOTIS_CONSENT_KEY)||"null"); return !!(v&&v.ok===true); }catch(e){ return false; }
+}
+function pedirAccesoNotis(nat, deps){
+  deps=deps||{};
+  var store=deps.store||localStorage, ask=deps.ask||askConfirm;
+  if(!nat||!nat.openNotifAccess) return Promise.resolve(false);
+  var abrir=function(){
+    try{ return Promise.resolve(nat.openNotifAccess()).then(function(){ return true; },function(){ return true; }); }
+    catch(e){ return Promise.resolve(true); }
+  };
+  if(notisConsentido(store)) return abrir();
+  return Promise.resolve(ask({title:t("nc_title"),
+      points:[[t("nc_reads_h"),t("nc_reads")],[t("nc_why_h"),t("nc_why")],[t("nc_out_h"),t("nc_out")]],
+      sub:null,ok:t("nc_ok"),cancel:t("nc_no")})).then(function(ok){
+    if(ok!==true) return false;
+    try{ store.setItem(NOTIS_CONSENT_KEY, JSON.stringify({ok:true,at:Date.now(),v:1})); }catch(e){}
+    return abrir();
+  });
+}
 /* ELEGIR ENTRE VARIAS, no solo sí/no (2026-09-10).
    Nace de una decisión suya: al quitar un banco, «que te pregunte» qué hacer con sus movimientos.
    Con `askConfirm` habría que inventarse cuál de las dos cosas es «aceptar», y eso es adivinar con
@@ -122,6 +147,9 @@ function AskHost(){
         // 360, filtro de diseño 19/11): queda para el lector de pantalla, no se pinta.
         !cur.img && React.createElement("div",{className:"ts-title",id:"ask-dialog-title"},cur.title),
         cur.sub && React.createElement("div",{className:"ts-hint"},cur.sub),
+        // `points`: aviso destacado en filas cortas (consentimiento de notificaciones, col.1 #8).
+        cur.points && React.createElement("ul",{className:"ask-points"}, cur.points.map(function(p,i){
+          return React.createElement("li",{key:i},React.createElement("b",null,p[0]),React.createElement("span",null,p[1])); })),
         // `img`: vista previa de lo que se va a guardar (informe del mes, 19/11/2026).
         cur.img && React.createElement("img",{className:"ask-img",src:cur.img,alt:cur.title||"",draggable:false}),
         // `live(valor)`: una línea que depende de lo tecleado (p. ej. cuotas que quita amortizar).

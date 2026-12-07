@@ -3122,7 +3122,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
          (valor del grupo); debajo, lo que se lee y lo que te avisa, una línea por fila como mucho.
          Mismas claves de ajustes y mismas llamadas nativas que antes. */
       const permiso=notifOk==null?null:React.createElement("span",{className:"nt-st"+(notifOk?" ok":" ko")},t(notifOk?"nt_on":"nt_off"));
-      const abrirAcceso=function(){ if(nat.openNotifAccess){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} } };
+      const abrirAcceso=function(){ pedirAccesoNotis(nat); };   // aviso + «Aceptar» antes de Android (col.1 #8)
       // Logos de los bancos que se sincronizan al llegar su aviso: los conectados por Open Banking.
       const bancos=[];
       (bankLinks||[]).forEach(function(l){

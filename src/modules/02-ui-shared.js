@@ -429,7 +429,7 @@ function AvisoTrSordo({expenses}){
           React.createElement("span",{className:"v4-bank-issue-t"},t("trs_title")),
           React.createElement("span",{className:"v4-bank-issue-q","aria-hidden":true},"?")),
         nat&&nat.openNotifAccess && React.createElement("button",{type:"button",className:"btn btn-primary v4-bank-issue-cta",
-          onClick:function(){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} }}, t("trs_cta"))),
+          onClick:function(){ pedirAccesoNotis(nat); }}, t("trs_cta"))),
       React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!abierto},
         React.createElement("div",null,
           React.createElement("p",null,(r.motivo==="perdidos"?tf("trs_sub_lost",{n:r.n}):tf("trs_sub_quiet",{n:r.dias}))+" "+t("trs_fix")),
