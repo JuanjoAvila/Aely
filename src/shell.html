@@ -223,6 +223,12 @@
   /* (sheetup canónica más abajo: translateY 100%→0, sin opacity — evita flash negro) */
   .ts-title{font-weight:800;font-size:16px;}
   .ts-hint{font-size:12.5px;color:var(--muted-2);margin:4px 0 14px;}
+  .ask-points{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:10px;}
+  .ask-points li{display:grid;gap:2px;font-size:13px;line-height:1.4;color:var(--muted-2);animation:askPt .32s cubic-bezier(.2,.8,.2,1) both;}
+  .ask-points li:nth-child(2){animation-delay:.05s;} .ask-points li:nth-child(3){animation-delay:.1s;}
+  .ask-points b{font-size:12px;font-weight:600;color:var(--text,inherit);}
+  @keyframes askPt{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){.ask-points li{animation:none;}}
   /* Diálogos propios (askText/askConfirm). Sustituyen a prompt()/confirm(), que pintaban el
      cuadro NATIVO del sistema: gris, tipografía ajena y botones «CANCEL/OK» en inglés aunque
      la app esté en español (petición 2026-07-15). Misma hoja inferior que .tabsheet, pero por
