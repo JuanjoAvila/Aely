@@ -193,7 +193,7 @@ test("M21","mismo mensaje y fallback del puente, avisos previos intactos",async(
     const {h,s,totals}=evaluate(),st=storage(),cal=h.calendar(s,totals,st),sent=[],pushed=[];
     const nat={showNotification:n=>{sent.push(n);return Promise.resolve();}};
     if(mode!=="absent")nat.setAlertData=x=>{pushed.push(x);if(mode==="throw")throw Error("synthetic");return mode==="reject"?Promise.reject(Error("synthetic")):Promise.resolve({fired:[]});};
-    h.reminder(s,totals,cal,nat,st).run();await flush();assert.equal(sent.length,1);assert.deepEqual(plain(sent[0]),{title:cal.charges[0].eve.title,body:cal.charges[0].eve.body});if(pushed.length)assert.equal(pushed[0],cal);
+    h.reminder(s,totals,cal,nat,st).run();await flush();assert.equal(sent.length,1);assert.deepEqual(plain(sent[0]),{title:cal.charges[0].eve.title,body:cal.charges[0].eve.body,gotoTarget:"recibo|"+cal.charges[0].id});if(pushed.length)assert.equal(pushed[0],cal);
     if(nat.setAlertData){h.native(s,totals,cal,nat,st,true,true).run();await flush();assert.equal(pushed.at(-1),cal);}
   }
   const h=harness(),s=fixture();s.fixed[0].day=20;s.fixed[0].amount=100;const totals=h.totals(s),cal=h.calendar(s,totals),sent=[];
@@ -346,7 +346,7 @@ const freshnessCases=[
       const nat={showNotification:n=>{sent.push(n);return Promise.resolve();},setAlertData:c=>{pushed.push(c);return Promise.resolve({fired:[]});}};
       h.reminder(s,totals,cal,nat,st).run();await flush();h.native(s,totals,cal,nat,st,true,true).run();await flush();
       assert.equal(pushed.length,2);assert(pushed.every(c=>c===cal));assert.equal(sent.length,1);
-      assert.deepEqual(plain(sent[0]),{title:cal.charges[0].eve.title,body:texts.es[coverage]});
+      assert.deepEqual(plain(sent[0]),{title:cal.charges[0].eve.title,body:texts.es[coverage],gotoTarget:"recibo|"+cal.charges[0].id});
       h.reminder(s,totals,cal,nat,st).run();await flush();assert.equal(sent.length,1);assert.equal(JSON.stringify(s),before);
     }
   }],

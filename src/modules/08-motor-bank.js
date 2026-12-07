@@ -3141,6 +3141,19 @@ function recAmtClose(a,b){ return Math.abs(a-b) <= Math.max(0.5, 0.02*Math.max(M
 function recSane(a,b){ return Math.abs(a-b) <= Math.max(6, 0.5*Math.max(Math.abs(a),Math.abs(b))); }
 // día (1-31) de una fecha "YYYY-MM-DD"
 function recDay(ds){ const p=String(ds||"").slice(0,10).split("-"); return p.length===3?(parseInt(p[2],10)||null):null; }
+// f860b: ¿el recibo o la cuota de los días 1-3 del mes siguiente ya salió a final de ESTE mes
+// (último hábil, cargo adelantado)? Misma cola que `prevTail` de reconcileBank, pero exige nombre
+// E importe: un cargo parecido de fin de mes no debe callar el aviso de «mañana se cobra».
+// Un recibo de los días 1-3 cobra el suyo a primeros: el de la cola es el del mes siguiente.
+function cobradoAdelantado(s,ent,name,amt,y,m,t,dia){
+  if(!s||!(dia>=1&&dia<=3)||!(amt>0)) return false;
+  const ym=y+"-"+String(m).padStart(2,"0"),desde=new Date(y,m,0).getDate()-4;
+  return (s.bankTx||[]).some(function(tx){
+    if(!tx||tx.ent!==ent||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK") return false;
+    const d=recDay(tx.date);
+    return String(tx.date||"").slice(0,7)===ym&&d!=null&&d>=desde&&d<=t&&recNameMatch(name,tx.merchant)&&recAmtClose(amt,Number(tx.amount));
+  });
+}
 
 const REC_GRACE=3;   // días de gracia antes de avisar "aún no aparece" (cargos que se cobran tarde, p.ej. hipoteca a fin de mes)
 function reconcileBank(state, y, m, today){

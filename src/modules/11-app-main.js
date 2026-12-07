@@ -2041,6 +2041,14 @@ function App(){
       if(ci>=0) setTab(ci);
       return;
     }
+    // Aviso de recibo o cuota (f860b): Plan con ese recibo, o Deudas con esa cuota.
+    if(g.indexOf("recibo|")===0){
+      const id=g.slice(7), pi=tabOrderOf(stateRef.current).indexOf("plan");
+      if(id.indexOf("debt_")===0) setPlanGoto({id:"deudas",ts:Date.now(),debtId:id.slice(5)});
+      else setPlanGoto({id:"recibos",ts:Date.now(),reciboId:id||null});
+      if(pi>=0) setTab(pi);
+      return;
+    }
     if(g==="gastos" || g.indexOf("exp|")===0){
       const gi=tabOrderOf(stateRef.current).indexOf("gastos");
       if(gi>=0) setTab(gi);
@@ -3349,6 +3357,10 @@ function App(){
     const charges=[];
     const eveMes=receiptEveProducer(state,totals);
     // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
+    // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
+    const adelantadoFijo=function(e,d,amt){
+      return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+    };
     const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
     (state.fixed||[]).forEach(function(e){
       // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
@@ -3356,6 +3368,7 @@ function App(){
       if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
       const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
       if(d==null||!(amt>0)) return;
+      if(sig&&adelantadoFijo(e,d,amt)) return;
       const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
       c.eve=eveOf(c,e.account); charges.push(c);
     });
@@ -3363,6 +3376,7 @@ function App(){
       if(!debtActive(d)||!(d.monthly>0)) return;
       const cp=debtCuotaPartes(state,d,cy,cm,td);
       if(cp.paid) return;
+      if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm))) return;
       const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm)};
       c.eve=eveOf(c,d.account); charges.push(c);
     });
@@ -3393,9 +3407,10 @@ function App(){
       const c=cal.ym===(mes||ym)&&cal.charges.find(function(c){ return c.id===id; });
       return c&&c.eve||{title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",{name:name||"?",x:eur(amt)})};
     };
-    const notify=function(key,title,body){
+    // Tocar el aviso abre ESE recibo o ESA cuota en Plan (f860b: abría Inicio y había que buscarlo).
+    const notify=function(key,title,body,id){
       try{ if(localStorage.getItem(key)==="1") return; localStorage.setItem(key,"1"); }catch(err){}
-      try{ nat.showNotification({title:title,body:body}).catch(function(){}); }catch(err){}
+      try{ nat.showNotification({title:title,body:body,gotoTarget:"recibo|"+id}).catch(function(){}); }catch(err){}
     };
     const run=function(){
       if(cancelled) return;
@@ -3411,9 +3426,9 @@ function App(){
         const daysLeft=d-today;
         if(daysLeft===1){
           const msg=messageOf(String(e.id),e.name,amt);
-          notify("_rc1_"+e.id+"_"+ym, msg.title, msg.body);
+          notify("_rc1_"+e.id+"_"+ym, msg.title, msg.body, e.id);
         } else if(amt>=minAmt && daysLeft>=2 && daysLeft<=3){
-          notify("_rc_"+e.id+"_"+ym+"_"+d, t("rc_title"), tf("rc_body",{name:e.name||"?",x:eur(amt),d:String(d)}));
+          notify("_rc_"+e.id+"_"+ym+"_"+d, t("rc_title"), tf("rc_body",{name:e.name||"?",x:eur(amt),d:String(d)}), e.id);
         }
       });
       // cuotas de deuda (hipoteca, financiaciones…): también avisan la víspera
@@ -3423,7 +3438,7 @@ function App(){
         if(cp.paid) return;
         if(debtChargeDay(d,cy,cm)-today!==1) return;
         const msg=messageOf("debt_"+d.id,d.name,cp.falta);
-        notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body);
+        notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body, "debt_"+d.id);
       });
       // Lo de primeros de mes se avisa desde el mes anterior (f860b): la víspera del día 1 el
       // último día, y los gordos con 2–3 días de antelación, como dentro del mes.
@@ -3438,11 +3453,12 @@ function App(){
         if(isPaidIn(e,nm,0,ny,state)||fixedPagadoFuera(state,e,ny,nm,0)) return;
         const amt=occAmountIn(e,nm,ny)||0;
         if(!(amt>0)) return;
+        if(cobradoAdelantado(state,accOf(e),e.name,amt,cy,cm,today,d)) return;
         if(daysLeft===1){
           const msg=messageOf(String(e.id),e.name,amt,nym);
-          notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body);
+          notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body, e.id);
         } else if(amt>=minAmt&&daysLeft>=2){
-          notify("_rc_"+e.id+"_"+nym+"_"+d, t("rc_title"), tf("rc_body",{name:e.name||"?",x:eur(amt),d:String(d)}));
+          notify("_rc_"+e.id+"_"+nym+"_"+d, t("rc_title"), tf("rc_body",{name:e.name||"?",x:eur(amt),d:String(d)}), e.id);
         }
       });
       if(today!==fin) return;
@@ -3450,8 +3466,9 @@ function App(){
         if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
+        if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;
         const msg=messageOf("debt_"+d.id,d.name,cp.falta,nym);
-        notify("_rc1_debt_"+d.id+"_"+nym, msg.title, msg.body);
+        notify("_rc1_debt_"+d.id+"_"+nym, msg.title, msg.body, "debt_"+d.id);
       });
     };
     // ANTES de avisar, sella lo que el NATIVO ya avisó. Este efecto corría en paralelo al

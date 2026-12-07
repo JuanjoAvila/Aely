@@ -83,4 +83,32 @@ check("gordo del día 2 avisa con 2 días de antelación desde el mes anterior",
   assert(keys.includes("_rc_alq_2026-11_2"),"aviso de gordo cerca: "+keys.join(","));
   const h2=harness(2026,10,28),r2=h2.run(s);assert(!r2.keys.some(k=>/2026-11/.test(k)),"a 5 días, nada");
 });
+check("cobrado por adelantado el último hábil (cargo del mismo nombre e importe): no avisa",()=>{
+  const s=fixture();
+  s.bankTx=[{id:"t1",ent:"sabadell",date:"2026-10-30",amount:650,merchant:"Alquiler sintético",status:"BOOK"},
+    {id:"t2",ent:"sabadell",date:"2026-10-30",amount:120,merchant:"Cuota sintética",status:"BOOK"}];
+  const h=harness(2026,10,31),{cal,keys}=h.run(s);
+  assert(!cal.charges.some(x=>x.id==="alq"),"el worker no debe avisar del alquiler ya cobrado");
+  assert(!cal.charges.some(x=>x.id==="debt_h"),"ni de la cuota ya cobrada");
+  assert(!keys.includes("_rc1_alq_2026-11"),"sin aviso web del alquiler: "+keys.join(","));
+  assert(!keys.includes("_rc1_debt_h_2026-11"),"sin aviso web de la cuota");
+});
+check("un cargo de fin de mes con otro importe no adelanta nada: sigue avisando",()=>{
+  const s=fixture();s.bankTx=[{id:"t1",ent:"sabadell",date:"2026-10-30",amount:300,merchant:"Alquiler sintético",status:"BOOK"}];
+  const h=harness(2026,10,31),{keys}=h.run(s);
+  assert(keys.includes("_rc1_alq_2026-11"));
+});
+check("tocar el aviso abre ese recibo o esa cuota en Plan",()=>{
+  const h=harness(2026,10,31),{sent}=h.run(fixture());
+  const alq=sent.find(x=>/Alquiler sintético/.test(x.body)),deu=sent.find(x=>/Cuota sintética/.test(x.body));
+  assert.equal(alq&&alq.gotoTarget,"recibo|alq");assert.equal(deu&&deu.gotoTarget,"recibo|debt_h");
+  const st=main.indexOf("const handleGoto=function(g){");assert(st>=0);
+  const goto=[],tabs=[];
+  const hg=vm.runInNewContext("(function(setTab,setPlanGoto,stateRef,tabOrderOf){"+block(st,"{","}")+";return handleGoto;})",h.c)(
+    i=>tabs.push(i),g=>goto.push(g),{current:{}},()=>["dash","gastos","plan","cartera"]);
+  hg("recibo|alq");hg("recibo|debt_h");
+  assert.deepEqual(tabs,[2,2]);
+  assert.equal(goto[0].id,"recibos");assert.equal(goto[0].reciboId,"alq");
+  assert.equal(goto[1].id,"deudas");assert.equal(goto[1].debtId,"h");
+});
 console.log("recibos-vispera-cambio-de-mes: "+n+" comprobaciones");
