@@ -164,6 +164,21 @@ for (const [w, h] of TAMANOS) for (const letra of LETRAS) {
       await expect(hoja.locator('[data-testid="ap-cat-joyeria"]')).toHaveAttribute("aria-pressed", "true");
       await expect(hoja.locator(".v4-ficha-cats .v4-ficha-cat:not(.v4-ficha-todas-tile)")).toHaveCount(h >= 800 && letra === "normal" ? 6 : 3);
     });
+
+    test("DIS-01: una categoría con subs (Mascotas) entra en la fila y trae la suya debajo", async ({ page }) => {
+      const hoja = await abreApuntar(page, { w, h, letra });
+      await hoja.locator('[data-testid="ap-cat-more"]').click();
+      const todas = page.locator(".v4-ficha-cat-sheet");
+      await expect(todas).toBeVisible();
+      await page.waitForTimeout(500);
+      await todas.locator('[data-testid="expense-all-cat-mascotas"]').click();
+      await expect(todas).toHaveCount(0);
+      await expect(hoja.locator('[data-testid="ap-cat-mascotas"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(hoja.locator('[data-testid="ap-subs"]')).toBeVisible();
+      await expect(hoja.locator('[data-testid="ap-sub-none"]')).toHaveAttribute("aria-pressed", "true");
+      // La fila de subs cuenta en el alto (#817, 964e8897c): a 390 ya no caben dos de baldosas y ella; a 412 sí.
+      await expect(hoja.locator(".v4-ficha-cats .v4-ficha-cat:not(.v4-ficha-todas-tile)")).toHaveCount(w >= 412 && letra === "normal" ? 6 : 3);
+    });
   });
 }
 
