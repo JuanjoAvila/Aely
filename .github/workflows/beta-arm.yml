@@ -1,0 +1,345 @@
+name: "ARM prueba: Publicar BETA (solo el móvil del dueño)"
+
+# Entorno de pruebas del creador (petición 2026-07-24): poder probar una versión EN EL MÓVIL antes
+# de que le llegue al resto de la familia.
+#
+# Por qué NO va por GitHub Pages: Pages sirve UNA sola versión (la de `main`), que es justo la que
+# usan su padre y su pareja. Si la beta se publicara ahí, dejaría de ser una beta. Así que la beta
+# se publica como assets de una Release con la etiqueta fija `beta`, y la app —solo en los móviles
+# con el canal beta activado en Ajustes → Dev → Pruebas— lee los manifiestos de esa release.
+#
+# Uso: push a la rama `beta` (o lanzarlo a mano desde Actions).
+# Para promocionar una beta a producción: mergea esa rama a `main` como siempre.
+
+on:
+  push:
+    branches: [claude/arm-prueba]
+
+permissions:
+  contents: read        # crear/actualizar la release `beta` y subir sus assets
+
+jobs:
+  beta:
+    # Sin verde no se publica (regla A1, 4/12/2026): antes iba en paralelo a los tests y el run
+    # 47282708715 subió la beta sin esperar al veredicto. Ahora espera a `tests` (el veredicto
+    # único) y solo corre si sale success: rojo, cancelado u omitido = no se publica.
+    needs: tests
+    if: needs.tests.result == 'success'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 20
+    # Solo publicar va en cola: dos publicaciones a la vez pisarían la release.
+    concurrency:
+      group: arm-beta-publicar
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # PUBLICAR YA NO ESPERA A LA SUITE (orden suya, 2026-10-11: «¿cómo hemos pasado de 5 min a
+      # 55? recórtalo pero ya; prefiero que salte en beta y tener más cosas ahí más rápido»).
+      # La suite entera con Chromium eran ~50 de los ~55 minutos, y la beta solo la lleva su
+      # móvil: para eso existe el canal. Aquí queda lo mínimo para no servir un bundle que no
+      # arranca; la suite corre EN PARALELO en los jobs de abajo (veredicto en `tests`) y avisa en
+      # rojo, pero no frena. La red de seguridad antes de la familia sigue entera: promote y test.yml de main.
+      - name: Sintaxis del bundle
+        run: npm run test:syntax
+
+      # El número de la beta se calcula ANTES de sellar: el bundle tiene que llevar dentro
+      # exactamente la misma versión que va a anunciar el manifiesto (ver más abajo).
+      #
+      # EL SUFIJO CUENTA COMPILACIONES DE ESTA VERSIÓN, NO RUNS DEL REPO (2026-07-28).
+      # Antes era `${GITHUB_RUN_NUMBER}`, que es un contador GLOBAL del workflow y nunca se
+      # reinicia: la 4.12.1 se anunciaba como «4.12.1.52» aunque fuera su primera compilación.
+      # Su queja: «sale la versión 4.12.0.52, resetea ese 52 que no tiene sentido». Y tenía razón:
+      # el 52 no dice nada de la beta que llevas puesta, solo cuántas veces se ha lanzado esto
+      # desde que existe.
+      #
+      # El sufijo NO se puede quitar del todo, y conviene tenerlo escrito para no volver a
+      # intentarlo: `_mcNewerVer` compara número a número, así que una beta que se llamara igual
+      # que la estable (4.12.1 == 4.12.1) NO se vería como nueva y el móvil no la descargaría
+      # jamás. Hace falta un número más, y lo que se arregla es de dónde sale.
+      #
+      # De dónde sale ahora: del título de la propia release `beta`, que ya dice cuál fue la
+      # última («Beta 4.12.1.3»). Misma versión base → +1; versión base nueva → empieza en 1.
+      # Sin estado que mantener en ningún sitio y se recompone solo si alguien borra la release.
+      - name: Número de esta beta
+        id: num
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          BASE=$(cat VERSION | tr -d '[:space:]')
+          PREV=$(gh release view beta --json name -q .name 2>/dev/null || echo "")
+          # «Beta 4.12.1.3» → 4.12.1.3 ; cualquier otra cosa (release recién creada, título a
+          # mano) cae al else y arranca de cero, que es lo correcto: no sabemos qué había.
+          PREV_VER=$(printf '%s' "$PREV" | sed -n 's/^Beta \([0-9][0-9.]*\)$/\1/p')
+          N=1
+          if [ -n "$PREV_VER" ]; then
+            PREV_BASE=$(printf '%s' "$PREV_VER" | cut -d. -f1-3)
+            PREV_N=$(printf '%s' "$PREV_VER" | cut -d. -f4)
+            if [ "$PREV_BASE" = "$BASE" ] && [ -n "$PREV_N" ]; then N=$((PREV_N + 1)); fi
+          fi
+          echo "anterior=«$PREV» · esta=$BASE.$N"
+          echo "beta=$BASE.$N" >> "$GITHUB_OUTPUT"
+
+      - name: Ensamblar y sellar
+        env:
+          SENTRY_DSN: ""
+          MC_STAMP_VERSION: ${{ steps.num.outputs.beta }}
+        run: |
+          node scripts/build-app.mjs
+          node scripts/stamp-version.mjs
+          npm install --no-save --no-audit --no-fund esbuild@0.25.5
+          node scripts/minify-html.mjs
+          # CSP sin 'unsafe-inline' (SEG-07). Lo último que toca index.html: ver deploy.yml.
+          node scripts/csp-sellar.mjs
+          node tests/presupuesto-rendimiento.test.mjs --artifact
+
+      # La versión de la beta lleva sufijo .N para que se distinga de un vistazo en Ajustes y para
+      # que _mcNewerVer la vea como NUEVA respecto a la estable del mismo número.
+      # ⚠ El sello del bundle (MC_STAMP_VERSION, arriba) y este manifiesto tienen que decir LO
+      # MISMO. Cuando no lo decían, la app nunca alcanzaba la versión anunciada y ofrecía la misma
+      # beta para siempre — «todo el maldito rato sale para actualizar» (2026-07-26).
+      - name: Empaquetar bundle OTA de beta
+        id: pack
+        env:
+          GH_TOKEN: ${{ github.token }}   # el resumen del «no ha cambiado» lee el título de la release
+          OTA_SIGNING_KEY: ""   # firma del OTA; sin el secreto no se firma
+        run: |
+          BETA="${{ steps.num.outputs.beta }}"
+
+          # ¿HA CAMBIADO LA APP DE VERDAD? (2026-08-01)
+          # Antes se publicaba en CADA push, así que un commit de documentación le subía el número
+          # de beta y su móvil le avisaba de una actualización que no traía nada. Ese día se le
+          # lanzaron OCHO, cinco en una hora, una de ellas un `docs(memoria)`: «me pide actualizar
+          # todo el maldito rato». No se filtra por rutas —se olvida una carpeta y vuelve— sino
+          # comparando EL RESULTADO: la huella del bundle compilado, con el sello normalizado
+          # (`scripts/huella-bundle.mjs`). Si es la misma que la publicada, no hay nada que ofrecer
+          # y esto termina sin tocar la release: el número NO se gasta, así que el siguiente cambio
+          # de verdad se lleva el que tocaba y no quedan huecos.
+          HUELLA=$(node scripts/huella-bundle.mjs)
+          PREV_HUELLA=$(curl -sL "https://github.com/$GITHUB_REPOSITORY/releases/download/beta/version.json" \
+            | sed -n 's/.*"src":"\([^"]*\)".*/\1/p')
+          echo "huella de esta compilación: $HUELLA · publicada: «${PREV_HUELLA:-ninguna}»"
+          if [ -n "$PREV_HUELLA" ] && [ "$HUELLA" = "$PREV_HUELLA" ]; then
+            echo "publicar=no" >> "$GITHUB_OUTPUT"
+            echo "### 🟰 La app no ha cambiado · beta NO republicada" >> $GITHUB_STEP_SUMMARY
+            echo "" >> $GITHUB_STEP_SUMMARY
+            echo "El bundle compilado es idéntico al que ya está en el canal, así que su móvil no" >> $GITHUB_STEP_SUMMARY
+            echo "recibe ningún aviso de actualización. Sigue publicada la **$(gh release view beta --json name -q .name)**." >> $GITHUB_STEP_SUMMARY
+            exit 0
+          fi
+          echo "publicar=si" >> "$GITHUB_OUTPUT"
+
+          (cd public && zip -qr ../bundle.zip .)
+          # `checksum` (SEG-01): SHA-256 del zip; el plugin lo recalcula y tira el bundle si no casa.
+          # `signature`: el mismo SHA-256 firmado, solo si existe el secreto (ver deploy.yml).
+          node scripts/ota-manifiesto.mjs --zip bundle.zip --out version.json --version "$BETA" --src "$HUELLA" --url "https://github.com/$GITHUB_REPOSITORY/releases/download/beta/bundle.zip" --channel beta
+          # El manifiesto de la APK va TAMBIÉN al canal (2026-07-26). Antes solo se subían el bundle
+          # y version.json, así que en un móvil en beta `mcFetchManifest("apk.json")` daba 404, caía
+          # a producción y leía el número de PRODUCCIÓN. Efecto: con la 34 puesta y la 35 anunciada
+          # en esta rama, la app comparaba 34 contra 34 y contestaba «estás a la última» — «al
+          # intentarlo no pasa nada», sin un solo aviso. La beta anuncia ahora su propia APK.
+          cp public/apk.json apk.json
+          echo "beta=$BETA" >> "$GITHUB_OUTPUT"
+          echo "BETA $BETA → $(du -h bundle.zip | cut -f1)"
+          # Guardián: si el sello y el manifiesto se separan otra vez, la beta se queda ofreciéndose
+          # en bucle en el móvil y sin poder saber cuál llevas. Mejor no publicarla.
+          grep -q "APP_VERSION: *\"$BETA\"" public/index.html || {
+            echo "::error::el bundle está sellado con otra versión que el manifiesto ($BETA)"; exit 1; }
+          # Y que la APK que anuncia exista de verdad: ofrecer una descarga que da 404 se ve en el
+          # móvil como «no pasa nada», igual de mudo que el fallo que arregla este commit.
+          APK_URL=$(node -p 'require("./public/apk.json").url')
+          APK_ST=$(curl -sL -o /dev/null -w '%{http_code}' "$APK_URL" || echo 000)
+          if [ "$APK_ST" = "404" ]; then
+            echo "::error::apk.json apunta a una release que no existe: $APK_URL"; exit 1
+          fi
+          echo "APK anunciada a la beta: $APK_URL (HTTP $APK_ST)"
+
+      # ARM prueba #833: publicacion en la release `beta` QUITADA a proposito.
+
+  plan:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    concurrency:
+      group: arm-beta-tests-plan
+      cancel-in-progress: true
+    outputs:
+      plan: ${{ steps.plan.outputs.plan }}
+      deno: ${{ steps.plan.outputs.deno }}
+      unit: ${{ steps.plan.outputs.unit }}
+      unit_shards: ${{ steps.plan.outputs.unit_shards }}
+      beta_sources: ${{ steps.plan.outputs.beta_sources }}
+      e2e: ${{ steps.plan.outputs.e2e }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      # Una beta que no arranca no sirve de nada para probar. PERO no hace falta la suite
+      # de 2005 e2e para un commit de documentación: `relevant-tests` recorta por carpetas
+      # (docs → sin Chromium; ingest → Deno; Gastos → sus specs). Si se toca el núcleo
+      # (motor, i18n, shell, el runner) o un workflow, corre TODO. Promote y test.yml
+      # de main NO usan esto — ahí la red de seguridad es la suite entera.
+      - name: Plan de tests
+        id: plan
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: node scripts/relevant-tests.mjs --ci
+
+      # scripts/suite-verificada.mjs (promote y deploy) sabe que el plan fue la suite entera porque
+      # este paso sale «success» y no «skipped» en la API de jobs. Antes lo buscaba solo en el LOG
+      # del job, y en la CI de la 4.26.274 esa lectura falló: nunca reconoció un run verde.
+      # ⚠ No cambiar el nombre sin cambiar PASO_PLAN_COMPLETO en suite-verificada.mjs.
+      - name: "Plan: suite entera"
+        if: steps.plan.outputs.completo == 'si'
+        run: echo "plan-completo=si"
+
+  # Unitarios en trozos (1/12/2026): en una sola máquina eran 27 min y el cuello de la CI. El reparto
+  # es por peso medido (scripts/unit-shards.mjs) y la unión de los trozos es la suite entera
+  # (tests/ci-rapida.test.mjs lo comprueba con `run-tests --list`).
+  unit:
+    needs: plan
+    if: needs.plan.outputs.unit == 'true' && needs.plan.outputs.unit_shards != '[]' && needs.plan.outputs.unit_shards != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.unit_shards) }}
+    concurrency:
+      group: arm-beta-tests-unit-${{ strategy.job-index }}
+      cancel-in-progress: true
+    name: unit (${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: npm ci
+      - uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2.0.5
+        if: needs.plan.outputs.deno == 'true'
+        with:
+          deno-version: v2.x
+      - name: Unitarios y Deno (sin beta-sources), un trozo
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          printf '%s' "$PLAN" > relevant-plan.json
+          node scripts/run-tests.mjs --plan relevant-plan.json --part unit --shard ${{ matrix.shard }}
+
+  beta-sources:
+    needs: plan
+    if: needs.plan.outputs.beta_sources != '[]' && needs.plan.outputs.beta_sources != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.beta_sources) }}
+    concurrency:
+      group: arm-beta-tests-beta-sources-${{ strategy.job-index }}
+      cancel-in-progress: true
+    name: beta-sources (${{ matrix.shard }})
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: npm ci
+      - name: beta-sources, un trozo
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+        run: |
+          printf '%s' "$PLAN" > relevant-plan.json
+          node scripts/run-tests.mjs --plan relevant-plan.json --part beta-sources --shard ${{ matrix.shard }}
+
+  e2e:
+    needs: plan
+    if: needs.plan.outputs.e2e != '[]' && needs.plan.outputs.e2e != ''
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.e2e) }}
+    concurrency:
+      group: arm-beta-tests-e2e-${{ strategy.job-index }}
+      cancel-in-progress: true
+    name: ${{ matrix.part }} ${{ matrix.shard }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+      - name: Instalar dependencias
+        run: npm ci
+      - name: Chromium (Playwright)
+        run: |
+          # El repo de Google Chrome sirve a veces un indice apt con el hash cambiado y tumba
+          # `--with-deps` (9/9/2026: dos runs seguidos de la beta). No usamos Chrome, solo el
+          # Chromium que trae Playwright, asi que se quita esa fuente antes de instalar. No se
+          # relaja nada: los deps siguen instalandose con --with-deps.
+          # Borrar SOLO el .list no basta: la imagen del runner trae la fuente tambien en
+          # formato deb822 (.sources). Se quita cualquier fuente que apunte a dl.google.com.
+          sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
+          sudo grep -rl "dl.google.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
+          npx playwright install chromium --with-deps
+      - name: e2e, un trozo
+        env:
+          PLAN: ${{ needs.plan.outputs.plan }}
+          PART: ${{ matrix.part }}
+          SHARD: ${{ matrix.shard }}
+          # 4 workers en los e2e funcionales, no los 2 que Playwright pone solo en 4 vCPU: con 2 los
+          # trozos iban a 13-19 min (run 46990970310). Rendimiento sigue con 1 (run-tests.mjs).
+          MC_E2E_WORKERS: "4"
+        run: |
+          printf '%s' "$PLAN" > relevant-plan.json
+          node scripts/run-tests.mjs --plan relevant-plan.json --part "$PART" ${SHARD:+--shard "$SHARD"}
+
+  # El veredicto único. `always()` para que un trozo rojo no lo deje en «skipped», que en la lista
+  # de Actions se lee como «no ha pasado nada»: si un trozo que tocaba falla o se cancela, rojo.
+  tests:
+    needs: [plan, unit, beta-sources, e2e]
+    if: always()
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    concurrency:
+      group: arm-beta-tests-resultado
+      cancel-in-progress: true
+    steps:
+      - name: Resultado de todos los trozos
+        env:
+          PLAN: ${{ needs.plan.result }}
+          UNIT: ${{ needs.unit.result }}
+          BETA_SOURCES: ${{ needs.beta-sources.result }}
+          E2E: ${{ needs.e2e.result }}
+        run: |
+          echo "plan=$PLAN unit=$UNIT beta-sources=$BETA_SOURCES e2e=$E2E"
+          echo "### Suite de beta: plan=$PLAN · unit=$UNIT · beta-sources=$BETA_SOURCES · e2e=$E2E" >> $GITHUB_STEP_SUMMARY
+          test "$PLAN" = success || { echo "::error::el plan no salió"; exit 1; }
+          for r in "$UNIT" "$BETA_SOURCES" "$E2E"; do
+            # skipped = el plan no lo pedía; cualquier otra cosa que no sea success es rojo.
+            case "$r" in success|skipped) ;; *) echo "::error::hay un trozo en $r"; exit 1 ;; esac
+          done
