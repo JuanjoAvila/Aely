@@ -273,7 +273,11 @@ t("beta.yml: el job que publica va DESPUÉS de los tests y solo con verde", () =
   const cab = y.slice(ini, fin);
   assert.match(cab, /\n    needs: \[?tests\]?\n/, "beta tiene que esperar a tests (needs: tests)");
   assert.match(cab, /\n    if: [^\n]*needs\.tests\.result == 'success'/, "beta solo publica si tests es success");
-  assert.ok(!/always\(\)/.test(cab), "beta no puede llevar always(): publicaría con los tests en rojo");
+  // c18f80262 (07/12, run 47760061864): con el plan recortado, beta-sources/e2e salen skipped y el success() implícito
+  // saltaba `beta` con tests en verde. always() solo vale pegado al veredicto único, sin nada que lo pueda abrir.
+  const ifs = cab.match(/\n    if: ([^\n]*)/)[1].trim();
+  assert.ok(!/always\(\)/.test(ifs) || ifs === "always() && needs.tests.result == 'success'",
+    "beta solo lleva always() junto a needs.tests.result == 'success' y nada más: si no, publicaría con los tests en rojo");
   assert.match(cab, /group: beta-publicar\n      cancel-in-progress: false/, "la cola de publicación se conserva");
   assert.match(cab, /timeout-minutes: 20/, "el timeout de publicar se conserva");
 });
