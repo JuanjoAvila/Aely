@@ -168,6 +168,7 @@ t("las matrices de los workflows cubren todos los trozos y el veredicto conserva
   assert.match(main, /\n  test:\r?\n    needs: \[unit, beta-sources, e2e\]/);
   const beta = fs.readFileSync(path.join(root, ".github/workflows/beta.yml"), "utf8");
   assert.match(beta, /\n  tests:\r?\n    needs: \[plan, unit, beta-sources, e2e\]/, "el job que se mira antes de promocionar sigue llamándose tests");
+  assert.ok(beta.includes("if: always() && needs.tests.result == 'success'"), "el job beta necesita always(): con jobs omitidos el success() implícito lo saltaba (run 47760061864)");
   for (const flag of ["--part unit", "--part beta-sources --shard", '--part "$PART"'])
     assert.ok(beta.includes(flag) && (flag === "--part unit" ? main.includes(flag) : true), "falta " + flag);
 });

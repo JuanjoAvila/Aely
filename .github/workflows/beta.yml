@@ -25,7 +25,10 @@ jobs:
     # 47282708715 subió la beta sin esperar al veredicto. Ahora espera a `tests` (el veredicto
     # único) y solo corre si sale success: rojo, cancelado u omitido = no se publica.
     needs: tests
-    if: needs.tests.result == 'success'
+    # always() (07/12/2026, run 47760061864): con el plan recortado beta-sources/e2e quedan skipped,
+    # y sin función de estado GitHub añade success() implícito sobre TODOS los ancestros, así que
+    # `beta` se saltaba con tests en success. El veredicto sigue siendo solo tests.result.
+    if: always() && needs.tests.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Solo publicar va en cola: dos publicaciones a la vez pisarían la release.
