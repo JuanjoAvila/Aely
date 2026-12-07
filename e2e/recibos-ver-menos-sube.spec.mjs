@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
 /* Tus recibos, dos peticiones del dueño del 13/11/2026 (beta 4.26.231). Datos inventados.
    - «Ver menos» de «Ver los 13»: «¿podría subir suave hasta arriba cuando le das "Ver menos" cuando hay
@@ -20,7 +20,11 @@ const cuotas = (n) => Array.from({ length: n }, (_, i) => ({ id: "d" + i, name: 
 async function abreTusRecibos(page, nCuotas = 10) {
   test.info().annotations.push({ type: "own-clock" });
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.clock.install({ time: new Date("2026-11-11T12:00:00+01:00") });
+  /* Solo la fecha, no `page.clock.install`: ese reloj finge también requestAnimationFrame, y el fotograma
+     del app y el del test caían en tareas distintas con un pintado en medio. El test leía el pliegue un
+     fotograma por delante del scroll y, con la CPU a ×6 en CI, daba «desacompasados» o «salto» que en el
+     móvil no existen (Tests de main 47937922592, 08/12; con rAF real el desfase medido es ≤0,001). */
+  await installFixtureClock(page, Date.parse("2026-11-11T12:00:00+01:00"));
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
   await page.addInitScript(() => {
     window.__scrolls = []; window.__espia = false;
@@ -74,7 +78,11 @@ test("«Ver menos» de «Ver los 13» desde abajo: la vista sube con el pliegue 
   // Un solo movimiento: el scroll solo baja y nunca da un salto (a ×6, ~16-34 ms por fotograma).
   const pasos = out.slice(1).map((x, i) => out[i].s - x.s);
   expect(Math.min(...pasos), "el scroll vuelve atrás").toBeGreaterThanOrEqual(-1);
-  expect(Math.max(...pasos), "salto de scroll: " + pasos.map(Math.round).join(",")).toBeLessThan(60);
+  /* Sin saltos: lo que avanza en cada fotograma, por ms (con fotogramas de menos de 16 ms contados como
+     16). En px por fotograma dependía de lo que tardara el fotograma: con la máquina cargada uno de
+     100 ms daba 100 px yendo a la velocidad de siempre. La curva de 1,2 s no pasa de ~1,3 px/ms (medido a ×6). */
+  const vel = out.slice(1).map((x, i) => pasos[i] / Math.max(16, x.t - out[i].t));
+  expect(Math.max(...vel), "salto de scroll (px/ms): " + vel.map((v) => v.toFixed(2)).join(",")).toBeLessThan(2);
   // A la vez y con la misma curva que el pliegue: en cada fotograma, los dos al mismo porcentaje.
   const ds = a.s - z.s;
   const desfase = Math.max(...out.map((x) => Math.abs((a.s - x.s) / ds - (a.h - x.h) / a.h)));

@@ -42,7 +42,7 @@ export function estadoHeredado(today = "2026-10-13") {
     expenses, fixed: [], flows: [], oneoffs: [], goals: [], shared: [], onboarded: true,
   };
 }
-export async function installFixtureClock(page) {
+export async function installFixtureClock(page, epoch = FIXTURE_NOW) {
   await page.addInitScript((epoch) => {
     const NativeDate = Date, offset = epoch - NativeDate.now();
     function FixtureDate(...args) {
@@ -53,7 +53,7 @@ export async function installFixtureClock(page) {
     FixtureDate.prototype = NativeDate.prototype;
     FixtureDate.now = () => NativeDate.now() + offset;
     window.Date = FixtureDate;
-  }, FIXTURE_NOW);
+  }, epoch);
 }
 
 /** Estado mínimo onboarded + sesión Supabase simulada (sin red).
