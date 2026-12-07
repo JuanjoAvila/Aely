@@ -2440,6 +2440,15 @@ function App(){
     return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
   };
   const drawerRec=useRef(0);
+  /* El cajón no sale de la columna en pantalla ancha (08/12/2026): sin esto, en el iPad Ajustes
+     cruzaba el margen izquierdo mientras entraba y salía, con Inicio todavía quieto en la columna.
+     Durante el arrastre el `clip-path` acompaña al `transform` escrito a mano (lo que asoma por la
+     izquierda de la columna es justo lo que se ha desplazado); en reposo y al soltar lo lleva
+     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca. */
+  const cajonRecorte=function(px){
+    const el=drawerRef.current; if(!el||!drawerRec.current) return;
+    el.style.clipPath=px==null?"":"inset(0 -40px 0 "+px+"px)";
+  };
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
     if(appShellRef.current){
@@ -2455,6 +2464,7 @@ function App(){
       if(drawerRef.current){
         drawerRef.current.classList.toggle("open", !!drawerOpen);
         drawerRef.current.style.transform="";
+        cajonRecorte(null);
       }
     }
     return function(){ document.documentElement.classList.remove("settings-open"); };
@@ -2656,10 +2666,11 @@ function App(){
     if(dAx.current===null){ if(Math.abs(ddx)<8 && Math.abs(ddy)<8) return; dAx.current=Math.abs(ddx)>Math.abs(ddy)?"x":"y"; if(dAx.current==="x"&&drawerRef.current){ drawerRef.current.classList.add("dragging"); freezeShell(true,"drawer"); } }
     if(dAx.current!=="x") return;
     // Solo cierra tirando a la izquierda (derecha→izquierda). Si tiras a la derecha, no pelea.
-    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; return; }
+    if(ddx>0){ dDX.current=0; if(drawerRef.current) drawerRef.current.style.transform="translate3d(0,0,0)"; cajonRecorte(0); return; }
     dDX.current=ddx;
     const rec=drawerRec.current, closeProg=Math.min(1,Math.max(0,(-ddx)/(rec||dW())));
     if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-closeProg*rec)+"px,0,0)":"translate3d("+(-closeProg*100)+"%,0,0)";
+    cajonRecorte(closeProg*rec);
   };
   const drawerEnd=function(){
     if(!dDrag.current) return; dDrag.current=false;
@@ -2671,6 +2682,7 @@ function App(){
     const closeProg=Math.min(1,Math.max(0,(-dist)/(drawerRec.current||dW())));
     const flick=vel<-0.35 && dist<-24;
     if(drawerRef.current) drawerRef.current.style.transform="";
+    cajonRecorte(null);
     setDrawerOpen(!(closeProg>0.35 || flick));
     setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
     dAx.current=null;
@@ -2679,6 +2691,7 @@ function App(){
   const drawerCancel=function(){
     if(!dDrag.current) return; dDrag.current=false; dAx.current=null; dDX.current=0;
     if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
+    cajonRecorte(null);
     freezeShell(false);
   };
   // Cerrar perfil tirando ABAJO (arriba→abajo): misma escala al avatar en reversa.
@@ -3808,7 +3821,7 @@ function App(){
   };
   // Red de seguridad: si el host se perdió (gesto cancelado / settle a medias), recuperarlo.
   const ensureScrollHost=function(){
-    if(settleRaf.current) return;                         // el asentamiento ya lo pondrá
+    if(asentando()) return;                               // el asentamiento ya lo pondrá
     if(dragging.current && gestureMode.current==="tab") return;
     /* React vuelve a escribir `className` en cualquier setState. Las refs podían decir «host
        activo» mientras el DOM ya había perdido las dos clases que dejan libre la ola nativa. */
@@ -3827,6 +3840,25 @@ function App(){
   const settleRaf=useRef(0);
   const settleGen=useRef(0);
   const settleTo=useRef(-1);
+  /* EN iOS EL ASIENTO VA POR `el.animate()`, NO POR rAF (08/12/2026, «en el iPad va como el culo»).
+     Lo de arriba se midió en SU Android y ahí se queda. En la WebView de iOS el rAF va como mucho
+     a 60 Hz aunque el iPad sea de 120 y se frena con cualquier pintado lento del hilo principal;
+     una animación de `transform` con WAAPI la lleva Core Animation fuera de ese hilo. Misma curva
+     y misma duración. `settleAnim` hace en iOS el papel de `settleRaf`: quien pregunta si hay un
+     asiento en vuelo, o lo corta, pasa por `asentando()` / `cortarAsiento()`. */
+  const settleAnim=useRef(null);
+  const asentando=function(){ return !!(settleRaf.current||settleAnim.current); };
+  const cortarAsiento=function(){
+    if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
+    const a=settleAnim.current;
+    if(a){
+      settleAnim.current=null;
+      // Se deja escrito dónde iba: al cancelar, el track saltaría al destino hasta el siguiente frame.
+      const el=trackRef.current;
+      if(el) el.style.transform="translate3d("+trackPxAhora()+"px,0,0)";
+      try{ a.cancel(); }catch(e){}
+    }
+  };
   const trackPxAhora=function(){
     const el=trackRef.current; if(!el) return 0;
     const cur=getComputedStyle(el).transform;
@@ -3847,8 +3879,8 @@ function App(){
   };
   const asentarTrack=function(i){
     const el=trackRef.current; if(!el) return;
-    if(settleRaf.current && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
-    if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
+    if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
+    cortarAsiento();
     const gen=++settleGen.current;
     settleTo.current=i;
     leaveScrollHost();   // animar con transform, no con left
@@ -3869,8 +3901,21 @@ function App(){
       enterScrollHost(i);
       return;
     }
-    const t0=performance.now();
     const dur=420;
+    if(mcIsIOS() && typeof el.animate==="function"){
+      el.style.transform="translate3d("+toX+"px,0,0)";
+      const anim=el.animate([{transform:"translate3d("+fromX+"px,0,0)"},{transform:"translate3d("+toX+"px,0,0)"}],
+        {duration:dur,easing:"cubic-bezier(.32,.72,0,1)"});
+      settleAnim.current=anim;
+      anim.onfinish=function(){
+        if(gen!==settleGen.current||settleAnim.current!==anim) return;
+        settleAnim.current=null; settleTo.current=-1;
+        navSinBlur(false);
+        enterScrollHost(i);
+      };
+      return;
+    }
+    const t0=performance.now();
     const step=function(now){
       if(gen!==settleGen.current) return;
       // Mismo motivo que useCountUp: un primer frame con `now` anterior a t0 daría p<0 y el track
@@ -3889,7 +3934,7 @@ function App(){
     settleRaf.current=requestAnimationFrame(step);
   };
   useEffect(function(){
-    return function(){ if(settleRaf.current) cancelAnimationFrame(settleRaf.current); };
+    return function(){ if(settleRaf.current) cancelAnimationFrame(settleRaf.current); if(settleAnim.current){ try{ settleAnim.current.cancel(); }catch(e){} } };
   },[]);
   /* Aquí vivían revealDots()/hideDotsSoon(), que encendían y apagaban el indicador de puntitos
      del swipe. Ese indicador se lo llevó por delante el rediseño v4: `.app.v4 .dots` está oculto
@@ -4035,10 +4080,10 @@ function App(){
              transform y el arrastre arrancaba desde la pestaña ya terminada: al invertir el
              dedo, el track retrocedía hacia el destino viejo (19/10). Se entrega el movimiento
              en la posición visible, solo cuando el eje horizontal ya es nuestro. */
-          const enAsiento=!!settleRaf.current;
+          const enAsiento=asentando();
           const desde=enAsiento?trackPxAhora():-(tab*(trackW.current||360));
           if(enAsiento){
-            cancelAnimationFrame(settleRaf.current); settleRaf.current=0;
+            cortarAsiento();
             settleGen.current++; settleTo.current=-1;
           }
           arrastreDesde.current=desde;
@@ -4106,6 +4151,7 @@ function App(){
          al soltar conserva `dx.current` para no endurecer la apertura (feedback 18/9, punto 22). */
       const rec=drawerRec.current, prog=Math.min(1,Math.max(0,(ddx-ancla.current)/(rec||drawerW())));
       if(drawerRef.current) drawerRef.current.style.transform=rec?"translate3d("+(-rec*(1-prog))+"px,0,0)":"translate3d("+(-100+prog*100)+"%,0,0)";
+      cajonRecorte(rec*(1-prog));
       if(e.cancelable) e.preventDefault();
       return;
     }
@@ -4187,6 +4233,7 @@ function App(){
         const dw=drawerRec.current||drawerW(), dist=dx.current, dt=Math.max(1,Date.now()-startT.current);
         const open = dist > dw*0.35 || ((dist/dt)>0.4 && dist>28);
         if(drawerRef.current) drawerRef.current.style.transform="";
+        cajonRecorte(null);
         setDrawerOpen(open);
         setSettingsProgress(open?1:0);
       } else {
@@ -4374,6 +4421,37 @@ function App(){
      A quien mordía: cualquiera que ESTRENA la app (su padre y su pareja, su primer día).
      (Faltaban estas deps; el efecto de arrastre de pestañas que las llevaba ya no existe.) */
   },[locked, state.onboarded]);
+  /* LOS MÁRGENES DEL iPAD TAMBIÉN SON DE LOS GESTOS (08/12/2026). En pantalla ancha la app vive en
+     la columna de 520 px y a cada lado quedaban 157 px muertos (el 38 % del ancho en un iPad en
+     vertical): deslizar ahí no cambiaba de pestaña, y desde el borde REAL de la pantalla Ajustes no
+     se abría. Los toques se escuchaban solo en `.viewport`, que es la columna. Dos franjas fijas a
+     los lados (`.mc-margen`, solo con `min-width:521px` y `min-height:521px`) entregan el dedo a
+     los mismos manejadores. No se escucha en el documento: en iOS un `touchmove` no pasivo ahí
+     haría esperar al hilo principal a CADA scroll de la app. */
+  const margenIzqRef=useRef(null), margenDerRef=useRef(null);
+  useEffect(function(){
+    const els=[margenIzqRef.current, margenDerRef.current].filter(Boolean);
+    if(!els.length) return undefined;
+    const s=function(e){ gestRef.current.s(e); };
+    const m=function(e){ gestRef.current.m(e); };
+    const t=function(e){ gestRef.current.e(e); };
+    const c=function(e){ gestRef.current.c(e); };
+    els.forEach(function(el){
+      el.addEventListener("touchstart", s, {passive:true});
+      el.addEventListener("touchmove", m, {passive:false});
+      el.addEventListener("touchend", t, {passive:true});
+      el.addEventListener("touchcancel", c, {passive:true});
+    });
+    return function(){
+      els.forEach(function(el){
+        el.removeEventListener("touchstart", s);
+        el.removeEventListener("touchmove", m);
+        el.removeEventListener("touchend", t);
+        el.removeEventListener("touchcancel", c);
+      });
+    };
+  // Mismas deps que el de `.viewport`: con candado u onboarding App sale antes de pintar las franjas.
+  },[locked, state.onboarded]);
   // Toque en la barra inferior (y cualquier setTab que no venga del gesto): mismo asentamiento
   // por rAF. Si el gesto ya lo arrancó hacia este índice, asentarTrack no reinicia.
   // Mismo apagado de desenfoque que ya tiene el swipe, aquí también (2026-08-03, bug 1 «la rayita
@@ -4407,7 +4485,7 @@ function App(){
       trackW.current=0;
       if(trackRef.current&&!dragging.current){
         // Snap sin animar: el ancho nuevo cambia el destino en px; animar desde el viejo salta.
-        if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
+        cortarAsiento();
         settleTo.current=-1;
         leaveScrollHost();
         trackW.current=trackAnchoAhora();
@@ -4442,6 +4520,7 @@ function App(){
       asentarTrack(tabRef.current);
     }
     if(drawerRef.current){ drawerRef.current.classList.remove("dragging"); drawerRef.current.style.transform=""; }
+    cajonRecorte(null);
     freezeShell(false);
     setSettingsProgress(drawerOpen?1:0);
   };
@@ -4694,6 +4773,9 @@ function App(){
       React.createElement("div",{className:"viewport"+(hostTab>=0?" scroll-host-open":""),ref:viewportRef},
         React.createElement("div",{className:"track"+(hostTab>=0?" scroll-host-park":" scroll-host-swipe"),ref:trackRef}, paginas)
       ),
+      // Márgenes de pantalla ancha (iPad): ver `margenIzqRef`. En el móvil no se pintan.
+      React.createElement("div",{className:"mc-margen mc-margen-izq",ref:margenIzqRef,"aria-hidden":"true"}),
+      React.createElement("div",{className:"mc-margen mc-margen-der",ref:margenDerRef,"aria-hidden":"true"}),
       // Una sola barra: dentro de `.app-shell` siempre, salvo con Tus recibos abierto, que va a <body>
       // para pasarle por encima (`billsOpen`). Cambiar de padre la remonta; es idéntica, no se nota.
       React.createElement(BarraFuera,{fuera:billsOpen},
@@ -4738,7 +4820,7 @@ function App(){
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
     React.createElement("div",{
-      className:"settings-push"+(drawerOpen?" open":""),
+      className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
       onTouchStart:drawerOpen?drawerStart:undefined,
       onTouchMove:drawerOpen?drawerMove:undefined,

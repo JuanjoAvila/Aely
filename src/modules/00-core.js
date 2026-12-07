@@ -28,13 +28,73 @@ function tieneAcceso(ent, ahoraMs){
   return Number.isFinite(fin) && fin>(ahoraMs==null?Date.now():ahoraMs);
 }
 
+/* ---------- iOS (iPad/iPhone): ramas propias de fluidez (08/12/2026) ----------
+   «En el iPad va como el culo, sin el pulido de Android» (08/12). Lo que se afina para el iPad va
+   detrás de esto o de la clase `html.mc-ios`, para que Android siga EXACTAMENTE con lo que se midió
+   en su móvil. Cuatro señales porque ninguna sola vale: la app nativa (Capacitor), el Safari del
+   iPad que se presenta como un Mac (`MacIntel` con pantalla táctil), el UA de iPhone/iPad y
+   `-webkit-touch-callout`, que solo existe en iOS (el mismo criterio que usa shell.html). */
+var _mcIOS=null;
+function mcIsIOS(){
+  if(_mcIOS!=null) return _mcIOS;
+  var si=false;
+  try{
+    var n=navigator, ua=n.userAgent||"";
+    si=!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios")
+      || /iPad|iPhone|iPod/.test(ua)
+      || (n.platform==="MacIntel" && n.maxTouchPoints>1)
+      || !!(window.CSS&&CSS.supports&&CSS.supports("-webkit-touch-callout","none"));
+  }catch(e){}
+  _mcIOS=si;
+  return si;
+}
+try{ if(mcIsIOS()) document.documentElement.classList.add("mc-ios"); }catch(e){}
+
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
+/* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
+   `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
+   encima de los primeros gestos. En el banco, el reposo de Inicio recién abierto daba frames de
+   115 ms en el iPad y 0 en Android; 4 s después, 0 en los dos. Ahora esperan a 1,2 s después de
+   quitar el splash y salen de una en una, con aire entre medias. Chromium (Android) sigue por
+   `requestIdleCallback` y no pasa nunca por la cola. */
+var _mcIdleCola=[], _mcIdleAbierta=false, _mcIdleArmada=false, _mcIdleEnCurso=false, _mcSplashFueraEn=0;
+try{ if(typeof requestIdleCallback!=="function") window.addEventListener("mc-splash-gone",function(){ _mcSplashFueraEn=Date.now(); },{once:true}); }catch(e){}
+function _mcIdleBombea(){
+  if(_mcIdleEnCurso||!_mcIdleAbierta||!_mcIdleCola.length) return;
+  _mcIdleEnCurso=true;
+  setTimeout(function(){
+    _mcIdleEnCurso=false;
+    var fn=_mcIdleCola.shift();
+    // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
+    // siga llegando al registro de errores como antes.
+    try{ fn(); }catch(e){ setTimeout(function(){ throw e; },0); }
+    _mcIdleBombea();
+  }, 60);
+}
+function _mcIdleAbre(){ if(_mcIdleAbierta) return; _mcIdleAbierta=true; _mcIdleBombea(); }
+// Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
+// nadie encola nada.
+function _mcIdleArma(){
+  if(_mcIdleArmada) return;
+  _mcIdleArmada=true;
+  try{
+    if(window.__mcSplashGone||!document.getElementById("mc-load")){
+      setTimeout(_mcIdleAbre, _mcSplashFueraEn?Math.max(0,_mcSplashFueraEn+1200-Date.now()):0);
+      return;
+    }
+    window.addEventListener("mc-splash-gone",function(){ setTimeout(_mcIdleAbre,1200); },{once:true});
+    // Tope: si el splash no avisa nunca, la cola no se queda cerrada para siempre.
+    setTimeout(_mcIdleAbre,6000);
+  }catch(e){ _mcIdleAbre(); }
+}
 function mcScheduleIdle(fn, timeoutMs){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){ requestIdleCallback(fn,{timeout:timeoutMs}); return; }
-  }catch(e){}
-  setTimeout(fn, 16);
+  }catch(e){ setTimeout(fn, 16); return; }
+  _mcIdleCola.push(fn);
+  _mcIdleArma();
+  _mcIdleBombea();
 }
 
 /* Gastos necesita saber si es la pestaña activa (para heavyOk y reset de chips), pero eso NO

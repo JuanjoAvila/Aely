@@ -247,6 +247,12 @@
     mask-image:linear-gradient(to bottom,#000 calc(100% - var(--ask-fade)),transparent);
     animation:ask-fade linear both;animation-timeline:scroll(self);}
   @keyframes ask-fade{from{--ask-fade:22px;}to{--ask-fade:0px;}}
+  /* Sin `animation-timeline` (Safari antes del 26, iPadOS anterior) la máscara se quedaba puesta
+     al 100 % sin fundir nada: una capa de máscara que se paga en cada pintado para no verse
+     (08/12/2026). Fuera, y el texto queda igual que se veía. Chromium sí lo soporta y no entra. */
+  @supports not (animation-timeline:scroll()){
+    .askback>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){-webkit-mask-image:none;mask-image:none;animation:none;}
+  }
   /* Con poco alto (el teclado abierto) se aprietan los márgenes para que todo quepa sin desplazar. */
   @media (max-height:520px){
     .askback>.tabsheet:has(> .ask-in){padding-top:12px;}
@@ -798,6 +804,24 @@
        separaría otra vez sus recorridos aunque ya no exista el apagado por reloj. */
     .scroll-host-on.app-shell .botnav{transition:none;}
     .app-shell.scroll-host-on .botnav .botnav-fab{transition:none;}
+  }
+  /* WebKit NO tiene `overflow-clip-margin` (medido 08/12/2026: `CSS.supports` da false), así que
+     ahí la barra escondida se quedaba con `overflow:clip` a secas y volvía el corte en recto del +
+     que se arregló el 06/10. El mismo margen de 30 px con `clip-path`, que no recorta el +.
+     `visible` aquí no vuelve desplazable el documento: `.app` ya recorta con `clip` (14/10). */
+  @supports not (overflow-clip-margin:30px){
+    .app-shell.scroll-host-on .botnav.botnav-hidden{overflow:visible;clip-path:inset(-30px);}
+  }
+  /* iOS: la barra se esconde DESPLAZÁNDOSE, no encogiendo (08/12/2026). `max-height` y `padding`
+     son de maquetado: en WebKit eso es recolocar y repintar la barra en cada frame justo mientras
+     el dedo hace scroll. Con `transform` lo mueve el compositor. Lo de arriba (encoger dentro del
+     propio borde) es por la ola de la WebView de Android y allí se queda. La caja acaba en el mismo
+     sitio que encogida —su borde de arriba en el de la pantalla— y el + baja con su `top` igual. */
+  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden{
+    max-height:calc(73px + var(--safe-bottom));padding:8px 10px calc(10px + var(--safe-bottom));
+    transform:translate3d(0,100%,0);overflow:visible;clip-path:none;}
+  @media (prefers-reduced-motion:no-preference){
+    html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),border-color .35s ease;}
   }
   /* Tope: clase residual por si queda colgada de una beta anterior. Ya no se arma
      (parpadeaba al llegar arriba / al swipear tabs — 2026-08-05). */
@@ -2835,6 +2859,23 @@
     .page.page-scroll-host{min-width:0;}
     .settings-push,.settings-slide{transform:translate3d(calc(-50vw - 50%),0,0);}
     .settings-push.v4-investments-push,.settings-push.v4-banks-push{transform:translate3d(calc(50vw + 50%),0,0);}
+    /* …y Ajustes no asoma por el margen mientras entra o sale (08/12/2026): en el iPad cruzaba
+       el margen izquierdo con Inicio todavía quieto en la columna. El recorte de la izquierda es
+       justo lo desplazado (`50vw + 50%`, el mismo número que el aparcamiento) y viaja con la misma
+       curva, así que su borde se queda clavado en el de la columna. A la derecha deja sitio a la
+       sombra. El arrastre lo escribe a mano (`cajonRecorte` en 11-app-main.js). */
+    .settings-push.aj-cajon{clip-path:inset(0 -40px 0 calc(50vw + 50%));}
+    .settings-push.aj-cajon.open{clip-path:inset(0 -40px 0 0);}
+    .settings-push.aj-cajon:not(.dragging){transition:transform .42s cubic-bezier(.32,.72,0,1),box-shadow .42s ease,clip-path .42s cubic-bezier(.32,.72,0,1);}
+  }
+  /* Franjas a los lados de la columna que recogen los gestos (08/12/2026; ver `margenIzqRef` en
+     11-app-main.js). Solo en pantalla ancha de verdad: el móvil en horizontal no tiene 521 de alto. */
+  .mc-margen{display:none;}
+  @media (min-width:521px) and (min-height:521px){
+    .mc-margen{display:block;position:fixed;top:0;bottom:0;width:calc(50% - 260px);z-index:0;touch-action:pan-y;
+      -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
+    .mc-margen-izq{left:0;}
+    .mc-margen-der{right:0;}
   }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo
@@ -2885,6 +2926,10 @@
     visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;max-width:520px;margin:0 auto;}
   .profile-dim-layer.on{opacity:1;pointer-events:none;visibility:visible;transition:opacity .45s ease,visibility 0s;}
   .profile-dim-layer.blurred{-webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15);}
+  /* iOS: el desenfoque entra cuando el velo ya está quieto, no durante su fundido (08/12/2026).
+     Desenfocar la columna entera mientras la opacidad cambia obliga a WebKit a recalcular el blur
+     en cada frame de los 0,45 s, a la vez que el perfil crece. Al cerrar ya se quitaba de golpe. */
+  html.mc-ios .profile-dim-layer.on.blurred{transition:opacity .45s ease,visibility 0s,-webkit-backdrop-filter 0s linear .45s,backdrop-filter 0s linear .45s;}
   /* La cabecera del perfil es la de Ajustes: botón redondo de 44 y título en Fraunces a su altura.
      El perfil se cierra con ✕ porque baja como una hoja desde el avatar (el «‹» es de las pantallas
      que entran de lado); lo que cambiaba era el tamaño y el título, que flotaba por encima. */
@@ -3599,6 +3644,8 @@
   .v4-bol-fold.aely-fila-fold{grid-template-columns:minmax(0,1fr);}
   .v4-bol-fold.aely-fila-fold.open{visibility:inherit;}
   .aely-fila-fold>div{overflow:clip;overflow-clip-margin:3px;}
+  /* Mismo hueco de WebKit que la barra (08/12/2026): sin el margen, el foco de los campos salía cortado. */
+  @supports not (overflow-clip-margin:3px){ .aely-fila-fold>div{overflow:visible;clip-path:inset(-3px);} }
   .v4-bol-fold.aely-entra{animation:aelyentra .3s var(--ease);}
   @keyframes aelyentra{from{grid-template-rows:0fr;opacity:0;}to{grid-template-rows:1fr;opacity:1;}}
   @media (prefers-reduced-motion:reduce){.v4-bol-fold,.v4-bol-fold.open{transition-duration:.01ms !important;transition-delay:0s !important;}.v4-bol-fold.aely-entra{animation:none;}}
