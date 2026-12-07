@@ -7190,6 +7190,33 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
   const built=betaNotes(notes,source,registro);
   assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
 });
+// 4.26.287 (07/12/2026): sobre la 4.26.286, en `claude/integra-287`: #860 (catálogo entero de categorías, Feria y
+// suscripciones, víspera del día 1, presupuesto en frío con la cifra de Inicio, MyInvestor sin falso aviso de caída),
+// Col.1 #8 (aviso antes del acceso a notificaciones), Col.1 #6/#7 (SDK 36 y variante `play`) y beta.yml con always().
+// Nota sin tanda nueva y registro sin tocar. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
+const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
+test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, deja el registro igual y no publica APK",()=>{
+  const before=JSON.parse(sourceBeta286("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta286("scripts/beta-sources.json"));
+  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta286(f));
+  assert.equal(before[0].v,"4.26.286");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,4,lang+": cuatro puntos familiares");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"registro de la 286 sin cambios");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-245","beta-244","beta-243","dinero-242"],"cambian once: beta-247 y beta-246 no tocan lo de la 287");
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.equal(code(antes("android/app/build.gradle")),"68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
