@@ -293,7 +293,8 @@ test("Apuntar en ₺ con la app en €: convierte y guarda en euros", async ({ p
 // «el más de la foto»). Gastos v5 (20/10/2026): los periodos viven en la hoja de Filtros, y es ella
 // la que tiene que cerrarse igual que el resto.
 test("Gastos › Filtros (con los periodos): cierra tirando hacia abajo", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  // Con un gasto: sin ninguno, Gastos no ofrece filtros (app vacía, 08/12/2026).
+  await seedLoggedInDashboard(page, { expenses: [{ id: "f1", date: new Date().toISOString().slice(0, 10) + "T12:00:00Z", amount: 9, category: "super", ent: "sabadell", merchant: "Súper sintético" }] });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
   const dismissNews = page.getByRole("button", { name: /Entendido|Got it/i });
