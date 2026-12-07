@@ -2208,13 +2208,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      al empezar un ciclo hay tres gastos, no hay scroll y no habría forma de ir a un ciclo pasado
      (ver `.gx-root.gx-ciclos-al-bajar` en shell.html). */
   const ciclosAlBajar=!!(cabVista.ciclos && !cabVista.fijos);
+  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
+  const vacia=!(state.expenses||[]).length;
   return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      secc:secc, onSecc:irASecc, nSubs:novelSubs.length,
+      secc:secc, onSecc:irASecc, nSubs:novelSubs.length, vacia:vacia,
       onInfo:secc==="subs"&&heavyOk?abreSubInfo:null}),
     capa("movs", React.createElement(React.Fragment,null,
-      React.createElement("div",{className:"filters"},
+      !vacia && React.createElement("div",{className:"filters"},
         // Filtros vive PEGADO al buscador (2026-08-05): los dos acotan la misma lista de abajo,
         // así que van en la misma fila — antes el botón quedaba solo, en su propia línea entre el
         // buscador y "Sincronizar", sin pertenecer claramente a ninguno de los dos (feedback: «se
@@ -2255,7 +2257,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
-        q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0,
+        q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
         openDetail:openDetail, reordenRefCb:reordenRefCb,
         onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple, l10nKey:l10nKey, sentinelRefCb:sentinelRefCb}))),
     /* Movimientos acaba en «Hasta aquí», sin pie: el último día ya no necesita una pantalla vacía
@@ -2399,7 +2401,7 @@ function mcSinSeleccionHastaSoltar(){
    aunque no cambiara nada (AGENTS §7 bis). Todo lo que recibe es estable mientras no cambien los
    datos, los filtros o la tanda pintada: las callbacks van en `useCallback` y nada viaja como
    `Date`. Si añades una prop, que sea estable, o el memo queda de adorno. */
-const GastosLista=React.memo(function GastosLista({filtered, visible, state, cifra, mode, q, sel, bucketSel, bankSelIsDefault, preset, hayHistorico,
+const GastosLista=React.memo(function GastosLista({filtered, visible, state, cifra, mode, q, sel, bucketSel, bankSelIsDefault, preset, hayHistorico, vacia,
     openDetail, reordenRefCb, onGoPlan, onGoInversiones, simple, l10nKey, sentinelRefCb}){
   const shown=filtered.slice(0,visible);
   /* A `MovRow` NUNCA un `Date` ni otro objeto nuevo por render (2026-07-27): `parseDate` devuelve
@@ -2477,6 +2479,15 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
               // El texto decía «apunta uno» y no había por dónde (diseño 235, DIS-18): las dos
               // puertas debajo, las mismas que el + y que Cartera. Conectar, solo sin bancos.
               const sinBancos=!(state.obAccounts||[]).length;
+              /* Sin un solo gasto no hay filtro que cambiar: una línea de qué saldrá aquí y Apuntar como
+                 única acción llena. El banco ya lo pide Inicio; aquí queda como enlace (app vacía, 08/12/2026). */
+              if(vacia) return React.createElement("div",{className:"empty","data-testid":"gastos-vacio","data-vacia":"1"},
+                t("g_empty_new_d"),
+                React.createElement("div",{className:"gx-vacio-acts",style:{flexDirection:"column",alignItems:"center"}},
+                  React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"gastos-vacio-apuntar",
+                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){} }},t("g_empty_add")),
+                  sinBancos && React.createElement("button",{type:"button",className:"link","data-testid":"gastos-vacio-banco",
+                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},t("v4_noup_cta"))));
               return React.createElement("div",{className:"empty","data-testid":"gastos-vacio"},
                 React.createElement("div",{className:"ttl"}, esVacioNormal?t("g_empty_period_t"):t("g_empty_t")),
                 esVacioNormal?t("g_empty_period_d"):t("g_empty_d"),
@@ -2623,7 +2634,7 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, secc, onSecc, nSubs, onInfo}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, secc, onSecc, nSubs, onInfo, vacia}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
   // El cálculo vive en un efecto montado una vez: lee si hay meses por ref, no por cierre viejo.
@@ -2716,9 +2727,11 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       "data-gx-vista":vista.k==null?"":vista.k+"|"+vista.ym},
     React.createElement("div",{className:"gx-titulo"},
       React.createElement("h1",{className:"v4-title serif"}, t("v4_gastos_title")),
-      React.createElement(GxSecciones,{secc:secc, onSecc:onSecc, nSubs:nSubs})),
-    React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
-    React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
+      !vacia && React.createElement(GxSecciones,{secc:secc, onSecc:onSecc, nSubs:nSubs})),
+    /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
+       haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
+    !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
+    !vacia && React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
       line.hasta ? React.createElement(React.Fragment,null,React.createElement("span",{className:"gx-hasta"},line.hasta)," · ") : null,
       React.createElement("span",null,line.pre),
       line.tail ? React.createElement(React.Fragment,null," · ",React.createElement("span",{className:"gx-tail"+tone},line.tail)) : null,
@@ -2726,8 +2739,8 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       // pone el CSS: así el texto de la línea de estado sigue siendo solo la frase.
       onInfo ? React.createElement("button",{type:"button",className:"v42-net-info gx-info","aria-label":t("gv5_sub_info"),"aria-haspopup":"dialog","data-testid":"subs-info",onClick:onInfo}) : null),
     // En balance la línea existe siempre (aunque vacía): la caja no cambia de alto al bajar.
-    cab.top.sub!=null && React.createElement("div",{className:"gx-status gx-status-sub","data-testid":"gastos-desglose"},line.sub||""),
-    meses && React.createElement("div",Object.assign({className:"gx-meses",ref:mesesRef,role:"group","aria-label":t(mesesAria||"gv5_meses"),"aria-hidden":!mesesVis,"data-testid":"gastos-meses"},stopSwipe),
+    !vacia && cab.top.sub!=null && React.createElement("div",{className:"gx-status gx-status-sub","data-testid":"gastos-desglose"},line.sub||""),
+    !vacia && meses && React.createElement("div",Object.assign({className:"gx-meses",ref:mesesRef,role:"group","aria-label":t(mesesAria||"gv5_meses"),"aria-hidden":!mesesVis,"data-testid":"gastos-meses"},stopSwipe),
       pasti && React.createElement("span",{className:"gx-mes-pasti","aria-hidden":true,style:{width:pasti.w,transform:"translateX("+pasti.x+"px)"}}),
       meses.map(function(m){
         const on=m.ym===ymSel;

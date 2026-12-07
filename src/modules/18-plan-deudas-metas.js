@@ -311,6 +311,16 @@ function RptAnadir({act,label,onClick}){
 function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShowArchive,tabs,onAdd,onInfo}){
   const hoy=madridYmdParts(Date.now());
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
+  /* Sin ninguna deuda (ni archivada) la cabecera decía «Este mes pagas 0,00 €» en rojo y debajo no
+     había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
+  if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt"},
+    tabs,
+    React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"debts-vacio"},
+      React.createElement("span",{className:"pr6-onb-ico","aria-hidden":"true"},
+        React.createElement("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round"},
+          React.createElement("path",{d:"M12 5v14M5 12h14"}))),
+      React.createElement("span",{className:"pr6-onb-t"},React.createElement("span",{className:"serif pr6-onb-n"},t("rpt_d_vacio"))),
+      onAdd && React.createElement("button",{type:"button",className:"pr6-cta","data-act":"debt-add",onClick:onAdd},t("db_add"))));
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
   const porId={}; r.deudas.forEach(function(x){ porId[x.id]=x; });
   // La que acaba este mes (saldo 0 tras su última cuota) sigue en el mes mientras el reparto la cuente (`debtCuentaEnMes`, 07).
@@ -496,14 +506,16 @@ function MbFila({kind,g,state,totals,h}){
   if(lib){
     const lm=libertadMeses(saved,state,undefined,metaTasaDe(probe));
     l=React.createElement(MbNivelLib,{lm:lm});
-    sub=gm.mes==null?t("mb_sin_gasto_l"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)})+(lm.siguiente!=null?" · "+tf("mb_lib_sig",{h:mbHito(lm)}):""):"—";
+    sub=gm.mes==null?t("mb_sin_gasto_corto"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)})+(lm.siguiente!=null?" · "+tf("mb_lib_sig",{h:mbHito(lm)}):""):"—";
   }else{
     l=React.createElement(RptMetaNivel,{g:probe,gv:gv});
-    sub=obj==null?t("mb_sin_gasto_c"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
+    sub=obj==null?t("mb_sin_gasto_corto"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
   }
   if(gm.provisional) sub=[sub," · ",React.createElement("em",{className:"mb-prov",key:"p","data-testid":"mb-provisional"},t("mb_provisional"))];
   return React.createElement(RptFila,{nombre:titulo,l:l,sub:sub,subTest:"mb-sub-"+kind,
-    am:React.createElement("span",{"data-testid":"mb-cifra-"+kind},lib&&!(saved>0)&&gm.mes==null?"—":eur0(saved)),onClick:abre,
+    // Sin un mes de gastos las dos filas dicen «—»: el colchón en «0 €» y la libertad en «—» eran dos formas de
+    // decir lo mismo, y el subtítulo de una línea en las dos (app vacía, 08/12/2026).
+    am:React.createElement("span",{"data-testid":"mb-cifra-"+kind},!(saved>0)&&gm.mes==null?"—":eur0(saved)),onClick:abre,
     attrs:{"data-testid":"mb-"+kind,"data-kind":kind,"data-act":g?"mb-open":"mb-crear-"+kind}});
 }
 function MbBasico({state,totals,h}){

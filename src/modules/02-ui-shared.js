@@ -3283,6 +3283,10 @@ function AddHoja(p){
 /* Anatomía común de Apuntar y Modificar (rediseño v4.1). Si cada ficha compone por su cuenta
    cabecera, importe, metadatos y categorías, vuelven a separarse en cuanto se toca una de ellas;
    por eso estas piezas viven en el módulo compartido y ambos modos pasan exactamente por aquí. */
+/* Sin un solo gasto no hay frecuencia y el orden era el del catálogo, que empieza por las de la casa
+   (Cine, Pádel, Heladería): a quien estrena la app se las sugería Apuntar. Hasta el primer gasto, unas
+   de arranque; con él manda la frecuencia de siempre (app vacía, 08/12/2026). */
+const CATS_ARRANQUE=["super","bares","transporte","hogar","ocio","otros"];
 function expenseTopCategoryRanking(expenses, catalog, n){
   const all=(catalog||CATEGORIES).slice();
   const valid={}; all.forEach(function(c){ valid[c.id]=c; });
@@ -3293,6 +3297,7 @@ function expenseTopCategoryRanking(expenses, catalog, n){
     counts[e.category]=(counts[e.category]||0)+1;
   });
   const order={}; all.forEach(function(c,i){ order[c.id]=i; });
+  if(!(expenses||[]).length) CATS_ARRANQUE.forEach(function(id,i){ if(id in order) order[id]=i-CATS_ARRANQUE.length; });
   return all.slice().sort(function(a,b){
     return (counts[b.id]||0)-(counts[a.id]||0) || order[a.id]-order[b.id];
   }).slice(0,n||8);
