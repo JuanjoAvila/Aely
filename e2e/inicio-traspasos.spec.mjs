@@ -88,18 +88,18 @@ test("Próximos cargos a final de mes con todo pagado: los del mes que viene", a
   await expect(sec.locator(".v4-charge")).toHaveCount(1);
   await expect(sec.locator(".v4-charge")).toContainText("Luz ficticia");
   await expect(sec.locator(".v4-charge .m")).toHaveText("nov");
-  await expect(inicio(page).getByText("Aún no hay recibos", { exact: true })).toHaveCount(0);
+  await expect(inicio(page).getByTestId("inicio-noup")).toHaveCount(0);
 });
 
 test("con banco y sin nada este mes ni el que viene: la sección no sale", async ({ page }) => {
   await open(page, {});
   await expect(inicio(page).getByTestId("inicio-upcoming")).toHaveCount(0);
-  await expect(inicio(page).getByText("Aún no hay recibos", { exact: true })).toHaveCount(0);
+  await expect(inicio(page).getByTestId("inicio-noup")).toHaveCount(0);
 });
 
 test("sin banco ni recibos: sigue el vacío de quien empieza", async ({ page }) => {
   await open(page, { obAccounts: [] });
-  await expect(inicio(page).getByText("Aún no hay recibos", { exact: true })).toBeVisible();
+  await expect(inicio(page).getByTestId("inicio-noup")).toBeVisible();
   await expect(inicio(page).getByTestId("inicio-upcoming")).toHaveCount(0);
 });
 

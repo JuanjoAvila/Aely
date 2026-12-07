@@ -75,7 +75,7 @@ test("Inicio activa: Gastos premontada no tiene cajas visibles, ni antes ni desp
   await dismissNews(page);
   await expect(page.locator(".botnav-tab.active")).toHaveAttribute("data-tour", "inicio");
   const inicio = page.locator(".page-scroll-host");
-  await expect(inicio.getByText("Aún no hay recibos", { exact: true })).toBeVisible();
+  await expect(inicio.getByTestId("inicio-noup")).toBeVisible();
   await expect(inicio.getByText("Tus metas", { exact: true })).toBeVisible();
   // El desglose tiene que estar ya en el DOM (premontado). Si no está, la prueba no mira nada.
   await expect(page.locator(".track .v4-gastos-cat").first()).toBeAttached({ timeout: 20_000 });
