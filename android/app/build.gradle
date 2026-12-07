@@ -50,6 +50,8 @@ android {
            Ahora release siempre sale con "" (ver buildTypes) y cada persona usa su token propio. */
         buildConfigField "String", "INGEST_URL", "\"\""
         buildConfigField "boolean", "WEB_DEBUG", "${webDebug}"
+        // true SOLO en la variante `play` (Col.1 #7): sin autoinstalador de APK.
+        buildConfigField "boolean", "PLAY", "false"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -78,6 +80,17 @@ android {
             if (ksFile) {
                 signingConfig signingConfigs.release
             }
+        }
+        /* Variante PLAY STORE (Col.1 #7, 07/12/2026). Es la release de siempre (misma firma, mismo
+           id) MENOS el permiso REQUEST_INSTALL_PACKAGES: Play no admite que la app se instale APKs
+           a sí misma. Su manifiesto (src/play/AndroidManifest.xml) quita el permiso con
+           tools:node="remove" y BuildConfig.PLAY apaga installApk. La APK propia (assembleRelease,
+           `npm run release:apk`) no cambia: conserva el permiso y el botón «Actualizar app».
+           Para Play: `gradlew bundlePlay` (AAB) o `assemblePlay` (APK para mirarla). */
+        play {
+            initWith release
+            matchingFallbacks = ['release']
+            buildConfigField "boolean", "PLAY", "true"
         }
         /* «SOLO PARA MÍ, EN BETA» — una APK de pruebas instalable EN PARALELO a la real
            (2026-08-01: pidió una vía para probar cambios nativos sin esperar a la release
@@ -125,7 +138,7 @@ apply from: 'capacitor.build.gradle'
    MICARTERA_ALLOW_WEBDEBUG_RELEASE=1 solo para CDP/lag a propósito (docs/LAG-DESLIZAR.md).
    `npm run release:apk` NO usa ese bypass: aborta antes si WEBDEBUG=1. */
 gradle.taskGraph.whenReady { graph ->
-    def releasing = graph.allTasks.any { it.name == 'assembleRelease' || it.name == 'bundleRelease' }
+    def releasing = graph.allTasks.any { it.name in ['assembleRelease', 'bundleRelease', 'assemblePlay', 'bundlePlay'] }
     if (releasing && webDebug && !allowWebDebugRelease) {
         throw new GradleException(
             "MICARTERA_WEBDEBUG=1 bloquea assembleRelease (incidente 2026-08-06: APK real con socket abierto).\n" +
