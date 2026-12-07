@@ -22985,6 +22985,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cobradoAdelantado"
       }
     ]
   },
@@ -110040,6 +110044,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cobradoAdelantado"
       }
     ],
     "unidades": true
@@ -113322,6 +113330,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cobradoAdelantado"
       }
     ],
     "unidades": true
@@ -181732,6 +181744,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "flowImporteCasiExacto"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cobradoAdelantado"
       }
     ],
     "native": [

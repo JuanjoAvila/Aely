@@ -7194,8 +7194,8 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
 // 4.26.287 (07/12/2026): sobre la 4.26.286, en `claude/integra-287`: #860 (catálogo entero de categorías, Feria y
 // suscripciones, víspera del día 1, presupuesto en frío con la cifra de Inicio, MyInvestor sin falso aviso de caída),
 // Col.1 #8 (aviso antes del acceso a notificaciones), Col.1 #6/#7 (SDK 36 y variante `play`) y beta.yml con always().
-// Nota sin tanda nueva y registro sin tocar. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
-test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, deja el registro igual y no publica APK",()=>{
+// Nota sin tanda nueva; el registro solo suma `cobradoAdelantado` (f860b) a cuatro alcances. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
+test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado al registro y no publica APK",()=>{
   const before=JSON.parse(sourceBeta286("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta286("scripts/beta-sources.json"));
   const source=f=>nl(read(f)),antes=f=>nl(sourceBeta286(f));
   assert.equal(before[0].v,"4.26.286");
@@ -7205,7 +7205,17 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, deja el registro igual
   assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
   for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,4,lang+": cuatro puntos familiares");
   const registro=JSON.parse(source("scripts/beta-sources.json"));
-  assert.deepEqual(registro,integrated,"registro de la 286 sin cambios");
+  // f860b (870632dc5) trae `cobradoAdelantado` a la víspera: los cuatro alcances que la leen la vigilan al final de `web`.
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const suma=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length),a,id+"."+capa+": lo de la 286 intacto y delante");
+    for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+  }
+  const cob=JSON.stringify({file:"src/modules/08-motor-bank.js",function:"cobradoAdelantado"});
+  assert.deepEqual(suma.sort(),["cartera-sin-lagazo","inc-0210-01-plan-cuota","pro03-aviso-te-llega","recibos-cifra-cuadra"].map(id=>id+"|web|"+cob),"solo suma cobradoAdelantado a los cuatro alcances de la víspera");
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
   assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
   const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
