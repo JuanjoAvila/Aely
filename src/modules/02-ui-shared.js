@@ -3459,7 +3459,8 @@ function useDespliegue(open){
 function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpty, currency,
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
-  adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax}){
+  adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax,
+  sub, onSub}){
   const isIn=kind==="ingreso";
   /* Modificar (`numpadOpen` definido): el teclado no está siempre puesto. Asomaba cortado bajo los
      ajustes y, en un movimiento del banco, ni siquiera servía (el dueño, 16/11). Al tocar el importe
@@ -3529,9 +3530,12 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
      por 2 px y desbordaba por 3 subía y bajaba sin fin dentro del layout effect y la app caía al
      pulsar «+» (React #185, QA 4.26.272 con letra Pequeña a 393×727, 1/12/2026). */
   const filasTopeRef=useRef(null), filasTopeClaveRef=useRef("");
+  /* #817: la fila de subcategorías también ocupa alto. Sin contarla, al elegir Salud aparecía bajo las
+     dos filas de baldosas y quedaba cortada contra el numérico (verificador, captura 1 de Apuntar). */
+  const conSubs=!!onSub&&!isIn&&subsOf(category).length>0;
   useLayoutEffect(function(){
     if(!catRowsMax||todasEnFila) return undefined;
-    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb].join("|");
+    const clave=[catRowsMax,cols,(categoryItems||[]).length,!!kb,conSubs].join("|");
     if(filasTopeClaveRef.current!==clave){ filasTopeClaveRef.current=clave; filasTopeRef.current=null; }
     const mide=function(){
       const body=bodyRef.current, hoja=body&&body.parentElement; if(!hoja) return;
@@ -3567,7 +3571,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     const alCambiarAlto=function(){ filasTopeRef.current=null; cuando(); };
     window.addEventListener("resize",alCambiarAlto);
     return function(){ clearTimeout(tm); window.removeEventListener("resize",alCambiarAlto); };
-  },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept]);
+  },[catRowsMax,todasEnFila,filasAuto,cols,(categoryItems||[]).length,kb,concept,conSubs]);
   /* El borde de la hoja no parte por la mitad lo que hay detrás (crítico de la v5: en Apuntar a 393,
      la línea «gastado en septiembre · …»; y en la ficha, el total a 360 o un movimiento a 412). Si el
      borde cae dentro de un texto de la pantalla de detrás, sube lo justo para taparlo entero, con
@@ -3684,7 +3688,18 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
         todasBtn("v4-ficha-todas",tf("f_cat_all",{n:(allCategoryItems||[]).length})))),
     visibles.length>0 && React.createElement(ExpenseCategoryGrid,{items:visibles,selected:category,onPick:onCategory,testPrefix:(testPrefix||"expense")+"-cat",
       fin:todasEnFila?todasBtn("v4-ficha-cat v4-ficha-todas-tile",[React.createElement("span",{key:"i",className:"v4-ficha-cat-icon","aria-hidden":"true"},"⋯"),
-        React.createElement("span",{key:"t"},tf("f_cat_all",{n:(allCategoryItems||[]).length}))]):null}));
+        React.createElement("span",{key:"t"},tf("f_cat_all",{n:(allCategoryItems||[]).length}))]):null}),
+    /* SUBCATEGORÍA (#817, mockup 1): bajo las baldosas, solo si la elegida tiene subs. «Sin concretar»
+       marcada por defecto; un toque elige y otro desmarca. `key` = la principal: al cambiarla la fila
+       entra de nuevo (animada en shell.html). */
+    onSub && !isIn && subsOf(category).length>0 && React.createElement("div",{key:"sub-"+category,className:"v4-ficha-subs",role:"group",
+        "aria-label":t("sub_t"),"data-testid":(testPrefix||"expense")+"-subs"},
+      [""].concat(subsOf(category)).map(function(k){
+        const on=(sub||"")===k;
+        return React.createElement("button",{key:k||"_",type:"button",className:"v4-chip"+(on?" on":""),"aria-pressed":on,
+            "data-testid":(testPrefix||"expense")+"-sub-"+(k||"none"),
+            onClick:function(){ mcTickHaptic(); onSub(on||!k?null:k); }},k?subName(k):t("sub_none"));
+      })));
   return React.createElement(React.Fragment,null,
     React.createElement("div",{className:"v4-sheet-body v4-ficha-body"+(plegado?" v4-ficha-plegable"+(numpadOpen?" con-teclado":""):""),
         "data-testid":testPrefix||"expense-ficha","data-kb":kb?"1":null,ref:bodyRef,

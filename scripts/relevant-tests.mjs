@@ -674,6 +674,8 @@ export const E2E_MAP = [
     // El bloque «Traspasos · no cuentan» y la portada de Inicio leen `gxPlegada`/`gastosDePortada`.
     "e2e/inicio-traspasos.spec.mjs",
     "e2e/categoria-elegida.spec.mjs",
+    // #817 subcategorías: fila de subs en Apuntar/Modificar, etiqueta de la fila y desglose en Categorías.
+    "e2e/subcategorias-817.spec.mjs",
     "e2e/gastos-diario-filtro.spec.mjs", "e2e/gastos-cabecera-bancos.spec.mjs", "e2e/gastos-orden.spec.mjs",
     "e2e/gastos-categorias-presupuesto.spec.mjs", "e2e/gastos-periodo-categorias.spec.mjs", "e2e/gastos-suelta-filas.spec.mjs",
     "e2e/gastos-deudas.spec.mjs", "e2e/cartera-ficha-cuenta.spec.mjs", "e2e/presupuesto-fluido.spec.mjs",
@@ -851,6 +853,7 @@ export const CROSSCUTTING = [
   "e2e/movilidad-categorias.spec.mjs",
   "e2e/categoria-coche.spec.mjs",
   "e2e/categorias-794.spec.mjs",
+  "e2e/subcategorias-817.spec.mjs",
   "e2e/divisas-sin-cambio.spec.mjs",
   "e2e/fixtures-news.spec.mjs",
   "e2e/persistencia.spec.mjs",

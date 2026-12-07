@@ -34,9 +34,10 @@ const ALTAS = [
   ["COMISION MANTENIMIENTO", "comisiones"], ["Comisión por descubierto", "comisiones"], ["Cuota anual tarjeta", "comisiones"], ["Comissió de manteniment", "comisiones"],
   ["Taller Garcia ITV", "coche"],
 ];
+// Vodafone, Movistar y Netflix: desde la taxonomía del 06/12 van a Teléfono y Suscripciones (también solo altas).
 const NO_ROBAN = [
-  ["Mercadona", "super"], ["Lidl", "super"], ["Carrefour Market", "super"], ["Vodafone", "recibos"], ["Movistar", "recibos"],
-  ["Securitas Direct", "recibos"], ["Zara Home", "compras"], ["Amazon", "compras"], ["Netflix", "ocio"], ["Sports Bar Pepe", "bares"],
+  ["Mercadona", "super"], ["Lidl", "super"], ["Carrefour Market", "super"], ["Vodafone", "telefonia"], ["Movistar", "telefonia"],
+  ["Securitas Direct", "recibos"], ["Zara Home", "compras"], ["Amazon", "compras"], ["Netflix", "suscripciones"], ["Sports Bar Pepe", "bares"],
   ["Sanitas", "salud"], ["Comisiones Obreras", "otros"], ["Diego Fito", "otros"], ["Seguridad Social", "tasas"],
 ];
 

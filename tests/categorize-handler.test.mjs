@@ -162,7 +162,8 @@ const keywords = [
 ];
 const allowed = ["super", "pan", "bares", "cine", "padel", "heladeria", "ia", "ocio", "gaming", "viajes",
   "transporte", "gasolina", "taxi", "parking", "multas", "zona_azul", "peajes", "coche", "agua", "luz", "gas",
-  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones", "otros"];
+  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones",
+  "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo", "otros"];
 
 async function keywordOracle(compiled = code) {
   for (const [merchant, category] of keywords) {
@@ -400,7 +401,7 @@ await t("controles negativos en memoria rechazan regresiones con los mismos orá
   const mutations = [
     ["keyword de movilidad perdida", "logic", "return mobilityCategoryOfNewMerchant(comercio, cat);", "return cat;", keywordOracle],
     ["taxi fuera del catálogo IA", "handler", '"gasolina", "taxi", "parking"', '"gasolina", "parking"', (c) => aiOracle("taxi", c)],
-    ["Bizum vuelve como finalidad IA", "handler", '"comisiones", "otros"', '"comisiones", "bizum", "otros"', rejectedCategoryOracle],
+    ["Bizum vuelve como finalidad IA", "handler", '"autonomo", "otros"', '"autonomo", "bizum", "otros"', rejectedCategoryOracle],
     ["mensaje SQL libre", "rate", "rateLogCode(error)", "error.message", sqlOracle],
     ["limitador desatendido", "handler", "if (!gate.ok)", "if (false)", limitOracle],
     ["bucket no pertenece al usuario", "handler", '"categorize-ai:" + user.id', '"categorize-ai:shared"', (c) => aiOracle("salud", c)],
