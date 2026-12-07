@@ -31,7 +31,18 @@ const outPath = outArg > -1 ? process.argv[outArg + 1] : srcPath;
 const html = readFileSync(srcPath, "utf8");
 const before = Buffer.byteLength(html);
 
+/* PESO (06/12/2026, claude/trim-bundle): la app llama ~3.600 veces a `React.createElement(` (20 bytes
+   cada una, ~70 KB del minificado). En el bloque de la app esa llamada pasa por `_RcE`, un puente
+   que llama SIEMPRE al `React.createElement` vigente con `this` = React: mismo resultado, y lo que
+   lo envuelva en tiempo de ejecución (p. ej. los e2e que cuentan renders) sigue viéndolo todo.
+   `define` de esbuild solo toca la expresión global, nunca textos ni variables locales; no se
+   renombra ningún identificador. React y ReactDOM (bloques de proveedor) se minifican como antes. */
+const RCE = "_RcE";
+const RCE_PUENTE = "function " + RCE + "(){return React.createElement.apply(React,arguments)}";
+const esVendor = (code) => /^\s*\/\*\s*React(DOM)?\s*\*\//.test(code);
 async function minifyJs(code) {
+  const app = !esVendor(code) && code.includes("React.createElement(");
+  if (app && new RegExp("(?<![\\w$])" + RCE + "(?![\\w$])").test(code)) throw new Error(RCE + " ya existe en el bundle");
   const r = await transform(code, {
     loader: "js",
     minifyWhitespace: true,
@@ -39,6 +50,7 @@ async function minifyJs(code) {
     minifyIdentifiers: false,   // NO renombrar: la app depende de nombres globales
     charset: "utf8",
     target: "es2018",
+    ...(app ? { define: { "React.createElement": RCE }, banner: RCE_PUENTE + ";" } : {}),
   });
   // Un "</script>" literal dentro de un string JS cerraría el tag HTML → re-escapar.
   return r.code.replace(/<\/script/gi, "<\\/script");
