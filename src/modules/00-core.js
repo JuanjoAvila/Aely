@@ -79,7 +79,10 @@ function _mcIdleArma(){
   _mcIdleArmada=true;
   try{
     if(window.__mcSplashGone||!document.getElementById("mc-load")){
-      setTimeout(_mcIdleAbre, _mcSplashFueraEn?Math.max(0,_mcSplashFueraEn+1200-Date.now()):0);
+      // Sin marca pero con el splash ya fuera: es otro oyente del MISMO aviso, que corre antes que el
+      // nuestro. Para él el splash se fue ahora mismo.
+      var desde=_mcSplashFueraEn||(window.__mcSplashGone?Date.now():0);
+      setTimeout(_mcIdleAbre, desde?Math.max(0,desde+1200-Date.now()):0);
       return;
     }
     window.addEventListener("mc-splash-gone",function(){ setTimeout(_mcIdleAbre,1200); },{once:true});
