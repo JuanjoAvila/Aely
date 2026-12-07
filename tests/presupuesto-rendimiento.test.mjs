@@ -616,7 +616,10 @@ const PRESUPUESTO = {
   // SUBIDO el 07/12/2026 (integración 4.26.286): encima del recorte entran la taxonomía (#817: 8 categorías y sus subs
   // en es/en/ca), dos correos (cliente + menores) y el resto de la ronda. Medido 2303 KiB minificado y 648 KiB gzip;
   // tope = medido + 3/+2 de aire (la build sellada de la CI pesa ~1 KiB más): 2306 / 650.
-  minificado: 2306 * 1024,
+  // SUBIDO el 07/12/2026 (integración 4.26.287): el catálogo entero de #860 (141 subcategorías en es/en/ca, Feria y
+  // suscripciones), la víspera del día 1 y el aviso de notificaciones. Medido 2310 KiB minificado; gzip sigue dentro.
+  // Tope = medido + 3 de aire: 2313.
+  minificado: 2313 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
