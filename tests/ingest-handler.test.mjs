@@ -56,8 +56,21 @@ await t("un error del widget opcional conserva el aviso y month para APK anterio
     importe:90,cat:'super',source:'macrodroid',comercio:'Compra anterior'}]}),
     {fuente:'tr',titulo:'Trade Republic',texto:'Has gastado 20,00 € en Compra sintética',fecha:String(now),evento:'widget-error'});
   assert.equal(r.status,200);assert.equal(r.data.widget,null);
-  assert.equal(r.data.month.spent,110);assert.equal(r.data.alert.kind,'over');
+assert.equal(r.data.month.spent,110);assert.equal(r.data.alert.kind,'over');
   assert.equal(r.data.alert.monthSpent,110);assert.equal(r.data.alert.budget,100);
+});
+
+// #860 (07/12): sin foto del widget el aviso salía del gasto BRUTO; Inicio resta lo recibido (Bizum, devoluciones).
+await t("#860 sin foto, el aviso usa la regla del mes de Inicio y no el bruto", async () => {
+  const now=Date.now(),start=budget.inicioDeMesMs(now),state={budget:100,
+    accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],settings:{},
+    widgetPeriod:{v:2,nominas:[],noNominas:[],kind:'mes',start,anchor:'',scope:JSON.stringify([2,start,'mes','gasto',[[],[]],100,['trade_republic'],'trade_republic'])}};
+  const r=await post(fakeDb({state,widgetThrows:true,rows:[{id:'before',user_id:'user',fecha:new Date(now-2000).toISOString(),
+    importe:90,cat:'super',source:'macrodroid',comercio:'Compra anterior'},{id:'bizum',user_id:'user',fecha:new Date(now-1000).toISOString(),
+    importe:-60,cat:'bizum',source:'macrodroid',comercio:'Bizum recibido'}]}),
+    {fuente:'tr',titulo:'Trade Republic',texto:'Has gastado 20,00 € en Compra sintética',fecha:String(now),evento:'widget-860'});
+  assert.equal(r.status,200);assert.equal(r.data.widget,null);
+  assert.equal(r.data.alert&&r.data.alert.kind,'p50','110 gastados − 60 recibidos = 50 de 100, no «superado»');
 });
 
 await t("v2 pagina más de mil filas; una lectura parcial o sin conteo no confirma cero", async () => {

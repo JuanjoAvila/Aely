@@ -195,3 +195,26 @@ export function sinBloquear(tarea: Promise<unknown>, ms = 1500,
   const plazo = new Promise<void>(r => { t = setTimeout(r, ms); });
   return Promise.race([segura, plazo]).then(() => clearTimeout(t));
 }
+
+/* Alerta de presupuesto en frío (la pinta el lector nativo con lo que devuelve `ingest`).
+   #860 (07/12): a Gis le llegó «80 %» sin pasar del 50 % en Inicio. Salía de `statsDelMes`, que en el
+   modo de siempre compara el GASTO BRUTO del mes natural; Inicio compara gasto menos ingresos sin la
+   nómina (modo "mes", 26/10/2026) o el neto de Mi ciclo. La foto v2 del widget (`widgetSnapshot`) ya
+   saca la cifra de Inicio con el alcance que dejó la app: los umbrales salen de ella. Sin foto, `legacy`
+   trae la regla del mes de Inicio calculada en `ingest` (sin restar ingresos grandes que pueden ser nómina). */
+type FotoAlerta = { budget?: number | string; against?: number | string; againstDelta?: number | string; counts?: number | string } | null;
+export function alertaDePresupuesto(importe: number, mueve: boolean, foto: FotoAlerta,
+  legacy: { budget: number; against: number }): Record<string, unknown> | null {
+  if (!mueve) return null;
+  const fb = Number(foto?.budget), fa = Number(foto?.against), fd = Number(foto?.againstDelta);
+  const conFoto = !!foto && Number(foto.counts) === 1 && fb > 0 && Number.isFinite(fa) && Number.isFinite(fd);
+  const budget = conFoto ? fb : legacy.budget, after = conFoto ? fa : legacy.against;
+  if (!(budget > 0)) return null;
+  const before = +(after - (conFoto ? fd : importe)).toFixed(2);
+  if (before <= budget && after > budget) return { kind: "over", monthSpent: after, budget };
+  if (before < budget * 0.95 && after >= budget * 0.95 && after <= budget) return { kind: "p95", monthSpent: after, budget };
+  if (before < budget * 0.8 && after >= budget * 0.8 && after < budget * 0.95) return { kind: "p80", monthSpent: after, budget };
+  if (before < budget * 0.5 && after >= budget * 0.5 && after < budget * 0.8) return { kind: "p50", monthSpent: after, budget };
+  if (importe >= budget * 0.15 && importe >= 50) return { kind: "big", monthSpent: after, budget };
+  return null;
+}
