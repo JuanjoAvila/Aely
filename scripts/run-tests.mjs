@@ -449,6 +449,7 @@ const steps = [
   ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
   ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
+  ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).

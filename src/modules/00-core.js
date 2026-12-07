@@ -171,6 +171,8 @@ function mcLogCode(err){
 // `generica`: la frase de reserva de ese sitio (p. ej. que lo que falló es la nube).
 function errTxt(e,generica){
   const m=String((e&&e.message)||e||"");
+  // `c`: el código de GoTrue (signup_disabled, over_email_send_rate_limit, captcha_failed...).
+  const c=String((e&&typeof e==="object"&&e.code)||"");
   try{ console.warn("toast:",mcLogCode(e)); }catch(_){}
   if(m&&Object.values(LANG[CURLANG]||LANG.es).indexOf(m)>=0) return "✕ "+m;
   const k=LANG.es[m]!=null?m
@@ -178,6 +180,9 @@ function errTxt(e,generica){
     :/contraseña incorrecta|wrong password/i.test(m)?"err_pass"
     :/already (been )?registered/i.test(m)?"err_registered"
     :/email not confirmed/i.test(m)?"err_unconfirmed"
+    :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
+    :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
+    :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
   return "✕ "+t(k);
