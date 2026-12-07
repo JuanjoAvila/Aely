@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Borrar mi cuenta — Aely</title>
+  <link rel="alternate" hreflang="es" href="delete-account.html">
+  <link rel="alternate" hreflang="en" href="delete-account.en.html">
+  <link rel="alternate" hreflang="ca" href="delete-account.ca.html">
+  <style>
+    /* La hoja `fonts/manrope.css` que se pedía aquí no existe: la página salía con la letra del
+       sistema. Mismas caras que la app, auto-hospedadas (18/11/2026). */
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+    :root { --bg:#06120C; --text:#E8F5EE; --muted:#8FA89A; --mint:#5FD08A; --line:#1a2e24; }
+    * { box-sizing: border-box; }
+    /* safe-area: en móvil con notch el título no debe quedar bajo la barra de estado («muy arriba»). */
+    body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 48px) calc(env(safe-area-inset-left,0px) + 20px); }
+    main { max-width:640px; margin:0 auto; }
+    h1 { font-size:1.6rem; margin:0 0 8px; }
+    h2 { font-size:1.05rem; margin:28px 0 8px; color:var(--mint); }
+    p, li { color:var(--text); font-size:15px; }
+    .muted { color:var(--muted); font-size:14px; }
+    a { color:var(--mint); }
+    ul { padding-left:1.2em; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    .back { text-decoration:none; font-weight:700; }
+    /* Dianas de 44 px: es lo que se pulsa con el pulgar en el móvil. */
+    .langs { display:flex; gap:4px; font-size:14px; font-weight:700; }
+    .langs a, .langs span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; text-decoration:none; }
+    .langs span { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <a class="back" href="./">← Volver a Aely</a>
+      <nav class="langs" aria-label="Idioma"><span aria-current="page">ES</span><a href="delete-account.en.html" hreflang="en" lang="en">EN</a><a href="delete-account.ca.html" hreflang="ca" lang="ca">CA</a></nav>
+    </div>
+    <h1>Borrar mi cuenta</h1>
+    <p class="muted">Última actualización: 6 dic 2026 · Aely (Juanjo Avila)</p>
+
+    <h2>Cómo borrarla desde la app</h2>
+    <p>Abre Ajustes → Tu cuenta → Borrar mi cuenta. La app te pide confirmar y escribir la contraseña de tu cuenta. El borrado se hace en el momento y no se puede deshacer.</p>
+
+    <h2>Qué se borra</h2>
+    <p>Tu usuario y todo lo que cuelga de él:</p>
+    <ul>
+      <li>Tu cartera y tus ajustes, y los gastos.</li>
+      <li>Las copias de seguridad diarias que la app guarda de tu cartera.</li>
+      <li>Las conexiones con bancos, MyInvestor y brókers, y las claves que usabas para importar movimientos.</li>
+      <li>Tu perfil y los datos de diagnóstico y uso.</li>
+      <li>Los Hogares que hayas creado y lo que compartías en ellos.</li>
+    </ul>
+
+    <h2>Qué conviene saber</h2>
+    <ul>
+      <li><strong>Si compartes tu cartera con otra persona,</strong> primero hay que quitarla de la cartera compartida; hasta entonces la app no deja borrar la cuenta, para no llevarse también su cartera. Si solo eres miembro de la cartera de otra persona, te vas con lo tuyo y la cartera común sigue como estaba.</li>
+      <li><strong>Bancos:</strong> antes de borrar, la app pide al banco que cierre el permiso de lectura que diste. Si el banco no contesta a tiempo, la cuenta se borra igualmente y ese permiso se queda en el banco hasta que caduque (hasta 90 días).</li>
+      <li><strong>MyInvestor y brókers:</strong> no podemos cerrar desde aquí la sesión ni las claves de solo lectura en su lado; dejamos de usarlas y caducan por su cuenta.</li>
+      <li>Lo borrado desaparece también de las copias de seguridad del proveedor de la nube en un plazo máximo de 1 mes.</li>
+    </ul>
+
+    <h2>Si ya no tienes la app</h2>
+    <p>Escríbenos desde el correo con el que te registraste a <a href="mailto:juanjo.avila.chavero@gmail.com">juanjo.avila.chavero@gmail.com</a> pidiendo borrar tu cuenta.</p>
+    <p>Si lo pides por correo, respondemos en un plazo máximo de 1 mes. Escríbenos desde el correo de tu cuenta: así comprobamos que la cuenta es tuya.</p>
+
+    <p class="muted">Más información en <a href="privacy.html">Privacidad y datos</a>.</p>
+  </main>
+</body>
+</html>

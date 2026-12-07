@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Esborrar el meu compte — Aely</title>
+  <link rel="alternate" hreflang="es" href="delete-account.html">
+  <link rel="alternate" hreflang="en" href="delete-account.en.html">
+  <link rel="alternate" hreflang="ca" href="delete-account.ca.html">
+  <style>
+    /* La hoja `fonts/manrope.css` que se pedía aquí no existe: la página salía con la letra del
+       sistema. Mismas caras que la app, auto-hospedadas (18/11/2026). */
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;}
+    @font-face{font-family:'Manrope';font-style:normal;font-weight:200 800;font-display:swap;src:url(fonts/manrope-latin-ext.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;}
+    :root { --bg:#06120C; --text:#E8F5EE; --muted:#8FA89A; --mint:#5FD08A; --line:#1a2e24; }
+    * { box-sizing: border-box; }
+    /* safe-area: en móvil con notch el título no debe quedar bajo la barra de estado («muy arriba»). */
+    body { margin:0; font-family:'Manrope',system-ui,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:calc(env(safe-area-inset-top,0px) + 24px) calc(env(safe-area-inset-right,0px) + 20px) calc(env(safe-area-inset-bottom,0px) + 48px) calc(env(safe-area-inset-left,0px) + 20px); }
+    main { max-width:640px; margin:0 auto; }
+    h1 { font-size:1.6rem; margin:0 0 8px; }
+    h2 { font-size:1.05rem; margin:28px 0 8px; color:var(--mint); }
+    p, li { color:var(--text); font-size:15px; }
+    .muted { color:var(--muted); font-size:14px; }
+    a { color:var(--mint); }
+    ul { padding-left:1.2em; }
+    .top { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:20px; }
+    .back { text-decoration:none; font-weight:700; }
+    /* Dianas de 44 px: es lo que se pulsa con el pulgar en el móvil. */
+    .langs { display:flex; gap:4px; font-size:14px; font-weight:700; }
+    .langs a, .langs span { display:inline-flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; text-decoration:none; }
+    .langs span { color:var(--muted); }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <a class="back" href="./">← Tornar a Aely</a>
+      <nav class="langs" aria-label="Idioma"><a href="delete-account.html" hreflang="es" lang="es">ES</a><a href="delete-account.en.html" hreflang="en" lang="en">EN</a><span aria-current="page">CA</span></nav>
+    </div>
+    <h1>Esborrar el meu compte</h1>
+    <p class="muted">Darrera actualització: 6 des 2026 · Aely (Juanjo Avila)</p>
+
+    <h2>Com esborrar-lo des de l'app</h2>
+    <p>Obre Configuració → El teu compte → Esborrar el meu compte. L'app et demana confirmar i escriure la contrasenya del teu compte. L'esborrat es fa al moment i no es pot desfer.</p>
+
+    <h2>Què s'esborra</h2>
+    <p>El teu usuari i tot el que en penja:</p>
+    <ul>
+      <li>La teva cartera, els ajustos i les despeses.</li>
+      <li>Les còpies de seguretat diàries que l'app guarda de la teva cartera.</li>
+      <li>Les connexions amb bancs, MyInvestor i brokers, i les claus que feies servir per importar moviments.</li>
+      <li>El teu perfil i les dades de diagnòstic i ús.</li>
+      <li>Les Llars que hagis creat i el que hi comparties.</li>
+    </ul>
+
+    <h2>Què convé saber</h2>
+    <ul>
+      <li><strong>Si comparteixes la teva cartera amb una altra persona,</strong> primer cal treure-la de la cartera compartida; fins llavors l'app no deixa esborrar el compte, per no endur-se també la seva cartera. Si només ets membre de la cartera d'una altra persona, te'n vas amb el que és teu i la cartera comuna continua com estava.</li>
+      <li><strong>Bancs:</strong> abans d'esborrar, l'app demana al banc que tanqui el permís de lectura que vas donar. Si el banc no respon a temps, el compte s'esborra igualment i aquest permís es queda al banc fins que caduqui (fins a 90 dies).</li>
+      <li><strong>MyInvestor i brokers:</strong> no podem tancar des d'aquí la sessió ni les claus de només lectura al seu costat; deixem d'usar-les i caduquen soles.</li>
+      <li>Allò esborrat també desapareix de les còpies de seguretat del proveïdor del núvol en un termini màxim d'1 mes.</li>
+    </ul>
+
+    <h2>Si ja no tens l'app</h2>
+    <p>Escriu des del correu amb què et vas registrar a <a href="mailto:juanjo.avila.chavero@gmail.com">juanjo.avila.chavero@gmail.com</a> demanant esborrar el teu compte.</p>
+    <p>Si ho demanes per correu, responem en un termini màxim d'1 mes. Escriu-nos des del correu del teu compte: així comprovem que el compte és teu.</p>
+
+    <p class="muted">Més informació a <a href="privacy.ca.html">Privacitat i dades</a>.</p>
+  </main>
+</body>
+</html>
