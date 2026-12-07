@@ -9,7 +9,7 @@ test.beforeAll(async({request})=>{
  const hash=data=>crypto.createHash("sha256").update(data).digest("hex");
  expect(hash(await response.body())).toBe(hash(fs.readFileSync(new URL("../public/index.html",import.meta.url))));
 });
-const pending={id:"fin15-p",user_id:"user",fecha:"2026-09-24T21:59:00Z",importe:3.2,comercio:"Compra sintetica FIN15",cat:"otros",source:"ob:caixabank#refstable-ref#pdng"};
+const pending={id:"fin15-p",user_id:"e2e-user",fecha:"2026-09-24T21:59:00Z",importe:3.2,comercio:"Compra sintetica FIN15",cat:"otros",source:"ob:caixabank#refstable-ref#pdng"};
 const booked={...pending,id:"fin15-b",fecha:"2026-09-25T10:00:00Z",source:"ob:caixabank#refstable-ref"};
 for(const reverse of [false,true])test("FIN15 nube cruza dia Madrid: una compra visible, orden "+reverse,async({page})=>{
  await installFixtureClock(page);

@@ -107,13 +107,15 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
     const authEventDelay = overrides.__authEventDelayMs || 0;
     delete overrides.__authEventDelayMs;
     const authEventUserId = overrides.__authEventUserId || null;
+    let otherSession = null, sessionReady = null;
     delete overrides.__authEventUserId;
     const mockClient = () => {
       /* Una cadena POR consulta (15/9): con una sola compartida, un `from("bank_links")` que
          arrancaba entre el `from("expenses")` y su `await` le cambiaba la tabla a la otra. */
       const makeChain = (tabla) => {
       let rowLimit=Infinity, beforeId=null, rowOrders=[], read=true, operation=null, payload=null, upsertOpts=null, filters=[], columns=null;
-      const cell = (row, key) => (key === "user_id" ? row[key] ?? session.user.id : row[key]);
+      // Fila sin `user_id` = de quien tenga la sesión ahora (la RLS de siempre), también tras cambiar de usuario.
+      const cell = (row, key) => (key === "user_id" ? row[key] ?? (otherSession || session).user.id : row[key]);
       const rowMatches = (row) => filters.every(([key, value, op]) => {
         if (op === "lt") return cell(row, key) < value;
         if (op === "is") return value == null ? cell(row, key) == null : cell(row, key) === value;
@@ -335,12 +337,18 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
       return {
         auth: {
           getSession: async () => {
-            if(sessionDelay) await new Promise((r) => setTimeout(r,sessionDelay));
-            return { data: { session } };
+            /* Como supabase-js: lo lento es arrancar (leer y renovar la sesión), una vez; las llamadas de
+               después la tienen ya. Con la espera en CADA llamada, cualquier `session()` de más en un
+               camino (la pregunta del dueño de los datos, 286) sumaba otros 6 s que en un móvil no existen. */
+            if(sessionDelay){ sessionReady = sessionReady || new Promise((r) => setTimeout(r,sessionDelay)); await sessionReady; }
+            return { data: { session: otherSession || session } };
           },
           onAuthStateChange: (cb) => {
-            setTimeout(() => cb(authEvent,authEvent==="SIGNED_OUT"?null:
-              authEventUserId?{user:{id:authEventUserId,email:"other@test.local"}}:session), authEventDelay);
+            /* Con `__authEventUserId` la sesión nueva es la que devuelve también `getSession`, como en
+               supabase-js: la app pregunta de quién son los datos con la sesión (dos correos, 286) y
+               una identidad distinta en el evento y en la sesión dejaba la cartera sin bajar. */
+            setTimeout(() => { if(authEventUserId && authEvent!=="SIGNED_OUT") otherSession={user:{id:authEventUserId,email:"other@test.local"}};
+              cb(authEvent,authEvent==="SIGNED_OUT"?null:otherSession||session); }, authEventDelay);
             return { data: { subscription: { unsubscribe: () => {} } } };
           },
           signOut: async () => {},

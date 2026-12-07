@@ -79,7 +79,7 @@ for(const lang of ["es","en","ca"]){
       const row={id:"netflix-wallet",merchant:"Netflix",amount:42,ent:"trade_republic",date:"2026-09-25",source:"wallet",category:categoryOfBankTx({merchant:"Netflix",card:true})};
       s=Object.assign({},s,{fixed:bills,expenses:[row]});mcSaveRaw(mcStateKey(),s);return {category:row.category,billCategory:bills[0].category};
     });
-    expect(seeded.category).toBe("ocio");expect(seeded.billCategory).toBeUndefined();await page.reload();await dismissNews(page);
+    /* Desde #817 Netflix es «suscripciones», no «ocio»: lo que importa es que el comercio venga clasificado. */expect(seeded.category).toBe("suscripciones");expect(seeded.billCategory).toBeUndefined();await page.reload();await dismissNews(page);
     await expect(page.locator(ESTE_MES).filter({hasText:"Netflix"})).toHaveCount(0);
     await page.locator('.botnav-tab[data-tour="plan"]').click();
     await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:"Netflix"})).toHaveCount(1);

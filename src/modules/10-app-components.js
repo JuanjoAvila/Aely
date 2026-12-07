@@ -2551,6 +2551,8 @@ const SET_ICO=(function(){
     banks:banco,
     // Un móvil con la flecha de «entra solo»: el emoji 📲 no tiene la caja de 24 de los trazos y se iba unos px a la derecha (verif-3).
     iosshortcut:[["rect",{x:6.5,y:2.5,width:11,height:19,rx:2.5}],["path",{d:"M12 7v6M9.5 10.5L12 13l2.5-2.5"}],["path",{d:"M10.5 18h3"}]],
+    // La fila de dentro llegó con 🔗 y el filtro de diseño 240 quiere trazo también ahí (integración 286).
+    iosurl:[["path",{d:"M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"}],["path",{d:"M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"}]],
     bankmanage:[["path",{d:"M4 7h9M17 7h3M4 17h3M11 17h9"}],["circle",{cx:15,cy:7,r:2}],["circle",{cx:9,cy:17,r:2}]],
     banksync:[["path",{d:"M20 11a8 8 0 0 0-14.5-4.5L4 8"}],["path",{d:"M4 4v4h4"}],["path",{d:"M4 13a8 8 0 0 0 14.5 4.5L20 16"}],["path",{d:"M20 20v-4h-4"}]],
     notifs:[["path",{d:"M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"}],["path",{d:"M10 21h4"}]],

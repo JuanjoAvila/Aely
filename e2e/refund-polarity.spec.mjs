@@ -11,7 +11,7 @@ test.beforeAll(async({request})=>{
 });
 for(const partial of [false,true])for(const reverse of [false,true])test("C compra y devolucion visibles: partial="+partial+" reverse="+reverse,async({page})=>{
  await installFixtureClock(page);
- const purchase={id:"c-buy",user_id:"user",fecha:"2026-09-25T10:00:00Z",importe:12.34,comercio:"Compra sintetica C",cat:"otros",source:"ob:caixabank#refrefund-c"};
+ const purchase={id:"c-buy",user_id:"e2e-user",fecha:"2026-09-25T10:00:00Z",importe:12.34,comercio:"Compra sintetica C",cat:"otros",source:"ob:caixabank#refrefund-c"};
  const refund={...purchase,id:"c-refund",importe:partial?-2.34:-12.34,comercio:"Devolucion sintetica C"};
  await seedLoggedInDashboard(page,{__seedOnce:true,accounts:[{id:"cx",ent:"caixabank",name:"Cuenta sintetica",role:"diario",spendFrom:true,value:1000}],expenses:[],fixed:[],debts:[],oneoffs:[],goals:[],budget:1000,settings:{gTotalMode:"net",autoPrices:false,theme:"green",expenseBanks:["caixabank"]},__cloudRows:{expenses:reverse?[refund,purchase]:[purchase,refund]}});
  await page.goto("/");await expect(page.locator(".botnav")).toBeVisible();await dismissNews(page);

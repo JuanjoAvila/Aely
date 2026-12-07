@@ -177,7 +177,11 @@ for (const [w, h, teclado] of TAMANOS) {
       await expect(hoja.locator(".v4-ficha-head")).toBeVisible();
       await expect(hoja.locator(".v4-cta")).toContainText("Apuntar");
       // Con el concepto en dos renglones no se pierde ninguna fila (a 393 encima, de 6 pasaba a 3).
-      expect(await nCats(page), "tras «Listo», las mismas categorías que antes").toBe(catsTeclado);
+      // Salvo la fila de subcategorías (#817): el concepto elige Bares, que la trae, y donde no caben las dos
+      // filas de baldosas y la de subs se queda una (nunca menos de una fila de tres).
+      const conSubs = await hoja.locator('[data-testid="ap-subs"]').count(), catsListo = await nCats(page);
+      if (conSubs) expect([catsTeclado, Math.max(3, catsTeclado - 3)], "tras «Listo», como mucho una fila menos por las subs").toContain(catsListo);
+      else expect(catsListo, "tras «Listo», las mismas categorías que antes").toBe(catsTeclado);
       expect(await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").length)).toBe(0);
     });
   }

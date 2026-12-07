@@ -67,6 +67,7 @@ test("unirse sin la 0028 cae a la RPC de antes", async ({ page }) => {
   await page.getByRole("button", { name: "Unirme con código" }).click();
   await page.getByPlaceholder("Código de invitación").fill("abcdefghjk");
   await page.getByRole("button", { name: "Unirme", exact: true }).click();
-  await expect.poll(() => page.evaluate(() => (window.__e2eRpcCalls || []).map((c) => c.name))).toEqual(["join_household", "join_household_by_code"]);
+  await expect.poll(() => page.evaluate(() => (window.__e2eRpcCalls || []).map((c) => c.name).filter((n) => n !== "datos_mi_dueno"))).toEqual(["join_household", "join_household_by_code"]);
+  // `datos_mi_dueno` lo pregunta el arranque (cartera con dos correos), no unirse al hogar: no cuenta aquí.
   await expect(page.locator(".toast")).toContainText("Te has unido");
 });

@@ -158,9 +158,10 @@ for (const [w, h] of TAMANOS) for (const letra of LETRAS) {
       await page.waitForTimeout(500);
       // La hoja hija tampoco se sale por arriba con el zoom.
       expect(await todas.evaluate((el) => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(0);
-      await todas.locator('[data-testid="expense-all-cat-mascotas"]').click();
+      // Una SIN subcategorías (#817): con subs su fila ocupa el alto de una fila de baldosas y aquí se mide la de baldosas.
+      await todas.locator('[data-testid="expense-all-cat-joyeria"]').click();
       await expect(todas).toHaveCount(0);
-      await expect(hoja.locator('[data-testid="ap-cat-mascotas"]')).toHaveAttribute("aria-pressed", "true");
+      await expect(hoja.locator('[data-testid="ap-cat-joyeria"]')).toHaveAttribute("aria-pressed", "true");
       await expect(hoja.locator(".v4-ficha-cats .v4-ficha-cat:not(.v4-ficha-todas-tile)")).toHaveCount(h >= 800 && letra === "normal" ? 6 : 3);
     });
   });

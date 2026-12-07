@@ -97,7 +97,9 @@ export async function client(page, server, overrides = {}) {
     let activeSession = freshLogin ? null : session;
     const sb = {auth:{getSession:async()=>({data:{session:activeSession}}),
       onAuthStateChange:cb=>{setTimeout(()=>{activeSession=session;cb(freshLogin?"SIGNED_IN":"INITIAL_SESSION",session);},freshLogin?50:0);return {data:{subscription:{unsubscribe(){}}}};},
-      signOut:async()=>{}}, from:chain, functions:{invoke:async()=>({data:{},error:null})}};
+      signOut:async()=>{}}, from:chain,
+      // Sin la 0035 (como producción hoy): la cartera es la propia y el arranque no se queda esperando.
+      rpc:async()=>({data:null,error:{code:"PGRST202",message:"Could not find the function"}}), functions:{invoke:async()=>({data:{},error:null})}};
     Object.defineProperty(window,"supabase",{configurable:true,get:()=>({createClient:()=>sb}),set:()=>{}});
   }, freshLogin);
   await page.goto("/");

@@ -9,6 +9,7 @@ for(const retry of ['reconnect','edit','pending-edit','expense-edit'])test('B3 i
  await ctx.route('**/*',async route=>{
   const req=route.request(),url=new URL(req.url());if(url.origin===baseURL)return route.continue();
   if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/rest/v1/')){
+   /* BD sin la 0035, como producción hoy: `datos_mi_dueno` no existe y la cartera es la propia (p2c). */if(url.pathname.startsWith('/rest/v1/rpc/'))return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'PGRST202',message:'Could not find the function'})});
    let data=[];
    if(url.pathname.endsWith('/app_state')){
     if(req.method()==='GET'){gets++;const pending=retry==='pending-edit'&&gets===1;if(pending)await new Promise(resolve=>{release=resolve;});data=[{data:copy(!pending&&recover?serverData:invalid),updated_at:revision}];}

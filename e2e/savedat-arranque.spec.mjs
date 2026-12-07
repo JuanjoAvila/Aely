@@ -79,6 +79,7 @@ async function harness(browser,baseURL,info,options={}){
       const url=new URL(route.request().url());if(url.origin===baseURL)return route.continue();
       if(url.hostname==='api.frankfurter.dev')return route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({date:new Date().toISOString().slice(0,10),rates:{USD:2,GBP:0.8}})});
       if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/rest/v1/')){
+        /* BD sin la 0035, como producción hoy: `datos_mi_dueno` no existe y la cartera es la propia (p2c). */if(url.pathname.startsWith('/rest/v1/rpc/'))return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'PGRST202',message:'Could not find the function'})});
         if(actor==='A'&&holdA&&url.pathname.endsWith('/app_state')&&route.request().method()==='GET'){held.push({route,actor,u});return;}
         return answer(route,actor,u);
       }
