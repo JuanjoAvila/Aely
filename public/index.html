@@ -223,6 +223,12 @@
   /* (sheetup canónica más abajo: translateY 100%→0, sin opacity — evita flash negro) */
   .ts-title{font-weight:800;font-size:16px;}
   .ts-hint{font-size:12.5px;color:var(--muted-2);margin:4px 0 14px;}
+  .ask-points{list-style:none;margin:6px 0 14px;padding:0;display:grid;gap:10px;}
+  .ask-points li{display:grid;gap:2px;font-size:13px;line-height:1.4;color:var(--muted-2);animation:askPt .32s cubic-bezier(.2,.8,.2,1) both;}
+  .ask-points li:nth-child(2){animation-delay:.05s;} .ask-points li:nth-child(3){animation-delay:.1s;}
+  .ask-points b{font-size:12px;font-weight:600;color:var(--text,inherit);}
+  @keyframes askPt{from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:none;}}
+  @media (prefers-reduced-motion:reduce){.ask-points li{animation:none;}}
   /* Diálogos propios (askText/askConfirm). Sustituyen a prompt()/confirm(), que pintaban el
      cuadro NATIVO del sistema: gris, tipografía ajena y botones «CANCEL/OK» en inglés aunque
      la app esté en español (petición 2026-07-15). Misma hoja inferior que .tabsheet, pero por
@@ -11479,6 +11485,7 @@ Object.assign(LANG.es,{
   trs_sub_lost:"{n} compras de Trade Republic han llegado por el banco y no por su aviso.", trs_sub_quiet:"Hace {n} días que no llega ningún aviso de Trade Republic, y antes llegaban casi a diario.",
   trs_fix:"Android puede haber apagado el lector: desactiva y vuelve a activar Aely en Acceso a notificaciones, y quítale la optimización de batería.",
   na_toast:"⚠ El apunte automático de gastos está desactivado — actívalo en Ajustes",
+  nc_title:"Leer tus notificaciones", nc_reads_h:"Qué lee", nc_reads:"Los avisos de pago de Trade Republic, Google Wallet, MyInvestor y tus bancos.", nc_why_h:"Para qué", nc_why:"Apuntar tus gastos solos y actualizar el banco cuando avisa.", nc_out_h:"Qué sale del móvil", nc_out:"Solo el texto de los avisos de pago, a tu cuenta. El resto no sale del móvil.", nc_ok:"Aceptar", nc_no:"Ahora no",
   nt_access:"Acceso a notificaciones", nt_fix:"Activar", nt_on:"Activo", nt_off:"Sin permiso", nt_restricted_q:"¿Android no te deja?", nt_sec_read:"Lo que lee", nt_sec_tell:"Al apuntar un gasto",
   na_restricted:"Ajustes de Android › Aplicaciones › Aely › ⋮ › «Permitir ajustes restringidos», y vuelve a probar.",
   tr_phone_ph:"Teléfono (+34…)", tr_pin_ph:"PIN de Trade Republic",
@@ -14482,7 +14489,7 @@ function AvisoTrSordo({expenses}){
           React.createElement("span",{className:"v4-bank-issue-t"},t("trs_title")),
           React.createElement("span",{className:"v4-bank-issue-q","aria-hidden":true},"?")),
         nat&&nat.openNotifAccess && React.createElement("button",{type:"button",className:"btn btn-primary v4-bank-issue-cta",
-          onClick:function(){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} }}, t("trs_cta"))),
+          onClick:function(){ pedirAccesoNotis(nat); }}, t("trs_cta"))),
       React.createElement("div",{className:"v4-bank-issue-sub","aria-hidden":!abierto},
         React.createElement("div",null,
           React.createElement("p",null,(r.motivo==="perdidos"?tf("trs_sub_lost",{n:r.n}):tf("trs_sub_quiet",{n:r.dias}))+" "+t("trs_fix")),
@@ -22284,6 +22291,31 @@ function askDialog(o){
 }
 function askText(o){ return askDialog(Object.assign({input:true},o)); }
 function askConfirm(o){ return askDialog(Object.assign({input:false},o)); }
+/* ACCESO A NOTIFICACIONES CON AVISO DESTACADO (col.1 #8, política de Play de datos sensibles).
+   Antes de mandar a Ajustes de Android se dice qué lee, para qué y qué sale del móvil, y se pide un
+   «Aceptar» explícito. Sin él NO se abre el ajuste. El consentimiento es del móvil (el permiso
+   también lo es): se guarda en `mc_notis_consent`. `deps` solo para los tests. */
+var NOTIS_CONSENT_KEY="mc_notis_consent";
+function notisConsentido(store){
+  try{ var v=JSON.parse((store||localStorage).getItem(NOTIS_CONSENT_KEY)||"null"); return !!(v&&v.ok===true); }catch(e){ return false; }
+}
+function pedirAccesoNotis(nat, deps){
+  deps=deps||{};
+  var store=deps.store||localStorage, ask=deps.ask||askConfirm;
+  if(!nat||!nat.openNotifAccess) return Promise.resolve(false);
+  var abrir=function(){
+    try{ return Promise.resolve(nat.openNotifAccess()).then(function(){ return true; },function(){ return true; }); }
+    catch(e){ return Promise.resolve(true); }
+  };
+  if(notisConsentido(store)) return abrir();
+  return Promise.resolve(ask({title:t("nc_title"),
+      points:[[t("nc_reads_h"),t("nc_reads")],[t("nc_why_h"),t("nc_why")],[t("nc_out_h"),t("nc_out")]],
+      sub:null,ok:t("nc_ok"),cancel:t("nc_no")})).then(function(ok){
+    if(ok!==true) return false;
+    try{ store.setItem(NOTIS_CONSENT_KEY, JSON.stringify({ok:true,at:Date.now(),v:1})); }catch(e){}
+    return abrir();
+  });
+}
 /* ELEGIR ENTRE VARIAS, no solo sí/no (2026-09-10).
    Nace de una decisión suya: al quitar un banco, «que te pregunte» qué hacer con sus movimientos.
    Con `askConfirm` habría que inventarse cuál de las dos cosas es «aceptar», y eso es adivinar con
@@ -22387,6 +22419,9 @@ function AskHost(){
         // 360, filtro de diseño 19/11): queda para el lector de pantalla, no se pinta.
         !cur.img && React.createElement("div",{className:"ts-title",id:"ask-dialog-title"},cur.title),
         cur.sub && React.createElement("div",{className:"ts-hint"},cur.sub),
+        // `points`: aviso destacado en filas cortas (consentimiento de notificaciones, col.1 #8).
+        cur.points && React.createElement("ul",{className:"ask-points"}, cur.points.map(function(p,i){
+          return React.createElement("li",{key:i},React.createElement("b",null,p[0]),React.createElement("span",null,p[1])); })),
         // `img`: vista previa de lo que se va a guardar (informe del mes, 19/11/2026).
         cur.img && React.createElement("img",{className:"ask-img",src:cur.img,alt:cur.title||"",draggable:false}),
         // `live(valor)`: una línea que depende de lo tecleado (p. ej. cuotas que quita amortizar).
@@ -41163,7 +41198,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c275605d9f99505a9a281333faefaf0443768e6dca37a19eaa66c1b9afdc6f20";
+var _rnSha="61424c172524ca1b9b795e2ab21e068adaa1d285d5480efa3e022115ca8c74df";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41948,7 +41983,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
          (valor del grupo); debajo, lo que se lee y lo que te avisa, una línea por fila como mucho.
          Mismas claves de ajustes y mismas llamadas nativas que antes. */
       const permiso=notifOk==null?null:React.createElement("span",{className:"nt-st"+(notifOk?" ok":" ko")},t(notifOk?"nt_on":"nt_off"));
-      const abrirAcceso=function(){ if(nat.openNotifAccess){ try{ nat.openNotifAccess().catch(function(){}); }catch(e){} } };
+      const abrirAcceso=function(){ pedirAccesoNotis(nat); };   // aviso + «Aceptar» antes de Android (col.1 #8)
       // Logos de los bancos que se sincronizan al llegar su aviso: los conectados por Open Banking.
       const bancos=[];
       (bankLinks||[]).forEach(function(l){
@@ -50842,15 +50877,20 @@ function App(){
         const rel=(typeof miSilentRelogin==="function"&&r&&(r.status==="expired"||r.status==="active"))?miSilentRelogin(r.status):null;
         return Promise.resolve(rel).then(function(x){ return x&&x.ok?Object.assign({},r,{status:"active"}):r; });
       }).then(function(r){
-        if(r&&r.status==="expired"){
-          signalMiStatus(true);
-          if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
-          return;
-        }
-        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
-        tried++;
+        /* #860 (07/12): `expired` en la BD no prueba que la sesión haya muerto. El keepalive la marca
+           al ver RECHAZADO un refresco, pero el token de acceso puede seguir vivo: el sync lo usa
+           antes de refrescar y vuelve a dejar el enlace `active`. Avisar con la BD a secas mandaba
+           «MyInvestor está desconectado» y un minuto después Mis bancos lo enseñaba sincronizado.
+           Igual que la ficha de MyInvestor (06), se prueba con un sync antes de avisar; solo un
+           `authExpired` del sync (o un sync que no se puede hacer) deja el aviso. */
+        const bdExpired=!!(r&&r.status==="expired");
+        if(!bdExpired && !(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
+        const cuenta=!bdExpired||opts.manual;   // en automático, lo ya caducado no suma al resumen (como antes)
+        if(cuenta) tried++;
+        const miDead=function(){ signalMiStatus(true); if(cuenta) expiredB.push("MyInvestor"); };
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ miDead(); return; }
+          if(bdExpired && !(res&&res.ok&&Array.isArray(res.positions))){ miDead(); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
           signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");
