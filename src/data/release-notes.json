@@ -1,5 +1,35 @@
 [
   {
+    "v": "4.26.286",
+    "d": "2026-12-07",
+    "t": {
+      "es": "Subcategorías y ocho categorías nuevas",
+      "en": "Subcategories and eight new categories",
+      "ca": "Subcategories i vuit categories noves"
+    },
+    "items": {
+      "es": [
+        "Al apuntar o modificar un gasto puedes elegir también una subcategoría; en Categorías ves el desglose y puedes filtrar por ella.",
+        "Ocho categorías nuevas para los gastos nuevos: Vivienda, Teléfono e internet, Suscripciones, Lotería y apuestas, Tabaco y vapeo, Hijos, ONG y donaciones, y Trabajo y autónomo. Lo que ya tenías no cambia.",
+        "Quien comparte la cartera puede entrar con su propio correo y ver los mismos datos.",
+        "La política de privacidad cuenta cuánto tiempo se guarda cada cosa, y hay una página para pedir el borrado de la cuenta."
+      ],
+      "en": [
+        "When you add or edit an expense you can also pick a subcategory; Categories shows the breakdown and lets you filter by it.",
+        "Eight new categories for new expenses: Housing, Phone & internet, Subscriptions, Lottery & betting, Tobacco & vaping, Children, Charity & donations, and Work & self-employed. What you already had stays as it was.",
+        "Whoever shares the portfolio can sign in with their own email and see the same data.",
+        "The privacy policy explains how long each kind of data is kept, and there is a page to ask for your account to be deleted."
+      ],
+      "ca": [
+        "En apuntar o modificar una despesa també pots triar una subcategoria; a Categories en veus el desglossament i hi pots filtrar.",
+        "Vuit categories noves per a les despeses noves: Habitatge, Telèfon i internet, Subscripcions, Loteria i apostes, Tabac i vapeig, Fills, ONG i donacions, i Feina i autònom. El que ja tenies no canvia.",
+        "Qui comparteix la cartera hi pot entrar amb el seu propi correu i veure les mateixes dades.",
+        "La política de privadesa explica quant de temps es guarda cada cosa, i hi ha una pàgina per demanar l'esborrament del compte."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.285",
     "d": "2026-12-06",
     "t": {

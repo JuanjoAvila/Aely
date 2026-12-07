@@ -7152,6 +7152,44 @@ const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 // leído), y los métodos nuevos de `cloud` al final de los suyos. La lista exacta queda fijada por su huella. La rama iOS no
 // conocía la 285: inc-0710-appstate-listener-cleanup, que con el sondeo de la revisión pasa a llegar a la nube, suma también
 // `categoriaNuevaDeAlta` (#794) y `cloud.logEvent`, que pedían «cada llamada de lógica…» y «los métodos realmente leídos».
+// 4.26.286 (07/12/2026): sobre la 4.26.285, en `claude/integra-286`: entitlements, recorte del bundle, monitor y soporte,
+// retención 0034, privacidad de categorize, #817 (subcategorías y ocho categorías nuevas solo para altas), dos correos
+// (cliente + menores), fecha ISO de ingest, #684c y páginas de borrado de cuenta. Nota sin tanda nueva. Registro fusionado
+// por JSON a tres vías: lo de la 285 delante, luego las sumas de #817 y las de dos correos (2236 en 133 alcances y 34
+// métodos de `cloud`; lista fijada por su huella). Las trece vivas llegan a la nube y cambian. APK sin tocar (68).
+test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de #817 y dos correos, declara las vivas que cambian y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta285("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta285("scripts/beta-sources.json"));
+  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta285(f));
+  assert.equal(before[0].v,"4.26.285");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,4,lang+": cuatro puntos familiares");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const sinMiembros=x=>x&&x.members?{...x,members:undefined}:x,suma=[],metodos=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length).map(sinMiembros),a.map(sinMiembros),id+"."+capa+": lo de la 285 intacto y delante");
+    a.forEach((u,i)=>{if(!(u&&u.members))return;const m=b[i].members;
+      assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": métodos de antes intactos y delante");
+      for(const x of m.slice(u.members.length))metodos.push(id+"|"+capa+"|"+x);});
+    for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+  }
+  const huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  assert.deepEqual([suma.length,new Set(suma.map(s=>s.split("|")[0])).size,metodos.length],[2236,133,34],"2236 dependencias sumadas en 133 alcances y 34 métodos de `cloud`");
+  assert.deepEqual([huella(suma),huella(metodos)],["9311345ac3f9d44874c30108ea9757aa159d0d762d00e9ac804a124a5ad96255","f411682ac71812906176ccb43c56171ef15269464cc654dfa3eee047772f7cc1"],"la lista exacta de sumas y de métodos");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas llegan a la nube");
+  assert.equal(source("android/app/build.gradle"),antes("android/app/build.gradle"),"sin Java nuevo");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
