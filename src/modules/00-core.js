@@ -520,6 +520,9 @@ function subRekey(s,old,next){
 }
 function subName(id){ return t("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
+/* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
+   Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
+function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
