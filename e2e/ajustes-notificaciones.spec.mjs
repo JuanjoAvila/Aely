@@ -93,8 +93,19 @@ test("sin permiso: se ve en la cabecera, la fila lo abre y explica el ajuste res
   await expect(page.locator(".settings-push .alarmbox")).toHaveCount(0);
   await cab.click();
   await expect(fila(page, "access").locator(".nt-fix")).toHaveText("Activar");
+  // Col.1 #8: antes de Android, aviso destacado. «Ahora no» no abre nada; «Aceptar» sí y se recuerda.
   await fila(page, "access").click();
+  const aviso = page.getByRole("dialog");
+  await expect(aviso).toContainText("Qué sale del móvil");
+  await aviso.getByRole("button", { name: "Ahora no" }).click();
+  await expect(aviso).toHaveCount(0);
+  expect(await page.evaluate(() => window.__nat.openAccess)).toBe(0);
+  await fila(page, "access").click();
+  await page.getByRole("dialog").getByRole("button", { name: "Aceptar" }).click();
   await expect.poll(() => page.evaluate(() => window.__nat.openAccess)).toBe(1);
+  await fila(page, "access").click();
+  await expect.poll(() => page.evaluate(() => window.__nat.openAccess)).toBe(2);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   const q = page.locator("button.set-row").filter({ hasText: "¿Android no te deja?" });
   await q.click();
   await expect(page.locator(".set-exp").filter({ hasText: "Permitir ajustes restringidos" })).toBeVisible();

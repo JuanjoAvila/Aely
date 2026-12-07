@@ -39,6 +39,7 @@ test("Gastos avisa si el lector de TR no oye, «Revisar» abre el acceso y cerra
   await card(page).locator(".v4-bank-issue-info").click();
   await expect(card(page)).toContainText("2 compras de Trade Republic han llegado por el banco");
   await card(page).getByRole("button",{name:"Revisar"}).click();
+  await page.getByRole("dialog").getByRole("button",{name:"Aceptar"}).click();   // aviso destacado (col.1 #8)
   await expect.poll(()=>page.evaluate(()=>window.__nat.openAccess)).toBe(1);
   await card(page).getByRole("button",{name:"Cerrar aviso"}).click();
   await expect(card(page)).toHaveCount(0);
