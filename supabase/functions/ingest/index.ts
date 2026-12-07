@@ -42,7 +42,7 @@ import { claveEvento, esGemeloIngest, tieneGemeloAnterior, ordinalIngest, fechaE
 import { bucketKey, callerIp, rateLimit } from "../_shared/ratelimit.ts";
 import { duenoDeIngest } from "../_shared/datos.ts";
 import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMesMs, statsDelMes } from "../_shared/presupuesto.ts";
-import { readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
+import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
 import {
   INGEST_MAX_BODY, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
@@ -524,22 +524,8 @@ Deno.serve(async (req) => {
       // no: lo pone TR y se invierte sin pasar por tu efectivo (misma regla que `expenseCountsCash`).
       cashCounts: obName === NOMBRE_RECOMPENSA.saveback ? 0 : 1,
     };
-    if (tipo === "gasto" && budget > 0 && mueveElPresupuesto) {
-      const before = after - importe;
-      // Umbrales 50/95 añadidos 2026-07-18 (petición: avisos aunque la app esté cerrada —
-      // esta respuesta la renderiza el lector nativo, así que funciona en frío).
-      if (before <= budget && after > budget)       alert = { kind: "over", monthSpent: after, budget };
-      else if (before < budget * 0.95 && after >= budget * 0.95 && after <= budget)
-                                                    alert = { kind: "p95", monthSpent: after, budget };
-      else if (before < budget * 0.8 && after >= budget * 0.8 && after < budget * 0.95)
-                                                    alert = { kind: "p80", monthSpent: after, budget };
-      else if (before < budget * 0.5 && after >= budget * 0.5 && after < budget * 0.8)
-                                                    alert = { kind: "p50", monthSpent: after, budget };
-      else if (importe >= budget * 0.15 && importe >= 50)
-                                                    alert = { kind: "big", monthSpent: after, budget };
-    }
-    // El widget es opcional: un fallo de su lectura no puede retirar los avisos de
-    // presupuesto que las APK anteriores ya reciben con el contrato mensual.
+    // El widget es opcional: un fallo de su lectura no retira `month`. Los umbrales del aviso
+    // sí necesitan su foto (#860): sin ella no se sabe la cifra de Inicio y no se adivina.
     try {
       widgetDiag.motivo = "error";
       const start = widgetStart(st?.data, readAt, widgetDiag);
@@ -551,6 +537,13 @@ Deno.serve(async (req) => {
           }, userId, widgetDiag));
       }
     } catch (_) { widgetDiag.motivo = "error"; /* month y alert siguen disponibles */ }
+    // Umbrales 50/80/95/100 (2026-07-18) con la cifra de Inicio, de la foto v2 (#860): ver `alertaDePresupuesto`.
+    // Sin foto (APK anteriores, widget caído) se avisa con la regla del mes de Inicio, no con el bruto:
+    // los ingresos pequeños y los Bizum recibidos devuelven margen; un ingreso grande (≥200 €, no Bizum)
+    // puede ser la nómina y no se resta, así que en la duda el aviso se queda corto, nunca de más.
+    const sinGrandes = visibles.filter((r) => !(Number(r.importe) <= -200 && r.cat !== "bizum"));
+    const comoInicio = statsDelMes(sinGrandes, { ...monthData, settings: { ...monthData.settings, gTotalMode: "net" } }, desdeMs);
+    if (tipo === "gasto") alert = alertaDePresupuesto(importe, mueveElPresupuesto, widget, { budget, against: Math.max(0, comoInicio.against) });
   } catch (_) { /* opcional; el movimiento ya está guardado */ }
   await sinBloquear(logIngestWidget(supabase, userId, widget, widgetDiag));
 

@@ -1592,15 +1592,20 @@ function App(){
         const rel=(typeof miSilentRelogin==="function"&&r&&(r.status==="expired"||r.status==="active"))?miSilentRelogin(r.status):null;
         return Promise.resolve(rel).then(function(x){ return x&&x.ok?Object.assign({},r,{status:"active"}):r; });
       }).then(function(r){
-        if(r&&r.status==="expired"){
-          signalMiStatus(true);
-          if(opts.manual){ tried++; expiredB.push("MyInvestor"); }
-          return;
-        }
-        if(!(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
-        tried++;
+        /* #860 (07/12): `expired` en la BD no prueba que la sesión haya muerto. El keepalive la marca
+           al ver RECHAZADO un refresco, pero el token de acceso puede seguir vivo: el sync lo usa
+           antes de refrescar y vuelve a dejar el enlace `active`. Avisar con la BD a secas mandaba
+           «MyInvestor está desconectado» y un minuto después Mis bancos lo enseñaba sincronizado.
+           Igual que la ficha de MyInvestor (06), se prueba con un sync antes de avisar; solo un
+           `authExpired` del sync (o un sync que no se puede hacer) deja el aviso. */
+        const bdExpired=!!(r&&r.status==="expired");
+        if(!bdExpired && !(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
+        const cuenta=!bdExpired||opts.manual;   // en automático, lo ya caducado no suma al resumen (como antes)
+        if(cuenta) tried++;
+        const miDead=function(){ signalMiStatus(true); if(cuenta) expiredB.push("MyInvestor"); };
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
-          if(res&&res.authExpired){ signalMiStatus(true); expiredB.push("MyInvestor"); return; }
+          if(res&&res.authExpired){ miDead(); return; }
+          if(bdExpired && !(res&&res.ok&&Array.isArray(res.positions))){ miDead(); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
           signalMiStatus(false);
           applyBrokerPositions(res.positions, "lastMiSync"); updatedB.push("MyInvestor");

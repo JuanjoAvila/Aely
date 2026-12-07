@@ -485,6 +485,7 @@ const denoEnLista = [
   "supabase/functions/ingest/native-identity.test.ts",
   "supabase/functions/ingest/descartes-log.test.ts",
   "supabase/functions/ingest/widget.test.ts",
+  "supabase/functions/ingest/alerta-presupuesto.test.ts",
   "supabase/functions/_shared/crypto.test.ts",
   "supabase/functions/_shared/enablebanking.test.ts",
   "supabase/functions/_shared/myinvestor.test.ts",
