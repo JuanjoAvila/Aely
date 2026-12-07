@@ -4896,7 +4896,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
     plegada && React.createElement("button",{type:"button",className:"v4-nogoal-row rise","data-testid":"cartera-mas",
-        style:{animationDelay:".08s"},onClick:function(){ setCarteraAbierta(true); }},
+        style:{animationDelay:".08s",marginTop:12},onClick:function(){ setCarteraAbierta(true); }},
       React.createElement("span",{className:"em","aria-hidden":"true"}, "💼"),
       React.createElement("span",{className:"tx"}, t("v4_cartera_mas")),
       React.createElement("span",{className:"chev","aria-hidden":"true"}, "›")),
