@@ -475,7 +475,7 @@ const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
   salud:["farmacia","dentista","optica","medico","fisio","psicologo","analisis"],
   coche:["taller","itv","lavado","ruedas","recambios","renting"],
   hogar:["muebles","reformas","limpieza","bricolaje","jardin","electrodomesticos","mudanza","tintoreria","envios"],
-  ocio:["conciertos","museos","parques","teatro","hobbies"],
+  ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
   compras:["electronica","libros","online","cosmetica","segunda_mano","grandes_almacenes"],
   mascotas:["veterinario","pienso","peluqueria_canina","guarderia_canina"],
   viajes:["alojamiento","vuelos","actividades","tren_larga","ferry_crucero","alquiler_coche"],
@@ -804,8 +804,11 @@ function categoriaNuevaDeAlta(c,cat){
     /\b(movistar|vodafone|orange (?:es|espana|spain|fibra|movil)|yoigo|simyo|lowi|digi (?:mobil|espa|mov)[a-z]*|pepephone|lebara|lycamobile|o2 (?:es|espa)[a-z]*|jazztel|masmovil|mas movil|finetwork|avatel|adamo|parlem|euskaltel|telecable|virgin telco|fibra optica|telefono fijo|telefonia|linia fixa)\b/.test(c)) return "telefonia";
   if((cat==="recibos"||cat==="otros"||cat==="compras") &&
     /\b(alquiler (?:de )?(?:la )?(?:vivienda|piso|casa|habitacion)|lloguer (?:del? )?(?:pis|habitatge)|fianza alquiler|hipotecas?|prestamo hipotecario|mortgage|rent payment|comunidad (?:de )?(?:prop[a-z]*|vecinos)|cuota comunidad|comunitat (?:de )?(?:propietaris|veins)|administracion de fincas|administrador de fincas|derrama|trastero|guardamuebles|bluespace|homebox|idealista|fotocasa|habitaclia)\b/.test(c)) return "vivienda";
+  /* FERIA (#860, 07/12: «faltan Feria»). La caseta, la tómbola o los cacharritos llegaban a Otros. */
+  if((cat==="otros"||cat==="compras") &&
+    /\b(ferias?|fira|fires|recinto ferial|real de la feria|atracciones de feria|tombola|autos de choque)\b/.test(c)) return "ocio";
   if((cat==="ocio"||cat==="compras"||cat==="otros"||cat==="recibos") &&
-    /\b(netflix|hbo|hbo max|max\.com|disneyplus|disney plus|prime video|amazon prime|filmin|movistar plus|skyshowtime|atresplayer|mitele plus|apple tv|spotify|apple music|youtube (?:music|premium)|deezer|tidal|audible|storytel|kindle unlimited|icloud|google one|dropbox|onedrive|microsoft 365|office 365|adobe|notion|canva|duolingo|1password|nordvpn|kiosko y mas|zinio|nytimes|dazn|laliga tv|movistar laliga|nba league pass)\b|\bdisney\+/.test(c)) return "suscripciones";
+    /\b(netflix|hbo|hbo max|max\.com|disneyplus|disney plus|prime video|amazon prime|filmin|movistar plus|skyshowtime|atresplayer|mitele plus|apple tv|spotify|apple music|youtube (?:music|premium)|deezer|tidal|audible|storytel|kindle unlimited|icloud|google one|dropbox|onedrive|microsoft 365|office 365|adobe|notion|canva|duolingo|1password|nordvpn|real[- ]?debrid|alldebrid|premiumize|crunchyroll|kiosko y mas|zinio|nytimes|dazn|laliga tv|movistar laliga|nba league pass)\b|\bdisney\+/.test(c)) return "suscripciones";
   if((cat==="otros"||cat==="compras") &&
     /\b(estanco|estanc|expendeduria|tabacos?|tabac|tabacs|tabaqueria|vape|vapeo|vaper|vapers|iqos|smokers)\b/.test(c)) return "tabaco";
   if((cat==="educacion"||cat==="compras"||cat==="otros"||cat==="ocio") && !/\b(canin[ao]s?|perros?|gossos?)\b/.test(c) &&

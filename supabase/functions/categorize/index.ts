@@ -27,7 +27,7 @@ const ALLOWED = [
 const HINTS =
   "super=supermercado; pan=panadería; bares=restaurantes y comida a domicilio; " +
   "cine=cines y entradas; padel=pádel; heladeria=helados; " +
-  "ia=herramientas de inteligencia artificial (ChatGPT, Claude, Cursor); ocio=ocio y salidas (museos, bolera, parques); gaming=videojuegos (Steam); " +
+  "ia=herramientas de inteligencia artificial (ChatGPT, Claude, Cursor); ocio=ocio y salidas (museos, bolera, parques, feria y atracciones de feria); gaming=videojuegos (Steam); " +
   "viajes=hoteles, vuelos, cruceros; transporte=metro, tren, bus y recarga eléctrica; " +
   "gasolina=carburante y gasolineras; taxi=taxi y viajes con conductor, no comida a domicilio; parking=aparcamiento; coche=mantenimiento del vehículo (taller, ITV, lavado, neumáticos, recambios); " +
   "multas=multas explícitas o sanciones de tráfico; zona_azul=zona azul o estacionamiento regulado explícitos; peajes=cobro explícito de peaje; " +
@@ -43,7 +43,7 @@ const HINTS =
   "recibos=facturas periódicas que no son teléfono, vivienda ni seguro (alarma, otras); " +
   "compras=ropa y tiendas; educacion=cursos y colegios; salud=farmacia, médico, seguro médico; " +
   "pelu=peluquería y estética; mascotas=veterinario y pienso; hogar=IKEA, bricolaje; " +
-  "regalos=flores y regalos; joyeria=joyas; ropa=ropa y calzado; seguros=aseguradoras y pólizas no médicas; deporte=gimnasio y deporte; comisiones=comisiones y cuotas del banco; vivienda=alquiler del piso, hipoteca, comunidad de vecinos, trastero; telefonia=móvil, fibra e internet, teléfono fijo; suscripciones=streaming, música, nube y apps de pago mensual (Netflix, Spotify, iCloud); juego=lotería, ONCE, apuestas, casino y bingo; tabaco=estanco y vapeo; hijos=guardería, comedor escolar, extraescolares, juguetes, bebé, canguro; donaciones=ONG, parroquia y micromecenazgo; autonomo=cuota de autónomos, gestoría del autónomo, coworking, colegio profesional; otros=solo si no encaja ninguna. " +
+  "regalos=flores y regalos; joyeria=joyas; ropa=ropa y calzado; seguros=aseguradoras y pólizas no médicas; deporte=gimnasio y deporte; comisiones=comisiones y cuotas del banco; vivienda=alquiler del piso, hipoteca, comunidad de vecinos, trastero; telefonia=móvil, fibra e internet, teléfono fijo; suscripciones=streaming, música, nube y apps de pago mensual (Netflix, Spotify, YouTube Premium, Real-Debrid, iCloud); juego=lotería, ONCE, apuestas, casino y bingo; tabaco=estanco y vapeo; hijos=guardería, comedor escolar, extraescolares, juguetes, bebé, canguro; donaciones=ONG, parroquia y micromecenazgo; autonomo=cuota de autónomos, gestoría del autónomo, coworking, colegio profesional; otros=solo si no encaja ninguna. " +
   /* PASARELAS DE PAGO (rechazo suyo del 12/9: «Mangopay» → Compras). Las palabras clave YA lo
      dejan en `otros` —«mango» está en KW_PALABRA y no casa dentro de MANGOpay—, pero entonces
      se le pregunta al modelo, que lee «Mango» y contesta Compras. Y no es una tienda: es la
