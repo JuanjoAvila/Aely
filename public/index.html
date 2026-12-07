@@ -1976,6 +1976,10 @@
   .gx-cats{display:flex;flex-direction:column;gap:14px;padding-top:8px;}
   .gx-cats-lista{background:var(--surface);border-radius:22px;padding:6px 0;}
   .gx-cats .hint{margin:0;}
+  /* #860: entrada al catalogo entero, al pie de Categorias, y su hoja. */
+  .gx-cats-todas{align-self:center;background:none;border:0;color:var(--mint);font:inherit;font-size:14px;padding:6px 14px;cursor:pointer;}
+  .gx-catalogo .gx-cats-lista{background:none;}
+  .gx-catalogo-n{color:var(--muted);font-size:12px;}
   .v4-gastos-cat.gx-cat{display:flex;align-items:center;gap:14px;padding:10px 16px;}
   .gx-cat-ic{width:40px;height:40px;border-radius:20px;flex:0 0 auto;display:flex;align-items:center;justify-content:center;font-size:18px;}
   .gx-cat-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;}
@@ -4815,6 +4819,9 @@ function subRekey(s,old,next){
 }
 function subName(id){ return t("sub_"+id); }
 function subEtiqueta(e,s){ const v=subOf(e,s); return v?catName(e.category)+" · "+subName(v):""; }
+/* EL CATÁLOGO ENTERO (#860, 07/12: «darle un sitio claro donde verlas»): las elegibles, Deudas e
+   Ingreso, con sus subs. Lo pinta «Todas las categorías» en Gastos › Categorías, tengan gasto o no. */
+function catalogoCategorias(){ return XC.concat([DEUDA_CAT,INGRESO_CAT]).map(function(c){ return {id:c.id,subs:subsOf(c.id).slice()}; }); }
 
 /* Autodetección de categoría por comercio (mismas keywords que el GAS, ampliadas) */
 /* Overrides personales: comercios concretos que mapeas a tu manera (substring en minúsculas) */
@@ -20647,6 +20654,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const subsCats=useMemo(function(){ return subSpentByCat(stateDef,null,null,catsPeriod); },
     [lapidasDef,state.subcats,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,catsPeriod,todayKey,madridDay]);
   const [catAbierta,setCatAbierta]=useState(null);
+  const [catalogo,setCatalogo]=useState(false);
   const catsMax=catBreakdown.reduce(function(m,r){ return Math.max(m,r.spent); },0);
   const cabVista=secc==="movs"?cab:cabSecc;
   /* La píldora del filtro (SPEC §4.1) y, a su lado, el chip del LÍMITE de esa categoría: la otra
@@ -20756,7 +20764,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
             if(!subsRow) return React.createElement(React.Fragment,{key:row.id},fila);
             return React.createElement(React.Fragment,{key:row.id},fila,
               React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraCat}));
-          })))),
+          })),
+      // #860: el catálogo entero, también las que no tienen gasto en el periodo.
+      React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
+        onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
     /* SUSCRIPCIONES (SPEC §6): bandeja de las que piden decisión (activas, sin pasar a Recibos, sin
        descartar ni dar de baja), una tarjeta por cada una y su ficha al tocarla. Vacía, lo dice en
        vez de dejar la sección en blanco. Mientras la detección no ha corrido (`heavyOk`, se
@@ -20772,6 +20783,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
             React.createElement("div",{className:"gx-vacio-d"},t("gv5_subs_ok_d"))))),
     React.createElement(GxSubFicha,{f:subFicha, onClose:cierraSub, onRecibos:subARecibos, onBaja:subBaja, onNo:subNo}),
     React.createElement(GxSubInfo,{open:subInfo, onClose:cierraSubInfo}),
+    React.createElement(GxCatalogo,{open:catalogo, onClose:function(){ setCatalogo(false); }, onFiltra:filtraCat}),
     React.createElement(GastosFilterSheet,{
       open:filterOpen, onClose:function(){ setFilterOpen(false); },
       sel:sel, setSel:setSelHoja, bankSel:bankSel, setBankSel:setBankSel,
@@ -21022,6 +21034,43 @@ function GxCatSubs({id, color, subs, abierta, onFiltra}){
       }),
       React.createElement("button",{type:"button",className:"gx-cat-subs-todo",tabIndex:ti,"data-testid":"gastos-cat-subs-todo-"+id,
         onClick:function(){ onFiltra(id); }},t("sub_ver_todo")+" ›")));
+}
+/* «Todas las categorías» (#860): el catálogo entero en la hoja de siempre (sube suave). Tocar una
+   con subs la despliega como el desglose; una sub o «Ver todos» filtra Movimientos; sin subs,
+   filtra directa. Solo lectura: no gestiona categorías. */
+function GxCatalogo({open, onClose, onFiltra}){
+  const swipe=useSheetSwipe(!!open,onClose);
+  useBackClose(!!open,swipe.close);
+  const [ab,setAb]=useState(null);
+  const lista=useMemo(function(){ return catalogoCategorias(); },[]);
+  if(!open) return null;
+  const va=function(id,sub){ swipe.close(); onFiltra(id,sub); };
+  return ReactDOM.createPortal(
+    React.createElement("div",{className:"v4-sheet-back v4-ficha-cat-back",onClick:swipe.close},
+      React.createElement("div",Object.assign({className:"v4-sheet v4-ficha-cat-sheet gx-catalogo","data-testid":"gastos-catalogo",ref:swipe.sheetRef,
+        onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
+        React.createElement("div",{className:"v4-sheet-handle"}),
+        React.createElement("div",{className:"v4-section-h"},
+          React.createElement("span",{className:"serif",style:{fontSize:22,fontWeight:600}},t("f_cat_all_title")),
+          React.createElement("button",{type:"button",className:"link","aria-label":t("au_close"),onClick:swipe.close},"✕")),
+        React.createElement("div",{className:"gx-cats-lista"},lista.map(function(c){
+          const cat=catOf(c.id), hay=c.subs.length>0, abierta=ab===c.id, ti=abierta?undefined:-1;
+          return React.createElement(React.Fragment,{key:c.id},
+            React.createElement("button",{type:"button",className:"v4-gastos-cat gx-cat","data-cat":c.id,"aria-expanded":hay?abierta:undefined,
+                onClick:function(){ if(hay) setAb(abierta?null:c.id); else va(c.id); }},
+              React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(cat.color||"#6CC688")+"22",color:cat.color}},cat.icon||""),
+              React.createElement("span",{className:"gx-cat-txt"},
+                React.createElement("span",{className:"v4-gastos-cat-row"},
+                  React.createElement("span",{className:"v4-gastos-cat-name"},catName(c.id)),
+                  hay?React.createElement("small",{className:"gx-catalogo-n"},c.subs.length):null))),
+            hay&&React.createElement("div",{className:"gx-cat-subs"+(abierta?" open":""),"data-testid":"gastos-catalogo-subs-"+c.id,"aria-hidden":!abierta},
+              React.createElement("div",{className:"gx-cat-subs-in"},
+                c.subs.map(function(s){
+                  return React.createElement("button",{key:s,type:"button",className:"gx-cat-sub",tabIndex:ti,"data-testid":"gastos-catalogo-sub-"+s,
+                    onClick:function(){ va(c.id,s); }},React.createElement("span",{className:"gx-cat-sub-n"},subName(s)));
+                }),
+                React.createElement("button",{type:"button",className:"gx-cat-subs-todo",tabIndex:ti,onClick:function(){ va(c.id); }},t("sub_ver_todo")+" ›"))));
+        })))),document.body);
 }
 function gxFilaInfo(e, s, l10n){
   const c=_gxFilaCache;
@@ -41101,7 +41150,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e9cb6816181452f8e9a7c517584e341d4616a775bbf365e18dbb0f14d91da9e8";
+var _rnSha="c275605d9f99505a9a281333faefaf0443768e6dca37a19eaa66c1b9afdc6f20";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
