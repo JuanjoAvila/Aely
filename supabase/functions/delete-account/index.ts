@@ -74,10 +74,19 @@ Deno.serve(withCors(async (req: Request) => {
     await admin.from("ingest_tokens").delete().eq("user_id", user.id);
     // Su pertenencia también cae con el CASCADE de auth.users; se quita antes por si el borrado de Auth falla.
     await admin.from("data_share_members").delete().eq("member_id", user.id);
+    // Entitlements (0036): cuelga de auth.users con CASCADE, pero se borra explícito como el resto.
+    await admin.from("entitlements").delete().eq("user_id", user.id);
 
     const { error: delErr } = await admin.auth.admin.deleteUser(user.id);
     // P3-09: el texto de Auth/PostgREST se queda en el servidor; al cliente, un código cerrado.
     if (delErr) return jsonResp({ ok: false, error: "error" }, 500);
+
+    /* Retención (06/12): `rate_limits` no cuelga de auth.users; guarda el uid DENTRO del texto del
+       bucket (`delete-account:<uid>`, `mi-401-tras-refresco:<uid>:<versión>`...), así que el CASCADE
+       no lo alcanza y quedaba hasta la purga de la 0030. Se borra después de Auth y no antes: si
+       Auth falla, el freno de intentos de este mismo endpoint tiene que seguir contando. Un uuid no
+       lleva `%` ni `_`, así que el patrón no casa con buckets de otro usuario. Best-effort. */
+    await admin.from("rate_limits").delete().like("bucket", "%" + user.id + "%");
 
     return jsonResp({ ok: true, deleted: true });
   } catch (_) {

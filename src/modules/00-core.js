@@ -14,6 +14,20 @@ const CONFIG = {
   SENTRY_DSN: "",              // opcional: inyectar SENTRY_DSN en CI (scripts/build-app.mjs)
 };
 
+/* ---------- Entitlements (0036, camino-a-vender §5): de SOLO LECTURA y con la bandera APAGADA ----------
+   `ent` es la fila de public.entitlements del usuario (o null si no hay). Con ACCESO_DE_PAGO=false
+   devuelve true siempre: hoy nada cambia para nadie. Cuando se encienda: plan de pago activo, o prueba
+   activa con trial_hasta en el futuro. El cliente nunca escribe esa tabla (RLS: solo service_role). */
+const ACCESO_DE_PAGO = false;
+function tieneAcceso(ent, ahoraMs){
+  if(!ACCESO_DE_PAGO) return true;
+  if(!ent || ent.estado!=="activo") return false;
+  if(ent.plan==="pro" || ent.plan==="gratis") return true;
+  if(ent.plan!=="prueba" || !ent.trial_hasta) return false;
+  const fin=Date.parse(ent.trial_hasta);
+  return Number.isFinite(fin) && fin>(ahoraMs==null?Date.now():ahoraMs);
+}
+
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
 function mcScheduleIdle(fn, timeoutMs){
   timeoutMs=timeoutMs||2500;
