@@ -3425,17 +3425,27 @@ function App(){
         const msg=messageOf("debt_"+d.id,d.name,cp.falta);
         notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body);
       });
-      // Víspera que cruza de mes: lo del día 1 se avisa el último día del mes anterior (f860b).
-      if(today!==new Date(cy,cm,0).getDate()) return;
+      // Lo de primeros de mes se avisa desde el mes anterior (f860b): la víspera del día 1 el
+      // último día, y los gordos con 2–3 días de antelación, como dentro del mes.
+      const fin=new Date(cy,cm,0).getDate();
+      if(today<fin-2) return;
       const nm=cm%12+1, ny=cm===12?cy+1:cy, nym=ny+"-"+String(nm).padStart(2,"0");
       (state.fixed||[]).forEach(function(e){
-        if(!occursIn(e,nm,ny)||fixedSinCobroIn(e,ny,nm)||dayIn(e,nm,ny)!==1) return;
+        if(!occursIn(e,nm,ny)||fixedSinCobroIn(e,ny,nm)) return;
+        const d=dayIn(e,nm,ny); if(d==null) return;
+        const daysLeft=fin-today+d;
+        if(daysLeft>3) return;
         if(isPaidIn(e,nm,0,ny,state)||fixedPagadoFuera(state,e,ny,nm,0)) return;
         const amt=occAmountIn(e,nm,ny)||0;
         if(!(amt>0)) return;
-        const msg=messageOf(String(e.id),e.name,amt,nym);
-        notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body);
+        if(daysLeft===1){
+          const msg=messageOf(String(e.id),e.name,amt,nym);
+          notify("_rc1_"+e.id+"_"+nym, msg.title, msg.body);
+        } else if(amt>=minAmt&&daysLeft>=2){
+          notify("_rc_"+e.id+"_"+nym+"_"+d, t("rc_title"), tf("rc_body",{name:e.name||"?",x:eur(amt),d:String(d)}));
+        }
       });
+      if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);

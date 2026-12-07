@@ -77,4 +77,10 @@ check("pagado por adelantado (paidYm del mes siguiente): no avisa",()=>{
   const h=harness(2026,10,31),{cal,keys}=h.run(s);
   assert(!cal.charges.some(x=>x.id==="alq"));assert(!keys.includes("_rc1_alq_2026-11"));
 });
+check("gordo del día 2 avisa con 2 días de antelación desde el mes anterior",()=>{
+  const s=fixture();s.fixed[0].day=2;s.debts=[];
+  const h=harness(2026,10,31),{keys}=h.run(s);
+  assert(keys.includes("_rc_alq_2026-11_2"),"aviso de gordo cerca: "+keys.join(","));
+  const h2=harness(2026,10,28),r2=h2.run(s);assert(!r2.keys.some(k=>/2026-11/.test(k)),"a 5 días, nada");
+});
 console.log("recibos-vispera-cambio-de-mes: "+n+" comprobaciones");
