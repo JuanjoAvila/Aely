@@ -56,6 +56,29 @@ no despliega ni acredita funciones vivas. El cambio de referencia entre días qu
 
 # Setup Supabase — Fase 1 (Aely)
 
+## Test de aislamiento entre usuarios (02/12/2026)
+
+`tests/aislamiento-rls.test.mjs` crea dos usuarios y comprueba, tabla por tabla, que B no lee,
+cambia, borra ni escribe a nombre de A; que nadie se hace admin; que anon no ve nada; y que
+borrar a A se lleva todas sus filas (cascada). Informe de la BD viva: `docs/auditoria-bd-viva.md`.
+
+**Nunca contra producción**: crea y borra usuarios, y aborta si la URL es la del proyecto real.
+Sin variables se salta en verde (por eso está en `npm test`). Para correrlo de verdad:
+
+```bash
+supabase start                 # Docker + CLI; aplica supabase/migrations/ en local
+supabase status                # copia API URL, anon key y service_role key
+AELY_RLS_URL=http://127.0.0.1:54321 AELY_RLS_ANON=<anon> AELY_RLS_SERVICE=<service_role> \
+  node tests/aislamiento-rls.test.mjs
+```
+
+También vale un proyecto Supabase de pruebas con las migraciones aplicadas. Si se añade una tabla
+con `user_id`, va a las listas del test (lectura, escritura y cascada).
+
+Para ver la RLS **de producción** sin el token de gestión: con la 0033 aplicada,
+`POST /rest/v1/rpc/auditoria_rls` con la clave de servicio devuelve cada tabla, si tiene RLS y
+sus políticas (solo lectura).
+
 ## Crons: el keepalive de MyInvestor y la purga de `rate_limits` (31/10 y 18/11/2026)
 
 `pg_cron` tiene `myinvestor-keepalive` (0011) y, cuando se aplique la 0030, `aely-rate-limits-purga`
