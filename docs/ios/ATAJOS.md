@@ -31,25 +31,27 @@ Content-Type: application/json
 4. **Nueva automatización en blanco** → **Añadir acción**.
 5. Acción **Texto**: escribe `ios`, y toca para insertar las variables **Entrada del atajo → Comercio**, **Entrada del atajo → Importe** y **Fecha actual** (formato con segundos).
 6. Acción **Generar hash** → tipo **SHA256**, entrada = el **Texto** del paso 5.
-7. Acción **Obtener contenido de URL**. URL: la de arriba. Toca **Mostrar más**:
+7. Acción **Obtener contenido de URL**. URL: pega la que copia Aely en **Ajustes → Atajo de iPhone →
+   Copiar URL del Atajo** (ya lleva tu token como `?token=`, así que no hace falta cabecera). Toca **Mostrar más**:
    - **Método**: POST.
-   - **Cabeceras** → **Añadir nueva cabecera**: clave `x-ingest-token`, valor `<TU-TOKEN>`.
+   - (Alternativa sin token en la URL: quítale el `?token=…` y añade la cabecera `x-ingest-token` con ese valor.)
    - **Cuerpo de la solicitud**: **JSON** (no texto libre: así escapa las comillas), 4 campos Texto:
      `fuente` = `wallet` · `titulo` = Comercio · `texto` = Importe · `evento` = `ios-` + Hash.
 8. Toca **OK**. Paga algo con Apple Pay y comprueba que aparece en Aely.
 
 ## De dónde saca el token quien solo tiene la PWA
-**Hoy no puede.** La única pantalla que crea el token (Ajustes → notificaciones TR,
-`src/modules/10-app-components.js:3033-3056`) devuelve `null` si no hay plugin nativo (`:3035`), y ni
-siquiera en Android se enseña: se pasa directo al lector. Cambio de `src/` necesario (sin aplicar):
-en ese bloque, si `!nat`, pintar una fila «Atajo de iPhone» con botón **Copiar token** que haga
-`cloud.getIngestToken()` → si no hay, `mcRandomToken()` + `cloud.setIngestToken(tok)` →
-`navigator.clipboard.writeText(tok)`, y otro para copiar la URL (`mcIngestUrl` sin `?token`).
-Mientras tanto, solo un admin puede leerlo de `ingest_tokens` (ver `docs/SETUP-INGEST-TOKEN.md`).
+**Ajustes → Atajo de iPhone → Copiar URL del Atajo** (`src/modules/10-app-components.js`, grupo
+`iosshortcut`). Solo se pinta sin puente nativo (en Android la URL se le pasa al lector sin enseñarla)
+y con sesión en la nube. Reutiliza el token de `ingest_tokens` o, si no hay, crea uno con
+`mcRandomToken()` y lo guarda (`cloud.setIngestToken`), igual que el interruptor de Android. Copia
+`mcIngestUrl(tok)` al portapapeles; no se enseña en pantalla. Lo prueba `e2e/ingest-url-pwa.spec.mjs`.
+Pendiente en iPhone real: que Safari deje copiar tras esperar a la nube (se usa `ClipboardItem`
+con promesa para eso; si falla, cae a `writeText`/`execCommand`).
 
 ## Límites
 - Solo pagos con **Apple Pay** de tarjetas en Wallet. No cubre Bizum, recibos, transferencias ni compras online o con la tarjeta física.
 - Requiere **iOS 17+**. Si el iPhone está bloqueado y el Atajo no puede ejecutarse, ese pago se pierde (no hay cola ni reintento).
+- Si el servidor no responde bien (corte de la base de datos), el Atajo **no reintenta**: el servidor prueba tres veces en menos de un segundo antes de rendirse, pero si sigue caído ese pago no entra y hay que apuntarlo a mano.
 - Si la misma compra entra también por banco (Open Banking), no hay emparejado Atajo↔banco: revisar duplicados.
 
 ## Comprobar en el primer iPhone

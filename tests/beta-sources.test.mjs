@@ -382,6 +382,9 @@ const RETIRADA_234={from:"    canRecognizeWithdrawal(exp) &&",to:"  const debtOp
 const aRemate235=u=>{if(!u)return u;if(u.file==="src/modules/01-i18n.js"&&TRAZA_REMATE[u.from])return {...u,from:TRAZA_REMATE[u.from]};if(u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const receiptDate="&&u.to===NOTA_FILA234)return {...u,to:NOTA_PANEL235};if(u.file==="src/modules/04-tab-gastos.js"&&u.to===DEUDA_FIN234)return {...u,to:DEUDA_FIN235};if(u.file==="src/modules/04-tab-gastos.js"&&u.from===RETIRADA_234.from&&u.to===RETIRADA_234.to)return {...u,...RETIRADA_235};return u;};
 const desdeRemate235=u=>{if(!u)return u;const viejo=Object.keys(TRAZA_REMATE).find(k=>TRAZA_REMATE[k]===u.from);if(u.file==="src/modules/01-i18n.js"&&viejo)return {...u,from:viejo};if(u.file==="src/modules/04-tab-gastos.js"&&u.from==="  const receiptDate="&&u.to===NOTA_PANEL235)return {...u,to:NOTA_FILA234};if(u.file==="src/modules/04-tab-gastos.js"&&u.to===DEUDA_FIN235)return {...u,to:DEUDA_FIN234};if(u.file==="src/modules/04-tab-gastos.js"&&u.from===RETIRADA_235.from&&u.to===RETIRADA_235.to)return {...u,...RETIRADA_234};return u;};
 const sinCompras135=u=>u&&u.members?{...u,members:u.members.filter(m=>m!=="deleteExpense"&&m!=="logEvent")}:u;
+// Cartera compartida (verificador de p2d, 04/12/2026): los alcances que llegan a la nube suman al final los métodos de
+// «de quién son los datos» y del sondeo de revisión, que la integración120 no tenía.
+const sinDatos274=u=>u&&u.members?{...u,members:u.members.filter(m=>!["datosMiDueno","datosSabido","peekStateRevision","datosUid","datosDudoso"].includes(m))}:u;
 const empty=[{v:"4.26.67",tandas:[]}];
 const archiveRefs=JSON.parse(read("scripts/beta-archives.json"));
 const archiveId="inc-0810-inicio-grafica-significado";
@@ -503,7 +506,7 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
   const integrated=JSON.parse(source120("scripts/beta-sources.json"));
   // Detrás de Inicio sólo ha entrado el alcance de la122 (el cargo de recibo en Gastos).
   assert.deepEqual(Object.keys(scopes),Object.keys(integrated).concat(id,"recibo-cargo-en-gastos","plan-scroll-lento","inicio-tarjeta-ciclo-limpia","bancos-reconexion-revoca","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","cuenta-parte-mia","inicio-recientes-sin-repetidos","scroll-borde-barra","inicio-grafica-reservas","compras-identicas-ids","myinvestor-contador-a-cero","deudas-metas-hoja-edicion","deudas-plazo-cuota-cuadran","gastos-actualizar-gastos","gastos-suscripciones-botones","compras-pendientes-otro-dia","deudas-plazo-cuota-encaja","deudas-metas-hoja-sin-parpadeo","deudas-metas-hoja-cierre-suave","teclado-atras-conserva","fichas-cierre-suave-atras","vibracion-borde-y-mi-ciclo","deudas-aviso-plazo","cuenta-saldo-cierre-atras","banco-pruebas-sin-aviso","vibracion-suave-ronda-2","deudas-guardar-motivo","recibo-renombrado-sigue-pagado","vibracion-suave-ronda-3","plan-por-confirmar-prestamo-youtube","vuelta-sin-tiron","deuda-bajar-cuota-alarga-plazo","cartera-ordenar-brokers","youtube-enlazar-recibo","vibracion-ajustador","pestanas-swipe-rapido","gestionar-plan-sin-ola","renombrar-y-notas-seguras","gestionar-plan-ola","vibracion-ajustador-r2","gestionar-plan-ola-r2","vibracion-r3","youtube-diagnostico","renombrar-lista-al-momento","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","youtube-ficha-reconoce","vibracion-r5","vibracion-r6","youtube-r4","recibos-meses-a-mano","gastos-dos-bancos","cartera-moneda","categoria-coche","deuda-nueva-desde-su-dia","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","inicio-mes-futuro","gastos-lag-ciclos-r3","recibo-vinculo-saldo","gastos-meses-letra-nombres","gastos-recibo-fila-textos-cortos","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","widget-pasado-del-limite","widget-se-actualiza-solo","inicio-anillo-usado","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","gastos-renombrar-otro-banco","gastos-renombrar-traspaso","recibos-anual-inversiones-eur","plan-recibos-t3","fin28-aviso-enlace-manual","tr-login-v2","barra-gastos-carga","inicio-traspasos","plan-recibos-t4","gastos-filtros-icono","plan-recibos-guardar-pagado","informe-mes-limite-del-mes","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","pro03-aviso-te-llega","deuda-ponle-dia","tr-inversion-mensual","deuda-lo-descuento","traspaso-propio-confirmado","recibo-anual-mes","plan-velo-fundido","recibo-quitar-deshacer","deuda-tae-con-descuento","recibo-cargo-pendiente","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-244","beta-245","beta-246","beta-247","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266","beta-267"),"Inicio y las altas de la122, la124, la126, la127, la128, la129, la130, la131, la132, la133, la134, la135, la137, la138, la139, la140, la141, la143, la144, la145, la146, la147, la148, la149, la150, la151, la152 y la153, sin retirar historia120");
-  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(anclaE2249).map(finSync277).map(sinUso280).map(sinNube281).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
+  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(anclaE2249).map(finSync277).map(sinUso280).map(sinNube281).map(sinDatos274).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
   assert.equal(scope.unidades,true);
   for(const key of ["historial","auditoria","codigosCompatibles","compatibilidadGit","compatibilidadSha"])
     assert.equal(scope[key],undefined,"no hereda identidad anterior: "+key);
@@ -7142,10 +7145,62 @@ const sourceBeta281=sourceAt("f3b0a0576db069d388312b782ca2f36b8f6d93fe");
 const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
 // La 285 (409e7150c, VERSION 4.26.285): Catálogo284 pasa a histórico con #817, que suma al registro las dependencias de las subcategorías.
 const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
+// Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
+// claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
+// `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
+// Registro: solo sumas al final de los alcances que llegan a la nube, cada una dependencia real del alcance (función o dato
+// leído), y los métodos nuevos de `cloud` al final de los suyos. La lista exacta queda fijada por su huella. La rama iOS no
+// conocía la 285: inc-0710-appstate-listener-cleanup, que con el sondeo de la revisión pasa a llegar a la nube, suma también
+// `categoriaNuevaDeAlta` (#794) y `cloud.logEvent`, que pedían «cada llamada de lógica…» y «los métodos realmente leídos».
+// Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
+// suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
+const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
+test("Dos correos sobre la 285 (histórico desde la 286): sin nota nueva, el registro solo suma al final lo que leen los alcances que llegan a la nube, declara las vivas que cambian y no toca la APK",()=>{
+  const before=JSON.parse(sourceBeta285("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta285("scripts/beta-sources.json"));
+  const source=f=>nl(sourceDosCorreos(f)),antes=f=>nl(sourceBeta285(f));
+  assert.equal(before[0].v,"4.26.285");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.deepEqual(notes,before,"sin nota nueva: la versión la sube quien integre");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const METODOS=["datosMiDueno","datosSabido","peekStateRevision","datosUid","datosDudoso"],sinMiembros=x=>x&&x.members?{...x,members:undefined}:x;
+  const fns=logicFunctions(source),dat=logicData(source),suma=[],metodos=[];
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const a=d[capa],b=registro[id][capa];
+    if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(b.slice(0,a.length).map(sinMiembros),a.map(sinMiembros),id+"."+capa+": lo de la 285 intacto y delante");
+    a.forEach((u,i)=>{if(!(u&&u.members))return;const m=b[i].members;
+      assert.deepEqual(m.slice(0,u.members.length),u.members,id+"."+capa+": métodos de antes intactos y delante");
+      const nuevos=m.slice(u.members.length);if(!nuevos.length)return;
+      // Los de la cartera compartida (de quién son los datos y el sondeo de la revisión) y, si no, uno que el alcance usa de verdad
+      // (`cloud.x` en su código o en lo que alcanza, como en «los métodos realmente leídos»: `logEvent` en appstate-listener-cleanup).
+      const texts=b.filter(s=>s!==b[i]).map(s=>scopeText(s,source)).concat(scopeDependencies(registro[id],source,fns).map(fn=>fn.text));
+      const usados=new Set(texts.flatMap(text=>[...codeMask(text).matchAll(/\bcloud\.([\w$]+)/g)].map(x=>x[1])));
+      for(const x of nuevos){assert.ok(METODOS.includes(x)||usados.has(x),id+": método nuevo sin usarlo "+x);metodos.push(id+"|"+capa+"|"+x);}});
+    const nuevas=b.slice(a.length);if(!nuevas.length)continue;
+    const deps=new Set(scopeDependencies(registro[id],source,fns).map(fn=>fn.file+"|"+fn.name));
+    const datos=new Set(scopeDataDependencies(registro[id],source,fns,dat).map(v=>v.file+"|"+v.name));
+    for(const u of nuevas){
+      assert.ok(u.function?deps.has(u.file+"|"+u.function):datos.has(u.file+"|"+u.data),id+": suma "+(u.function||u.data)+" sin leerlo");
+      suma.push(id+"|"+capa+"|"+JSON.stringify(u));
+    }
+  }
+  const huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  assert.deepEqual([suma.length,new Set(suma.map(s=>s.split("|")[0])).size,metodos.length],[1861,132,34],"1861 dependencias sumadas en 132 alcances y 34 métodos de `cloud`");
+  assert.deepEqual([huella(suma),huella(metodos)],["883e3ccc8421061ec07c3f52a7923b48fdb2f4b96de9f8cce46623e04d7eb309","f411682ac71812906176ccb43c56171ef15269464cc654dfa3eee047772f7cc1"],"la lista exacta de sumas y de métodos");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // Las trece llegan a la nube (sincronizan estado o gastos) y su registro suma el uid de los datos: vuelven a pedir revisión.
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas llegan a la nube");
+  assert.equal(source("android/app/build.gradle"),antes("android/app/build.gradle"),"sin Java nuevo");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
 // 4.26.285 (06/12/2026): sobre la 4.26.284, en `claude/integra-285`: #794 (Ropa y calzado, Seguros, Deporte y Comisiones
 // bancarias, solo para altas con `categoriaNuevaDeAlta`) y la APK 68 (`build.gradle` y `apk.json` de beta). Nota sin tanda
 // nueva. Registro: solo sumas al final de cada alcance (107 en 107 alcances, los que llegan a `mobilityCategoryOfNewMerchant`).
-test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68",()=>{
+test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categoriaNuevaDeAlta de #794 y sube la APK a la 68 (histórico desde dos correos)",()=>{
   const before=JSON.parse(sourceBeta284("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta284("scripts/beta-sources.json"));
   const source=f=>nl(sourceBeta285(f));
   assert.equal(before[0].v,"4.26.284");

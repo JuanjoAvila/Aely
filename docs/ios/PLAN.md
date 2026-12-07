@@ -30,22 +30,23 @@ Evidencia: `fichero:línea` sobre `main` (4.26.274). JS = `src/modules/`, Java =
 | Vibración | `AelyHapticsPlugin.java:25-40` | IMPOSIBLE (Safari no vibra) | ADAPTAR (Core Haptics) | Ninguno: es adorno |
 | Guardar ficheros (exportar) | `FileSaver.java:59-79` | `<a download>` (`02-ui-shared.js:542`), a probar | ADAPTAR (hoja Compartir) | — |
 | Actualizaciones | APK + OTA Capgo (`12-boot.js:166-437`), vigilante cada 15 min | IGUAL: service worker de la web (`public/sw.js`) | Capgo tiene iOS; revisar norma de App Store | — |
-| Botón atrás | `backButton` (`11-app-main.js:2062`) | History API (`11:2054`); gesto de borde de Safari | No existe en iOS | — |
+| Botón atrás | `backButton` (`11-app-main.js:2243`) | History API (`02-ui-shared.js:2242`, `popstate`); gesto de borde de Safari | No existe en iOS | — |
 
 Ramas que hoy dan por hecho «nativo = Android» y habría que separar por plataforma antes de publicar la nativa: telemetría `platform:'android'` (`00-core.js:2418,2467,2487`), avisos de «actualizar APK» (`10-app-components.js:83,1828,2720`; `12-boot.js:517`), vuelta del banco (`00-core.js:2238-2243`). Detalle en `NATIVO.md`.
 
-## 4. Cuentas compartidas (dos móviles, mismos datos)
-Cómo es hoy (medido en código): dos móviles con la MISMA cuenta convergen solo en los gastos. El resto del estado (cuentas, deudas, fijos, inversiones, ajustes) gana ENTERO el móvil con el reloj más tardío (`11-app-main.js:920-922`) y no se relee al volver a primer plano (`11:1711`): uno puede pisar al otro sin aviso. «Hogar» (`13-hogar.js`, migración 0013) solo comparte una foto de solo lectura.
+## 4. Cuentas compartidas (dos correos, mismos datos)
+Decisión de Juanjo (03/12/2026): **cada persona entra con SU correo** y las dos ven las mismas cuentas, sin parte privada (sustituye al diseño anterior de «la misma cuenta en los dos móviles», que sigue valiendo para dos móviles de un correo). Diseño, riesgos y límites: [`CARTERA-COMPARTIDA.md`](CARTERA-COMPARTIDA.md). Flujo de datos: `docs/ARQUITECTURA.md` (identidad `u` y dueño de datos `du`).
 
-Diseño elegido: **la misma cuenta en los dos móviles** (lo que pidió Juanjo: «no tienen una cuenta privada»), arreglando la convergencia:
-1. Fusión a tres vías del estado (base conocida, local, nube) por clave y por `id`, en una función pura con tests de dinero. Sin migración.
-2. Releer el estado al volver a primer plano y cada 30-60 s con la app visible (solo se pide `updated_at`). Sin migración.
-3. Opcional: Realtime de Supabase sobre `app_state` y `expenses` → migración `0032` (un `alter publication`). NO se aplica sin OK de Juanjo.
-4. Entrar con código de 6 dígitos (para no depender de enlaces que abren Safari): requiere cambiar la plantilla de correo en el panel de Supabase (lo hace Juanjo).
+Estado a 05/12/2026 (en la rama `claude/ios-base-6c3b88`, sin publicar):
+- **P1 migración** `0035_datos_compartidos.sql`: escrita, SIN aplicar (orden en `docs/SETUP-SUPABASE.md`: funciones antes, `EXPLAIN`, después la 0035).
+- **P2/P3 cliente y app**: hechos (`mcDataUid`, cabecera `x-aely-datos`, puerta común, `datosPregunta`).
+- **P4 pantalla**: hecha. Hoja Ajustes › Cuenta › Compartir cartera (`19-compartir-datos.js`), `e2e-ios/compartir-datos.spec.mjs` 8 pasan (iPhone y iPad). Sin verificar por otra IA ni probada «unirse con código bueno» ni «Quitar» (sin e2e).
+- **P5 funciones**: en fuente, sin desplegar.
+- **P6 e2e dos personas**: hecho. `e2e-ios/dos-correos.spec.mjs` verde en iPhone y iPad; destapó un fallo real (la invitada no adoptaba la cartera de X por desempaquetar con `u`) y se arregló con `du`; verificado por otra pasada en clon limpio (0 graves).
+- **P7 docs**: hecha (este documento, ARQUITECTURA, SETUP-SUPABASE, CARTERA-COMPARTIDA §9-10, TESTING).
+- **Falta**: aplicar la 0035 y desplegar funciones (Juanjo), limitaciones de CARTERA-COMPARTIDA §10 (quedan las colas de absorción de X al cerrar sesión y un PATCH de más por lectura; el ACK con `du` ya está arreglado), bump de versión, publicar por beta y probar en dos móviles.
 
-Descartado por ahora: «cartera compartida» entre dos usuarios distintos (tablas `wallets`, RLS nueva, backfill de gastos): tamaño L-XL, riesgo de fuga entre personas y toca producción. Solo si quieren login y partes privadas por separado.
-
-Datos actuales: no se migran ni se tocan. Sus padres usan un correo y una contraseña en los dos móviles.
+Descartado: Realtime (no hay migración de publicación; convergencia por sondeo de 45 s).
 
 ## 5. Entregas y dónde está cada una
 | Bloque | Rama | Hecho = |
@@ -59,6 +60,6 @@ Límite de las pruebas: WebKit de Playwright en Windows NO es Safari de iOS. No 
 
 ## 6. Decisiones que son de Juanjo
 1. Cuenta de Apple Developer (99 USD/año) para TestFlight: sin ella la nativa no sale del simulador.
-2. Aplicar la migración `0032` (Realtime) en la base real.
+2. Aplicar la migración `0035` (cartera compartida, no Realtime) en la base real, después de desplegar las funciones.
 3. Plantilla de correo con código de 6 dígitos en el panel de Supabase.
 4. Publicar los cambios de `src/` (van por beta, como siempre, con el Coordinador Aely).

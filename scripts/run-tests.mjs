@@ -200,6 +200,9 @@ const steps = [
   ["fin29-30-rename-scope", ["node", "--test", "--test-concurrency=1", "tests/fin29-30-rename-scope.test.mjs"]],
   ["fin29-30-backfill-identity", ["node", "--test", "--test-concurrency=1", "tests/fin29-30-backfill-identity.test.mjs"]],
   ["fin19-r8-ficha-income", ["node", "--test", "--test-concurrency=1", "tests/fin19-r8-ficha-income.test.mjs"]],
+  ["nocard-dueno-sin-saber", ["node", "tests/nocard-dueno-sin-saber.test.mjs"]],
+  ["invitada-base-de-x", ["node", "tests/invitada-base-de-x.test.mjs"]],
+  ["invitada-ack-du", ["node", "tests/invitada-ack-du.test.mjs"]],
   ["fin19-r3-scope-cost", ["node", "--test", "--test-concurrency=1", "tests/fin19-r3-scope-cost.test.mjs"]],
   ["fin19-cross-bank-identity", ["node", "--test", "--test-concurrency=1", "tests/fin19-cross-bank-identity.test.mjs"]],
   // La categoría que él elige no la deshace un pull ni la palabra clave del servidor (INC-0210-02).
@@ -430,6 +433,8 @@ const steps = [
   ["fin04-plan-three-way", ["node", "--test", "tests/fin04-plan-three-way.test.mjs"]],
   ["state-merge-3way", ["node", "--test", "tests/state-merge-3way.test.mjs"]],
   ["sondeo-estado", ["node", "--test", "tests/sondeo-estado.test.mjs"]],
+  ["datos-delegados-cliente", ["node", "--test", "tests/datos-delegados-cliente.test.mjs"]],
+  ["datos-p2c-cliente", ["node", "--test", "tests/datos-p2c-cliente.test.mjs"]],
   ["fin04-first-pull", ["node", "--test", "tests/fin04-first-pull.test.mjs"]],
   ["expense-id-cloud", ["node", "tests/expense-id-cloud.test.mjs"]],
   ["pull-historico-entero", ["node", "tests/pull-historico-entero.test.mjs"]],

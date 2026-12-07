@@ -491,3 +491,51 @@ t("OTA: deploy.yml y beta.yml publican el checksum del MISMO zip que suben", () 
     assert.ok(iMin > 0 && iCsp > iMin && iCsp < iZip, wf + ": csp-sellar va después de minificar y antes del zip");
   }
 });
+
+/* ---------- iOS nativo: el OTA apagado (04/12/2026) ----------
+   La nativa de iPad/iPhone se instala con un .ipa de prueba y lleva arreglos que aún no están en
+   el bundle publicado: si buscara OTA bajaría ese bundle (sin los arreglos) y, como en iOS no hay
+   clave de firma, lo aceptaría SIN firma. Aquí se ejecuta el trozo REAL: en iOS ni se pide el
+   manifiesto ni se avisa de un pendiente; en Android todo sigue igual. */
+const desdeOta = html.indexOf("var _mcOtaBASE=");
+const hastaOta = html.indexOf("window._mcApkWhy=null;");
+assert.ok(desdeOta > 0 && hastaOta > desdeOta, "no se encontró el bloque OTA en public/index.html");
+function sandboxOtaPlataforma(plataforma) {
+  const c = sandboxCanal({ nativo: true, respuestas: { "version.json": { status: 200, body: '{"version":"9.0.0"}' } } });
+  const s = c.sandbox, avisos = [];
+  s.CONFIG = { APP_VERSION: "4.26.274", CHANNEL: "stable" };
+  s.cloud = { logEvent: () => {} };
+  s.t = (k) => k;
+  s.CustomEvent = function (n) { this.type = n; };
+  s.window.dispatchEvent = (e) => { avisos.push(e.type); };
+  s.window.Capacitor.getPlatform = () => plataforma;
+  s.window.Capacitor.Plugins.CapacitorUpdater = {
+    getNext: () => Promise.resolve({ id: "b1", version: "9.0.0" }),
+    download: () => Promise.resolve({ id: "b1", version: "9.0.0" }),
+    next: () => Promise.resolve(), set: () => Promise.resolve(),
+  };
+  s.store = c.store;
+  vm.runInNewContext(html.slice(desdeOta, hastaOta), s, { filename: "public/index.html:ota" });
+  return { ...c, avisos };
+}
+
+await ta("iOS nativo: no busca ni baja ni ofrece OTA", async () => {
+  const { sandbox, pedidas, avisos, store } = sandboxOtaPlataforma("ios");
+  assert.equal(await sandbox.window._mcCheckOtaUpdates(), false);
+  assert.equal(await sandbox.window._mcCheckOtaUpdates({ manual: true }), false);
+  store._otaPending = "9.0.0";
+  sandbox.window._mcRestoreOtaPending();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(pedidas.fetch.length + pedidas.nativo.length, 0, "en iOS no se pide version.json");
+  assert.deepEqual(avisos, [], "en iOS no sale la pastilla de versión nueva");
+});
+
+await ta("Android nativo: el OTA sigue buscando y avisando igual", async () => {
+  const { sandbox, pedidas, avisos, store } = sandboxOtaPlataforma("android");
+  await sandbox.window._mcCheckOtaUpdates();
+  assert.ok(pedidas.fetch.length + pedidas.nativo.length > 0, "Android pide version.json");
+  store._otaPending = "9.0.0";
+  sandbox.window._mcRestoreOtaPending();
+  await new Promise((r) => setTimeout(r, 20));
+  assert.ok(avisos.includes("mc-ota-ready"), "Android avisa del bundle pendiente");
+});

@@ -105,7 +105,7 @@ async function oracleReciboAck(name, writer) {
 
 await oracleReciboAck("writer real", setExpenseRecibo);
 
-const m4Needle = "const w=await expenseSourcePatch(sb,session.user.id,e,{source:src},r);";
+const m4Needle = "const w=await expenseSourcePatch(sb,mcDataUid(session),e,{source:src},r);";
 assert.equal(core.split(m4Needle).length, 2, "ancla M4 única");
 const mutantCore = core.replace(
   m4Needle,

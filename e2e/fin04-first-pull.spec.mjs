@@ -30,7 +30,7 @@ for(const scenario of ['debounce','online','read-error','invalid','missing-revis
   await route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
  }
  async function install(ctx,actor,stored=local){await ctx.route('**/*',route=>{const url=new URL(route.request().url());if(url.origin===baseURL)return route.continue();
-   if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/rest/v1/')){if(hold&&url.pathname.endsWith('/app_state')&&route.request().method()==='GET'){held.push({route,actor});return;}return answer(route,actor);}
+   if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/rest/v1/')){/* BD sin la 0035, como producción hoy: `datos_mi_dueno` no existe y la cartera es la propia (p2c). */if(url.pathname.startsWith('/rest/v1/rpc/'))return route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({code:'PGRST202',message:'Could not find the function'})});if(hold&&url.pathname.endsWith('/app_state')&&route.request().method()==='GET'){held.push({route,actor});return;}return answer(route,actor);}
    if(url.hostname.endsWith('.supabase.co')&&url.pathname.startsWith('/functions/v1/'))return route.fulfill({status:200,contentType:'application/json',body:'{}'});
    return route.abort();});
   await ctx.addInitScript(({local,owner})=>{let lib,authCallback,session={access_token:'synthetic-only',expires_at:4102444800,user:{id:owner}};window.__signOut=()=>{session=null;authCallback?.('SIGNED_OUT',null);};

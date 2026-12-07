@@ -33,7 +33,8 @@ function transport(){
   }})};}};
  const batch=vm.runInNewContext(batchSource,{sb,withNotaFallback:fn=>fn(true,true,true),expenseSourceForCloud:c.expenseSourceForCloud,isExpenseUuid:c.isExpenseUuid,
   // FIN-17 (143): el batch consulta el registro de absorciones confirmadas del dueño antes de subir.
-  ...Object.fromEntries(["obConfirmedCanUpload","obConfirmedRead","obConfirmedBlocked","obConfirmedMatches"].map(n=>[n,vm.runInContext(n,c)])),Date});
+  // P2: y sube a nombre del uid de datos (mcDataUid real del bundle, no un doble).
+  ...Object.fromEntries(["obConfirmedCanUpload","obConfirmedRead","obConfirmedBlocked","obConfirmedMatches","mcDataUid"].map(n=>[n,vm.runInContext(n,c)])),Date});
  return {rows,calls,batch,pull:()=>rows.map(r=>c.expenseFromRow(r))};
 }
 async function importUI(p,s,cloud,choose){

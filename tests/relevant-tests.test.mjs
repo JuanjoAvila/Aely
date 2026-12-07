@@ -9,7 +9,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { planFromFiles, ciJobs, CORE, E2E_MAP, CROSSCUTTING, TEST_REGISTRY, TEST_REGISTRY_SPECS, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
+import { planFromFiles, ciJobs, CORE, E2E_MAP, CROSSCUTTING, TEST_REGISTRY, TEST_REGISTRY_SPECS, E2E_SHARDS, BETA_SOURCES_SHARDS, E2E_IOS } from "../scripts/relevant-tests.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -216,6 +216,17 @@ t("todo e2e está en el mapa o en transversales (si no, el siguiente se duerme)"
   const faltan = specs.filter((s) => !classified.has(s));
   assert.deepEqual(faltan, [], "añádelos a E2E_MAP o a CROSSCUTTING: " + faltan.join(", "));
   const fantasma = [...classified].filter((s) => !fs.existsSync(path.join(root, s)));
+  assert.deepEqual(fantasma, [], "ruta de spec que no existe: " + fantasma.join(", "));
+});
+
+t("todo spec de e2e-ios/ está apuntado en E2E_IOS (la CI no los corre: sin lista, nadie sabe que existen)", () => {
+  const specs = fs.readdirSync(path.join(root, "e2e-ios"), { recursive: true })
+    .map((n) => String(n).replaceAll("\\", "/"))
+    .filter((n) => n.endsWith(".spec.mjs"))
+    .map((n) => "e2e-ios/" + n);
+  const faltan = specs.filter((s) => !E2E_IOS.includes(s));
+  assert.deepEqual(faltan, [], "añádelos a E2E_IOS en scripts/relevant-tests.mjs: " + faltan.join(", "));
+  const fantasma = E2E_IOS.filter((s) => !fs.existsSync(path.join(root, s)));
   assert.deepEqual(fantasma, [], "ruta de spec que no existe: " + fantasma.join(", "));
 });
 

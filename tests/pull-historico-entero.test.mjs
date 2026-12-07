@@ -19,15 +19,18 @@ function client(table,{cap=1000,before=()=>{},response,session=()=>({user:{id:"s
   const queries=[];
   const sb={auth:{async getSession(){ return {data:{session:session()},error:null}; }},from(name){
     assert.equal(name,"expenses");
-    const q={orders:[],limit:Infinity,lt:null,or:null};
+    const q={orders:[],limit:Infinity,lt:null,or:null,eq:null};
     const chain={select(){return chain;},order(k,o){q.orders.push([k,o]);return chain;},
-      limit(n){q.limit=n;return chain;},lt(k,v){q.lt=[k,v];return chain;},or(v){q.or=v;return chain;},
+      limit(n){q.limit=n;return chain;},lt(k,v){q.lt=[k,v];return chain;},eq(k,v){q.eq=[k,v];return chain;},or(v){q.or=v;return chain;},
       then(resolve,reject){
         try{
           queries.push(q); before(table,queries.length,q);
           if(response){const r=response(queries.length,q);if(r){resolve(r);return;}}
           let data=table.slice();
           for(const [k,o] of q.orders.slice().reverse()) data.sort((a,b)=>(a[k]<b[k]?-1:a[k]>b[k]?1:0)*(o.ascending?1:-1));
+          // La tabla es la que la RLS enseña a la sesión; el filtro del uid de datos (P2) va siempre por
+          // user_id. No se llama aquí a session(): los casos de sesión perdida cuentan sus llamadas.
+          if(q.eq){assert.equal(q.eq[0],"user_id");assert.equal(typeof q.eq[1],"string");}
           if(q.lt) data=data.filter(r=>r[q.lt[0]]<q.lt[1]);
           if(q.or){const m=q.or.match(/^fecha\.lt\.(.+),and\(fecha\.eq\.(.+),id\.lt\.(.+)\)$/);assert.ok(m);data=data.filter(r=>r.fecha<m[1]||(r.fecha===m[2]&&r.id<m[3]));}
           resolve({data:data.slice(0,Math.min(cap,q.limit)),error:null});
@@ -160,8 +163,10 @@ test("widget: lectura vacía auténtica acredita sesión; sesión ausente, caíd
   const valid=client([]),good=syncHarness(proof=>valid.pull(proof),native,{prove:false});
   await good.sync();assert.deepEqual(good.wRead.current,mark);
   for(const mode of ["absent","lost","changed","expired"]){
-    let calls=0;const c=client(rows(1),{session:()=>{calls++;return mode==="absent"||mode==="lost"&&calls===2?null:
-      {user:{id:mode==="changed"&&calls===2?"another-user":"synthetic-user"},...(mode==="expired"?{expires_at:1}:{})};}});
+    // Desde P2 el pull pide la sesión tres veces (prueba, filtro del uid de datos y prueba final): el
+    // cambio se queda desde la segunda, como en un móvil de verdad, y no solo en esa llamada.
+    let calls=0;const c=client(rows(1),{session:()=>{calls++;return mode==="absent"||mode==="lost"&&calls>=2?null:
+      {user:{id:mode==="changed"&&calls>=2?"another-user":"synthetic-user"},...(mode==="expired"?{expires_at:1}:{})};}});
     const h=syncHarness(proof=>c.pull(proof),native,{prove:false});
     await assert.rejects(h.sync(),/exp_pull_session/);assert.equal(h.wRead.current,null);assert.equal(h.wR.current,false);
     assert.equal(h.sets,0,"sesión inválida no confirma ni mezcla una foto");
