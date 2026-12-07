@@ -19,6 +19,7 @@ async function montar(opts: { sesiones: (string | null)[]; revocar?: (s: (string
       const f: [string, unknown][] = [];
       q.eq = (k: string, v: unknown) => { f.push([k, v]); traza.push("eq " + k + "=" + v); return q; };
       q.limit = () => q;
+      q.like = (k: string, v: unknown) => { traza.push("like " + k + "=" + v); return q; };
       // Cartera compartida: miembros del titular «u-sintetico» (o de quien diga `owner`).
       const filas = () => tabla === "data_share_members"
         ? (opts.miembros || []).map((m, i) => ({ member_id: m, owner_id: (opts.owner || [])[i] || "u-sintetico" }))
@@ -108,4 +109,8 @@ Deno.test("invitado: borra solo lo suyo y su pertenencia, nunca por el titular",
   const { res, traza } = await montar({ sesiones: [], miembros: ["u-sintetico"], owner: ["u-titular"] });
   assert.equal(res.status, 200);
   assert.ok(traza.includes("delete data_share_members") && traza.includes("deleteUser"));
+  // Retención (06/12): los buckets de rate_limits caen por SU uid y después de Auth, nunca por el del titular.
+  const j = traza.indexOf("like bucket=%u-sintetico%");
+  assert.ok(j > traza.indexOf("deleteUser") && traza[j - 1] === "delete rate_limits", traza.join(" | "));
+  assert.ok(!traza.some((x) => x.includes("u-titular")), traza.join(" | "));
 })

@@ -12,7 +12,7 @@ export const LIMITS: Record<string,number> = {
 export const VALID: Record<string,unknown> = {
  'bank-aspsps':{country:'ES'},'bank-connect':{aspsp_name:'Synthetic',country:'ES'},
  'bank-disconnect':{aspsp_name:'Synthetic'},'bank-sync':{},'bank-callback':{},
- categorize:{merchant:'zqxv synthetic'},'delete-account':{password:'synthetic-password'},
+ categorize:{merchant:'zqxv synthetic',aiOk:true},'delete-account':{password:'synthetic-password'},
  'myinvestor-connect':{customerId:'synthetic',password:'synthetic-password',deviceId:'synthetic-device'},
  'myinvestor-sync':{userInitiated:true},'myinvestor-disconnect':{},'myinvestor-keepalive':{},
 };
@@ -25,7 +25,7 @@ export async function fixture(name:string,{authorized=true,expiredState=false,mu
  if(legacy)env.TOKEN_ENCRYPTION_KEY='synthetic-key';
  const db:any={auth:{getUser:async()=>{reads.push('auth');return {data:{user:authorized?{id:'synthetic',email:'synthetic@example.invalid'}:null},error:null};},signInWithPassword:async()=>{effects.push(['reauth']);return {error:null};},admin:{deleteUser:async()=>{effects.push(['deleteUser']);return {error:null};}}},rpc:async(n:string,p:any)=>{if(n==='datos_mi_dueno'){reads.push(n);if(datosRpc)return (datosRpc as any)();return {data:'synthetic',error:null};}effects.push(['rpc',p.p_bucket]);return {data:!(denyIP&&p.p_bucket.startsWith('bank-callback-ip:')||denyUser&&!p.p_bucket.startsWith('bank-callback-ip:')),error:null};},from(table:string){
   let operation='select',payload:any;
-  const q:any={select(){return q;},eq(){return q;},in(){return q;},is(){return q;},gte(){return q;},lte(){return q;},lt(){return q;},limit(){return q;},range(){return q;},order(){return q;},insert(p:any){operation='insert';payload=p;return q;},upsert(p:any){operation='upsert';payload=p;return q;},update(p:any){operation='update';payload=p;return q;},delete(){operation='delete';return q;},maybeSingle(){return execute(true);},single(){return execute(true);},then(ok:any,fail:any){return execute(false).then(ok,fail);}};
+  const q:any={select(){return q;},eq(){return q;},in(){return q;},is(){return q;},gte(){return q;},lte(){return q;},lt(){return q;},like(){return q;},limit(){return q;},range(){return q;},order(){return q;},insert(p:any){operation='insert';payload=p;return q;},upsert(p:any){operation='upsert';payload=p;return q;},update(p:any){operation='update';payload=p;return q;},delete(){operation='delete';return q;},maybeSingle(){return execute(true);},single(){return execute(true);},then(ok:any,fail:any){return execute(false).then(ok,fail);}};
   async function execute(single:boolean){
    if(operation!=='select'){effects.push([table,operation,payload]);return {data:single?{user_id:'synthetic'}:[{id:'synthetic-link'}],error:null};}
    reads.push(table);
