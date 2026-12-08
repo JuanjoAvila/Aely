@@ -90,11 +90,15 @@ function _mcIdleArma(){
     setTimeout(_mcIdleAbre,6000);
   }catch(e){ _mcIdleAbre(); }
 }
-function mcScheduleIdle(fn, timeoutMs){
+function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
     if(typeof requestIdleCallback==="function"){ requestIdleCallback(fn,{timeout:timeoutMs}); return; }
   }catch(e){ setTimeout(fn, 16); return; }
+  // Lo que el splash ESPERA no puede ir a una cola que solo se abre después de quitarlo (08/12): el
+  // primer pull de la nube caía aquí, el splash lo aguardaba hasta su tope de 1,8 s y se iba sin
+  // él, con las cifras saltando ya a la vista. En WebKit, 2151 ms de splash frente a 1205 en beta.
+  if(modo==="arranque"){ setTimeout(fn, 16); return; }
   _mcIdleCola.push(fn);
   _mcIdleArma();
   _mcIdleBombea();
