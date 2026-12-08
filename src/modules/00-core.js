@@ -4771,9 +4771,12 @@ function ownTransferOutgoingValid(s,p,decision){
   const snapshot=JSON.stringify(rows[0]);
   return snapshot===JSON.stringify(p.outgoing)||["yes","no"].includes(decision)&&snapshot===JSON.stringify(Object.assign({},p.outgoing,decision==="yes"?{category:"traspaso"}:{ownTransferRejected:true}));
 }
+/* La nube guarda «otros» y la app enseña la categoría que deduce del comercio (`expenseFromRow`): se compara
+   lo que se ve con lo que se ve, como en la retirada (#937, 08/12/2026). Con la cruda, «Es un traspaso entre
+   mis cuentas» fallaba siempre en esas filas. Los UPDATE siguen atados a la fila cruda leída. */
 function ownTransferRowMatches(e,r,owner){
   return !!r&&r.user_id===owner&&r.id===e.id&&isExpenseUuid(r.id)&&r.source===expenseSourceForCloud(e)
-    &&r.cat===e.category&&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===e.amount&&r.comercio===e.merchant;
+    &&resolveCategory(r.cat,r.comercio||"")===e.category&&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===e.amount&&r.comercio===e.merchant;
 }
 function applyOwnTransferDecision(s,p,decision,at,ack){
   if(!["yes","no"].includes(decision))return s;

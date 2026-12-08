@@ -69,11 +69,12 @@ await check("lápida del saliente o entrante impide propuesta",()=>{
   for(const side of [0,1]){const s=fixture();s.deleted=[ctx.keyOfExpense(s.expenses[side])];assert.equal(plan(s),null);}
 });
 for(const [label,a,b,want] of [
-  ["Madrid dos días aunque UTC tres", "2026-06-01T22:30:00Z","2026-06-04T21:30:00Z",true],
-  ["Madrid tres días aunque UTC dos", "2026-06-01T21:30:00Z","2026-06-03T22:30:00Z",false],
-  ["DST otoño dos días y 49 horas", "2026-10-24T10:00:00Z","2026-10-26T11:00:00Z",true],
-  ["DST primavera tres días menos de 72 horas", "2026-03-27T23:30:00Z","2026-03-30T22:15:00Z",false],
-  ["orden inverso también dos días", "2026-10-26T11:00:00Z","2026-10-24T10:00:00Z",true]
+  // Ventana ±3 días civiles de Madrid, la misma que el traspaso derivado (`TRASPASO_VENTANA_DIAS`, #937.5).
+  ["Madrid tres días aunque UTC cuatro", "2026-06-01T22:30:00Z","2026-06-05T21:30:00Z",true],
+  ["Madrid cuatro días aunque UTC tres", "2026-06-01T21:30:00Z","2026-06-04T22:30:00Z",false],
+  ["DST otoño tres días y 73 horas", "2026-10-24T10:00:00Z","2026-10-27T11:00:00Z",true],
+  ["DST primavera cuatro días menos de 96 horas", "2026-03-27T23:30:00Z","2026-03-31T22:15:00Z",false],
+  ["orden inverso también tres días", "2026-10-27T11:00:00Z","2026-10-24T10:00:00Z",true]
 ])await check(label,()=>{const s=fixture();s.expenses[0].date=a;s.expenses[1].date=b;assert.equal(!!plan(s),want);});
 
 for(const mutate of [
@@ -116,6 +117,13 @@ await check("row matcher exige owner, UUID y snapshot íntegro",()=>{
   const s=fixture(),e=s.expenses[0],r=row(e);assert.equal(ctx.ownTransferRowMatches(e,r,owner),true);
   for(const patch of [{user_id:"other"},{id:uuid(9)},{source:r.source+"#ownno"},{cat:"super"},{fecha:"2026-10-22T12:00:00Z"},{importe:80.01},{comercio:"Otro"}])
     assert.equal(ctx.ownTransferRowMatches(e,{...r,...patch},owner),false,JSON.stringify(patch));
+});
+await check("row matcher compara la categoría que se ve: «otros» crudo con comercio deducido (#937)",()=>{
+  const s=fixture(),e=s.expenses[0],r=row(e),visto=ctx.resolveCategory("otros","MERCADONA");
+  assert.notEqual(visto,"otros","el comercio de prueba tiene categoría deducida");
+  const local={...e,merchant:"MERCADONA",category:visto};
+  assert.equal(ctx.ownTransferRowMatches(local,{...r,cat:"otros",comercio:"MERCADONA"},owner),true);
+  assert.equal(ctx.ownTransferRowMatches(local,{...r,cat:"ocio",comercio:"MERCADONA"},owner),false,"una categoría elegida distinta sigue sin casar");
 });
 await check("rechazo no se propaga al refrescar UUID diferente",()=>{
   const s=fixture(),local=s.expenses[0],other={...local,id:uuid(9),ownTransferRejected:true};
@@ -591,9 +599,9 @@ await check('ingreso propio manual: inversa individual sobrevive pull y no resta
 for(const [label,mutate] of [
   ['otro céntimo',s=>s.expenses[0].amount=80.01],['mismo banco',s=>{s.expenses[0].ent=s.expenses[1].ent;}],
   ['ambigua',s=>s.expenses.push({...s.expenses[0],id:uuid(8)})],['otra entrada ingreso',s=>s.expenses.push({...s.expenses[1],id:uuid(8)})],['otra entrada neutra',s=>s.expenses.push({...s.expenses[1],id:uuid(8),category:'traspaso'})],['NO previo',s=>s.expenses[0].ownTransferRejected=true],['nota salida pendiente',s=>s.expenses[0].notePending=true],
-  ['tercer día',s=>s.expenses[0].date='2026-10-18T12:00:00Z'],['Bizum saliente',s=>s.expenses[0].note='bizum']
+  ['cuarto día (ventana ±3, #937.5)',s=>s.expenses[0].date='2026-10-17T12:00:00Z'],['Bizum saliente',s=>s.expenses[0].note='bizum']
 ])await check('ingreso propio manual: '+label+' impide pareja pero no entrada',()=>{const s=incomeFixture();mutate(s);const p=incomePlan(s);assert.ok(p);assert.equal(ctx.incomeOwnTransferPeer(s,p),null);});
-for(const [a,b,expected] of [['2026-06-01T22:30:00Z','2026-06-04T21:30:00Z',true],['2026-06-01T21:30:00Z','2026-06-03T22:30:00Z',false],['2026-10-24T10:00:00Z','2026-10-26T11:00:00Z',true]])await check('ingreso propio manual: días Madrid '+a,()=>{
+for(const [a,b,expected] of [['2026-06-01T22:30:00Z','2026-06-05T21:30:00Z',true],['2026-06-01T21:30:00Z','2026-06-04T22:30:00Z',false],['2026-10-24T10:00:00Z','2026-10-27T11:00:00Z',true]])await check('ingreso propio manual: días Madrid '+a,()=>{
   const s=incomeFixture();s.expenses[0].date=a;s.expenses[1].date=b;assert.equal(!!ctx.incomeOwnTransferPeer(s,incomePlan(s)),expected);
 });
 for(const [label,opts] of [['cero',{zero:true}],['error',{writeError:true}],['ACK vacío',{ack:[]}],['ACK null',{ack:null}],['ACK múltiple',{ack:[{},{}]}],['ACK incompleto',{ack:[{id:uuid(2),cat:'traspaso'}]}],['nota cambia antes CAS',{beforeUpdate:r=>{r[0].nota='Nómina';}}],['owner cambia',{afterUpdate:(_r,s)=>{s._historyOwner='other';}}]])await check('ingreso propio manual: '+label+' no confirma',async()=>{
