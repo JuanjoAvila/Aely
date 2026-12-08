@@ -19,6 +19,16 @@ const casos: Array<[string, number]> = [
   ["Sparplan ausgeführt: 0,2345 Stück zu je 213,22 € gekauft. Gesamt 50,00 €", 50],
   ["Plan de inversión ejecutado. Precio 213,22 €, importe 50 €", 50],
   ["Plan ejecutado: 0,23 acciones a 213,22 € por acción, total 50,00 €", 50],
+  ["Plan ejecutado: 0,5 acciones a 100,00 €, total 50,00 €", 50],
+  ["Sparplan ausgeführt: 0,2345 Aktien je 213,22 €, Gesamt 50,00 €", 50],
+  ["Sparplan ausgeführt: 213,22 € je Aktie, Gesamt 50,00 €", 50],
+  // un «a»/«je» suelto NO es precio (regresión 08/12: daban 0)
+  ["Tu plan de ahorro a 50 € se ejecutó", 50],
+  ["Ejecutado a 50 € cada mes", 50],
+  ["Sparplan ausgeführt: je Monat 50 €", 50],
+  ["Sparplan ausgeführt: 50 € je Monat", 50],
+  ["Your savings plan at €50 was executed", 50],
+  ["Plan d'investissement exécuté à 50 €", 50],
   // (b) sin límite izquierdo cortaba un número por la mitad
   ["Plan ejecutado x1234,567 €", 0],
   ["Plan ejecutado 213,2234 €", 0],

@@ -292,13 +292,16 @@ const RE_EUROS = new RegExp(String.raw`(?:€|\beur\b)\s*(${NUM_EUR})(?!\d|[.,]\
    No vale quedarse con la ÚLTIMA cifra: TR también escribe «for €50.00 at €121.27 per share», con el
    importe delante. Se salta lo que es precio y, si solo hay precio, 0: mejor «plan sin importe» que
    apuntar el precio de una acción como dinero invertido. */
-const RE_PRECIO_ANTES = /(?:\b(?:zu je|je|at|a|à)\s*|\b(?:precio|price|preis|kurs)\b[^€\d]{0,12})$/i;
-const RE_PRECIO_DESPUES = /^\s*(?:per share|each|por acci[oó]n|cada una|pro (?:st[üu]ck|aktie)|\/\s*acci)/i;
+/* Un «a»/«at»/«je» suelto NO es precio: «Tu plan de ahorro a 50 €», «je Monat 50 €» son el importe
+   (regresión del verificador 08/12). Solo cuenta con contexto de acción delante («0,23 acciones a»,
+   «0,4 shares at», «Stück zu je») o detrás («por acción», «je Aktie»). */
+const RE_PRECIO_ANTES = /(?:\bzu je|\b(?:acci[oó]n(?:es)?|participaci[oó]n(?:es)?|t[ií]tulos?|shares?|st[üu]ck|aktien?|anteile?|titres|actions)\s+(?:a|at|à|zu|je|de)|\b(?:precio|price|preis|kurs)\b[^€\d]{0,12})\s*$/i;
+const RE_PRECIO_DESPUES = /^\s*(?:per share|each|por acci[oó]n|por participaci[oó]n|cada una|(?:pro|je) (?:st[üu]ck|aktie|anteil)|\/\s*acci)/i;
 function euros(s: string): number {
   const txt = s || "";
   for (const m of txt.matchAll(RE_EUROS)) {
     const ini = m.index ?? 0;
-    if (RE_PRECIO_ANTES.test(txt.slice(Math.max(0, ini - 20), ini)) || RE_PRECIO_DESPUES.test(txt.slice(ini + m[0].length))) continue;
+    if (RE_PRECIO_ANTES.test(txt.slice(Math.max(0, ini - 30), ini)) || RE_PRECIO_DESPUES.test(txt.slice(ini + m[0].length))) continue;
     const n = (m[1] || m[2]).replace(/[   ]/g, "");
     const dec = n.match(/[.,](\d{1,2})$/);
     const ent = (dec ? n.slice(0, -dec[0].length) : n).replace(/[.,]/g, "");
