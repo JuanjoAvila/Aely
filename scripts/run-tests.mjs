@@ -287,6 +287,7 @@ const steps = [
   ["cuotas-deudas", ["node", "tests/cuotas-deudas.test.mjs"]],
   ["meta-aportacion", ["node", "tests/meta-aportacion.test.mjs"]],
   ["widget-coherente", ["node", "tests/widget-coherente.test.mjs"]],
+  ["widget-app-misma-fila", ["node", "tests/widget-app-misma-fila.test.mjs"]],
   ["traspaso-propio-derivado", ["node", "tests/traspaso-propio-derivado.test.mjs"]],
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],

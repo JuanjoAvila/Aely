@@ -81,12 +81,13 @@ const estados = await api("app_state?select=user_id,data");
 if (!estados.length) { console.error("No hay app_state"); process.exit(1); }
 
 const ahora = new Date();
-const desdeMs = Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth(), 1);
+// Mes de Madrid, como `ingest`: con el 1 en UTC entraban las filas de la última hora de noviembre.
+const desdeMs = srv.inicioDeMesMs(ahora.getTime());
 const desde = new Date(desdeMs).toISOString();
 
 for (const { user_id, data } of estados) {
   const filas = await api(
-    `expenses?select=fecha,importe,cat,source,comercio,created_at&user_id=eq.${user_id}&fecha=gte.${desde}`,
+    `expenses?select=*&user_id=eq.${user_id}&fecha=gte.${desde}`,
   );
   console.log(`\n═══ usuario ${String(user_id).slice(0, 8)}… · ${filas.length} filas este mes ═══`);
   console.log(`presupuesto ${data?.budget ?? "—"} · modo ${data?.settings?.gTotalMode || "split"}` +
@@ -110,9 +111,10 @@ for (const { user_id, data } of estados) {
 
   // 2) EL CLIENTE, con LAS MISMAS filas traducidas a su formato. Si sale otro número con la misma
   //    entrada, la culpa es de la fórmula; si sale el mismo, la culpa es de qué filas ve cada uno.
-  const comoCliente = filas.map((f) => ({
-    date: f.fecha, amount: Number(f.importe) || 0, category: f.cat, source: f.source,
-  }));
+  //    ⚠ 2026-12-08 (gasto-711): esto traducía a mano {date,amount,category,source} y perdía el `ent`,
+  //    así que la app no reconocía ningún banco de gasto diario y salía «DISTINTA» en todos los
+  //    usuarios. Va por `expenseFromRow`, que es por donde entra la fila en el móvil.
+  const comoCliente = filas.map(cli.expenseFromRow);
   const c = cli.monthBudgetStats(Object.assign({}, data, { expenses: comoCliente }));
   console.log(`\n  CLIENTE, con LAS MISMAS filas`);
   console.log(`    gastado(shown) ${eur(c.shown)} · bruto ${eur(c.spent)} · ingresos ${eur(c.income)}`);
@@ -178,7 +180,7 @@ for (const { user_id, data } of estados) {
     comoLaApp.push(f);
   }
   const cApp = cli.monthBudgetStats(Object.assign({}, data, {
-    expenses: comoLaApp.map((f) => ({ date: f.fecha, amount: Number(f.importe) || 0, category: f.cat, source: f.source })),
+    expenses: comoLaApp.map(cli.expenseFromRow),
   }));
   console.log(`\n  LO QUE VE LA APP (nube + fusion por dia|importe|comercio + lapidas)`);
   console.log(`    ${tapadasPorClave} fila(s) tapadas por la fusion · ${tapadasPorLapida} por lapida` +
