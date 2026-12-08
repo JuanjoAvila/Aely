@@ -283,5 +283,5 @@ test("P4 · la cifra animada de Cartera se repinta sola", () => {
   const v4 = read("src/modules/14-v4-screens.js");
   const a = v4.indexOf("function CarteraTab("), z = v4.indexOf("\nfunction ", a + 10);
   assert.doesNotMatch(v4.slice(a, z), /useCountUp\(/, "CarteraTab no debe animar la cifra él mismo");
-  assert.match(v4, /function CarteraHeroAmt\(\{target\}\)\{[\s\S]*?useCountUp\(target, carteraOn\)/);
+  assert.match(v4, /function CarteraHeroAmt\(\{target\}\)\{[\s\S]*?useCountUp\(target, carteraOn(?:, amtRef)?\)/);
 });
