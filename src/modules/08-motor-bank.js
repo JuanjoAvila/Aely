@@ -1255,10 +1255,82 @@ function fixedPaymentState(s,e,y,m,today){
     });
     expense=fixedPaymentExpenseChoice(rows);
   }
+  // Agua, luz o gas que cobra otra cifra u otro día, también a final del mes anterior (#937).
+  if(!proof&&!persisted&&!tx&&!expense&&!fixedPaymentStoredProof(s,e,y,m)) expense=fixedPaymentAdelantado(s,e,y,m,today,true);
   var paid=!!proof||!!persisted||!!tx||!!expense;
   return {paid:paid,day:paid?(proof?recDay(proof.kind==="book"?fixedPaymentBookDate(s,proof):proof.date):persisted?paidDay:tx?recDay(fixedPaymentBookDate(s,fixedPaymentBookRecord(tx))):recDay(expense.date)):day,
     overdue:!paid&&day!=null&&day<today,bankTx:tx,paidBank:paid?(proof?proof.bank:tx?tx.ent:expense?expenseBankOf(expense):bank):null,
     paidAmount:proof?Number(proof.amount):tx?Number(tx.amount):expense?Number(expense.amount):null,proof:proof,expense:expense};
+}
+/* RECIBOS QUE CAMBIAN DE CIFRA Y DE DÍA: agua, luz y gas (#937, 8/12/2026). Aigües bimensual con
+   122,02 € previstos para diciembre cobró 112,67 € el 30/11: otra cifra y otro mes, y el recibo seguía
+   en «No ha llegado» con el cargo ya restado del saldo («¿Te llega?» lo restaba dos veces). Para estos
+   recibos el cargo vale si es del mismo banco, a ±`RECIBO_VAR_DIAS` días de su día (también en el mes
+   de antes) y con el importe a ±`RECIBO_VAR_PCT`; y, para casarlo solo, con el nombre del emisor o con
+   la marca que él le puso desde «Para revisar» (`reciboId`, «Ya llegó: es este cargo», viaja a la
+   nube). Sin nombre (`conEmisor`=false) se busca solo para PREGUNTAR: un adeudo o un comercio de esa
+   categoría. Vallas de siempre: ni cuota, ni meta, ni traspaso, ni ingreso, ni repetido, ni borrado,
+   ni de otro recibo, ni vetado, ni prueba de otro pago; y el cargo tiene que caer más cerca de ESTE
+   cobro que del anterior o el siguiente del mismo recibo, o un mensual se quedaría el del mes vecino.
+   Hacia delante solo hasta hoy: lo que cobre el mes que viene se verá cuando llegue. → fila o null. */
+const RECIBO_VAR_DIAS=15, RECIBO_VAR_PCT=0.25;
+function fixedReciboVariable(e){
+  var cats={agua:1,luz:1,gas:1};
+  return !!e&&(!!e.variable||!!cats[e.category]||!!cats[autoCategoryKw(recNorm(e.name))]);
+}
+function fixedPaymentFilasVar(s){
+  var xs=s&&s.expenses; if(!Array.isArray(xs)) return new Map();
+  var cache=fixedPaymentFilasVar.cache||(fixedPaymentFilasVar.cache=new WeakMap()),hit=cache.get(xs);
+  if(hit) return hit;
+  hit=new Map();
+  xs.forEach(function(x){
+    if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||!(Number(x.amount)>0)) return;
+    var ds=String(x.date||"").slice(0,10),bank=expenseBankOf(x);
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||!bank||bank==="efectivo") return;
+    var k=bank+"|"+ds.slice(0,7),l=hit.get(k); if(l) l.push(x); else hit.set(k,[x]);
+  });
+  cache.set(xs,hit);return hit;
+}
+function fixedPaymentAdelantado(s,e,y,m,today,conEmisor){
+  if(!fixedReciboVariable(e)||!occursIn(e,m,y)||fixedSinCobroIn(e,y,m)||!fixedPaymentUnique(s,e)) return null;
+  var day=cleanDay(dayIn(e,m,y)),target=fixedBancoIn(e,m,y),bank=accOf(e);
+  if(day==null||!(target>0)) return null;
+  var DIA=864e5,due=Date.UTC(y,m-1,day)/DIA,hoy=Date.UTC(y,m-1,today)/DIA;
+  // El cobro anterior y el siguiente del mismo recibo (hasta un año): el cargo es del más cercano.
+  var vecinos=[];
+  [-1,1].forEach(function(paso){
+    for(var k=1;k<=12;k++){
+      var t=y*12+m-1+paso*k,Y=Math.floor(t/12),M=t%12+1;
+      if(!occursIn(e,M,Y)) continue;
+      var d=cleanDay(dayIn(e,M,Y)); if(d!=null) vecinos.push(Date.UTC(Y,M-1,d)/DIA); break;
+    }
+  });
+  var idx=fixedPaymentFilasVar(s),del=expenseDeletedSet(s),otros={};
+  (s.fixed||[]).forEach(function(f){ Object.keys(f.paymentProofs||{}).forEach(function(k){ var p=f.paymentProofs[k]; if(p&&p.identity) otros[p.identity]=1; }); });
+  var filas=[];
+  [m-1,m].forEach(function(mm){
+    var Y=mm<1?y-1:y,M=mm<1?12:mm;
+    (idx.get(bank+"|"+Y+"-"+String(M).padStart(2,"0"))||[]).forEach(function(x){ filas.push(x); });
+  });
+  var cands=filas.filter(function(x){
+    var ds=String(x.date).slice(0,10),d=Date.parse(ds+"T00:00:00Z")/DIA,amount=Number(x.amount);
+    if(d<due-RECIBO_VAR_DIAS||d>due+RECIBO_VAR_DIAS||d>hoy) return false;
+    if(Math.abs(amount-target)>RECIBO_VAR_PCT*target) return false;
+    if(x.possibleDup||x.obPending||x.debtId||metaDeGasto(x)||CAT_NEUTRAS[x.category]||x.category==="ingreso") return false;
+    if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
+    if(x.reciboId&&x.reciboId!==e.id||expenseIsTombstoned(x,del)) return false;
+    if(otros[fixedPaymentIdentity(expenseBankOf(x),x)]||reciboVetado(s,e.id,reciboNoIdentidad(x),x.id)) return false;
+    if(vecinos.some(function(v){ return Math.abs(d-v)<=Math.abs(d-due); })) return false;
+    var nombre=x.obName!=null?x.obName:x.merchant;
+    if(conEmisor) return x.reciboId===e.id||recNameMatch(e.name,nombre);
+    return (x.source==="ob"||x.source==="ob-hist")&&!recNameMatch(e.name,nombre)&&fixedPaymentAdeudo({merchant:nombre,concept:x.concept,note:x.note,card:x.card},e);
+  });
+  // Lo que él marcó manda; si no, solo un candidato (dos que encajan no son de nadie).
+  var mano=cands.filter(function(x){ return x.reciboId===e.id; });
+  if(mano.length) return mano.length===1?mano[0]:null;
+  if(conEmisor) return cands.length===1?cands[0]:null;
+  // Para preguntar, el más parecido en importe.
+  return cands.sort(function(a,b){ return Math.abs(a.amount-target)-Math.abs(b.amount-target); })[0]||null;
 }
 // El cargo del banco que el emparejado automático escondió como gemelo de este aviso: mismo
 // banco e importe y contabilizado. Solo vale el par automático vivo, no uno separado a mano.
@@ -4617,6 +4689,16 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
   if(!subir.length) return { state:s, subir:subir };
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
   return { state:conSaldoMostrado(s, con), subir:subir };
+}
+/* «Ya llegó: es este cargo» (#937): la marca del recibo en la fila basta, porque `fixedPaymentAdelantado`
+   la lee aunque el cargo sea del mes de antes o de otra cifra, y viaja a la nube con la fila. Se
+   deshace con `desmarcarCargoEnlazado`. → {state, e} o null. */
+function marcarCargoAdelantado(s, expenseId, f){
+  const x=((s&&s.expenses)||[]).find(function(r){ return r && r.id===expenseId; });
+  if(!x||!f||x.reciboId||!admiteMarcaDe(x, f)) return null;
+  const e=Object.assign({}, x, { reciboId:f.id });
+  const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r===x ? e : r; }) });
+  return { state:conSaldoMostrado(s, con), e:e };
 }
 // Deshacer un enlace a mano también quita la marca que le puso `marcarCargosEnlazados`. → {state, e} o null.
 function desmarcarCargoEnlazado(s, expenseId, fixedId){
