@@ -1347,6 +1347,12 @@ sin `box-shadow`, `border-radius`, `max-height`, `padding`, `top` ni `backdrop-f
 márgenes que cambian de pestaña y Ajustes dentro de la columna. Contra la build de antes falla. Que la
 cifra grande cuente en iOS igual que en Android (`useCountUp`, sin rama propia) lo vigila `tests/countup-no-baja.test.mjs`.
 
+`e2e-ios/barra-safe-area.spec.mjs` (8/12/2026, iPhone de su madre: «la barra de abajo subida, con
+hueco debajo») pone 390x844 sin barras de Safari, inyecta `--safe-bottom:34px` (Playwright da
+`env()`=0) y exige, con letra «Normal» (0,92) y «Grande», que la caja de la barra llegue al borde
+(la zona segura no va dos veces) y que las pestañas acaben donde empieza la zona del indicador de
+inicio. Contra la build de antes falla por 10 px (9,2 con 0,92). Android no tiene `html.mc-ios`.
+
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
 usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es
 `tests/relevant-tests.test.mjs`: todo spec de `e2e-ios/` tiene que estar en `E2E_IOS`

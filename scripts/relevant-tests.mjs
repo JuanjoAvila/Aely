@@ -983,6 +983,7 @@ export const E2E_IOS = [
   "e2e-ios/sw-aviso-version.spec.mjs",
   "e2e-ios/compartir-datos.spec.mjs",
   "e2e-ios/dos-correos.spec.mjs",
+  "e2e-ios/barra-safe-area.spec.mjs",
 ];
 
 export function posixPath(p) {
