@@ -27,6 +27,9 @@ const pestana = (page, tour) => page.locator('.botnav-tab[data-tour="' + tour + 
 const plan = async (page, seg) => { await pestana(page, "plan"); await page.locator('.page-scroll-host .v4-seg-btn[data-seg="' + seg + '"]').click(); };
 const raiz = (page) => page.locator(".page-scroll-host");
 const segmento = (page, seg) => page.locator('.page-live .v4-screen > [data-seg="' + seg + '"]');
+// Hueco entre el título de Plan y el selector de cada segmento: si cambia, el selector salta al cambiar de pestaña.
+const huecoTabs = (page, seg) => segmento(page, seg).locator(".v4-plan-tabs").evaluate((e) =>
+  Math.round(e.getBoundingClientRect().top - document.querySelector(".page-live .v4-plan-cab").getBoundingClientRect().bottom));
 
 test("cuenta nueva: cada pantalla vacía tiene una sola salida y ninguna cifra a cero", async ({ page }) => {
   await abre(page, VACIO);
@@ -57,14 +60,19 @@ test("cuenta nueva: cada pantalla vacía tiene una sola salida y ninguna cifra a
   await expect(raiz(page).getByTestId("debts-vacio")).toContainText("Sin deudas");
   await expect(raiz(page).getByTestId("debts-summary")).toHaveCount(0);
   await expect(raiz(page).getByTestId("debts-vacio").locator('[data-act="debt-add"]')).toHaveText("Añadir deuda");
+  // Ni la tarjeta del asesor vacía (una raya suelta bajo «Añadir deuda») ni el selector más bajo que en Recibos.
+  await expect(segmento(page, "deudas").locator(".dbx-tools")).toHaveCount(0);
+  const hueco = await huecoTabs(page, "deudas");
   await plan(page, "recibos");
   await expect(raiz(page).getByTestId("plan-empezar")).toHaveText("Añadir un recibo");
+  await expect.poll(() => huecoTabs(page, "recibos")).toBe(hueco);
   await plan(page, "metas");
   // Ni «Lo básico» (colchón y Libertad a «—» con un «+» cada una) ni el vacío repetido debajo: un botón y ya.
   const metas = segmento(page, "metas");
   await expect(metas.getByTestId("metas-vacio")).toContainText("Aún no tienes metas");
   await expect(metas.locator("button:not(.v4-seg-btn)")).toHaveCount(1);
   await expect(metas.locator('[data-testid="metas-basico"], .v4-goal-first, .empty')).toHaveCount(0);
+  await expect.poll(() => huecoTabs(page, "metas")).toBe(hueco);
   await metas.getByTestId("metas-vacio").locator('[data-act="goal-first"]').click();
   await expect(page.locator('.v4-sheet.rpa[data-testid="goal-add-form"]')).toBeVisible();
   await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);

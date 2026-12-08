@@ -840,7 +840,8 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     React.createElement(RptDeudasVista,{state:state,r:rep,visibles:visibleDebts,archivadas:archivedDebts,h:hFicha,total:total,showArchive:showArchive,setShowArchive:setShowArchive,tabs:tabs,onInfo:onAbrirReparto,onAdd:function(){ setForm(Object.assign({},DEBT_BLANK,{account:cuentaHabitual()})); setAdding(true); }}),
     // Asesor y archivadas en UNA tarjeta con dos filas plegables (antes: caja de borde amarillo, botón ghost suelto y
     // otro ghost para añadir; dueño 23/11/2026). `.v4-tip` se queda como nombre: los e2e lo usan de ancla.
-    React.createElement("div",{className:"v4-tip dbx-tools"},
+    // Sin ninguna deuda (ni archivada) el asesor no sale y la tarjeta quedaba vacía: una raya suelta bajo el vacío.
+    (visibleDebts.length>0||archivedDebts.length>0) && React.createElement("div",{className:"v4-tip dbx-tools"},
       React.createElement(AmortAdvisor,{state:state,onEdit:function(d){setDayFocus(false);setEditingDebt(d);}}),
       archivedDebts.length>0 && React.createElement("section",{className:"dbx-sec"},
         React.createElement("button",{type:"button",className:"dbx-hd","aria-expanded":showArchive,onClick:function(){ setShowArchive(!showArchive); }},

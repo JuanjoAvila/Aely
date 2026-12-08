@@ -1149,6 +1149,10 @@
   /* Pestañas de Plan como el diseño plan-mezcla: sin caja, píldora menta suave sobre el fondo oscuro. */
   .v4-seg.v4-plan-tabs{justify-content:center;background:transparent;border:0;padding:0;gap:6px;margin-top:14px;}
   .v4-plan-tabs+.rpt-sec{margin-top:6px;}
+  /* Deudas y Metas vacías empiezan por el selector, como Recibos, pero la capa de Recibos (premontada, alto 0
+     y overflow oculto) corta el colapso de márgenes: el selector bajaba 14 px al cambiar de segmento (crítica
+     de la app vacía, 360 px, 08/12/2026). Sin margen propio queda donde el de Recibos. */
+  .rpt-vacio>.v4-plan-tabs{margin-top:0;}
   .v4-plan-tabs .v4-seg-btn{flex:0 0 auto;min-height:44px;padding:0 20px;border-radius:999px;transition:background .25s var(--ease),color .25s var(--ease);}
   .v4-plan-tabs .v4-seg-btn.on{background:color-mix(in srgb,var(--mint) 16%,transparent);color:var(--mint-bright);}
   html[data-theme="light"] .v4-plan-tabs .v4-seg-btn.on{color:var(--mint-ink);}

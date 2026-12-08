@@ -322,7 +322,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   /* Sin ninguna deuda (ni archivada) la cabecera decía «Este mes pagas 0,00 €» en rojo y debajo no
      había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
-  if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt"},
+  if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt rpt-vacio"},
     tabs,
     rptVacio("debts-vacio",t("rpt_d_vacio"),onAdd&&{act:"debt-add",label:t("db_add"),onClick:onAdd}));
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
@@ -410,7 +410,7 @@ function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOfert
   /* Con la app vacía «Lo básico» no tiene nada que calcular: el colchón y la Libertad salían con «—», el mismo
      subtítulo y un «+» cada una, encima de «Crear mi primera meta» (tres salidas para lo mismo). Queda la tarjeta de
      Deudas y Recibos con UNA acción (crítica de la app vacía, 08/12/2026). El vacío se decide en Goals (`vacia`). */
-  if(vacia) return React.createElement("div",{className:"rpt"},tabs,
+  if(vacia) return React.createElement("div",{className:"rpt rpt-vacio"},tabs,
     rptVacio("metas-vacio",t("gl_empty_t"),onAdd&&{act:"goal-first",label:t("gl_first"),onClick:onAdd}));
   // Sin ninguna meta todavía no hay cabecera que sumar: el selector, «Lo básico» y las ofertas; el vacío lo pone Goals.
   if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas);
