@@ -282,16 +282,34 @@ function planEjecutadoTR(texto: string, titulo: string): boolean {
   if (!RE_PLAN.test(t) || !RE_EJECUTADO.test(t) || RE_PLAN_FUTURO.test(t) || RE_NEGADO.test(t)) return false;
   return !/\b(no se ha|no ha|not|nicht)\b/.test(t);
 }
-const RE_EUROS = /€\s*(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?!\d)|(\d{1,3}(?:[.,]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s*(?:€|eur\b)/i;
+/* Revisión de Grok (07/12), reproducida en `euros-plan.test.ts`: sin límite a la izquierda «x1234,567 €»
+   daba 234567 (medio número), los miles con espacio o espacio duro («1 000,00 €») daban 0 o 1 y «EUR 50»
+   o «50 euros» no se leían. Los miles solo con espacio simple/duro/estrecho, no cualquier `\s`: si no,
+   «el 07.12.2026 50 €» podía pegar el año con el importe. */
+const NUM_EUR = String.raw`\d{1,3}(?:[.,   ]\d{3})+(?:[.,]\d{1,2})?|\d+(?:[.,]\d{1,2})?`;
+const RE_EUROS = new RegExp(String.raw`(?:€|\beur\b)\s*(${NUM_EUR})(?!\d|[.,]\d)|(?<![\d.,])(${NUM_EUR})\s*(?:€|eur(?:os?)?\b)`, "gi");
+/* El precio por acción NO es el importe («zu je 213,22 €», «Precio 213,22 €», «a 213,22 € por acción»).
+   No vale quedarse con la ÚLTIMA cifra: TR también escribe «for €50.00 at €121.27 per share», con el
+   importe delante. Se salta lo que es precio y, si solo hay precio, 0: mejor «plan sin importe» que
+   apuntar el precio de una acción como dinero invertido. */
+/* Un «a»/«at»/«je» suelto NO es precio: «Tu plan de ahorro a 50 €», «je Monat 50 €» son el importe
+   (regresión del verificador 08/12). Solo cuenta con contexto de acción delante («0,23 acciones a»,
+   «0,4 shares at», «Stück zu je») o detrás («por acción», «je Aktie»). */
+const RE_PRECIO_ANTES = /(?:\bzu je|\b(?:acci[oó]n(?:es)?|participaci[oó]n(?:es)?|t[ií]tulos?|shares?|st[üu]ck|aktien?|anteile?|titres|actions)\s+(?:a|at|à|zu|je|de)|\b(?:precio|price|preis|kurs)\b[^€\d]{0,12})\s*$/i;
+const RE_PRECIO_DESPUES = /^\s*(?:per share|each|por acci[oó]n|por participaci[oó]n|cada una|(?:pro|je) (?:st[üu]ck|aktie|anteil)|\/\s*acci)/i;
 function euros(s: string): number {
-  const m = (s || "").match(RE_EUROS);
-  if (!m) return 0;
-  const n = m[1] || m[2];
-  const dec = n.match(/[.,](\d{1,2})$/);
-  const ent = (dec ? n.slice(0, -dec[0].length) : n).replace(/[.,]/g, "");
-  return parseFloat(ent + (dec ? "." + dec[1] : "")) || 0;
+  const txt = s || "";
+  for (const m of txt.matchAll(RE_EUROS)) {
+    const ini = m.index ?? 0;
+    if (RE_PRECIO_ANTES.test(txt.slice(Math.max(0, ini - 30), ini)) || RE_PRECIO_DESPUES.test(txt.slice(ini + m[0].length))) continue;
+    const n = (m[1] || m[2]).replace(/[   ]/g, "");
+    const dec = n.match(/[.,](\d{1,2})$/);
+    const ent = (dec ? n.slice(0, -dec[0].length) : n).replace(/[.,]/g, "");
+    return parseFloat(ent + (dec ? "." + dec[1] : "")) || 0;
+  }
+  return 0;
 }
-/** Importe del plan: el primero pegado a «€»/«EUR» del texto y, si no hay, del título. */
+/** Importe del plan: el primero pegado a «€»/«EUR» del texto que no sea precio por acción y, si no hay, del título. */
 export function importePlanTR(texto: string, titulo: string): number {
   return euros(texto) || euros(titulo);
 }

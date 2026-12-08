@@ -504,6 +504,8 @@ const denoEnLista = [
   "supabase/functions/bank-disconnect/lifecycle.test.ts",
   "supabase/functions/bank-callback/generation-fence.test.ts",
   "supabase/functions/_shared/imports-fijos.test.ts",
+  // Lector de euros del plan de TR (revisión de Grok 07/12): precio por acción, medio número, miles con espacio, «EUR 50».
+  "supabase/functions/_shared/euros-plan.test.ts",
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",
