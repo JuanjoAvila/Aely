@@ -340,7 +340,7 @@ const claveFila=e=>[String(e.date).slice(0,10),e.amount,e.obName!=null?e.obName:
      banco con su importe y sin aviso del móvil que lo pague por otro lado (al menos 4 de cada 5; el resto, casos que el
      casado de la app no da por pagados, lo deja como la referencia). */
 const nombresDelBanco=Object.fromEntries(POOL.map(([id,,,,n])=>[id,n]));
-let cobrosLeidosVistos=0, inequivocosVistos=0, inequivocosSinCasar=0;
+let cobrosLeidosVistos=0, inequivocosVistos=0, inequivocosSinCasar=0, diaBancoVistos=0;
 function cobroLeidoJustificado(ex,s,mes,rd,observado,etiqueta){
   const c=cand.c, ym="2026-"+dd(mes)+"-", occ=vm.runInNewContext("occursIn",c), diaDe=vm.runInNewContext("dayIn",c), parece=(a,b)=>Math.abs(a-b)<=Math.max(0.5,0.021*Math.max(a,b));
   return s.accounts.map((acc,i)=>{
@@ -447,10 +447,31 @@ function compara(ex,etiqueta){
   // Al cerrar, primero la quinta excepción (el redondeo de los posibles repetidos, `menosRepetidos`) y sobre lo que
   // queda la cuarta (`cobroLeidoJustificado`): lo cobrado antes de su día que ya traía la lectura.
   const cierreA=menosRepetidos(a.pasos.cierre,a.octubre,10,true).paso;
+  /* Sexta excepción: el día que cobra el banco (dia-cobro-real, fallo real 08/12/2026). Con la cuota de
+     octubre vinculada a la deuda y cobrada a más de dos días del escrito, noviembre la espera el día del
+     banco (`debtDiaBanco`), no el escrito. Si `dn` queda entre los dos, la cuota ya cuenta (o aún no) en
+     las cifras de su banco: esa diferencia, y solo esa, se declara. Se calcula desde la deuda y su día. */
+  const diaBanco=function(estado){
+    const q=estado.accounts.map(()=>0), pin=q.slice(), prev=q.slice(), carga=cand.c.insumosSaldoGasto(estado).paidNetByBank.cuentaDe;
+    (estado.debts||[]).forEach(function(d){
+      const r=cand.c.debtDiaBanco(estado,d,2026,11); if(!r) return;
+      const antes=d.day<=ex.dn, ahora=r.dia<=ex.dn; if(antes===ahora) return;
+      diaBancoVistos++;
+      // `hoy` cambia en todas las cuentas del banco; el pintado, solo en la que carga su neto
+      // (`cuentaDelNetoDeBanco`). En las demás lo absorbe el previsto (pintado + cerrado − hoy).
+      estado.accounts.forEach(function(acc,i){
+        if(acc.ent!==d.account) return;
+        const v=(ahora?-1:1)*Math.round(d.monthly*100); q[i]+=v;
+        if(carga[acc.ent]===(acc.id!=null?acc.id:acc)) pin[i]+=v; else prev[i]-=v;
+      });
+    });
+    return {q,pin,prev};
+  };
+  const diaNov=diaBanco(b.octubre), mas=(v,c)=>v.map((x,i)=>+(x+c[i]/100).toFixed(2));
   const cobrosOct=cobroLeidoJustificado(ex,b.octubre,10,ex.d2,b.pasos.cierre.base.map((x,i)=>Math.round(x*100)-Math.round(cierreA.base[i]*100)),etiqueta+": cierre de octubre");
   {
     const sube=v=>v.map((x,i)=>+(x+cobrosOct[i]/100).toFixed(2)), {base:baseA,...restoA}=cierreA;
-    comparaSaldo(b.pasos.cierre,Object.assign({},restoA,{base:baseA,pintado:sube(restoA.pintado),previsto:sube(restoA.previsto)}),cobrosOct,"cierre");
+    comparaSaldo(b.pasos.cierre,Object.assign({},restoA,{base:baseA,pintado:mas(sube(restoA.pintado),diaNov.pin),previsto:mas(sube(restoA.previsto),diaNov.prev)}),cobrosOct,"cierre");
   }
   const extrasOctubre=cargosExtraPorReferencia(10,ex.d2,true,true);
   const clavesOctubre=a.octubre.expenses.map(claveFila);
@@ -462,10 +483,13 @@ function compara(ex,etiqueta){
   assert.equal(b.noviembre.expenses.filter(e=>!e.reciboId).length,a.noviembre.expenses.length-reimportadas.length+extrasNoviembre.length,etiqueta+": las únicas filas extra tienen referencias distintas del extracto");
   // El saldo, idéntico. El presupuesto, el de la 119 sin esas compras que antes eran un recibo.
   const {presupuesto:pa,...saldoA}=a.trasNoviembre, {presupuesto:pb,...saldoB}=b.trasNoviembre;
-  comparaSaldo(saldoB,saldoA,cargosExtraPorReferencia(11,ex.dn,true),"saldo tras sincronizar en noviembre",a.noviembre,11);
+  // Tras leer noviembre el saldo ya es el del banco (sin la cuota, que no ha salido): la cuota que la sexta
+  // excepción da por cobrada (o no) mueve el previsto y, en la cuenta que carga el neto, el saldo guardado.
+  comparaSaldo(saldoB,Object.assign({},saldoA,{previsto:saldoA.previsto.map((x,i)=>+(x-diaNov.q[i]/100).toFixed(2))}),cargosExtraPorReferencia(11,ex.dn,true).map((x,i)=>x-diaNov.pin[i]),"saldo tras sincronizar en noviembre",a.noviembre,11);
   const ruNov=menosRepetidos({pintado:[],previsto:[],base:a.diciembre},a.noviembre,11,true).paso.base;
-  const cobrosNov=cobroLeidoJustificado(ex,b.noviembre,11,ex.dn,b.diciembre.map((x,i)=>Math.round(x*100)-Math.round(ruNov[i]*100)),etiqueta+": cierre de noviembre");
-  assert.deepEqual(b.diciembre.map(x=>Math.round(x*100)),ruNov.map((x,i)=>Math.round(x*100)+cobrosNov[i]),etiqueta+": cierre de noviembre");
+  const cobrosNov=cobroLeidoJustificado(ex,b.noviembre,11,ex.dn,b.diciembre.map((x,i)=>Math.round(x*100)-Math.round(ruNov[i]*100)+diaNov.pin[i]),etiqueta+": cierre de noviembre");
+  // Y al cerrar noviembre la cuenta que carga el neto arrastra esa misma diferencia del saldo guardado.
+  assert.deepEqual(b.diciembre.map(x=>Math.round(x*100)),ruNov.map((x,i)=>Math.round(x*100)+cobrosNov[i]-diaNov.pin[i]),etiqueta+": cierre de noviembre");
   base.reloj.t=aLas(11,ex.dn);
   const sinEllas=Object.assign({},a.noviembre,{expenses:a.noviembre.expenses.filter(e=>reimportadas.indexOf(e)<0)});
   assert.deepEqual(pb,cifras(base.c,sinEllas,2026,11,ex.dn).presupuesto,etiqueta+": presupuesto tras sincronizar en noviembre");
@@ -494,6 +518,7 @@ test("segunda familia: deudas, puntuales, no mensuales, redondeo, «Mi ciclo» y
   assert.ok(conReimporte>=3,"extractos con la excepción del cruce de mes: "+conReimporte);
   assert.ok(conDeuda>=30,"extractos con una cuota de deuda en Gastos: "+conDeuda);
   assert.ok(conRepetido.size>=30,"extractos con un posible repetido en la cuenta diaria: "+conRepetido.size);
+  assert.ok(diaBancoVistos>=2,"extractos donde noviembre espera la cuota el día del banco (sexta excepción): "+diaBancoVistos);
   assert.ok(conRedondeoSimulado>=5,"extractos donde el cierre estima el redondeo y hay cargos de recibo: "+conRedondeoSimulado);
   assert.ok(cobrosLeidosVistos>=5&&inequivocosVistos>=5,"cierres con un recibo cobrado antes de su día y ya leído (cuarta excepción): "+cobrosLeidosVistos+", inequívocos: "+inequivocosVistos);
   console.log("cuarta excepción: "+cobrosLeidosVistos+" cierres con diferencia, "+inequivocosVistos+" recibos inequívocos, "+inequivocosSinCasar+" sin casar");

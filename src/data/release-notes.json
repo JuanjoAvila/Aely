@@ -1,5 +1,47 @@
 [
   {
+    "v": "4.26.289",
+    "d": "2026-12-08",
+    "t": {
+      "es": "Deudas y recibos más finos",
+      "en": "Sharper debts and bills",
+      "ca": "Deutes i rebuts més afinats"
+    },
+    "items": {
+      "es": [
+        "Los préstamos con un pago final grande ya no salen con cientos de cuotas ni con fin en 2049, y si lo pendiente parece el precio total a plazos, la app propone la cifra que encaja.",
+        "La cuota de una deuda se espera el día en que la cobra de verdad el banco, y su ficha propone cambiar el día si no coincide.",
+        "Si dos recibos se llaman igual, la ficha del cargo dice cuál lo paga y deja cambiarlo.",
+        "El agua, la luz y el gas se reconocen aunque se cobren unos días antes o con otra cifra; si hay duda, «Ya llegó: es este cargo» lo marca.",
+        "Las transferencias entre tus cuentas que tardan hasta tres días en llegar ya no cuentan como gasto.",
+        "Pasar un movimiento a Traspaso ya no da error cuando la app le había puesto otra categoría.",
+        "Las transferencias entre tus cuentas se reconocen también cuando la categoría que se ve no es la que venía del banco.",
+        "En iPhone la barra de abajo ya no deja hueco."
+      ],
+      "en": [
+        "Loans with a large final payment no longer show hundreds of instalments or an end date in 2049, and if the outstanding amount looks like the full instalment price, the app suggests the figure that fits.",
+        "A debt payment is now expected on the day the bank actually charges it, and its details suggest changing the day if it doesn't match.",
+        "If two bills share the same name, the charge details show which one it pays and let you change it.",
+        "Water, electricity and gas are recognised even when charged a few days early or for a different amount; if in doubt, «It's here: this is the charge» marks it.",
+        "Transfers between your own accounts that take up to three days to arrive no longer count as spending.",
+        "Marking a transaction as a Transfer no longer fails when the app had given it another category.",
+        "Transfers between your own accounts are also recognised when the category shown differs from the one the bank sent.",
+        "On iPhone the bottom bar no longer leaves a gap."
+      ],
+      "ca": [
+        "Els préstecs amb un pagament final gran ja no surten amb centenars de quotes ni amb final el 2049, i si el pendent sembla el preu total a terminis, l'app proposa la xifra que encaixa.",
+        "La quota d'un deute s'espera el dia que de debò la cobra el banc, i la seva fitxa proposa canviar el dia si no coincideix.",
+        "Si dos rebuts es diuen igual, la fitxa del càrrec diu quin el paga i deixa canviar-lo.",
+        "L'aigua, la llum i el gas es reconeixen encara que es cobrin uns dies abans o amb una altra xifra; si hi ha dubte, «Ja ha arribat: és aquest càrrec» el marca.",
+        "Les transferències entre els teus comptes que triguen fins a tres dies a arribar ja no compten com a despesa.",
+        "Passar un moviment a Traspàs ja no dona error quan l'app li havia posat una altra categoria.",
+        "Les transferències entre els teus comptes es reconeixen també quan la categoria que es veu no és la que venia del banc.",
+        "A l'iPhone la barra de baix ja no deixa buit."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.288",
     "d": "2026-12-08",
     "t": {

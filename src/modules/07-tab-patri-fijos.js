@@ -861,7 +861,12 @@ function debtDiaBanco(s,d,y,m){
   dias.forEach(function(x){ n[x]=(n[x]||0)+1; });
   // El más repetido; empate, el más reciente (los días van del más nuevo al más viejo).
   const dia=dias.reduce(function(a,x){ return n[x]>n[a]?x:a; },dias[0]);
-  if(Math.abs(dia-escrito)<=DEBT_DIA_BANCO_MARGEN) return null;
+  // La distancia se mide en el calendario, no en el número: con día 1, un cargo el 30 del mes de antes es
+  // la cuota adelantada un día, no un banco que cobra el 30 (debt-payment-state, cambio de mes, 09/12/2026).
+  const ds=meses[ult[dias.indexOf(dia)]].split("-").map(Number), t=Date.UTC(ds[0],ds[1]-1,ds[2]);
+  const lejos=Math.min.apply(null,[-1,0,1].map(function(k){ const f=new Date(Date.UTC(ds[0],ds[1]-1+k,1)), fy=f.getUTCFullYear(), fm=f.getUTCMonth()+1;
+    return Math.abs(t-Date.UTC(fy,fm-1,diaDelMes(escrito,fy,fm)))/864e5; }));
+  if(lejos<=DEBT_DIA_BANCO_MARGEN) return null;
   // Meses seguidos (sin hueco) más recientes con ese día (±1).
   let seguidos=0;
   for(let i=0;i<ult.length;i++){

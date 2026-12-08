@@ -53,6 +53,9 @@ test("sin cargos vinculados manda el día escrito, como antes",()=>{
 test("a dos días o menos del escrito manda el escrito",()=>{
   assert.equal(c.debtDiaBanco(estado([cargo("nov","2026-11-04")]),coche,Y,M),null);
 });
+test("con día 1, el cargo del último día del mes de antes es la cuota adelantada, no otro día",()=>{
+  assert.equal(c.debtDiaBanco(estado([cargo("nov","2026-11-30")],{...coche,day:1}),{...coche,day:1},Y,M),null);
+});
 test("un solo mes mueve el día pero no propone cambiarlo",()=>{
   const s=estado([cargo("nov","2026-11-09")]);
   assert.equal(c.debtDiaBanco(s,coche,Y,M).seguidos,1);
