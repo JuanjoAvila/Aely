@@ -3425,6 +3425,15 @@ function expensePaymentLabelUI(state,e,kind,relation){
   var rows=(kind==="debt"?state.debts||[]:(state.fixed||[]).concat(state.oneoffs||[])).filter(function(x){return x&&x.id===id;});
   return rows.length===1&&String(rows[0].name||"").trim()?tf("f_link_unconfirmed",{name:rows[0].name}):"—";
 }
+/* El nombre de un recibo tal como lo dice la ficha de un cargo. Con otro recibo de nombre igual
+   (la piscina tiene dos, #937) el nombre solo no dice cuál es: se añade lo que cobra ese mes. */
+function reciboConImporte(state,f,x){
+  const n=String(f&&f.name||"").trim().toLowerCase(),ds=String(x&&x.date||"").slice(0,10);
+  const otro=(state.fixed||[]).concat(state.oneoffs||[]).some(function(r){ return r&&r.id!==f.id&&String(r.name||"").trim().toLowerCase()===n; });
+  if(!otro||f.borrado) return f.name;
+  const a=f.freq?occAmountIn(f,Number(ds.slice(5,7)),Number(ds.slice(0,4))):Number(f.amount);
+  return a>0?f.name+" · "+eur(a):f.name;
+}
 function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
@@ -3605,7 +3614,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     React.createElement("div",{className:"row",style:{gap:8}},
       React.createElement("button",{type:"button",className:"btn btn-primary",style:{flex:1},onClick:function(){ resolveDup&&resolveDup(exp,true); onClose(true); }},t("g_dup_same")),
       React.createElement("button",{type:"button",className:"btn btn-ghost",style:{flex:1},onClick:function(){ resolveDup&&resolveDup(exp,false); onClose(true); }},t("g_dup_diff"))));
-  const reciboDe=cargoDeRecibo(exp,state), reciboMarca=reciboDe?reciboDe.name||t("bp_hist_recibo"):"";
+  const reciboDe=cargoDeRecibo(exp,state), reciboMarca=reciboDe?reciboDe.name?reciboConImporte(state,reciboDe,exp):t("bp_hist_recibo"):"";
   // Marcado pero sin acreditar: hasta INC-1810-04 la única salida era quitar la marca.
   const reciboConfirmable=reciboDe&&reciboConfirmableUI(state,exp,paymentRelation);
   const reciboSi=reciboConfirmable&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-recibo-si",onClick:function(){ setReceipt(exp,reciboConfirmable.id); }},t("f_recibo_si"));

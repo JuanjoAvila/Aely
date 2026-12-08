@@ -252,6 +252,10 @@ export const E2E_MAP = [
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  // Dos recibos del mismo nombre: la ficha del cargo enseña cuál lo paga y deja pasarlo al otro (#937).
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
   // Deudas lee lo pagado y lo que falta del reparto (17 → 18), con la regla de Recibos (cuadre 4.26.273).
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
