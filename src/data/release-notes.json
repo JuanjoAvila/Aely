@@ -21,7 +21,8 @@
         "Al abrir Ajustes en iPad, el panel ya no asoma por fuera de la app.",
         "En iPhone y iPad, los cambios de pestaña, la barra de abajo y el fondo del perfil se mueven con más suavidad.",
         "Con la app vacía, el «+» abre un recorrido corto de 4 pasos.",
-        "En iPhone y iPad, la bienvenida ya no promete avisos, y Ajustes trae el Atajo (solo en iOS)."
+        "En iPhone y iPad, la bienvenida ya no promete avisos, y Ajustes trae el Atajo (solo en iOS).",
+        "Desde Ajustes ya se puede iniciar sesión aunque se haya empezado sin cuenta."
       ],
       "en": [
         "In Spending > Categories, «All categories» opens the whole catalogue with its subcategories; Fair goes under Leisure and Real-Debrid, AllDebrid or Crunchyroll go to Subscriptions.",
@@ -36,7 +37,8 @@
         "When opening Settings on iPad, the panel no longer peeks outside the app.",
         "On iPhone and iPad, tab changes, the bottom bar and the profile background move more smoothly.",
         "With an empty app, the «+» opens a short 4-step tour.",
-        "On iPhone and iPad, the welcome no longer promises alerts, and Settings brings the Shortcut (iOS only)."
+        "On iPhone and iPad, the welcome no longer promises alerts, and Settings brings the Shortcut (iOS only).",
+        "You can now sign in from Settings, even if you started without an account."
       ],
       "ca": [
         "A Despeses > Categories, «Totes les categories» obre el catàleg sencer amb les seves subcategories; Fira entra a Oci i Real-Debrid, AllDebrid o Crunchyroll van a Subscripcions.",
@@ -51,7 +53,8 @@
         "En obrir Configuració a l'iPad, el panell ja no treu el cap fora de l'app.",
         "A l'iPhone i a l'iPad, els canvis de pestanya, la barra de baix i el fons del perfil es mouen amb més suavitat.",
         "Amb l'app buida, el «+» obre un recorregut curt de 4 passos.",
-        "A l'iPhone i a l'iPad, la benvinguda ja no promet avisos, i Configuració porta la Drecera (només a iOS)."
+        "A l'iPhone i a l'iPad, la benvinguda ja no promet avisos, i Configuració porta la Drecera (només a iOS).",
+        "Des de Configuració ja es pot iniciar sessió encara que s'hagi començat sense compte."
       ]
     },
     "tandas": []
