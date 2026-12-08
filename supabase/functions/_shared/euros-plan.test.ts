@@ -14,6 +14,7 @@ const casos: Array<[string, number]> = [
   ["Bought 0.4123 shares of FTSE All-World for €50.00 at €121.27 per share", 50],
   ["Se han invertido 1.250 € en tu plan de inversión de Core MSCI World.", 1250],
   ["Plan ejecutado el 07.12.2026 por 50 €", 50],
+  ["Plan de inversión ejecutado: aportación a tu plan 50 €", 50],
   // (a) el precio por acción delante del importe
   ["Sparplan ausgeführt: 0,2345 Stück zu je 213,22 € gekauft. Gesamt 50,00 €", 50],
   ["Plan de inversión ejecutado. Precio 213,22 €, importe 50 €", 50],
