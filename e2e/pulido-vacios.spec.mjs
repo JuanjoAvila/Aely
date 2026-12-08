@@ -58,13 +58,14 @@ test("★ sin presupuesto, Inicio ofrece ponerlo en vez de esconder la tarjeta",
 test("★ P4: Inicio recién instalado ofrece recibos y metas en vez de quedarse desnudo", async ({ page }) => {
   await inicio(page, { history: [], budget: 500, expenses: [], accounts: [], fixed: [], goals: [] });
 
-  const recibos = page.locator(".v4-empty").filter({ hasText: /recibos|bills|rebuts/i });
+  // Recibos tampoco: una fila que lleva a Plan › Recibos (app vacía, 08/12/2026).
+  const recibos = page.getByTestId("inicio-noup");
   // Metas ya no es una tarjeta punteada: es una fila que es el propio botón (diseño 15/11/2026).
   const metas = page.getByTestId("inicio-nogoal");
   await expect(recibos).toBeVisible();
   await expect(metas).toBeVisible();
   // No son adornos: las dos llevan a algún sitio.
-  await expect(recibos.getByRole("button")).toBeEnabled();
+  await expect(recibos).toBeEnabled();
   await expect(metas).toBeEnabled();
 });
 

@@ -29,8 +29,9 @@ async function abre(page, extra) {
 test("sin gastos ni inversiones: la fila dice que espera, sin ajustes ni cifra inventada, y la pantalla vacía de siempre debajo", async ({ page }) => {
   await abre(page);
   const b = page.getByTestId("metas-basico");
-  await expect(b.getByTestId("mb-sub-emergencia")).toHaveText("Calcularemos tu colchón cuando tengas un mes de gastos");
-  await expect(b.getByTestId("mb-sub-libertad")).toHaveText("La calcularemos cuando tengas un mes de gastos");
+  await expect(b.getByTestId("mb-sub-emergencia")).toHaveText("Con un mes de gastos");
+  await expect(b.getByTestId("mb-sub-libertad")).toHaveText("Con un mes de gastos");
+  await expect(b.getByTestId("mb-cifra-emergencia")).toHaveText("—");
   await expect(b.locator(".mb-chips")).toHaveCount(0);
   await expect(b.getByTestId("mb-cifra-libertad")).toHaveText("—");
   await expect(b.getByTestId("mb-lib-nivel")).toHaveClass(/empty/);

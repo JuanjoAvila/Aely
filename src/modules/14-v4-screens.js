@@ -1214,7 +1214,8 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
         React.createElement("span",{className:"pr6-onb-t"},
           React.createElement("span",{className:"serif pr6-onb-n"}, importables.length?tf(importables.length===1?"pr6_onb_1":"pr6_onb_n",{n:importables.length}):t("pr6_onb_vacio")),
           bancos.length>0&&React.createElement("span",{className:"pr6-onb-s"}, tf("pr6_onb_en",{x:pr6Lista(bancos)}))),
-        React.createElement("button",{type:"button",className:"pr6-cta","data-testid":"plan-empezar",onClick:empezar}, t("pr6_empezar"))),
+        // Sin cargos que importar, «Empezar» no decía qué empezaba: dice lo que hace (app vacía, 08/12/2026).
+        React.createElement("button",{type:"button",className:"pr6-cta","data-testid":"plan-empezar",onClick:empezar}, t(importables.length?"pr6_empezar":"pr6_add_vacio"))),
       importar,
        manage,avisoQuitar);
   }
@@ -4855,6 +4856,13 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una
   // deuda de cero nunca va en coral, que es el color de lo que se debe.
   const sinNada=mcSinNada(state);
+  /* Con la cartera vacía, cuentas, bienes e inversiones eran tres cabeceras sin nada debajo y cuatro
+     botones de añadir: van plegadas tras una fila y el hero queda como única acción (app vacía,
+     08/12/2026). Una vez desplegadas, o en cuanto hubo algo, no se vuelven a plegar: borrar el último
+     bien no puede recolocar la pantalla bajo el dedo. */
+  const [carteraAbierta,setCarteraAbierta]=useState(!sinNada);
+  useEffect(function(){ if(!sinNada) setCarteraAbierta(true); },[sinNada]);
+  const plegada=sinNada&&!carteraAbierta;
   return React.createElement("div",{className:"v4-screen"},
     React.createElement("h1",{className:"v4-title serif"}, t("v4_cartera_title")),
     React.createElement("div",{className:"v4-card v4-card-hero rise",style:{animationDelay:".05s"}},
@@ -4887,10 +4895,15 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     React.createElement(AvisosCaducidadBanco,{state:state,onReconnect:onReconnectBank}),
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
+    plegada && React.createElement("button",{type:"button",className:"v4-nogoal-row rise","data-testid":"cartera-mas",
+        style:{animationDelay:".08s",marginTop:12},onClick:function(){ setCarteraAbierta(true); }},
+      React.createElement("span",{className:"em","aria-hidden":"true"}, "💼"),
+      React.createElement("span",{className:"tx"}, t("v4_cartera_mas")),
+      React.createElement("span",{className:"chev","aria-hidden":"true"}, "›")),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
        un botón más al pie que no usaba), pero el orden que ya tuviera en settings.secOrder.cartera
        se respeta: quitar el botón no debe recolocarle la pantalla. */
-    (function(){ const items=[
+    !plegada && (function(){ const items=[
       /* La cabecera de Cuentas y la de Bienes las pinta `Wealth` (`titulo`): su acción («Editar»,
          «Añadir») depende de estado que vive allí, y tiene que ir a la derecha del título como
          la del resto de bloques (DIS-32). Aquí solo se le pasan los iconos de bancos. */

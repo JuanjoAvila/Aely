@@ -51,6 +51,8 @@ for(const lang of ["es","en","ca"]){
     const l=labels[lang];
     await open(page,lang);
     const before=await stored(page);
+    // Con la cartera vacía los bloques van plegados tras una fila (app vacía, 08/12/2026).
+    await page.getByTestId("cartera-mas").click();
     // La base falla aquí: no existe puerta alguna cuando se borra el último bien.
     await expect(page.getByRole("button",{name:l.add,exact:true})).toBeVisible({timeout:3000});
     await page.getByRole("button",{name:l.add,exact:true}).click();

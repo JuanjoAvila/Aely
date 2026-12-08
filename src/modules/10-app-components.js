@@ -2768,7 +2768,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     return function(){ window.removeEventListener("mc-bank-links",h); };
   },[]);
   useEffect(function(){
-    if(!cloud.enabled()){ setBankLinks([]); return; }
+    // Sin sesión no hay bancos que leer: la lectura no llegaba a contestar y el resumen se quedaba
+    // en «…» para siempre, como si cargara (app vacía, 08/12/2026).
+    if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
     // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
     // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
     const lee=function(){ cloud.bankLinks().then(function(rows){

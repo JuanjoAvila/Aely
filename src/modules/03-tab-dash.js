@@ -349,6 +349,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const nada=upcoming.length===0&&overdue.length===0;
   const novato=!(state.obAccounts||[]).length&&!(state.fixed||[]).length&&!(state.oneoffs||[]).length
     &&!(state.debts||[]).some(debtActive)&&!(state.flows||[]).some(function(f){ return f&&f.kind==="income"; });
+  // La cuenta recién estrenada: sin nada que sumar sobra el ojo, y sin gastos «Ver todo ›» no lleva a nada.
+  const sinNada=mcSinNada(state), hayGastos=(state.expenses||[]).length>0;
   const sigM=tt.curMonth===12?1:tt.curMonth+1, sigY=tt.curMonth===12?tt.curYear+1:tt.curYear;
   const nextUp=useMemo(function(){
     if(!nada||novato) return [];
@@ -428,7 +430,9 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement("div",{className:"aely-help-head-actions"},
         // El ojo también aquí: es donde más se enseña el móvil a otros (dueño, 18/11/2026; SPEC §8).
-        React.createElement(OjoImportes,{state:state,set:set}),
+        // Sin nada que ocultar no sale: en la cuenta recién estrenada era un botón que no hacía nada
+        // (auditoría de la app vacía, 08/12/2026).
+        !sinNada && React.createElement(OjoImportes,{state:state,set:set}),
         React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
           try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
             onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
@@ -471,7 +475,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       }}, t("mr_share"))
     ),
 
-    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:mcSinNada(state)}),
+    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada}),
 
     // Sin presupuesto, Inicio escondia su tarjeta estrella y te quedabas sin la mitad de la app
     // sin saber por que (P3). En vez de esconderla, la misma tarjeta en vacio y con salida: abre
@@ -488,7 +492,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     !showSkel && state.budget>0 && React.createElement("div",{className:"v42-cycle-section"},
       React.createElement("div",{className:"v42-cycle-head"},
         React.createElement("span",null,t(bud.cycle?"v42_this_cycle":"v42_this_month")),
-        React.createElement("button",{type:"button",className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }},t("v4_all"))),
+        // Sin un solo gasto, «Ver todo ›» llevaba a una lista vacía (app vacía, 08/12/2026).
+        hayGastos && React.createElement("button",{type:"button",className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }},t("v4_all"))),
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
@@ -536,16 +541,14 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
 
     // Estado vacio en vez de esconder la seccion (P4, spec §27): un Inicio recien instalado se
     // quedaba en hero + «Ultimos movimientos» vacio y no se veia que la app hace mas cosas.
+    // Una fila como la de metas y no la tarjeta punteada: era lo más grande de la pantalla y
+    // repetía «Conecta tu banco», que ya es el botón del hero (app vacía, 08/12/2026).
     !showSkel && nada && novato && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".15s"}},
       React.createElement("div",{className:"v4-section-h"}, React.createElement("span",null, t("v4_upcoming"))),
-      React.createElement("div",{className:"v4-empty"},
-        React.createElement("div",{className:"em"}, "🧾"),
-        React.createElement("div",{className:"ti"}, t("v4_noup_t")),
-        React.createElement("div",{className:"ph"}, t("v4_noup_p")),
-        React.createElement("button",{className:"btn cta",onClick:function(){
-          try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
-        }}, t("v4_noup_cta"))
-      )
+      React.createElement("button",{type:"button",className:"v4-nogoal-row","data-testid":"inicio-noup",onClick:function(){ if(onGoPlan) onGoPlan("recibos"); }},
+        React.createElement("span",{className:"em","aria-hidden":"true"}, "🧾"),
+        React.createElement("span",{className:"tx"}, t("v4_noup_row")),
+        React.createElement("span",{className:"chev","aria-hidden":"true"}, "›"))
     ),
 
     !showSkel && (upcoming.length>0||nextUp.length>0) && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".15s"},
@@ -639,12 +642,19 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     !showSkel && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".25s"},"data-testid":"inicio-recent"},
       React.createElement("div",{className:"v4-section-h"},
         React.createElement("span",null, t("v4_recent")),
-        React.createElement("button",{className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }}, t("v4_all"))
+        recent.length>0 && React.createElement("button",{className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }}, t("v4_all"))
       ),
-      React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
-        recent.length===0
-          ? React.createElement("div",{style:{padding:"18px 4px",color:"var(--muted)",fontSize:14}}, t("v4_recent_empty"))
-          : recent.map(function(e){
+      // Sin movimientos, la fila misma abre Apuntar: «Apunta el primero con +» era texto gris que no
+      // se podía tocar (app vacía, 08/12/2026).
+      recent.length===0
+        ? React.createElement("button",{type:"button",className:"v4-nogoal-row","data-testid":"inicio-recent-first",onClick:function(){
+            try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){}
+          }},
+            React.createElement("span",{className:"em","aria-hidden":"true"}, "✏️"),
+            React.createElement("span",{className:"tx"}, t("v4_recent_first")),
+            React.createElement("span",{className:"chev","aria-hidden":"true"}, "›"))
+        : React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
+          recent.map(function(e){
               const c=catOf(e.category); const pos=e.amount<0;
               // El cargo de un recibo se ve igual que en Gastos: atenuado y diciendo de cuál es.
               const recibo=reciboEtiqueta(state,e);
