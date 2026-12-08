@@ -7219,7 +7219,8 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
   assert.deepEqual(vivas,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-244","beta-243","dinero-242"],"en el panel, las trece de antes");
   const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
-  assert.deepEqual(cambian,["beta-267","beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-245","beta-244","beta-243","dinero-242"],"cambian once: beta-247 y beta-246 no tocan lo de la 287");
+  // Con ios/pulido-vacia (app vacía: 03/04/14/18) también cambian beta-247 y beta-246: las trece.
+  assert.deepEqual(cambian,vivas,"cambian las trece: lo de #860 once y la app vacía toca también beta-247 y beta-246");
   const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.equal(code(antes("android/app/build.gradle")),"68");
