@@ -2900,14 +2900,23 @@
   @supports (transition-timing-function:linear(0, 1)){
     html.mc-ios{--mc-muelle:linear(0,0.0859,0.1898,0.2977,0.4014,0.4965,0.5809,0.6542,0.7167,0.7694,0.8133,0.8495,0.8792,0.9033,0.9229,0.9387,0.9514,0.9615,0.9696,0.9761,0.9812,0.9852,0.9884,0.9909,0.9929,0.9945,0.9957,0.9966,0.9974,0.998,0.9984,0.9988,1);}
   }
+  /* …y en iOS ni la sombra ni el radio se interpolan (08/12/2026). Fundir el `box-shadow` de un
+     panel de 520x1194 al cerrar Ajustes obligaba a WebKit a repintarlo entero en cada frame del
+     cierre. La sombra aparece de golpe al abrir (el panel aún está fuera) y se va de golpe al
+     acabar de cerrar (ya está fuera): un repintado en cada punta y a la vista lo mismo. No va en
+     un `::after` con opacidad porque el panel es el que hace scroll y el pseudo se iría con él.
+     El radio del perfil, igual: ya no figura en la transición, cambia una vez y no frame a frame. */
   @media (prefers-reduced-motion:no-preference){
     html.mc-ios:not(.reduce-motion) .settings-push:not(.dragging):not(.v4-bills-push),
     html.mc-ios:not(.reduce-motion) .settings-slide:not(.dragging){
-      transition:transform .42s var(--mc-muelle),box-shadow .42s ease,clip-path .42s var(--mc-muelle);}
+      transition:transform .42s var(--mc-muelle),box-shadow 0s linear .42s,clip-path .42s var(--mc-muelle);}
+    html.mc-ios:not(.reduce-motion) .settings-push.open:not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide.open:not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
     html.mc-ios:not(.reduce-motion) .profile-pull{
-      transition:transform .48s var(--mc-muelle),opacity .26s ease,border-radius 0s linear .48s,visibility 0s linear .48s;}
+      transition:transform .48s var(--mc-muelle),opacity .26s ease,visibility 0s linear .48s;}
     html.mc-ios:not(.reduce-motion) .profile-pull.open{
-      transition:transform .48s var(--mc-muelle),opacity .16s ease,border-radius 0s linear;}
+      transition:transform .48s var(--mc-muelle),opacity .16s ease;}
   }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo
