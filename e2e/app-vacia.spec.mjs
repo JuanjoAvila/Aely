@@ -135,7 +135,7 @@ test.describe("bienvenida a 360 px", () => {
     await bienvenida(page);
     const H = 780;
     // Sin lector de notificaciones (navegador, iPhone, iPad) la tarjeta 2 no las promete.
-    await expect(page.locator(".v4-ob-cards")).not.toContainText(/otificaci/);
+    await expect(page.locator(".v4-ob-cards")).not.toContainText(/otificaci|aviso/);
     await expect(page.locator(".v4-ob-card-s").nth(1)).toHaveText("Conecta tu banco y entra solo.");
     for (let i = 0; i < 3; i++) expect(await lineas(page.locator(".v4-ob-card-s").nth(i)), "tarjeta " + i).toBe(1);
     // Los puntos se ven enteros sin desplazar (antes, a 360 px, los cortaba el borde de abajo).

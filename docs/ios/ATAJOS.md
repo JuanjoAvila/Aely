@@ -41,8 +41,8 @@ Content-Type: application/json
 
 ## De dónde saca el token quien solo tiene la PWA
 **Ajustes → Atajo de iPhone → Copiar URL del Atajo** (`src/modules/10-app-components.js`, grupo
-`iosshortcut`). Solo se pinta sin puente nativo (en Android la URL se le pasa al lector sin enseñarla)
-y con sesión en la nube. Reutiliza el token de `ingest_tokens` o, si no hay, crea uno con
+`iosshortcut`). Solo se pinta sin puente nativo (en Android la URL se le pasa al lector sin enseñarla),
+en iPhone/iPad (`mcIsIOS()`; desde el 08/12 ya no sale en el Chrome de Android) y con sesión en la nube. Reutiliza el token de `ingest_tokens` o, si no hay, crea uno con
 `mcRandomToken()` y lo guarda (`cloud.setIngestToken`), igual que el interruptor de Android. Copia
 `mcIngestUrl(tok)` al portapapeles; no se enseña en pantalla. Lo prueba `e2e/ingest-url-pwa.spec.mjs`.
 Pendiente en iPhone real: que Safari deje copiar tras esperar a la nube (se usa `ClipboardItem`
