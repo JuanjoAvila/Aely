@@ -108,7 +108,7 @@ function mcMuelle(v0, rebote){
       var t=el, a=anim; el=null; anim=null;
       if(!t) return;
       var desde=".97";
-      if(a){ try{ desde=getComputedStyle(t).scale||".97"; a.cancel(); }catch(e){} }
+      if(a){ try{ var s=getComputedStyle(t).scale; if(s&&s!=="none") desde=s; a.cancel(); }catch(e){} }
       try{
         // Sin encoger aún (toque rápido): el gesto entero de golpe, para que el toque se note.
         t.animate(a?[{scale:desde},{scale:"1"}]:[{scale:"1"},{scale:".97",offset:.3},{scale:"1"}],
