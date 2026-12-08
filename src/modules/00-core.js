@@ -82,6 +82,65 @@ function mcMuelle(v0, rebote){
   return (_mcMuelleCache[k]="linear("+pts.join(",")+")");
 }
 
+/* ---------- Respuesta al toque estilo Apple (solo iOS, 08/12/2026) ----------
+   En Android cada toque vibra (`mcTickHaptic`); el iPad no tiene motor de vibración y el toque se
+   quedaba mudo. Lo visual sustituye al háptico: pestañas, botones y tarjetas encogen a 0,97 al
+   posar el dedo y vuelven con un rebote de muelle al soltar, como los botones de iOS.
+   - Con `scale` (la propiedad suelta) y WAAPI: no pisa el `transform` ni las transiciones que ya
+     tenga cada elemento, y lo compone la GPU.
+   - Espera 60 ms antes de encoger: si el dedo arranca un scroll o un swipe, no parpadea nada
+     (lo mismo que hace iOS con los toques dentro de una lista).
+   - Fuera lo que ya encoge por su cuenta con `:active` (filas, teclado, el +…) y lo grande: un
+     panel entero encogiendo no es un botón, es un mareo.
+   Un solo oyente pasivo en el documento: no hace esperar al scroll. */
+(function(){
+  try{
+    if(!mcIsIOS()) return;
+    var SEL='button,[role="button"],.botnav-tab,.chip,.v4-seg-btn,.v4-tocable';
+    var FUERA='.botnav-fab,.v4-keys button,.v4-bs-chip,.ae-opt,.ae-quitar,.rpt-btn,.v4-goal,.dbx-tile,.v4-mov,.v4-charge,.rpt-row,.v4-nogoal-row,[disabled],[aria-disabled="true"]';
+    var el=null, anim=null, reloj=0, x0=0, y0=0;
+    var quieto=function(){
+      var d=document.documentElement;
+      return d.classList.contains("reduce-motion") || (typeof mcReduced==="function" && mcReduced());
+    };
+    var suelta=function(rebota){
+      if(reloj){ clearTimeout(reloj); reloj=0; }
+      var t=el, a=anim; el=null; anim=null;
+      if(!t) return;
+      var desde=".97";
+      if(a){ try{ desde=getComputedStyle(t).scale||".97"; a.cancel(); }catch(e){} }
+      try{
+        // Sin encoger aún (toque rápido): el gesto entero de golpe, para que el toque se note.
+        t.animate(a?[{scale:desde},{scale:"1"}]:[{scale:"1"},{scale:".97",offset:.3},{scale:"1"}],
+          {duration:a?420:360,easing:rebota?mcMuelle(0,.3):mcMuelle(4)});
+      }catch(e){}
+    };
+    document.addEventListener("touchstart",function(e){
+      if(el) suelta(false);
+      if(!e.touches||e.touches.length!==1||quieto()) return;
+      var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+      if(!t||t.closest(FUERA)||typeof t.animate!=="function") return;
+      if(t.offsetHeight>200) return;
+      el=t; x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+      reloj=setTimeout(function(){
+        reloj=0;
+        if(!el) return;
+        try{ anim=el.animate([{scale:"1"},{scale:".97"}],{duration:200,easing:mcMuelle(4),fill:"forwards"}); }catch(e){}
+      },60);
+    },{passive:true,capture:true});
+    document.addEventListener("touchmove",function(e){
+      if(!el||!e.touches||!e.touches[0]) return;
+      // Se ha convertido en scroll o en swipe: vuelve sin rebote y sin el toque rápido.
+      if(Math.abs(e.touches[0].clientX-x0)>10||Math.abs(e.touches[0].clientY-y0)>10){
+        if(!anim){ if(reloj){ clearTimeout(reloj); reloj=0; } el=null; return; }
+        suelta(false);
+      }
+    },{passive:true,capture:true});
+    document.addEventListener("touchend",function(){ if(el) suelta(true); },{passive:true,capture:true});
+    document.addEventListener("touchcancel",function(){ if(el) suelta(false); },{passive:true,capture:true});
+  }catch(e){}
+})();
+
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
