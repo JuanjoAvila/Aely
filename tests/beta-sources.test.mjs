@@ -7195,7 +7195,7 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
 // suscripciones, víspera del día 1, presupuesto en frío con la cifra de Inicio, MyInvestor sin falso aviso de caída),
 // Col.1 #8 (aviso antes del acceso a notificaciones), Col.1 #6/#7 (SDK 36 y variante `play`) y beta.yml con always().
 // Nota sin tanda nueva; el registro solo suma `cobradoAdelantado` (f860b) a cuatro alcances. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
-test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado al registro y no publica APK",()=>{
+test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado al registro, reancla los recientes de la app vacía y no publica APK",()=>{
   const before=JSON.parse(sourceBeta286("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta286("scripts/beta-sources.json"));
   const source=f=>nl(read(f)),antes=f=>nl(sourceBeta286(f));
   assert.equal(before[0].v,"4.26.286");
@@ -7211,9 +7211,14 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
   for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
     const a=d[capa],b=registro[id][capa];
     if(!Array.isArray(a)){assert.deepEqual(b,a,id+"."+capa+" intacto");continue;}
-    assert.deepEqual(b.slice(0,a.length),a,id+"."+capa+": lo de la 286 intacto y delante");
+    // ios/pulido-vacia saca «Últimos movimientos» vacíos de la tarjeta: la lista baja dos espacios de sangría y los dos
+    // alcances que la vigilan (inc-0810-dashboard-recents-memo y recibo-cargo-en-gastos) se reanclan a la línea nueva; nada más.
+    const reancla=u=>u&&u.file==="src/modules/03-tab-dash.js"&&u.from==="        recent.length===0"?{...u,from:"      recent.length===0"}:u;
+    assert.deepEqual(b.slice(0,a.length),a.map(reancla),id+"."+capa+": lo de la 286 intacto y delante (salvo la reancla de recientes)");
     for(const u of b.slice(a.length))suma.push(id+"|"+capa+"|"+JSON.stringify(u));
   }
+  const reancladas=Object.entries(registro).filter(([id,d])=>(d.web||[]).some(u=>u&&u.from==="      recent.length===0")).map(([id])=>id).sort();
+  assert.deepEqual(reancladas,["inc-0810-dashboard-recents-memo","recibo-cargo-en-gastos"],"solo dos alcances reanclados a los recientes");
   const cob=JSON.stringify({file:"src/modules/08-motor-bank.js",function:"cobradoAdelantado"});
   assert.deepEqual(suma.sort(),["cartera-sin-lagazo","inc-0210-01-plan-cuota","pro03-aviso-te-llega","recibos-cifra-cuadra"].map(id=>id+"|web|"+cob),"solo suma cobradoAdelantado a los cuatro alcances de la víspera");
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
