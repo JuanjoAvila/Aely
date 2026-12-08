@@ -884,6 +884,8 @@ export const CROSSCUTTING = [
   "e2e/banco-espera-nube.spec.mjs",
   "e2e/sync-resumen.spec.mjs",
   "e2e/swipe-pestanas.spec.mjs",
+  /* Ramas de iPad (mc-ios, franjas, asiento WAAPI, cola sin rIC) apagadas en Chromium móvil (08/12/2026). */
+  "e2e/fluidez-android-intacta.spec.mjs",
   /* Temas y temáticas (UX-07) son CSS global de `shell.html` y selección en Ajustes:
      cualquier pestaña puede romper su contraste, no una pantalla concreta. */
   "e2e/apariencia-temas.spec.mjs",
@@ -957,6 +959,7 @@ export const E2E_IOS = [
   "e2e-ios/dos-moviles-webkit.spec.mjs",
   "e2e-ios/humo-iphone.spec.mjs",
   "e2e-ios/ipad-columna.spec.mjs",
+  "e2e-ios/ipad-fluidez.spec.mjs",
   "e2e-ios/splash-ios.spec.mjs",
   "e2e-ios/velo-perfil.spec.mjs",
   "e2e-ios/sw-aviso-version.spec.mjs",
