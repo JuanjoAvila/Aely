@@ -50,6 +50,97 @@ function mcIsIOS(){
 }
 try{ if(mcIsIOS()) document.documentElement.classList.add("mc-ios"); }catch(e){}
 
+/* ---------- Muelle estilo Apple (solo iOS, 08/12/2026) ----------
+   «Que fluya como en Android pero con animaciones de Apple, que se note premium» (08/12). Apple no
+   anima con curvas fijas sino con muelles: el panel SALE con la velocidad que llevaba el dedo y
+   frena solo, sin el parón inicial de una curva. CSS no tiene muelles, pero `linear()` (Safari
+   17.2) acepta la curva muestreada punto a punto, y así la sigue moviendo el compositor (120 Hz en
+   ProMotion) y no el rAF del hilo principal, que en WebKit va a 60.
+   `v0` = velocidad de salida en recorridos por duración (2,25 es la pendiente con la que sale la
+   cubic-bezier(.32,.72,0,1) de siempre); tope 9 = la rigidez: más rápido se pasaría del destino.
+   `rebote` (0..1) deja pasarse un pelo y volver, solo para lo pequeño (el toque): en un panel a
+   pantalla completa pasarse enseña el borde de lo que hay detrás. Sin `linear()`, la curva de
+   siempre. La variable `--mc-muelle` de shell.html es esta misma con v0=2,25, ya calculada. */
+var _mcMuelleCache={}, _mcLinearOk=null;
+function mcMuelle(v0, rebote){
+  if(_mcLinearOk==null){
+    try{ _mcLinearOk=!!(window.CSS&&CSS.supports&&CSS.supports("transition-timing-function","linear(0, 1)")); }catch(e){ _mcLinearOk=false; }
+  }
+  if(!_mcLinearOk) return rebote?"cubic-bezier(.3,1.25,.5,1)":"cubic-bezier(.32,.72,0,1)";
+  var z=rebote?Math.max(.4,1-rebote):1;
+  // Rigidez elegida para que a la duración le quede <0,1 % por recorrer: el final no se ve como corte.
+  var w=z>=1?9:7/z;
+  v0=Math.round(Math.max(0,Math.min(w,v0==null?2.25:v0))*4)/4;
+  var k=v0+"|"+z;
+  if(_mcMuelleCache[k]) return _mcMuelleCache[k];
+  var pts=[], i, t, e, x, wd=w*Math.sqrt(Math.max(0,1-z*z));
+  for(i=0;i<=32;i++){
+    t=i/32; e=Math.exp(-z*w*t);
+    x=z>=1 ? 1-(1+(w-v0)*t)*e : 1-e*(Math.cos(wd*t)+((z*w-v0)/wd)*Math.sin(wd*t));
+    pts.push(i===32?1:Math.round(x*10000)/10000);
+  }
+  return (_mcMuelleCache[k]="linear("+pts.join(",")+")");
+}
+
+/* ---------- Respuesta al toque estilo Apple (solo iOS, 08/12/2026) ----------
+   En Android cada toque vibra (`mcTickHaptic`); el iPad no tiene motor de vibración y el toque se
+   quedaba mudo. Lo visual sustituye al háptico: pestañas, botones y tarjetas encogen a 0,97 al
+   posar el dedo y vuelven con un rebote de muelle al soltar, como los botones de iOS.
+   - Con `scale` (la propiedad suelta) y WAAPI: no pisa el `transform` ni las transiciones que ya
+     tenga cada elemento, y lo compone la GPU.
+   - Espera 60 ms antes de encoger: si el dedo arranca un scroll o un swipe, no parpadea nada
+     (lo mismo que hace iOS con los toques dentro de una lista).
+   - Fuera lo que ya encoge por su cuenta con `:active` (filas, teclado, el +…) y lo grande: un
+     panel entero encogiendo no es un botón, es un mareo.
+   Un solo oyente pasivo en el documento: no hace esperar al scroll. */
+(function(){
+  try{
+    if(!mcIsIOS()) return;
+    var SEL='button,[role="button"],.botnav-tab,.chip,.v4-seg-btn,.v4-tocable';
+    var FUERA='.botnav-fab,.v4-keys button,.v4-bs-chip,.ae-opt,.ae-quitar,.rpt-btn,.v4-goal,.dbx-tile,.v4-mov,.v4-charge,.rpt-row,.v4-nogoal-row,[disabled],[aria-disabled="true"]';
+    var el=null, anim=null, reloj=0, x0=0, y0=0;
+    var quieto=function(){
+      var d=document.documentElement;
+      return d.classList.contains("reduce-motion") || (typeof mcReduced==="function" && mcReduced());
+    };
+    var suelta=function(rebota){
+      if(reloj){ clearTimeout(reloj); reloj=0; }
+      var t=el, a=anim; el=null; anim=null;
+      if(!t) return;
+      var desde=".97";
+      if(a){ try{ var s=getComputedStyle(t).scale; if(s&&s!=="none") desde=s; a.cancel(); }catch(e){} }
+      try{
+        // Sin encoger aún (toque rápido): el gesto entero de golpe, para que el toque se note.
+        t.animate(a?[{scale:desde},{scale:"1"}]:[{scale:"1"},{scale:".97",offset:.3},{scale:"1"}],
+          {duration:a?420:360,easing:rebota?mcMuelle(0,.3):mcMuelle(4)});
+      }catch(e){}
+    };
+    document.addEventListener("touchstart",function(e){
+      if(el) suelta(false);
+      if(!e.touches||e.touches.length!==1||quieto()) return;
+      var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+      if(!t||t.closest(FUERA)||typeof t.animate!=="function") return;
+      if(t.offsetHeight>200) return;
+      el=t; x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+      reloj=setTimeout(function(){
+        reloj=0;
+        if(!el) return;
+        try{ anim=el.animate([{scale:"1"},{scale:".97"}],{duration:200,easing:mcMuelle(4),fill:"forwards"}); }catch(e){}
+      },60);
+    },{passive:true,capture:true});
+    document.addEventListener("touchmove",function(e){
+      if(!el||!e.touches||!e.touches[0]) return;
+      // Se ha convertido en scroll o en swipe: vuelve sin rebote y sin el toque rápido.
+      if(Math.abs(e.touches[0].clientX-x0)>10||Math.abs(e.touches[0].clientY-y0)>10){
+        if(!anim){ if(reloj){ clearTimeout(reloj); reloj=0; } el=null; return; }
+        suelta(false);
+      }
+    },{passive:true,capture:true});
+    document.addEventListener("touchend",function(){ if(el) suelta(true); },{passive:true,capture:true});
+    document.addEventListener("touchcancel",function(){ if(el) suelta(false); },{passive:true,capture:true});
+  }catch(e){}
+})();
+
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,

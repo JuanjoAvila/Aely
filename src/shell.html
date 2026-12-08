@@ -823,11 +823,16 @@
      el dedo hace scroll. Con `transform` lo mueve el compositor. Lo de arriba (encoger dentro del
      propio borde) es por la ola de la WebView de Android y allí se queda. La caja acaba en el mismo
      sitio que encogida —su borde de arriba en el de la pantalla— y el + baja con su `top` igual. */
-  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden{
+  /* Y además se funde, como las barras de Safari (08/12/2026): con `opacity` el + que asomaba ya
+     no tiene que bajar aparte con `top`, que también es de maquetado; viaja dentro de la barra y
+     el compositor lo lleva todo. Recibos (`botnav-bills`) no se esconde nunca: fuera. */
+  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden:not(.botnav-bills){
     max-height:calc(73px + var(--safe-bottom));padding:8px 10px calc(10px + var(--safe-bottom));
-    transform:translate3d(0,100%,0);overflow:visible;clip-path:none;}
+    transform:translate3d(0,100%,0);opacity:0;overflow:visible;clip-path:none;}
+  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden .botnav-fab{top:0;}
   @media (prefers-reduced-motion:no-preference){
-    html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),border-color .35s ease;}
+    html.mc-ios .app-shell.scroll-host-on .botnav .botnav-fab{transition:transform .18s var(--spring);}
+    html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .32s ease,border-color .35s ease;}
   }
   /* Tope: clase residual por si queda colgada de una beta anterior. Ya no se arma
      (parpadeaba al llegar arriba / al swipear tabs — 2026-08-05). */
@@ -2890,6 +2895,42 @@
       -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
     .mc-margen-izq{left:0;}
     .mc-margen-der{right:0;}
+  }
+  /* iOS: el muelle de Apple (08/12/2026; lo genera `mcMuelle` en 00-core.js, aquí ya calculado con
+     la salida de la curva de siempre). Ajustes, las pantallas que entran de lado y el perfil que
+     crece desde el avatar se asientan con él y con las MISMAS duraciones que Android, para que el
+     ritmo de la app no cambie: cambia la forma, que sale con brío y frena sola. Sin `linear()`
+     (iPadOS anterior al 17.2) queda la curva de siempre. Lo lleva el compositor, no el rAF. */
+  html.mc-ios{--mc-muelle:cubic-bezier(.32,.72,0,1);}
+  @supports (transition-timing-function:linear(0, 1)){
+    html.mc-ios{--mc-muelle:linear(0,0.0859,0.1898,0.2977,0.4014,0.4965,0.5809,0.6542,0.7167,0.7694,0.8133,0.8495,0.8792,0.9033,0.9229,0.9387,0.9514,0.9615,0.9696,0.9761,0.9812,0.9852,0.9884,0.9909,0.9929,0.9945,0.9957,0.9966,0.9974,0.998,0.9984,0.9988,1);}
+  }
+  /* …y en iOS ni la sombra ni el radio se interpolan (08/12/2026). Fundir el `box-shadow` de un
+     panel de 520x1194 al cerrar Ajustes obligaba a WebKit a repintarlo entero en cada frame del
+     cierre. La sombra aparece de golpe al abrir (el panel aún está fuera) y se va de golpe al
+     acabar de cerrar (ya está fuera): un repintado en cada punta y a la vista lo mismo. No va en
+     un `::after` con opacidad porque el panel es el que hace scroll y el pseudo se iría con él.
+     El radio del perfil, igual: ya no figura en la transición, cambia una vez y no frame a frame. */
+  @media (prefers-reduced-motion:no-preference){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide:not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s linear .42s,clip-path .42s var(--mc-muelle);}
+    html.mc-ios:not(.reduce-motion) .settings-push.open:not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide.open:not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
+    html.mc-ios:not(.reduce-motion) .profile-pull{
+      transition:transform .48s var(--mc-muelle),opacity .26s ease,visibility 0s linear .48s;}
+    html.mc-ios:not(.reduce-motion) .profile-pull.open{
+      transition:transform .48s var(--mc-muelle),opacity .16s ease;}
+  }
+  /* En el iPhone el cajón ocupa la pantalla entera y nada lo recorta: con la sombra hasta el final,
+     la cola del muelle (el último 1 % del recorrido dura ~100 ms) dejaba su franja asomando por el
+     borde izquierdo con el panel ya fuera (08/12/2026). Se va al EMPEZAR el cierre, cuando aún cae
+     fuera de la pantalla. En la columna del iPad no: allí se ve en el margen y el recorte tapa la cola. */
+  @media (prefers-reduced-motion:no-preference) and (max-width:520px){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.open):not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide:not(.open):not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
   }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo

@@ -3914,6 +3914,9 @@ function App(){
      y misma duración. `settleAnim` hace en iOS el papel de `settleRaf`: quien pregunta si hay un
      asiento en vuelo, o lo corta, pasa por `asentando()` / `cortarAsiento()`. */
   const settleAnim=useRef(null);
+  // Velocidad del dedo al soltar (px/ms), para que en iOS el muelle salga con ella. La deja onEnd
+  // y la consume el asiento siguiente: un asiento por toque de pestaña sale con la de siempre.
+  const velSuelta=useRef(0);
   const asentando=function(){ return !!(settleRaf.current||settleAnim.current); };
   const cortarAsiento=function(){
     if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
@@ -3949,6 +3952,7 @@ function App(){
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
     cortarAsiento();
     const gen=++settleGen.current;
+    const vDedo=velSuelta.current; velSuelta.current=0;
     settleTo.current=i;
     leaveScrollHost();   // animar con transform, no con left
     el.classList.remove("dragging");
@@ -3971,8 +3975,12 @@ function App(){
     const dur=420;
     if(mcIsIOS() && typeof el.animate==="function"){
       el.style.transform="translate3d("+toX+"px,0,0)";
+      /* Muelle de Apple que SALE con la velocidad del dedo (08/12/2026): con la curva fija, un
+         swipe rápido se frenaba al soltar y volvía a arrancar. `v0` en recorridos por duración;
+         por debajo de la pendiente de la curva de siempre (dedo lento o al revés), la de siempre. */
+      const v0=vDedo*dur/(toX-fromX);
       const anim=el.animate([{transform:"translate3d("+fromX+"px,0,0)"},{transform:"translate3d("+toX+"px,0,0)"}],
-        {duration:dur,easing:"cubic-bezier(.32,.72,0,1)"});
+        {duration:dur,easing:mcMuelle(v0>2.25?v0:2.25)});
       settleAnim.current=anim;
       anim.onfinish=function(){
         if(gen!==settleGen.current||settleAnim.current!==anim) return;
@@ -4322,6 +4330,7 @@ function App(){
         axis.current=null;
         endTopClearNow(true);
         if(nt!==tab) goTab(nt);
+        velSuelta.current=vel;
         asentarTrack(nt);
         return;
       }

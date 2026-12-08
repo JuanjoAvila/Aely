@@ -1414,6 +1414,9 @@ function useCountUp(target, ready){
       shownRef.current=tgt; setShown(tgt);
       return undefined;
     }
+    /* iOS cuenta igual que Android, sin rama propia (08/12/2026). Se probó que en iOS la cifra
+       llegara ya hecha y entrara subiendo (WAAPI, como el «numericText» de Apple), y el dueño la
+       quiso «como en Android»: Inicio es la referencia y el contador forma parte de ella. */
     let cancelado=false;
     const start=shownRef.current;
     const t0=performance.now(), dur=950;

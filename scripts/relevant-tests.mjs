@@ -963,6 +963,7 @@ export const E2E_IOS = [
   "e2e-ios/humo-iphone.spec.mjs",
   "e2e-ios/ipad-columna.spec.mjs",
   "e2e-ios/ipad-fluidez.spec.mjs",
+  "e2e-ios/ipad-movimiento.spec.mjs",
   "e2e-ios/splash-ios.spec.mjs",
   "e2e-ios/velo-perfil.spec.mjs",
   "e2e-ios/sw-aviso-version.spec.mjs",
