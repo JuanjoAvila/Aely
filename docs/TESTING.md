@@ -1344,8 +1344,8 @@ Apple») mira que el movimiento de iOS vaya por lo que compone la GPU y con el m
 (00-core.js): `--mc-muelle` en `linear()`, el asiento del carrusel con esa curva, la respuesta al toque
 con `scale` 0,97, la barra que se esconde con `transform` + `opacity` y el cierre de Ajustes y del perfil
 sin `box-shadow`, `border-radius`, `max-height`, `padding`, `top` ni `backdrop-filter` en vuelo; además,
-márgenes que cambian de pestaña y Ajustes dentro de la columna. Contra la build de antes falla. La
-cifra que en iOS entra en vez de contar (`useCountUp` con elemento) la vigila `tests/countup-no-baja.test.mjs`.
+márgenes que cambian de pestaña y Ajustes dentro de la columna. Contra la build de antes falla. Que la
+cifra grande cuente en iOS igual que en Android (`useCountUp`, sin rama propia) lo vigila `tests/countup-no-baja.test.mjs`.
 
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
 usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es

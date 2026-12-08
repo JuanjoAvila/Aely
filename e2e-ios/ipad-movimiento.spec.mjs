@@ -64,9 +64,6 @@ test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page
   expect(base.ios).toBe(true);
   expect(base.muelle).toMatch(base.linearOk ? /^linear\(/ : /^cubic-bezier\(/);
 
-  // La cifra que entra en vez de contar (useCountUp) la vigila tests/countup-no-baja.test.mjs: con
-  // el estado sembrado no cambia tras el arranque y aquí no habría nada que ver.
-
   // Respuesta al toque: un toque largo en una pestaña la encoge con `scale` (no con `transform`).
   const toque = await page.evaluate(async () => {
     const tab = document.querySelector('.botnav-tab[data-tour="plan"]');

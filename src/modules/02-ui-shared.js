@@ -1397,7 +1397,7 @@ function PrimeraCuentaHero(){
    grupo antes de los 950 ms se quedaba viendo una cifra a medias (1518,65 por 1526,87, vídeo de la
    beta 4.26.150). Un número que no es el real es peor que no animar (AGENTS §1): se pinta la cifra
    real desde el primer frame y solo se anima el paso de un valor real a otro mientras se mira. */
-function useCountUp(target, ready, elRef){
+function useCountUp(target, ready){
   /* Un objetivo que no es un número (un `undefined` a medio cargar, un texto) dejaba la cifra en
      NaN («NaN €») y no volvía sola: el siguiente paso partía de NaN (UX-17). Sale 0, como un
      objetivo vacío. */
@@ -1414,23 +1414,9 @@ function useCountUp(target, ready, elRef){
       shownRef.current=tgt; setShown(tgt);
       return undefined;
     }
-    /* iOS: la cifra NO cuenta frame a frame; llega ya hecha y ENTRA, como el «numericText» de las
-       apps de Apple (08/12/2026, «que fluya como en Android pero con animaciones de Apple»). Contar
-       es un re-render de la tarjeta entera en cada rAF, y en WebKit ese rAF va a 60 Hz y compite
-       con el primer gesto justo al quitar el splash. Subir y aparecer es `transform` + `opacity`:
-       lo mueve el compositor. Sin `elRef` (o en Android) sigue contando como siempre. */
-    const el=elRef&&elRef.current;
-    if(el && typeof el.animate==="function" && mcIsIOS()){
-      // Si baja, entra desde arriba: el gesto dice hacia dónde fue la cifra.
-      const sube=tgt>=shownRef.current;
-      shownRef.current=tgt; setShown(tgt);
-      let entra=null;
-      try{
-        entra=el.animate([{opacity:.25,transform:"translate3d(0,"+(sube?".32em":"-.32em")+",0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
-          {duration:560,easing:mcMuelle(4)});
-      }catch(e){}
-      return function(){ if(entra){ try{ entra.cancel(); }catch(e){} } };
-    }
+    /* iOS cuenta igual que Android, sin rama propia (08/12/2026). Se probó que en iOS la cifra
+       llegara ya hecha y entrara subiendo (WAAPI, como el «numericText» de Apple), y el dueño la
+       quiso «como en Android»: Inicio es la referencia y el contador forma parte de ella. */
     let cancelado=false;
     const start=shownRef.current;
     const t0=performance.now(), dur=950;

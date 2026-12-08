@@ -114,9 +114,7 @@ function NetWorthInfoSheet({open, rows, onClose}){
 function NetWorthNow({tt, simple, series, splashGone, vacio}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
-  // `amtRef`: en iOS la cifra entra subiendo en vez de contar (ver useCountUp). El aspecto en reposo es el mismo.
-  const amtRef=useRef(null);
-  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone, amtRef);
+  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
   series=series||[];
   const today=netWorthDay();
   const ranges=useMemo(function(){ return netWorthRanges(series,today); },[series,today]);
@@ -190,7 +188,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
       infoRows.length>0&&React.createElement("button",{type:"button",className:"v42-net-info","aria-label":t("v42_net_info_title"),"aria-haspopup":"dialog",onClick:function(){ setInfo(true); }},"i")
     ),
     active&&React.createElement("span",{className:"v42-net-date","data-testid":"inicio-net-date"},dateLabels[touch]),
-    React.createElement("div",{ref:amtRef,className:"v4-hero-amt num","data-tour":"hero-amt"},
+    React.createElement("div",{className:"v4-hero-amt num","data-tour":"hero-amt"},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
     !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown")),
     valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing")),
