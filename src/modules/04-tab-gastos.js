@@ -1001,6 +1001,31 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       sub:warnings.length?React.createElement("span",null,sub,React.createElement("span",{style:{display:"block"},"data-testid":"receipt-manual-link-warning"},warnings.map(function(w){ return tf("f_receipt_possible_same",{name:w.name,date:fmtIsoCorto(w.date)}); }).join(" · "))):sub,
       ok:t(warnings.length?"f_receipt_other_payment":"f_receipt_yes")}).then(function(yes){ if(yes) save(JSON.stringify(warnings)); });
   };
+  /* El cargo lo dio por pagado el extracto SIN marca ni enlace a mano: la ficha no lo enseñaba y
+     solo ofrecía cuotas, así que con dos recibos del mismo nombre no había forma de pasarlo al
+     bueno (piscina, 25 € del 7/12, #937). Con las MISMAS piezas que «No es este recibo» de Plan
+     (`reciboDesenlazar`): se veta ese cargo para el recibo y, si se eligió otro, se enlaza a él. */
+  const cambiaReciboAuto=function(ex,fromId,toId){
+    if(sourceActionBusy(ex.id))return;
+    if(withdrawalPending.current[ex.id]){ showToast(t("f_withdraw_receipt_pending")); return; }
+    const ds=String(ex.date||"").slice(0,10),y=Number(ds.slice(0,4)),m=Number(ds.slice(5,7)),now=new Date();
+    const today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
+    const cambia=function(s){
+      const from=(s.fixed||[]).find(function(f){ return f.id===fromId; }),x=(s.expenses||[]).find(function(e){ return e&&e.id===ex.id; });
+      const u=from&&x&&reciboDesenlazar(s,from,x,y,m,today);
+      if(!u) return null;
+      if(toId==null) return {state:u.state,subir:u.e?[u.e]:[]};
+      const l=linkFixedPayment(u.state,ex.id,toId,y,m,today);
+      // Si el otro no admite este cargo, no se deja a medias: ni veto ni enlace.
+      if(l===u.state) return null;
+      const mk=marcarCargosEnlazados(l,y,m,today,ex.id);
+      return {state:mk.state,subir:(u.e?[u.e]:[]).concat(mk.subir.slice(0,1))};
+    };
+    const prueba=cambia(withdrawalState.current);
+    if(!prueba){ showToast(t("pr6_link_fail")); return; }
+    set(function(s){ const r=cambia(s); return r?r.state:s; });
+    if(cloud.enabled()) prueba.subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  };
   // Marca/desmarca un gasto como "no tarjeta" (bizum/transferencia) para que no cuente el round-up TR.
   // La decisión queda en `expenseEditPending` hasta el acuse: sin red o con el dueño de los datos
   // sin saber, la escritura no llega (null), y antes la primera bajada la revertía en silencio
@@ -2339,7 +2364,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         setDetailId(null); setEditExp(null);
       },
       setSub:setSub,
-      setCat:setCat, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:delExpense, saveEdit:saveEdit, saveNote:saveNote,
+      setCat:setCat, setCuota:setCuota, setMeta:setMeta, setReceipt:setReceipt, cambiaReciboAuto:cambiaReciboAuto, quitarRecibo:quitarRecibo, setCardFlag:setCardFlag, setBank:setBank, delExpense:delExpense, saveEdit:saveEdit, saveNote:saveNote,
       resolveDup:resolveDup, separarGemelo:separarGemelo, recognizeWithdrawal:recognizeWithdrawal, withdrawalStatus:withdrawalStatus,confirmMonthlyInvestment:confirmMonthlyInvestment,monthlyStatus:monthlyStatus,
       recognizeOwnTransfer:recognizeOwnTransfer,ownTransferStatus:ownTransferStatus[state._historyOwner+"|"+detailId]||null,
       setIncomeTransfer:setIncomeTransfer,incomeTransferStatus:incomeTransferStatus[state._historyOwner+"|"+detailId]||null,
@@ -3400,7 +3425,7 @@ function expensePaymentLabelUI(state,e,kind,relation){
   var rows=(kind==="debt"?state.debts||[]:(state.fixed||[]).concat(state.oneoffs||[])).filter(function(x){return x&&x.id===id;});
   return rows.length===1&&String(rows[0].name||"").trim()?tf("f_link_unconfirmed",{name:rows[0].name}):"—";
 }
-function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
+function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, setCuota, setMeta, setReceipt, cambiaReciboAuto, quitarRecibo, setCardFlag, setBank, delExpense, saveEdit, saveNote, resolveDup, separarGemelo, showToast, state, recognizeWithdrawal, withdrawalStatus,confirmMonthlyInvestment,monthlyStatus, recognizeOwnTransfer, ownTransferStatus, setIncomeTransfer, incomeTransferStatus, sourceActionStatus, refreshSourceAction, ensayo, noEsTraspaso, setApp}){
   /* UNA SOLA CONDICIÓN para pintarse y para los candados. Iban por separado (`!!exp` en los hooks,
      `!exp || !editExp` para pintar) y en cuanto se separaban el sheet desaparecía dejando el
      `overflow:hidden` y el bloqueo de `touchmove` puestos sobre una pantalla vacía: nada respondía
@@ -3645,7 +3670,16 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   // Los puntuales no se vinculan a mano; solo se ofrece el que se vetó para ESTE cargo (cuarta revisión).
   const receiptPuntuales=(state.oneoffs||[]).filter(vetadoAqui);
   // Las cuotas por pagar o a medias también se buscan aquí: en Plan salen entre los recibos (feedback 1/12/2026).
-  const receiptCuotas=!isIncome&&!exp.reciboId&&!reciboDe?cuotasEnlazablesAMano(state,exp):[];
+  /* El recibo que el extracto da por pagado con ESTE cargo sin marca ni enlace a mano. Se enseña
+     marcado y, al lado, los demás recibos que lo aceptarían si no fuera suyo: con dos recibos del
+     mismo nombre la ficha solo ofrecía una cuota y el cargo no se podía pasar al otro (#937). */
+  const reciboAuto=paymentRelation&&paymentRelation.kind==="fixed"&&!receiptLinked&&!reciboDe?(state.fixed||[]).find(function(f){ return f.id===paymentRelation.id; })||null:null;
+  const reciboLibre=reciboAuto&&reciboDesenlazar(state,reciboAuto,exp,receiptYear,receiptMonth,receiptToday);
+  const reciboOtros=reciboLibre?(reciboLibre.state.fixed||[]).filter(function(f){
+    return f.id!==reciboAuto.id&&fixedExpenseEligible(reciboLibre.state,exp,f,receiptYear,receiptMonth,receiptToday)&&
+      !fixedPaymentEvidence(fixedPaymentState(reciboLibre.state,f,receiptYear,receiptMonth,receiptToday));
+  }):[];
+  const receiptCuotas=!isIncome&&!exp.reciboId&&!reciboDe&&!reciboAuto?cuotasEnlazablesAMano(state,exp):[];
   /* Lo de debajo de las categorías, en UNA fila de baldosas como las de categoría (16/11: las filas
      «Paga un recibo · No ›» primero y los chips en dos filas desiguales después «no me molan nada»).
      Cada baldosa dice qué es o, si ya tiene algo, el qué («Luz», la nota…), se marca como la
@@ -3663,7 +3697,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   };
   // Con marca de recibo el chip sale siempre: si no, «No es este recibo» quedaba inalcanzable
   // cuando la marca venía de un puntual o la categoría era neutra.
-  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||receiptPuntuales.length>0||receiptCuotas.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
+  const conRecibo=!isIncome&&!exp.possibleDup&&(exp.reciboId||reciboDe||reciboAuto||receiptPuntuales.length>0||receiptCuotas.length>0||(!CAT_NEUTRAS[exp.category]&&(state.fixed||[]).length>0));
   const conDeuda=!isIncome&&(exp.debtId||debtOptions.length>0);
   /* «Es aportación a una meta» (24/10/2026). Sale en los cargos del banco que pueden llevarla y en
      los que ya la llevan (si no, quitarla no tendría camino). En una cuota o un recibo se ve, pero
@@ -3673,17 +3707,21 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const paneles={
     receipt:conRecibo&&React.createElement("div",{className:"v4-ficha-adjust-open","data-testid":"exp-receipt-options"},
         // Sin nada que elegir, una sola línea: la de que no hay recibos (antes iban las dos frases).
-        (receiptOptions.length>0||receiptPuntuales.length>0||receiptCuotas.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
+        (receiptOptions.length>0||receiptPuntuales.length>0||receiptCuotas.length>0||!!reciboConfirmable||!!receiptLinked||!!reciboDe||!!reciboAuto)&&React.createElement("div",{className:"hint"},t("f_receipt_hint")),
         React.createElement("div",{className:"v4-chips wrap"},
           // Un cargo marcado ya es de un recibo aunque no tenga vínculo a mano: primero se deshace
           // (es lo que pide el aviso de la retirada), y solo entonces se ofrece confirmar otro.
           reciboConfirmable&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-"+reciboConfirmable.id,
             onClick:function(){ setReceipt(exp,reciboConfirmable.id); }},reciboConfirmable.name+" · "+eur(occAmountIn(reciboConfirmable,receiptMonth,receiptYear))),
           (receiptLinked||reciboDe)&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-unlink",onClick:function(){ setReceipt(exp,null); }},t("f_receipt_unlink")),
-          !receiptLinked&&!reciboDe&&receiptOptions.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
+          !receiptLinked&&!reciboDe&&!reciboAuto&&receiptOptions.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
             onClick:function(){ setReceipt(exp,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
           !receiptLinked&&!reciboDe&&receiptPuntuales.map(function(o){ return React.createElement("button",{key:o.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+o.id,
             onClick:function(){ setReceipt(exp,o.id); }},o.name+" · "+eur(o.amount)); }),
+          reciboAuto&&React.createElement("button",{type:"button",className:"v4-chip on","aria-pressed":"true","data-testid":"exp-receipt-current"},reciboAuto.name+" · "+eur(occAmountIn(reciboAuto,receiptMonth,receiptYear))),
+          reciboAuto&&cambiaReciboAuto&&reciboOtros.map(function(f){ return React.createElement("button",{key:f.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-"+f.id,
+            onClick:function(){ cambiaReciboAuto(exp,reciboAuto.id,f.id); }},f.name+" · "+eur(occAmountIn(f,receiptMonth,receiptYear))); }),
+          reciboLibre&&cambiaReciboAuto&&React.createElement("button",{type:"button",className:"v4-chip","data-testid":"exp-receipt-auto-no",onClick:function(){ cambiaReciboAuto(exp,reciboAuto.id,null); }},t("f_recibo_no")),
           receiptCuotas.map(function(q){ return React.createElement("button",{key:"debt-"+q.d.id,type:"button",className:"v4-chip","data-testid":"exp-receipt-debt-"+q.d.id,
             onClick:function(){ setCuota(exp,q.d.id); }},DEUDA_CAT.icon+" "+(String(q.d.name||"").trim()||catName("deudas"))+" · "+tf("pr6_parcial_falta",{c:eur(q.falta)})); })),
         !paymentRelation&&!receiptLinked&&!reciboDe&&!receiptOptions.length&&!receiptPuntuales.length&&!receiptCuotas.length&&React.createElement("div",{className:"hint"},t("f_receipt_none")),
