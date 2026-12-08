@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, GASTO_VIEJO } from "./fixtures.mjs";
 
 const zone=process.env.MC_NOMINA_TZ||"Europe/Madrid";
 test.use({timezoneId:zone});
@@ -10,7 +10,7 @@ async function open(page,lang,time="2026-09-30T12:00:00Z"){
   await page.clock.install({time:new Date(time)});
   await seedLoggedInDashboard(page,{__seedOnce:true,budget:500,hasBankLink:true,
     accounts:[{id:"sb",ent:"sabadell",name:"Cuenta ficticia",role:"diario",spendFrom:true,value:400}],
-    expenses:[],fixed:[],debts:[],oneoffs:[],flows:[],bankTx:[],
+    expenses:[GASTO_VIEJO],fixed:[],debts:[],oneoffs:[],flows:[],bankTx:[],
     settings:{autoPrices:false,theme:"green",lang,budgetCycle:true,gTotalMode:"net",expenseBanks:["sabadell"]}});
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible();
@@ -60,11 +60,11 @@ for(const lang of ["es","en","ca"]){
     await check(page,0,400,false);
     await sync(page,salary,2200);
     await check(page,1,2200,true);
-    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").length)).toBe(1);
-    const id=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp"))[0].id);
+    await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")||"[]").filter(e=>e.id!=="e2e-viejo").length)).toBe(1);
+    const id=await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")).find(e=>e.id!=="e2e-viejo").id);
     await sync(page,salary,2200);
     await check(page,1,2200,true);
-    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp"))[0].id)).toBe(id);
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3_exp")).find(e=>e.id!=="e2e-viejo").id)).toBe(id);
     await page.reload();
     await dismissNews(page);
     await check(page,1,2200,true);

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews , GASTO_VIEJO } from "./fixtures.mjs";
 
 /* BANCO DE PRUEBAS (petición 2026-07-24: «un entorno de pruebas solamente para mí dentro de mi
    móvil, para probar antes de que se suba a prod para el resto»).
@@ -28,7 +28,7 @@ async function entraEnPruebas(page, { real, pruebas }) {
 test("dentro del modo pruebas se ven los datos de PRUEBA, no los reales", async ({ page }) => {
   // Se siembra el estado base con el helper y luego se duplica a las dos claves con presupuestos
   // distintos: así se ve de un vistazo cuál de los dos está leyendo la app.
-  await seedLoggedInDashboard(page, { budget: 500 });
+  await seedLoggedInDashboard(page, { budget: 500, expenses: [GASTO_VIEJO] });
   await page.addInitScript(([kR, kT]) => {
     const base = JSON.parse(localStorage.getItem(kR));
     localStorage.setItem(kT, JSON.stringify(Object.assign({}, base, { budget: 9999 })));

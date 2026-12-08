@@ -2,7 +2,7 @@
  * Gestos por el controlador real; clase, geometría, píxeles y corriente se comprueban juntos.
  * La matriz no desactiva pseudos ni animaciones. Son pruebas sintéticas de Chromium. */
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews , GASTO_VIEJO } from "./fixtures.mjs";
 import { decodePng } from "./helpers/fab-pixels.mjs";
 
 test.use({ viewport: { width: 393, height: 812 }, hasTouch: true });
@@ -100,7 +100,7 @@ for (const tema of ["green", "cyber"]) for (const safe of [0, 34]) for (const mv
     page.on("console", msg => { if(msg.type()==="error" && !msg.text().startsWith("Failed to load resource:")) errores.push(msg.text()); });
     try {
     await page.emulateMedia({ reducedMotion: mv.sistema });
-    await seedLoggedInDashboard(page, { __seedOnce: true, settings: { autoPrices: false, theme: tema, reduceMotion: mv.app } });
+    await seedLoggedInDashboard(page, { __seedOnce: true, expenses: [GASTO_VIEJO], settings: { autoPrices: false, theme: tema, reduceMotion: mv.app } });
     await page.goto("/");
     await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
     await page.waitForFunction(() => !document.getElementById("mc-load"));

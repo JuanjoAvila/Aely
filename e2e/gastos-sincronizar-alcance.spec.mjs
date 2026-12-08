@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosAbreFiltros } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosAbreFiltros , GASTO_VIEJO } from "./fixtures.mjs";
 
 /* UX-15 + Gastos v5, tanda 5 (decisión del dueño, 20/10/2026): «Actualizar gastos» SE QUITA de
    Gastos. Lo que hacía (releer de la nube los gastos, también los de las notificaciones, sin
@@ -11,7 +11,7 @@ for(const caso of [
   {lang:"en",viejo:"Refresh expenses",hint:"Expenses saved in the cloud, including notifications, come in on their own when you open the app and when you come back to it. It does not contact your banks.",cloud:/cloud/,notif:/notifications/,banks:/does not contact your banks/i},
   {lang:"ca",viejo:"Actualitza les despeses",hint:"Les despeses desades al núvol, també les de les notificacions, arriben soles en obrir l'app i en tornar-hi. No consulta els teus bancs.",cloud:/núvol/,notif:/notificacions/,banks:/no consulta els teus bancs/i},
 ]) test(`sin botón: volver a la app relee la nube sin consultar bancos y Filtros dice de cuándo son (${caso.lang})`,async({page})=>{
-  await seedLoggedInDashboard(page,{settings:{lang:caso.lang,autoPrices:false,theme:"green"},expenses:[]});
+  await seedLoggedInDashboard(page,{settings:{lang:caso.lang,autoPrices:false,theme:"green"},expenses:[GASTO_VIEJO]});
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible();
   await dismissNews(page);

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, gastosAbreFiltros } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, gastosAbreFiltros, GASTO_VIEJO } from "./fixtures.mjs";
 
 /* Plan › Recibos: abrir «¿Te llega?», Tus recibos y «Editar» sin fotogramas largos (10/11/2026).
    Lo que se hizo para la fluidez no se ve, así que aquí se vigila que no rompa nada sin avisar:
@@ -26,7 +26,7 @@ async function abrePlan(page) {
     }))).observe(document.body, { childList: true, subtree: true });
     if (document.body) mira(); else document.addEventListener("DOMContentLoaded", mira);
   });
-  await seedLoggedInDashboard(page, { __seedOnce: true, bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [], settings,
+  await seedLoggedInDashboard(page, { __seedOnce: true, bankTx: [], debts: [], flows: [], oneoffs: [], expenses: [GASTO_VIEJO], settings,
     accounts: [{ id: "bank", ent: "sabadell", role: "fijos", value: 3000 }],
     fixed: [recibo("luz", "Luz", 55, 3), recibo("nfx", "Netflix", 12.99, 25), recibo("agua", "Agua", 20, 26)] });
   await page.goto("/");

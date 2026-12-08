@@ -16,7 +16,7 @@
  */
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedLoggedInDashboard } from "./fixtures.mjs";
+import { seedLoggedInDashboard , GASTO_VIEJO } from "./fixtures.mjs";
 
 test.use({ viewport: { width: 375, height: 812 }, hasTouch: true });
 
@@ -50,7 +50,7 @@ async function arrastrar(cdp, page, { desde = 600, paso = 16, pasos = 24, espera
 }
 
 test("bajando DESPACIO con el dedo, la barra se esconde", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
   const cdp = await page.context().newCDPSession(page);
@@ -67,7 +67,7 @@ test("bajando DESPACIO con el dedo, la barra se esconde", async ({ page }) => {
 });
 
 test("y se esconde PRONTO, no al segundo siguiente", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
   const cdp = await page.context().newCDPSession(page);
@@ -79,7 +79,7 @@ test("y se esconde PRONTO, no al segundo siguiente", async ({ page }) => {
 });
 
 test("al volver a subir, la barra reaparece", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
   const cdp = await page.context().newCDPSession(page);
@@ -99,7 +99,7 @@ test("al volver a subir, la barra reaparece", async ({ page }) => {
 });
 
 test("el scroll de una página inactiva no oculta la navegación de la activa",async({page})=>{
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");await appLista(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   const gastos=page.locator(".track > .page").nth(1);
@@ -119,7 +119,7 @@ test("el scroll de una página inactiva no oculta la navegación de la activa",a
 });
 
 test("la pantalla recolocándose sola no esconde la barra", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
 
@@ -146,7 +146,7 @@ test("si Android CANCELA el scroll vertical, la barra sigue oculta y el estado q
      fondo, ese cancel debe conservar la barra como estaba: revelarla aquí era exactamente el
      segundo paso del rechazo 4.25.1.1. El estado de React se reconcilia después del stretch, pero
      cualquier render intermedio también debe respetar la ref visual. */
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
   const cdp = await page.context().newCDPSession(page);
@@ -230,7 +230,7 @@ test("★ al soltar se reconcilia; en el borde no se agenda un render tardío", 
 });
 
 test("la animación sigue siendo suave: la barra se va con transición, no de golpe", async ({ page }) => {
-  await seedLoggedInDashboard(page);
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");
   await appLista(page);
 

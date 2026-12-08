@@ -20,7 +20,7 @@
  *          guardar efectivo + tarjeta + Sabadell. Ahora un segmentado que guarda los MISMOS campos
  *          que antes: esto es dinero, así que se comprueba lo que queda guardado, no lo que se ve. */
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, gastosAbreGasto } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, gastosAbreGasto, GASTO_VIEJO } from "./fixtures.mjs";
 
 test.use({ hasTouch: true, isMobile: true });
 
@@ -29,7 +29,8 @@ const LETRAS = ["normal", "huge"];
 
 async function abreApuntar(page, { w, h, letra }) {
   await page.setViewportSize({ width: w, height: h });
-  await seedLoggedInDashboard(page, { settings: { autoPrices: false, theme: "green", budgetCycle: true, textSize: letra } });
+  // Con un gasto viejo: sin ninguno, Gastos no pinta su cabecera y la hoja no tiene línea de resumen que respetar (app vacía).
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO], settings: { autoPrices: false, theme: "green", budgetCycle: true, textSize: letra } });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
   await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });

@@ -219,6 +219,14 @@
       {
         "file": "src/modules/10-app-components.js",
         "function": "tabOrderOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ]
   },
@@ -110048,6 +110056,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cobradoAdelantado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -113334,6 +113350,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cobradoAdelantado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -149606,6 +149630,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true

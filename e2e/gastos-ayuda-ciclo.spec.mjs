@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosPeriodo, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, gastosRoot, gastosPeriodo, gastosAbreFiltros, gastosCierraFiltros , GASTO_VIEJO } from "./fixtures.mjs";
 
 // Gastos v5: el periodo ya no son botones en pantalla; se lee del atributo de la pantalla y se
 // elige en Filtros. Desde la tanda 2 la ayuda de Mi ciclo también vive ahí, junto al periodo
@@ -65,7 +65,7 @@ for(const caso of [
 
 test("sin nómina, plegar la ayuda conserva visible que el presupuesto usa el mes natural",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
-  await seedLoggedInDashboard(page,{budget:1000,settings:{autoPrices:false,theme:"green",lang:"es",budgetCycle:true},expenses:[]});
+  await seedLoggedInDashboard(page,{budget:1000,settings:{autoPrices:false,theme:"green",lang:"es",budgetCycle:true},expenses:[GASTO_VIEJO]});
   await abrirGastos(page);
   await gastosAbreFiltros(page);
   const card=page.getByTestId("gastos-cycle-help");

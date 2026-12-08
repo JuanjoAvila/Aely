@@ -1,6 +1,6 @@
 import {test,expect} from "@playwright/test";
 import { datosDeuda } from "./plan-ficha-helpers.mjs";
-import {seedLoggedInDashboard,dismissNews,estadoHeredado,padTeclea,ponCelda} from "./fixtures.mjs";
+import {seedLoggedInDashboard,dismissNews,estadoHeredado,padTeclea,ponCelda,GASTO_VIEJO} from "./fixtures.mjs";
 // En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
 // normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
 test.describe.configure({mode:"parallel"});
@@ -344,7 +344,7 @@ for(const scenario of [{kind:"debt",how:"save"},{kind:"debt",how:"x"},{kind:"goa
 // desmontarla de golpe (pasaba el onClose pelado a useBackClose).
 for(const scenario of [{kind:"debt",how:"back"},{kind:"debt",how:"x"},{kind:"debt",how:"save"},{kind:"goal",how:"back"},{kind:"apuntar",how:"back"},{kind:"filtros",how:"back"}])test(`cierre sin dedo (${scenario.kind}, ${scenario.how}): sale pausado, no de golpe`,async({page})=>{
  const {kind,how}=scenario;
- await open(page,"es",reviewRows,true);if(kind==="goal")await page.getByRole("tab",{name:"Metas",exact:true}).click();
+ await open(page,"es",kind==="filtros"?{...reviewRows,expenses:[GASTO_VIEJO]}:reviewRows,true);if(kind==="goal")await page.getByRole("tab",{name:"Metas",exact:true}).click();
  if(kind==="apuntar")await page.locator(".botnav-fab").evaluate(b=>b.click());
  else if(kind==="filtros"){await page.locator('.botnav-tab[data-tour="gastos"]').click();await page.locator('.page-scroll-host .gx-root').getByTestId("gastos-filtros").evaluate(b=>b.click());}
  else{ await page.locator(kind==="debt"?'[data-debt-id="debt"]':'[data-goal-id="goal"]').evaluate(b=>b.click());await page.locator('.rpt-sheet [data-act="ficha-editar"]').click(); }

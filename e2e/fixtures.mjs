@@ -2,6 +2,10 @@ import { expect } from "@playwright/test";
 // Las suites de listas relativas necesitan el mismo mes en Node y en la página.
 // Las pruebas con reloj explícito omiten este helper mediante la anotación own-clock.
 export const FIXTURE_NOW = Date.parse("2026-09-26T12:00:00Z");
+/** Un gasto viejo (enero de 2025) que no entra en ningún mes ni ciclo de los tests: sin un solo gasto, Gastos
+ *  ya no enseña cifra, margen, filtros ni secciones e Inicio pierde «Últimos movimientos» (app vacía, 08/12/2026).
+ *  Los tests que miran esas piezas, o necesitan recorrido de scroll, lo siembran para seguir midiendo lo suyo. */
+export const GASTO_VIEJO = { id: "e2e-viejo", date: "2025-01-15T12:00:00Z", amount: 3, category: "otros", ent: "sabadell", merchant: "Gasto viejo sintético" };
 
 /** Cartera como la del incidente de la 4.26.121 (13/10): todo existía antes de esta versión.
  *  Dos bienes heredados sin escalones, hipoteca y préstamo sin plazo con el ancla en el mes en
