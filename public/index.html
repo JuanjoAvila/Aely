@@ -823,11 +823,16 @@
      el dedo hace scroll. Con `transform` lo mueve el compositor. Lo de arriba (encoger dentro del
      propio borde) es por la ola de la WebView de Android y allí se queda. La caja acaba en el mismo
      sitio que encogida —su borde de arriba en el de la pantalla— y el + baja con su `top` igual. */
-  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden{
+  /* Y además se funde, como las barras de Safari (08/12/2026): con `opacity` el + que asomaba ya
+     no tiene que bajar aparte con `top`, que también es de maquetado; viaja dentro de la barra y
+     el compositor lo lleva todo. Recibos (`botnav-bills`) no se esconde nunca: fuera. */
+  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden:not(.botnav-bills){
     max-height:calc(73px + var(--safe-bottom));padding:8px 10px calc(10px + var(--safe-bottom));
-    transform:translate3d(0,100%,0);overflow:visible;clip-path:none;}
+    transform:translate3d(0,100%,0);opacity:0;overflow:visible;clip-path:none;}
+  html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden .botnav-fab{top:0;}
   @media (prefers-reduced-motion:no-preference){
-    html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),border-color .35s ease;}
+    html.mc-ios .app-shell.scroll-host-on .botnav .botnav-fab{transition:transform .18s var(--spring);}
+    html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .32s ease,border-color .35s ease;}
   }
   /* Tope: clase residual por si queda colgada de una beta anterior. Ya no se arma
      (parpadeaba al llegar arriba / al swipear tabs — 2026-08-05). */
@@ -2891,6 +2896,33 @@
     .mc-margen-izq{left:0;}
     .mc-margen-der{right:0;}
   }
+  /* iOS: el muelle de Apple (08/12/2026; lo genera `mcMuelle` en 00-core.js, aquí ya calculado con
+     la salida de la curva de siempre). Ajustes, las pantallas que entran de lado y el perfil que
+     crece desde el avatar se asientan con él y con las MISMAS duraciones que Android, para que el
+     ritmo de la app no cambie: cambia la forma, que sale con brío y frena sola. Sin `linear()`
+     (iPadOS anterior al 17.2) queda la curva de siempre. Lo lleva el compositor, no el rAF. */
+  html.mc-ios{--mc-muelle:cubic-bezier(.32,.72,0,1);}
+  @supports (transition-timing-function:linear(0, 1)){
+    html.mc-ios{--mc-muelle:linear(0,0.0859,0.1898,0.2977,0.4014,0.4965,0.5809,0.6542,0.7167,0.7694,0.8133,0.8495,0.8792,0.9033,0.9229,0.9387,0.9514,0.9615,0.9696,0.9761,0.9812,0.9852,0.9884,0.9909,0.9929,0.9945,0.9957,0.9966,0.9974,0.998,0.9984,0.9988,1);}
+  }
+  /* …y en iOS ni la sombra ni el radio se interpolan (08/12/2026). Fundir el `box-shadow` de un
+     panel de 520x1194 al cerrar Ajustes obligaba a WebKit a repintarlo entero en cada frame del
+     cierre. La sombra aparece de golpe al abrir (el panel aún está fuera) y se va de golpe al
+     acabar de cerrar (ya está fuera): un repintado en cada punta y a la vista lo mismo. No va en
+     un `::after` con opacidad porque el panel es el que hace scroll y el pseudo se iría con él.
+     El radio del perfil, igual: ya no figura en la transición, cambia una vez y no frame a frame. */
+  @media (prefers-reduced-motion:no-preference){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide:not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s linear .42s,clip-path .42s var(--mc-muelle);}
+    html.mc-ios:not(.reduce-motion) .settings-push.open:not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide.open:not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
+    html.mc-ios:not(.reduce-motion) .profile-pull{
+      transition:transform .48s var(--mc-muelle),opacity .26s ease,visibility 0s linear .48s;}
+    html.mc-ios:not(.reduce-motion) .profile-pull.open{
+      transition:transform .48s var(--mc-muelle),opacity .16s ease;}
+  }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo
      allí para lo mismo (auditoría 237, P2-10). */
@@ -4417,6 +4449,97 @@ function mcIsIOS(){
   return si;
 }
 try{ if(mcIsIOS()) document.documentElement.classList.add("mc-ios"); }catch(e){}
+
+/* ---------- Muelle estilo Apple (solo iOS, 08/12/2026) ----------
+   «Que fluya como en Android pero con animaciones de Apple, que se note premium» (08/12). Apple no
+   anima con curvas fijas sino con muelles: el panel SALE con la velocidad que llevaba el dedo y
+   frena solo, sin el parón inicial de una curva. CSS no tiene muelles, pero `linear()` (Safari
+   17.2) acepta la curva muestreada punto a punto, y así la sigue moviendo el compositor (120 Hz en
+   ProMotion) y no el rAF del hilo principal, que en WebKit va a 60.
+   `v0` = velocidad de salida en recorridos por duración (2,25 es la pendiente con la que sale la
+   cubic-bezier(.32,.72,0,1) de siempre); tope 9 = la rigidez: más rápido se pasaría del destino.
+   `rebote` (0..1) deja pasarse un pelo y volver, solo para lo pequeño (el toque): en un panel a
+   pantalla completa pasarse enseña el borde de lo que hay detrás. Sin `linear()`, la curva de
+   siempre. La variable `--mc-muelle` de shell.html es esta misma con v0=2,25, ya calculada. */
+var _mcMuelleCache={}, _mcLinearOk=null;
+function mcMuelle(v0, rebote){
+  if(_mcLinearOk==null){
+    try{ _mcLinearOk=!!(window.CSS&&CSS.supports&&CSS.supports("transition-timing-function","linear(0, 1)")); }catch(e){ _mcLinearOk=false; }
+  }
+  if(!_mcLinearOk) return rebote?"cubic-bezier(.3,1.25,.5,1)":"cubic-bezier(.32,.72,0,1)";
+  var z=rebote?Math.max(.4,1-rebote):1;
+  // Rigidez elegida para que a la duración le quede <0,1 % por recorrer: el final no se ve como corte.
+  var w=z>=1?9:7/z;
+  v0=Math.round(Math.max(0,Math.min(w,v0==null?2.25:v0))*4)/4;
+  var k=v0+"|"+z;
+  if(_mcMuelleCache[k]) return _mcMuelleCache[k];
+  var pts=[], i, t, e, x, wd=w*Math.sqrt(Math.max(0,1-z*z));
+  for(i=0;i<=32;i++){
+    t=i/32; e=Math.exp(-z*w*t);
+    x=z>=1 ? 1-(1+(w-v0)*t)*e : 1-e*(Math.cos(wd*t)+((z*w-v0)/wd)*Math.sin(wd*t));
+    pts.push(i===32?1:Math.round(x*10000)/10000);
+  }
+  return (_mcMuelleCache[k]="linear("+pts.join(",")+")");
+}
+
+/* ---------- Respuesta al toque estilo Apple (solo iOS, 08/12/2026) ----------
+   En Android cada toque vibra (`mcTickHaptic`); el iPad no tiene motor de vibración y el toque se
+   quedaba mudo. Lo visual sustituye al háptico: pestañas, botones y tarjetas encogen a 0,97 al
+   posar el dedo y vuelven con un rebote de muelle al soltar, como los botones de iOS.
+   - Con `scale` (la propiedad suelta) y WAAPI: no pisa el `transform` ni las transiciones que ya
+     tenga cada elemento, y lo compone la GPU.
+   - Espera 60 ms antes de encoger: si el dedo arranca un scroll o un swipe, no parpadea nada
+     (lo mismo que hace iOS con los toques dentro de una lista).
+   - Fuera lo que ya encoge por su cuenta con `:active` (filas, teclado, el +…) y lo grande: un
+     panel entero encogiendo no es un botón, es un mareo.
+   Un solo oyente pasivo en el documento: no hace esperar al scroll. */
+(function(){
+  try{
+    if(!mcIsIOS()) return;
+    var SEL='button,[role="button"],.botnav-tab,.chip,.v4-seg-btn,.v4-tocable';
+    var FUERA='.botnav-fab,.v4-keys button,.v4-bs-chip,.ae-opt,.ae-quitar,.rpt-btn,.v4-goal,.dbx-tile,.v4-mov,.v4-charge,.rpt-row,.v4-nogoal-row,[disabled],[aria-disabled="true"]';
+    var el=null, anim=null, reloj=0, x0=0, y0=0;
+    var quieto=function(){
+      var d=document.documentElement;
+      return d.classList.contains("reduce-motion") || (typeof mcReduced==="function" && mcReduced());
+    };
+    var suelta=function(rebota){
+      if(reloj){ clearTimeout(reloj); reloj=0; }
+      var t=el, a=anim; el=null; anim=null;
+      if(!t) return;
+      var desde=".97";
+      if(a){ try{ var s=getComputedStyle(t).scale; if(s&&s!=="none") desde=s; a.cancel(); }catch(e){} }
+      try{
+        // Sin encoger aún (toque rápido): el gesto entero de golpe, para que el toque se note.
+        t.animate(a?[{scale:desde},{scale:"1"}]:[{scale:"1"},{scale:".97",offset:.3},{scale:"1"}],
+          {duration:a?420:360,easing:rebota?mcMuelle(0,.3):mcMuelle(4)});
+      }catch(e){}
+    };
+    document.addEventListener("touchstart",function(e){
+      if(el) suelta(false);
+      if(!e.touches||e.touches.length!==1||quieto()) return;
+      var t=e.target&&e.target.closest?e.target.closest(SEL):null;
+      if(!t||t.closest(FUERA)||typeof t.animate!=="function") return;
+      if(t.offsetHeight>200) return;
+      el=t; x0=e.touches[0].clientX; y0=e.touches[0].clientY;
+      reloj=setTimeout(function(){
+        reloj=0;
+        if(!el) return;
+        try{ anim=el.animate([{scale:"1"},{scale:".97"}],{duration:200,easing:mcMuelle(4),fill:"forwards"}); }catch(e){}
+      },60);
+    },{passive:true,capture:true});
+    document.addEventListener("touchmove",function(e){
+      if(!el||!e.touches||!e.touches[0]) return;
+      // Se ha convertido en scroll o en swipe: vuelve sin rebote y sin el toque rápido.
+      if(Math.abs(e.touches[0].clientX-x0)>10||Math.abs(e.touches[0].clientY-y0)>10){
+        if(!anim){ if(reloj){ clearTimeout(reloj); reloj=0; } el=null; return; }
+        suelta(false);
+      }
+    },{passive:true,capture:true});
+    document.addEventListener("touchend",function(){ if(el) suelta(true); },{passive:true,capture:true});
+    document.addEventListener("touchcancel",function(){ if(el) suelta(false); },{passive:true,capture:true});
+  }catch(e){}
+})();
 
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
@@ -15592,7 +15715,7 @@ function PrimeraCuentaHero(){
    grupo antes de los 950 ms se quedaba viendo una cifra a medias (1518,65 por 1526,87, vídeo de la
    beta 4.26.150). Un número que no es el real es peor que no animar (AGENTS §1): se pinta la cifra
    real desde el primer frame y solo se anima el paso de un valor real a otro mientras se mira. */
-function useCountUp(target, ready){
+function useCountUp(target, ready, elRef){
   /* Un objetivo que no es un número (un `undefined` a medio cargar, un texto) dejaba la cifra en
      NaN («NaN €») y no volvía sola: el siguiente paso partía de NaN (UX-17). Sale 0, como un
      objetivo vacío. */
@@ -15608,6 +15731,23 @@ function useCountUp(target, ready){
     if(!ready||mcReduced()||shownRef.current===tgt){
       shownRef.current=tgt; setShown(tgt);
       return undefined;
+    }
+    /* iOS: la cifra NO cuenta frame a frame; llega ya hecha y ENTRA, como el «numericText» de las
+       apps de Apple (08/12/2026, «que fluya como en Android pero con animaciones de Apple»). Contar
+       es un re-render de la tarjeta entera en cada rAF, y en WebKit ese rAF va a 60 Hz y compite
+       con el primer gesto justo al quitar el splash. Subir y aparecer es `transform` + `opacity`:
+       lo mueve el compositor. Sin `elRef` (o en Android) sigue contando como siempre. */
+    const el=elRef&&elRef.current;
+    if(el && typeof el.animate==="function" && mcIsIOS()){
+      // Si baja, entra desde arriba: el gesto dice hacia dónde fue la cifra.
+      const sube=tgt>=shownRef.current;
+      shownRef.current=tgt; setShown(tgt);
+      let entra=null;
+      try{
+        entra=el.animate([{opacity:.25,transform:"translate3d(0,"+(sube?".32em":"-.32em")+",0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
+          {duration:560,easing:mcMuelle(4)});
+      }catch(e){}
+      return function(){ if(entra){ try{ entra.cancel(); }catch(e){} } };
     }
     let cancelado=false;
     const start=shownRef.current;
@@ -18071,7 +18211,9 @@ function NetWorthInfoSheet({open, rows, onClose}){
 function NetWorthNow({tt, simple, series, splashGone, vacio}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
-  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
+  // `amtRef`: en iOS la cifra entra subiendo en vez de contar (ver useCountUp). El aspecto en reposo es el mismo.
+  const amtRef=useRef(null);
+  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone, amtRef);
   series=series||[];
   const today=netWorthDay();
   const ranges=useMemo(function(){ return netWorthRanges(series,today); },[series,today]);
@@ -18145,7 +18287,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
       infoRows.length>0&&React.createElement("button",{type:"button",className:"v42-net-info","aria-label":t("v42_net_info_title"),"aria-haspopup":"dialog",onClick:function(){ setInfo(true); }},"i")
     ),
     active&&React.createElement("span",{className:"v42-net-date","data-testid":"inicio-net-date"},dateLabels[touch]),
-    React.createElement("div",{className:"v4-hero-amt num","data-tour":"hero-amt"},
+    React.createElement("div",{ref:amtRef,className:"v4-hero-amt num","data-tour":"hero-amt"},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
     !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown")),
     valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing")),
@@ -25378,7 +25520,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
 
   // La pantalla hija solo cambia la presentación. Los importes siguen saliendo de los mismos
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
-  const shownTotal=useCountUp(total,!!fullMode);
+  const totalRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
+  const shownTotal=useCountUp(total,!!fullMode,totalRef);
   const gainTotal=total-costTotal;
   // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
   const lastPriceMs=invDatosAtMs(state);
@@ -25521,7 +25664,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
         React.createElement("div",null,
           React.createElement("div",null,
             React.createElement("div",{className:"v4-micro"},t("iv_now")),
-            React.createElement("div",{className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
+            React.createElement("div",{ref:totalRef,className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
           React.createElement("div",{className:"curtoggle","aria-label":t("iv_currency"),style:{marginTop:12}},
             ["EUR","USD","GBP"].concat(["EUR","USD","GBP"].includes(invCur)?[]:[invCur]).map(function(c){
               return React.createElement("button",{key:c,type:"button",className:"curbtn"+(invCur===c?" on":""),"aria-label":CUR_SYM[c]||c,"aria-pressed":invCur===c,onClick:function(){ setInvCur(c); }},CUR_SYM[c]||c); }))),
@@ -48228,10 +48371,11 @@ function BillsAddWizard({step, setStep, form, setForm, banks, destinos, onClose,
 function CarteraHeroAmt({target}){
   const [carteraOn,setCarteraOn]=useState(false);
   useEffect(function(){ return mcOnCarteraActive(setCarteraOn); },[]);
-  const ph=eurParts(useCountUp(target, carteraOn));
+  const amtRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
+  const ph=eurParts(useCountUp(target, carteraOn, amtRef));
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
-  return React.createElement("div",{className:"serif num cartera-hero-amt"},
+  return React.createElement("div",{ref:amtRef,className:"serif num cartera-hero-amt"},
     ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 
@@ -53430,6 +53574,9 @@ function App(){
      y misma duración. `settleAnim` hace en iOS el papel de `settleRaf`: quien pregunta si hay un
      asiento en vuelo, o lo corta, pasa por `asentando()` / `cortarAsiento()`. */
   const settleAnim=useRef(null);
+  // Velocidad del dedo al soltar (px/ms), para que en iOS el muelle salga con ella. La deja onEnd
+  // y la consume el asiento siguiente: un asiento por toque de pestaña sale con la de siempre.
+  const velSuelta=useRef(0);
   const asentando=function(){ return !!(settleRaf.current||settleAnim.current); };
   const cortarAsiento=function(){
     if(settleRaf.current){ cancelAnimationFrame(settleRaf.current); settleRaf.current=0; }
@@ -53465,6 +53612,7 @@ function App(){
     if(asentando() && settleTo.current===i) return;   // ya vamos ahí: no reiniciar
     cortarAsiento();
     const gen=++settleGen.current;
+    const vDedo=velSuelta.current; velSuelta.current=0;
     settleTo.current=i;
     leaveScrollHost();   // animar con transform, no con left
     el.classList.remove("dragging");
@@ -53487,8 +53635,12 @@ function App(){
     const dur=420;
     if(mcIsIOS() && typeof el.animate==="function"){
       el.style.transform="translate3d("+toX+"px,0,0)";
+      /* Muelle de Apple que SALE con la velocidad del dedo (08/12/2026): con la curva fija, un
+         swipe rápido se frenaba al soltar y volvía a arrancar. `v0` en recorridos por duración;
+         por debajo de la pendiente de la curva de siempre (dedo lento o al revés), la de siempre. */
+      const v0=vDedo*dur/(toX-fromX);
       const anim=el.animate([{transform:"translate3d("+fromX+"px,0,0)"},{transform:"translate3d("+toX+"px,0,0)"}],
-        {duration:dur,easing:"cubic-bezier(.32,.72,0,1)"});
+        {duration:dur,easing:mcMuelle(v0>2.25?v0:2.25)});
       settleAnim.current=anim;
       anim.onfinish=function(){
         if(gen!==settleGen.current||settleAnim.current!==anim) return;
@@ -53838,6 +53990,7 @@ function App(){
         axis.current=null;
         endTopClearNow(true);
         if(nt!==tab) goTab(nt);
+        velSuelta.current=vel;
         asentarTrack(nt);
         return;
       }
