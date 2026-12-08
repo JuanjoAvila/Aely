@@ -12,7 +12,7 @@ const row={id:expense.id,fecha:expense.date,comercio:expense.merchant,importe:80
 const core=fs.readFileSync("src/modules/00-core.js","utf8");
 const body=core.match(/async confirmExpenseWithdrawal\(e, readState\)\{([\s\S]*?)\n    \},/)[1];
 const AsyncFunction=Object.getPrototypeOf(async function(){}).constructor;
-const method=new AsyncFunction("sb","isExpenseUuid","canRecognizeWithdrawal","withdrawalRowMatches","obConfirmedCanUpload","mcDataUid","e","readState",body);
+const method=new AsyncFunction("sb","isExpenseUuid","canRecognizeWithdrawal","withdrawalRowMatches","obConfirmedCanUpload","mcDataUid","resolveCategory","e","readState",body);
 function client(opts={}){
   const data=structuredClone(opts.row||row), ops=[];
   let updates=0;
@@ -35,7 +35,7 @@ function client(opts={}){
       return q;
     }}};
 }
-const run=(c,e=expense,readState=()=>({expenses:[e],fixed:[]}))=>method(c.sb,ctx.isExpenseUuid,ctx.canRecognizeWithdrawal,ctx.withdrawalRowMatches,ctx.obConfirmedCanUpload,ctx.mcDataUid,e,readState);
+const run=(c,e=expense,readState=()=>({expenses:[e],fixed:[]}))=>method(c.sb,ctx.isExpenseUuid,ctx.canRecognizeWithdrawal,ctx.withdrawalRowMatches,ctx.obConfirmedCanUpload,ctx.mcDataUid,ctx.resolveCategory,e,readState);
 let cases=0;
 async function check(name,fn){await fn();cases++;console.log("✓ "+name);}
 
@@ -47,6 +47,20 @@ await check("ACK solo cambia cat; UUID, banco, importe y saldo intactos",async()
   assert.deepEqual(update[2],{cat:"traspaso"});
   for(const kv of [["user_id","fixture-owner"],["id",expense.id],["source",row.source],["cat","otros"],["fecha",row.fecha],["importe",80],["comercio",row.comercio]])
     assert.ok(update[3].some(v=>v[0]===kv[0]&&v[1]===kv[1]),JSON.stringify(kv));
+});
+// #937 (iPhone de su madre): la nube guarda «otros» y la ficha enseña la categoría deducida del comercio.
+// Se compara lo que se ve; el UPDATE sigue atado a la categoría cruda. Otra categoría distinta sigue parando.
+await check("categoría deducida del comercio: confirma y el UPDATE va atado a la cruda",async()=>{
+  const merchant="MERCADONA SA",shown=ctx.resolveCategory("otros",merchant);
+  assert.notEqual(shown,"otros");
+  const e={...expense,merchant,category:shown},remote={...row,comercio:merchant};
+  const c=client({row:remote}),ack=await run(c,e);
+  assert.equal(ack.cat,"traspaso");
+  const update=c.ops.find(op=>op[0]==="update");
+  assert.ok(update[3].some(v=>v[0]==="cat"&&v[1]==="otros"));
+  const otra=client({row:remote});
+  await assert.rejects(run(otra,{...e,category:shown==="ocio"?"viajes":"ocio"}),/withdrawal category changed/);
+  assert.equal(otra.updates,0);
 });
 for(const [name,localRef,remoteRef] of [["fila legacy",true,false],["cliente legacy",false,true],["misma referencia",true,true]])
   await check(name+": retirada compatible conserva la fuente remota",async()=>{

@@ -2613,7 +2613,11 @@ const cloud = (function(){
       // El vínculo puede llegar mientras se consulta la fila: no neutralizar un pago compartido.
       if(!ready()) throw new Error("withdrawal unavailable");
       if(row.cat==="traspaso") return row;
-      if(row.cat!==e.category) throw new Error("withdrawal category changed");
+      /* La nube guarda «otros» y la app enseña la que deduce del comercio (`expenseFromRow`): se
+         compara lo que se ve con lo que se ve. Con la cruda, una fila así nunca pasaba a Traspaso
+         y sincronizar no lo arreglaba (#937, iPhone de su madre, 08/12/2026). El UPDATE sigue
+         atado a la categoría cruda leída. */
+      if(resolveCategory(row.cat,row.comercio||"")!==e.category) throw new Error("withdrawal category changed");
       const result=await sb.from('expenses').update({cat:"traspaso"})
         .eq('user_id',mcDataUid(session)).eq('id',e.id).eq('source',row.source).eq('cat',row.cat)
         .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio).select(cols);
