@@ -26,6 +26,7 @@ async function abre(page, estado) {
 const pestana = (page, tour) => page.locator('.botnav-tab[data-tour="' + tour + '"]').click();
 const plan = async (page, seg) => { await pestana(page, "plan"); await page.locator('.page-scroll-host .v4-seg-btn[data-seg="' + seg + '"]').click(); };
 const raiz = (page) => page.locator(".page-scroll-host");
+const segmento = (page, seg) => page.locator('.page-live .v4-screen > [data-seg="' + seg + '"]');
 
 test("cuenta nueva: cada pantalla vacía tiene una sola salida y ninguna cifra a cero", async ({ page }) => {
   await abre(page, VACIO);
@@ -48,10 +49,10 @@ test("cuenta nueva: cada pantalla vacía tiene una sola salida y ninguna cifra a
   // Gastos: solo el título, una línea y Apuntar.
   await pestana(page, "gastos");
   const gx = raiz(page).locator(".gx-root");
-  await expect(gx.locator('[data-testid="gastos-vacio"][data-vacia="1"]')).toContainText("Aquí saldrá cada gasto");
+  await expect(gx.locator('[data-testid="gastos-vacio"][data-vacia="1"]')).toHaveText(/^Aquí saldrán tus gastos\./);
   await expect(gx.locator(".gx-num, .searchbar, [data-testid='gastos-estado'], [data-testid='gastos-filtros']")).toHaveCount(0);
 
-  // Plan: Deudas con su vacío (sin «0,00 €» en rojo), Recibos dice qué hace el botón, Metas sin «0 €».
+  // Plan: Deudas con su vacío (sin «0,00 €» en rojo), Recibos dice qué hace el botón, Metas con una sola acción.
   await plan(page, "deudas");
   await expect(raiz(page).getByTestId("debts-vacio")).toContainText("Sin deudas");
   await expect(raiz(page).getByTestId("debts-summary")).toHaveCount(0);
@@ -59,8 +60,14 @@ test("cuenta nueva: cada pantalla vacía tiene una sola salida y ninguna cifra a
   await plan(page, "recibos");
   await expect(raiz(page).getByTestId("plan-empezar")).toHaveText("Añadir un recibo");
   await plan(page, "metas");
-  await expect(raiz(page).getByTestId("mb-cifra-emergencia")).toHaveText("—");
-  await expect(raiz(page).getByTestId("mb-sub-emergencia")).toHaveText("Con un mes de gastos");
+  // Ni «Lo básico» (colchón y Libertad a «—» con un «+» cada una) ni el vacío repetido debajo: un botón y ya.
+  const metas = segmento(page, "metas");
+  await expect(metas.getByTestId("metas-vacio")).toContainText("Aún no tienes metas");
+  await expect(metas.locator("button:not(.v4-seg-btn)")).toHaveCount(1);
+  await expect(metas.locator('[data-testid="metas-basico"], .v4-goal-first, .empty')).toHaveCount(0);
+  await metas.getByTestId("metas-vacio").locator('[data-act="goal-first"]').click();
+  await expect(page.locator('.v4-sheet.rpa[data-testid="goal-add-form"]')).toBeVisible();
+  await page.reload(); await expect(page.locator(".botnav")).toBeVisible(); await dismissNews(page);
 
   // Cartera: una fila en vez de tres cabeceras vacías; al tocarla salen las de siempre.
   await pestana(page, "cartera");
@@ -83,6 +90,10 @@ test("con datos no aparece ningún vacío nuevo y todo sale como siempre", async
   await plan(page, "deudas");
   await expect(raiz(page).getByTestId("debts-summary")).toBeVisible();
   await expect(raiz(page).getByTestId("debts-vacio")).toHaveCount(0);
+  await plan(page, "metas");
+  await expect(segmento(page, "metas").getByTestId("metas-basico")).toBeVisible();
+  await expect(segmento(page, "metas").locator(".v4-goal-first")).toBeVisible();
+  await expect(segmento(page, "metas").getByTestId("metas-vacio")).toHaveCount(0);
   await pestana(page, "cartera");
   await expect(raiz(page).getByTestId("cartera-mas")).toHaveCount(0);
   await expect(raiz(page).locator('[data-act="asset-add"]')).toBeVisible();

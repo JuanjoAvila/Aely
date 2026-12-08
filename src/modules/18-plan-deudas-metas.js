@@ -308,6 +308,15 @@ function RptAnadir({act,label,onClick}){
   return React.createElement("button",{type:"button",className:"link pr6-mg-add","data-act":act,"aria-label":label,onClick:onClick},
     React.createElement("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.6,strokeLinecap:"round","aria-hidden":"true"},React.createElement("path",{d:"M12 5v14M5 12h14"})),t("mg_anadir"));
 }
+// La tarjeta del segmento vacío de Plan (Deudas y Metas), la misma de Recibos: un título y una sola acción.
+function rptVacio(testid,titulo,cta){
+  return React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":testid},
+    React.createElement("span",{className:"pr6-onb-ico","aria-hidden":"true"},
+      React.createElement("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round"},
+        React.createElement("path",{d:"M12 5v14M5 12h14"}))),
+    React.createElement("span",{className:"pr6-onb-t"},React.createElement("span",{className:"serif pr6-onb-n"},titulo)),
+    cta && React.createElement("button",{type:"button",className:"pr6-cta","data-act":cta.act,onClick:cta.onClick},cta.label));
+}
 function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShowArchive,tabs,onAdd,onInfo}){
   const hoy=madridYmdParts(Date.now());
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
@@ -315,12 +324,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
      había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
   if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt"},
     tabs,
-    React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"debts-vacio"},
-      React.createElement("span",{className:"pr6-onb-ico","aria-hidden":"true"},
-        React.createElement("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round"},
-          React.createElement("path",{d:"M12 5v14M5 12h14"}))),
-      React.createElement("span",{className:"pr6-onb-t"},React.createElement("span",{className:"serif pr6-onb-n"},t("rpt_d_vacio"))),
-      onAdd && React.createElement("button",{type:"button",className:"pr6-cta","data-act":"debt-add",onClick:onAdd},t("db_add"))));
+    rptVacio("debts-vacio",t("rpt_d_vacio"),onAdd&&{act:"debt-add",label:t("db_add"),onClick:onAdd}));
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
   const porId={}; r.deudas.forEach(function(x){ porId[x.id]=x; });
   // La que acaba este mes (saldo 0 tras su última cuota) sigue en el mes mientras el reparto la cuente (`debtCuentaEnMes`, 07).
@@ -397,12 +401,17 @@ function RptMetaFicha({g,state,h,onClose}){
       gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null,
       g.fromBank?rptKv(t("rpt_m_banco"),entOf(g.fromBank).label):null));
 }
-function RptMetasVista({state,set,totals,goals,h,tabs,onAdd,onInfo,onOferta}){
+function RptMetasVista({state,set,totals,goals,vacia,h,tabs,onAdd,onInfo,onOferta}){
   const res=useMemo(function(){ return metasResumen(state); },[state.goals,state.expenses,state.deleted,state.settings,state.reservaLog,state.fixed,state.debts,state.accounts,state.obAccounts,state.obLabels]);
   // El colchón y la Libertad viven en «Lo básico»: no se repiten en las listas de abajo.
   const normales=goals.filter(function(g){ return !metaKindDe(g); });
   const basico=React.createElement(MbBasico,{state:state,totals:totals,h:h});
   const ofertas=React.createElement(MbOfertas,{state:state,set:set,onCrear:onOferta});
+  /* Con la app vacía «Lo básico» no tiene nada que calcular: el colchón y la Libertad salían con «—», el mismo
+     subtítulo y un «+» cada una, encima de «Crear mi primera meta» (tres salidas para lo mismo). Queda la tarjeta de
+     Deudas y Recibos con UNA acción (crítica de la app vacía, 08/12/2026). El vacío se decide en Goals (`vacia`). */
+  if(vacia) return React.createElement("div",{className:"rpt"},tabs,
+    rptVacio("metas-vacio",t("gl_empty_t"),onAdd&&{act:"goal-first",label:t("gl_first"),onClick:onAdd}));
   // Sin ninguna meta todavía no hay cabecera que sumar: el selector, «Lo básico» y las ofertas; el vacío lo pone Goals.
   if(!goals.length) return React.createElement("div",{className:"rpt"},tabs,basico,ofertas);
   const abiertas=normales.filter(function(g){ return !g.done&&goalPct(metaConAportes(g,state))<100; }), hechas=normales.filter(function(g){ return abiertas.indexOf(g)<0; });
