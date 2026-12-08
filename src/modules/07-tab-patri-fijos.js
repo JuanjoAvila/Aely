@@ -822,7 +822,56 @@ const dayOf=(e)=> (e&&e.day)||null;
 // Deudas sin día explícito: día 1 (entran en el motor de líquido como los fijos; antes quedaban
 // fuera hasta cerrar mes — bug #2 «deuda no dinámica»).
 // Con año y mes, el día de ESE mes (`diaDelMes`); sin ellos, el guardado (la ficha lo edita tal cual).
-function debtChargeDay(d,y,m){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1; return y ? diaDelMes(n,y,m) : n; }
+// Con el estado (`s`), el día que cobra el banco de verdad si no es el escrito (`debtDiaBanco`).
+function debtChargeDay(d,y,m,s){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1; if(!y) return n;
+  const b=s&&dd!=null?debtDiaBanco(s,d,y,m):null; return diaDelMes(b?b.dia:n,y,m); }
+/* EL DÍA QUE COBRA EL BANCO (fallo real 08/12/2026: «Coche» con día 2 que VW Bank cobra el 9; el 8
+   Recibos ya decía «Sin cargo del banco»). Con cargos de meses anteriores vinculados a la deuda
+   (`debtId`, Gastos › Deudas), manda el día de los últimos (hasta 3 meses, el más repetido; empate, el
+   más reciente) cuando se aleja más de DEBT_DIA_BANCO_MARGEN días del escrito: dentro de ese margen
+   el escrito ya vale. Es la regla de TODO lo que cuenta la cuota por calendario (Recibos, Inicio,
+   saldo, «¿Te llega?»), no una segunda. → {dia, escrito, seguidos} o null si manda el escrito.
+   `seguidos` = cuántos de los últimos meses con cargo, sin hueco, cobró ese día (±1): con 2 se
+   propone cambiar el día en la deuda. */
+const DEBT_DIA_BANCO_MARGEN=2;
+const debtDiaBancoCache=new WeakMap();
+function debtDiasVinculados(s){
+  const xs=s&&s.expenses; if(!Array.isArray(xs)) return {};
+  const del=expenseDeletedSet(s), c=debtDiaBancoCache.get(xs);
+  if(c&&c.del===del) return c.out;
+  const out={};
+  xs.forEach(function(x){
+    if(!x||x.debtId==null||x.category!=="deudas"||x.possibleDup||!(Number(x.amount)>0)) return;
+    if(x.status&&String(x.status).toUpperCase()!=="BOOK") return;
+    const ds=String(x.date||"").slice(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||expenseIsTombstoned(x,del)) return;
+    // Por mes, el último cargo: a trozos, el que completa la cuota.
+    const k=x.debtId, mes=ds.slice(0,7), o=out[k]||(out[k]={});
+    if(!o[mes]||ds>o[mes]) o[mes]=ds;
+  });
+  debtDiaBancoCache.set(xs,{del:del,out:out});
+  return out;
+}
+function debtDiaBanco(s,d,y,m){
+  const escrito=cleanDay(dayOf(d)); if(!s||!d||d.id==null||escrito==null||!y||!(m>=1&&m<=12)) return null;
+  const meses=debtDiasVinculados(s)[d.id]; if(!meses) return null;
+  const ini=y+"-"+String(m).padStart(2,"0"), tope=(y*12+m)-6;
+  const ult=Object.keys(meses).filter(function(k){ const p=k.split("-").map(Number); return k<ini&&p[0]*12+p[1]>=tope; }).sort().reverse().slice(0,3);
+  if(!ult.length) return null;
+  const dias=ult.map(function(k){ return Number(meses[k].slice(8,10)); }), n={};
+  dias.forEach(function(x){ n[x]=(n[x]||0)+1; });
+  // El más repetido; empate, el más reciente (los días van del más nuevo al más viejo).
+  const dia=dias.reduce(function(a,x){ return n[x]>n[a]?x:a; },dias[0]);
+  if(Math.abs(dia-escrito)<=DEBT_DIA_BANCO_MARGEN) return null;
+  // Meses seguidos (sin hueco) más recientes con ese día (±1).
+  let seguidos=0;
+  for(let i=0;i<ult.length;i++){
+    const p=ult[i].split("-").map(Number), prev=i?ult[i-1].split("-").map(Number):null;
+    if(prev&&prev[0]*12+prev[1]-(p[0]*12+p[1])!==1) break;
+    if(Math.abs(dias[i]-dia)>1) break;
+    seguidos++;
+  }
+  return {dia:dia, escrito:escrito, seguidos:seguidos};
+}
 /* LO COBRADO Y LO QUE FALTA DE LA CUOTA DEL MES, para Inicio y sus totales (relevo de cobros parciales,
    1/12/2026). Antes Inicio la daba por pagada en cuanto pasaba su día, también con 195 de 660 cobrados:
    salía de «Próximos» y del previsto con 465 € aún por salir del banco, mientras Recibos y Plan ya
@@ -831,7 +880,7 @@ function debtChargeDay(d,y,m){ const dd=dayOf(d), n=(dd!=null && dd>0) ? dd : 1;
 function debtCuotaPartes(s,d,y,m,today){
   const q=debtCuotaIn(d,y,m), st=s?debtPaymentState(s,d,y,m,today):null;
   if(st&&!st.paid&&st.parcial){ const falta=cuotaFaltaDe(q,st.parcial); return {paid:false,pagado:Math.round((q-falta)*100)/100,falta:falta}; }
-  const paid=!!(st&&st.paid) || debtChargeDay(d,y,m)<=today;
+  const paid=!!(st&&st.paid) || debtChargeDay(d,y,m,s)<=today;
   return {paid:paid,pagado:paid?q:0,falta:paid?0:q};
 }
 function isDebtPaidThisMonth(d,today,s,y,m){ return debtCuotaPartes(s,d,y,m,today).paid; }
@@ -1222,7 +1271,7 @@ function monthNetForAccount(s, ent, y, m, t){
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){

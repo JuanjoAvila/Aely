@@ -1278,6 +1278,8 @@ function debtPaymentState(s,d,y,m,today){
   var unique=!!d.id&&(s.debts||[]).filter(function(other){ return other.id===d.id; }).length===1;
   var deleted=expenseDeletedSet(s),end=new Date(y,m-1,today,23,59,59).getTime();
   var ultima=debtUltimaViva(d,y,m);
+  // El día que se espera el cobro: el del banco si cobra otro (`debtDiaBanco`, fallo real 08/12).
+  var esperado=day==null?null:debtChargeDay(d,y,m,s);
   // Lo que hace falta para que una fila cuente como cobro de esta deuda, sea la cuota o un trozo.
   var base=function(x){
     if(!unique||day==null) return false;
@@ -1356,12 +1358,12 @@ function debtPaymentState(s,d,y,m,today){
   if(trozos.length){
     var cts=trozos.reduce(function(a,r){ return a+Math.round(Number(r.amount)*100); },0),tc=Math.round(target*100);
     var ult=trozos[trozos.length-1],ultMes=String(ult.date).slice(0,7)===ym;
-    if(aMano?centimosRedondeo(target,cts/100):cts>=tc||recAmtClose(target,cts/100)) return {paid:true,day:ultMes?recDay(ult.date):day,paidBank:expenseBankOf(ult),paidAmount:cts/100,expense:ult};
-    return {paid:false,day:day,paidBank:null,paidAmount:null,expense:null,parcial:{pagado:cts/100,falta:(tc-cts)/100,cuota:target,filas:trozos}};
+    if(aMano?centimosRedondeo(target,cts/100):cts>=tc||recAmtClose(target,cts/100)) return {paid:true,day:ultMes?recDay(ult.date):esperado,paidBank:expenseBankOf(ult),paidAmount:cts/100,expense:ult};
+    return {paid:false,day:esperado,paidBank:null,paidAmount:null,expense:null,parcial:{pagado:cts/100,falta:(tc-cts)/100,cuota:target,filas:trozos}};
   }
   // La ÚLTIMA cuota solo la paga un cargo real (`debtUltimaViva`, 07): su día pasado sin cobro es una
   // cuota vencida, no una deuda terminada (feedback 29/11/2026, el gimnasio).
-  return {paid:!!x||day!=null&&day<=today&&!ultima,day:sameMonth?recDay(x.date):day,
+  return {paid:!!x||esperado!=null&&esperado<=today&&!ultima,day:sameMonth?recDay(x.date):esperado,
     paidBank:x?expenseBankOf(x):null,paidAmount:x?Number(x.amount):null,expense:x};
 }
 /* Lectura de presentación: el calendario financiero sigue descontando vencimientos,

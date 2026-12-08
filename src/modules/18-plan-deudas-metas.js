@@ -254,6 +254,8 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
   const e=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const paso=e.pasos.find(function(x){ return x.id===d.id; });
   const day=cleanDay(dayOf(d)), desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
+  // El banco cobra otro día dos meses seguidos (`debtDiaBanco`, fallo real 08/12): se propone cambiarlo.
+  const banco=day!=null&&bal>0.005?debtDiaBanco(state,d,hoy.y,hoy.m):null, proponDia=banco&&banco.seguidos>=2?banco.dia:null;
   const [datos,setDatos]=useState(false);
   const viva=bal>0.005;
   const cierra=useRef(null);
@@ -270,6 +272,10 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-poner-dia",onClick:function(){ onClose(); h.ponerDia(d); }},t("rpt_d_poner_dia"))),
+    proponDia!=null&&React.createElement("div",{className:"rpt-kv","data-testid":"debt-dia-banco",style:{marginTop:10}},React.createElement("span",null,tf("rpt_d_banco_dia",{d:proponDia})),
+      React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-dia-banco",onClick:function(){
+        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?Object.assign({},x,{day:proponDia}):x; })}); });
+      }},tf("rpt_d_banco_ok",{d:proponDia}))),
     desc&&desc.amt>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-descuento"},tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")})),
     descuentoDescuadreGuardado(state,d)&&React.createElement("button",{type:"button",className:"chip","data-act":"debt-descuadre",style:{alignSelf:"flex-start",marginTop:6},
       onClick:function(){ descuentoAjustarGuardado(state,set,d); }},t("rp6_no_cuadra")),

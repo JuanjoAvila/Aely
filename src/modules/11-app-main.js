@@ -3404,8 +3404,8 @@ function App(){
       if(!debtActive(d)||!(d.monthly>0)) return;
       const cp=debtCuotaPartes(state,d,cy,cm,td);
       if(cp.paid) return;
-      if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm))) return;
-      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm)};
+      if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
+      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
       c.eve=eveOf(c,d.account); charges.push(c);
     });
     const fired=[];
@@ -3464,7 +3464,7 @@ function App(){
         if(!debtActive(d) || !(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,today);
         if(cp.paid) return;
-        if(debtChargeDay(d,cy,cm)-today!==1) return;
+        if(debtChargeDay(d,cy,cm,state)-today!==1) return;
         const msg=messageOf("debt_"+d.id,d.name,cp.falta);
         notify("_rc1_debt_"+d.id+"_"+ym, msg.title, msg.body, "debt_"+d.id);
       });
@@ -3491,7 +3491,7 @@ function App(){
       });
       if(today!==fin) return;
       (state.debts||[]).forEach(function(d){
-        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm)!==1) return;
+        if(!debtActive(d)||!(d.monthly>0)||debtChargeDay(d,ny,nm,state)!==1) return;
         const cp=debtCuotaPartes(state,d,ny,nm,0);
         if(cp.paid||!(cp.falta>0)) return;
         if(cobradoAdelantado(state,accOf(d),d.name,cp.falta,cy,cm,today,1)) return;

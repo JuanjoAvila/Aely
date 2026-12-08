@@ -333,6 +333,7 @@ const steps = [
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
+  ["dia-cobro-real", ["node", "--test", "tests/dia-cobro-real.test.mjs"]],
   ["recibos-238-fijos-dobles", ["node", "--test", "tests/recibos-238-fijos-dobles.test.mjs"]],
   ["recibos-240-saldo", ["node", "--test", "tests/recibos-240-saldo.test.mjs"]],
   ["saldos-240", ["node", "--test", "tests/saldos-240.test.mjs"]],
