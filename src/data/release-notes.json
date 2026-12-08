@@ -16,7 +16,10 @@
         "Al empezar, cada pantalla vacía te dice qué hacer con un solo toque, sin cifras a cero.",
         "Gastos sin movimientos enseña solo «Apuntar un gasto»; Deudas sin deudas, «Añadir deuda».",
         "Cartera vacía agrupa efectivo, bienes e inversiones en una sola fila.",
-        "Apuntar sugiere categorías de uso diario hasta tu primer gasto."
+        "Apuntar sugiere categorías de uso diario hasta tu primer gasto.",
+        "En iPad y pantallas grandes, deslizar en los lados vacíos también cambia de pestaña, y Ajustes se abre arrastrando desde el borde de la pantalla.",
+        "Al abrir Ajustes en iPad, el panel ya no asoma por fuera de la app.",
+        "En iPhone y iPad, los cambios de pestaña, la barra de abajo y el fondo del perfil se mueven con más suavidad."
       ],
       "en": [
         "In Spending > Categories, «All categories» opens the whole catalogue with its subcategories; Fair goes under Leisure and Real-Debrid, AllDebrid or Crunchyroll go to Subscriptions.",
@@ -26,7 +29,10 @@
         "When you start, every empty screen tells you what to do in one tap, with no zero amounts.",
         "Spending with no activity shows just “Add an expense”; Debts with none, “Add debt”.",
         "An empty Wallet groups cash, property and investments in a single row.",
-        "Add suggests everyday categories until your first expense."
+        "Add suggests everyday categories until your first expense.",
+        "On iPad and large screens, swiping on the empty sides also switches tabs, and Settings opens by dragging from the edge of the screen.",
+        "When opening Settings on iPad, the panel no longer peeks outside the app.",
+        "On iPhone and iPad, tab changes, the bottom bar and the profile background move more smoothly."
       ],
       "ca": [
         "A Despeses > Categories, «Totes les categories» obre el catàleg sencer amb les seves subcategories; Fira entra a Oci i Real-Debrid, AllDebrid o Crunchyroll van a Subscripcions.",
@@ -36,7 +42,10 @@
         "En començar, cada pantalla buida et diu què fer amb un sol toc, sense xifres a zero.",
         "Despeses sense moviments mostra només «Apunta una despesa»; Deutes sense deutes, «Afegeix deute».",
         "La Cartera buida agrupa efectiu, béns i inversions en una sola fila.",
-        "Apuntar suggereix categories del dia a dia fins a la primera despesa."
+        "Apuntar suggereix categories del dia a dia fins a la primera despesa.",
+        "A l'iPad i a les pantalles grans, lliscar pels costats buits també canvia de pestanya, i Configuració s'obre arrossegant des de la vora de la pantalla.",
+        "En obrir Configuració a l'iPad, el panell ja no treu el cap fora de l'app.",
+        "A l'iPhone i a l'iPad, els canvis de pestanya, la barra de baix i el fons del perfil es mouen amb més suavitat."
       ]
     },
     "tandas": []

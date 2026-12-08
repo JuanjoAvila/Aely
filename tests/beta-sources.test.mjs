@@ -7203,7 +7203,7 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
   assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto, también los pasos de las tandas vivas");
   assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
-  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,8,lang+": cuatro puntos familiares y los cuatro de la app vacía (ios/pulido-vacia)");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,11,lang+": cuatro puntos familiares, los cuatro de la app vacía (ios/pulido-vacia) y los tres del iPad (ios/pulido-fluidez)");
   const registro=JSON.parse(source("scripts/beta-sources.json"));
   // f860b (870632dc5) trae `cobradoAdelantado` a la víspera: los cuatro alcances que la leen la vigilan al final de `web`.
   assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
