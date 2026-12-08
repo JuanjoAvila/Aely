@@ -4725,10 +4725,11 @@ function ownTransferIndex(s,e,deleted){
   });
   return {ids:ids,buckets:buckets,days:days,deleted:deleted===undefined?expenseDeletedSet(s):deleted};
 }
+// La misma ventana que el traspaso que se reconoce solo (`TRASPASO_VENTANA_DIAS`, 08): con dos, uno se ofrecía y el otro no.
 function ownTransferNear(context,e){
   const banks=context.buckets.get(-ownTransferCents(e)),day=context.days.has(e)?context.days.get(e):ownTransferDay(e),rows=[];
   if(!banks||!Number.isFinite(day))return rows;
-  banks.forEach(function(dates,bank){if(bank!==e.ent)for(let d=day-2;d<=day+2;d++){
+  banks.forEach(function(dates,bank){if(bank!==e.ent)for(let d=day-TRASPASO_VENTANA_DIAS;d<=day+TRASPASO_VENTANA_DIAS;d++){
     const found=dates.get(d);if(found)found.forEach(function(x){rows.push(x);});
   }});
   return rows;

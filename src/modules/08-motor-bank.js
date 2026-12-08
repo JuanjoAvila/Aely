@@ -1996,7 +1996,7 @@ function teDebenRecibidoMes(s,y,m,today){
    palabra de cómo la llamas tú, sin tildes: «Íria» casa con «TRANSFERENCIA IRIA …», venga del
    extracto o del aviso del móvil) y el importe es razonable. Lo que NO es dinero suyo, aunque lleve
    su nombre (revisión de dinero, NO-GO 11/11/2026):
-   - tu propio dinero: un traspaso entre tus bancos (la salida del mismo importe en otro banco, ±2
+   - tu propio dinero: un traspaso entre tus bancos (la salida del mismo importe en otro banco, ±3
      días) o un concepto a nombre del titular (dos palabras del perfil que no son de la persona, o
      «yo mismo / cuenta propia», la misma regla de las aportaciones en 02): una persona con tu
      nombre de pila casaba con la transferencia que te haces tú desde otro banco;
@@ -6000,14 +6000,17 @@ function aNombreDelTitular(s,e){
    como ingreso y la cabecera enseñó ese neto como si fuera gasto. Dejó de usar la app.
    Se DERIVA en cada lectura y no se escribe: ni fila, ni nube, ni saldo (`expenseCountsCash` no lo mira),
    así que si la regla se equivoca, quitarla deja los datos como estaban. Solo se empareja lo inequívoco:
-   · una salida y una entrada, mismo céntimo, en dos bancos DISTINTOS tuyos, a ±2 días civiles;
+   · una salida y una entrada, mismo céntimo, en dos bancos DISTINTOS tuyos, a ±3 días civiles (eran ±2:
+     una transferencia ordinaria hecha en viernes llega el lunes o el martes y se quedaba como gasto e
+     ingreso a la vez — caso real del 08/12/2026, «PAGO TRANSFERENCIAS» de 2.700 € en CaixaBank);
    · únicas en los dos sentidos, contando TODA fila viva del importe (también las que no serían aptas:
      un cobro de un tercero por lo mismo crea la duda, y con duda no se empareja);
    · la entrada, sin nombre o a nombre del titular, y sin rastro de nómina, Bizum ni de un ingreso de Plan;
    · la salida, ya marcada traspaso, o en «Otros» y dirigida a ti, a ese banco o sin beneficiario.
    Lo que él decidió manda: «no es un traspaso» (`traspasoPropioNoPon`) rompe la pareja en los dos móviles. */
-const TRASPASO_VENTANA_DIAS=2;
-const TRASPASO_SOLO_RE=/^(?:transferencias?|transfer|traspasos?|transf)(?: (?:emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online))*$/;
+const TRASPASO_VENTANA_DIAS=3;
+// «PAGO TRANSFERENCIAS» es como titula CaixaBank la salida sin beneficiario: no nombra a nadie, igual que «TRANSFERENCIA».
+const TRASPASO_SOLO_RE=/^(?:pagos? )?(?:transferencias?|transfer|traspasos?|transf)(?: (?:emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online))*$/;
 const TRASPASO_DE_RE=/^(?:transferencias?|transfer|traspasos?|transf)(?: (?:recibida|emitida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online))* (?:de|desde|from) /;
 const traspasosPropiosCache=new WeakMap();
 function traspasoPalabras(x){ return recNorm(x).split(" ").filter(function(k){ return k.length>=2&&!DEBEN_PALABRAS_NO[k]; }).sort().join(" "); }
