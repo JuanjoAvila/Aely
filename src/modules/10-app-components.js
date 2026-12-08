@@ -2586,6 +2586,8 @@ const SET_ICO=(function(){
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
+    // El de cerrar sesión con la flecha hacia dentro: las dos puertas de la cuenta se reconocen.
+    signin:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M4 12h11"}],["path",{d:"M11 8l4 4-4 4"}]],
     delacc:[["path",{d:"M4 7h16"}],["path",{d:"M9 7V4h6v3"}],["path",{d:"M6 7l1 13h10l1-13"}]],
     // Dos personas: compartir la cartera con otro correo (19-compartir-datos.js).
     datosshare:[["circle",{cx:9,cy:8,r:3.5}],["path",{d:"M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"}],["circle",{cx:17,cy:9,r:2.8}],["path",{d:"M17 14.2c2.6.3 4.5 2.4 4.5 5.3"}]]

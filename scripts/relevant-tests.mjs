@@ -813,7 +813,10 @@ export const E2E_MAP = [
     "e2e/ajustes-puertas.spec.mjs",
     // Notificaciones rehecha (16/11): cada interruptor sigue guardando su clave y el permiso abre Android.
     "e2e/ajustes-notificaciones.spec.mjs",
+    // Sin sesión Ajustes no tenía por dónde entrar (iPad, 08/12): fila «Iniciar sesión» y su login.
+    "e2e/ajustes-entrar.spec.mjs",
   ] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/ajustes-entrar.spec.mjs"] },
   { file: "src/modules/12-boot.js", specs: ["e2e/splash.spec.mjs", "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs"] },
   { file: "src/modules/13-hogar.js", specs: ["e2e/cartera-orden-hogar.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: [ "e2e/fin31-cartera-moneda.spec.mjs", "e2e/ux16-ajustador.spec.mjs", "e2e/ux16-round9-haptics.spec.mjs",
