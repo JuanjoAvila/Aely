@@ -1,5 +1,35 @@
 [
   {
+    "v": "4.26.288",
+    "d": "2026-12-08",
+    "t": {
+      "es": "Más suave en iPhone y iPad",
+      "en": "Smoother on iPhone and iPad",
+      "ca": "Més suau a l'iPhone i l'iPad"
+    },
+    "items": {
+      "es": [
+        "Con la app vacía, el «+» abre un recorrido corto de 4 pasos.",
+        "En iPhone y iPad, la bienvenida ya no promete avisos, y Ajustes trae el Atajo (solo en iOS).",
+        "Desde Ajustes ya se puede iniciar sesión aunque se haya empezado sin cuenta.",
+        "En iPad y iPhone las pantallas se mueven con la suavidad de iOS y los botones responden al tocarlos."
+      ],
+      "en": [
+        "With an empty app, the «+» opens a short 4-step tour.",
+        "On iPhone and iPad, the welcome no longer promises alerts, and Settings brings the Shortcut (iOS only).",
+        "You can now sign in from Settings, even if you started without an account.",
+        "On iPad and iPhone, screens now move with iOS smoothness and buttons respond to your touch."
+      ],
+      "ca": [
+        "Amb l'app buida, el «+» obre un recorregut curt de 4 passos.",
+        "A l'iPhone i a l'iPad, la benvinguda ja no promet avisos, i Configuració porta la Drecera (només a iOS).",
+        "Des de Configuració ja es pot iniciar sessió encara que s'hagi començat sense compte.",
+        "A l'iPad i l'iPhone les pantalles es mouen amb la suavitat d'iOS i els botons responen quan els toques."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.287",
     "d": "2026-12-07",
     "t": {

@@ -7148,6 +7148,8 @@ const sourceBeta284=sourceAt("3da533a726d85406db67f54bae579a1e1a80b890");
 // La 285 (409e7150c, VERSION 4.26.285): Catálogo284 pasa a histórico con #817, que suma al registro las dependencias de las subcategorías.
 const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
+// Histórico desde la 288: la 287 se lee de f8fd8a291 (la 4.26.287.3 que subió a main el 08/12).
+const sourceBeta287=sourceAt("f8fd8a291fed869f7c7fbd454cdd200bb0c65745");
 // Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
 // claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
 // `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
@@ -7199,7 +7201,7 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
 // Nota sin tanda nueva; el registro solo suma `cobradoAdelantado` (f860b) a cuatro alcances. `build.gradle` cambia (variante y SDK) pero sin APK nueva: versionCode 68.
 test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado al registro, reancla los recientes de la app vacía y no publica APK",()=>{
   const before=JSON.parse(sourceBeta286("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta286("scripts/beta-sources.json"));
-  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta286(f));
+  const source=f=>nl(sourceBeta287(f)),antes=f=>nl(sourceBeta286(f));
   assert.equal(before[0].v,"4.26.286");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
@@ -7240,6 +7242,24 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
   const built=betaNotes(notes,source,registro);
   assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+// 4.26.288 (08/12/2026): sobre la 4.26.287.3 (f8fd8a291), sin código nuevo. main y beta quedaron con VERSION 4.26.287 y el
+// OTA no actualiza si la versión no cambia: los móviles con la 287.1 no recibían pulido-287, entrar-ajustes ni movimiento-apple.
+// La nota nueva repite esos cuatro puntos; la 287 queda intacta, el registro igual y sin APK.
+test("Bump 4.26.288: nota con los cuatro puntos de la 287.2 y 287.3, sin tanda, registro y APK intactos",()=>{
+  const before=JSON.parse(sourceBeta287("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta287("scripts/beta-sources.json"));
+  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta287(f));
+  assert.equal(before[0].v,"4.26.287");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.equal(notes[0].v,"4.26.288");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.deepEqual(notes[0].items[lang],before[0].items[lang].slice(-4),lang+": los dos de pulido-287, el de entrar-ajustes y el de movimiento-apple");
+  assert.deepEqual(JSON.parse(source("scripts/beta-sources.json")),integrated,"registro intacto");
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
