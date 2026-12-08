@@ -2896,6 +2896,13 @@ function App(){
     setAuthStart("up");   // onboarding → "Crear cuenta" directo, sin pasar por el login (punto 5)
     setShowAuth(true);
   };
+  // La fila «Iniciar sesión» de Ajustes (08/12). AuthPanel va a z 120 y Ajustes a 70: se abre
+  // ENCIMA sin cerrarlo, así al entrar se vuelve a Ajustes con Compartir cartera y Cuenta ya puestos.
+  useEffect(function(){
+    const h=function(){ if(!cloud.enabled()) return; setAuthStart("in"); setShowAuth(true); };
+    window.addEventListener("mc-open-auth",h);
+    return function(){ window.removeEventListener("mc-open-auth",h); };
+  },[]);
 
   const madridDay=function(){ return new Date().toLocaleDateString("en-CA",{timeZone:MC_TZ}); };
   const [calendarDay,setCalendarDay]=useState(madridDay);

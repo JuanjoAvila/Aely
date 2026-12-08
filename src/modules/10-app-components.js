@@ -3228,6 +3228,12 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     newsOpen && React.createElement(WhatsNew,{onClose:function(){ setNewsOpen(false); },showToast:showToast,set:set,state:state}),
     fbOpen && ReactDOM.createPortal(React.createElement(FeedbackPanel,{state:state,set:set,showToast:showToast,onClose:function(){ setFbOpen(false); }}), document.body),
     seccion(t("v4_set_g_account"),
+    // Sin sesión esta sección no enseñaba nada y Ajustes no tenía por dónde entrar: el login solo
+    // se abría desde la bienvenida, y quien la pasó sin cuenta se quedaba atrapado (iPad, 08/12:
+    // «en ajustes no hay manera de conectar lo de las cuentas»). App abre AuthPanel encima.
+    cloud.enabled() && !uid && suelta("signin","🔑",t("au_signin"),"entrar iniciar sesion login sign in cuenta correo email",function(){
+      try{ window.dispatchEvent(new CustomEvent("mc-open-auth")); }catch(e){}
+    }),
     cloud.enabled() && uid && suelta("datosshare","👥",t("cd_title"),"compartir cartera share wallet compartida pareja padres invitar codigo unirse",function(){ setCdOpen(true); }),
     cloud.enabled() && uid && grp("account","👤",t("st_account"),"cuenta privacidad borrar delete privacy huella biometria fingerprint cerrar sesion logout salir",null,
       meEmail && React.createElement("div",{style:{padding:"0 16px 10px",fontSize:12.5,color:"var(--muted)",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}, meEmail),
