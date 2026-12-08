@@ -54440,10 +54440,10 @@ function App(){
     },
       profileMounted && React.createElement(ProfilePanel,{state:state,set:set,
         onClose:function(){ setProfileOpen(false); },
-        onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(true); },
         signedIn:!!(session&&session.user),
         onSignin:function(){ setProfileOpen(false); onCloudClick(); },
-        onSignup:function(){ setProfileOpen(false); onSignupClick(); }})
+        onSignup:function(){ setProfileOpen(false); onSignupClick(); },
+        onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(true); }})
     )
   );
 }
