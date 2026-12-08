@@ -62956,6 +62956,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -95692,6 +95700,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "native": [
@@ -103022,6 +103038,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "native": [
@@ -116984,6 +117008,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "native": [
@@ -218651,6 +218683,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -220738,6 +220778,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -230520,6 +230568,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -235851,6 +235907,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -240302,6 +240366,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
@@ -244626,6 +244698,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcIsIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcIOS"
       }
     ],
     "unidades": true
