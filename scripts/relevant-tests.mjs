@@ -782,6 +782,7 @@ export const E2E_MAP = [
     "e2e/deudas-mes-madrid.spec.mjs",
     "e2e/deudas-alargar-plazo.spec.mjs",
     "e2e/deudas-plazo-aviso.spec.mjs",
+    "e2e/deuda-globo.spec.mjs",
     "e2e/deudas-metas-edicion-v4.spec.mjs",
     "e2e/deudas-guardar-feedback.spec.mjs",
     "e2e/inc1810-deuda-guardar.spec.mjs",

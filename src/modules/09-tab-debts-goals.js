@@ -68,6 +68,29 @@ function cuotasQueQuedan(viaM, am){
   const v=Math.round(viaM*100), a=Math.round(am*100);
   return v>0&&a>0?Math.ceil(v/a):0;
 }
+/* PRÉSTAMO CON PAGO FINAL (el coche del 08/12: entrada 15.000, 48 × 134,97, pago final 23.636). El modelo
+   es nominal y lineal: lo financiado es cuotas × plazo + pago final (30.114,56; la entrada va aparte) y
+   cada cuota baja lo suyo. Metido el PRECIO TOTAL A PLAZOS (con la entrada, 45.114,42) y sin plazo, las
+   cuotas salían de dividir el pendiente: 335 y fin en 2049. */
+// Lo financiado si `v` parece el precio total a plazos (entrada + cuotas × plazo + pago final, ±1 %); si no, null.
+function debtPareceTotalPlazos(v,m,n,balloon,down){
+  if(!(v>0)||!(m>0)||!(n>0)||!(down>0)) return null;
+  const c=Math.round(m*100)*n+Math.round((balloon||0)*100),total=c+Math.round(down*100);
+  return Math.abs(Math.round(v*100)-total)<=total*0.01?c/100:null;
+}
+// Pendiente que encaja con `n` cuotas de `am` y el pago final (la última cuota entera). null = nada que proponer.
+function debtEditFit(am,n,balloon){
+  const a=Math.round(am*100);
+  return n>0&&a>0?(a*n+Math.round((balloon||0)*100))/100:null;
+}
+// Intereses de un mes si la cuota NO los cubre en una deuda sin plazo (la TAE pasada a mes): no se acaba
+// nunca y no hay fecha de fin que dar. null = la cuota sí los cubre o no aplica.
+function debtCuotaNoCubre(d,balance){
+  const a=Number(d&&d.apr)||0;
+  if(!(a>0)||d.amort!=null||d.months!=null) return null;
+  const q=Number(d.monthly)||0, x=Math.ceil(balance*(Math.pow(1+a/100,1/12)-1)*100)/100;
+  return balance>0.005&&q>0&&q<=x?x:null;
+}
 /* Cuotas que quedan {n,tot}: las financiaciones lo saben por su plazo; sin plazo (hipoteca/préstamo
    a mano) se ESTIMA con el ritmo de amortización actual. Contadas en céntimos como el resto: en euros,
    72,45 con cuota de 10,35 eran 8 y la fecha de fin salía un mes tarde (revisión 237). Una bajada que
@@ -76,7 +99,7 @@ function debtLeftInfo(d){
   const left=debtLeft(d);
   if(left!=null) return {n:left, tot:d.months||left};
   const am=debtAmort(d), bal=debtBalance(d);
-  if(!(Math.round(am*100)>0) || !(bal>0.005)) return null;
+  if(!(Math.round(am*100)>0) || !(bal>0.005) || debtCuotaNoCubre(d,bal)!=null) return null;
   return {n:cuotasQueQuedan(bal,am), tot:cuotasQueQuedan(d.original||bal,am)};
 }
 // Un plazo agotado puede dejar céntimos de redondeo o saldo legado: aún debe poder corregirse.
@@ -119,6 +142,10 @@ function debtEditResult(d,form){
   if(dayChanged) next.day=day;
   if(termChanged){ if(months==null) delete next.months; else next.months=months; }
   if(aprChanged) next.apr=apr;
+  // Con pago final hace falta el plazo: sin él el pago final no cae nunca (335 cuotas y fin en 2049, 08/12).
+  if(next.balloon>0&&next.months==null&&balance>0.005&&(amountChanged||quotaChanged||dayChanged||termChanged||amortChanged)) return {error:"db_err_globo_plazo"};
+  // Plazo nuevo en un préstamo con pago final que no lo tenía: son las cuotas que QUEDAN, desde la próxima.
+  if(next.balloon>0&&d.months==null&&termChanged){ const hoy=ymNow(); next.asOf=hoy+(debtCuotasDesdeAncla(Object.assign({},next,{asOf:hoy}))>0?1:0); next.startMonth=next.asOf; }
   // Cambiar nombre/TAE o guardar lo mismo nunca re-ancla ni redondea una deuda heredada.
   // Si cambia el saldo, se conserva el contrato anterior: ancla nueva sin plazo, cuotas pagadas
   // intactas con plazo. Mover día/cuota conserva el pendiente real antes de proyectarlo de nuevo.
@@ -141,7 +168,9 @@ function debtEditResult(d,form){
         // muy por debajo de lo que paga (481 frente a 700 en la revisión d139d) y engañaría.
         if(quotaChanged&&!termChanged&&principal>0&&lo>0&&(hi==null||hi>=lo)&&!(d.amort==null&&d.apr>0))
           return {error:"db_err_term_quota",range:{n:remaining,min:lo/100,max:hi==null?null:hi/100}};
-        return {error:"db_err_term_quota"};
+        // Con pago final dice qué pendiente encaja con ese plazo y esa cuota, con botón para usarlo (08/12).
+        const fit=next.balloon>0?debtEditFit(am,remaining,next.balloon):null;
+        return fit!=null&&Math.abs(fit-balance)>0.005?{range:{fit:fit,n:remaining},error:"db_err_term_quota"}:{error:"db_err_term_quota"};
       }
     }
     // Una cuota a 0 con saldo pendiente deja la deuda parada para siempre. La que no amortiza no pasa
@@ -474,8 +503,12 @@ function DebtEditSheet({debt,state,set,onClose,onDelete,onAmortize,showToast,rev
       finished&&React.createElement("div",{className:"dbx-help"},t("db_finished_edit_hint")),
       save.error&&React.createElement("div",{className:"hint dbx-err",role:"alert",tabIndex:-1,ref:errorRef},t(save.error),
         // En euros como el campo, no con eur(): esa pasa a la moneda de visualización (revisión d139d).
-        save.range&&" "+(save.range.max==null?tf("db_err_quota_min",{n:save.range.n,min:NF.format(save.range.min)+" €"}):
+        save.range&&save.range.fit!=null&&" "+tf("db_err_fit",{n:save.range.n,x:NF.format(save.range.fit)+" €"}),
+        save.range&&save.range.fit==null&&" "+(save.range.max==null?tf("db_err_quota_min",{n:save.range.n,min:NF.format(save.range.min)+" €"}):
           tf("db_err_quota_range",{n:save.range.n,min:NF.format(save.range.min)+" €",max:NF.format(save.range.max)+" €"}))),
+      save.range&&save.range.fit!=null&&React.createElement("button",{type:"button",className:"btn dbx-soft","data-act":"debt-usar-fit",disabled:save.pending||confirmPending,onClick:function(){
+        setForm(Object.assign({},form,{balance:debtEditNum(save.range.fit)}));save.clearError();
+      }},tf("db_usar_x",{x:NF.format(save.range.fit)+" €"})),
       extension&&extension.error&&React.createElement("div",{className:"hint dbx-err",role:"status"},t(extension.error)),
       extension&&extension.months&&React.createElement("button",{type:"button",className:"btn dbx-soft",disabled:save.pending||confirmPending,onClick:function(){
         const current=debtEditExtension(debt,form);
@@ -702,6 +735,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     if(v<=0){ showToast(t("db_err_amount")); return; }
     if(m<=0 && months<=0){ showToast(t("db_err_quota")); return; }
     if(paid>0 && months>0 && paid>=months){ showToast(t("db_err_paid")); return; }
+    if(balloon>0 && months<=0){ showToast(t("db_err_globo_plazo")); return; }
     if(months>0 && m<=0) m=+(viaMonthly/months).toFixed(2);  // 0%: cuota = (financiado − pago final) / plazo
     const it={id:uid(),ent:"familia",name:form.name||t("db_newdebt"),value:v,original:v,monthly:m,asOf:ymNow(),account:form.account||"sabadell",note:t("db_addedmanual")};
     const day=cleanDay(form.day); it.day=day||1;   // día 1 por defecto → entra en el motor de líquido
@@ -872,7 +906,18 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
               onClick:function(){ setForm(function(o){ return Object.assign({},o,{account:b}); }); }},entOf(b).label);
           })))},
       ctaOn:(parseFloat(String(form.value).replace(',','.'))||0)>0&&((parseFloat(String(form.monthly).replace(',','.'))||0)>0||(parseInt(form.months,10)||0)>0),
-      ctaLabel:t("db_add"),onSave:addDebt},
+      ctaLabel:t("db_add"),onSave:addDebt,
+      // El precio total a plazos (con la entrada) metido como deuda: aviso junto al botón, con el arreglo (08/12).
+      notes:(function(){
+        const num=function(k){ return parseFloat(String(form[k]).replace(',','.'))||0; };
+        const fin=debtPareceTotalPlazos(num("value"),num("monthly"),parseInt(form.months,10)||0,num("balloon"),num("down"));
+        return fin!=null&&React.createElement("div",{className:"hint dbx-err",role:"status","data-testid":"debt-total-plazos",
+          // Sale bajo el teclado: se trae a la vista una vez, al aparecer.
+          ref:function(el){ if(el&&!el.dataset.visto){ el.dataset.visto="1"; el.scrollIntoView({block:"center",behavior:"smooth"}); } }},tf("db_total_plazos",{x:NF.format(fin)+" €"}),
+          React.createElement("button",{type:"button",className:"btn dbx-soft","data-act":"debt-usar-financiado",onClick:function(){
+            setForm(function(o){ return Object.assign({},o,{value:debtEditNum(fin)}); });
+          }},tf("db_usar_x",{x:NF.format(fin)+" €"})));
+      })()},
       React.createElement(RptRestarHoja,{state:state,on:form.restarPres===true,cuota:planEditNumber(form.monthly,true),
         onToggle:function(){ setForm(function(o){ return Object.assign({},o,{restarPres:!(o.restarPres===true)}); }); }})),
     fichaDeuda&&React.createElement(RptDeudaFicha,{key:fichaDeuda.id,d:fichaDeuda,state:state,set:set,r:rep,h:hFicha,onClose:function(){ setFichaId(null); }}),
