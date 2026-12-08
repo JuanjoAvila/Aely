@@ -19,7 +19,9 @@
         "Apuntar sugiere categorías de uso diario hasta tu primer gasto.",
         "En iPad y pantallas grandes, deslizar en los lados vacíos también cambia de pestaña, y Ajustes se abre arrastrando desde el borde de la pantalla.",
         "Al abrir Ajustes en iPad, el panel ya no asoma por fuera de la app.",
-        "En iPhone y iPad, los cambios de pestaña, la barra de abajo y el fondo del perfil se mueven con más suavidad."
+        "En iPhone y iPad, los cambios de pestaña, la barra de abajo y el fondo del perfil se mueven con más suavidad.",
+        "Con la app vacía, el «+» abre un recorrido corto de 4 pasos.",
+        "En iPhone y iPad, la bienvenida ya no promete avisos, y Ajustes trae el Atajo (solo en iOS)."
       ],
       "en": [
         "In Spending > Categories, «All categories» opens the whole catalogue with its subcategories; Fair goes under Leisure and Real-Debrid, AllDebrid or Crunchyroll go to Subscriptions.",
@@ -32,7 +34,9 @@
         "Add suggests everyday categories until your first expense.",
         "On iPad and large screens, swiping on the empty sides also switches tabs, and Settings opens by dragging from the edge of the screen.",
         "When opening Settings on iPad, the panel no longer peeks outside the app.",
-        "On iPhone and iPad, tab changes, the bottom bar and the profile background move more smoothly."
+        "On iPhone and iPad, tab changes, the bottom bar and the profile background move more smoothly.",
+        "With an empty app, the «+» opens a short 4-step tour.",
+        "On iPhone and iPad, the welcome no longer promises alerts, and Settings brings the Shortcut (iOS only)."
       ],
       "ca": [
         "A Despeses > Categories, «Totes les categories» obre el catàleg sencer amb les seves subcategories; Fira entra a Oci i Real-Debrid, AllDebrid o Crunchyroll van a Subscripcions.",
@@ -45,7 +49,9 @@
         "Apuntar suggereix categories del dia a dia fins a la primera despesa.",
         "A l'iPad i a les pantalles grans, lliscar pels costats buits també canvia de pestanya, i Configuració s'obre arrossegant des de la vora de la pantalla.",
         "En obrir Configuració a l'iPad, el panell ja no treu el cap fora de l'app.",
-        "A l'iPhone i a l'iPad, els canvis de pestanya, la barra de baix i el fons del perfil es mouen amb més suavitat."
+        "A l'iPhone i a l'iPad, els canvis de pestanya, la barra de baix i el fons del perfil es mouen amb més suavitat.",
+        "Amb l'app buida, el «+» obre un recorregut curt de 4 passos.",
+        "A l'iPhone i a l'iPad, la benvinguda ja no promet avisos, i Configuració porta la Drecera (només a iOS)."
       ]
     },
     "tandas": []
