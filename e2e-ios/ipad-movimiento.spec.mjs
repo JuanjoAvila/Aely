@@ -152,3 +152,29 @@ test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page
   expect(cierraP.map((a) => a.prop)).toContain("transform");
   expect(cierraP.filter((a) => PINTA.test(a.prop))).toEqual([]);
 });
+
+/* iPhone (08/12/2026): el cajón ocupa la pantalla entera y no hay recorte que tape nada, así que con
+   la sombra puesta hasta el final del cierre su franja asomaba ~100 ms por el borde izquierdo en la
+   cola del muelle, con el panel ya fuera. En el iPhone se va al EMPEZAR el cierre, cuando cae fuera
+   de la pantalla; en el iPad se queda (arriba), que allí se ve en el margen y el recorte tapa la cola. */
+test.describe("iPhone", () => {
+  const { defaultBrowserType: _motor, ...IPHONE } = devices["iPhone 14"];
+  test.use(IPHONE);
+  test("iPhone: al cerrar Ajustes la sombra se va al empezar y no asoma por la izquierda", async ({ page }) => {
+    await arranca(page);
+    await desliza(page, 4, 300, 200);
+    const cajon = page.locator(".settings-push.aj-cajon");
+    await expect(page.locator(".settings-push.aj-cajon.open")).toHaveCount(1, { timeout: 5_000 });
+    await expect.poll(() => cajon.evaluate((d) => d.getAnimations().length), { timeout: 5_000 }).toBe(0);
+    expect(await cajon.evaluate((d) => getComputedStyle(d).boxShadow)).not.toBe("none");
+    await page.locator(".settings-push.aj-cajon .settings-push-h .back").first().click();
+    await page.waitForTimeout(60);
+    const sale = await cajon.evaluate((d) => ({
+      sombra: getComputedStyle(d).boxShadow,
+      moviendo: d.getAnimations().some((a) => a.transitionProperty === "transform" && a.playState === "running"),
+    }));
+    expect(sale.moviendo).toBe(true);
+    expect(sale.sombra).toBe("none");
+    await expect(page.locator(".settings-push.aj-cajon.open")).toHaveCount(0);
+  });
+});
