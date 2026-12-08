@@ -2923,6 +2923,15 @@
     html.mc-ios:not(.reduce-motion) .profile-pull.open{
       transition:transform .48s var(--mc-muelle),opacity .16s ease;}
   }
+  /* En el iPhone el cajón ocupa la pantalla entera y nada lo recorta: con la sombra hasta el final,
+     la cola del muelle (el último 1 % del recorrido dura ~100 ms) dejaba su franja asomando por el
+     borde izquierdo con el panel ya fuera (08/12/2026). Se va al EMPEZAR el cierre, cuando aún cae
+     fuera de la pantalla. En la columna del iPad no: allí se ve en el margen y el recorte tapa la cola. */
+  @media (prefers-reduced-motion:no-preference) and (max-width:520px){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.open):not(.dragging):not(.v4-bills-push),
+    html.mc-ios:not(.reduce-motion) .settings-slide:not(.open):not(.dragging){
+      transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
+  }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
   /* Redondo, como el de «Tus recibos» y el cierre del perfil: había un cuadrado aquí y un círculo
      allí para lo mismo (auditoría 237, P2-10). */
@@ -15715,7 +15724,7 @@ function PrimeraCuentaHero(){
    grupo antes de los 950 ms se quedaba viendo una cifra a medias (1518,65 por 1526,87, vídeo de la
    beta 4.26.150). Un número que no es el real es peor que no animar (AGENTS §1): se pinta la cifra
    real desde el primer frame y solo se anima el paso de un valor real a otro mientras se mira. */
-function useCountUp(target, ready, elRef){
+function useCountUp(target, ready){
   /* Un objetivo que no es un número (un `undefined` a medio cargar, un texto) dejaba la cifra en
      NaN («NaN €») y no volvía sola: el siguiente paso partía de NaN (UX-17). Sale 0, como un
      objetivo vacío. */
@@ -15732,23 +15741,9 @@ function useCountUp(target, ready, elRef){
       shownRef.current=tgt; setShown(tgt);
       return undefined;
     }
-    /* iOS: la cifra NO cuenta frame a frame; llega ya hecha y ENTRA, como el «numericText» de las
-       apps de Apple (08/12/2026, «que fluya como en Android pero con animaciones de Apple»). Contar
-       es un re-render de la tarjeta entera en cada rAF, y en WebKit ese rAF va a 60 Hz y compite
-       con el primer gesto justo al quitar el splash. Subir y aparecer es `transform` + `opacity`:
-       lo mueve el compositor. Sin `elRef` (o en Android) sigue contando como siempre. */
-    const el=elRef&&elRef.current;
-    if(el && typeof el.animate==="function" && mcIsIOS()){
-      // Si baja, entra desde arriba: el gesto dice hacia dónde fue la cifra.
-      const sube=tgt>=shownRef.current;
-      shownRef.current=tgt; setShown(tgt);
-      let entra=null;
-      try{
-        entra=el.animate([{opacity:.25,transform:"translate3d(0,"+(sube?".32em":"-.32em")+",0)"},{opacity:1,transform:"translate3d(0,0,0)"}],
-          {duration:560,easing:mcMuelle(4)});
-      }catch(e){}
-      return function(){ if(entra){ try{ entra.cancel(); }catch(e){} } };
-    }
+    /* iOS cuenta igual que Android, sin rama propia (08/12/2026). Se probó que en iOS la cifra
+       llegara ya hecha y entrara subiendo (WAAPI, como el «numericText» de Apple), y el dueño la
+       quiso «como en Android»: Inicio es la referencia y el contador forma parte de ella. */
     let cancelado=false;
     const start=shownRef.current;
     const t0=performance.now(), dur=950;
@@ -18211,9 +18206,7 @@ function NetWorthInfoSheet({open, rows, onClose}){
 function NetWorthNow({tt, simple, series, splashGone, vacio}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
-  // `amtRef`: en iOS la cifra entra subiendo en vez de contar (ver useCountUp). El aspecto en reposo es el mismo.
-  const amtRef=useRef(null);
-  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone, amtRef);
+  const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
   series=series||[];
   const today=netWorthDay();
   const ranges=useMemo(function(){ return netWorthRanges(series,today); },[series,today]);
@@ -18287,7 +18280,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
       infoRows.length>0&&React.createElement("button",{type:"button",className:"v42-net-info","aria-label":t("v42_net_info_title"),"aria-haspopup":"dialog",onClick:function(){ setInfo(true); }},"i")
     ),
     active&&React.createElement("span",{className:"v42-net-date","data-testid":"inicio-net-date"},dateLabels[touch]),
-    React.createElement("div",{ref:amtRef,className:"v4-hero-amt num","data-tour":"hero-amt"},
+    React.createElement("div",{className:"v4-hero-amt num","data-tour":"hero-amt"},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
     !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown")),
     valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing")),
@@ -25520,8 +25513,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
 
   // La pantalla hija solo cambia la presentación. Los importes siguen saliendo de los mismos
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
-  const totalRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
-  const shownTotal=useCountUp(total,!!fullMode,totalRef);
+  const shownTotal=useCountUp(total,!!fullMode);
   const gainTotal=total-costTotal;
   // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
   const lastPriceMs=invDatosAtMs(state);
@@ -25664,7 +25656,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
         React.createElement("div",null,
           React.createElement("div",null,
             React.createElement("div",{className:"v4-micro"},t("iv_now")),
-            React.createElement("div",{ref:totalRef,className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
+            React.createElement("div",{className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
           React.createElement("div",{className:"curtoggle","aria-label":t("iv_currency"),style:{marginTop:12}},
             ["EUR","USD","GBP"].concat(["EUR","USD","GBP"].includes(invCur)?[]:[invCur]).map(function(c){
               return React.createElement("button",{key:c,type:"button",className:"curbtn"+(invCur===c?" on":""),"aria-label":CUR_SYM[c]||c,"aria-pressed":invCur===c,onClick:function(){ setInvCur(c); }},CUR_SYM[c]||c); }))),
@@ -48371,11 +48363,10 @@ function BillsAddWizard({step, setStep, form, setForm, banks, destinos, onClose,
 function CarteraHeroAmt({target}){
   const [carteraOn,setCarteraOn]=useState(false);
   useEffect(function(){ return mcOnCarteraActive(setCarteraOn); },[]);
-  const amtRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
-  const ph=eurParts(useCountUp(target, carteraOn, amtRef));
+  const ph=eurParts(useCountUp(target, carteraOn));
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
-  return React.createElement("div",{ref:amtRef,className:"serif num cartera-hero-amt"},
+  return React.createElement("div",{className:"serif num cartera-hero-amt"},
     ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 
