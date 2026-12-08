@@ -1328,6 +1328,16 @@ en WebKit de escritorio, así que el brillo real lo comprueba el recorrido nativ
 línea `MEDIDA … brillo tras cerrar Ajustes`, con la sonda `ios/UITests/sonda-capas.js` que el job
 `recorrido` pega solo en su copia de la app).
 
+`e2e-ios/ipad-fluidez.spec.mjs` (8/12/2026, «en el iPad va como el culo») mira que las ramas de
+fluidez de iOS y pantalla ancha estén ENCENDIDAS: deslizar en los márgenes de fuera de la columna
+cambia de pestaña y abre Ajustes desde el borde real, el cajón de Ajustes no sale de la columna
+mientras se abre, el asiento del carrusel va con `el.animate`, el velo del perfil pone el desenfoque
+en reposo y no al arrancar, el trabajo diferido no corre hasta pasado el splash y el respaldo de
+`overflow-clip-margin` se aplica. **No mide fluidez**: WebKit de Windows compone por software y sus
+milisegundos no dicen nada de un iPad. Su espejo en Chromium es `e2e/fluidez-android-intacta.spec.mjs`
+(en `CROSSCUTTING`): sin `html.mc-ios`, franjas de margen ocultas, asiento por `requestAnimationFrame`
+y cola diferida vacía, para que Android no cambie.
+
 **Se lanza a mano: hoy no lo ejecuta nadie más.** `npm test`, `npm run test:e2e` y los workflows
 usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es
 `tests/relevant-tests.test.mjs`: todo spec de `e2e-ios/` tiene que estar en `E2E_IOS`

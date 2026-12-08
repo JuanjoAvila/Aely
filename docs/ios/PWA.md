@@ -57,6 +57,8 @@ Cómo se ve (3/12/2026): la app entera va en una columna centrada del ancho de u
 (520 px), con los lados vacíos. No hay diseño propio de tableta. Antes asomaba un trozo de Ajustes a
 la izquierda tapando títulos y la pestaña se estiraba a todo el ancho; eso está arreglado y lo vigila
 `e2e-ios/ipad-columna.spec.mjs`. La pantalla de arranque con el logo está en vertical y tumbado.
+Desde el 8/12/2026 los lados vacíos también responden al dedo: deslizar en ellos cambia de pestaña,
+y Ajustes se abre arrastrando desde el borde de la pantalla, no desde el de la columna.
 
 Quien lo pruebe en un iPad, además de la lista de la sección 4:
 - [ ] Lo de arriba se ve igual en el iPad de verdad (o no).
