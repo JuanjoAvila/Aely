@@ -149706,6 +149706,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcMuelle"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcMuelleCache"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_mcLinearOk"
       }
     ],
     "unidades": true
