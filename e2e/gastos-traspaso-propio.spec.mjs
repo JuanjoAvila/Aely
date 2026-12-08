@@ -81,3 +81,20 @@ test("★ «No es un traspaso» en la ficha devuelve la llegada a ingreso y no b
   expect(guardado.expenses.length).toBe(4);
   await expect.poll(() => page.evaluate(() => (loadState().reciboNo || []).some((k) => k.indexOf("traspasoNo|") === 0))).toBe(true);
 });
+
+/* #937.5 (08/12/2026): «PAGO TRANSFERENCIAS» de un banco y su llegada a otra cuenta tuya TRES días después
+   (fin de semana por medio) no son ni gasto ni ingreso; la liquidación de la tarjeta sí es gasto, una vez. */
+test("★ «PAGO TRANSFERENCIAS» con llegada a tres días va a traspasos y la tarjeta cuenta una vez", async ({ page }) => {
+  const SALE3 = fila("sale3", "caixabank", 13, 2700, "PAGO TRANSFERENCIAS", "otros");
+  const ENTRA3 = fila("entra3", "trade_republic", 16, -2700, "Movimiento", "ingreso");
+  const VISA1 = fila("v1", "caixabank", 14, 1290.41, "T. VISA CLASSIC", "compras");
+  const VISA2 = fila("v2", "caixabank", 15, 78.03, "T. VISA CLASSIC", "compras");
+  await abreGastos(page, { expenses: [SALE3, ENTRA3, VISA1, VISA2, CAFE] });
+  // 1.290,41 + 78,03 + 3,20: ni los 2.700 que salen ni los que llegan.
+  await expect.poll(async () => limpio(await gastosCifra(page).textContent())).toBe("1.371,64 €");
+  // Cada pata va plegada en el bloque de traspasos de su día: ninguna cuota de la tarjeta entra ahí.
+  const gris = page.locator('.gx-gris[data-gris="traspaso"]');
+  await expect(gris.locator('.gx-gris-it[data-gris-id="sale3"]')).toHaveCount(1);
+  await expect(gris.locator('.gx-gris-it[data-gris-id="entra3"]')).toHaveCount(1);
+  await expect(gris.locator('.gx-gris-it[data-gris-id="v1"], .gx-gris-it[data-gris-id="v2"]')).toHaveCount(0);
+});
