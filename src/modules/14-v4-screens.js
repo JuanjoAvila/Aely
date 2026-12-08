@@ -4798,10 +4798,11 @@ function BillsAddWizard({step, setStep, form, setForm, banks, destinos, onClose,
 function CarteraHeroAmt({target}){
   const [carteraOn,setCarteraOn]=useState(false);
   useEffect(function(){ return mcOnCarteraActive(setCarteraOn); },[]);
-  const ph=eurParts(useCountUp(target, carteraOn));
+  const amtRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
+  const ph=eurParts(useCountUp(target, carteraOn, amtRef));
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
-  return React.createElement("div",{className:"serif num cartera-hero-amt"},
+  return React.createElement("div",{ref:amtRef,className:"serif num cartera-hero-amt"},
     ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 

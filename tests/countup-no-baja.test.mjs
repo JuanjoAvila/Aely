@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 
 const src = fs.readFileSync(new URL("../src/modules/02-ui-shared.js", import.meta.url), "utf8");
-const m = src.match(/function useCountUp\(target, ready\)\{[\s\S]*?\r?\n\}\r?\n/);
+const m = src.match(/function useCountUp\(target, ready(?:, elRef)?\)\{[\s\S]*?\r?\n\}\r?\n/);
 assert.ok(m, "no encuentro useCountUp en 02-ui-shared.js");
 
 function simula(offsetPrimerFrame) {

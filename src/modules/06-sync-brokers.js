@@ -1460,7 +1460,8 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
 
   // La pantalla hija solo cambia la presentación. Los importes siguen saliendo de los mismos
   // conversores contables de arriba; duplicarlos aquí volvería a abrir la puerta a descuadres.
-  const shownTotal=useCountUp(total,!!fullMode);
+  const totalRef=useRef(null);   // iOS: la cifra entra en vez de contar (useCountUp)
+  const shownTotal=useCountUp(total,!!fullMode,totalRef);
   const gainTotal=total-costTotal;
   // Aviso de datos viejos: la misma fecha que Metas (`invDatosAtMs`), que cuenta también los brókers (29/11).
   const lastPriceMs=invDatosAtMs(state);
@@ -1603,7 +1604,7 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
         React.createElement("div",null,
           React.createElement("div",null,
             React.createElement("div",{className:"v4-micro"},t("iv_now")),
-            React.createElement("div",{className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
+            React.createElement("div",{ref:totalRef,className:"serif num","data-inv-total":"1",style:{fontSize:"clamp(30px,10.5vw,40px)",fontWeight:550,letterSpacing:"-1px",lineHeight:1.05,marginTop:6,whiteSpace:"nowrap"}},f2(shownTotal))),
           React.createElement("div",{className:"curtoggle","aria-label":t("iv_currency"),style:{marginTop:12}},
             ["EUR","USD","GBP"].concat(["EUR","USD","GBP"].includes(invCur)?[]:[invCur]).map(function(c){
               return React.createElement("button",{key:c,type:"button",className:"curbtn"+(invCur===c?" on":""),"aria-label":CUR_SYM[c]||c,"aria-pressed":invCur===c,onClick:function(){ setInvCur(c); }},CUR_SYM[c]||c); }))),
