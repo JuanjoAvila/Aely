@@ -614,7 +614,8 @@ function mcDownloadJsonFile(text,fname,showToast){
    Ilumina elementos REALES de la pantalla con un foco y una frase llana.
    Sale solo la primera vez (state.tourSeen=false) y desde Ajustes → Ver tutorial.
    ============================================================ */
-function Tour({onDone, goTab, tabIds}){
+var TOUR_CORTO={tour_3:1, tour_4:1, tour_5:1, tour_6:1};
+function Tour({onDone, goTab, tabIds, corto}){
   // Tour v4. Portal a `document.body` + compensación del `zoom` de la letra (small/big/huge).
   // Causa real del descuadre en su Oppo (medido por CDP 4/8): con `html.smalltext body{zoom:0.92}`
   // `getBoundingClientRect` viene en px de pantalla, pero `position:fixed` left/top se interpretan
@@ -667,7 +668,14 @@ function Tour({onDone, goTab, tabIds}){
     // Sin foco: el tirón abre el perfil en cualquier sitio de Inicio, no solo «arriba del todo».
     {k:"tour_pulldown", tab:"dash", tipOnly:true},
     {k:"tour_7", tab:null, sel:function(){ return document.querySelector(".botnav-row"); }},
-  ];
+  ].filter(function(st){
+    /* CUENTA NUEVA: CUATRO PASOS, EMPEZANDO POR EL + (08/12, «la app vacía es horrible»). Tras tres
+       pantallas de bienvenida salían diez más de tutorial, y el primero hablaba de «tu dinero de un
+       vistazo» sin dinero y tapaba «Conecta tu banco», lo único que hay que tocar. Sin nada todavía
+       solo se enseña dónde se apunta y dónde está cada cosa; el completo sigue en Ajustes › Ver
+       tutorial (que no pasa `corto`). */
+    return !corto || TOUR_CORTO[st.k];
+  });
   const [i,setI]=useState(0);
   const [shown,setShown]=useState(null);
   const spotRef=useRef(null);

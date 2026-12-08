@@ -5444,7 +5444,7 @@ function profileOf(s){
   const p=((s&&s.settings)||{}).profile||{};
   return { handle:p.handle||"", fullName:p.fullName||"" };
 }
-function ProfilePanel({state, set, onClose, onOpenSettings}){
+function ProfilePanel({state, set, onClose, onOpenSettings, signedIn, onSignin, onSignup}){
   const p=profileOf(state);
   const email=(function(){ try{ return window.__mcEmail||""; }catch(e){ return ""; } })();
   const nameGuess=(function(){
@@ -5491,6 +5491,17 @@ function ProfilePanel({state, set, onClose, onOpenSettings}){
        no»). El perfil es la pantalla de TI y LOS TUYOS y está a un toque desde el avatar de
        Inicio; Cartera se queda solo con dinero. Y va ARRIBA del todo a propósito: el panel mide
        ~1.700 px, así que lo que se pone al final es exactamente lo que nadie ve. */
+    /* SIN SESIÓN, ENTRAR Y CREAR CUENTA LO PRIMERO (08/12, app vacía). Sin cuenta el perfil no ofrecía
+       ni lo uno ni lo otro: «Correo · Añadir» lleva a Ajustes, no a iniciar sesión, y quien cerró la
+       bienvenida con «Empezar» no tenía otra puerta. Mismo panel que los enlaces de la bienvenida. */
+    !signedIn && (onSignin||onSignup) && React.createElement("div",{className:"profile-sec"}, t("au_account")),
+    !signedIn && (onSignin||onSignup) && React.createElement("div",{className:"profile-card","data-testid":"perfil-cuenta"},
+      onSignin && React.createElement("button",{type:"button",className:"profile-row","data-act":"perfil-entrar",onClick:onSignin},
+        React.createElement("div",{className:"pr-body"}, React.createElement("div",{className:"pr-val"}, t("pf_signin"))),
+        React.createElement("span",{className:"pr-chev","aria-hidden":"true"}, "›")),
+      onSignup && React.createElement("button",{type:"button",className:"profile-row","data-act":"perfil-crear",onClick:onSignup},
+        React.createElement("div",{className:"pr-body"}, React.createElement("div",{className:"pr-val"}, t("ob_signup"))),
+        React.createElement("span",{className:"pr-chev","aria-hidden":"true"}, "›"))),
     React.createElement("div",{className:"profile-sec"}, t("pf_people")),
     React.createElement("div",{className:"profile-card"},
       React.createElement("button",{type:"button",className:"profile-row",onClick:function(){

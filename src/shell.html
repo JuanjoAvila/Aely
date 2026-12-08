@@ -3629,8 +3629,9 @@
   .v4-ob-title{font-size:27px;font-weight:560;letter-spacing:-.4px;line-height:1.18;text-align:center;margin:6px 0 10px;}
   .v4-ob-sub{text-align:center;color:var(--muted);font-size:15px;line-height:1.5;margin:0 auto;max-width:34ch;text-wrap:pretty;}
   /* Las tres tarjetas del brief de Aely: dicen QUÉ ES la app antes de pedirle nada. Alineadas a la
-     izquierda a propósito aunque el titular vaya centrado — son frases de dos líneas y centradas
-     se leen peor; el brief pide «hablar humano y concreto», no una pancarta. */
+     izquierda a propósito aunque el titular vaya centrado: con el icono delante, centradas se leen
+     peor; el brief pide «hablar humano y concreto», no una pancarta. Una línea cada una desde el
+     08/12: con dos, a 360 px los puntos de abajo quedaban cortados por el borde. */
   .v4-ob-cards{display:flex;flex-direction:column;gap:10px;margin:22px auto 4px;max-width:38ch;}
   .v4-ob-card{display:flex;gap:12px;align-items:flex-start;text-align:left;
     background:var(--surface);border:1px solid var(--border,var(--line-soft));border-radius:16px;padding:13px 15px;}
@@ -3645,6 +3646,17 @@
   .v4-ob-dots{display:flex;gap:6px;justify-content:center;margin:22px 0 0;}
   .v4-ob-dots span{width:8px;height:8px;border-radius:8px;background:var(--line);transition:width .3s var(--ease),background .3s;}
   .v4-ob-dots span.on{width:22px;background:var(--mint);}
+  /* Reparto vertical de la bienvenida (08/12, app vacía). En el móvil lo contado va en el centro y el
+     botón con los puntos abajo, donde está el pulgar y en el mismo sitio en los tres pasos: antes el
+     paso 2 dejaba media pantalla vacía bajo el botón. En el iPad todo junto en el centro: pegado
+     arriba quedaba un 40 % de pantalla vacía debajo. Márgenes `auto` y no `justify-content`: si no
+     cabe, se desplaza desde arriba en vez de cortarse por los dos lados. */
+  .v4-ob-in{display:flex;flex-direction:column;min-height:100%;}
+  .v4-ob-body{margin:auto 0;}
+  @media (min-width:521px){
+    .v4-ob-body{margin-bottom:0;}
+    .v4-ob-foot{margin-bottom:auto;}
+  }
   .v4-ob-stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:28px 0 8px;}
   .v4-ob-stepper button{width:56px;height:56px;border-radius:16px;border:1px solid var(--line-soft);background:var(--sur);color:var(--text);font-size:28px;font-weight:700;cursor:pointer;font-family:inherit;}
   .v4-ob-stepper .serif{font-size:52px;font-weight:550;letter-spacing:-1.5px;min-width:4.5ch;text-align:center;font-variant-numeric:tabular-nums;}

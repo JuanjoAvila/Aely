@@ -138,7 +138,12 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const card={background:"var(--surface)",border:"1px solid var(--line)",borderRadius:"18px",padding:"22px",width:"100%",maxWidth:"360px",color:"var(--text)",fontFamily:"Manrope, sans-serif"};
   const inp={width:"100%",padding:"12px 14px",margin:"6px 0",borderRadius:"12px",border:"1px solid var(--line)",background:"var(--bg)",color:"var(--text)",fontSize:"16px",boxSizing:"border-box"};
   const btn={width:"100%",padding:"12px",borderRadius:"12px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",marginTop:"8px",cursor:"pointer"};
-  const link={background:"none",border:"none",color:"var(--blue)",cursor:"pointer",fontSize:"13px",marginTop:"12px",padding:"4px",width:"100%"};
+  /* Enlaces en menta y «Cancelar» en gris, como los de la bienvenida que abre esta hoja; el título
+     con la serif de la casa (08/12, app vacía: en azul y Manrope parecía una hoja de otra app). 44 px
+     de alto para acertar con el dedo, igual que `.v4-ob-link`. */
+  const link={background:"none",border:"none",color:"var(--mint)",cursor:"pointer",fontSize:"14px",fontWeight:700,fontFamily:"inherit",marginTop:"6px",minHeight:44,padding:"10px 4px",width:"100%"};
+  const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
+  const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
   const submit=function(){
     if(!email||!pass){ showToast(t("au_need")); return; }
     setBusy(true);
@@ -172,23 +177,23 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   if(mode==="newpass"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{style:{fontWeight:700,fontSize:"17px",marginBottom:"14px"}}, t("au_newpass_title")),
+        React.createElement("div",{className:"serif",style:title}, t("au_newpass_title")),
         React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:"new-password",onChange:function(e){ setPass(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:saveNewPass}, busy?"…":t("au_newpass_save")),
-        React.createElement("button",{style:link,onClick:onClose},t("au_cancel"))
+        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );
   }
   if(uid){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{style:{fontWeight:700,fontSize:"17px"}},t("au_account")),
+        React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
         React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"16px"}},(session.user.email||"")),
         bio.supported()
           ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t("au_bio_off"):t("au_bio_on"))
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
-        React.createElement("button",{style:link,onClick:onClose},t("au_close"))
+        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
       )
     );
   }
@@ -196,23 +201,23 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   if(mode==="reset"){
     return React.createElement("div",{style:overlay,onClick:onClose},
       React.createElement("div",{style:card,onClick:stop},
-        React.createElement("div",{style:{fontWeight:700,fontSize:"17px",marginBottom:"14px"}}, t("au_reset_title")),
+        React.createElement("div",{className:"serif",style:title}, t("au_reset_title")),
         React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
         React.createElement("button",{style:btn,disabled:busy,onClick:sendReset}, busy?"…":t("au_reset_send")),
         React.createElement("button",{style:link,onClick:function(){ setMode("in"); }}, t("au_back")),
-        React.createElement("button",{style:link,onClick:onClose},t("au_cancel"))
+        React.createElement("button",{style:linkSoft,onClick:onClose},t("au_cancel"))
       )
     );
   }
   return React.createElement("div",{style:overlay,onClick:onClose},
     React.createElement("div",{style:card,onClick:stop},
-      React.createElement("div",{style:{fontWeight:700,fontSize:"17px",marginBottom:"14px"}}, mode==="in"?t("au_signin"):t("au_signup")),
+      React.createElement("div",{className:"serif","data-testid":"auth-title",style:title}, mode==="in"?t("au_signin"):t("au_signup")),
       React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
       React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",onChange:function(e){ setPass(e.target.value); }}),
       React.createElement("button",{style:btn,disabled:busy,onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
-      React.createElement("button",{style:link,onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
-      React.createElement("button",{style:link,onClick:onClose},t("au_cancel"))
+      React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
+      React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
     )
   );
 }
@@ -3068,7 +3073,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        iPhone era imposible montar el Atajo que apunta las compras de Apple Pay (docs/ios/ATAJOS.md).
        Misma clave y misma URL que usa Android (`mcIngestUrl`): se reutiliza la de su tabla y solo
        si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
-    !natPlugin() && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
+    /* Y solo en iPhone/iPad: en el Chrome de Android también falta el puente y salía «Atajo de iPhone»
+       a quien no tiene iPhone (08/12, app vacía). En la app de Android no sale porque hay plugin. */
+    !natPlugin() && mcIsIOS() && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
       React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
         const urlP=cloud.getIngestToken().then(function(enNube){
           const tok=enNube||mcRandomToken();
@@ -3387,6 +3394,19 @@ function Onboarding({set, onCloud, onSignup}){
   const [budget,setBudget]=useState(700);
   const wrap={position:"fixed",inset:0,zIndex:90,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 20px) 22px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
   const inner={maxWidth:480,margin:"0 auto",position:"relative"};
+  /* Arriba «Saltar», en medio lo que se cuenta y abajo el botón con los puntos (08/12, app vacía): los
+     pasos 2 y 3 dejaban media pantalla vacía debajo del botón y en el iPad todo quedaba pegado arriba.
+     El reparto lo hace shell.html (`.v4-ob-in`); aquí solo se separa el cuerpo del pie. */
+  const paso=function(cuerpo, pie){
+    return React.createElement("div",{style:wrap,className:"v4-ob","data-ob-step":step},
+      React.createElement("div",{style:inner,className:"v4-ob-in"},
+        skipBtn,
+        React.createElement.apply(null,["div",{className:"v4-ob-body"}].concat(cuerpo)),
+        React.createElement.apply(null,["div",{className:"v4-ob-foot"}].concat(pie,[dots]))));
+  };
+  /* «Notificaciones que convierten el pago en un apunte» solo donde hay lector: la app de Android. En
+     iPhone/iPad y en el navegador no existe y la bienvenida prometía algo que no iba a pasar (08/12). */
+  const conLector=!mcIsIOS() && !!natPlugin();
   const finish=function(b){
     const bud=Math.max(100, Math.round(b||budget)||700);
     // Base, no el sello con sufijo de compilación — mismo criterio que el popup de Novedades
@@ -3412,66 +3432,63 @@ function Onboarding({set, onCloud, onSignup}){
   const skipBtn=React.createElement("div",{className:"v4-ob-top"},React.createElement("button",{type:"button",className:"v4-ob-skip",onClick:skip},t("v4_ob_skip")));
   const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
 
-  if(step===0) return React.createElement("div",{style:wrap},React.createElement("div",{style:inner},
-    skipBtn,
-    React.createElement("div",{className:"v4-ob-lockup","aria-label":"Aely"},
+  if(step===0) return paso([
+    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Aely"},
       React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
       React.createElement("div",{className:"v4-ob-word"},"Aely")
     ),
-    React.createElement("h1",{className:"serif v4-ob-title"},t("v4_ob_title1")),
-    React.createElement("p",{className:"v4-ob-sub"},t("v4_ob_sub1")),
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),
     /* Las tres tarjetas del brief. Existen para decir QUÉ ES la app antes de pedirle nada, porque
        el brief es explícito en el posicionamiento: esto no es «una app de control de gastos», es
        el mapa entero del dinero. Textos literales del brief; en inglés y catalán traducida la VOZ
        y no las palabras — el brief prohíbe el copy de agencia, y el castellano copiado en en/ca ya
        es un agujero conocido (OPS-03). */
-    React.createElement("div",{className:"v4-ob-cards"},
+    React.createElement("div",{key:"c",className:"v4-ob-cards"},
       [["c1","🗺"],["c2","⚡"],["c3","🧭"]].map(function(c){
         return React.createElement("div",{key:c[0],className:"v4-ob-card"},
           React.createElement("span",{className:"v4-ob-card-ic","aria-hidden":"true"},c[1]),
           React.createElement("div",{className:"v4-ob-card-tx"},
             React.createElement("div",{className:"v4-ob-card-t"},t("v4_ob_"+c[0]+"t")),
-            React.createElement("div",{className:"v4-ob-card-s"},t("v4_ob_"+c[0]+"s"))));
-      })),
-    React.createElement("button",{style:cta,onClick:function(){ setStep(1); }},t("ob2_go")+" →"),
+            React.createElement("div",{className:"v4-ob-card-s"},t(c[0]==="c2"&&!conLector?"v4_ob_c2s_banco":"v4_ob_"+c[0]+"s"))));
+      }))
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(1); }},t("ob2_go")+" →"),
     // Empezar NO crea cuenta (solo termina la bienvenida en local): por eso «Crear cuenta nueva»
     // sigue aquí, como enlace, igual que «Ya tengo cuenta».
-    (onCloud||onSignup) && React.createElement("div",{className:"v4-ob-links"},
+    (onCloud||onSignup) && React.createElement("div",{key:"ln",className:"v4-ob-links"},
       onCloud && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onCloud},t("ob_haveacc")),
-      onSignup && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onSignup},t("ob_signup"))),
-    dots
-  ));
+      onSignup && React.createElement("button",{type:"button",className:"v4-ob-link",onClick:onSignup},t("ob_signup")))
+  ]);
 
-  if(step===1) return React.createElement("div",{style:wrap},React.createElement("div",{style:inner},
-    skipBtn,
-    React.createElement("h1",{className:"serif v4-ob-title"},t("v4_ob_title2")),
-    React.createElement("p",{className:"v4-ob-sub"},t("v4_ob_sub2")),
-    React.createElement("div",{className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
+  if(step===1) return paso([
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title2")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
+    React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
       React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},"Hoy")),
       React.createElement("div",{className:"am num"},"42,18 €")
     ),
-    React.createElement("div",{className:"v4-mov rise",style:{animationDelay:".22s"}},
+    React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
       React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},"Ayer")),
       React.createElement("div",{className:"am num"},"2,40 €")
-    ),
-    React.createElement("button",{style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →"),
-    dots
-  ));
+    )
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
+  ]);
 
-  return React.createElement("div",{style:wrap},React.createElement("div",{style:inner},
-    skipBtn,
-    React.createElement("h1",{className:"serif v4-ob-title",style:{fontSize:28}},t("ob2_budget_t")),
-    React.createElement("p",{className:"v4-ob-sub"},t("ob2_budget_d")),
-    React.createElement("div",{className:"v4-ob-stepper"},
+  return paso([
+    React.createElement("h1",{key:"h",className:"serif v4-ob-title",style:{fontSize:28}},t("ob2_budget_t")),
+    React.createElement("p",{key:"p",className:"v4-ob-sub"},t("ob2_budget_d")),
+    React.createElement("div",{key:"st",className:"v4-ob-stepper"},
       React.createElement("button",{type:"button","aria-label":"−",onClick:function(){ setBudget(function(b){ return Math.max(100,b-50); }); }},"−"),
       React.createElement("div",{className:"serif num"}, eur0(budget)),
       React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setBudget(function(b){ return b+50; }); }},"+")
-    ),
-    React.createElement("button",{style:cta,onClick:function(){ finish(budget); }},tf("v4_ob_start",{x:budget})),
-    dots
-  ));
+    )
+  ],[
+    React.createElement("button",{key:"go",style:cta,onClick:function(){ finish(budget); }},tf("v4_ob_start",{x:budget}))
+  ]);
 }
 
 /* ============================================================

@@ -368,6 +368,7 @@ function App(){
   const [gastosForceAll,setGastosForceAll]=useState(0);    // al importar una hoja, aterrizar en Gastos con el filtro en "Todo" (si no, "Este mes" tapa lo importado)
   const [planGoto,setPlanGoto]=useState(null);             // segmento de Plan a forzar desde «Ver plan» ({id,ts})
   const [tourOpen,setTourOpen]=useState(false);            // tour guiado (coach-marks)
+  const [tourCorto,setTourCorto]=useState(false);          // sin datos: solo + · Plan · Cartera · perfil
   const [toast,setToast]=useState(null);
   const [syncReport,setSyncReport]=useState(null);
 
@@ -3317,7 +3318,9 @@ function App(){
     // No arrancar el tour encima del login (showAuth) ni con el cajón abierto: causaba el caos
     // "tutorial + iniciar sesión a la vez" del primer arranque.
     if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
-      const tm=setTimeout(function(){ setTourOpen(true); },700);
+      // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
+      // tour, los pasos no pueden cambiar debajo del dedo (08/12).
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
   },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
@@ -3325,7 +3328,7 @@ function App(){
     setTourOpen(false);
     if(stateRef.current.tourSeen===false) set(function(s){ return Object.assign({},s,{tourSeen:true}); });
   };
-  const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourOpen(true); };
+  const openTour=function(){ setDrawerOpen(false); setProfileOpen(false); setTab(0); setTourCorto(false); setTourOpen(true); };
   // ✨ Novedades: al estrenar una versión nueva, popup UNA vez (petición 2026-07-12: la pareja
   // no se entera de qué trae cada update). No en el primer arranque de un usuario nuevo (sella
   // silencioso tras el onboarding), ni encima del login/candado/tour.
@@ -4862,7 +4865,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),
@@ -4914,7 +4917,10 @@ function App(){
     },
       profileMounted && React.createElement(ProfilePanel,{state:state,set:set,
         onClose:function(){ setProfileOpen(false); },
-        onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(true); }})
+        onOpenSettings:function(){ setProfileOpen(false); setDrawerOpen(true); },
+        signedIn:!!(session&&session.user),
+        onSignin:function(){ setProfileOpen(false); onCloudClick(); },
+        onSignup:function(){ setProfileOpen(false); onSignupClick(); }})
     )
   );
 }

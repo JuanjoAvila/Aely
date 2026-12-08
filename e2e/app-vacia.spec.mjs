@@ -105,4 +105,106 @@ test("con datos no aparece ningún vacío nuevo y todo sale como siempre", async
   await pestana(page, "cartera");
   await expect(raiz(page).getByTestId("cartera-mas")).toHaveCount(0);
   await expect(raiz(page).locator('[data-act="asset-add"]')).toBeVisible();
+  // Con sesión el perfil no ofrece entrar ni crear cuenta.
+  await pestana(page, "inicio");
+  await page.locator(".v4-avatar").click();
+  await expect(page.getByRole("button", { name: /Ir a Ajustes/ })).toBeVisible();
+  await expect(page.getByTestId("perfil-cuenta")).toHaveCount(0);
+});
+
+/* BIENVENIDA, TOUR, PERFIL Y HOJA DE ALTA (08/12, puntos aprobados de la auditoría de la app vacía).
+ * Instalación de cero y sin sesión, por el camino real: lo que ve quien acaba de bajarse la app. */
+const lineas = (loc) => loc.evaluate((el) => {
+  const r = document.createRange(); r.selectNodeContents(el);
+  return new Set([...r.getClientRects()].filter((x) => x.width > 1).map((x) => Math.round(x.top))).size;
+});
+async function bienvenida(page, init) {
+  await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
+  if (init) await page.addInitScript(init);
+  await page.goto("/");
+  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
+}
+const colorDe = (page, css) => page.evaluate((css) => {
+  const p = document.createElement("div"); p.style.color = css; document.body.appendChild(p);
+  const c = getComputedStyle(p).color; p.remove(); return c;
+}, css);
+
+test.describe("bienvenida a 360 px", () => {
+  test.use({ viewport: { width: 360, height: 780 } });
+  test("textos de una línea, sin prometer notificaciones sin lector, y el botón con los puntos abajo y dentro", async ({ page }) => {
+    await bienvenida(page);
+    const H = 780;
+    // Sin lector de notificaciones (navegador, iPhone, iPad) la tarjeta 2 no las promete.
+    await expect(page.locator(".v4-ob-cards")).not.toContainText(/otificaci/);
+    await expect(page.locator(".v4-ob-card-s").nth(1)).toHaveText("Conecta tu banco y entra solo.");
+    for (let i = 0; i < 3; i++) expect(await lineas(page.locator(".v4-ob-card-s").nth(i)), "tarjeta " + i).toBe(1);
+    // Los puntos se ven enteros sin desplazar (antes, a 360 px, los cortaba el borde de abajo).
+    const d0 = await page.locator(".v4-ob-dots").boundingBox();
+    expect(d0.y + d0.height, "puntos del paso 1 cortados").toBeLessThanOrEqual(H - 12);
+    await page.getByRole("button", { name: /Empezar/ }).click();
+    for (const paso of [1, 2]) {
+      await expect(page.locator('.v4-ob[data-ob-step="' + paso + '"]')).toBeVisible();
+      expect(await lineas(page.locator(".v4-ob-sub")), "subtítulo del paso " + (paso + 1)).toBe(1);
+      // El botón y los puntos, abajo y dentro: nada de media pantalla vacía debajo del botón.
+      const d = await page.locator(".v4-ob-dots").boundingBox();
+      expect(d.y + d.height, "paso " + (paso + 1) + ": puntos cortados").toBeLessThanOrEqual(H - 12);
+      expect(d.y, "paso " + (paso + 1) + ": hueco vacío bajo el botón").toBeGreaterThan(H * 0.85);
+      if (paso === 1) await page.getByRole("button", { name: /Siguiente/ }).click();
+    }
+  });
+  test("en la app de Android, con lector, la tarjeta 2 sí habla del aviso", async ({ page }) => {
+    await bienvenida(page, () => { window.Capacitor = { isNativePlatform: () => false, Plugins: { MiCartera: new Proxy({ addListener: async () => ({ remove() {} }) },
+      { get: (t, k) => t[k] || (() => Promise.resolve({})) }) } }; });
+    await expect(page.locator(".v4-ob-card-s").nth(1)).toHaveText("Pagas y el aviso se apunta solo.");
+  });
+});
+
+test("iPad: la bienvenida va centrada en vertical, no pegada arriba", async ({ page }) => {
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await bienvenida(page);
+  for (const paso of [0, 1]) {
+    await expect(page.locator('.v4-ob[data-ob-step="' + paso + '"]')).toBeVisible();
+    const b = await page.locator(".v4-ob-body").boundingBox(), f = await page.locator(".v4-ob-foot").boundingBox();
+    const centro = (b.y + f.y + f.height) / 2;
+    expect(Math.abs(centro - 1194 / 2), "paso " + (paso + 1) + ": bloque descentrado (centro " + Math.round(centro) + ")").toBeLessThan(80);
+    if (paso === 0) await page.getByRole("button", { name: /Empezar/ }).click();
+  }
+});
+
+test("cuenta nueva sin sesión: tour de 4 pasos desde el +, perfil con Entrar y Crear cuenta, hoja con la letra y colores de la casa", async ({ page }) => {
+  await bienvenida(page);
+  await page.getByRole("button", { name: /Empezar/ }).click();
+  await page.getByRole("button", { name: /Siguiente/ }).click();
+  await page.getByRole("button", { name: /700/ }).click();
+  // Tour corto: el primero señala el +, y en cuatro pasos se acaba.
+  await expect(page.locator(".tour-tip")).toBeVisible({ timeout: 10_000 });
+  await page.waitForTimeout(900);
+  const [spot, fab] = [await page.locator(".tour-spot").boundingBox(), await page.locator(".botnav-fab").boundingBox()];
+  expect(Math.abs(spot.x + spot.width / 2 - (fab.x + fab.width / 2)), "el paso 1 no señala el +").toBeLessThan(16);
+  expect(Math.abs(spot.y + spot.height / 2 - (fab.y + fab.height / 2)), "el paso 1 no señala el +").toBeLessThan(16);
+  let pasos = 1;
+  for (; pasos < 12; pasos++) {
+    const btn = page.locator(".tour-btns button.btn-primary");
+    if (/listo|done|fet/i.test((await btn.textContent()) || "")) { await btn.click(); break; }
+    await btn.click(); await page.waitForTimeout(500);
+  }
+  expect(pasos, "pasos del tour en una cuenta vacía").toBe(4);
+  await expect(page.locator(".tour-wrap")).toHaveCount(0);
+  // Perfil: sin sesión, lo primero es entrar o crear cuenta (antes no había ninguna de las dos).
+  await page.locator(".v4-avatar").click();
+  const cuenta = page.getByTestId("perfil-cuenta");
+  await expect(cuenta.locator('[data-act="perfil-entrar"]')).toHaveText(/Entrar/);
+  await expect(cuenta.locator('[data-act="perfil-crear"]')).toHaveText(/Crear cuenta nueva/);
+  expect(await cuenta.evaluate((el) => !!(el.compareDocumentPosition(
+    [...document.querySelectorAll(".profile-sec")].find((s) => /Tu gente/.test(s.textContent))) & Node.DOCUMENT_POSITION_FOLLOWING)), "Hogar va debajo").toBe(true);
+  await cuenta.locator('[data-act="perfil-crear"]').click();
+  // La hoja de siempre, en modo alta, con la serif de la casa y enlaces en menta / gris (no azul).
+  const titulo = page.getByTestId("auth-title");
+  await expect(titulo).toHaveText("Crear cuenta");
+  expect(await titulo.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Fraunces/);
+  const [menta, gris] = [await colorDe(page, "var(--mint)"), await colorDe(page, "var(--muted)")];
+  expect(await page.locator('[data-act="auth-toggle"]').evaluate((el) => getComputedStyle(el).color)).toBe(menta);
+  expect(await page.locator('[data-act="auth-cancel"]').evaluate((el) => getComputedStyle(el).color)).toBe(gris);
+  await page.locator('[data-act="auth-toggle"]').click();
+  await expect(titulo).toHaveText("Iniciar sesión");
 });
