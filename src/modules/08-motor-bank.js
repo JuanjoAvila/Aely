@@ -1256,11 +1256,12 @@ function fixedPaymentState(s,e,y,m,today){
     expense=fixedPaymentExpenseChoice(rows);
   }
   // Agua, luz o gas que cobra otra cifra u otro día, también a final del mes anterior (#937).
-  if(!proof&&!persisted&&!tx&&!expense&&!fixedPaymentStoredProof(s,e,y,m)) expense=fixedPaymentAdelantado(s,e,y,m,today,true);
+  var adelantado=false;
+  if(!proof&&!persisted&&!tx&&!expense&&!fixedPaymentStoredProof(s,e,y,m)){ expense=fixedPaymentAdelantado(s,e,y,m,today,true); adelantado=!!expense; }
   var paid=!!proof||!!persisted||!!tx||!!expense;
   return {paid:paid,day:paid?(proof?recDay(proof.kind==="book"?fixedPaymentBookDate(s,proof):proof.date):persisted?paidDay:tx?recDay(fixedPaymentBookDate(s,fixedPaymentBookRecord(tx))):recDay(expense.date)):day,
     overdue:!paid&&day!=null&&day<today,bankTx:tx,paidBank:paid?(proof?proof.bank:tx?tx.ent:expense?expenseBankOf(expense):bank):null,
-    paidAmount:proof?Number(proof.amount):tx?Number(tx.amount):expense?Number(expense.amount):null,proof:proof,expense:expense};
+    paidAmount:proof?Number(proof.amount):tx?Number(tx.amount):expense?Number(expense.amount):null,proof:proof,expense:expense,adelantado:adelantado};
 }
 /* RECIBOS QUE CAMBIAN DE CIFRA Y DE DÍA: agua, luz y gas (#937, 8/12/2026). Aigües bimensual con
    122,02 € previstos para diciembre cobró 112,67 € el 30/11: otra cifra y otro mes, y el recibo seguía

@@ -546,6 +546,8 @@ function planRecibosAvisos(s, pack, proof, y, m, today){
     if(!sube){
       const ahora=fixedPaymentState(s,f,y,m,today);
       if(ahora.proof&&ahora.proof.kind==="expense") return;
+      // Lo mismo con «Ya llegó: es este cargo» (#937): la marca es suya y ya vio las dos cifras.
+      if(ahora.adelantado&&ahora.expense&&ahora.expense.reciboId===f.id) return;
     }
     out[x.id]={rv:sube?"up":"diff",cobrado:x.paidAmount,previsto:x.plannedBankAmount};
   });
