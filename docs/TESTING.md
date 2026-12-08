@@ -1332,8 +1332,9 @@ línea `MEDIDA … brillo tras cerrar Ajustes`, con la sonda `ios/UITests/sonda-
 fluidez de iOS y pantalla ancha estén ENCENDIDAS: deslizar en los márgenes de fuera de la columna
 cambia de pestaña y abre Ajustes desde el borde real, el cajón de Ajustes no sale de la columna
 mientras se abre, el asiento del carrusel va con `el.animate`, el velo del perfil pone el desenfoque
-en reposo y no al arrancar, el trabajo diferido no corre hasta pasado el splash y el respaldo de
-`overflow-clip-margin` se aplica. **No mide fluidez**: WebKit de Windows compone por software y sus
+en reposo y no al arrancar, el trabajo diferido no corre hasta pasado el splash (salvo lo que el
+splash espera, como el primer pull de la nube, que va en modo «arranque» y corre con él puesto) y el
+respaldo de `overflow-clip-margin` se aplica. **No mide fluidez**: WebKit de Windows compone por software y sus
 milisegundos no dicen nada de un iPad. Su espejo en Chromium es `e2e/fluidez-android-intacta.spec.mjs`
 (en `CROSSCUTTING`): sin `html.mc-ios`, franjas de margen ocultas, asiento por `requestAnimationFrame`
 y cola diferida vacía, para que Android no cambie.

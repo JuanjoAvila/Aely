@@ -121,3 +121,20 @@ test("iPad: ramas de fluidez encendidas y gestos en los márgenes", async ({ pag
   });
   if (!fold.soporta) expect(fold.clip).toBe("inset(-3px)");
 });
+
+// El primer pull de la nube NO puede ir a esa cola (08/12): el splash lo espera, la cola no se abre
+// hasta 1,2 s después de quitarlo, y el splash aguantaba hasta que otra lectura de paso llegaba
+// antes (2151 ms frente a 1205 en beta, medido en WebKit). Ese pull sale en modo «arranque»
+// (11-app-main, fijado en tests/auth-disposal.test.mjs); aquí, que ese modo corre con el splash puesto.
+test("iPad: lo que el splash espera no va a la cola diferida", async ({ page }) => {
+  await page.addInitScript(() => {
+    const prueba = () => {
+      if (typeof mcScheduleIdle !== "function") return void setTimeout(prueba, 5);
+      mcScheduleIdle(() => { window.__arranqueConSplash = !!document.getElementById("mc-load"); }, 2500, "arranque");
+    };
+    prueba();
+  });
+  await arranca(page);
+  await expect.poll(() => page.evaluate(() => typeof window.__arranqueConSplash), { timeout: 10_000 }).toBe("boolean");
+  expect(await page.evaluate(() => window.__arranqueConSplash)).toBe(true);
+});
