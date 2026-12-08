@@ -4476,6 +4476,8 @@ function mcLogCode(err){
 // `generica`: la frase de reserva de ese sitio (p. ej. que lo que falló es la nube).
 function errTxt(e,generica){
   const m=String((e&&e.message)||e||"");
+  // `c`: el código de GoTrue (signup_disabled, over_email_send_rate_limit, captcha_failed...).
+  const c=String((e&&typeof e==="object"&&e.code)||"");
   try{ console.warn("toast:",mcLogCode(e)); }catch(_){}
   if(m&&Object.values(LANG[CURLANG]||LANG.es).indexOf(m)>=0) return "✕ "+m;
   const k=LANG.es[m]!=null?m
@@ -4483,6 +4485,9 @@ function errTxt(e,generica){
     :/contraseña incorrecta|wrong password/i.test(m)?"err_pass"
     :/already (been )?registered/i.test(m)?"err_registered"
     :/email not confirmed/i.test(m)?"err_unconfirmed"
+    :/signups? not allowed|signup_disabled|email signups are disabled|email_provider_disabled/i.test(m+" "+c)?"err_signup_off"
+    :/rate limit|over_(email_send|request|sms_send)_rate_limit|only request this after|too many requests/i.test(m+" "+c)?"err_ratelimit"
+    :/captcha/i.test(m+" "+c)?"err_captcha"
     :/failed to fetch|network|load failed/i.test(m)||mcSinRed()?"err_offline"
     :generica||"err_generic";
   return "✕ "+t(k);
@@ -10968,7 +10973,7 @@ const LANG = {
     v42_net_when_1:"el mes pasado", v42_net_when_n:"hace {n} meses", v42_net_when_12:"hace un año", v42_net_i_cmp:"Comparación", v42_net_i_cmp_1m:"frente al mismo día del mes pasado", v42_net_i_cmp_n:"frente al mismo día de hace {n} meses", v42_net_i_cmp_12:"frente al mismo día de hace un año", v42_net_i_cmp_all:"desde el principio",
     v42_this_cycle:"Este ciclo", v42_cycle_over:"Te has pasado {x}", v42_cycle_start:"Ciclo recién empezado", v42_cycle_comfort:"Vas sobrado", v42_cycle_good:"Vas bien", v42_cycle_tight:"Vas justito", v42_cycle_slow:"Toca frenar un poco", v42_cycle_of:"libres de {x}", v42_cycle_excess_of:"de más · límite {x}", v42_cycle_daily:"{x} al día", v42_cycle_day:"durante 1 día", v42_cycle_days:"durante {n} días",
     // INC-0810 es: fin del patrimonio de ahora.
-    v4_nobud_t:"Ponle un presupuesto", v4_nobud_p:"Sin un tope al mes no se puede saber cuánto te queda.", v4_nobud_cta:"Ponle un presupuesto", v4_noup_t:"Aún no hay recibos", v4_noup_p:"Conecta tu banco y los recibos del mes aparecen solos, con su día y su importe.", v4_noup_cta:"Conecta tu banco", v4_nogoal_t:"Ponte una meta de ahorro",
+    v4_nobud_t:"Ponle un presupuesto", v4_nobud_p:"Sin un tope al mes no se puede saber cuánto te queda.", v4_nobud_cta:"Ponle un presupuesto", v4_noup_row:"Tus recibos saldrán aquí", v4_recent_first:"Apunta tu primer gasto", v4_noup_cta:"Conecta tu banco", v4_nogoal_t:"Ponte una meta de ahorro",
     v4_upcoming:"Próximos cargos", v4_upcoming_in:"En {mes}", v4_upcoming_in_v:"En {mes}", 
     v4_payment_pending:"Por confirmar",
     v4_payment_pending_hint:"No cuenta en lo pendiente.",
@@ -10976,8 +10981,7 @@ const LANG = {
     v4_payment_all_except_one:"Todo pagado, salvo {n} cargo por confirmar.", v4_payment_all_except:"Todo pagado, salvo {n} cargos por confirmar.",
     v4_plan_transfers:"Traspasos previstos", f_link_unconfirmed:"{name} · sin confirmar",
     v4_charge_actual:"Cargo {x}", v4_charge_expected:"Previsto {x}",
-    v4_your_goals:"Tus metas", v4_recent:"Últimos movimientos", v4_recent_empty:"Aún no hay movimientos. Apunta el primero con +.",
-    v4_all:"Ver todo ›", v4_plan_title:"Tu plan del mes", v4_plan_recibos:"Recibos", v4_plan_deudas:"Deudas", v4_plan_metas:"Metas",
+    v4_your_goals:"Tus metas", v4_recent:"Últimos movimientos",     v4_all:"Ver todo ›", v4_plan_title:"Tu plan del mes", v4_plan_recibos:"Recibos", v4_plan_deudas:"Deudas", v4_plan_metas:"Metas",
     v4_plan_left:"Queda por pagar en {month}",
     v4_plan_state_ok_h:"Vas bien este mes", v4_plan_state_warn_h:"Ojo este mes", v4_plan_state_bad_h:"Este mes se queda corto",
     v4_plan_state_ok:"{left} de recibos salen de {bank}: el día {day} bajarías a {min}, sin contar el día a día.",
@@ -11023,7 +11027,7 @@ const LANG = {
     pr6c_titulo:"{mes} cerrado", pr6c_total:"{x} en recibos", pr6c_vs:"{d} vs. {mes}", pr6c_vs_sin_datos:"vs. {mes}: sin datos de {largo}", pr6c_vs_sin_recibos:"vs. {mes}: sin recibos en {largo}", pr6c_igual:"igual que {mes}",
     pr6c_sube:"{name}, más que {mes}", pr6c_subio:"{name} subió", pr6c_bajo:"{name} bajó", pr6c_no_llegaron:"Recibos que no llegaron", pr6c_cerrar:"Cerrar el resumen",
     pr6_se_van:"Se te van en {month}", pr6_nada_sig:"Nada previsto en {month}",
-    pr6_onb_n:"{n} cargos que se repiten", pr6_onb_1:"1 cargo que se repite", pr6_onb_en:"en {x}", pr6_onb_vacio:"Aún no tienes recibos", pr6_empezar:"Empezar",
+    pr6_onb_n:"{n} cargos que se repiten", pr6_onb_1:"1 cargo que se repite", pr6_onb_en:"en {x}", pr6_onb_vacio:"Aún no tienes recibos", pr6_empezar:"Empezar", pr6_add_vacio:"Añadir un recibo",
     pr6_imp_t:"{n} de {m} son recibos", pr6_imp_quitar:"Quitar todos", pr6_imp_marcar:"Marcar todos", pr6_imp_add:"Añadir {n} recibos", pr6_imp_add1:"Añadir 1 recibo", pr6_imp_ninguno:"Ninguno",
     pr6_imp_toast:"{n} recibos añadidos", pr6_imp_toast1:"1 recibo añadido",
     // Plan › Recibos v6, tanda 4: añadir y editar por pasos (SPEC §7).
@@ -11137,7 +11141,7 @@ const LANG = {
     st_export_data_hint:"Genera un fichero JSON con tu cartera, gastos, deudas, metas y hogar. No incluye contraseñas ni tokens.",
     st_export_data_confirm:"Se descargará un fichero JSON con todos tus datos de la app (cuentas, gastos, deudas, metas, hogar…). No lleva contraseñas ni tokens de sesión.",
     st_export_data_ok:"⬇️ Descargar", st_export_data_done:"✓ Copia descargada",
-    eb_title:"Algo se ha torcido", eb_msg:"La app ha tenido un error al dibujar. Tus datos están a salvo. Descarga una copia por si acaso y recarga.", eb_export:"⬇️ Descargar copia de seguridad", eb_export_fail:"No se pudo descargar la copia. Recarga y prueba otra vez.", err_generic:"No ha salido bien. Prueba otra vez.", err_offline:"Sin conexión. Prueba otra vez.", err_login:"Correo o contraseña incorrectos.", err_pass:"Contraseña incorrecta.", err_registered:"Ese correo ya tiene cuenta.", err_unconfirmed:"Confirma el correo antes de entrar.", err_cloud_off:"Nube no disponible.", err_cloud_format:"La nube trae datos raros: se quedan los de este móvil.", err_cloud_pull:"No se ha podido traer lo de la nube. Lo de este móvil sigue aquí.", au_bio_need:"Configura primero la huella o el bloqueo de pantalla del móvil.", au_bio_nosupport:"Este móvil no permite usar la huella aquí.", pr_no_tickers:"Ninguna inversión tiene precio automático.", pr_login:"Inicia sesión para actualizar precios.", pr_updating:"Actualizando precios…", pr_none:"No han llegado precios. Prueba más tarde.", nav_aria:"Navegación", eb_reload:"🔄 Recargar la app",
+    eb_title:"Algo se ha torcido", eb_msg:"La app ha tenido un error al dibujar. Tus datos están a salvo. Descarga una copia por si acaso y recarga.", eb_export:"⬇️ Descargar copia de seguridad", eb_export_fail:"No se pudo descargar la copia. Recarga y prueba otra vez.", err_generic:"No ha salido bien. Prueba otra vez.", err_offline:"Sin conexión. Prueba otra vez.", err_login:"Correo o contraseña incorrectos.", err_pass:"Contraseña incorrecta.", err_registered:"Ese correo ya tiene cuenta.", err_unconfirmed:"Confirma el correo antes de entrar.", err_signup_off:"Las altas están cerradas por ahora.", err_ratelimit:"Demasiados intentos. Espera unos minutos y prueba otra vez.", err_captcha:"No se ha podido comprobar que no eres un robot. Prueba otra vez.", err_cloud_off:"Nube no disponible.", err_cloud_format:"La nube trae datos raros: se quedan los de este móvil.", err_cloud_pull:"No se ha podido traer lo de la nube. Lo de este móvil sigue aquí.", au_bio_need:"Configura primero la huella o el bloqueo de pantalla del móvil.", au_bio_nosupport:"Este móvil no permite usar la huella aquí.", pr_no_tickers:"Ninguna inversión tiene precio automático.", pr_login:"Inicia sesión para actualizar precios.", pr_updating:"Actualizando precios…", pr_none:"No han llegado precios. Prueba más tarde.", nav_aria:"Navegación", eb_reload:"🔄 Recargar la app",
     off_pill:"📴 Sin conexión · se guarda y sincroniza al volver",
     upd_ready:"✨ Nueva versión · toca para actualizar",
     upd_downloading:"⬇️ Descargando versión nueva…",
@@ -11500,7 +11504,7 @@ Object.assign(LANG.es,{
   g_edited:"✓ Gasto corregido",
   pt_name_ph:"Nombre (ej. Personal)",
   pt_acc_del_q:"¿Quitar esta cuenta del patrimonio?", pt_acc_del_yes:"Sí, quitar", pt_acc_del_no:"Cancelar", 
-  ef_create_btn:"+ Efectivo",
+  ef_create_btn:"+ Efectivo", v4_cartera_mas:"Efectivo, bienes o inversiones",
   ef_create_title:"¿Cuánto llevas en efectivo?",
   ef_create_sub:"Cuenta el dinero de la cartera. Se suma al patrimonio y puedes gastar desde ella.",
   ef_create_ok:"Crear efectivo",
@@ -11676,7 +11680,7 @@ Object.assign(LANG.es,{
   g_syncing:"Sincronizando…",
   g_lastsync:"Última sincronización: {d}", g_nosync:"Sin sincronizar todavía",
   ap_pay_card:"Tarjeta", ap_pay_cash:"Efectivo", ap_pay_transfer:"Bizum/transf.", ap_pay_aria:"Forma de pago",
-  g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro, sincroniza o apunta uno.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
+  g_empty_t:"No hay gastos aquí", g_empty_d:"Cambia el filtro, sincroniza o apunta uno.", g_empty_new_d:"Aquí saldrá cada gasto, apuntado o del banco.", g_empty_add:"Apuntar un gasto", g_loadmore:"Cargando más…",
   g_empty_period_t:"Aún no hay gastos en este período", g_empty_period_d:"Irán apareciendo según sincronices o apuntes.",
   g_today:"Hoy", g_yesterday:"Ayer", g_invalid:"Pon un importe válido",
   sub_none:"Sin concretar", sub_t:"Subcategoría", sub_ver_todo:"Ver todos", sub_cafe:"Cafeterías", sub_restaurante:"Restaurantes", sub_delivery:"Comida a domicilio", sub_farmacia:"Farmacia", sub_dentista:"Dentista", sub_optica:"Óptica", sub_medico:"Médico", sub_taller:"Taller", sub_itv:"ITV", sub_lavado:"Lavado", sub_ruedas:"Ruedas", sub_muebles:"Muebles", sub_reformas:"Reformas", sub_limpieza:"Limpieza", sub_conciertos:"Conciertos", sub_museos:"Museos", sub_parques:"Parques y atracciones", sub_feria:"Feria", sub_electronica:"Electrónica", sub_libros:"Libros", sub_online:"Compras online", sub_veterinario:"Veterinario", sub_pienso:"Comida y arena", sub_alojamiento:"Alojamiento", sub_vuelos:"Vuelos", sub_actividades:"Actividades", sub_gimnasio:"Gimnasio", sub_equipamiento:"Equipamiento", sub_seg_coche:"Coche", sub_seg_hogar:"Hogar", sub_seg_salud:"Salud", sub_seg_vida:"Vida", sub_cursos:"Cursos", sub_material:"Material", sub_comida_rapida:"Comida rápida", sub_copas:"Copas y noche", sub_fisio:"Fisioterapia", sub_psicologo:"Psicología", sub_analisis:"Análisis y pruebas", sub_recambios:"Recambios", sub_renting:"Renting", sub_bricolaje:"Bricolaje", sub_jardin:"Jardín y plantas", sub_electrodomesticos:"Electrodomésticos", sub_mudanza:"Mudanza", sub_tintoreria:"Tintorería", sub_envios:"Envíos", sub_teatro:"Teatro y espectáculos", sub_hobbies:"Hobbies y juegos", sub_cosmetica:"Perfumería y cosmética", sub_segunda_mano:"Segunda mano", sub_grandes_almacenes:"Grandes almacenes y bazares", sub_peluqueria_canina:"Peluquería canina", sub_guarderia_canina:"Guardería y adiestramiento", sub_tren_larga:"Tren de larga distancia", sub_ferry_crucero:"Ferry y crucero", sub_alquiler_coche:"Alquiler de coche", sub_clases:"Clases", sub_inscripciones:"Carreras e inscripciones", sub_esqui:"Esquí y nieve", sub_seg_decesos:"Decesos", sub_seg_mascota:"Mascota", sub_colegio:"Colegio", sub_universidad:"Universidad y máster", sub_idiomas:"Idiomas", sub_autoescuela:"Autoescuela", sub_alquiler_vivienda:"Alquiler", sub_hipoteca:"Hipoteca", sub_comunidad:"Comunidad de vecinos", sub_trastero:"Trastero", sub_movil:"Móvil", sub_fibra:"Fibra e internet", sub_fijo:"Teléfono fijo", sub_streaming_video:"Series y películas", sub_musica:"Música y audiolibros", sub_nube:"Nube", sub_software:"Software y apps", sub_prensa:"Prensa y revistas", sub_deporte_tv:"Deporte en TV", sub_loterias:"Loterías", sub_once:"ONCE", sub_apuestas:"Apuestas deportivas", sub_casino:"Casino, bingo y póker", sub_estanco:"Estanco", sub_vapeo:"Vapeo", sub_guarderia:"Guardería", sub_comedor:"Comedor y cuota escolar", sub_extraescolares:"Extraescolares y campamentos", sub_juguetes:"Juguetes", sub_bebe:"Bebé", sub_canguro:"Canguro", sub_ong:"ONG", sub_iglesia:"Iglesia", sub_micromecenazgo:"Micromecenazgo", sub_cuota_reta:"Cuota de autónomos", sub_gestoria:"Gestoría", sub_coworking:"Coworking", sub_material_trabajo:"Material de trabajo", sub_col_prof:"Colegio profesional", sub_cuota_prestamo:"Cuota de préstamo", sub_financiacion:"Pago aplazado", sub_tarjeta_credito:"Tarjeta revolving", sub_intereses_deuda:"Intereses y demoras", sub_publico:"Transporte público", sub_sharing:"Bici y patinete compartidos", sub_carga_ev:"Carga eléctrica", sub_carsharing:"Coche compartido", sub_ropa_adulto:"Ropa", sub_calzado:"Calzado", sub_ropa_deporte:"Ropa deportiva", sub_complementos:"Bolsos y complementos", sub_alarma:"Alarma", sub_irpf:"IRPF y Hacienda", sub_ibi:"IBI y tributos locales", sub_notaria:"Notaría y registros", sub_barberia:"Barbería", sub_estetica:"Estética y uñas", sub_depilacion:"Depilación", sub_mantenimiento:"Mantenimiento de cuenta", sub_tarjeta:"Cuota de tarjeta", sub_descubierto:"Descubierto y devoluciones", sub_cajero:"Cajero ajeno", sub_broker:"Bróker", sub_cripto_fee:"Cripto", sub_divisa:"Cambio de divisa", sub_flores:"Flores", sub_celebraciones:"Celebraciones y bodas", sub_nomina:"Nómina", sub_pension:"Pensión", sub_paro:"Paro y prestaciones", sub_ayudas:"Ayudas y becas", sub_alquiler_cobrado:"Alquiler cobrado", sub_devolucion_hacienda:"Devolución de Hacienda", sub_venta_2mano:"Venta de segunda mano", sub_bizum_recibido:"Bizum recibido", sub_reembolso:"Devolución de una compra", sub_intereses_cobrados:"Intereses cobrados", sub_dividendos:"Dividendos", sub_facturas:"Facturas cobradas", sub_premios:"Premios", sub_regalo_recibido:"Regalos recibidos", sub_gastos_empresa:"Dietas y gastos de empresa",
@@ -11721,7 +11725,7 @@ Object.assign(LANG.es,{
   pt_goods:"Bienes", 
   
   db_pending:"Pendiente", db_delete:"Eliminar esta deuda", db_delete_short:"Eliminar", db_savechanges:"Guardar cambios",
-  db_concept:"Ej.: financiación del móvil", db_add:"Añadir deuda", db_newdebt:"Nueva deuda", db_addedmanual:"Añadida manualmente",
+  db_concept:"Ej.: financiación del móvil", db_add:"Añadir deuda", rpt_d_vacio:"Sin deudas", db_newdebt:"Nueva deuda", db_addedmanual:"Añadida manualmente",
   db_months_ph:"Plazo (meses)",
   db_balloon_tag:"(pago final)", db_balloon_line:"Pago final: {x}", db_down_line:"Entrada: {x}",
   db_err_amount:"⚠ Falta el importe total de la deuda", db_err_quota:"⚠ Pon la cuota/mes o el plazo en meses", db_err_paid:"⚠ Has pagado tantas cuotas como el plazo: esa deuda ya está liquidada", db_added:"✓ Deuda añadida",
@@ -14000,7 +14004,7 @@ Object.assign(LANG.es,{
   mb_basico:"Lo básico", mb_libertad_t:"Libertad financiera",
   mb_n_meses:"{n} meses",
   mb_tasa_ayuda:"Lo que podrías retirar cada año sin agotarlo", mb_provisional:"provisional",
-  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos",
+  mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos", mb_sin_gasto_corto:"Con un mes de gastos",
   mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
   mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
   mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
@@ -17343,6 +17347,10 @@ function AddHoja(p){
 /* Anatomía común de Apuntar y Modificar (rediseño v4.1). Si cada ficha compone por su cuenta
    cabecera, importe, metadatos y categorías, vuelven a separarse en cuanto se toca una de ellas;
    por eso estas piezas viven en el módulo compartido y ambos modos pasan exactamente por aquí. */
+/* Sin un solo gasto no hay frecuencia y el orden era el del catálogo, que empieza por las de la casa
+   (Cine, Pádel, Heladería): a quien estrena la app se las sugería Apuntar. Hasta el primer gasto, unas
+   de arranque; con él manda la frecuencia de siempre (app vacía, 08/12/2026). */
+const CATS_ARRANQUE=["super","bares","transporte","hogar","ocio","otros"];
 function expenseTopCategoryRanking(expenses, catalog, n){
   const all=(catalog||CATEGORIES).slice();
   const valid={}; all.forEach(function(c){ valid[c.id]=c; });
@@ -17353,6 +17361,7 @@ function expenseTopCategoryRanking(expenses, catalog, n){
     counts[e.category]=(counts[e.category]||0)+1;
   });
   const order={}; all.forEach(function(c,i){ order[c.id]=i; });
+  if(!(expenses||[]).length) CATS_ARRANQUE.forEach(function(id,i){ if(id in order) order[id]=i-CATS_ARRANQUE.length; });
   return all.slice().sort(function(a,b){
     return (counts[b.id]||0)-(counts[a.id]||0) || order[a.id]-order[b.id];
   }).slice(0,n||8);
@@ -18158,6 +18167,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const nada=upcoming.length===0&&overdue.length===0;
   const novato=!(state.obAccounts||[]).length&&!(state.fixed||[]).length&&!(state.oneoffs||[]).length
     &&!(state.debts||[]).some(debtActive)&&!(state.flows||[]).some(function(f){ return f&&f.kind==="income"; });
+  // La cuenta recién estrenada: sin nada que sumar sobra el ojo, y sin gastos «Ver todo ›» no lleva a nada.
+  const sinNada=mcSinNada(state), hayGastos=(state.expenses||[]).length>0;
   const sigM=tt.curMonth===12?1:tt.curMonth+1, sigY=tt.curMonth===12?tt.curYear+1:tt.curYear;
   const nextUp=useMemo(function(){
     if(!nada||novato) return [];
@@ -18237,7 +18248,9 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       React.createElement("div",{className:"aely-help-head-actions"},
         // El ojo también aquí: es donde más se enseña el móvil a otros (dueño, 18/11/2026; SPEC §8).
-        React.createElement(OjoImportes,{state:state,set:set}),
+        // Sin nada que ocultar no sale: en la cuenta recién estrenada era un botón que no hacía nada
+        // (auditoría de la app vacía, 08/12/2026).
+        !sinNada && React.createElement(OjoImportes,{state:state,set:set}),
         React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
           try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
             onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
@@ -18280,7 +18293,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       }}, t("mr_share"))
     ),
 
-    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:mcSinNada(state)}),
+    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada}),
 
     // Sin presupuesto, Inicio escondia su tarjeta estrella y te quedabas sin la mitad de la app
     // sin saber por que (P3). En vez de esconderla, la misma tarjeta en vacio y con salida: abre
@@ -18297,7 +18310,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     !showSkel && state.budget>0 && React.createElement("div",{className:"v42-cycle-section"},
       React.createElement("div",{className:"v42-cycle-head"},
         React.createElement("span",null,t(bud.cycle?"v42_this_cycle":"v42_this_month")),
-        React.createElement("button",{type:"button",className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }},t("v4_all"))),
+        // Sin un solo gasto, «Ver todo ›» llevaba a una lista vacía (app vacía, 08/12/2026).
+        hayGastos && React.createElement("button",{type:"button",className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }},t("v4_all"))),
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
@@ -18345,16 +18359,14 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
 
     // Estado vacio en vez de esconder la seccion (P4, spec §27): un Inicio recien instalado se
     // quedaba en hero + «Ultimos movimientos» vacio y no se veia que la app hace mas cosas.
+    // Una fila como la de metas y no la tarjeta punteada: era lo más grande de la pantalla y
+    // repetía «Conecta tu banco», que ya es el botón del hero (app vacía, 08/12/2026).
     !showSkel && nada && novato && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".15s"}},
       React.createElement("div",{className:"v4-section-h"}, React.createElement("span",null, t("v4_upcoming"))),
-      React.createElement("div",{className:"v4-empty"},
-        React.createElement("div",{className:"em"}, "🧾"),
-        React.createElement("div",{className:"ti"}, t("v4_noup_t")),
-        React.createElement("div",{className:"ph"}, t("v4_noup_p")),
-        React.createElement("button",{className:"btn cta",onClick:function(){
-          try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
-        }}, t("v4_noup_cta"))
-      )
+      React.createElement("button",{type:"button",className:"v4-nogoal-row","data-testid":"inicio-noup",onClick:function(){ if(onGoPlan) onGoPlan("recibos"); }},
+        React.createElement("span",{className:"em","aria-hidden":"true"}, "🧾"),
+        React.createElement("span",{className:"tx"}, t("v4_noup_row")),
+        React.createElement("span",{className:"chev","aria-hidden":"true"}, "›"))
     ),
 
     !showSkel && (upcoming.length>0||nextUp.length>0) && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".15s"},
@@ -18448,12 +18460,19 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     !showSkel && React.createElement("div",{className:"v4-section rise",style:{animationDelay:".25s"},"data-testid":"inicio-recent"},
       React.createElement("div",{className:"v4-section-h"},
         React.createElement("span",null, t("v4_recent")),
-        React.createElement("button",{className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }}, t("v4_all"))
+        recent.length>0 && React.createElement("button",{className:"link",onClick:function(){ if(onGoGastos) onGoGastos(); }}, t("v4_all"))
       ),
-      React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
-        recent.length===0
-          ? React.createElement("div",{style:{padding:"18px 4px",color:"var(--muted)",fontSize:14}}, t("v4_recent_empty"))
-          : recent.map(function(e){
+      // Sin movimientos, la fila misma abre Apuntar: «Apunta el primero con +» era texto gris que no
+      // se podía tocar (app vacía, 08/12/2026).
+      recent.length===0
+        ? React.createElement("button",{type:"button",className:"v4-nogoal-row","data-testid":"inicio-recent-first",onClick:function(){
+            try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){}
+          }},
+            React.createElement("span",{className:"em","aria-hidden":"true"}, "✏️"),
+            React.createElement("span",{className:"tx"}, t("v4_recent_first")),
+            React.createElement("span",{className:"chev","aria-hidden":"true"}, "›"))
+        : React.createElement("div",{className:"v4-card",style:{padding:"6px 16px"}},
+          recent.map(function(e){
               const c=catOf(e.category); const pos=e.amount<0;
               // El cargo de un recibo se ve igual que en Gastos: atenuado y diciendo de cuál es.
               const recibo=reciboEtiqueta(state,e);
@@ -20682,13 +20701,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      al empezar un ciclo hay tres gastos, no hay scroll y no habría forma de ir a un ciclo pasado
      (ver `.gx-root.gx-ciclos-al-bajar` en shell.html). */
   const ciclosAlBajar=!!(cabVista.ciclos && !cabVista.fijos);
+  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
+  const vacia=!(state.expenses||[]).length;
   return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      secc:secc, onSecc:irASecc, nSubs:novelSubs.length,
+      secc:secc, onSecc:irASecc, nSubs:novelSubs.length, vacia:vacia,
       onInfo:secc==="subs"&&heavyOk?abreSubInfo:null}),
     capa("movs", React.createElement(React.Fragment,null,
-      React.createElement("div",{className:"filters"},
+      !vacia && React.createElement("div",{className:"filters"},
         // Filtros vive PEGADO al buscador (2026-08-05): los dos acotan la misma lista de abajo,
         // así que van en la misma fila — antes el botón quedaba solo, en su propia línea entre el
         // buscador y "Sincronizar", sin pertenecer claramente a ninguno de los dos (feedback: «se
@@ -20729,7 +20750,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // (feedback 2026-11-30). Inicio no se toca; aquí es donde se echa de menos el apunte.
       React.createElement(AvisoTrSordo,{expenses:state.expenses}),
       React.createElement(GastosLista,{filtered:filtered, visible:visible, state:state, cifra:cifraCat||cifraFil||cifra, mode:cifraCat?"split":cifraFil?"net":monthSummary.mode,
-        q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0,
+        q:q, sel:sel, bucketSel:bucketSel, bankSelIsDefault:bankSelIsDefault, preset:preset, hayHistorico:(expensesDef||[]).length>0, vacia:vacia,
         openDetail:openDetail, reordenRefCb:reordenRefCb,
         onGoPlan:onGoPlan, onGoInversiones:onGoInversiones, simple:simple, l10nKey:l10nKey, sentinelRefCb:sentinelRefCb}))),
     /* Movimientos acaba en «Hasta aquí», sin pie: el último día ya no necesita una pantalla vacía
@@ -20877,7 +20898,7 @@ function mcSinSeleccionHastaSoltar(){
    aunque no cambiara nada (AGENTS §7 bis). Todo lo que recibe es estable mientras no cambien los
    datos, los filtros o la tanda pintada: las callbacks van en `useCallback` y nada viaja como
    `Date`. Si añades una prop, que sea estable, o el memo queda de adorno. */
-const GastosLista=React.memo(function GastosLista({filtered, visible, state, cifra, mode, q, sel, bucketSel, bankSelIsDefault, preset, hayHistorico,
+const GastosLista=React.memo(function GastosLista({filtered, visible, state, cifra, mode, q, sel, bucketSel, bankSelIsDefault, preset, hayHistorico, vacia,
     openDetail, reordenRefCb, onGoPlan, onGoInversiones, simple, l10nKey, sentinelRefCb}){
   const shown=filtered.slice(0,visible);
   /* A `MovRow` NUNCA un `Date` ni otro objeto nuevo por render (2026-07-27): `parseDate` devuelve
@@ -20955,6 +20976,15 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
               // El texto decía «apunta uno» y no había por dónde (diseño 235, DIS-18): las dos
               // puertas debajo, las mismas que el + y que Cartera. Conectar, solo sin bancos.
               const sinBancos=!(state.obAccounts||[]).length;
+              /* Sin un solo gasto no hay filtro que cambiar: una línea de qué saldrá aquí y Apuntar como
+                 única acción llena. El banco ya lo pide Inicio; aquí queda como enlace (app vacía, 08/12/2026). */
+              if(vacia) return React.createElement("div",{className:"empty","data-testid":"gastos-vacio","data-vacia":"1"},
+                t("g_empty_new_d"),
+                React.createElement("div",{className:"gx-vacio-acts",style:{flexDirection:"column",alignItems:"center"}},
+                  React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"gastos-vacio-apuntar",
+                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){} }},t("g_empty_add")),
+                  sinBancos && React.createElement("button",{type:"button",className:"link","data-testid":"gastos-vacio-banco",
+                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},t("v4_noup_cta"))));
               return React.createElement("div",{className:"empty","data-testid":"gastos-vacio"},
                 React.createElement("div",{className:"ttl"}, esVacioNormal?t("g_empty_period_t"):t("g_empty_t")),
                 esVacioNormal?t("g_empty_period_d"):t("g_empty_d"),
@@ -21138,7 +21168,7 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, secc, onSecc, nSubs, onInfo}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, secc, onSecc, nSubs, onInfo, vacia}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
   // El cálculo vive en un efecto montado una vez: lee si hay meses por ref, no por cierre viejo.
@@ -21231,9 +21261,11 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       "data-gx-vista":vista.k==null?"":vista.k+"|"+vista.ym},
     React.createElement("div",{className:"gx-titulo"},
       React.createElement("h1",{className:"v4-title serif"}, t("v4_gastos_title")),
-      React.createElement(GxSecciones,{secc:secc, onSecc:onSecc, nSubs:nSubs})),
-    React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
-    React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
+      !vacia && React.createElement(GxSecciones,{secc:secc, onSecc:onSecc, nSubs:nSubs})),
+    /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
+       haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
+    !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
+    !vacia && React.createElement("div",{className:"gx-status"+(onInfo?" con-info":""),"data-testid":"gastos-estado"},
       line.hasta ? React.createElement(React.Fragment,null,React.createElement("span",{className:"gx-hasta"},line.hasta)," · ") : null,
       React.createElement("span",null,line.pre),
       line.tail ? React.createElement(React.Fragment,null," · ",React.createElement("span",{className:"gx-tail"+tone},line.tail)) : null,
@@ -21241,8 +21273,8 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       // pone el CSS: así el texto de la línea de estado sigue siendo solo la frase.
       onInfo ? React.createElement("button",{type:"button",className:"v42-net-info gx-info","aria-label":t("gv5_sub_info"),"aria-haspopup":"dialog","data-testid":"subs-info",onClick:onInfo}) : null),
     // En balance la línea existe siempre (aunque vacía): la caja no cambia de alto al bajar.
-    cab.top.sub!=null && React.createElement("div",{className:"gx-status gx-status-sub","data-testid":"gastos-desglose"},line.sub||""),
-    meses && React.createElement("div",Object.assign({className:"gx-meses",ref:mesesRef,role:"group","aria-label":t(mesesAria||"gv5_meses"),"aria-hidden":!mesesVis,"data-testid":"gastos-meses"},stopSwipe),
+    !vacia && cab.top.sub!=null && React.createElement("div",{className:"gx-status gx-status-sub","data-testid":"gastos-desglose"},line.sub||""),
+    !vacia && meses && React.createElement("div",Object.assign({className:"gx-meses",ref:mesesRef,role:"group","aria-label":t(mesesAria||"gv5_meses"),"aria-hidden":!mesesVis,"data-testid":"gastos-meses"},stopSwipe),
       pasti && React.createElement("span",{className:"gx-mes-pasti","aria-hidden":true,style:{width:pasti.w,transform:"translateX("+pasti.x+"px)"}}),
       meses.map(function(m){
         const on=m.ym===ymSel;
@@ -37349,6 +37381,16 @@ function RptAnadir({act,label,onClick}){
 function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShowArchive,tabs,onAdd,onInfo}){
   const hoy=madridYmdParts(Date.now());
   const esc=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
+  /* Sin ninguna deuda (ni archivada) la cabecera decía «Este mes pagas 0,00 €» en rojo y debajo no
+     había nada: el mismo vacío que Recibos, con las pestañas arriba y una sola salida (app vacía, 08/12/2026). */
+  if(!visibles.length && !archivadas.length) return React.createElement("div",{className:"rpt"},
+    tabs,
+    React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"debts-vacio"},
+      React.createElement("span",{className:"pr6-onb-ico","aria-hidden":"true"},
+        React.createElement("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round",strokeLinejoin:"round"},
+          React.createElement("path",{d:"M12 5v14M5 12h14"}))),
+      React.createElement("span",{className:"pr6-onb-t"},React.createElement("span",{className:"serif pr6-onb-n"},t("rpt_d_vacio"))),
+      onAdd && React.createElement("button",{type:"button",className:"pr6-cta","data-act":"debt-add",onClick:onAdd},t("db_add"))));
   const finDe=function(id){ const p=esc.pasos.find(function(x){ return x.id===id; }); return p?p.ultimo:null; };
   const porId={}; r.deudas.forEach(function(x){ porId[x.id]=x; });
   // La que acaba este mes (saldo 0 tras su última cuota) sigue en el mes mientras el reparto la cuente (`debtCuentaEnMes`, 07).
@@ -37534,14 +37576,16 @@ function MbFila({kind,g,state,totals,h}){
   if(lib){
     const lm=libertadMeses(saved,state,undefined,metaTasaDe(probe));
     l=React.createElement(MbNivelLib,{lm:lm});
-    sub=gm.mes==null?t("mb_sin_gasto_l"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)})+(lm.siguiente!=null?" · "+tf("mb_lib_sig",{h:mbHito(lm)}):""):"—";
+    sub=gm.mes==null?t("mb_sin_gasto_corto"):lm?tf(lm.meses===1?"mb_lib_cubre_1":"mb_lib_cubre",{n:mbMeses(lm.meses)})+(lm.siguiente!=null?" · "+tf("mb_lib_sig",{h:mbHito(lm)}):""):"—";
   }else{
     l=React.createElement(RptMetaNivel,{g:probe,gv:gv});
-    sub=obj==null?t("mb_sin_gasto_c"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
+    sub=obj==null?t("mb_sin_gasto_corto"):tf("mb_fila_c",{x:mbObj(obj),n:metaMesesDe(probe)});
   }
   if(gm.provisional) sub=[sub," · ",React.createElement("em",{className:"mb-prov",key:"p","data-testid":"mb-provisional"},t("mb_provisional"))];
   return React.createElement(RptFila,{nombre:titulo,l:l,sub:sub,subTest:"mb-sub-"+kind,
-    am:React.createElement("span",{"data-testid":"mb-cifra-"+kind},lib&&!(saved>0)&&gm.mes==null?"—":eur0(saved)),onClick:abre,
+    // Sin un mes de gastos las dos filas dicen «—»: el colchón en «0 €» y la libertad en «—» eran dos formas de
+    // decir lo mismo, y el subtítulo de una línea en las dos (app vacía, 08/12/2026).
+    am:React.createElement("span",{"data-testid":"mb-cifra-"+kind},!(saved>0)&&gm.mes==null?"—":eur0(saved)),onClick:abre,
     attrs:{"data-testid":"mb-"+kind,"data-kind":kind,"data-act":g?"mb-open":"mb-crear-"+kind}});
 }
 function MbBasico({state,totals,h}){
@@ -41198,7 +41242,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e51f4fd84a9d39c7435e8484cf262ea290a05fca598463f6090f4adb13b17c8e";
+var _rnSha="a53cef88bc2557ef6a5005d6bdb9d719c97e56057379fe7974591ec596e06113";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41629,7 +41673,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     return function(){ window.removeEventListener("mc-bank-links",h); };
   },[]);
   useEffect(function(){
-    if(!cloud.enabled()){ setBankLinks([]); return; }
+    // Sin sesión no hay bancos que leer: la lectura no llegaba a contestar y el resumen se quedaba
+    // en «…» para siempre, como si cargara (app vacía, 08/12/2026).
+    if(!cloud.enabled()||!uid){ setBankLinks([]); return; }
     // Y otra vez cada vez que la lista puede haber cambiado (fin de un sync, vuelta de renovar):
     // con Conexiones ya cerrada nadie más le avisaba y la fila seguía en «pide renovar» (R2, 19/11).
     const lee=function(){ cloud.bankLinks().then(function(rows){
@@ -44430,7 +44476,8 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
         React.createElement("span",{className:"pr6-onb-t"},
           React.createElement("span",{className:"serif pr6-onb-n"}, importables.length?tf(importables.length===1?"pr6_onb_1":"pr6_onb_n",{n:importables.length}):t("pr6_onb_vacio")),
           bancos.length>0&&React.createElement("span",{className:"pr6-onb-s"}, tf("pr6_onb_en",{x:pr6Lista(bancos)}))),
-        React.createElement("button",{type:"button",className:"pr6-cta","data-testid":"plan-empezar",onClick:empezar}, t("pr6_empezar"))),
+        // Sin cargos que importar, «Empezar» no decía qué empezaba: dice lo que hace (app vacía, 08/12/2026).
+        React.createElement("button",{type:"button",className:"pr6-cta","data-testid":"plan-empezar",onClick:empezar}, t(importables.length?"pr6_empezar":"pr6_add_vacio"))),
       importar,
        manage,avisoQuitar);
   }
@@ -48071,6 +48118,13 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una
   // deuda de cero nunca va en coral, que es el color de lo que se debe.
   const sinNada=mcSinNada(state);
+  /* Con la cartera vacía, cuentas, bienes e inversiones eran tres cabeceras sin nada debajo y cuatro
+     botones de añadir: van plegadas tras una fila y el hero queda como única acción (app vacía,
+     08/12/2026). Una vez desplegadas, o en cuanto hubo algo, no se vuelven a plegar: borrar el último
+     bien no puede recolocar la pantalla bajo el dedo. */
+  const [carteraAbierta,setCarteraAbierta]=useState(!sinNada);
+  useEffect(function(){ if(!sinNada) setCarteraAbierta(true); },[sinNada]);
+  const plegada=sinNada&&!carteraAbierta;
   return React.createElement("div",{className:"v4-screen"},
     React.createElement("h1",{className:"v4-title serif"}, t("v4_cartera_title")),
     React.createElement("div",{className:"v4-card v4-card-hero rise",style:{animationDelay:".05s"}},
@@ -48103,10 +48157,15 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     React.createElement(AvisosCaducidadBanco,{state:state,onReconnect:onReconnectBank}),
     // En modo sencillo no hay bloque de Inversiones: el aviso se queda aquí, bajo los de banco.
     simple && React.createElement(BrokerSesionAvisos,{dead:brkDead,state:state}),
+    plegada && React.createElement("button",{type:"button",className:"v4-nogoal-row rise","data-testid":"cartera-mas",
+        style:{animationDelay:".08s",marginTop:12},onClick:function(){ setCarteraAbierta(true); }},
+      React.createElement("span",{className:"em","aria-hidden":"true"}, "💼"),
+      React.createElement("span",{className:"tx"}, t("v4_cartera_mas")),
+      React.createElement("span",{className:"chev","aria-hidden":"true"}, "›")),
     /* BLOQUES EN EL ORDEN GUARDADO. «⇅ Ordenar secciones» se retiró (16/11/2026, petición suya:
        un botón más al pie que no usaba), pero el orden que ya tuviera en settings.secOrder.cartera
        se respeta: quitar el botón no debe recolocarle la pantalla. */
-    (function(){ const items=[
+    !plegada && (function(){ const items=[
       /* La cabecera de Cuentas y la de Bienes las pinta `Wealth` (`titulo`): su acción («Editar»,
          «Añadir») depende de estado que vive allí, y tiene que ir a la derecha del título como
          la del resto de bloques (DIS-32). Aquí solo se le pasan los iconos de bancos. */

@@ -1,6 +1,17 @@
 ## [4.26.287] — 2026-12-07 · Candidata de beta: #860 (catálogo entero de categorías, víspera del día 1, presupuesto con la cifra de Inicio, MyInvestor sin falso aviso), aviso antes del acceso a notificaciones y SDK 36 con variante Play
 
 - **Qué lleva (sobre la 4.26.286, rama `claude/integra-287`).** Merges, en este orden: `claude/beta-yml-always` (el job `beta` usa `always()` y exige tests en verde), `claude/col1-sdk` (Col.1 #6/#7: `targetSdk`/`compileSdk` 36 y variante `play` sin `REQUEST_INSTALL_PACKAGES`; la APK propia lo conserva), `claude/col1-notis` (Col.1 #8: aviso y Aceptar antes de abrir Acceso a notificaciones), `claude/f860a` (#860-1 MyInvestor no avisa de caída solo por el `expired` de la BD; #860-2 presupuesto en frío con la cifra de Inicio, también en `ingest`), `claude/f860b` (víspera del día 1, recibo gordo desde el mes anterior y el aviso que abre el recibo en Plan) y `claude/f860d` (sobre f860c: Feria y suscripciones en app, ingest y categorize, y «Todas las categorías» con el catálogo entero). Sin conflictos; `public/` reconstruido.
+- **Integradas también (08/12).** `claude/fix-ver-menos` (d61e14f3b, e2e «Ver menos» de Recibos y su fixture), `ios/pulido-vacia` (9ed1c3b90, app vacía: los cuatro puntos de la nota van detrás de los de #860) y `claude/alta-abierta` (fbea1bd95, `errTxt` traduce el alta cerrada en el servidor con `err_signup_off` en es/en/ca; test `errtxt-alta`).
+- **App vacía (cuenta nueva, feedback 08/12/2026 «la app vacía es horrible»)**: solo estados vacíos, con datos el render
+  no cambia (e2e `app-vacia` lo comprueba en las dos direcciones). Inicio: recibos y «Últimos movimientos» vacíos pasan a
+  filas `.v4-nogoal-row` (`inicio-noup` → Plan › Recibos, `inicio-recent-first` → Apuntar), fuera el ojo con `mcSinNada` y
+  los «Ver todo ›» sin gastos. Gastos sin un solo gasto (`vacia`): cabecera solo con título, sin buscador ni filtros, una
+  línea y Apuntar (banco como enlace). Deudas sin ninguna (ni archivada): pestañas arriba + tarjeta `pr6-onb`
+  (`debts-vacio`) en vez de `RptHero` a 0 en rojo. Cartera con `mcSinNada`: bloques plegados tras `cartera-mas`, que no se
+  vuelven a plegar al borrar lo último. Apuntar sin gastos: `CATS_ARRANQUE` (super, bares, transporte, hogar, ocio, otros)
+  en vez de Cine/Pádel/Heladería. Metas sin mes de gastos: «—» también en el colchón y subtítulo de una línea. Recibos sin
+  importables: «Añadir un recibo». Ajustes sin sesión: «Bancos · Ninguno» en vez de «…» eterno. Claves nuevas en
+  es/en/ca; fuera `v4_noup_t`, `v4_noup_p` y `v4_recent_empty` (sin uso).
 - **Sin tanda nueva y sin APK nueva.** `build.gradle` cambia (variante `play`, SDK 36) pero `versionCode` sigue en la 68 y `apk.json` de beta no se toca: el Java nuevo llega con la próxima APK.
 - **Producción pendiente (OK del dueño aparte).** Desplegar `ingest` y `categorize` (#860) con `supabase.yml` manual.
 

@@ -12,19 +12,31 @@
         "En Gastos > Categorías, «Todas las categorías» abre el catálogo entero con sus subcategorías; Feria entra en Ocio y Real-Debrid, AllDebrid o Crunchyroll van a Suscripciones.",
         "El recibo o la cuota del día 1 te avisa la víspera, el último día del mes, y no si el banco ya lo cargó; al tocar el aviso se abre ese recibo en Plan.",
         "El aviso de presupuesto usa la misma cifra que ves en Inicio, y MyInvestor ya no avisa de caída sin comprobarlo antes con una sincronización.",
-        "Antes de abrir el acceso a notificaciones del móvil, la app te explica para qué sirve y te pide que lo aceptes."
+        "Antes de abrir el acceso a notificaciones del móvil, la app te explica para qué sirve y te pide que lo aceptes.",
+        "Al empezar, cada pantalla vacía te dice qué hacer con un solo toque, sin cifras a cero.",
+        "Gastos sin movimientos enseña solo «Apuntar un gasto»; Deudas sin deudas, «Añadir deuda».",
+        "Cartera vacía agrupa efectivo, bienes e inversiones en una sola fila.",
+        "Apuntar sugiere categorías de uso diario hasta tu primer gasto."
       ],
       "en": [
         "In Spending > Categories, «All categories» opens the whole catalogue with its subcategories; Fair goes under Leisure and Real-Debrid, AllDebrid or Crunchyroll go to Subscriptions.",
         "A bill or instalment due on the 1st warns you the day before, on the last day of the month, and not if the bank already charged it; tapping the alert opens that bill in Plan.",
         "The budget alert uses the same figure you see on Home, and MyInvestor no longer reports an outage without checking it first with a sync.",
-        "Before opening the phone's notification access, the app explains what it is for and asks you to accept."
+        "Before opening the phone's notification access, the app explains what it is for and asks you to accept.",
+        "When you start, every empty screen tells you what to do in one tap, with no zero amounts.",
+        "Spending with no activity shows just “Add an expense”; Debts with none, “Add debt”.",
+        "An empty Wallet groups cash, property and investments in a single row.",
+        "Add suggests everyday categories until your first expense."
       ],
       "ca": [
         "A Despeses > Categories, «Totes les categories» obre el catàleg sencer amb les seves subcategories; Fira entra a Oci i Real-Debrid, AllDebrid o Crunchyroll van a Subscripcions.",
         "El rebut o la quota del dia 1 t'avisa la vigília, l'últim dia del mes, i no si el banc ja l'ha carregat; en tocar l'avís s'obre aquest rebut a Pla.",
         "L'avís de pressupost fa servir la mateixa xifra que veus a Inici, i MyInvestor ja no avisa de caiguda sense comprovar-ho abans amb una sincronització.",
-        "Abans d'obrir l'accés a notificacions del mòbil, l'app t'explica per a què serveix i et demana que ho acceptis."
+        "Abans d'obrir l'accés a notificacions del mòbil, l'app t'explica per a què serveix i et demana que ho acceptis.",
+        "En començar, cada pantalla buida et diu què fer amb un sol toc, sense xifres a zero.",
+        "Despeses sense moviments mostra només «Apunta una despesa»; Deutes sense deutes, «Afegeix deute».",
+        "La Cartera buida agrupa efectiu, béns i inversions en una sola fila.",
+        "Apuntar suggereix categories del dia a dia fins a la primera despesa."
       ]
     },
     "tandas": []
