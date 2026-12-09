@@ -465,7 +465,11 @@ export function extraerComercio(texto: string, titulo: string): string {
   const m = limpiarTexto(texto).match(TRAS_EN);
   // `limpiarTexto` también en el título: es el otro sitio de donde sale el nombre del comercio,
   // y viene igual de sucio (es el mismo dato del datáfono).
-  return (m ? limpiarTexto(m[1]) : limpiarTexto(titulo)) || "Desconocido";
+  // El punto que cierra la frase de TR no es del nombre (#966, 09/12/2026): «Gastaste 8,20 € en
+  // 1801086.» guardaba «1801086.», distinto del «1801086» de Wallet y de su alias por código. Una
+  // abreviatura de una letra («S.A.») sí es del nombre y se queda.
+  const enFrase = m ? limpiarTexto(m[1]).replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
+  return (m ? enFrase : limpiarTexto(titulo)) || "Desconocido";
 }
 
 // Bizum recibido en Trade Republic con el nombre DELANTE del verbo: «Ana Pérez Gómez te ha enviado

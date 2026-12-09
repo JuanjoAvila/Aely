@@ -458,6 +458,7 @@ const steps = [
   ["comercio-alias-754", ["node", "--test", "tests/comercio-alias-754.test.mjs"]],
   ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
   ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
+  ["ingest-bar-numerico-966", ["node", "tests/ingest-bar-numerico-966.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
 ];
