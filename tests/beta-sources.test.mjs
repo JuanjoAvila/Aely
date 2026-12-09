@@ -7152,6 +7152,8 @@ const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
 const sourceBeta287=sourceAt("f8fd8a291fed869f7c7fbd454cdd200bb0c65745");
 // Histórico desde la 289: la 288 se lee de add9f2cc5 (el bump de la 287.3 con número nuevo).
 const sourceBeta288=sourceAt("add9f2cc5");
+// Histórico desde la 290: la 289 se lee de 18bffa359 (la beta 4.26.289 subida el 09/12).
+const sourceBeta289=sourceAt("18bffa359");
 // Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
 // claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
 // `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
@@ -7271,7 +7273,7 @@ test("Bump 4.26.288: nota con los cuatro puntos de la 287.2 y 287.3, sin tanda, 
 // el cargo, y ios/traspaso-categoria `resolveCategory` al único que lo lee (tr-inversion-mensual). Nada más.
 test("Integra 4.26.289: nota de ocho puntos sin tanda, el registro suma al final lo de #937 y sin APK (histórico desde la 288)",()=>{
   const before=JSON.parse(sourceBeta288("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta288("scripts/beta-sources.json"));
-  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta288(f));
+  const source=f=>nl(sourceBeta289(f)),antes=f=>nl(sourceBeta288(f));
   assert.equal(before[0].v,"4.26.288");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
@@ -7306,6 +7308,31 @@ test("Integra 4.26.289: nota de ocho puntos sin tanda, el registro suma al final
   // #937 y dia-cobro-real tocan la cadena de los fijos que leen doce de las trece; beta-246 no llega a ella.
   assert.deepEqual(cambian,vivas.filter(id=>id!=="beta-246"),"cambian doce de las trece: todas menos beta-246");
   const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+// 4.26.290 (09/12/2026): sobre la 4.26.289, en `claude/integra-290`: gasto-711 (solo test y diag-widget), #826 fila 5
+// (privacy*.html) y salida-15 (interruptor de telemetría: `cloud.logEvent` y `cloud.logSesion` miran
+// `aely_telemetria_off`). Nota de dos puntos sin tanda nueva y sin APK. Registro intacto: el interruptor no llama a nada nuevo, solo
+// lee localStorage. Cambian las trece vivas: diez leen `cloud` entero y beta-246/247/248 lo leen por miembros con `logEvent`.
+test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trece vivas cambian por cloud y sin APK (histórico desde la 289)",()=>{
+  const before=JSON.parse(sourceBeta289("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta289("scripts/beta-sources.json"));
+  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta289(f));
+  assert.equal(before[0].v,"4.26.289");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.equal(notes[0].v,"4.26.290");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,2,lang+": telemetría desactivable y política de privacidad");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"registro intacto");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas leen cloud.logEvent");
+  const code=f=>(f.match(/versionCodes+(d+)/)||[])[1];
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
   const built=betaNotes(notes,source,registro);
