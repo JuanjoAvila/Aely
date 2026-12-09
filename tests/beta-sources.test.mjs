@@ -7332,7 +7332,7 @@ test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trec
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
   assert.deepEqual(cambian,vivas,"cambian las trece: todas leen cloud.logEvent");
-  const code=f=>(f.match(/versionCodes+(d+)/)||[])[1];
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
   const built=betaNotes(notes,source,registro);
