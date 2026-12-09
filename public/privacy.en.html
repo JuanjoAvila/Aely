@@ -35,7 +35,7 @@
       <nav class="langs" aria-label="Language"><a href="privacy.html" hreflang="es" lang="es">ES</a><span aria-current="page">EN</span><a href="privacy.ca.html" hreflang="ca" lang="ca">CA</a></nav>
     </div>
     <h1>Privacy &amp; data</h1>
-    <p class="muted">Last updated: 6 Dec 2026 · Aely (Juanjo Avila)</p>
+    <p class="muted">Last updated: 9 Dec 2026 · Aely (Juanjo Avila)</p>
 
     <h2>What we store</h2>
     <ul>
@@ -43,11 +43,24 @@
       <li><strong>Expenses:</strong> amount, merchant, category and date (<code>expenses</code> table).</li>
       <li><strong>Bank connections:</strong> Open Banking link status and encrypted session tokens. We never store your bank password.</li>
       <li><strong>MyInvestor:</strong> encrypted session tokens after connecting. The password is only used to sign in and is not stored.</li>
-      <li><strong>Diagnostics and usage:</strong> while you are signed in, the app sends errors (cleaned before they leave), which screens are used (once per session) and how long syncs take, together with the app version and platform. Usage metrics never include amounts, merchants or anything you type. This cannot be turned off today.</li>
+      <li><strong>Diagnostics and usage:</strong> while you are signed in, the app sends errors (cleaned before they leave), which screens are used (once per session) and how long syncs take, together with the app version and platform. Usage metrics never include amounts, merchants or anything you type. There is no switch in the app to turn this off today; if you do not want it collected, you can object by writing to the contact below. [PENDIENTE ASESORIA: legal basis for this processing.] The app ships with <strong>Sentry</strong> error reporting prepared, but today it sends nothing: the app's own security policy blocks that connection. If it is ever turned on, it will appear on this page first.</li>
+      <li><strong>Reading notifications (Android only, and only if you grant access):</strong> the app reads payment notifications from Trade Republic and Google Wallet and sends their title, text and time to our server (Supabase) to log the expense for you. That text may include the merchant, the amount and part of the card number. For other banks (CaixaBank, Sabadell…) the text is not sent: the alert only tells the app to fetch transactions through Open Banking. You can remove the permission at any time in Android settings.</li>
     </ul>
 
     <h2>Where it lives</h2>
     <p>Cloud data is stored in <strong>Supabase</strong> (EU). The web app is served from <strong>GitHub Pages</strong>. Each user can only read and write their own data (Row Level Security), with two exceptions: if you share a Household, its members see the balances you share, and the app administrator reads the diagnostics and usage data.</p>
+
+    <h2>Who it is shared with</h2>
+    <p>We do not sell your data or use it for advertising. It only goes to these services, and only for what is stated:</p>
+    <ul>
+      <li><strong>Supabase</strong> (EU): hosts the app's cloud (account, portfolio, expenses, backups and diagnostics).</li>
+      <li><strong>GitHub</strong> (US): serves the web app and its updates; it sees your IP address when you download them.</li>
+      <li><strong>Enable Banking</strong>: only if you connect a bank through Open Banking. You authorise access on your bank's website and the app only reads balances and transactions; it cannot make payments.</li>
+      <li><strong>MyInvestor, Interactive Brokers and Kraken</strong>: only if you connect them. Our server asks them for your holdings and balances using the access you gave, stored encrypted. Connecting MyInvestor also loads <strong>Google reCAPTCHA</strong>, which its sign-in requires.</li>
+      <li><strong>Frankfurter</strong>: provides European Central Bank exchange rates. It receives none of your data, only the request (and with it your IP).</li>
+      <li><strong>OpenAI</strong>: only with your consent, as explained below.</li>
+    </ul>
+    <p class="muted">[PENDIENTE ASESORIA: role of each one (processor or third party), transfers outside the EU and safeguards.]</p>
 
     <h2>Optional advanced help</h2>
     <p>“Ask me” works locally and offline. If you choose to turn on advanced help, only the question you typed is sent to <strong>OpenAI</strong>. No balances, accounts, transactions or portfolio contents are attached. You are asked for consent before the first message and can withdraw it in Settings. Do not type account or card numbers, passwords, PINs, CVVs, keys or tokens; the app blocks them when it spots those patterns.</p>
@@ -61,7 +74,7 @@
       <li><strong>Technical data-migration log:</strong> 180 days.</li>
     </ul>
     <h2>Category suggestions</h2>
-    <p>The app categorises your spending on your own device, using keywords and what it learns from your corrections. The server also has a suggestion service that, <strong>only if the app requests it with your explicit consent</strong> and the keywords do not recognise the merchant, sends the merchant name (at most 120 characters) to <strong>OpenAI</strong> to propose a category. No amounts, dates, accounts, balances or identity are sent. Without that consent, the merchant name is not sent to OpenAI. The current version of the app categorises locally only and does not use this service. The purpose is to propose a category; the legal basis is your consent (Art. 6(1)(a) GDPR). The app does not use this service today; if it ever does, it will ask your permission before the first request and you will be able to withdraw it at any time. OpenAI acts as a processor from the United States, under the European Commission's standard contractual clauses; under its API terms it does not use this data to train models and may keep it for up to 30 days for abuse monitoring.</p>
+    <p>The app categorises your spending on your own device, using keywords and what it learns from your corrections. The server also has a suggestion service that, <strong>only if the app requests it with your explicit consent</strong> and the keywords do not recognise the merchant, sends the merchant name (at most 120 characters) to <strong>OpenAI</strong> to propose a category. No amounts, dates, accounts, balances or identity are sent. Without that consent, the merchant name is not sent to OpenAI. The purpose is to propose a category; the legal basis is your consent (Art. 6(1)(a) GDPR). The app does not use this service today; if it ever does, it will ask your permission before the first request and you will be able to withdraw it at any time. OpenAI acts as a processor from the United States, under the European Commission's standard contractual clauses; under its API terms it does not use this data to train models and may keep it for up to 30 days for abuse monitoring.</p>
 
     <h2>Your rights</h2>
     <ul>
@@ -71,6 +84,7 @@
     </ul>
 
     <h2>Contact</h2>
+    <p>Data controller: [PENDIENTE ASESORIA: name or company name, tax ID and postal address].</p>
     <p>Privacy questions: <a href="mailto:juanjo.avila.chavero@gmail.com">juanjo.avila.chavero@gmail.com</a></p>
   </main>
 </body>
