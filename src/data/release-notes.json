@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.291",
+    "d": "2026-12-09",
+    "t": {
+      "es": "Pagos con tarjeta que no se perdían",
+      "en": "Card payments no longer go missing",
+      "ca": "Pagaments amb targeta que ja no es perden"
+    },
+    "items": {
+      "es": [
+        "Los pagos con tarjeta que no se apuntaban si el móvil dormía la app ya entran al volver a abrirla (con la próxima actualización de la app de Android).",
+        "El nombre que le pones a un comercio que llega como número también se aplica a los avisos de Trade Republic."
+      ],
+      "en": [
+        "Card payments that weren't recorded while the phone had put the app to sleep now come in when you open it again (with the next Android app update).",
+        "The name you give a shop that shows up as a number now also applies to Trade Republic notifications."
+      ],
+      "ca": [
+        "Els pagaments amb targeta que no s'apuntaven si el mòbil adormia l'app ja entren en tornar-la a obrir (amb la propera actualització de l'app d'Android).",
+        "El nom que poses a un comerç que arriba com a número també s'aplica als avisos de Trade Republic."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.290",
     "d": "2026-12-09",
     "t": {
