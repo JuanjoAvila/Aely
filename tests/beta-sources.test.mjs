@@ -7342,8 +7342,8 @@ test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trec
 });
 // 4.26.291 (09/12/2026): sobre la 4.26.290 con f290b, en `claude/integra-291`: #966 (barrido de la barra al volver a la
 // app en TrExpenseListener/MiCarteraPlugin y el punto de la frase en `extraerComercio` de ingest). Nota de dos puntos sin
-// tanda nueva y sin APK (versionCode 68 hasta compilar). Registro intacto: ni el Java ni el Edge cambian lo que lee el panel.
-test("Integra 4.26.291: nota de dos puntos sin tanda, registro intacto y sin APK (#966)",()=>{
+// tanda nueva y sin APK (versionCode 68 hasta compilar). Registro y las trece vivas intactos: ninguna lee el listener ni `extraerComercio`.
+test("Integra 4.26.291: nota de dos puntos sin tanda, registro y vivas intactos y sin APK (#966)",()=>{
   const before=JSON.parse(sourceBeta290("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta290("scripts/beta-sources.json"));
   const source=f=>nl(read(f)),antes=f=>nl(sourceBeta290(f));
   assert.equal(before[0].v,"4.26.290");
@@ -7357,7 +7357,7 @@ test("Integra 4.26.291: nota de dos puntos sin tanda, registro intacto y sin APK
   assert.deepEqual(registro,integrated,"registro intacto");
   const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
   const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
-  assert.deepEqual(cambian,CAMBIAN291,"vivas que cambian con #966");
+  assert.deepEqual(cambian,[],"ninguna de las trece vivas cambia: no leen el listener ni extraerComercio");
   const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
