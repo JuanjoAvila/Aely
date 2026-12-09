@@ -73,6 +73,9 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Lo que promete la política de privacidad (#826 filas 15 y 19): el interruptor de telemetría
+  // (00 lo lee, 10 lo pinta en Ajustes, 01 sus textos) y que nada viaje a `categorize` sin permiso.
+  ...["00-core", "01-i18n", "10-app-components", "04-tab-gastos"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/privacidad-consentimiento.spec.mjs"] })),
   // Dos móviles con los relojes desfasados 120 s convergen (04/12/2026): la revisión la firma el reloj del
   // móvil que sube (pushState en 00), y el sondeo (11) baja cualquier revisión distinta, aunque sea «anterior».
   { file: "src/modules/00-core.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },

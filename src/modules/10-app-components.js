@@ -2621,7 +2621,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [privOpen,setPrivOpen]=useState(false);    // política de privacidad DENTRO de la app (no _blank)
   const [fbOpen,setFbOpen]=useState(false);        // sugerencias (mudadas fuera de Novedades, 2026-07-18)
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
-  const [telOn,setTelOn]=useState(function(){ return !mcTelemetriaOff(); });
+  const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
   const toggleBio=function(){
     if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
     bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t("au_bio_en")); })
@@ -3255,7 +3255,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       // Oponerse a la telemetría sin escribir a nadie (#826 fila 19): apagarla no pregunta nada,
       // porque quitar un envío nunca puede salir mal.
       row("telemetria","📈",t("st_telemetry"),null,function(){
-        const on=!telOn; mcSetTelemetriaOff(!on); setTelOn(on);
+        const on=!telOn;
+        try{ if(on) localStorage.removeItem("aely_telemetria_off"); else localStorage.setItem("aely_telemetria_off","1"); }catch(e){}
+        setTelOn(on);
       },sw(telOn)),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},t("st_telemetry_hint")),
       row("priv","🛡️",t("st_privacy"),null,function(){ setPrivOpen(true); }),
