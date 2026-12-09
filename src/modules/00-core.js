@@ -1450,6 +1450,12 @@ function mergeAccountBalanceHistory(local, incoming){
   });
   return out;
 }
+/* Interruptor de telemetría (#826 fila 19). Vive en localStorage del dispositivo y no en el
+   estado: logEvent salta desde sitios sin acceso al estado (errores globales, el arranque) y tiene
+   que poder leerlo ya en el primer error. `feedback` y `betaReport` NO lo miran: son envíos que la
+   persona pulsa a propósito. */
+function mcTelemetriaOff(){ try{ return localStorage.getItem("aely_telemetria_off")==="1"; }catch(e){ return false; } }
+function mcSetTelemetriaOff(off){ try{ if(off) localStorage.setItem("aely_telemetria_off","1"); else localStorage.removeItem("aely_telemetria_off"); }catch(e){} }
 function mcLoadRaw(key){
   if(key.endsWith("_goal_conflicts")||key.endsWith("_plan_conflicts")) return store.get(key);
   const base=store.get(key);
@@ -2964,9 +2970,11 @@ const cloud = (function(){
     },
     // --- Telemetría solo-admin (0006_app_events): errores y pings de quien usa la app.
     // best-effort SIEMPRE (nunca rompe nada); máx 20 por sesión y dedupe del mismo mensaje.
+    // Se corta entera si la persona la apagó en Ajustes (#826 fila 19): oponerse al tratamiento
+    // tiene que ser un interruptor, no un correo, y la política de privacidad ya lo promete.
     async logEvent(kind, message, detail){
       try{
-        if(!sb) return;
+        if(!sb || mcTelemetriaOff()) return;
         const safe=mcLogEvent(kind,message,detail);
         if(!safe) return;
         this._evSent=this._evSent||{}; this._evN=this._evN||0;
@@ -2989,6 +2997,8 @@ const cloud = (function(){
     // Filas de sesión de bróker (mcSesionRow): van en UNA inserción y no gastan el tope de 20 de
     // logEvent (un día de keepalive son ~70 ticks). El freno de 600/10 min de la BD sigue mandando.
     async logSesion(kind, events){
+      // Apagada, se da por «enviado»: si devolviera false la cola del móvil reintentaría sin fin.
+      if(mcTelemetriaOff()) return true;
       if(!sb||!Array.isArray(events)) return false;
       const rows=events.slice(0,300).map(function(e){ return mcSesionRow(kind,e); }).filter(Boolean);
       if(!rows.length) return true;
