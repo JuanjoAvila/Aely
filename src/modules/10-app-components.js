@@ -2584,6 +2584,8 @@ const SET_ICO=(function(){
     upd:[["path",{d:"M20 11a8 8 0 0 0-14.5-4.5L4 8"}],["path",{d:"M4 4v4h4"}],["path",{d:"M12 9v6M9.5 12.5L12 15l2.5-2.5"}]],
     account:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
+    // El interruptor de diagnóstico y uso (salida-15) llegó con 📈 y tumbó el filtro de diseño 240 en la beta 290.
+    telemetria:[["path",{d:"M4 4v16h16"}],["path",{d:"M7.5 15l3.5-4 3 3 4.5-6"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
     // El de cerrar sesión con la flecha hacia dentro: las dos puertas de la cuenta se reconocen.
