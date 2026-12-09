@@ -1,3 +1,10 @@
+## [4.26.290] — 2026-12-09 · Candidata de beta: gasto-711, privacidad #826 (fila 5) y telemetría desactivable (#826 fila 19, salida-15)
+
+- **gasto-711** (cc02114d6): el «servidor 711,02 · app 85,61» de la auditoría f684d era del arnés, no de la app: comparaba el bruto del servidor con el balance neto de la app. `scripts/diag-widget.mjs` usa `expenseFromRow` e `inicioDeMesMs` (antes traducía filas sin `ent` y con el mes en UTC y decía «DISTINTA» en todos). Test nuevo `widget-app-misma-fila`: escenario sintético con cada magnitud por su nombre; falla si el servidor deja de filtrar por `cuentaParaPresupuesto`.
+- **#826 fila 5** (7d26d503e): `privacy*.html` es/en/ca cierra los siete huecos de salida-9-11 (Sentry, terceros, notificaciones…). Matiz al integrar: Google reCAPTCHA no se carga siempre al conectar MyInvestor, solo si su inicio de sesión pide resolver un captcha (el login va desde el móvil, IP residencial).
+- **#826 fila 19 / salida-15** (70337a1a7 + 8ee7658e8): interruptor «Enviar diagnóstico y uso» en Ajustes (`localStorage.aely_telemetria_off`). Vive en el dispositivo y no en el estado porque `cloud.logEvent` se llama sin estado (errores globales, arranque). `logEvent` sale sin enviar; `logSesion` devuelve `true` para que la cola del móvil no reintente sin fin. `feedback` y `betaReport` no lo miran: los pulsa la persona. e2e `privacidad-consentimiento` en `E2E_MAP`.
+- Integración en `claude/integra-290` sobre 4.26.289 (18bffa359), sin conflictos. Sin tanda nueva y sin APK: `versionCode` sigue en la 68.
+
 ## [4.26.289] — 2026-12-08 · Candidata de beta: deuda-globo, dia-cobro-real y #937 (f937 + f937b)
 
 - **deuda-globo** (73bd07448): préstamo con pago final. Modelo nominal lineal (sin valor presente): `debtPareceTotalPlazos` avisa en el alta si el pendiente ≈ entrada + n×cuota + pago final (±1 %) y ofrece «Usar» con el pendiente real; con pago final el plazo es obligatorio; `debtEditFit` propone el pendiente que encaja al editar; sin plazo y con cuota que no cubre intereses `debtLeftInfo` devuelve null (antes pintaba 335 cuotas y fin en 2049).
