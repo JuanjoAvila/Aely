@@ -18,7 +18,7 @@ test("cola beta: una entrega mal formada permite reintentar sin bloquear la cons
   const failed=await page.evaluate(async()=>{await window._mcProdVersion({refresh:true});return _mcProdVerPending;});
   expect(failed).toBe(false);
   await page.evaluate(()=>{betaPruebasEntrega=window.__goodProof;});
-  await page.unroute("https://juanjoavila.github.io/Aely/**");
+  // Sin unroute: la ruta nueva tapa a la de abortar (ver el caso de transporte real).
   await page.route("https://juanjoavila.github.io/Aely/**",route=>{
     const asset=new URL(route.request().url()).pathname.split("/").pop();
     return route.fulfill({json:asset==="version.json"?{version:"9.9.2"}:asset==="apk.json"?{versionCode:48}:{sourceSha:"a".repeat(40),web:{},pruebas:{}}});
@@ -67,7 +67,9 @@ test("cola beta: transporte real refresca producción, rescata recibo anterior y
     return {notes:[{v:"9.9.2",t:{es:"Producción"},tandas:[g]}],receipt:{sourceSha:"a".repeat(40),web:{entregada:"prod-web"}}};
   });
   let offline=true,version="9.9.2",delivered=false,noteReads=0;
-  await page.unroute("https://juanjoavila.github.io/Aely/**");
+  // Sin unroute: la ruta nueva tapa a la de abortar (Playwright mira la última primero). Con
+  // unroute+route quedaba un hueco sin ruta y una consulta en ese hueco traía la producción REAL:
+  // entrega comprobada y las dos tandas sintéticas a la vista (rojo intermitente 268, 282 y 290).
   await page.route("https://juanjoavila.github.io/Aely/**",async route=>{
     if(offline)return route.fulfill({status:503,body:"offline"});
     const asset=new URL(route.request().url()).pathname.split("/").pop();
