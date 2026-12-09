@@ -50,7 +50,11 @@ const tail = text => {
   // Única excepción, y literal: las dos marcas de salud del lector (326eb6098: ColorOS lo mata y
   // hay que saber cuándo conectó). No tocan hash, transporte, cola ni ACK; `vaciarCola` sigue
   // arrancando justo después y eso sí se coteja byte a byte.
-  return normalized.slice(start).replace(
+  return normalized.slice(start)
+    // #966: el barrido al volver a la app necesita saber QUÉ lector está conectado; `instancia`
+    // es otra marca de presencia como `conectado` y tampoco toca hash, transporte, cola ni ACK.
+    .replace("        conectado = true;\n        instancia = this;\n", "        conectado = true;\n")
+    .replace(
     "        super.onListenerConnected();\n        conectado = true;\n        marca(\"lastOn\");\n",
     "        super.onListenerConnected();\n")
     // #754-6: al reconectar también se barren las notis activas antes de vaciar la cola; la cola
