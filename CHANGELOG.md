@@ -4,6 +4,7 @@
 - **#826 fila 5** (7d26d503e): `privacy*.html` es/en/ca cierra los siete huecos de salida-9-11 (Sentry, terceros, notificaciones…). Matiz al integrar: Google reCAPTCHA no se carga siempre al conectar MyInvestor, solo si su inicio de sesión pide resolver un captcha (el login va desde el móvil, IP residencial).
 - **#826 fila 19 / salida-15** (70337a1a7 + 8ee7658e8): interruptor «Enviar diagnóstico y uso» en Ajustes (`localStorage.aely_telemetria_off`). Vive en el dispositivo y no en el estado porque `cloud.logEvent` se llama sin estado (errores globales, arranque). `logEvent` sale sin enviar; `logSesion` devuelve `true` para que la cola del móvil no reintente sin fin. `feedback` y `betaReport` no lo miran: los pulsa la persona. e2e `privacidad-consentimiento` en `E2E_MAP`.
 - Integración en `claude/integra-290` sobre 4.26.289 (18bffa359), sin conflictos. Sin tanda nueva y sin APK: `versionCode` sigue en la 68.
+- **Revisión 4.26.290.N de beta (f290b, 2b024b6bd).** La fila del interruptor llegó con el emoji 📈 y `diseno-240-plan-ajustes` (todas las filas de Ajustes con icono de trazo) tumbó el job e2e 1/7 de la beta: `SET_ICO.telemetria` dibuja unos ejes con una línea. Sin bump, como la 287.2/287.3: `VERSION` solo admite X.Y.Z y en `beta` cada push publica `VERSION.RUN_NUMBER`, que es lo que hace llegar el arreglo por OTA. Sin nota nueva: la fila ya la cuenta la de la 290.
 
 ## [4.26.289] — 2026-12-08 · Candidata de beta: deuda-globo, dia-cobro-real y #937 (f937 + f937b)
 
