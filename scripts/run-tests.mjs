@@ -462,6 +462,7 @@ const steps = [
   ["ingest-bar-numerico-966", ["node", "tests/ingest-bar-numerico-966.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
+  ["auth-captcha", ["node", "tests/auth-captcha.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).

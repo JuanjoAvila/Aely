@@ -45,7 +45,7 @@ import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMes
 import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
 import {
-  INGEST_MAX_BODY, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
+  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
 } from "../_shared/entrada.ts";
 
 Deno.serve(async (req) => {
@@ -93,6 +93,15 @@ Deno.serve(async (req) => {
     logDescarte("token inválido", { tokenLength: token.length });
     return json({ ok: false, error: "token inválido" }, 403);
   }
+  /* TOPE AL DÍA POR PERSONA (#826 fila 14, 10/12). Con las altas abiertas, un token válido es de
+     cualquiera, y el freno por IP de arriba no para a quien reparte golpes entre muchas IPs ni a un
+     lector desbocado que reenvía en bucle: cada POST es una escritura en `expenses` y lectura del
+     estado. 300 al día es diez veces el día más cargado de compras reales; quien llega ahí no está
+     apuntando gastos. Se cuenta por la persona del token (antes de pasar al titular de la cartera
+     compartida) para que dos miembros no se coman el cupo uno al otro. Respuesta 429 con motivo
+     propio, distinto del freno por IP, para que el log diga cuál saltó. */
+  const diario = await rateLimit(supabase, "ingest-user-day:" + userId, INGEST_TOPE_DIA, 86400);
+  if (!diario.ok) { logDescarte("tope diario", { user: colaId(userId) }); return json({ ok: false, error: "tope diario" }, 429); }
   // El token es de la persona, pero el gasto va a la cartera que ve: si es miembro de una
   // compartida, la del titular (docs/ios/CARTERA-COMPARTIDA.md §5). Sin la migración, la suya.
   // Si no se puede saber ni tras reintentar (BD caída), NO se apunta en la suya: 503. Android lo

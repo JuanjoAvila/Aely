@@ -203,6 +203,13 @@ no deje sin servicio a las cuentas de siempre. Sin migración: usa `check_rate_l
 | `prices` | 30 / 10 min (**encendido por defecto**; `PRICES_RATE_LIMIT=0` lo apaga) | `prices-total-hour` 240/h | `prices-new-hour` 60/h | 429 `limited`; la app conserva los precios de antes |
 | `help-assistant` | 15 / 10 min y 30/día (nuevas: 10/día) | `help-assistant-total-day` 1000/día (el de siempre) | `help-assistant-new-day` 100/día | 429 `limited`; queda la ayuda local |
 | `categorize` (solo camino IA) | 40 / 10 min y 300/día (nuevas: 60/día) | `categorize-ai-total-day` 3000/día | `categorize-ai-new-day` 300/día | 200 «otros» con `ai:"limit"` |
+| `ingest` (sin sesión, token propio) | 60/min por IP y 300/día por persona (`ingest-user-day:<uid>`, #826 fila 14) | — | — | 429 `demasiadas peticiones` / `tope diario` |
+
+**Captcha de altas (Turnstile), preparado y APAGADO** (#826 fila 14): el cliente manda
+`captchaToken` en alta, entrada, enlace mágico y recuperación solo si `CONFIG.TURNSTILE_SITE_KEY`
+(`00-core.js`) tiene clave. Encenderlo exige a la vez: clave de sitio ahí, `challenges.cloudflare.com`
+en `script-src` y `frame-src` de la CSP (`src/shell.html`) y el captcha activado en Supabase → Auth
+con la clave secreta. Con solo una de las tres, o no se pide captcha o el alta falla para todos.
 
 El uso de la app no se acerca: precios se piden a mano (botón, tirar para refrescar, al editar una
 inversión) y la IA de categorías solo cuando las palabras clave no saben. Si algún tope saltara en
