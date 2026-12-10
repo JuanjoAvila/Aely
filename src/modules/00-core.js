@@ -1126,6 +1126,23 @@ function bolsaInvierte(a){ const b=bolsaDe(a); return b==="inversion"||b==="otro
 // Dónde se puede haber invertido el dinero de una bolsa (el banco de la fila es un bróker).
 const BOLSA_BROKERS=["trade_republic","myinvestor","degiro","ibkr","kraken"];
 function bolsaEnBroker(a){ return !!a&&BOLSA_BROKERS.indexOf(a.ent)>=0; }
+/* QUÉ META ALIMENTA CADA APORTACIÓN (#991, 10/12/2026: «libertad para todo lo que sea bolsa y ahorro para el colchón»).
+   Desde el trozo 9 la hoja de Ahorro no tiene selector de apartado y las filas nacen sin `bolsa` («otros»): su «Fondo de
+   emergencia» de 1.000 €/mes no llegaba al colchón y la Libertad decía «Al mes 0 €». Se DEDUCE, sin escribir nada:
+   marcada de emergencia, o sin marca y con nombre de colchón → el colchón; inversión y el resto sin marca → la Libertad.
+   Las propias son de su propia meta (`mbOfertas`), de ninguna de las dos. */
+const BOLSA_COLCHON_RE=/emerg[eè]nc|colch[oó]n|matal[aà]s/i;
+function bolsaMetaDe(a){
+  const b=bolsaDe(a);
+  if(b==="emergencia") return "emergencia";
+  if(b==="inversion") return "libertad";
+  if(b==="otros") return BOLSA_COLCHON_RE.test(String(a&&a.name||""))?"emergencia":"libertad";
+  return null;
+}
+// Lo que la aportación mensual manda a «emergencia» (colchón) o «libertad», en céntimos y fila a fila.
+function aportacionMetaCts(state, kind){
+  return ((state&&state.aportaciones)||[]).reduce(function(n,a){ return n+(a&&bolsaMetaDe(a)===kind?Math.round((Number(a.amount)||0)*100):0); },0);
+}
 // Emergencia, Inversión, las propias y al final «Otros». `c` en céntimos, sumando fila a fila.
 function bolsasDeAhorro(aps){
   const rows=(aps||[]).filter(Boolean);

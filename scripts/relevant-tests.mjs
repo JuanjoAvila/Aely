@@ -100,6 +100,8 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-cabecera-limpia.spec.mjs"] },
+  // #991: la aportación mensual alimenta el colchón y la Libertad (cálculo en 00/09, ficha en 18, placeholder en 02).
+  ...["00-core", "02-ui-shared", "09-tab-debts-goals", "18-plan-deudas-metas"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/metas-aportacion-enlazada.spec.mjs"] })),
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },

@@ -247406,6 +247406,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bolsaMetaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aportacionMetaCts"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BOLSA_COLCHON_RE"
       }
     ],
     "unidades": true
@@ -257573,6 +257585,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bolsaMetaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aportacionMetaCts"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BOLSA_COLCHON_RE"
       }
     ],
     "unidades": true
