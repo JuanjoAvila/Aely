@@ -149,6 +149,51 @@ for(const window of ['actual','futuro','anterior']){
   finally{cli.Date=RealDate;}
 }
 }
+/* MI CICLO CON UN INGRESO GRANDE YA VISTO (#996, OnePlus 10/12/2026). Tras cobrar la nómina entró
+   otro ingreso grande que la app ya había mirado y decidido que NO abre ciclo (traspaso sin
+   reconocer, alquiler cobrado…). Ingest lo seguía tomando por «quizá la nómina nueva» y respondía
+   sin foto a TODOS los pagos del ciclo: el widget quedaba en «Abre la app para actualizar» tras
+   cada «✓ Gasto apuntado» (app_events: `ancla-posterior`). Lo que la app ya vio no se adivina;
+   lo que entra con la app cerrada sigue sin foto. Importes sintéticos. */
+if(!pauseOnly){
+  const at=Date.parse('2026-12-10T13:57:00Z');
+  cli.Date=class extends RealDate{static now(){return at;}};
+  try{
+    const ciclo=[
+      {id:'nom',fecha:'2026-11-30T08:00:00Z',importe:-1500,cat:'ingreso',source:'macrodroid',comercio:'NOMINA EMPRESA SINTETICA'},
+      {id:'c1',fecha:'2026-12-02T10:00:00Z',importe:120,cat:'super',source:'macrodroid',comercio:'Compra sintetica'},
+      {id:'c2',fecha:'2026-12-06T10:00:00Z',importe:80.5,cat:'ocio',source:'macrodroid',comercio:'Ocio sintetico'},
+    ];
+    const generico={id:'gen',fecha:'2026-12-05T10:00:00Z',importe:-500,cat:'ingreso',source:'macrodroid',comercio:'Transferencia recibida'};
+    const alquiler={id:'alq',fecha:'2026-12-03T10:00:00Z',importe:-650,cat:'ingreso',source:'macrodroid',comercio:'Alquiler piso sintetico'};
+    const pago={id:'pay',fecha:'2026-12-10T13:56:00Z',importe:2.64,cat:'super',source:'macrodroid',comercio:'Consum'};
+    const base={budget:1000,settings:{budgetCycle:true,expenseBanks:['trade_republic'],widgetBank:'trade_republic',gTotalMode:'net'},
+      accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],deleted:[],reservaLog:[],
+      flows:[{id:'f1',kind:'income',name:'Alquiler piso sintetico',amount:650,day:3,to:'sabadell'}]};
+    const ventana=filas=>{
+      const app={...base,expenses:cli.mergeExpenses([],filas.map(cli.expenseFromRow)).list};
+      const st=cli.dashboardBudgetStats(app), per=cli.budgetPeriodOf(app);
+      assert.ok(st.cycle,'el ciclo lo abre la nómina'); assert.equal(per.cycle.inc.id,'nom');
+      const anchor=cli.keyOfExpense(per.cycle.inc);
+      return {...base,widgetPeriod:cli.widgetPeriodOf(st,anchor,cli.widgetScopeOf(app,st,anchor,'trade_republic'))};
+    };
+    for(const [nombre,extra] of [['genérico',generico],['recurrente',alquiler]]){
+      const filas=[...ciclo,extra];
+      // La app abierta después del ingreso grande deja su ventana; luego, un pago con la app cerrada.
+      const w=server.widgetSnapshot(ventana(filas),[...filas,pago],at,{id:'pay',event:'e996',key:'k996'});
+      assert.ok(w,nombre+': ingreso grande ya visto por la app no deja el widget sin foto');
+      const inicio=cli.dashboardBudgetStats({...base,expenses:cli.mergeExpenses([],[...filas,pago].map(cli.expenseFromRow)).list});
+      assert.equal(w.against,cents(inicio.against),nombre+': misma cifra que Inicio');
+      assert.equal(w.budgetLeft,cents(Math.max(0,inicio.remaining)),nombre+': mismo margen que Inicio');
+      checked++;
+    }
+    // El guardián sigue: un ingreso grande que la app aún NO ha visto puede ser la nómina nueva.
+    assert.equal(server.widgetSnapshot(ventana(ciclo),[...ciclo,generico,pago],at,{id:'pay',event:'e996b',key:'k996b'}),null,
+      'ingreso grande sin ver: sin foto');
+    checked++;
+  }catch(err){failed++;console.error('FAIL #996 ciclo con ingreso grande visto: '+err.message);}
+  finally{cli.Date=RealDate;}
+}
 /* La pausa vive en la liquidez que manda la app, no en widgetSnapshot. Ejecutar los lectores
    y el escritor reales evita inventar una tercera simulación de recibos en ingest (31/10/2026). */
 {
