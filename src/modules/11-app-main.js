@@ -3233,16 +3233,19 @@ function App(){
   const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
   const wAnchor=wPay?keyOfExpense(wPay.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
+  // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
+  // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
+  const wNoAnclas=wV2?JSON.stringify(budW.noAnclas||[]):"";
   // Se prepara el alcance compartido para la entrega propia de ingest; el activo sigue legacy.
   useEffect(function(){
     if(!wV2) return;
     // La nómina que abre el ciclo no cuenta en su neto; su identidad debe viajar con la ventana.
     // En el mes natural viajan las nóminas y los ingresos grandes que no lo son (ver `widgetScopeOf`).
     const w=state.widgetPeriod;
-    if(w && w.v===2 && w.scope===wScope) return;
+    if(w && w.v===2 && w.scope===wScope && JSON.stringify(w.noAnclas||[])===wNoAnclas) return;
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
-  },[wV2,wScope,state.widgetPeriod]);
+  },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
   const widgetCash=trAccW ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
   // El límite combina presupuesto global y liquidez del banco elegido. Se mandan las piezas
   // por separado para que el nativo las actualice con la app cerrada (FIN-05).

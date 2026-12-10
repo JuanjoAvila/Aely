@@ -5644,7 +5644,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // ya la aparta `budgetRowSigned`: es la que lo abre. `nominas`/`noNominas` son las claves de los
   // ingresos grandes que se decidieron aquí, para que ingest no tenga que adivinarlos (widget).
   const flows=period.cycle?null:nominaFlowsOf(state);
-  const nominas=[], noNominas=[], traspasos=[], grandes=[];
+  const nominas=[], noNominas=[], traspasos=[], grandes=[], noAnclas=[];
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
@@ -5652,6 +5652,10 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     const ms=dateMs(e.date);
     if(ms<startMs) return;
     if(ms>=endMs) return;
+    /* Los ingresos grandes del ciclo que la app ya vio y NO lo abren. Ingest no sabe si uno
+       posterior al ancla es la nómina nueva y, sin esta lista, dejaba sin foto cada pago del ciclo:
+       «Abre la app para actualizar» tras cada «✓ Gasto apuntado» (#996, 10/12/2026). */
+    if(period.cycle && e.amount<=-200 && e!==period.cycle.inc && !e.possibleDup) noAnclas.push(keyOfExpense(e));
     // El servidor no ve Plan ni el titular: se le dice qué filas son traspaso, como con las nóminas.
     if(!CAT_NEUTRAS[e.category]&&traspasoPropioDerivado(e,state)) traspasos.push(keyOfExpense(e));
     // La aportación del hogar: el servidor no conoce esa categoría y la contaría como ingreso.
@@ -5683,7 +5687,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // los Bizums recibidos devuelven margen al límite elegido (feedback 28/9).
   const mode=period.cycle?"net":(budgetMode||(state.settings&&state.settings.gTotalMode)||"split");
   return Object.assign(budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina,!!period.cycle),
-    {periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes});
+    {periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -5719,6 +5723,8 @@ function widgetPeriodOf(stats,anchor,scope){
   if(!stats.cycle){ w.nominas=(stats.nominas||[]).slice(); w.noNominas=(stats.noNominas||[]).slice(); }
   if(stats.traspasos&&stats.traspasos.length) w.traspasos=stats.traspasos.slice();
   if(stats.cycle&&stats.grandes&&stats.grandes.length) w.grandes=stats.grandes.slice();
+  // Fuera del alcance a propósito: un ingest anterior la ignora y responde igual que hoy.
+  if(stats.cycle&&stats.noAnclas&&stats.noAnclas.length) w.noAnclas=stats.noAnclas.slice();
   return w;
 }
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto

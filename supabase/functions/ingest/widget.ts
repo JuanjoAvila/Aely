@@ -93,8 +93,12 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
   if (cycle) {
     const anchor = visible.find(f => claveComoLaApp(f) === w.anchor && Number(f.importe) <= -200 && !neutral(f) && f.cat !== "bizum");
     if (!anchor) { d.motivo = "ancla-no-visible"; return null; }
-    // Un cobro grande posterior podría ser la nueva ancla aún no leída por la app.
-    if (visible.some(f => f !== anchor && Number(f.importe) <= -200 && !neutral(f)
+    // Un cobro grande posterior podría ser la nueva ancla aún no leída por la app. Lo que la app
+    // ya vio y no tomó por nómina no se vuelve a adivinar: sin esto, un traspaso o un alquiler
+    // cobrado tras la nómina dejaba el widget sin foto todo el ciclo (#996, 10/12/2026).
+    const vistos = new Set<string>([...(Array.isArray(w.grandes) ? w.grandes : []), ...(Array.isArray(w.noAnclas) ? w.noAnclas : [])]
+      .filter((k: unknown) => typeof k === "string"));
+    if (visible.some(f => f !== anchor && Number(f.importe) <= -200 && !neutral(f) && !vistos.has(claveComoLaApp(f))
       && f.cat !== "bizum" && Date.parse(String(f.fecha)) > Date.parse(String(anchor.fecha)))) { d.motivo = "ancla-posterior"; return null; }
   }
   const ents = bancosDeGastoDiario(data);

@@ -75,8 +75,8 @@ for(const window of ['actual','futuro','anterior']){
     const e=state.expenses.find(e=>e.id==='payment'),ms=Date.parse(fecha);
     const visible=e&&!cli.expenseIsTombstoned(e,cli.expenseDeletedSet(state))&&ms>=period.startMs&&ms<period.todayEndMs;
     if(!visible){assert.equal(w,null,'pago fuera de ventana o retirado no acredita absoluto');checked++;continue;}
-    // En el ciclo un cobro grande posterior al ancla puede ser la nómina nueva: ingest no lo adivina.
-    if(stats.cycle&&name==='ingreso-grande'){assert.equal(w,null,'ciclo: posible ancla nueva sin foto');checked++;continue;}
+    // Aquí la app ya vio el ingreso grande del ciclo (va en `noAnclas`): ingest no lo toma por la nómina
+    // nueva y da foto (#996). El ingreso grande SIN ver sigue sin foto: bloque #996 más abajo.
     assert.ok(w,'un pago conocido de la misma ventana conserva cifra');
     const before=cli.monthBudgetStats({...state,expenses:state.expenses.filter(e=>e.id!=='payment')},null,null,'mes',period);
     assert.equal(w.scope,scope);assert.equal(w.periodKind,state.widgetPeriod.kind);
