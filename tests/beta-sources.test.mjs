@@ -7343,9 +7343,12 @@ test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trec
 // 4.26.291 (09/12/2026): sobre la 4.26.290 con f290b, en `claude/integra-291`: #966 (barrido de la barra al volver a la
 // app en TrExpenseListener/MiCarteraPlugin y el punto de la frase en `extraerComercio` de ingest). Nota de dos puntos sin
 // tanda nueva y sin APK (versionCode 68 hasta compilar). Registro y las trece vivas intactos: ninguna lee el listener ni `extraerComercio`.
+// Histórico desde la APK 69: se lee de f6216c65b (la integración, publicada sin APK); el commit siguiente sube
+// build.gradle y apk.json a la 4.26.291 / 69 cuando la APK ya existe en la release, y no debe romper esta foto.
+const sourceIntegra291=sourceAt("f6216c65b1e3461fbc3613b2396dd8983ce74271");
 test("Integra 4.26.291: nota de dos puntos sin tanda, registro y vivas intactos y sin APK (#966)",()=>{
   const before=JSON.parse(sourceBeta290("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta290("scripts/beta-sources.json"));
-  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta290(f));
+  const source=f=>nl(sourceIntegra291(f)),antes=f=>nl(sourceBeta290(f));
   assert.equal(before[0].v,"4.26.290");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");

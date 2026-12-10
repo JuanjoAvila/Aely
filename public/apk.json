@@ -1,7 +1,7 @@
 {
-  "versionCode": 68,
-  "versionName": "4.26.284",
-  "url": "https://github.com/JuanjoAvila/Aely/releases/download/beta/Aely-4.26.284-beta-68.apk",
-  "sha256": "643d5c106f3d52e4c11a0736095eb1fcc7bd78c61680247e839157e737a32475",
-  "notes": "APK 4.26.284 (68): se instala encima sin desinstalar ni perder datos. Lleva el lector de notificaciones nuevo (TR/Wallet de las últimas 24 h) y la notificación de MyInvestor."
+  "versionCode": 69,
+  "versionName": "4.26.291",
+  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.291/Aely-4.26.291.apk",
+  "sha256": "f72879906d91f6a575c768f15a9e3ddf8a045015ec47f889fd89773d31d87167",
+  "notes": "APK 4.26.291 (69): se instala encima sin desinstalar ni perder datos. Los pagos con tarjeta que no se apuntaban si el móvil dormía la app entran al volver a abrirla."
 }
