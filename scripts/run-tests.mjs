@@ -257,6 +257,7 @@ const steps = [
   ["colchon-efectivo", ["node", "tests/colchon-efectivo.test.mjs"]],
   ["libertad-meta", ["node", "tests/libertad-meta.test.mjs"]],
   ["meta-libertad-aportacion", ["node", "tests/meta-libertad-aportacion.test.mjs"]],
+  ["meta-aportacion-enlazada", ["node", "tests/meta-aportacion-enlazada.test.mjs"]],
   ["metas-dinero-revision", ["node", "tests/metas-dinero-revision.test.mjs"]],
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],
   ["goals-three-way", ["node", "--test", "tests/goals-three-way.test.mjs"]],
