@@ -537,12 +537,17 @@ function metaFormCumplida(form){
   const tg=parseFloat(String(form.target).replace(',','.'))||0, sv=parseFloat(String(form.saved).replace(',','.'))||0;
   return tg>0&&sv>=tg;
 }
-function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind}){
+function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,notes,del,state,kind,goal}){
   const [dlCal,setDlCal]=useState(false), [emoOpen,setEmoOpen]=useState(false);
   const set1=function(patch){ setForm(function(o){ return Object.assign({},o,patch); }); };
   // Un emoji que no está en la lista (el de una meta antigua) se suma al principio: si no, ninguno salía marcado (filtro 253b).
   const emojis=form.emoji&&GOAL_EMOJIS.indexOf(form.emoji)<0?[form.emoji].concat(GOAL_EMOJIS):GOAL_EMOJIS;
-  return React.createElement(AddHoja,{keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
+  /* Vacíos, «Al mes» y «Ya ahorrado» decían «0 €» con la meta contando 550 €/mes de la aportación o el saldo de sus cuentas
+     (#991, capturas del 10/12): de gris, lo que cuenta la meta mientras él no escriba otra cifra. */
+  const phLib=kind==="libertad"&&state?aportacionMetaCts(state,"libertad"):0, phCol=kind==="emergencia"&&state?aportacionMetaCts(state,"emergencia"):0;
+  const efCol=kind==="emergencia"&&state&&goal?colchonEfectivo(goal,state,metaObjetivo(goal,state)):null;
+  const amtPh=phLib>0?eur0(phLib/100):efCol&&efCol.activo?eur0(efCol.cuenta):undefined;
+  return React.createElement(AddHoja,{amtPh:amtPh,keysIntoView:!!state,title:title,onClose:onClose,closer:closer,attr:attr,testid:"goal-add-form",
     name:form.name,setName:function(v){ set1({name:v}); },namePh:t("gl_name_ph"),
     nameLead:React.createElement("button",{type:"button",className:"rpa-emo","aria-label":t("ah_icono"),"aria-expanded":emoOpen,[attr]:"emoji",onClick:function(){ setEmoOpen(!emoOpen); }},form.emoji||"🎯"),
     // Colchón y Libertad no tienen objetivo que teclear (sale del gasto real): el campo grande es lo ahorrado en el
@@ -550,7 +555,7 @@ function GoalHoja({form,setForm,attr,title,onClose,closer,ctaLabel,ctaOn,onSave,
     amtKey:kind==="emergencia"?"saved":kind==="libertad"?"monthly":"target",amtLabel:t(kind==="emergencia"?"ah_ya_ahorrado":kind==="libertad"?"ah_al_mes":"ah_objetivo"),vals:form,setVals:setForm,
     cells:(kind?[]:[{key:"saved",label:t("ah_ya_ahorrado"),kind:"dec",unit:"€"}]).concat([
       {key:"deadline",label:t("ah_fecha"),text:form.deadline?monthLong(+form.deadline.slice(5,7)-1)+" "+form.deadline.slice(0,4):t("gl_deadline_none"),on:dlCal,onTap:function(){ setDlCal(!dlCal); }}]),
-    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€"}]},
+    more:kind==="libertad"?undefined:{cells:[{key:"monthly",label:t("ah_al_mes"),kind:"dec",unit:"€",ph:phCol>0?eur0(phCol/100):undefined}]},
     ctaOn:ctaOn,ctaLabel:ctaLabel,onSave:onSave,notes:notes,del:del},
     // «Restar del presupuesto»: lo que antes era la tarjeta «Ahorro mensual» (una regla de reserva por meta), ahora dentro de la hoja
     // y con el mismo interruptor que las deudas. Aparta el «Al mes» de la meta de tu presupuesto.
@@ -592,7 +597,7 @@ function GoalEditSheet({goal,state,set,onClose,onDelete,showToast}){
     set(function(s){ return metaReservaSync(s,goal.id,on,m,ruleId); });
     closer.current?closer.current():onClose(); },showToast:showToast});
   const aportado=metaConAportes(goal,state).aportado;
-  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),
+  return React.createElement(GoalHoja,{title:t("gl_edit_title"),form:form,setForm:setForm,attr:"data-goal-field",onClose:onClose,closer:closer,state:state,kind:metaKindDe(goal),goal:goal,
     ctaOn:!save.pending,ctaLabel:t("gl_save"),onSave:function(){ save.save(goalEditResult(goal,form,state)); },
     del:{label:t("gl_delete"),onClick:function(){ onDelete(goal); }},
     notes:(aportado>0||save.error)&&React.createElement(React.Fragment,null,
@@ -957,7 +962,11 @@ function reservaEstadoTexto(st){
 function metaRitmoMensual(state, g){
   if(!g) return 0;
   if(g.monthly>0) return g.monthly;
-  return metaRitmoReglas(state,g);
+  const r=metaRitmoReglas(state,g);
+  // El colchón sin ritmo propio ni reglas avanza con lo que la aportación mensual le manda (#991). Solo la previsión:
+  // «Apartas» del Plan sigue siendo solo lo de las reglas (`metaRitmoReglas`, 22/11).
+  if(!(r>0)&&metaKindDe(g)==="emergencia") return aportacionMetaCts(state,"emergencia")/100;
+  return r;
 }
 /* Lo que el PLAN cuenta como «apartas»: solo lo respaldado por una REGLA de reserva. El «importe mensual» de
    la ficha de la meta (`g.monthly`) es una intención para la previsión (`goalEta`), no dinero asignado:
@@ -1653,7 +1662,7 @@ function metaAportacionMes(state, nowMs){
     totalC+=Math.max(0, mesC);
   });
   if(!hay){
-    const plan=((state&&state.aportaciones)||[]).filter(bolsaInvierte).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);
+    const plan=((state&&state.aportaciones)||[]).filter(function(x){ return bolsaMetaDe(x)==="libertad"; }).reduce(function(a,x){ return a+Math.round((Number(x.amount)||0)*100); },0);
     return {mes:plan/100, n:0, previsto:true};
   }
   return {mes:Math.round(totalC/meses.length)/100, n:meses.length, previsto:false};
@@ -1754,7 +1763,10 @@ function metaVista(g, state, totals, nowMs){
     if(!ef.activo) return base;
     return Object.assign(base, {saved:ef.cuenta, aportado:0, efectivo:ef, done:obj!=null&&obj>0&&ef.cuenta>=obj});
   }
-  const p=metaLibertadProgreso(state, totals, nowMs), a=metaAportacionMes(state, nowMs);
+  /* Con aportaciones enlazadas (#991) el «Al mes» es su suma: es lo que él dice que aporta. Sin ellas, lo medido en
+     los movimientos de inversión (`metaAportacionMes`), como siempre. */
+  const planC=aportacionMetaCts(state,"libertad");
+  const p=metaLibertadProgreso(state, totals, nowMs), a=planC>0?{mes:planC/100, n:0, previsto:false, enlazada:true}:metaAportacionMes(state, nowMs);
   return Object.assign(base, {saved:+p.ahorrado.toFixed(2), cartera:p, aportacion:a,
     monthly:g.monthly>0?g.monthly:(a.mes>0?a.mes:null), done:obj!=null&&obj>0&&p.ahorrado>=obj});
 }
