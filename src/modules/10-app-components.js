@@ -148,7 +148,12 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!email||!pass){ showToast(t("au_need")); return; }
     setBusy(true);
     const p = mode==="in" ? cloud.signInPassword(email.trim(),pass) : cloud.signUpPassword(email.trim(),pass);
-    p.then(function(){ showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
+    p.then(function(data){
+      /* Con «Confirmar correo» encendido en Supabase (#826 fila 14) el alta NO trae sesión: la cuenta
+         no sirve hasta pulsar el enlace. Un «✓ Cuenta creada» y cerrar dejaba a la persona fuera sin
+         saber por qué; se queda la hoja diciendo dónde mirar. Con sesión, como siempre. */
+      if(mode==="up"&&!(data&&data.session)){ setPass(""); setMode("mail"); return; }
+      showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
      .catch(function(e){ showToast(errTxt(e)); })
      .then(function(){ setBusy(false); });
   };
@@ -194,6 +199,16 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
+      )
+    );
+  }
+  if(mode==="mail"){
+    return React.createElement("div",{style:overlay,onClick:onClose},
+      React.createElement("div",{style:card,onClick:stop,"data-testid":"auth-mail"},
+        React.createElement("div",{className:"serif",style:title}, t("au_mail_title")),
+        React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px",lineHeight:1.45,marginBottom:"10px"}}, tf("au_mail_sub",{x:email.trim()})),
+        React.createElement("button",{style:btn,onClick:onClose}, t("au_mail_ok")),
+        React.createElement("button",{style:link,onClick:function(){ setMode("up"); }}, t("au_mail_other"))
       )
     );
   }

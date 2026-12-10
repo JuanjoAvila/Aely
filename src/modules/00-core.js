@@ -12,6 +12,11 @@ const CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWZqYWdibmhicGxybGpwYnZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3NzYyODAsImV4cCI6MjA5NzM1MjI4MH0.umMHOZanC4aRSBqiNAjsegyXxcZ-Q-g2oTQtS1JXzZk",
   APP_VERSION: "dev",          // lo sella el CI en cada deploy (scripts/stamp-version.mjs)
   SENTRY_DSN: "",              // opcional: inyectar SENTRY_DSN en CI (scripts/build-app.mjs)
+  // Captcha de altas (Cloudflare Turnstile, #826 fila 14). APAGADO mientras esté vacío: no se carga
+  // nada de fuera ni se manda token. Encenderlo son TRES cosas a la vez, o el alta se rompe:
+  // la clave de sitio aquí, `challenges.cloudflare.com` en script-src y frame-src de la CSP
+  // (src/shell.html) y el captcha activado en Supabase → Auth con la clave secreta.
+  TURNSTILE_SITE_KEY: "",
 };
 
 /* ---------- Entitlements (0036, camino-a-vender §5): de SOLO LECTURA y con la bandera APAGADA ----------
@@ -2114,6 +2119,32 @@ function mcDatosFetch(input, init){
   return (typeof fetch==="function"?fetch:window.fetch)(input, init);
 }
 
+/* El token del captcha solo viaja si hay clave de sitio: con el captcha apagado en Supabase un
+   captchaToken de más no molesta, pero sin clave no hay token que mandar y la llamada queda como
+   siempre (el alta abierta del 08/12 funciona hoy así). */
+function conCaptcha(opts, key, token){ return key&&token ? Object.assign({},opts,{captchaToken:token}) : opts; }
+/* Pide un token invisible a Turnstile. Sin clave resuelve "" sin tocar la red. Si el script no
+   llega o tarda, también "": GoTrue lo rechaza y errTxt lo cuenta como err_captcha, en vez de
+   dejar el botón colgado. */
+function captchaToken(key){
+  if(!key||typeof document==="undefined") return Promise.resolve("");
+  return new Promise(function(resolve){
+    var hecho=false, fin=function(v){ if(!hecho){ hecho=true; resolve(v||""); } };
+    setTimeout(function(){ fin(""); },15000);
+    var pinta=function(){
+      try{
+        var box=document.createElement("div"); box.style.display="none"; document.body.appendChild(box);
+        window.turnstile.render(box,{ sitekey:key, size:"invisible", callback:function(tok){ fin(tok); box.remove(); }, "error-callback":function(){ fin(""); box.remove(); } });
+      }catch(e){ fin(""); }
+    };
+    if(window.turnstile) return pinta();
+    var s=document.createElement("script");
+    s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.onload=pinta; s.onerror=function(){ fin(""); };
+    document.head.appendChild(s);
+  });
+}
+
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
@@ -2128,13 +2159,14 @@ const cloud = (function(){
     onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
-      const {error}=await sb.auth.signInWithOtp({ email:email, options:{ emailRedirectTo: location.href.split('#')[0] } });
+      const K=CONFIG.TURNSTILE_SITE_KEY;
+      const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
     async signOut(){ if(sb) await sb.auth.signOut(); },
-    async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.signInWithPassword({email:email,password:password}); if(error) throw error; },
-    async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const {data,error}=await sb.auth.signUp({email:email,password:password}); if(error) throw error; return data; },
-    async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), { redirectTo: location.href.split('#')[0] }); if(error) throw error; },
+    async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
+    async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
+    async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
     async updatePassword(newPass){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.updateUser({ password:newPass }); if(error) throw error; },
     async pullState(){
       if(!sb) return null;
