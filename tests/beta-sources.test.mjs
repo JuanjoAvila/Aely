@@ -4,6 +4,7 @@ import {execFileSync} from "node:child_process";
 import {createHash} from "node:crypto";
 import {register} from "node:module";
 import {conShasReescritos} from "../scripts/shas-reescritura.mjs";
+import {crearRepartoBetaSources} from "../scripts/unit-shards.mjs";
 // Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
 // (ver scripts/shas-reescritura.mjs); lo vivo y los literales de aquí ya llevan los nuevos.
 const gitShowHistorico=(args,opts)=>conShasReescritos(execFileSync("git",args,opts));
@@ -411,14 +412,16 @@ const timing=process.env.BETA_SOURCES_TIMING==="1";
 const only=process.env.BETA_SOURCES_ONLY||"";
 const inicioOnly=process.argv.includes("--inicio-v42-only");
 // BETA_SOURCES_SHARD=i/N corre solo su trozo (CI de beta en paralelo, 8/11/2026: este fichero solo, en serie, eran
-// 40-70 min de la suite). El reparto sale del orden de aparición, así que N trozos cubren los mismos tests que uno.
+// 40-70 min de la suite). El reparto va por peso medido (crearRepartoBetaSources en scripts/unit-shards.mjs: «uno de
+// cada N» dejaba PERSIST91 y su ración en el mismo trozo, el más lento de la CI) y es determinista: N trozos cubren los mismos tests que uno.
 const shardM=/^(\d+)\/(\d+)$/.exec(process.env.BETA_SOURCES_SHARD||""),shardN=shardM?+shardM[2]:1,shardI=shardM?+shardM[1]-1:0;
 let shardSeq=0,shardRan=0;
+const trozoDe=shardM?crearRepartoBetaSources(JSON.parse(fs.readFileSync(new URL("../scripts/beta-sources-pesos.json",import.meta.url),"utf8")),shardN):()=>0;
 // Los inventarios de mutantes recorren TODO el registro y son un solo test de más de 15 min: ninguno se puede
 // asignar entero a un trozo sin que ese trozo sea el cuello de botella. Corren en todos los trozos (`everyShard`) y
 // cada uno muta solo los alcances que le tocan (`mineScope`); el recuento del inventario sigue siendo el total.
 const mineScope=i=>i%shardN===shardI;
-function test(name,fn,everyShard){ if(only&&!name.includes(only))return; if(inicioOnly&&!name.startsWith("Inicio v4.2 ")&&!name.startsWith("Catálogo133 ")&&!name.startsWith("Retiro133 ")&&!name.startsWith("Retiro132 ")&&!name.startsWith("Catálogo132 ")&&!name.startsWith("Retiro131 ")&&!name.startsWith("Catálogo131 ")&&!name.startsWith("Retiro130 ")&&!name.startsWith("Catálogo130 ")&&!name.startsWith("Catálogo129 ")&&!name.startsWith("Catálogo128 ")&&!name.startsWith("Catálogo127 ")&&!name.startsWith("Catálogo126 ")&&!name.startsWith("Retiro126 ")&&!name.startsWith("Catálogo125 ")&&!name.startsWith("Retiro125 ")&&!name.startsWith("Catálogo124 ")&&!name.startsWith("Retiro124 ")&&!name.startsWith("Catálogo123 ")&&!name.startsWith("Catálogo122 ")&&!name.startsWith("Catálogo121 ")&&!name.startsWith("Catálogo120 ")&&!name.startsWith("Catálogo114 ")&&!name.startsWith("Catálogo117 ")&&!name.startsWith("Retiro117 ")&&!name.startsWith("Catálogo118 ")&&!name.startsWith("Splash117 ")&&!name.startsWith("Catálogo119 ")&&!name.startsWith("Retiro119 "))return;if(!everyShard&&shardSeq++%shardN!==shardI)return;shardRan++;const t0=Date.now(),ms=()=>timing?" ["+(Date.now()-t0)+" ms]":"";try{fn();console.log("  ✓ "+name+ms());}catch(e){failed++;console.error("  ✗ "+name+ms()+"\n    "+e.message);} }
+function test(name,fn,everyShard){ if(only&&!name.includes(only))return; if(inicioOnly&&!name.startsWith("Inicio v4.2 ")&&!name.startsWith("Catálogo133 ")&&!name.startsWith("Retiro133 ")&&!name.startsWith("Retiro132 ")&&!name.startsWith("Catálogo132 ")&&!name.startsWith("Retiro131 ")&&!name.startsWith("Catálogo131 ")&&!name.startsWith("Retiro130 ")&&!name.startsWith("Catálogo130 ")&&!name.startsWith("Catálogo129 ")&&!name.startsWith("Catálogo128 ")&&!name.startsWith("Catálogo127 ")&&!name.startsWith("Catálogo126 ")&&!name.startsWith("Retiro126 ")&&!name.startsWith("Catálogo125 ")&&!name.startsWith("Retiro125 ")&&!name.startsWith("Catálogo124 ")&&!name.startsWith("Retiro124 ")&&!name.startsWith("Catálogo123 ")&&!name.startsWith("Catálogo122 ")&&!name.startsWith("Catálogo121 ")&&!name.startsWith("Catálogo120 ")&&!name.startsWith("Catálogo114 ")&&!name.startsWith("Catálogo117 ")&&!name.startsWith("Retiro117 ")&&!name.startsWith("Catálogo118 ")&&!name.startsWith("Splash117 ")&&!name.startsWith("Catálogo119 ")&&!name.startsWith("Retiro119 "))return;if(!everyShard&&(shardSeq++,trozoDe(name)!==shardI))return;shardRan++;const t0=Date.now(),ms=()=>timing?" ["+(Date.now()-t0)+" ms]":"";try{fn();console.log("  ✓ "+name+ms());}catch(e){failed++;console.error("  ✗ "+name+ms()+"\n    "+e.message);} }
 console.log("beta-sources");
 
 // La rayita comparte controlador y geometría con la barra: una aprobación de CSS aislada no

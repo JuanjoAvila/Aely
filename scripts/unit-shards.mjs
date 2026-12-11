@@ -99,3 +99,31 @@ export function procesosBetaSources(shard, env = {}) {
   if (env.BETA_SOURCES_ONLY) return [""];
   return Array.from({ length: BETA_SOURCES_PROCESOS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_PROCESOS);
 }
+
+/* REPARTO DE BETA-SOURCES POR PESO (11/12/2026, #565: CI de beta < 15 min). Antes cada trozo se
+   quedaba «uno de cada N» por orden de aparición, y un solo test (PERSIST91, ~160 s en local) caía
+   siempre en el trozo 2 junto a su ración normal: era el más lento de la CI en los runs 48374931035
+   (16,8 min) y 48795796001 (16,3 min) con el resto entre 7,5 y 13. Ahora los tests de la tabla
+   (scripts/beta-sources-pesos.json, medida con scripts/beta-sources-pesos.mjs) se reparten por LPT
+   antes de correr nada, y los que no están (los Catálogo nuevos de cada beta) van, en su orden de
+   aparición, al trozo con menos carga en ese momento. Todo es determinista con el mismo fichero y la
+   misma tabla, así que cada test cae en uno y solo un trozo: la unión sigue siendo el fichero entero.
+   Si la tabla se queda vieja el reparto sigue siendo correcto, solo menos equilibrado: se vuelve a medir. */
+/**
+ * @param {Record<string, number>} pesos ms por nombre de test
+ * @param {number} n trozos
+ * @returns {(name: string) => number} trozo (0..n-1) de cada test, llamado en orden de aparición
+ */
+export function crearRepartoBetaSources(pesos, n) {
+  const carga = new Array(n).fill(0), fijo = new Map();
+  const valores = Object.values(pesos).sort((a, b) => a - b);
+  const defecto = valores.length ? valores[valores.length >> 1] : 1;
+  const masVacio = () => { let m = 0; for (let k = 1; k < n; k++) if (carga[k] < carga[m]) m = k; return m; };
+  const orden = Object.keys(pesos).map((x, k) => [x, k]).sort((a, b) => pesos[b[0]] - pesos[a[0]] || a[1] - b[1]);
+  for (const [x] of orden) { const m = masVacio(); fijo.set(x, m); carga[m] += pesos[x]; }
+  return (name) => {
+    if (fijo.has(name)) return fijo.get(name);
+    const m = masVacio(); fijo.set(name, m); carga[m] += defecto;
+    return m;
+  };
+}

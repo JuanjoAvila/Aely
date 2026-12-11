@@ -1256,7 +1256,9 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
 - **Trozos** (`node scripts/run-tests.mjs --part <trozo> [--shard i/N]`, 8/11/2026). Sin `--part`
   todo sigue igual: `npm test` en local es la suite entera en serie.
   `unit` = build + unitarios sin beta-sources + Deno · `beta-sources` = solo ese fichero; con
-  `--shard` corre uno de cada N tests por orden de aparición (`BETA_SOURCES_SHARD`) y un trozo que
+  `--shard` corre su parte (`BETA_SOURCES_SHARD`), repartida por tiempo medido con
+  `scripts/beta-sources-pesos.json` (11/12/2026: «uno de cada N» dejaba el trozo 2 en 16 min y el
+  resto en 8-13; se vuelve a medir con `node scripts/beta-sources-pesos.mjs`), y un trozo que
   no corre ninguno es rojo. Los dos inventarios de mutantes («cada llamada de lógica…» y «cada
   dato leído…») recorren todo el registro y solo el de lógica eran 22 de los 38 min en local:
   corren en todos los trozos y cada uno muta solo los alcances que le tocan, con el recuento
