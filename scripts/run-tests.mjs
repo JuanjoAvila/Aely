@@ -59,6 +59,8 @@ const steps = [
   ["move-account", ["node", "tests/move-account.test.mjs"]],
   ["merge-expenses-cloud", ["node", "tests/merge-expenses-cloud.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
+  // Toda tabla de supabase/migrations con RLS y políticas atadas a auth.uid() (repo público + anon key en el cliente).
+  ["rls-aislamiento", ["node", "tests/rls-aislamiento.test.mjs"]],
   ["webdebug-guard", ["node", "tests/webdebug-guard.test.mjs"]],
   ["gastos-active-bus", ["node", "tests/gastos-active-bus.test.mjs"]],
   ["budget-notis-deps", ["node", "tests/budget-notis-deps.test.mjs"]],

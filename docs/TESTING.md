@@ -129,6 +129,7 @@ node tests/presupuesto-rendimiento.test.mjs   # cuánto pesa lo que se envía al
 | **build-app** | Ensambla `src/modules/` → `public/index.html` | `scripts/build-app.mjs` |
 | **check-syntax** | Sintaxis VM de cada `<script>` inline | `scripts/check-syntax.mjs` |
 | **Unit (Node)** | Motor financiero, parsers Revolut, onboarding… | `tests/*.test.mjs` |
+| **RLS (estático)** | Toda tabla de `public` en las migraciones con RLS y políticas por `auth.uid()`; excepciones de solo servidor con su porqué (`SIN_POLITICAS`) | `tests/rls-aislamiento.test.mjs` |
 | **Deno** | ingest, crypto, delete-account | `supabase/functions/**/*.test.ts` |
 | **Playwright** | Smoke UI + flujo borrar cuenta | `e2e/*.spec.mjs` |
 

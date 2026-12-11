@@ -119,6 +119,7 @@ const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "widget-coherente"];
 const STEPS_SUPABASE = [
   "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "widget-coherente",
   "month-window", "wallet-notis", "ingest-classify", "divisa-original", "presupuesto-rendimiento",
+  "rls-aislamiento",
 ];
 
 export function posixPath(p) {
