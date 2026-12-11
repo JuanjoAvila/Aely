@@ -39509,6 +39509,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -42161,6 +42169,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -54711,6 +54727,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -59610,6 +59634,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -63564,6 +63596,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -66403,6 +66443,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -71339,6 +71387,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -73551,6 +73607,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -75739,6 +75803,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -77541,6 +77613,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -78963,6 +79043,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -80373,6 +80461,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -81872,6 +81968,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -83516,6 +83620,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -84710,6 +84822,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -86238,6 +86358,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -88088,6 +88216,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -90351,6 +90487,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -91717,6 +91861,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -93355,6 +93507,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -95136,6 +95296,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -96712,6 +96880,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -98425,6 +98601,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -100819,6 +101003,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -102562,6 +102754,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -104142,6 +104342,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -105819,6 +106027,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -108165,6 +108381,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -111280,6 +111504,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -114606,6 +114838,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -116696,6 +116936,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -118284,6 +118532,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -119675,6 +119931,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -121280,6 +121544,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -122822,6 +123094,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -125081,6 +125361,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -126506,6 +126794,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -128004,6 +128300,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -129594,6 +129898,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -131764,6 +132076,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -134279,6 +134599,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -136410,6 +136738,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -138536,6 +138872,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -140658,6 +141002,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -146936,6 +147288,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -149081,6 +149441,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -151310,6 +151678,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -155500,6 +155876,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -157994,6 +158378,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -160216,6 +160608,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -162213,6 +162613,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -164368,6 +164776,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -165952,6 +166368,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -168371,6 +168795,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -170091,6 +170523,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -171486,6 +171926,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -174359,6 +174807,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -175760,6 +176216,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -178477,6 +178941,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -180819,6 +181291,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -183031,6 +183511,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -185879,6 +186367,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -189201,6 +189697,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -192948,6 +193452,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -195194,6 +195706,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -196540,6 +197060,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -198247,6 +198775,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -202572,6 +203108,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -204774,6 +205318,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -206988,6 +207540,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -209821,6 +210381,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -212678,6 +213246,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -215598,6 +216174,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -218224,6 +218808,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -221123,6 +221715,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -223238,6 +223838,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -225922,6 +226530,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -227751,6 +228367,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -229730,6 +230354,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -231266,6 +231898,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -233140,6 +233780,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -234662,6 +235310,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -236766,6 +237422,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -238547,6 +239211,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -240164,6 +240836,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -243050,6 +243730,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -249381,6 +250069,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -251381,6 +252077,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -253300,6 +254004,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -255271,6 +255983,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -257597,6 +258317,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "BOLSA_COLCHON_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -258988,6 +259716,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true

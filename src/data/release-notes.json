@@ -1,5 +1,32 @@
 [
   {
+    "v": "4.26.292",
+    "d": "2026-12-10",
+    "t": {
+      "es": "El ahorro llega a tus metas",
+      "en": "Your savings reach your goals",
+      "ca": "L'estalvi arriba a les teves metes"
+    },
+    "items": {
+      "es": [
+        "El ahorro mensual ya alimenta tus metas: lo que va a bolsa cuenta para la Libertad y el fondo de emergencia para el Colchón.",
+        "El widget vuelve a enseñar el gasto después de pagar con la app cerrada, también tras recibir un ingreso grande que no es la nómina.",
+        "Al crear una cuenta nueva, si hace falta confirmar el correo, la app te lo dice y te deja usar otro."
+      ],
+      "en": [
+        "Your monthly savings now feed your goals: what goes to investments counts towards Freedom and your emergency fund towards your Safety net.",
+        "The widget shows your spending again after paying with the app closed, also after receiving a large deposit that isn't your salary.",
+        "When you create a new account and the email needs confirming, the app tells you so and lets you use another one."
+      ],
+      "ca": [
+        "L'estalvi mensual ja alimenta les teves metes: el que va a borsa compta per a la Llibertat i el fons d'emergència per al Matalàs.",
+        "El giny torna a mostrar la despesa després de pagar amb l'app tancada, també després de rebre un ingrés gran que no és la nòmina.",
+        "En crear un compte nou, si cal confirmar el correu, l'app t'ho diu i et deixa fer servir un altre."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.291",
     "d": "2026-12-09",
     "t": {

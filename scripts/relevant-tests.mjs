@@ -580,6 +580,10 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
+  // Préstamo familiar: cuota menor que lo que amortiza + parte de un recibo «Lo descuento» (#937, 10/12/2026).
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
   // «Lo descuento» que no cuadra (pregunta) y «Baja la deuda al mes» en Editar deuda (1/11/2026).
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/deudas-lo-descuento.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-lo-descuento.spec.mjs"] },
