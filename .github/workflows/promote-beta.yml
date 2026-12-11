@@ -398,6 +398,23 @@ jobs:
           PROMOTE_RUN_ID: ${{ github.run_id }}
         run: node scripts/wait-promote-deploy.mjs
 
+      # NOTA PARA QUIEN VIGILA PRODUCCIÓN (auditoría 11/12, punto 9). Con el botón del panel beta
+      # el promote ya no pasa por la cadena aely-ios → aely → él, así que nadie se entera de QUÉ
+      # subió. Se deja versión + commit en un artefacto fijo (`gh run download -n promote-nota`)
+      # y en el resumen. Sin permisos nuevos: un aviso activo pediría otro token.
+      - name: Nota de lo subido (versión + commit)
+        run: |
+          ver=$(tr -d '[:space:]' < VERSION)
+          sha=$(git rev-parse HEAD)
+          printf '{"version":"%s","commit":"%s","run":"%s"}\n' "$ver" "$sha" "$GITHUB_RUN_ID" > promote-nota.json
+          cat promote-nota.json
+          echo "📌 Producción: v$ver · \`$sha\`" >> $GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: promote-nota
+          path: promote-nota.json
+          retention-days: 90
+
       - name: Resumen
         run: |
           echo "" >> $GITHUB_STEP_SUMMARY

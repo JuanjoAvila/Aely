@@ -1379,6 +1379,19 @@ function betaEstadoPrueba(g, prodApk, version, prodVersion){
   return estado;
 }
 function betaPruebaPendiente(g, prodApk, version, prodVersion){ return Object.keys(betaEstadoPrueba(g,prodApk,version,prodVersion)).length>0; }
+/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9). Subir a `main` exigía una cadena de
+   avisos (aely-ios → aely → él) para algo que es UN clic suyo. Las betas pendientes son las notas
+   > producción y ≤ la que corre en este móvil: `beta.yml` solo publica el bundle si su CI pasó
+   entera, así que lo que ha llegado aquí ya está en verde. Sin las dos puntas numéricas no se
+   lista nada: inventarse una cola sin saber qué hay en producción es peor que callar. */
+var PROMOTE_URL="https://github.com/JuanjoAvila/Aely/actions/workflows/promote-beta.yml";
+function betaPendientesProd(version, prodVersion){
+  var base=mcVerBase(version), prod=mcVerBase(prodVersion);
+  if(!/^\d+\.\d+\.\d+$/.test(base)||!/^\d+\.\d+\.\d+$/.test(prod)) return [];
+  if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return [];
+  return RELEASE_NOTES.filter(function(n){ return n&&n.v&&mcIsNewer(n.v,prod)&&!mcIsNewer(n.v,base); })
+    .map(function(n){ return { v:n.v, t:rnT(n.t,"es")||"" }; });
+}
 function betaChecklist(version, prodVersion, prodApk){
   var base=mcVerBase(version);
   if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return { v:base, t:"", items:[], tandas:[] };
@@ -1714,6 +1727,7 @@ function BetaReviewPanel({onClose, showToast}){
     : (!pack.tandas.length && !mcIsNewer(mcVerBase(CONFIG.APP_VERSION), prod) ? prod : false);
   // La clave por compilación conserva el formato antiguo; la herencia se decide por huella.
   // Repetir un texto en otra tanda no debe apropiarse de su marca o de su comentario.
+  const pendientesProd=notesReady&&!proofMissing?betaPendientesProd(CONFIG.APP_VERSION, prod):[];
   const storeKey="_betaReview_"+CONFIG.APP_VERSION;
   const okKey="_betaReviewOk";
   const notaKey="_betaReviewNotas";   // Formato antiguo para rescate compatible, no identifica la tanda.
@@ -1944,6 +1958,18 @@ function BetaReviewPanel({onClose, showToast}){
       React.createElement("b",null,"✅ Ya está en producción"),
       React.createElement("div",{style:{color:"var(--muted)",marginTop:4}},
         "La v"+yaEnProd+" es la que tienen ahora tu padre y tu pareja. Esta beta ya pasó por aquí.")),
+    // UN botón para todas: el promote sin `tandas` sube `beta` entera, que ya lleva todas las
+    // pendientes. Es un enlace al workflow y no una llamada: lanzarlo desde aquí pediría un token
+    // de escritura en el cliente de un repo público (ver la cabecera de promote-beta.yml). GitHub
+    // pide escribir SUBIR al lanzarlo, que es la confirmación que ya existía.
+    !yaEnProd && pendientesProd.length>0 && React.createElement("div",{"data-testid":"beta-promote",style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
+      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--line-soft)"}},
+      React.createElement("b",null,"🚀 Pendiente de pasar a producción"),
+      React.createElement("div",{style:{color:"var(--muted)",marginTop:4,marginBottom:10}},
+        pendientesProd.map(function(n){ return React.createElement("div",{key:n.v},"v"+n.v+(n.t?" · "+n.t:"")); })),
+      React.createElement("a",{className:"btn btn-primary",href:PROMOTE_URL,target:"_blank",rel:"noopener noreferrer",
+        style:{display:"block",textAlign:"center",textDecoration:"none"}},
+        pendientesProd.length===1?"Pasar a producción":"Pasar las "+pendientesProd.length+" a producción")),
     (heredados.current>0||heredadas.current.nKo>0) && !yaEnProd && React.createElement("div",{style:{fontSize:12,lineHeight:1.5,marginBottom:14,padding:"9px 12px",borderRadius:12,
       background:"var(--surface-2)",color:"var(--muted)",border:"1px solid var(--line-soft)"}},
       heredados.current>0 && React.createElement("div",null,
