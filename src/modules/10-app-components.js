@@ -148,7 +148,12 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!email||!pass){ showToast(t("au_need")); return; }
     setBusy(true);
     const p = mode==="in" ? cloud.signInPassword(email.trim(),pass) : cloud.signUpPassword(email.trim(),pass);
-    p.then(function(){ showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
+    p.then(function(data){
+      /* Con «Confirmar correo» encendido en Supabase (#826 fila 14) el alta NO trae sesión: la cuenta
+         no sirve hasta pulsar el enlace. Un «✓ Cuenta creada» y cerrar dejaba a la persona fuera sin
+         saber por qué; se queda la hoja diciendo dónde mirar. Con sesión, como siempre. */
+      if(mode==="up"&&!(data&&data.session)){ setPass(""); setMode("mail"); return; }
+      showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
      .catch(function(e){ showToast(errTxt(e)); })
      .then(function(){ setBusy(false); });
   };
@@ -194,6 +199,16 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
+      )
+    );
+  }
+  if(mode==="mail"){
+    return React.createElement("div",{style:overlay,onClick:onClose},
+      React.createElement("div",{style:card,onClick:stop,"data-testid":"auth-mail"},
+        React.createElement("div",{className:"serif",style:title}, t("au_mail_title")),
+        React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px",lineHeight:1.45,marginBottom:"10px"}}, tf("au_mail_sub",{x:email.trim()})),
+        React.createElement("button",{style:btn,onClick:onClose}, t("au_mail_ok")),
+        React.createElement("button",{style:link,onClick:function(){ setMode("up"); }}, t("au_mail_other"))
       )
     );
   }
@@ -2584,6 +2599,8 @@ const SET_ICO=(function(){
     upd:[["path",{d:"M20 11a8 8 0 0 0-14.5-4.5L4 8"}],["path",{d:"M4 4v4h4"}],["path",{d:"M12 9v6M9.5 12.5L12 15l2.5-2.5"}]],
     account:[["circle",{cx:12,cy:8,r:4}],["path",{d:"M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"}]],
     biolock:[["path",{d:"M7 11a5 5 0 0 1 10 0v2c0 3-1 5.5-2.5 7.5"}],["path",{d:"M12 11v3c0 2.5-.8 4.7-2 6.5"}],["path",{d:"M4.5 15.5c.4-1.4.5-2.9.5-4.5a7 7 0 0 1 12.5-4.3"}]],
+    // El interruptor de diagnóstico y uso (salida-15) llegó con 📈 y tumbó el filtro de diseño 240 en la beta 290.
+    telemetria:[["path",{d:"M4 4v16h16"}],["path",{d:"M7.5 15l3.5-4 3 3 4.5-6"}]],
     priv:[["path",{d:"M12 3l8 3v6c0 4.8-3.4 7.9-8 9-4.6-1.1-8-4.2-8-9V6z"}]],
     signout:[["path",{d:"M14 4h5v16h-5"}],["path",{d:"M15 12H4"}],["path",{d:"M8 8l-4 4 4 4"}]],
     // El de cerrar sesión con la flecha hacia dentro: las dos puertas de la cuenta se reconocen.
@@ -2621,6 +2638,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [privOpen,setPrivOpen]=useState(false);    // política de privacidad DENTRO de la app (no _blank)
   const [fbOpen,setFbOpen]=useState(false);        // sugerencias (mudadas fuera de Novedades, 2026-07-18)
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
+  const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
   const toggleBio=function(){
     if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
     bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t("au_bio_en")); })
@@ -3251,6 +3269,14 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
           .then(function(ok){ setS({helpAiOk:!!ok,helpAiAsked:true}); });
       },sw(!!(state.settings&&state.settings.helpAiOk))),
       React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},t("help_remote_setting_hint")),
+      // Oponerse a la telemetría sin escribir a nadie (#826 fila 19): apagarla no pregunta nada,
+      // porque quitar un envío nunca puede salir mal.
+      row("telemetria","📈",t("st_telemetry"),null,function(){
+        const on=!telOn;
+        try{ if(on) localStorage.removeItem("aely_telemetria_off"); else localStorage.setItem("aely_telemetria_off","1"); }catch(e){}
+        setTelOn(on);
+      },sw(telOn)),
+      React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},t("st_telemetry_hint")),
       row("priv","🛡️",t("st_privacy"),null,function(){ setPrivOpen(true); }),
       row("signout","🚪",t("au_signout"),null,doSignOut),
       row("delacc","🗑️",t("st_delete_acc"),null,function(){

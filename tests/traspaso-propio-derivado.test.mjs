@@ -108,7 +108,7 @@ function suite(c){
   nada("dos entradas candidatas",[SALE,ENTRA,fila("e2","revolut","2026-11-18",-IMPORTE,"Movimiento","ingreso")],{accounts:[{id:"cx",ent:"caixabank",value:1},{id:"tr",ent:"trade_republic",value:1},{id:"rv",ent:"revolut",value:1}]});
   nada("un cobro de un tercero crea la duda aunque haya otra entrada apta",[SALE,ENTRA,fila("e2","revolut","2026-11-19",-IMPORTE,"Marta Vidal","ingreso")],{accounts:[{id:"cx",ent:"caixabank",value:1},{id:"tr",ent:"trade_republic",value:1},{id:"rv",ent:"revolut",value:1}]});
   nada("dos salidas candidatas",[SALE,fila("s2","caixabank","2026-11-17",IMPORTE,"TRANSFERENCIA A "+TITULAR.toUpperCase(),"traspaso"),ENTRA]);
-  nada("ventana superada",[SALE,Object.assign({},ENTRA,{date:"2026-11-21T12:00:00.000Z"})]);
+  nada("ventana superada (±3 días desde el 08/12/2026)",[SALE,Object.assign({},ENTRA,{date:"2026-11-22T12:00:00.000Z"})]);
   nada("mismo banco",[SALE,Object.assign({},ENTRA,{ent:"caixabank"})]);
   nada("un céntimo de diferencia",[SALE,Object.assign({},ENTRA,{amount:-873.46})]);
   nada("el alquiler a un tercero no es la otra pata",[fila("o","caixabank","2026-11-18",IMPORTE,"TRANSFERENCIA A CASERO EJEMPLO SL","otros"),ENTRA]);
@@ -213,7 +213,7 @@ assert.deepEqual(fallos,[],"la suite pasa sobre el código real");
 
 // CADA CONDICIÓN LA VIGILA UN CASO: se rompe la regla y la suite tiene que caer.
 const MUTANTES=[
-  ["08-motor-bank.js","const TRASPASO_VENTANA_DIAS=2;","const TRASPASO_VENTANA_DIAS=3;"],
+  ["08-motor-bank.js","const TRASPASO_VENTANA_DIAS=3;","const TRASPASO_VENTANA_DIAS=4;"],
   ["08-motor-bank.js","if(salen.length!==1) return;","if(!salen.length) return;"],
   ["08-motor-bank.js","if(entran.length!==1||entran[0]!==e||","if("],
   ["08-motor-bank.js","return lista.filter(function(o){ return expenseBankOf(o)!==b&&Math.abs(dia.get(o)-d)<=TRASPASO_VENTANA_DIAS; });","return lista.filter(function(o){ return Math.abs(dia.get(o)-d)<=TRASPASO_VENTANA_DIAS; });"],

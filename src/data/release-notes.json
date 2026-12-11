@@ -1,5 +1,122 @@
 [
   {
+    "v": "4.26.292",
+    "d": "2026-12-10",
+    "t": {
+      "es": "El ahorro llega a tus metas",
+      "en": "Your savings reach your goals",
+      "ca": "L'estalvi arriba a les teves metes"
+    },
+    "items": {
+      "es": [
+        "El ahorro mensual ya alimenta tus metas: lo que va a bolsa cuenta para la Libertad y el fondo de emergencia para el Colchón.",
+        "El widget vuelve a enseñar el gasto después de pagar con la app cerrada, también tras recibir un ingreso grande que no es la nómina.",
+        "Al crear una cuenta nueva, si hace falta confirmar el correo, la app te lo dice y te deja usar otro."
+      ],
+      "en": [
+        "Your monthly savings now feed your goals: what goes to investments counts towards Freedom and your emergency fund towards your Safety net.",
+        "The widget shows your spending again after paying with the app closed, also after receiving a large deposit that isn't your salary.",
+        "When you create a new account and the email needs confirming, the app tells you so and lets you use another one."
+      ],
+      "ca": [
+        "L'estalvi mensual ja alimenta les teves metes: el que va a borsa compta per a la Llibertat i el fons d'emergència per al Matalàs.",
+        "El giny torna a mostrar la despesa després de pagar amb l'app tancada, també després de rebre un ingrés gran que no és la nòmina.",
+        "En crear un compte nou, si cal confirmar el correu, l'app t'ho diu i et deixa fer servir un altre."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.291",
+    "d": "2026-12-09",
+    "t": {
+      "es": "Pagos con tarjeta que no se perdían",
+      "en": "Card payments no longer go missing",
+      "ca": "Pagaments amb targeta que ja no es perden"
+    },
+    "items": {
+      "es": [
+        "Los pagos con tarjeta que no se apuntaban si el móvil dormía la app ya entran al volver a abrirla (con la próxima actualización de la app de Android).",
+        "El nombre que le pones a un comercio que llega como número también se aplica a los avisos de Trade Republic."
+      ],
+      "en": [
+        "Card payments that weren't recorded while the phone had put the app to sleep now come in when you open it again (with the next Android app update).",
+        "The name you give a shop that shows up as a number now also applies to Trade Republic notifications."
+      ],
+      "ca": [
+        "Els pagaments amb targeta que no s'apuntaven si el mòbil adormia l'app ja entren en tornar-la a obrir (amb la propera actualització de l'app d'Android).",
+        "El nom que poses a un comerç que arriba com a número també s'aplica als avisos de Trade Republic."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.290",
+    "d": "2026-12-09",
+    "t": {
+      "es": "Más control sobre tus datos",
+      "en": "More control over your data",
+      "ca": "Més control sobre les teves dades"
+    },
+    "items": {
+      "es": [
+        "En Ajustes puedes apagar el envío de diagnóstico y uso: apagado, no se envía nada.",
+        "La política de privacidad explica mejor qué servicios intervienen y cuándo."
+      ],
+      "en": [
+        "In Settings you can turn off sending diagnostics and usage: when off, nothing is sent.",
+        "The privacy policy explains more clearly which services are involved and when."
+      ],
+      "ca": [
+        "A Ajustos pots apagar l'enviament de diagnòstic i ús: apagat, no s'envia res.",
+        "La política de privacitat explica millor quins serveis hi intervenen i quan."
+      ]
+    },
+    "tandas": []
+  },
+  {
+    "v": "4.26.289",
+    "d": "2026-12-08",
+    "t": {
+      "es": "Deudas y recibos más finos",
+      "en": "Sharper debts and bills",
+      "ca": "Deutes i rebuts més afinats"
+    },
+    "items": {
+      "es": [
+        "Los préstamos con un pago final grande ya no salen con cientos de cuotas ni con fin en 2049, y si lo pendiente parece el precio total a plazos, la app propone la cifra que encaja.",
+        "La cuota de una deuda se espera el día en que la cobra de verdad el banco, y su ficha propone cambiar el día si no coincide.",
+        "Si dos recibos se llaman igual, la ficha del cargo dice cuál lo paga y deja cambiarlo.",
+        "El agua, la luz y el gas se reconocen aunque se cobren unos días antes o con otra cifra; si hay duda, «Ya llegó: es este cargo» lo marca.",
+        "Las transferencias entre tus cuentas que tardan hasta tres días en llegar ya no cuentan como gasto.",
+        "Pasar un movimiento a Traspaso ya no da error cuando la app le había puesto otra categoría.",
+        "Las transferencias entre tus cuentas se reconocen también cuando la categoría que se ve no es la que venía del banco.",
+        "En iPhone la barra de abajo ya no deja hueco."
+      ],
+      "en": [
+        "Loans with a large final payment no longer show hundreds of instalments or an end date in 2049, and if the outstanding amount looks like the full instalment price, the app suggests the figure that fits.",
+        "A debt payment is now expected on the day the bank actually charges it, and its details suggest changing the day if it doesn't match.",
+        "If two bills share the same name, the charge details show which one it pays and let you change it.",
+        "Water, electricity and gas are recognised even when charged a few days early or for a different amount; if in doubt, «It's here: this is the charge» marks it.",
+        "Transfers between your own accounts that take up to three days to arrive no longer count as spending.",
+        "Marking a transaction as a Transfer no longer fails when the app had given it another category.",
+        "Transfers between your own accounts are also recognised when the category shown differs from the one the bank sent.",
+        "On iPhone the bottom bar no longer leaves a gap."
+      ],
+      "ca": [
+        "Els préstecs amb un pagament final gran ja no surten amb centenars de quotes ni amb final el 2049, i si el pendent sembla el preu total a terminis, l'app proposa la xifra que encaixa.",
+        "La quota d'un deute s'espera el dia que de debò la cobra el banc, i la seva fitxa proposa canviar el dia si no coincideix.",
+        "Si dos rebuts es diuen igual, la fitxa del càrrec diu quin el paga i deixa canviar-lo.",
+        "L'aigua, la llum i el gas es reconeixen encara que es cobrin uns dies abans o amb una altra xifra; si hi ha dubte, «Ja ha arribat: és aquest càrrec» el marca.",
+        "Les transferències entre els teus comptes que triguen fins a tres dies a arribar ja no compten com a despesa.",
+        "Passar un moviment a Traspàs ja no dona error quan l'app li havia posat una altra categoria.",
+        "Les transferències entre els teus comptes es reconeixen també quan la categoria que es veu no és la que venia del banc.",
+        "A l'iPhone la barra de baix ja no deixa buit."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.288",
     "d": "2026-12-08",
     "t": {

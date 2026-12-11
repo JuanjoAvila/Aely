@@ -827,13 +827,20 @@
      no tiene que bajar aparte con `top`, que también es de maquetado; viaja dentro de la barra y
      el compositor lo lleva todo. Recibos (`botnav-bills`) no se esconde nunca: fuera. */
   html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden:not(.botnav-bills){
-    max-height:calc(73px + var(--safe-bottom));padding:8px 10px calc(10px + var(--safe-bottom));
+    max-height:calc(63px + max(10px,var(--safe-bottom)));padding:8px 10px max(10px,var(--safe-bottom));
     transform:translate3d(0,100%,0);opacity:0;overflow:visible;clip-path:none;}
   html.mc-ios .app-shell.scroll-host-on .botnav.botnav-hidden .botnav-fab{top:0;}
   @media (prefers-reduced-motion:no-preference){
     html.mc-ios .app-shell.scroll-host-on .botnav .botnav-fab{transition:transform .18s var(--spring);}
     html.mc-ios .app-shell.scroll-host-on .botnav{transition:transform .55s cubic-bezier(.4,0,.2,1),opacity .32s ease,border-color .35s ease;}
   }
+  /* iOS: la zona del indicador de inicio (34 px en un iPhone con muesca, 20 en un iPad sin botón) YA
+     es el aire de debajo de la barra. Sumarle los 10 px de Android dejaba las pestañas a 44 px del
+     borde y la barra se veía «subida, con hueco debajo» (iPhone de su madre, 08/12/2026). Como en una
+     barra nativa, las pestañas acaban donde empieza esa zona; sin zona (iPad con botón) quedan los 10.
+     El alto tope de la barra con host nativo (54 de fila + 8 + borde) sigue al mismo relleno. */
+  html.mc-ios .botnav{padding-bottom:max(10px,var(--safe-bottom));}
+  html.mc-ios .app-shell.scroll-host-on .botnav{max-height:calc(63px + max(10px,var(--safe-bottom)));}
   /* Tope: clase residual por si queda colgada de una beta anterior. Ya no se arma
      (parpadeaba al llegar arriba / al swipear tabs — 2026-08-05). */
   .botnav.botnav-ola-clear{

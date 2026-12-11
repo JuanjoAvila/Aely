@@ -12,6 +12,11 @@ const CONFIG = {
   SUPABASE_ANON_KEY: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNmeWZqYWdibmhicGxybGpwYnZoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3NzYyODAsImV4cCI6MjA5NzM1MjI4MH0.umMHOZanC4aRSBqiNAjsegyXxcZ-Q-g2oTQtS1JXzZk",
   APP_VERSION: "dev",          // lo sella el CI en cada deploy (scripts/stamp-version.mjs)
   SENTRY_DSN: "",              // opcional: inyectar SENTRY_DSN en CI (scripts/build-app.mjs)
+  // Captcha de altas (Cloudflare Turnstile, #826 fila 14). APAGADO mientras esté vacío: no se carga
+  // nada de fuera ni se manda token. Encenderlo son TRES cosas a la vez, o el alta se rompe:
+  // la clave de sitio aquí, `challenges.cloudflare.com` en script-src y frame-src de la CSP
+  // (src/shell.html) y el captcha activado en Supabase → Auth con la clave secreta.
+  TURNSTILE_SITE_KEY: "",
 };
 
 /* ---------- Entitlements (0036, camino-a-vender §5): de SOLO LECTURA y con la bandera APAGADA ----------
@@ -1126,6 +1131,23 @@ function bolsaInvierte(a){ const b=bolsaDe(a); return b==="inversion"||b==="otro
 // Dónde se puede haber invertido el dinero de una bolsa (el banco de la fila es un bróker).
 const BOLSA_BROKERS=["trade_republic","myinvestor","degiro","ibkr","kraken"];
 function bolsaEnBroker(a){ return !!a&&BOLSA_BROKERS.indexOf(a.ent)>=0; }
+/* QUÉ META ALIMENTA CADA APORTACIÓN (#991, 10/12/2026: «libertad para todo lo que sea bolsa y ahorro para el colchón»).
+   Desde el trozo 9 la hoja de Ahorro no tiene selector de apartado y las filas nacen sin `bolsa` («otros»): su «Fondo de
+   emergencia» de 1.000 €/mes no llegaba al colchón y la Libertad decía «Al mes 0 €». Se DEDUCE, sin escribir nada:
+   marcada de emergencia, o sin marca y con nombre de colchón → el colchón; inversión y el resto sin marca → la Libertad.
+   Las propias son de su propia meta (`mbOfertas`), de ninguna de las dos. */
+const BOLSA_COLCHON_RE=/emerg[eè]nc|colch[oó]n|matal[aà]s/i;
+function bolsaMetaDe(a){
+  const b=bolsaDe(a);
+  if(b==="emergencia") return "emergencia";
+  if(b==="inversion") return "libertad";
+  if(b==="otros") return BOLSA_COLCHON_RE.test(String(a&&a.name||""))?"emergencia":"libertad";
+  return null;
+}
+// Lo que la aportación mensual manda a «emergencia» (colchón) o «libertad», en céntimos y fila a fila.
+function aportacionMetaCts(state, kind){
+  return ((state&&state.aportaciones)||[]).reduce(function(n,a){ return n+(a&&bolsaMetaDe(a)===kind?Math.round((Number(a.amount)||0)*100):0); },0);
+}
 // Emergencia, Inversión, las propias y al final «Otros». `c` en céntimos, sumando fila a fila.
 function bolsasDeAhorro(aps){
   const rows=(aps||[]).filter(Boolean);
@@ -2114,6 +2136,32 @@ function mcDatosFetch(input, init){
   return (typeof fetch==="function"?fetch:window.fetch)(input, init);
 }
 
+/* El token del captcha solo viaja si hay clave de sitio: con el captcha apagado en Supabase un
+   captchaToken de más no molesta, pero sin clave no hay token que mandar y la llamada queda como
+   siempre (el alta abierta del 08/12 funciona hoy así). */
+function conCaptcha(opts, key, token){ return key&&token ? Object.assign({},opts,{captchaToken:token}) : opts; }
+/* Pide un token invisible a Turnstile. Sin clave resuelve "" sin tocar la red. Si el script no
+   llega o tarda, también "": GoTrue lo rechaza y errTxt lo cuenta como err_captcha, en vez de
+   dejar el botón colgado. */
+function captchaToken(key){
+  if(!key||typeof document==="undefined") return Promise.resolve("");
+  return new Promise(function(resolve){
+    var hecho=false, fin=function(v){ if(!hecho){ hecho=true; resolve(v||""); } };
+    setTimeout(function(){ fin(""); },15000);
+    var pinta=function(){
+      try{
+        var box=document.createElement("div"); box.style.display="none"; document.body.appendChild(box);
+        window.turnstile.render(box,{ sitekey:key, size:"invisible", callback:function(tok){ fin(tok); box.remove(); }, "error-callback":function(){ fin(""); box.remove(); } });
+      }catch(e){ fin(""); }
+    };
+    if(window.turnstile) return pinta();
+    var s=document.createElement("script");
+    s.src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+    s.onload=pinta; s.onerror=function(){ fin(""); };
+    document.head.appendChild(s);
+  });
+}
+
 const cloud = (function(){
   let sb = null;
   const statePushCache=new Map();
@@ -2128,13 +2176,14 @@ const cloud = (function(){
     onAuth(cb){ const sub=sb&&sb.auth.onAuthStateChange((ev,s)=>{ if(ev==="SIGNED_OUT")statePushCache.clear();cb(s,ev); }); return ()=>{ if(sub) sub.data.subscription.unsubscribe(); }; },
     async signIn(email){
       if(!sb) throw new Error("nube no disponible");
-      const {error}=await sb.auth.signInWithOtp({ email:email, options:{ emailRedirectTo: location.href.split('#')[0] } });
+      const K=CONFIG.TURNSTILE_SITE_KEY;
+      const {error}=await sb.auth.signInWithOtp({ email:email, options:conCaptcha({ emailRedirectTo: location.href.split('#')[0] },K,await captchaToken(K)) });
       if(error) throw error;
     },
     async signOut(){ if(sb) await sb.auth.signOut(); },
-    async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.signInWithPassword({email:email,password:password}); if(error) throw error; },
-    async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const {data,error}=await sb.auth.signUp({email:email,password:password}); if(error) throw error; return data; },
-    async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), { redirectTo: location.href.split('#')[0] }); if(error) throw error; },
+    async signInPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.signInWithPassword({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; },
+    async signUpPassword(email,password){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {data,error}=await sb.auth.signUp({email:email,password:password,options:conCaptcha({},K,await captchaToken(K))}); if(error) throw error; return data; },
+    async resetPassword(email){ if(!sb) throw new Error("nube no disponible"); const K=CONFIG.TURNSTILE_SITE_KEY; const {error}=await sb.auth.resetPasswordForEmail((email||"").trim(), conCaptcha({ redirectTo: location.href.split('#')[0] },K,await captchaToken(K))); if(error) throw error; },
     async updatePassword(newPass){ if(!sb) throw new Error("nube no disponible"); const {error}=await sb.auth.updateUser({ password:newPass }); if(error) throw error; },
     async pullState(){
       if(!sb) return null;
@@ -2613,7 +2662,11 @@ const cloud = (function(){
       // El vínculo puede llegar mientras se consulta la fila: no neutralizar un pago compartido.
       if(!ready()) throw new Error("withdrawal unavailable");
       if(row.cat==="traspaso") return row;
-      if(row.cat!==e.category) throw new Error("withdrawal category changed");
+      /* La nube guarda «otros» y la app enseña la que deduce del comercio (`expenseFromRow`): se
+         compara lo que se ve con lo que se ve. Con la cruda, una fila así nunca pasaba a Traspaso
+         y sincronizar no lo arreglaba (#937, iPhone de su madre, 08/12/2026). El UPDATE sigue
+         atado a la categoría cruda leída. */
+      if(resolveCategory(row.cat,row.comercio||"")!==e.category) throw new Error("withdrawal category changed");
       const result=await sb.from('expenses').update({cat:"traspaso"})
         .eq('user_id',mcDataUid(session)).eq('id',e.id).eq('source',row.source).eq('cat',row.cat)
         .eq('fecha',row.fecha).eq('importe',row.importe).eq('comercio',row.comercio).select(cols);
@@ -2960,9 +3013,14 @@ const cloud = (function(){
     },
     // --- Telemetría solo-admin (0006_app_events): errores y pings de quien usa la app.
     // best-effort SIEMPRE (nunca rompe nada); máx 20 por sesión y dedupe del mismo mensaje.
+    // Se corta entera si la persona la apagó en Ajustes (#826 fila 19): oponerse al tratamiento
+    // tiene que ser un interruptor, no un correo, y la política de privacidad ya lo promete. Vive en
+    // localStorage del dispositivo y no en el estado porque aquí se llega sin estado (errores
+    // globales, el arranque). `feedback` y `betaReport` no lo miran: esos los pulsa la persona.
     async logEvent(kind, message, detail){
       try{
         if(!sb) return;
+        try{ if(localStorage.getItem("aely_telemetria_off")==="1") return; }catch(e){}
         const safe=mcLogEvent(kind,message,detail);
         if(!safe) return;
         this._evSent=this._evSent||{}; this._evN=this._evN||0;
@@ -2985,6 +3043,8 @@ const cloud = (function(){
     // Filas de sesión de bróker (mcSesionRow): van en UNA inserción y no gastan el tope de 20 de
     // logEvent (un día de keepalive son ~70 ticks). El freno de 600/10 min de la BD sigue mandando.
     async logSesion(kind, events){
+      // Apagada, se da por «enviado»: si devolviera false la cola del móvil reintentaría sin fin.
+      try{ if(localStorage.getItem("aely_telemetria_off")==="1") return true; }catch(e){}
       if(!sb||!Array.isArray(events)) return false;
       const rows=events.slice(0,300).map(function(e){ return mcSesionRow(kind,e); }).filter(Boolean);
       if(!rows.length) return true;
@@ -4725,10 +4785,11 @@ function ownTransferIndex(s,e,deleted){
   });
   return {ids:ids,buckets:buckets,days:days,deleted:deleted===undefined?expenseDeletedSet(s):deleted};
 }
+// La misma ventana que el traspaso que se reconoce solo (`TRASPASO_VENTANA_DIAS`, 08): con dos, uno se ofrecía y el otro no.
 function ownTransferNear(context,e){
   const banks=context.buckets.get(-ownTransferCents(e)),day=context.days.has(e)?context.days.get(e):ownTransferDay(e),rows=[];
   if(!banks||!Number.isFinite(day))return rows;
-  banks.forEach(function(dates,bank){if(bank!==e.ent)for(let d=day-2;d<=day+2;d++){
+  banks.forEach(function(dates,bank){if(bank!==e.ent)for(let d=day-TRASPASO_VENTANA_DIAS;d<=day+TRASPASO_VENTANA_DIAS;d++){
     const found=dates.get(d);if(found)found.forEach(function(x){rows.push(x);});
   }});
   return rows;
@@ -4770,9 +4831,12 @@ function ownTransferOutgoingValid(s,p,decision){
   const snapshot=JSON.stringify(rows[0]);
   return snapshot===JSON.stringify(p.outgoing)||["yes","no"].includes(decision)&&snapshot===JSON.stringify(Object.assign({},p.outgoing,decision==="yes"?{category:"traspaso"}:{ownTransferRejected:true}));
 }
+/* La nube guarda «otros» y la app enseña la categoría que deduce del comercio (`expenseFromRow`): se compara
+   lo que se ve con lo que se ve, como en la retirada (#937, 08/12/2026). Con la cruda, «Es un traspaso entre
+   mis cuentas» fallaba siempre en esas filas. Los UPDATE siguen atados a la fila cruda leída. */
 function ownTransferRowMatches(e,r,owner){
   return !!r&&r.user_id===owner&&r.id===e.id&&isExpenseUuid(r.id)&&r.source===expenseSourceForCloud(e)
-    &&r.cat===e.category&&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===e.amount&&r.comercio===e.merchant;
+    &&resolveCategory(r.cat,r.comercio||"")===e.category&&Date.parse(r.fecha)===Date.parse(e.date)&&Number(r.importe)===e.amount&&r.comercio===e.merchant;
 }
 function applyOwnTransferDecision(s,p,decision,at,ack){
   if(!["yes","no"].includes(decision))return s;

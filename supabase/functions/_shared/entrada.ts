@@ -26,6 +26,8 @@ export const INGEST_MAX_BODY = 16 * 1024;
 export const INGEST_MAX_TEXTO = 1000;
 export const INGEST_MAX_COMERCIO = 120;
 export const INGEST_MAX_NOTA = 300;
+// Envíos al día por persona (#826 fila 14): el porqué, junto al uso en ingest/index.ts.
+export const INGEST_TOPE_DIA = 300;
 
 export function recortar(s: unknown, max: number): string {
   const t = typeof s === "string" ? s : s == null ? "" : String(s);

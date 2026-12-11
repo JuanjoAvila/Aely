@@ -2274,6 +2274,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -4465,6 +4485,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -6486,6 +6526,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -7642,6 +7702,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -9552,6 +9632,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -11573,6 +11673,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -14318,6 +14438,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -18190,6 +18330,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -20056,6 +20216,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -22062,6 +22242,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -23009,6 +23209,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cobradoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ]
   },
@@ -24987,6 +25207,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -30478,6 +30718,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "edge": [
@@ -33213,6 +33473,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -35408,6 +35688,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -36494,6 +36794,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "categoriaNuevaDeAlta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ]
   },
@@ -37613,6 +37937,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -39145,6 +39489,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -41777,6 +42149,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -43798,6 +44198,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -45678,6 +46098,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -47684,6 +48124,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -49748,6 +50208,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -51621,6 +52101,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "edge": [
@@ -54207,6 +54707,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -55986,6 +56514,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_UUID_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -59066,6 +59614,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -61050,6 +61626,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -62976,6 +63572,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -65795,6 +66423,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -67364,6 +68020,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -70691,6 +71367,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -72879,6 +73583,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -75047,6 +75783,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -76825,6 +77589,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -78223,6 +79019,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -79609,6 +80437,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -81084,6 +81944,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -82704,6 +83596,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -83874,6 +84798,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -85378,6 +86334,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -87208,6 +88196,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -89451,6 +90467,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -90793,6 +91837,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -92407,6 +93483,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -94168,6 +95276,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -95720,6 +96856,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -97409,6 +98577,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -99783,6 +100983,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -101502,6 +102730,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -103058,6 +104318,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -104711,6 +106003,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -105652,6 +106976,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "subsOf"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -107017,6 +108361,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -110112,6 +111484,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLinearOk"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -113418,6 +114818,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLinearOk"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -115488,6 +116916,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -117052,6 +118508,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -118423,6 +119911,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -120008,6 +121524,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -121526,6 +123070,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -123765,6 +125341,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -125166,6 +126770,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -126640,6 +128276,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -128206,6 +129874,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -130356,6 +132056,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -132851,6 +134579,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -134962,6 +136718,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -137068,6 +138852,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -139170,6 +140982,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -141031,6 +142871,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -143194,6 +145054,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -145384,6 +147264,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -147509,6 +149421,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -149718,6 +151658,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcLinearOk"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -150277,6 +152245,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "CENTIMOS_REDONDEO"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -151346,6 +153334,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -153848,6 +155856,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -156322,6 +158358,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -158520,6 +160584,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -160493,6 +162589,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -162624,6 +164752,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -164184,6 +166344,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcLocalEsDeDatos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "edge": [
@@ -166579,6 +168771,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -168275,6 +170499,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -169646,6 +171902,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "native": [
@@ -170639,6 +172927,26 @@
       {
         "file": "src/modules/00-core.js",
         "data": "COMERCIO_CODIGO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -172475,6 +174783,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -173852,6 +176192,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -176545,6 +178917,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -178863,6 +181267,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -181051,6 +183487,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -181860,6 +184328,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "cobradoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "native": [
@@ -183855,6 +186343,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -185136,6 +187656,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "resolveCategory"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -187125,6 +189673,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -189158,6 +191738,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -190828,6 +193428,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -193050,6 +195682,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -194372,6 +197036,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -196055,6 +198751,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -198043,6 +200771,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
       }
     ],
     "unidades": true
@@ -200336,6 +203084,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -202514,6 +205294,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -204704,6 +207516,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -207517,6 +210361,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -210354,6 +213226,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -213254,6 +216154,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -215860,6 +218788,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -218739,6 +221695,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -220834,6 +223818,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -223498,6 +226510,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -225303,6 +228343,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -227258,6 +230330,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcSinBase"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -228770,6 +231874,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -230624,6 +233760,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -232122,6 +235286,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -234206,6 +237402,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -235963,6 +239187,38 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -237556,6 +240812,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -240422,6 +243710,34 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -244754,6 +248070,42 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_mcIOS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarCargoAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bolsaMetaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aportacionMetaCts"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BOLSA_COLCHON_RE"
       }
     ],
     "unidades": true
@@ -246697,6 +250049,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -248677,6 +252057,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -250576,6 +253984,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -252527,6 +255963,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -254821,6 +258285,46 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bolsaMetaDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "aportacionMetaCts"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BOLSA_COLCHON_RE"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true
@@ -256188,6 +259692,38 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosSinFuncion"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentAdelantado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedReciboVariable"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "fixedPaymentFilasVar"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "TRASPASO_VENTANA_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_DIAS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "conCaptcha"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "captchaToken"
       }
     ],
     "unidades": true

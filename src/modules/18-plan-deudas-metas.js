@@ -254,6 +254,8 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
   const e=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const paso=e.pasos.find(function(x){ return x.id===d.id; });
   const day=cleanDay(dayOf(d)), desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
+  // El banco cobra otro día dos meses seguidos (`debtDiaBanco`, fallo real 08/12): se propone cambiarlo.
+  const banco=day!=null&&bal>0.005?debtDiaBanco(state,d,hoy.y,hoy.m):null, proponDia=banco&&banco.seguidos>=2?banco.dia:null;
   const [datos,setDatos]=useState(false);
   const viva=bal>0.005;
   const cierra=useRef(null);
@@ -270,6 +272,10 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-poner-dia",onClick:function(){ onClose(); h.ponerDia(d); }},t("rpt_d_poner_dia"))),
+    proponDia!=null&&React.createElement("div",{className:"rpt-kv","data-testid":"debt-dia-banco",style:{marginTop:10}},React.createElement("span",null,tf("rpt_d_banco_dia",{d:proponDia})),
+      React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-dia-banco",onClick:function(){
+        set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){ return x.id===d.id?Object.assign({},x,{day:proponDia}):x; })}); });
+      }},tf("rpt_d_banco_ok",{d:proponDia}))),
     desc&&desc.amt>0&&React.createElement("div",{className:"rpt-hs","data-testid":"debt-descuento"},tf("pr6_pagas_mas",{a:eur(d.monthly),b:eur(desc.amt),from:desc.from.join(", ")})),
     descuentoDescuadreGuardado(state,d)&&React.createElement("button",{type:"button",className:"chip","data-act":"debt-descuadre",style:{alignSelf:"flex-start",marginTop:6},
       onClick:function(){ descuentoAjustarGuardado(state,set,d); }},t("rp6_no_cuadra")),
@@ -459,7 +465,7 @@ function mbObj(x){ return eur0(Math.round((x||0)/100)*100); }
 function mbPct(n){ return String(n).replace(".",numDecSep())+" %"; }
 // Lo que ya aparta en el presupuesto viejo para emergencias (bolsas de `aportaciones`): se ofrece como «Al mes».
 function mbBolsaEmergencia(state){
-  return ((state&&state.aportaciones)||[]).reduce(function(a,x){ return a+(x&&x.bolsa==="emergencia"?Math.round((Number(x.amount)||0)*100):0); },0)/100;
+  return aportacionMetaCts(state,"emergencia")/100;
 }
 function mbIrInversiones(){ try{ window.dispatchEvent(new CustomEvent("mc-go-inversiones")); }catch(e){} }
 // Chips de meses (3 | 6) o de tasa (4 % | 3,5 % | 3 %). Segmentado, con el marcado que se desliza.
@@ -643,7 +649,7 @@ function MbFicha({g,state,totals,h,onClose}){
       lib&&p&&kvSub(t("mb_puesto"),eur0(p.puesto),null,"mb-puesto"),
       lib&&p&&kvSub(t("mb_mercado"),React.createElement("span",{className:p.mercado<0?"neg":"pos"},(p.mercado<0?"−":"+")+eur0(Math.abs(p.mercado))),null,"mb-mercado"),
       lib&&p&&p.regalo>0?kvSub(t("mb_regalo"),eur0(p.regalo),null,"mb-regalo"):null,
-      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.previsto&&a.mes>0?t("mb_previsto"):a.n>0&&a.mes>0?tf("mb_al_mes_media",{n:a.n}):null,"mb-al-mes"):null,
+      lib&&a?kvSub(t("rpt_m_al_mes"),a.mes>0?eur0(a.mes)+t("rpt_m_mes"):t("rpt_m_sin_ritmo"),a.enlazada?t("mb_al_mes_enlazada"):a.previsto&&a.mes>0?t("mb_previsto"):a.n>0&&a.mes>0?tf("mb_al_mes_media",{n:a.n}):null,"mb-al-mes"):null,
       !lib?rptKv(t("rpt_m_al_mes"),ritmo>0?eur0(ritmo):t("rpt_m_sin_ritmo")):null,
       !lib&&rem>0?rptKv(t("rpt_m_faltan"),mbObj(rem)):null,
       !lib&&gv.aportado>0?React.createElement("div",{className:"rpt-kv",key:"gx","data-testid":"goal-from-gastos"},React.createElement("span",null,t("rpt_m_desde_gastos")),React.createElement("b",null,eur(gv.aportado))):null),

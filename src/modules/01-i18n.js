@@ -142,7 +142,7 @@ const LANG = {
     pr6_llega:"Te llega", pr6_falta:"Falta {x}", pr6_no_llegado:"No ha llegado",
     pr6_hoy:"hoy", pr6_manana:"mañana", pr6_en_dias:"en {n} días", pr6_tocaba_ayer:"tocaba ayer", pr6_tocaba:"tocaba hace {n} días",
     pr6_cargo_de:"cargo de {bank}", pr6_se_cobra:"Se cobra el {d} · {bank}", pr6_se_cobra_v:"Se cobra el {d} · {bank}", pr6_este_ano:"Este año {x}",
-    pr6_ya_pagado_btn:"Ya está pagado", pr6_no_es_este:"No es este recibo", pr6_es_este:"Sí, es este", pr6_editar:"Editar",
+    pr6_ya_pagado_btn:"Ya está pagado", pr6_no_es_este:"No es este recibo", pr6_es_este:"Sí, es este", pr6_ya_llego:"Ya llegó: es este cargo", pr6_editar:"Editar",
     pr6_cual_cargo:"¿Cuál es el cargo?", pr6_con_cual:"¿Con cuál se pagó?", pr6_buscar_cargo:"Buscar por nombre o importe",
     pr6_otros_cargos:"Otros cargos de {bank}", pr6_menos_cargos:"Menos cargos", pr6_sin_cargos:"Sin cargos de {bank} este mes", pr6_pend_banco:"Pendiente del banco · podrás elegirlo al confirmarse",pr6_pend_tocar:"Pendiente del banco · tócalo para darlo por pagado",pr6_sin_resultados:"Nada con «{q}»",
     pr6_aun_no:"Aún no se ha cobrado", pr6_marcar_a_mano:"Lo pagué de otra forma", pr6_a_mano:"Marcado a mano", pr6_a_mano_sub:"marcado a mano", pr6_a_mano_toast:"{name} marcado a mano", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} pasa a Ya pagados", pr6_undo_cambio:"No se pudo deshacer: ha cambiado mientras tanto", pr6_pagado_toast:"{name} pagado", pr6_vuelve_toast:"{name} vuelve a Por pagar", pr6_revisar_toast:"{name} pasa a Para revisar", pr6_sin_cargo:"Sin cargo del banco", pr6_link_fail:"No se ha podido enlazar ese cargo",
@@ -301,6 +301,7 @@ const LANG = {
     st_widget_hint:"📱 Widget: mantén pulsado el escritorio → Widgets → Aely. Verás el gasto del mes y lo que te queda.",
     st_news:"Novedades", st_news_row:"Ver novedades",
     st_feedback:"Enviar sugerencia o error", st_shared:"Hogar y gastos compartidos",
+    st_telemetry:"Enviar diagnóstico y uso", st_telemetry_hint:"Errores y pantallas usadas, sin importes ni comercios. Apágalo y no se envía nada.",
     st_account:"Tu cuenta", st_privacy:"Privacidad y datos", st_delete_acc:"Borrar mi cuenta",
     st_delete_acc_sub:"Se borrarán todos tus datos en la nube (gastos, cuentas, inversiones…). No se puede deshacer.",
     st_delete_acc_ok:"Sí, borrar todo", st_delete_acc_pwd:"Confirma con tu contraseña",
@@ -484,7 +485,7 @@ const LANG = {
     pr6_llega:"You're covered", pr6_falta:"Short {x}", pr6_no_llegado:"Hasn't arrived",
     pr6_hoy:"today", pr6_manana:"tomorrow", pr6_en_dias:"in {n} days", pr6_tocaba_ayer:"due yesterday", pr6_tocaba:"due {n} days ago",
     pr6_cargo_de:"charge from {bank}", pr6_se_cobra:"Charged on day {d} · {bank}", pr6_se_cobra_v:"Charged on day {d} · {bank}", pr6_este_ano:"This year {x}",
-    pr6_ya_pagado_btn:"It's paid", pr6_no_es_este:"Not this bill", pr6_es_este:"Yes, it is", pr6_editar:"Edit",
+    pr6_ya_pagado_btn:"It's paid", pr6_no_es_este:"Not this bill", pr6_es_este:"Yes, it is", pr6_ya_llego:"It came: this is the charge", pr6_editar:"Edit",
     pr6_cual_cargo:"Which charge is it?", pr6_con_cual:"Which one paid it?", pr6_buscar_cargo:"Search by name or amount",
     pr6_otros_cargos:"Other charges from {bank}", pr6_menos_cargos:"Fewer charges", pr6_sin_cargos:"No charges from {bank} this month", pr6_pend_banco:"Pending at the bank · you can pick it once confirmed",pr6_pend_tocar:"Pending at the bank · tap to mark it paid",pr6_sin_resultados:"Nothing matches «{q}»",
     pr6_aun_no:"Not charged yet", pr6_marcar_a_mano:"I paid it another way", pr6_a_mano:"Marked by hand", pr6_a_mano_sub:"marked by hand", pr6_a_mano_toast:"{name} marked by hand", pr6_desmarcar:"Unmark", pr6_a_pagados_toast:"{name} moves to Already paid", pr6_undo_cambio:"Couldn't undo: it changed in the meantime", pr6_pagado_toast:"{name} paid", pr6_vuelve_toast:"{name} is back in To pay", pr6_revisar_toast:"{name} moves to To review", pr6_sin_cargo:"No bank charge", pr6_link_fail:"That charge couldn't be linked",
@@ -635,6 +636,7 @@ const LANG = {
     st_widget_hint:"📱 Widget: long-press the home screen → Widgets → Aely. Shows this month's spend and what's left.",
     st_news:"What's new", st_news_row:"See what's new",
     st_feedback:"Send feedback or a bug", st_shared:"Household & shared expenses",
+    st_telemetry:"Send diagnostics and usage", st_telemetry_hint:"Errors and screens used, never amounts or merchants. Turn it off and nothing is sent.",
     st_account:"Your account", st_privacy:"Privacy & data", st_delete_acc:"Delete my account",
     st_delete_acc_sub:"All your cloud data will be deleted (expenses, accounts, investments…). This can't be undone.",
     st_delete_acc_ok:"Yes, delete everything", st_delete_acc_pwd:"Confirm with your password",
@@ -813,7 +815,7 @@ const LANG = {
     pr6_llega:"T'arriba", pr6_falta:"Falten {x}", pr6_no_llegado:"No ha arribat",
     pr6_hoy:"avui", pr6_manana:"demà", pr6_en_dias:"d'aquí a {n} dies", pr6_tocaba_ayer:"tocava ahir", pr6_tocaba:"tocava fa {n} dies",
     pr6_cargo_de:"càrrec de {bank}", pr6_se_cobra:"Es cobra el {d} · {bank}", pr6_se_cobra_v:"Es cobra l'{d} · {bank}", pr6_este_ano:"Aquest any {x}",
-    pr6_ya_pagado_btn:"Ja està pagat", pr6_no_es_este:"No és aquest rebut", pr6_es_este:"Sí, és aquest", pr6_editar:"Editar",
+    pr6_ya_pagado_btn:"Ja està pagat", pr6_no_es_este:"No és aquest rebut", pr6_es_este:"Sí, és aquest", pr6_ya_llego:"Ja ha arribat: és aquest càrrec", pr6_editar:"Editar",
     pr6_cual_cargo:"Quin és el càrrec?", pr6_con_cual:"Amb quin es va pagar?", pr6_buscar_cargo:"Cerca per nom o import",
     pr6_otros_cargos:"Altres càrrecs de {bank}", pr6_menos_cargos:"Menys càrrecs", pr6_sin_cargos:"Sense càrrecs de {bank} aquest mes", pr6_pend_banco:"Pendent del banc · el podràs triar quan es confirmi",pr6_pend_tocar:"Pendent del banc · toca'l per donar-lo per pagat",pr6_sin_resultados:"Res amb «{q}»",
     pr6_aun_no:"Encara no s'ha cobrat", pr6_marcar_a_mano:"Ho vaig pagar d'una altra manera", pr6_a_mano:"Marcat a mà", pr6_a_mano_sub:"marcat a mà", pr6_a_mano_toast:"{name} marcat a mà", pr6_desmarcar:"Desmarcar", pr6_a_pagados_toast:"{name} passa a Ja pagats", pr6_undo_cambio:"No s'ha pogut desfer: ha canviat mentrestant", pr6_pagado_toast:"{name} pagat", pr6_vuelve_toast:"{name} torna a Per pagar", pr6_revisar_toast:"{name} passa a Per revisar", pr6_sin_cargo:"Sense càrrec del banc", pr6_link_fail:"No s'ha pogut enllaçar aquest càrrec",
@@ -964,6 +966,7 @@ const LANG = {
     st_widget_hint:"📱 Widget: mantén premut l'escriptori → Widgets → Aely. Veuràs la despesa del mes i el que et queda.",
     st_news:"Novetats", st_news_row:"Veure novetats",
     st_feedback:"Envia un suggeriment o error", st_shared:"Llar i despeses compartides",
+    st_telemetry:"Enviar diagnòstic i ús", st_telemetry_hint:"Errors i pantalles usades, sense imports ni comerços. Apaga-ho i no s'envia res.",
     st_account:"El teu compte", st_privacy:"Privacitat i dades", st_delete_acc:"Esborrar el meu compte",
     st_delete_acc_sub:"S'esborraran totes les teves dades al núvol (despeses, comptes, inversions…). No es pot desfer.",
     st_delete_acc_ok:"Sí, esborrar tot", st_delete_acc_pwd:"Confirma amb la contrasenya",
@@ -2225,7 +2228,7 @@ Object.assign(LANG.es,{
   au_signout:"Cerrar sesión", au_close:"Cerrar", au_signin:"Iniciar sesión", au_signup:"Crear cuenta", au_email:"Email", au_pass:"Contraseña", au_enter:"Entrar",
   au_toup:"¿No tienes cuenta? Crear una", au_toin:"¿Ya tienes cuenta? Inicia sesión", au_cancel:"Cancelar",
   au_forgot:"¿Olvidaste tu contraseña?", au_reset_title:"Recuperar contraseña", au_reset_send:"Enviar email de recuperación", au_reset_sent:"📩 Si el email existe, te hemos enviado un enlace para cambiarla.", au_need_email:"Pon tu email", au_newpass_title:"Nueva contraseña", au_newpass_save:"Guardar contraseña", au_pass_changed:"✓ Contraseña actualizada", au_pass_short:"Mínimo 6 caracteres", au_back:"← Volver",
-  au_need:"Pon email y contraseña", au_signedin:"✓ Sesión iniciada", au_created:"✓ Cuenta creada", au_signedout:"Sesión cerrada", au_bio_dis:"Huella desactivada", au_bio_en:"✓ Huella activada",
+  au_need:"Pon email y contraseña", au_signedin:"✓ Sesión iniciada", au_created:"✓ Cuenta creada", au_mail_title:"Revisa tu correo", au_mail_sub:"Te hemos mandado un enlace a {x}. Púlsalo para activar la cuenta y luego entra con tu contraseña. Si no llega, mira en spam.", au_mail_ok:"Entendido", au_mail_other:"Usar otro correo", au_signedout:"Sesión cerrada", au_bio_dis:"Huella desactivada", au_bio_en:"✓ Huella activada",
   bk_auto_title:"Copias automáticas", bk_auto_hint:"Una copia al día, 30 días en la nube. Abrirlas no cambia tu cartera.", bk_auto_none:"Aún no hay copias guardadas.",
 });
 Object.assign(LANG.en,{
@@ -2273,7 +2276,7 @@ Object.assign(LANG.en,{
   au_signout:"Sign out", au_close:"Close", au_signin:"Sign in", au_signup:"Create account", au_email:"Email", au_pass:"Password", au_enter:"Enter",
   au_toup:"No account? Create one", au_toin:"Already have an account? Sign in", au_cancel:"Cancel",
   au_forgot:"Forgot your password?", au_reset_title:"Reset password", au_reset_send:"Send recovery email", au_reset_sent:"📩 If the email exists, we've sent you a link to change it.", au_need_email:"Enter your email", au_newpass_title:"New password", au_newpass_save:"Save password", au_pass_changed:"✓ Password updated", au_pass_short:"At least 6 characters", au_back:"← Back",
-  au_need:"Enter email and password", au_signedin:"✓ Signed in", au_created:"✓ Account created", au_signedout:"Signed out", au_bio_dis:"Fingerprint off", au_bio_en:"✓ Fingerprint on",
+  au_need:"Enter email and password", au_signedin:"✓ Signed in", au_created:"✓ Account created", au_mail_title:"Check your email", au_mail_sub:"We've sent a link to {x}. Tap it to activate your account, then sign in with your password. If it doesn't arrive, check spam.", au_mail_ok:"Got it", au_mail_other:"Use another email", au_signedout:"Signed out", au_bio_dis:"Fingerprint off", au_bio_en:"✓ Fingerprint on",
   bk_auto_title:"Automatic backups", bk_auto_hint:"One backup a day, kept 30 days in the cloud. Opening them doesn't change your portfolio.", bk_auto_none:"No backups saved yet.",
 });
 Object.assign(LANG.ca,{
@@ -2321,7 +2324,7 @@ Object.assign(LANG.ca,{
   au_signout:"Tanca la sessió", au_close:"Tanca", au_signin:"Inicia sessió", au_signup:"Crea un compte", au_email:"Email", au_pass:"Contrasenya", au_enter:"Entra",
   au_toup:"No tens compte? Crea'n un", au_toin:"Ja tens compte? Inicia sessió", au_cancel:"Cancel·la",
   au_forgot:"Has oblidat la contrasenya?", au_reset_title:"Recupera la contrasenya", au_reset_send:"Envia email de recuperació", au_reset_sent:"📩 Si l'email existeix, t'hem enviat un enllaç per canviar-la.", au_need_email:"Posa el teu email", au_newpass_title:"Nova contrasenya", au_newpass_save:"Desa la contrasenya", au_pass_changed:"✓ Contrasenya actualitzada", au_pass_short:"Mínim 6 caràcters", au_back:"← Torna",
-  au_need:"Posa email i contrasenya", au_signedin:"✓ Sessió iniciada", au_created:"✓ Compte creat", au_signedout:"Sessió tancada", au_bio_dis:"Empremta desactivada", au_bio_en:"✓ Empremta activada",
+  au_need:"Posa email i contrasenya", au_signedin:"✓ Sessió iniciada", au_created:"✓ Compte creat", au_mail_title:"Revisa el correu", au_mail_sub:"T'hem enviat un enllaç a {x}. Prem-lo per activar el compte i després entra amb la contrasenya. Si no arriba, mira a l'spam.", au_mail_ok:"Entesos", au_mail_other:"Fes servir un altre correu", au_signedout:"Sessió tancada", au_bio_dis:"Empremta desactivada", au_bio_en:"✓ Empremta activada",
   bk_auto_title:"Còpies automàtiques", bk_auto_hint:"Una còpia al dia, 30 dies al núvol. Obrir-les no canvia la cartera.", bk_auto_none:"Encara no hi ha còpies desades.",
 });
 
@@ -5057,19 +5060,19 @@ Object.assign(LANG.ca,{
 });
 // «Lo descuento» que no cuadra con su deuda y lo que baja una deuda sin interés (feedback 1/11/2026).
 Object.assign(LANG.es,{
-  rp6_pasas_q:"¿Cuánto le pasas al mes?", rp6_no_cuadra:"No cuadra · Ajustar", db_err_term_amort:"El plazo y lo que baja la deuda no encajan con el pendiente.",
+  rp6_pasas_q:"¿Cuánto le pasas al mes?", rp6_no_cuadra:"No cuadra · Ajustar", db_err_term_amort:"El plazo y lo que baja la deuda no encajan con el pendiente.", db_err_globo_plazo:"Con pago final pon el plazo: las cuotas que quedan hasta él.", db_err_fit:"Con {n} cuotas y el pago final, el pendiente que encaja es {x}.", db_usar_x:"Usar {x}", db_total_plazos:"Eso parece el precio total a plazos (con la entrada). Lo financiado es {x}.",
   rp6_desc_q:"¿Le pasas {x} y la deuda baja esto?", rp6_desc_ok:"Ajustar la deuda", rp6_desc_no:"Dejarla como está",
   db_amort_ph:"Baja la deuda al mes (€)", db_amort_hint:"Puede no ser lo que sale del banco.",
   db_edit_amort_zero:"Queda saldo pendiente: tiene que bajar algo cada mes."
 });
 Object.assign(LANG.en,{
-  rp6_pasas_q:"How much do you send each month?", rp6_no_cuadra:"Doesn’t add up · Adjust", db_err_term_amort:"The term and how much the debt goes down do not match the balance.",
+  rp6_pasas_q:"How much do you send each month?", rp6_no_cuadra:"Doesn’t add up · Adjust", db_err_term_amort:"The term and how much the debt goes down do not match the balance.", db_err_globo_plazo:"With a final payment, set the term: the payments left until it.", db_err_fit:"With {n} payments and the final payment, the balance that fits is {x}.", db_usar_x:"Use {x}", db_total_plazos:"That looks like the total instalment price (with the down payment). The financed amount is {x}.",
   rp6_desc_q:"You send {x} and the debt goes down by this?", rp6_desc_ok:"Adjust the debt", rp6_desc_no:"Leave it as is",
   db_amort_ph:"Debt goes down per month (€)", db_amort_hint:"It may differ from what leaves the bank.",
   db_edit_amort_zero:"There is still a balance left: it has to go down every month."
 });
 Object.assign(LANG.ca,{
-  rp6_pasas_q:"Quant li passes cada mes?", rp6_no_cuadra:"No quadra · Ajustar", db_err_term_amort:"El termini i el que baixa el deute no encaixen amb el pendent.",
+  rp6_pasas_q:"Quant li passes cada mes?", rp6_no_cuadra:"No quadra · Ajustar", db_err_term_amort:"El termini i el que baixa el deute no encaixen amb el pendent.", db_err_globo_plazo:"Amb pagament final posa el termini: les quotes que queden fins a ell.", db_err_fit:"Amb {n} quotes i el pagament final, el pendent que encaixa és {x}.", db_usar_x:"Fer servir {x}", db_total_plazos:"Això sembla el preu total a terminis (amb l'entrada). El finançat és {x}.",
   rp6_desc_q:"Li passes {x} i el deute baixa això?", rp6_desc_ok:"Ajustar el deute", rp6_desc_no:"Deixar-lo com està",
   db_amort_ph:"Baixa el deute al mes (€)", db_amort_hint:"Pot no ser el que surt del banc.",
   db_edit_amort_zero:"Queda saldo pendent: ha de baixar alguna cosa cada mes."
@@ -5172,7 +5175,7 @@ Object.assign(LANG.es,{
   rpt_d_dia_acaba:"Día {d} · acaba {m}",
   rpt_d_amortizado:"Pendiente · {p}% amortizado",
   rpt_d_dia_cobro:"Día de cobro",
-  rpt_d_poner_dia:"Poner día",
+  rpt_d_poner_dia:"Poner día", rpt_d_banco_dia:"El banco cobra el día {d}: ¿cambiar?", rpt_d_banco_ok:"Cambiar al {d}",
   rpt_d_cuota:"Cuota",
   rpt_d_cuotas:"Cuotas",
   rpt_d_n_de:"{n} de {tot}",
@@ -5269,7 +5272,7 @@ Object.assign(LANG.en,{
   rpt_d_dia_acaba:"Day {d} · ends {m}",
   rpt_d_amortizado:"Outstanding · {p}% paid off",
   rpt_d_dia_cobro:"Charge day",
-  rpt_d_poner_dia:"Set day",
+  rpt_d_poner_dia:"Set day", rpt_d_banco_dia:"The bank charges on day {d}: change it?", rpt_d_banco_ok:"Change to {d}",
   rpt_d_cuota:"Instalment",
   rpt_d_cuotas:"Instalments",
   rpt_d_n_de:"{n} of {tot}",
@@ -5366,7 +5369,7 @@ Object.assign(LANG.ca,{
   rpt_d_dia_acaba:"Dia {d} · acaba {m}",
   rpt_d_amortizado:"Pendent · {p}% amortitzat",
   rpt_d_dia_cobro:"Dia de cobrament",
-  rpt_d_poner_dia:"Posa dia",
+  rpt_d_poner_dia:"Posa dia", rpt_d_banco_dia:"El banc cobra el dia {d}: canviar-lo?", rpt_d_banco_ok:"Canvia al {d}",
   rpt_d_cuota:"Quota",
   rpt_d_cuotas:"Quotes",
   rpt_d_n_de:"{n} de {tot}",
@@ -5405,7 +5408,7 @@ Object.assign(LANG.es,{
   mb_sin_gasto_c:"Calcularemos tu colchón cuando tengas un mes de gastos", mb_sin_gasto_l:"La calcularemos cuando tengas un mes de gastos", mb_sin_gasto_corto:"Con un mes de gastos",
   mb_ver_proy:"Ver proyección ›", mb_de:"de {x}",
   mb_puesto:"Puesto por ti", mb_mercado:"El mercado", mb_regalo:"Saveback y recompensas", mb_en_cartera:"En tu cartera",
-  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto",
+  mb_gasto_medio:"Tu gasto medio", mb_mes_raro:"Sin contar un mes raro ({m})", mb_mes_vacio:"{m} sin datos", mb_banco_fuera:"No cuenta {b}: no es de gasto diario", mb_sin_mercado:"a este ritmo, sin contar el mercado", mb_previsto:"previsto", mb_al_mes_enlazada:"de tu aportación mensual",
   mb_falta_cambio_1:"Falta el cambio de 1 posición · cifra aproximada", mb_falta_cambio:"Falta el cambio de {n} posiciones · cifra aproximada",
   mb_falta_precio_1:"1 posición sin precio · no suma", mb_falta_precio:"{n} posiciones sin precio · no suman",
   mb_oferta_t:"De tu presupuesto", mb_oferta:"Crear meta «{name}» con {x}/mes", mb_descartar:"Descartar",
@@ -5424,7 +5427,7 @@ Object.assign(LANG.en,{
   mb_sin_gasto_c:"We'll work it out after a month of spending", mb_sin_gasto_l:"We'll work it out after a month of spending", mb_sin_gasto_corto:"After a month of spending",
   mb_ver_proy:"See projection ›", mb_de:"of {x}",
   mb_puesto:"Put in by you", mb_mercado:"The market", mb_regalo:"Saveback and rewards", mb_en_cartera:"In your portfolio",
-  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_mes_vacio:"No data for {m}", mb_banco_fuera:"{b} not counted: not a daily spending bank", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned",
+  mb_gasto_medio:"Your average spending", mb_mes_raro:"Leaving out an odd month ({m})", mb_mes_vacio:"No data for {m}", mb_banco_fuera:"{b} not counted: not a daily spending bank", mb_sin_mercado:"at this pace, not counting the market", mb_previsto:"planned", mb_al_mes_enlazada:"from your monthly contribution",
   mb_falta_cambio_1:"Missing the exchange rate for 1 position · approximate", mb_falta_cambio:"Missing the exchange rate for {n} positions · approximate",
   mb_falta_precio_1:"1 position without a price · not counted", mb_falta_precio:"{n} positions without a price · not counted",
   mb_oferta_t:"From your budget", mb_oferta:"Create goal “{name}” with {x}/month", mb_descartar:"Dismiss",
@@ -5442,7 +5445,7 @@ Object.assign(LANG.ca,{
   mb_sin_gasto_c:"El calcularem quan tinguis un mes de despeses", mb_sin_gasto_l:"La calcularem quan tinguis un mes de despeses", mb_sin_gasto_corto:"Amb un mes de despeses",
   mb_ver_proy:"Veure projecció ›", mb_de:"de {x}",
   mb_puesto:"Posat per tu", mb_mercado:"El mercat", mb_regalo:"Saveback i recompenses", mb_en_cartera:"A la teva cartera",
-  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst",
+  mb_gasto_medio:"La teva despesa mitjana", mb_mes_raro:"Sense comptar un mes estrany ({m})", mb_mes_vacio:"{m} sense dades", mb_banco_fuera:"No compta {b}: no és de despesa diària", mb_sin_mercado:"a aquest ritme, sense comptar el mercat", mb_previsto:"previst", mb_al_mes_enlazada:"de la teva aportació mensual",
   mb_falta_cambio_1:"Falta el canvi d'1 posició · xifra aproximada", mb_falta_cambio:"Falta el canvi de {n} posicions · xifra aproximada",
   mb_falta_precio_1:"1 posició sense preu · no suma", mb_falta_precio:"{n} posicions sense preu · no sumen",
   mb_oferta_t:"Del teu pressupost", mb_oferta:"Crea la meta «{name}» amb {x}/mes", mb_descartar:"Descarta",

@@ -197,7 +197,9 @@ const pcInvalid=[{id:"fantasma",months:20,debt:{}},{id:"residual",months:8,debt:
 for(const lang of ["es","en","ca"])for(const scenario of pcInvalid.filter(x=>lang==="es"||x.id==="fantasma"||x.id==="residual"))test(`PC: rechaza ${scenario.id} y conserva borrador (${lang})`,async({page})=>{
  await open(page,lang,pcRows(pcDebt(scenario.debt)));const before=await saved(page);await page.locator('[data-debt-id="debt"]').click();await page.locator('.rpt-sheet [data-act="ficha-editar"]').click();const sheet=debtSheet(page,lang);
  await ponCelda(sheet,"data-debt-field","months",String(scenario.months));await ponCelda(sheet,"data-debt-field","monthly","100");await sheet.getByRole("button",{name:texts[lang].saveDebt,exact:true}).click();
- await expect(sheet.getByRole("alert")).toHaveText(pcErrors[lang]);
+ // Con pago final el aviso añade qué pendiente encaja (16 × 100 + 400), con botón «Usar» (08/12).
+ if(scenario.id==="balloon"){await expect(sheet.getByRole("alert")).toContainText(pcErrors[lang]);await expect(sheet.getByRole("alert")).toContainText("el pendiente que encaja es 2.000,00 €");}
+ else await expect(sheet.getByRole("alert")).toHaveText(pcErrors[lang]);
  await expect(sheet).toBeVisible();await expect(sheet.locator('[data-debt-field="months"]')).toContainText(String(scenario.months));await expect(sheet.locator('[data-debt-field="monthly"]')).toContainText("100");
  const after=await saved(page);expect(after.debts).toEqual(before.debts);expect(after.goals).toEqual(before.goals);expect(after.expenses).toEqual(before.expenses);
  await sheet.locator(".pr6-back").click();await expect(sheet).toHaveCount(0);await page.reload();await page.waitForFunction(()=>!document.getElementById("mc-load"));expect((await saved(page)).debts).toEqual(before.debts);

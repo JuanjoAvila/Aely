@@ -103,6 +103,7 @@ public class MiCarteraPlugin extends Plugin {
     protected void handleOnResume() {
         super.handleOnResume();
         TrExpenseListener.rebindSiSordo(getContext());
+        TrExpenseListener.barrerAlVolver();
     }
 
     @Override

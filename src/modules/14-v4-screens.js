@@ -546,6 +546,8 @@ function planRecibosAvisos(s, pack, proof, y, m, today){
     if(!sube){
       const ahora=fixedPaymentState(s,f,y,m,today);
       if(ahora.proof&&ahora.proof.kind==="expense") return;
+      // Lo mismo con «Ya llegó: es este cargo» (#937): la marca es suya y ya vio las dos cifras.
+      if(ahora.adelantado&&ahora.expense&&ahora.expense.reciboId===f.id) return;
     }
     out[x.id]={rv:sube?"up":"diff",cobrado:x.paidAmount,previsto:x.plannedBankAmount};
   });
@@ -554,6 +556,9 @@ function planRecibosAvisos(s, pack, proof, y, m, today){
   pack.pendingBills.forEach(function(x){
     const f=reciboDe(x.id), cargo=f&&fixedPaymentCobroDistinto(s,f,y,m,today,true);
     if(cargo) out[x.id]={rv:"cand",cobrado:Number(cargo.amount),previsto:fixedBancoIn(f,m,y),cargo:cargo};
+    // Agua, luz o gas con otro nombre, otra cifra o cobrado antes (#937): «Ya llegó: es este cargo».
+    const antes=f&&!cargo&&fixedPaymentAdelantado(s,f,y,m,today,false);
+    if(antes) out[x.id]={rv:"cand",cobrado:Number(antes.amount),previsto:fixedBancoIn(f,m,y),cargo:antes,adelantado:true};
   });
   // Mes a mes y no recibo a recibo: el índice de gastos se rehace al cambiar de mes y con veinte
   // mil movimientos recorrerlo una vez por recibo y mes se notaría en el móvil.
@@ -633,7 +638,7 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
     if(pospuesto[x.id]) due.push(x);
     else if(a&&a.rv==="trial") review.push(Object.assign({},x,{rv:"trial",dias:a.dias}));
     else if(a&&a.rv==="ghost") review.push(Object.assign({},x,{rv:"ghost",meses:a.meses}));
-    else if(a&&a.rv==="cand") review.push(Object.assign({},x,{rv:"cand",cobrado:a.cobrado,previsto:a.previsto,cargo:a.cargo}));
+    else if(a&&a.rv==="cand") review.push(Object.assign({},x,{rv:"cand",cobrado:a.cobrado,previsto:a.previsto,cargo:a.cargo,adelantado:a.adelantado}));
     else if(pr6RevisarVencido(x,today,pospuesto)) review.push(Object.assign({},x,{rv:"late"}));
     else if(a&&a.rv==="perm") review.push(Object.assign({},x,{rv:"perm",permYm:a.ym}));
     else due.push(x);
@@ -2476,6 +2481,21 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
     if(onDeshacer) onDeshacer(msg,deshacer); else if(showToast) showToast(msg);
     swipe.close();
   };
+  // Cobrado antes, con otro nombre u otra cifra (#937): se marca la fila con el recibo, sin prueba de mes.
+  const yaLlego=function(){
+    const x=cargoCand, r=marcarCargoAdelantado(state,x.id,f);
+    if(!r){ cerrarCon(t("pr6_link_fail")); return; }
+    set(function(s){ const q=marcarCargoAdelantado(s,x.id,f); return q?q.state:s; });
+    if(cloud.enabled()) cloud.setExpenseRecibo(r.e).catch(function(){});
+    mcTickHaptic();
+    const deshacer=function(){
+      set(function(s){ const d=desmarcarCargoEnlazado(s,x.id,f.id); return d?d.state:s; });
+      if(cloud.enabled()){ const sin=Object.assign({},r.e); delete sin.reciboId; cloud.setExpenseRecibo(sin).catch(function(){}); }
+    };
+    const msg=tf("pr6_a_pagados_toast",{name:row.name});
+    if(onDeshacer) onDeshacer(msg,deshacer); else if(showToast) showToast(msg);
+    swipe.close();
+  };
   const noEsEsteCargo=function(){
     const x=cargoCand, claves=reciboNoClaves(f.id,reciboNoIdentidad(x),x.id);
     const veta=function(s){ return Object.assign({},s,reciboNoPon(s,claves,true,Date.now())); };
@@ -2496,7 +2516,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   const parBtn=function(key,label,go,main){ return React.createElement("button",{type:"button",key:key,className:main?"pr6-cta pr6-par":"pr6-btn pr6-par","data-act":key,onClick:go},label); };
   const yaNo=function(){ return React.createElement("button",{type:"button",key:"quitar",className:"pr6-btn pr6-par"+(gone?" pr6-seguro":""),"data-act":"quitar",onClick:quitar},gone?t("pr6_seguro_borrar"):t("pr6_ya_no")); };
   if(f&&rv==="cand"){
-    par.push(parBtn("es-este",t("pr6_es_este"),esEsteCargo,true));
+    par.push(aviso.adelantado?parBtn("ya-llego",t("pr6_ya_llego"),yaLlego,true):parBtn("es-este",t("pr6_es_este"),esEsteCargo,true));
     par.push(parBtn("no-es-cargo",t("pr6_no_es_este"),noEsEsteCargo,false));
   } else if(f&&rv==="diff"){
     par.push(parBtn("solo-mes",t("pr6_solo_mes"),function(){ revisado("distinto"); },true));

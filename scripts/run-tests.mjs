@@ -94,6 +94,7 @@ const steps = [
   ["refund-polarity", ["node", "--test", "tests/refund-polarity.test.mjs"]],
   ["fin10-absorption-scope", ["node", "--test", "tests/fin10-absorption-scope.test.mjs"]],
   ["deudas-plazo-aviso", ["node", "tests/deudas-plazo-aviso.test.mjs"]],
+  ["deuda-globo", ["node", "tests/deuda-globo.test.mjs"]],
   ["deudas-plazo-submit", ["node", "tests/deudas-plazo-submit.test.mjs"]],
   ["fin15-pendiente-contabilizada", ["node", "--test", "--test-concurrency=1", "tests/fin15-pendiente-contabilizada.test.mjs"]],
   ["fin15-book-preference", ["node", "--test", "--test-concurrency=1", "tests/fin15-book-preference.test.mjs"]],
@@ -124,6 +125,9 @@ const steps = [
   ["din06-te-deben-remates", ["node", "tests/din06-te-deben-remates.test.mjs"]],
   ["deuda-ultima-marca", ["node", "tests/deuda-ultima-marca.test.mjs"]],
   ["payment-evidence-ui", ["node", "tests/payment-evidence-ui.test.mjs"]],
+  ["f937-cargos-ficha", ["node", "tests/f937-cargos-ficha.test.mjs"]],
+  ["f937-recibo-adelantado", ["node", "tests/f937-recibo-adelantado.test.mjs"]],
+  ["f937b-traspaso-tarjeta", ["node", "tests/f937b-traspaso-tarjeta.test.mjs"]],
   ["payment-presentation", ["node", "tests/payment-presentation.test.mjs"]],
 
   ["gastos-periodo", ["node", "tests/gastos-periodo.test.mjs"]],
@@ -253,6 +257,7 @@ const steps = [
   ["colchon-efectivo", ["node", "tests/colchon-efectivo.test.mjs"]],
   ["libertad-meta", ["node", "tests/libertad-meta.test.mjs"]],
   ["meta-libertad-aportacion", ["node", "tests/meta-libertad-aportacion.test.mjs"]],
+  ["meta-aportacion-enlazada", ["node", "tests/meta-aportacion-enlazada.test.mjs"]],
   ["metas-dinero-revision", ["node", "tests/metas-dinero-revision.test.mjs"]],
   ["metas-pull-transport", ["node", "tests/metas-pull-transport.test.mjs"]],
   ["goals-three-way", ["node", "--test", "tests/goals-three-way.test.mjs"]],
@@ -283,6 +288,7 @@ const steps = [
   ["cuotas-deudas", ["node", "tests/cuotas-deudas.test.mjs"]],
   ["meta-aportacion", ["node", "tests/meta-aportacion.test.mjs"]],
   ["widget-coherente", ["node", "tests/widget-coherente.test.mjs"]],
+  ["widget-app-misma-fila", ["node", "tests/widget-app-misma-fila.test.mjs"]],
   ["traspaso-propio-derivado", ["node", "tests/traspaso-propio-derivado.test.mjs"]],
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
@@ -332,6 +338,7 @@ const steps = [
   ["suscripciones-deteccion", ["node", "--test", "tests/suscripciones-deteccion.test.mjs"]],
   ["recibos-cobro-distinto", ["node", "--test", "tests/recibos-cobro-distinto.test.mjs"]],
   ["recibos-237-dinero", ["node", "--test", "tests/recibos-237-dinero.test.mjs"]],
+  ["dia-cobro-real", ["node", "--test", "tests/dia-cobro-real.test.mjs"]],
   ["recibos-238-fijos-dobles", ["node", "--test", "tests/recibos-238-fijos-dobles.test.mjs"]],
   ["recibos-240-saldo", ["node", "--test", "tests/recibos-240-saldo.test.mjs"]],
   ["saldos-240", ["node", "--test", "tests/saldos-240.test.mjs"]],
@@ -452,8 +459,10 @@ const steps = [
   ["comercio-alias-754", ["node", "--test", "tests/comercio-alias-754.test.mjs"]],
   ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
   ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
+  ["ingest-bar-numerico-966", ["node", "tests/ingest-bar-numerico-966.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
+  ["auth-captcha", ["node", "tests/auth-captcha.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).

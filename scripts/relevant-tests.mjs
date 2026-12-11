@@ -73,10 +73,20 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Alta con antiabuso (#826 fila 14): la hoja «revisa tu correo» (10 la pinta, 01 sus textos) y que
+  // el captcha apagado (00) no mande token ni cargue Turnstile.
+  ...["00-core", "01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-revisa-correo.spec.mjs"] })),
+  // Lo que promete la política de privacidad (#826 filas 15 y 19): el interruptor de telemetría
+  // (00 lo lee, 10 lo pinta en Ajustes, 01 sus textos) y que nada viaje a `categorize` sin permiso.
+  ...["00-core", "01-i18n", "10-app-components", "04-tab-gastos"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/privacidad-consentimiento.spec.mjs"] })),
   // Dos móviles con los relojes desfasados 120 s convergen (04/12/2026): la revisión la firma el reloj del
   // móvil que sube (pushState en 00), y el sondeo (11) baja cualquier revisión distinta, aunque sea «anterior».
   { file: "src/modules/00-core.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
   { file: "src/modules/11-app-main.js", specs: ["e2e/dos-moviles-relojes.spec.mjs"] },
+  // Pasar a Traspaso una fila del banco cuya categoría se deduce del comercio (#937, iPhone de su madre):
+  // la confirmación vive en `confirmExpenseWithdrawal` (00) y la puerta en la ficha de Gastos (04).
+  { file: "src/modules/00-core.js", specs: ["e2e/ios-traspaso-categoria.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ios-traspaso-categoria.spec.mjs"] },
   // Edicion moderna #754 (05/12/2026): AeSelect/AeFecha/AeSwipe en 02, Aportacion mensual en 09/10 y Viaje en 19.
   ...["02-ui-shared", "09-tab-debts-goals", "10-app-components", "19-viaje"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/edicion-moderna.spec.mjs"] })),
   // Ahorro en apartados (26/11/2026): hoja de presupuesto en Inicio (03 y 04), cascada del Plan (17 y 18) y
@@ -93,6 +103,8 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-cabecera-limpia.spec.mjs"] },
+  // #991: la aportación mensual alimenta el colchón y la Libertad (cálculo en 00/09, ficha en 18, placeholder en 02).
+  ...["00-core", "02-ui-shared", "09-tab-debts-goals", "18-plan-deudas-metas"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/metas-aportacion-enlazada.spec.mjs"] })),
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-hojas-anadir.spec.mjs"] },
@@ -123,6 +135,8 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/plan-i-discreta-hoja-inset.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cascada.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-cascada.spec.mjs"] },
@@ -250,6 +264,13 @@ export const E2E_MAP = [
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/cobros-parciales.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
+  // Dos recibos del mismo nombre: la ficha del cargo enseña cuál lo paga y deja pasarlo al otro (#937).
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
+  { file: "src/modules/01-i18n.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
   // Deudas lee lo pagado y lo que falta del reparto (17 → 18), con la regla de Recibos (cuadre 4.26.273).
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/recibos-centimos.spec.mjs"] },
@@ -559,6 +580,10 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-recibos-t5.spec.mjs"] },
+  // Préstamo familiar: cuota menor que lo que amortiza + parte de un recibo «Lo descuento» (#937, 10/12/2026).
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/prestamo-familiar-descuento.spec.mjs"] },
   // «Lo descuento» que no cuadra (pregunta) y «Baja la deuda al mes» en Editar deuda (1/11/2026).
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/deudas-lo-descuento.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-lo-descuento.spec.mjs"] },
@@ -782,6 +807,7 @@ export const E2E_MAP = [
     "e2e/deudas-mes-madrid.spec.mjs",
     "e2e/deudas-alargar-plazo.spec.mjs",
     "e2e/deudas-plazo-aviso.spec.mjs",
+    "e2e/deuda-globo.spec.mjs",
     "e2e/deudas-metas-edicion-v4.spec.mjs",
     "e2e/deudas-guardar-feedback.spec.mjs",
     "e2e/inc1810-deuda-guardar.spec.mjs",
@@ -939,12 +965,12 @@ export const CROSSCUTTING = [
 ];
 
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
-const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "widget-coherente", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
+const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
   "traspaso-propio-derivado",
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
-  "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
+  "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
   "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
   "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
@@ -969,6 +995,7 @@ export const E2E_IOS = [
   "e2e-ios/sw-aviso-version.spec.mjs",
   "e2e-ios/compartir-datos.spec.mjs",
   "e2e-ios/dos-correos.spec.mjs",
+  "e2e-ios/barra-safe-area.spec.mjs",
 ];
 
 export function posixPath(p) {

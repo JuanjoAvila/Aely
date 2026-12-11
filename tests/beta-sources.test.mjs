@@ -7150,6 +7150,12 @@ const sourceBeta285=sourceAt("409e7150c631e3bd1eaba666b12b841452353ffc");
 const sourceBeta286=sourceAt("d441da3a8fb8e00f0b958aac6bbbf156b8cf0824");
 // Histórico desde la 288: la 287 se lee de f8fd8a291 (la 4.26.287.3 que subió a main el 08/12).
 const sourceBeta287=sourceAt("f8fd8a291fed869f7c7fbd454cdd200bb0c65745");
+// Histórico desde la 289: la 288 se lee de add9f2cc5 (el bump de la 287.3 con número nuevo).
+const sourceBeta288=sourceAt("add9f2cc5");
+// Histórico desde la 290: la 289 se lee de 18bffa359 (la beta 4.26.289 subida el 09/12).
+const sourceBeta289=sourceAt("18bffa359");
+// Histórico desde la 291: la 290 se lee de 57a854d3c (la 4.26.290 con f290b, el icono de trazo del interruptor).
+const sourceBeta290=sourceAt("57a854d3c");
 // Dos correos, cliente (06/12/2026): sobre la 4.26.285, en `ios/dos-correos-cliente` (lo que solo vivía en la rama local
 // claude/ios-base-6c3b88): cada uno entra con SU correo y ve los datos del dueño (19-compartir-datos, uid de los DATOS con
 // `mcDataUid`, sondeo de la revisión y fusión a tres vías del estado). Sin nota nueva: la versión la sube quien integre la 286.
@@ -7248,7 +7254,7 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
 // La nota nueva repite esos cuatro puntos; la 287 queda intacta, el registro igual y sin APK.
 test("Bump 4.26.288: nota con los cuatro puntos de la 287.2 y 287.3, sin tanda, registro y APK intactos",()=>{
   const before=JSON.parse(sourceBeta287("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta287("scripts/beta-sources.json"));
-  const source=f=>nl(read(f)),antes=f=>nl(sourceBeta287(f));
+  const source=f=>nl(sourceBeta288(f)),antes=f=>nl(sourceBeta287(f));
   assert.equal(before[0].v,"4.26.287");
   const notes=JSON.parse(source("src/data/release-notes.json"));
   assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
@@ -7260,6 +7266,106 @@ test("Bump 4.26.288: nota con los cuatro puntos de la 287.2 y 287.3, sin tanda, 
   const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
+});
+// 4.26.289 (08/12/2026): sobre la 4.26.288, en `claude/integra-289`: deuda-globo, dia-cobro-real, #937 (f937 + f937b),
+// ios/traspaso-categoria e ios/barra-safe-area. Nota de ocho puntos sin tanda nueva y sin APK (versionCode 68).
+// Registro: f937 mete el recibo variable y el adelantado en la cadena de los fijos (fixedPaymentAdelantado,
+// fixedReciboVariable, fixedPaymentFilasVar con RECIBO_VAR_DIAS/RECIBO_VAR_PCT): los 128 alcances que llegan a ella lo
+// vigilan al final de `web`. f937b suma TRASPASO_VENTANA_DIAS a 43 de ellos, marcarCargoAdelantado a los diez que marcan
+// el cargo, y ios/traspaso-categoria `resolveCategory` al único que lo lee (tr-inversion-mensual). Nada más.
+test("Integra 4.26.289: nota de ocho puntos sin tanda, el registro suma al final lo de #937 y sin APK (histórico desde la 288)",()=>{
+  const before=JSON.parse(sourceBeta288("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta288("scripts/beta-sources.json"));
+  const source=f=>nl(sourceBeta289(f)),antes=f=>nl(sourceBeta288(f));
+  assert.equal(before[0].v,"4.26.288");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.equal(notes[0].v,"4.26.289");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,8,lang+": deuda-globo, dia-cobro-real, homónimos, agua adelantada, traspaso a tres días, traspaso sin error, categoría de la nube y barra de iPhone");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(integrated),"sin descriptores nuevos ni retirados");
+  const suma=new Map();
+  for(const [id,d] of Object.entries(integrated))for(const capa of Object.keys(d)){
+    const x=d[capa],y=registro[id][capa];
+    if(!Array.isArray(x)){assert.deepEqual(y,x,id+"."+capa+" intacto");continue;}
+    assert.deepEqual(y.slice(0,x.length),x,id+"."+capa+": lo de la 288 intacto y delante");
+    const extra=y.slice(x.length);if(!extra.length)continue;
+    assert.equal(capa,"web",id+": solo suma en web");
+    suma.set(id,extra.map(u=>(u.function?"fn ":"data ")+(u.function||u.data)));
+  }
+  const nucleo=["fixedPaymentAdelantado","fixedReciboVariable","fixedPaymentFilasVar"].map(f=>"fn "+f).concat(["data RECIBO_VAR_DIAS","data RECIBO_VAR_PCT"]);
+  const cuenta=k=>[...suma.values()].filter(l=>l.includes(k)).length;
+  assert.equal(suma.size,128,"128 alcances suman");
+  for(const [id,l] of suma){
+    for(const k of nucleo)assert.ok(l.includes(k),id+": "+k);
+    for(const k of l)assert.ok(nucleo.concat(["data TRASPASO_VENTANA_DIAS","fn marcarCargoAdelantado","fn resolveCategory"]).includes(k),id+": "+k+" no declarado");
+    assert.equal(new Set(l).size,l.length,id+": sin repetidos");
+  }
+  assert.equal(cuenta("data TRASPASO_VENTANA_DIAS"),43,"TRASPASO_VENTANA_DIAS en 43");
+  assert.deepEqual([...suma].filter(([,l])=>l.includes("fn marcarCargoAdelantado")).map(([id])=>id).sort(),["beta-248","deuda-lo-descuento","fin28-aviso-enlace-manual","plan-recibos-t3","plan-recibos-t5","plan-recibos-v6-t1","plan-recibos-v6-t2","recibo-cargo-pendiente","recibo-quitar-deshacer","recibos-zona-pulida"],"marcarCargoAdelantado en los diez que marcan el cargo");
+  assert.deepEqual([...suma].filter(([,l])=>l.includes("fn resolveCategory")).map(([id])=>id),["tr-inversion-mensual"],"resolveCategory solo en tr-inversion-mensual");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  // #937 y dia-cobro-real tocan la cadena de los fijos que leen doce de las trece; beta-246 no llega a ella.
+  assert.deepEqual(cambian,vivas.filter(id=>id!=="beta-246"),"cambian doce de las trece: todas menos beta-246");
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+// 4.26.290 (09/12/2026): sobre la 4.26.289, en `claude/integra-290`: gasto-711 (solo test y diag-widget), #826 fila 5
+// (privacy*.html) y salida-15 (interruptor de telemetría: `cloud.logEvent` y `cloud.logSesion` miran
+// `aely_telemetria_off`). Nota de dos puntos sin tanda nueva y sin APK. Registro intacto: el interruptor no llama a nada nuevo, solo
+// lee localStorage. Cambian las trece vivas: diez leen `cloud` entero y beta-246/247/248 lo leen por miembros con `logEvent`.
+test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trece vivas cambian por cloud y sin APK (histórico desde la 289)",()=>{
+  const before=JSON.parse(sourceBeta289("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta289("scripts/beta-sources.json"));
+  const source=f=>nl(sourceBeta290(f)),antes=f=>nl(sourceBeta289(f));
+  assert.equal(before[0].v,"4.26.289");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.equal(notes[0].v,"4.26.290");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,2,lang+": telemetría desactivable y política de privacidad");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"registro intacto");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,vivas,"cambian las trece: todas leen cloud.logEvent");
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+});
+// 4.26.291 (09/12/2026): sobre la 4.26.290 con f290b, en `claude/integra-291`: #966 (barrido de la barra al volver a la
+// app en TrExpenseListener/MiCarteraPlugin y el punto de la frase en `extraerComercio` de ingest). Nota de dos puntos sin
+// tanda nueva y sin APK (versionCode 68 hasta compilar). Registro y las trece vivas intactos: ninguna lee el listener ni `extraerComercio`.
+// Histórico desde la APK 69: se lee de f6216c65b (la integración, publicada sin APK); el commit siguiente sube
+// build.gradle y apk.json a la 4.26.291 / 69 cuando la APK ya existe en la release, y no debe romper esta foto.
+const sourceIntegra291=sourceAt("f6216c65b1e3461fbc3613b2396dd8983ce74271");
+test("Integra 4.26.291: nota de dos puntos sin tanda, registro y vivas intactos y sin APK (#966)",()=>{
+  const before=JSON.parse(sourceBeta290("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta290("scripts/beta-sources.json"));
+  const source=f=>nl(sourceIntegra291(f)),antes=f=>nl(sourceBeta290(f));
+  assert.equal(before[0].v,"4.26.290");
+  const notes=JSON.parse(source("src/data/release-notes.json"));
+  assert.equal(notes.length,before.length+1);assert.equal(notes[0].v,source("VERSION").trim(),"la nota nueva es la de VERSION");
+  assert.equal(notes[0].v,"4.26.291");
+  assert.deepEqual(notes.slice(1),before,"todo lo anterior intacto");
+  assert.deepEqual(notes[0].tandas,[],"sin tanda nueva");
+  for(const lang of ["es","en","ca"])assert.equal(notes[0].items[lang].length,2,lang+": pagos al volver a la app y alias en avisos de TR");
+  const registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,integrated,"registro intacto");
+  const vivas=notes.flatMap(n=>(n.tandas||[]).map(g=>g.id)),L=["web","native","edge"];
+  const cambian=vivas.filter(id=>betaRevision(id,antes,L,integrated[id]).codigo!==betaRevision(id,source,L,registro[id]).codigo);
+  assert.deepEqual(cambian,[],"ninguna de las trece vivas cambia: no leen el listener ni extraerComercio");
+  const code=f=>(f.match(/versionCode\s+(\d+)/)||[])[1];
+  assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
+  assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
+  const built=betaNotes(notes,source,registro);
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.

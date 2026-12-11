@@ -123,6 +123,7 @@ public class TrExpenseListener extends NotificationListenerService {
     @Override
     public void onListenerDisconnected() {
         conectado = false;
+        instancia = null;
         marca("lastOff");
         // Sin esto el servicio se queda sordo hasta reiniciar: Android no lo re-enlaza solo
         // después de una desconexión, y ColorOS lo desconecta a menudo (2026-11-30).
@@ -182,6 +183,23 @@ public class TrExpenseListener extends NotificationListenerService {
     static boolean barrible(String pkg, long postTime, long now) {
         if (pkg == null || postTime <= 0 || now < postTime || now - postTime >= BARRIDO_MS) return false;
         return TR_PACKAGE.equals(pkg) || WALLET_PACKAGES.contains(pkg);
+    }
+
+    /* BARRIDO AL VOLVER A LA APP (#966, mismo bar, 09/12/2026 09:30). TR y Wallet avisaron y no
+       llegó nada al servidor; a las 10:01 abrió la app con las dos notis aún en la barra y tampoco.
+       El barrido solo corría en `onListenerConnected`, y si Android no llega a desenlazar el lector
+       (ColorOS lo congela sin desconectarlo) ese aviso no vuelve a sonar. Al volver a primer plano
+       se barre también; la huella del evento hace que lo ya apuntado vuelva como duplicado. */
+    static volatile TrExpenseListener instancia = null;
+    static final long BARRIDO_VOLVER_MS = 60L * 1000;
+    private static volatile long ultimoBarridoVolver = 0;
+
+    static void barrerAlVolver() {
+        final TrExpenseListener l = instancia;
+        long now = System.currentTimeMillis();
+        if (l == null || !conectado || now - ultimoBarridoVolver < BARRIDO_VOLVER_MS) return;
+        ultimoBarridoVolver = now;
+        new Thread(() -> { l.barrerActivas(); l.vaciarCola(); }).start();
     }
 
     private void barrerActivas() {
@@ -491,6 +509,7 @@ public class TrExpenseListener extends NotificationListenerService {
     public void onListenerConnected() {
         super.onListenerConnected();
         conectado = true;
+        instancia = this;
         marca("lastOn");
         new Thread(() -> { barrerActivas(); vaciarCola(); }).start();
     }
