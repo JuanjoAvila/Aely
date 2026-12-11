@@ -210,12 +210,6 @@
        scroll ni de `fixed`, así que el host de la ola sigue siendo el único que desplaza. */
     overflow:clip;}
 
-  .tabbar{position:relative;display:flex;gap:4px;background:var(--bg-2);border:1px solid var(--line-soft);border-radius:16px;padding:5px;overflow-x:auto;scrollbar-width:none;scroll-behavior:smooth;}
-  .tab{flex:0 0 auto;padding:9px 14px;border-radius:11px;font-size:13.5px;font-weight:600;color:var(--muted);white-space:nowrap;display:flex;align-items:center;gap:7px;transition:color .2s,transform .15s;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
-  .tab.active{color:var(--on-mint);background:linear-gradient(160deg,var(--mint-bright),var(--mint));box-shadow:0 4px 12px -4px rgba(95,208,138,.5);}
-  .tabbar.reordering{touch-action:none;}
-  .tabbar.reordering .tab.active{transform:scale(1.08);box-shadow:0 8px 20px -6px rgba(95,208,138,.7);}
-  .tab svg{width:15px;height:15px;}
   .tabsheet-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;}
   .tabsheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);border-bottom:none;
     border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));box-shadow:0 -18px 40px -20px rgba(0,0,0,.7);
@@ -695,7 +689,6 @@
   .track.scroll-host-park .page:not(.page-scroll-host){visibility:hidden;pointer-events:none;}
   /* Con el host fixed, no recortar el estirón nativo (Ajustes NO vive dentro de overflow:hidden). */
   .viewport.scroll-host-open{overflow:visible;}
-  .page.page-scroll-host.mc-touch-own{touch-action:none;}
   .track.scroll-host-park{transform:none !important;will-change:auto;overflow:hidden;}
   /* Al deslizar tabs se QUITA `.page-scroll-host` (hace falta translate3d en el track).
      Antes eso bajaba el padding de ST+10 a 6px con el mismo scrollTop → cabecera cortada
@@ -1236,7 +1229,6 @@
   .vj-cobro-btns{display:flex;gap:8px;}
   .vj-cobro-btns .btn{flex:1;}
   .vj-cobro-btns .vj-no{border-color:transparent;background:none;color:var(--muted);}
-  .vj-date-in{flex:1;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:700;min-width:0;}
   html[data-theme="light"] :is(.vj-badge,.vj-hero-sub.pos,.vj-am.pos,.vj-cobro-amt,.vj-av.me){color:var(--mint-ink);}
   /* La flecha no se esconde nunca: sin ella no se ve que la píldora se abre. En FILA también a 360 y
      393 (SPEC §2.2; auditoría de diseño 237, P2-2): apiladas, la tarjeta cambiaba de forma según el
@@ -2883,7 +2875,7 @@
      se recalcula. */
   @media (min-width:521px){
     .page.page-scroll-host{min-width:0;}
-    .settings-push,.settings-slide{transform:translate3d(calc(-50vw - 50%),0,0);}
+    .settings-push{transform:translate3d(calc(-50vw - 50%),0,0);}
     .settings-push.v4-investments-push,.settings-push.v4-banks-push{transform:translate3d(calc(50vw + 50%),0,0);}
     /* …y Ajustes no asoma por el margen mientras entra o sale (08/12/2026): en el iPad cruzaba
        el margen izquierdo con Inicio todavía quieto en la columna. El recorte de la izquierda es
@@ -2919,11 +2911,9 @@
      un `::after` con opacidad porque el panel es el que hace scroll y el pseudo se iría con él.
      El radio del perfil, igual: ya no figura en la transición, cambia una vez y no frame a frame. */
   @media (prefers-reduced-motion:no-preference){
-    html.mc-ios:not(.reduce-motion) .settings-push:not(.dragging):not(.v4-bills-push),
-    html.mc-ios:not(.reduce-motion) .settings-slide:not(.dragging){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.dragging):not(.v4-bills-push){
       transition:transform .42s var(--mc-muelle),box-shadow 0s linear .42s,clip-path .42s var(--mc-muelle);}
-    html.mc-ios:not(.reduce-motion) .settings-push.open:not(.dragging):not(.v4-bills-push),
-    html.mc-ios:not(.reduce-motion) .settings-slide.open:not(.dragging){
+    html.mc-ios:not(.reduce-motion) .settings-push.open:not(.dragging):not(.v4-bills-push){
       transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
     html.mc-ios:not(.reduce-motion) .profile-pull{
       transition:transform .48s var(--mc-muelle),opacity .26s ease,visibility 0s linear .48s;}
@@ -2935,8 +2925,7 @@
      borde izquierdo con el panel ya fuera (08/12/2026). Se va al EMPEZAR el cierre, cuando aún cae
      fuera de la pantalla. En la columna del iPad no: allí se ve en el margen y el recorte tapa la cola. */
   @media (prefers-reduced-motion:no-preference) and (max-width:520px){
-    html.mc-ios:not(.reduce-motion) .settings-push:not(.open):not(.dragging):not(.v4-bills-push),
-    html.mc-ios:not(.reduce-motion) .settings-slide:not(.open):not(.dragging){
+    html.mc-ios:not(.reduce-motion) .settings-push:not(.open):not(.dragging):not(.v4-bills-push){
       transition:transform .42s var(--mc-muelle),box-shadow 0s,clip-path .42s var(--mc-muelle);}
   }
   .settings-push-h{display:flex;align-items:center;gap:10px;margin-bottom:16px;}
@@ -3367,10 +3356,6 @@
   .aely-savings-bank{display:block;font-weight:500;font-size:12px;color:var(--muted);}
   .aely-savings-amt{white-space:nowrap;font-weight:700;color:var(--mint);margin-left:auto;}
   .aely-savings-edit-row{padding:10px 0;border-top:1px solid var(--line-soft);display:flex;flex-direction:column;gap:6px;}
-  .aely-savings-edit-line{display:flex;gap:6px;align-items:center;}
-  .aely-savings-edit-line .af-in.num{flex:1 1 90px;min-width:0;}
-  .aely-savings-edit-line select.af-in{flex:1 1 110px;min-width:0;width:auto;}
-  .aely-savings-edit-line .ex-del{flex:0 0 40px;height:40px;}
   /* Deber no es una alarma: el saldo y la barra de lo amortizado van en los colores de siempre
      (--text y --mint, como Metas) y el coral queda para lo que de verdad va mal (auditoría 14/11). */
   .v4-debt-bal{font-size:18px;font-weight:550;color:var(--text);font-variant-numeric:tabular-nums;}
@@ -3727,14 +3712,7 @@
      Si la tarjeta no da para las tres cosas en una línea, el banco baja a la suya. */
   .aely-sv-eur{position:relative;display:flex;flex:1 1 112px;min-width:112px;}
   .aely-sv-eur .af-in.num{padding-left:11px;padding-right:24px;width:100%;}
-  @container (max-width:300px){
-    .aely-savings-edit-line{display:grid;grid-template-columns:minmax(0,1fr) 40px;}
-    .aely-savings-edit-line .aely-sv-eur{grid-area:1/1;}
-    .aely-savings-edit-line .ex-del{grid-area:1/2;}
-    .aely-savings-edit-line select.af-in{grid-area:2/1/3/3;width:100%;}
-  }
   .aely-sv-eur i{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);pointer-events:none;}
-  .aely-savings-edit-line .ex-del{opacity:.9;}
   .v4-card-list{display:flex;flex-direction:column;gap:0;}
   /* En claro el chip elegido va relleno, como en oscuro, pero con `--mint-ink`: el blanco sobre el
      tinte del 12 % no se leía (banco de «¿Y si gasto…?», auditoría 216, N1) y sobre `--mint`
