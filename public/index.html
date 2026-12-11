@@ -41701,7 +41701,10 @@ function ActivityPanel({events, onReload, onClose}){
    alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
 function PrivacyPanel({onClose, k, z}){
   useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const K=k||"pv";
+  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
+  const L=k==="tm"
+    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
+    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
   const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
   const inner={maxWidth:560,margin:"0 auto"};
   const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
@@ -41716,12 +41719,12 @@ function PrivacyPanel({onClose, k, z}){
     );
   };
   return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:onClose,title:(K==="tm"?"📄 ":"🛡️ ")+t(K+"_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, t(K+"_updated")),
-    sec(t(K+"_s1_h"), t(K+"_s1")),
-    sec(t(K+"_s2_h"), t(K+"_s2")),
-    sec(t(K+"_s3_h"), t(K+"_s3")),
-    sec(t(K+"_s4_h"), t(K+"_s4"))
+    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
+    sec(L[3], L[4]),
+    sec(L[5], L[6]),
+    sec(L[7], L[8]),
+    sec(L[9], L[10])
   ));
 }
 
