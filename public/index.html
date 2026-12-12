@@ -4013,6 +4013,9 @@
 /* Ayuda: composer fijo abajo; el teclado (visualViewport) sube la hoja, no la tapa.
    La frase NO usa .serif: con temática de temporada el subrayado decorativo la hincha. */
 .aely-help-back{z-index:12000;}
+/* La tarjeta «¿Hago esto?» se abre CON esta hoja puesta (#938): con su 230 quedaba debajo y «Sí» y «No»
+   no se podían pulsar (lo cazó e2e/asistente-ordenes, 12/12/2026). */
+html:has(.aely-help-back) .askback{z-index:12001;}
 /* `.v4-sheet.` delante: `.v4-sheet:has(>.v4-sheet-body)` pesa más y dejaba 52 px + zona segura
    bajo el compositor, así que «Preguntar» quedaba lejos del borde (INC-2709-14). */
 .v4-sheet.aely-help-sheet{max-height:min(92dvh,100%);display:flex;flex-direction:column;padding-bottom:0;}

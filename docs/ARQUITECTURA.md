@@ -905,6 +905,25 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### Órdenes: `public/asistente.js`, fuera del bundle (#938, fase 1)
+
+«El cargo de 25 es la piscina» o «pon el cargo de 60 en ropa», sin modelo ni red. Son dos ficheros de
+`src/lazy/` que `build-app` une en `public/asistente.js`: el intérprete (`asistente.js`), que solo lee,
+y el ejecutor (`asistente-ejecutor.js`). Van aparte porque el index no tiene margen en su presupuesto.
+Se piden con la primera pregunta y el SW los precachea, así que valen sin conexión; si no llegan en
+1,5 s contesta la ayuda de siempre.
+
+- `16-help-assistant.js` declara `MC_ASIST` y pregunta primero al intérprete; si la frase no es una
+  orden sigue el camino de arriba. `11-app-main.js` le deja el estado vivo y `set`; `04-tab-gastos.js`,
+  `setCat` y la tarjeta de traspaso. El ejecutor llama a las funciones que ya usa cada ficha
+  (`linkFixedPayment`, `marcarCuotaAMano`, `setCat`…): no hay otra regla de dinero que mantener.
+- Nada se escribe sin el «Sí» de `askConfirm`, que enumera lo que cambia. Entre la tarjeta y el «Sí»
+  puede entrar el banco o el otro móvil: `vigente` se repite justo antes de escribir y, si algo de lo
+  enseñado ya es distinto, no se toca nada y se dice.
+- Una palabra sin entender, una negación o dos órdenes juntas frenan la orden. Varios cargos posibles
+  se ofrecen para elegir; nunca se adivina.
+- La frase no sale del móvil, tampoco para avisar de lo que no se entendió.
+
 ## Lectura bancaria (4.25.4)
 
 **Candidato de descarga incompleta (13/10, sin desplegar).** `readReason` separa fallo del
