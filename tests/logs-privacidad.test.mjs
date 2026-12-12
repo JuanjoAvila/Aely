@@ -124,6 +124,14 @@ await t("Sentry beforeSend descarta todos los contenedores libres y conserva pos
 await t("cola y captura inmediata sanitizan antes de entregar al SDK",()=>{
  const x=client();x.c.mcCaptureError(error(),{componentStack:sensitive,note:sensitive});clean(x.c._mcSentryQueue);x.c.mcInitSentry();x.c.mcCaptureError(error(),{note:sensitive});clean(x.captures.map(([e,ctx])=>({name:e.name,message:e.message,stack:e.stack,ctx})));assert.equal(x.captures.length,2);
 });
+await t("telemetría apagada en Ajustes: Sentry ni encola, ni entrega, ni deja pasar lo que capture solo",()=>{
+ const x=client();const store={aely_telemetria_off:"1"};x.c.localStorage={getItem:k=>k in store?store[k]:null};
+ x.c.mcCaptureError(error(),{});assert.equal(x.c._mcSentryQueue.length,0);
+ x.c.mcInitSentry();x.c.mcCaptureError(error(),{});assert.equal(x.captures.length,0);
+ assert.equal(x.options().beforeSend({exception:{values:[{type:"TypeError",value:"x"}]}}),null);
+ delete store.aely_telemetria_off;x.c.mcCaptureError(error(),{});assert.equal(x.captures.length,1);
+ assert.ok(x.options().beforeSend({exception:{values:[{type:"TypeError",value:"x"}]}}));
+});
 await t("ErrorBoundary no escribe error/info crudos en consola",()=>{
  const x=client();const s=read("src/modules/10-app-components.js");const a=s.indexOf("  componentDidCatch(err,info){");const b=s.indexOf("  render(){",a);vm.runInContext("function caught(err,info){"+s.slice(a,b).replace(/^  componentDidCatch\(err,info\)\{/,"").replace(/\}\s*$/,"")+"}",x.c);x.c.caught(error(),{componentStack:sensitive});clean(x.logs);assert.equal(x.logs.length,1);
 });
