@@ -11374,18 +11374,7 @@ const loc = ()=> LOCALE[CURLANG] || "es-ES";
 // --- Términos de uso in-app + casilla del alta (lista de salida fila 5, 12/12/2026). El texto es un
 // BORRADOR hasta que lo revise un gestor (docs/legal-borrador.md): se dice en la propia pantalla para
 // no presentarlo como definitivo. Mismo formato que pv_* para que el panel sea el mismo. ---
-Object.assign(LANG.es,{
-  tm_title:"Términos de uso", tm_updated:"BORRADOR pendiente de revisión legal · 12 dic 2026",
-  tm_s1_h:"Qué es Aely",
-  tm_s1:"Una app para ordenar tu dinero: cuentas, gastos, deudas, metas e inversiones. No es un banco ni da asesoramiento financiero; las decisiones son tuyas.",
-  tm_s2_h:"Tu cuenta",
-  tm_s2:["Eres responsable de tu correo y tu contraseña.","Los datos que apuntas o conectas son tuyos y puedes borrarlos cuando quieras desde Ajustes."],
-  tm_s3_h:"Límites",
-  tm_s3:"Los saldos y precios dependen de tu banco y de terceros, y pueden llegar tarde o incompletos. Compruébalos antes de decidir algo importante.",
-  tm_s4_h:"Cambios",
-  tm_s4:"Si estos términos cambian, lo verás en la app antes de que se apliquen.",
-  au_accept_a:"Acepto los ", au_accept_terms:"términos de uso", au_accept_b:" y la ", au_accept_priv:"política de privacidad", au_accept_need:"Acepta los términos y la privacidad para crear la cuenta.",
-});
+
 
 
 // --- Open Banking · sección "Mis bancos" (multibanco) ---
@@ -40715,7 +40704,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d26cae6c998235239631fa401f83ed36a5ee5e520b74449e175a9e61c02d1b00";
+var _rnSha="c4bb66e20d10e72b8a500538ac98c6ce3403b6970a02a9f1f04576979620d8fd";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

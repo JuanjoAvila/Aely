@@ -1,5 +1,32 @@
 [
   {
+    "v": "4.26.293",
+    "d": "2026-12-12",
+    "t": {
+      "es": "Arranque más ligero y tu privacidad, más clara",
+      "en": "Lighter start-up and clearer privacy",
+      "ca": "Arrencada més lleugera i la teva privacitat, més clara"
+    },
+    "items": {
+      "es": [
+        "La app pesa menos al descargarse y sigue abriendo sin conexión en todos los idiomas.",
+        "Al crear una cuenta hay que aceptar los términos y la política de privacidad, que se pueden leer sin salir de la app.",
+        "Si desactivas el envío de datos de uso en Ajustes, tampoco se envían los informes de errores."
+      ],
+      "en": [
+        "The app is lighter to download and still opens offline in every language.",
+        "Creating an account now asks you to accept the terms and privacy policy, which you can read without leaving the app.",
+        "If you turn off usage data in Settings, error reports aren't sent either."
+      ],
+      "ca": [
+        "L'app pesa menys en descarregar-se i continua obrint-se sense connexió en tots els idiomes.",
+        "En crear un compte cal acceptar els termes i la política de privacitat, que es poden llegir sense sortir de l'app.",
+        "Si desactives l'enviament de dades d'ús a Ajustos, tampoc s'envien els informes d'errors."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.292",
     "d": "2026-12-10",
     "t": {
