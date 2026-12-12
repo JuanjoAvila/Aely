@@ -111039,6 +111039,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "mcTelemetriaOff"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSentryEvent"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "mcLoadSentryDeferred"
       },
       {
@@ -114294,6 +114302,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcSafeError"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcTelemetriaOff"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSentryEvent"
       },
       {
         "file": "src/modules/00-core.js",
