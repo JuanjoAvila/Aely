@@ -61,11 +61,11 @@ fs.writeFileSync(pubNotes, notesJson);
 fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes)));
 console.log(`  · public/release-notes.json (${(fs.statSync(pubNotes).size / 1024).toFixed(0)} KB, ${allNotes.length} versiones)`);
 
-/* A/B idiomas (4.19.103): en/ca fuera del index → public/i18n/*.json. La fuente sigue
+/* A/B idiomas (4.19.103; es desde recorte-lang 12/12): es/en/ca fuera del index → public/i18n/*.json. La fuente sigue
    con los tres; solo se vacía el JS que entra al bundle (si no, el gzip no baja). */
 const i18n = extraerIdiomasDelBundle(js);
 js = i18n.js;
-console.log(`  · public/i18n/en.json + ca.json (${i18n.counts.en}/${i18n.counts.ca} claves; es ${i18n.counts.es} en bundle)`);
+console.log(`  · public/i18n/es.json + en.json + ca.json (${i18n.counts.es}/${i18n.counts.en}/${i18n.counts.ca} claves; en el bundle solo las de arranque)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
