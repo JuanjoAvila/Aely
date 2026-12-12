@@ -1436,7 +1436,8 @@ function betaChecklist(version, prodVersion, prodApk){
       || RELEASE_NOTES[0];
     // Sin red también conserva las tandas modernas anteriores: perder producción no
     // puede quitar A al añadir B ni cambiar su decisión. El legado mantiene su fallback.
-    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo; })
+    // Las automáticas (`auto`, sin alcance) cuentan igual: sin red no se le esconde lo que probar.
+    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo||!!g.auto; })
       && (!/^\d+\.\d+\.\d+$/.test(base)||!mcIsNewer(n.v,base)); });
     // La ronda moderna no sustituye los puntos propios de una versión sin tandas.
     if(one&&round.indexOf(one)<0)round.unshift(one);

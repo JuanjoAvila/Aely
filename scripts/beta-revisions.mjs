@@ -164,10 +164,38 @@ export function betaCompatible(g,current,scope,history=historicalSource){
   if(key){compatibleCache.set(key,result);if(compatibleCache.size>256)compatibleCache.delete(compatibleCache.keys().next().value);}
   return structuredClone(result);
 }
+/* LAS PRUEBAS SALEN SOLAS (12/12). Cada tanda se escribía a mano: pasos BIEN/MAL más su alcance en
+   beta-sources.json. Desde la 4.26.268 (29/11) las betas se publicaron con `tandas:[]` («sin tanda
+   nueva») y nada se quejó: veinte betas le llegaron al móvil sin nada que probar. Ahora una nota con
+   `tandas:[]` desde esa versión estrena una tanda automática con sus propios puntos, numerados como
+   pasos. Sin alcance a propósito: se retira por versión al llegar a producción, como las antiguas.
+   Quien retire la última tanda escrita a mano pone `sinPruebas` con el motivo, o volvería como
+   automática con otro id (el bug de «me salta otra vez lo aprobado», 8/9). */
+const AUTO_DESDE=[4,26,268];
+const AUTO_PASO={es:"Comprueba: ",en:"Check: ",ca:"Comprova: "};
+function autoDesde(v){
+  const parts=String(v).split(".").map(Number);
+  for(let i=0;i<3;i++) if(parts[i]!==AUTO_DESDE[i]) return parts[i]>AUTO_DESDE[i];
+  return true;
+}
+export function betaAutoTanda(n){
+  if(!n||!Array.isArray(n.tandas)||n.tandas.length||n.sinPruebas||!autoDesde(n.v))return null;
+  const src=Array.isArray(n.items)?{es:n.items}:(n.items||{}),items={},t={};
+  for(const lg of ["es","en","ca"]){
+    const list=(src[lg]||src.es||[]).filter(x=>String(x||"").trim());
+    if(list.length)items[lg]=list.map((x,i)=>(i+1)+". "+AUTO_PASO[lg]+String(x).trim());
+    const tt=typeof n.t==="string"?n.t:(n.t&&(n.t[lg]||n.t.es));
+    if(tt)t[lg]=tt;
+  }
+  if(!items.es)return null;
+  return {id:"pruebas-"+n.v,t,items,auto:true};
+}
 export function betaNotes(notes,read,scopes=registry,archives=archiveRegistry,history=historicalSource) {
   assertArchives(archives);
+  notes=notes.map(n=>{const auto=betaAutoTanda(n);return auto?{...n,tandas:[auto]}:n;});
   // Una referencia retirada se verifica antes de mirar HEAD y conserva el guion original.
   return notes.map(n=>({...n,...(n.tandas&&betaModern(n.v)?{tandas:n.tandas.map(raw=>{
+    if(raw.auto)return raw;
     assertCurrentOnly(raw);
     const archived=betaArchived(raw,scopes[raw.id],archives,history);
     if(archived){
@@ -190,7 +218,7 @@ export function betaDelivery(notes, read,scopes=registry,archives=archiveRegistr
       if(n.v!==ref.version)throw new Error("Unidad histórica109 presentada como activa");
     }
   }
-  const active = new Set(notes.filter(n=>betaModern(n.v)).flatMap(n => (n.tandas||[]).map(g=>g.id)));
+  const active = new Set(notes.filter(n=>betaModern(n.v)).flatMap(n => (n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)));
   // Esto acredita solo código web ensamblado. Java en Git no acredita el binario instalado;
   // Edge en Git no acredita la función activa. Sus recibos deben proceder de entregas propias.
   const web = {};

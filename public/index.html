@@ -39739,7 +39739,8 @@ function betaChecklist(version, prodVersion, prodApk){
       || RELEASE_NOTES[0];
     // Sin red también conserva las tandas modernas anteriores: perder producción no
     // puede quitar A al añadir B ni cambiar su decisión. El legado mantiene su fallback.
-    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo; })
+    // Las automáticas (`auto`, sin alcance) cuentan igual: sin red no se le esconde lo que probar.
+    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo||!!g.auto; })
       && (!/^\d+\.\d+\.\d+$/.test(base)||!mcIsNewer(n.v,base)); });
     // La ronda moderna no sustituye los puntos propios de una versión sin tandas.
     if(one&&round.indexOf(one)<0)round.unshift(one);
@@ -40704,7 +40705,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="bc1352bb28f307299a98d3231dff40c566c5a617da5dd81eff1baa8b43b1df5f";
+var _rnSha="92679285269f5a544715ace22b1e7f2ecb610882ff9ad453f188310dcfc7ca8c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
