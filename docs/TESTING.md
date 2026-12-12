@@ -1260,6 +1260,11 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   `build-app.mjs`) sigue en `CORE`.
 - **Trozos** (`node scripts/run-tests.mjs --part <trozo> [--shard i/N]`, 8/11/2026). Sin `--part`
   todo sigue igual: `npm test` en local es la suite entera en serie.
+- **Plazo por paso** (`scripts/paso-con-plazo.mjs`, 12/12/2026). Cada paso unitario (y cada proceso
+  de beta-sources) muere a los 40 min con `COLGADO: <paso>` en el log y la suite sigue en rojo, en
+  vez de quedarse muda. `RUN_TESTS_PLAZO_MIN=N` lo cambia; `0` lo apaga para depurar a mano. Ojo al
+  lanzarla en segundo plano con la salida redirigida a otro fichero: el vigilante que mire el log
+  del lanzador verá «log quieto» aunque la suite avance (falso cuelgue de s17-npmtest3).
   `unit` = build + unitarios sin beta-sources + Deno · `beta-sources` = solo ese fichero; con
   `--shard` corre su parte (`BETA_SOURCES_SHARD`), repartida por tiempo medido con
   `scripts/beta-sources-pesos.json` (11/12/2026: «uno de cada N» dejaba el trozo 2 en 16 min y el
