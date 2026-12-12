@@ -28,11 +28,13 @@ function ok(que) { console.log("  ✓ " + que); }
 const SIN_POLITICAS = {
   cron_secrets: "secreto del cron de keepalive de MyInvestor; solo lo lee la Edge Function con service role (0011)",
   rate_limits: "contador de peticiones de las Edge Functions; solo lo toca check_rate_limit (security definer) (0019)",
+  lapidas_renombre_log: "bitácora de la limpieza de lápidas de renombres; solo la escriben funciones con service role (0032)",
 };
 
 // Funciones SECURITY DEFINER que filtran por auth.uid() por dentro. Existen para no recursar en
 // las políticas del Hogar (0014/0015). Se comprueba abajo que de verdad usan auth.uid().
-const AYUDANTES = ["is_household_member"];
+// datos_dueno_delegado (0035): el titular que comparte su cartera con quien llama.
+const AYUDANTES = ["is_household_member", "datos_dueno_delegado"];
 
 const ficheros = readdirSync(DIR).filter((f) => /^\d+_.*\.sql$/.test(f)).sort();
 const tablas = new Map(); // nombre -> { origen, rls, politicas: Map(nombre -> {cuerpo, origen}) }
@@ -96,6 +98,9 @@ for (const [nombre, t] of [...tablas].sort()) {
   if (SIN_POLITICAS[nombre]) bad(etiqueta + ": está en SIN_POLITICAS pero tiene políticas", "sácala de la lista");
   let sana = true;
   for (const [pn, p] of t.politicas) {
+    // Una RESTRICTIVA solo recorta (se suma con AND a las permisivas), no abre nada por sí sola: la
+    // de cabecera de 0035 filtra por la cabecera `x-aely-datos`, no por el usuario, y está bien así.
+    if (/^\s*as restrictive\b/i.test(p.cuerpo)) continue;
     if (/\b(?:using|with check)\s*\(\s*true\s*\)/i.test(p.cuerpo)) { bad(etiqueta + ": " + pn + " no es `using (true)`", p.origen); sana = false; }
     else if (!atadoAlUsuario.test(p.cuerpo)) { bad(etiqueta + ": " + pn + " filtra por auth.uid()", p.origen); sana = false; }
   }
