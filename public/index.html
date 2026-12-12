@@ -33821,41 +33821,21 @@ function reverseInvestBuy(state, invId, shares, cInv, amountEur){
   return Object.assign({},state,{investments:investments, trRewardsTotal:trRewardsTotal});
 }
 
-/* IMPORTAR HISTÓRICO — duplicados de RECIBO dentro del propio lote (2026-07-31, caso real: -9k
-   en Revolut de golpe). Un recibo recurrente (alquiler, seguro, suscripción…) aparece UNA VEZ POR
-   MES en 3 meses de extracto: son 3 movimientos reales y distintos en el banco, pero la MISMA
-   factura. `BankHistoryImport` ya evita duplicar contra un Fijo que YA EXISTE (`fixNames`), pero
-   nada evitaba duplicar ENTRE los propios candidatos del lote — así que "aceptar todo" con 3
-   meses de histórico creaba 3 Fijos idénticos para la misma factura, y cada uno se cobra TODOS
-   LOS MESES en el motor (`monthNetForAccount`): una factura duplicada 3 veces resta su importe 3
-   veces cada mes, para siempre, hasta que alguien lo note y las borre a mano.
-   Clave: comercio normalizado + importe + banco (misma que `histReciboDupKey`). `cands` ya viene
-   ordenado por fecha descendente (más reciente primero) — nos quedamos con esa y marcamos como
-   duplicado el resto. Solo mira candidatos con `kind:"out"` y `card:false` (los que `defDest`
-   manda a "recibo"; tarjeta e ingresos son gasto/ingreso real cada vez, no se tocan). */
+/* IMPORTAR HISTÓRICO — cuándo dos candidatos son la MISMA factura (2026-07-31, caso real: -9k
+   en Revolut de golpe). Un recibo recurrente aparece una vez por mes en el extracto; si cada mes
+   creara su Fijo, el motor (`monthNetForAccount`) restaría el importe tantas veces como meses,
+   todos los meses. Clave: comercio normalizado + importe + banco, SIN fecha. La usa
+   `histFijosFromSelection` para crear un solo Fijo por recibo. Antes la usaba también un
+   descarte de duplicados dentro del lote, retirado en FIN-02 (9/9) porque tiraba pagos reales
+   de meses distintos; se borró en la auditoría de tamaño del 12/12 al no tener ya llamada. */
 function histReciboDupKey(x){
   const norm=String((x&&x.merchant)||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
   return norm+"|"+((x&&x.amount)||0)+"|"+((x&&x.ent)||"");
 }
-/* OJO (FIN-02, 9/9): desde que la clasificacion dejo de descartar pagos de meses distintos, esta
-   funcion YA NO LA USA la app; quien agrupa de verdad es `histFijosFromSelection`, que comparte
-   su misma clave. Se conserva porque sus pruebas documentan la regla de equivalencia, pero no la
-   vuelvas a enchufar a la clasificacion: es justo el bug que se acaba de quitar. */
-function dedupeHistRecibos(cands){
-  const dup={};
-  const seen={};
-  (cands||[]).forEach(function(x,i){
-    if(!x || x.kind!=="out" || x.card) return;
-    const k=histReciboDupKey(x);
-    if(seen[k]==null) seen[k]=i; else dup[i]=true;
-  });
-  return dup;
-}
 
 /* IMPORTAR HISTÓRICO — duplicados contra lo que YA GUARDASTE (2026-08-03, petición suya: que esta
    pantalla compare como el import de Excel en vez de esconder gastos sin explicar por qué faltan).
-   `dedupeHistRecibos` de arriba compara candidatos ENTRE SÍ (misma factura repetida en 3 meses de
-   extracto); esto compara cada candidato contra `state.expenses`, con el MISMO criterio que usa el
+   Esto compara cada candidato contra `state.expenses`, con el MISMO criterio que usa el
    import de Excel (`hojaClave`, 15-import-hoja.js): día + importe (con el signo de dentro de la
    app: gasto positivo, ingreso negativo) + comercio normalizado. El ext_id exacto (mismo apunte
    literal que ya trajo el sync diario) se sigue filtrando ANTES, en `BankHistoryImport.search()`,
@@ -34493,7 +34473,7 @@ function histClassifyCandidates(cands, state){
     if(existing[i] || lapidas[i] || (!cercanos[i] && pares.entrada[i])) return { status:"dup", reason:(existing[i]||lapidas[i])?"existing":"cashback-par", match:existing[i]||null, defDest:null, suggestRecibo:false, category:null };
     if(cercanos[i]) return { status:"maybe", reason:"cercano", match:cercanos[i], defDest:null, suggestRecibo:false, category:null };
     /* Aquí iba `recibDup[i] → dup, motivo "recibo-lote"` (FIN-02, retirado el 2026-09-09).
-       `dedupeHistRecibos` compara comercio+importe+banco SIN FECHA, así que tres recibos de
+       El descarte comparaba comercio+importe+banco SIN FECHA (`histReciboDupKey`), así que tres recibos de
        luz de junio, julio y agosto eran "el mismo": entraba uno y los otros dos se quedaban
        desmarcados como repetidos. Eran DOS MESES DE PAGOS REALES perdidos al importar el
        histórico. El extracto del banco manda: si lista tres cargos, hubo tres cargos.
@@ -34538,7 +34518,7 @@ function histClassifyCandidates(cands, state){
    Un Fijo se cobra todos los meses para siempre (`monthNetForAccount`): tres Fijos idénticos
    restan su importe tres veces cada mes hasta que alguien lo note y los borre a mano. Y
    marcar los tres meses del recibo de la luz es justo lo que hace cualquiera al importar.
-   Agrupa por la MISMA clave que `dedupeHistRecibos` (comercio normalizado + importe + banco)
+   Agrupa por `histReciboDupKey` (comercio normalizado + importe + banco)
    y conserva el candidato más reciente de cada grupo: `cands` viene ordenado por fecha
    descendente. Puro: no toca estado ni nube. `idxs` = índices marcados como «Recibo».
    `opts.mkId` genera el id, `opts.name` es el nombre de repuesto y `opts.dayOf` el día de
