@@ -2618,6 +2618,45 @@ Object.assign(LANG.ca,{
   pv_s4_h:"Contacte",
   pv_s4:"Dubtes sobre privacitat: juanjo.avila.chavero@gmail.com",
 });
+// --- Términos de uso in-app + casilla del alta (lista de salida fila 5, 12/12/2026). El texto es un
+// BORRADOR hasta que lo revise un gestor (docs/legal-borrador.md): se dice en la propia pantalla para
+// no presentarlo como definitivo. Mismo formato que pv_* para que el panel sea el mismo. ---
+Object.assign(LANG.es,{
+  tm_title:"Términos de uso", tm_updated:"BORRADOR pendiente de revisión legal · 12 dic 2026",
+  tm_s1_h:"Qué es Aely",
+  tm_s1:"Una app para ordenar tu dinero: cuentas, gastos, deudas, metas e inversiones. No es un banco ni da asesoramiento financiero; las decisiones son tuyas.",
+  tm_s2_h:"Tu cuenta",
+  tm_s2:["Eres responsable de tu correo y tu contraseña.","Los datos que apuntas o conectas son tuyos y puedes borrarlos cuando quieras desde Ajustes."],
+  tm_s3_h:"Límites",
+  tm_s3:"Los saldos y precios dependen de tu banco y de terceros, y pueden llegar tarde o incompletos. Compruébalos antes de decidir algo importante.",
+  tm_s4_h:"Cambios",
+  tm_s4:"Si estos términos cambian, lo verás en la app antes de que se apliquen.",
+  au_accept_a:"Acepto los ", au_accept_terms:"términos de uso", au_accept_b:" y la ", au_accept_priv:"política de privacidad", au_accept_need:"Acepta los términos y la privacidad para crear la cuenta.",
+});
+Object.assign(LANG.en,{
+  tm_title:"Terms of use", tm_updated:"DRAFT pending legal review · 12 Dec 2026",
+  tm_s1_h:"What Aely is",
+  tm_s1:"An app to keep your money in order: accounts, expenses, debts, goals and investments. It is not a bank and gives no financial advice; the decisions are yours.",
+  tm_s2_h:"Your account",
+  tm_s2:["You are responsible for your email and password.","The data you enter or connect is yours and you can delete it at any time from Settings."],
+  tm_s3_h:"Limits",
+  tm_s3:"Balances and prices depend on your bank and on third parties, and may arrive late or incomplete. Check them before any important decision.",
+  tm_s4_h:"Changes",
+  tm_s4:"If these terms change, you will see it in the app before they apply.",
+  au_accept_a:"I accept the ", au_accept_terms:"terms of use", au_accept_b:" and the ", au_accept_priv:"privacy policy", au_accept_need:"Accept the terms and privacy to create the account.",
+});
+Object.assign(LANG.ca,{
+  tm_title:"Termes d'ús", tm_updated:"ESBORRANY pendent de revisió legal · 12 des 2026",
+  tm_s1_h:"Què és Aely",
+  tm_s1:"Una app per ordenar els teus diners: comptes, despeses, deutes, metes i inversions. No és un banc ni dona assessorament financer; les decisions són teves.",
+  tm_s2_h:"El teu compte",
+  tm_s2:["Ets responsable del teu correu i la teva contrasenya.","Les dades que apuntes o connectes són teves i les pots esborrar quan vulguis des de Configuració."],
+  tm_s3_h:"Límits",
+  tm_s3:"Els saldos i preus depenen del teu banc i de tercers, i poden arribar tard o incomplets. Comprova'ls abans de decidir res important.",
+  tm_s4_h:"Canvis",
+  tm_s4:"Si aquests termes canvien, ho veuràs a l'app abans que s'apliquin.",
+  au_accept_a:"Accepto els ", au_accept_terms:"termes d'ús", au_accept_b:" i la ", au_accept_priv:"política de privacitat", au_accept_need:"Accepta els termes i la privacitat per crear el compte.",
+});
 // --- Open Banking · sección "Mis bancos" (multibanco) ---
 Object.assign(LANG.es,{
   bp_title:"Mis bancos",

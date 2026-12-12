@@ -76,6 +76,9 @@ export const E2E_MAP = [
   // Alta con antiabuso (#826 fila 14): la hoja «revisa tu correo» (10 la pinta, 01 sus textos) y que
   // el captcha apagado (00) no mande token ni cargue Turnstile.
   ...["00-core", "01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-revisa-correo.spec.mjs"] })),
+  // Casilla de términos y privacidad del alta (lista de salida fila 5): sin marcar no se crea cuenta
+  // y los dos textos se abren dentro de la app (10 la pinta, 01 sus textos).
+  ...["01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-terminos.spec.mjs"] })),
   // Lo que promete la política de privacidad (#826 filas 15 y 19): el interruptor de telemetría
   // (00 lo lee, 10 lo pinta en Ajustes, 01 sus textos) y que nada viaje a `categorize` sin permiso.
   ...["00-core", "01-i18n", "10-app-components", "04-tab-gastos"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/privacidad-consentimiento.spec.mjs"] })),

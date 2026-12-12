@@ -132,6 +132,10 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
   const [bioOn,setBioOn]=useState(bio.enabled());
+  /* Alta: casilla de términos y privacidad SIN marcar de serie (consentimiento activo; una casilla
+     premarcada no vale como aceptación). `legal` abre el texto dentro de la app, encima de la hoja. */
+  const [accept,setAccept]=useState(false);
+  const [legal,setLegal]=useState(null);
   // zIndex ALTO: debe quedar por encima del onboarding (z90) para que "Ya tengo cuenta" sea visible.
   const overlay={position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:120,padding:"20px"};
   // Colores del tema y no fijos: con el tema Claro el panel salía oscuro sobre la app clara.
@@ -146,6 +150,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
   const submit=function(){
     if(!email||!pass){ showToast(t("au_need")); return; }
+    if(mode==="up"&&!accept){ showToast(t("au_accept_need")); return; }
     setBusy(true);
     const p = mode==="in" ? cloud.signInPassword(email.trim(),pass) : cloud.signUpPassword(email.trim(),pass);
     p.then(function(data){
@@ -229,7 +234,14 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
       React.createElement("div",{className:"serif","data-testid":"auth-title",style:title}, mode==="in"?t("au_signin"):t("au_signup")),
       React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
       React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",onChange:function(e){ setPass(e.target.value); }}),
-      React.createElement("button",{style:btn,disabled:busy,onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
+      mode==="up" && React.createElement("label",{"data-testid":"auth-accept",style:{display:"flex",alignItems:"flex-start",gap:"10px",margin:"8px 0 2px",fontSize:"13px",lineHeight:1.45,color:"var(--muted)",cursor:"pointer"}},
+        React.createElement("input",{type:"checkbox",checked:accept,onChange:function(e){ setAccept(e.target.checked); },style:{width:20,height:20,flex:"0 0 auto",margin:"1px 0 0",accentColor:"var(--mint)"}}),
+        React.createElement("span",null, t("au_accept_a"),
+          React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("tm"); }}, t("au_accept_terms")),
+          t("au_accept_b"),
+          React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("pv"); }}, t("au_accept_priv")))),
+      React.createElement("button",{style:Object.assign({},btn,mode==="up"&&!accept?{opacity:.5}:null),disabled:busy||(mode==="up"&&!accept),onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
+      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,onClose:function(){ setLegal(null); }}), document.body),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
       React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
       React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
@@ -2172,10 +2184,16 @@ function ActivityPanel({events, onReload, onClose}){
 /* Privacidad DENTRO de la app (2026-07-17): antes era window.open("privacy.html","_blank"), que en
    el móvil abría una ventana sin safe-area (el título quedaba bajo el notch, «muy arriba») y de la
    que «costaba tirar para atrás». Ahora es un panel con cabecera, gesto atrás y el mismo diseño que
-   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas. */
-function PrivacyPanel({onClose}){
+   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas.
+   `k` elige el texto: "pv" privacidad, "tm" términos de uso (12/12, fila 5 de la lista de salida: el
+   alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
+function PrivacyPanel({onClose, k, z}){
   useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
+  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
+  const L=k==="tm"
+    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
+    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
+  const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
   const inner={maxWidth:560,margin:"0 auto"};
   const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
   const h2={fontSize:14.5,fontWeight:800,color:"var(--mint)",margin:"16px 0 8px",letterSpacing:.2};
@@ -2189,12 +2207,12 @@ function PrivacyPanel({onClose}){
     );
   };
   return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:onClose,title:"🛡️ "+t("pv_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, t("pv_updated")),
-    sec(t("pv_s1_h"), t("pv_s1")),
-    sec(t("pv_s2_h"), t("pv_s2")),
-    sec(t("pv_s3_h"), t("pv_s3")),
-    sec(t("pv_s4_h"), t("pv_s4"))
+    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
+    sec(L[3], L[4]),
+    sec(L[5], L[6]),
+    sec(L[7], L[8]),
+    sec(L[9], L[10])
   ));
 }
 
