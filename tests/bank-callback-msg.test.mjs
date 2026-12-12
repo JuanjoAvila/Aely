@@ -58,7 +58,7 @@ const back = fs.readFileSync(new URL("../public/back.html", import.meta.url), "u
 t("back.html no pinta msg crudo y solo reenvía códigos / nolink:", () => {
   assert.ok(!/m\.textContent\s*=\s*msg\b/.test(back), "ya no pinta msg de la URL");
   assert.ok(/sanitizeMsg/.test(back) || /CODIGOS/.test(back), "sanitiza antes de reenviar");
-  assert.ok(/Volviendo a Aely/.test(back), "mensaje fijo en el puente");
+  assert.ok(/Volviendo a Fuvy/.test(back), "mensaje fijo en el puente");
   assert.ok(/nolink:/.test(back) && /eb_error/.test(back), "allowlist de códigos");
 });
 

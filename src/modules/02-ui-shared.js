@@ -472,7 +472,7 @@ function shareMonthReport(state, tt, showToast, opt){
       : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
     const mes=String(mesRaw).replace(/\s+$/,"");
     const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Aely", 72, 70);
+    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Fuvy", 72, 70);
     g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
     // tarjeta: gastado este mes + barra de presupuesto
     g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
@@ -525,8 +525,8 @@ function shareMonthReport(state, tt, showToast, opt){
     g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
     cv.toBlob(function(b){
       if(!b){ if(showToast) showToast(errTxt()); return; }
-      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely.
-      const fname="aely-informe-"+ymFile+".png";
+      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
+      const fname="fuvy-informe-"+ymFile+".png";
       monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
     },"image/png");
   }catch(e){ if(showToast) showToast(errTxt(e)); }
@@ -544,7 +544,7 @@ function monthReportPreview(blob, fname, title, showToast){
       // La imagen ya se ha desmontado con la hoja: la URL sobra.
       setTimeout(function(){ URL.revokeObjectURL(url); },0);
       if(v===true) saveMonthReport(blob, fname, showToast);
-      else if(v==="alt") navigator.share({files:[file], title:"Aely"}).catch(function(err){
+      else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
         // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
         if(err&&err.name==="AbortError") return;
         saveMonthReport(blob, fname, showToast);
@@ -1373,7 +1373,7 @@ function avatarIniciales(nombre, email){
   let base=String(nombre||"").trim();
   if(!base){ const em=String(email||""); base=(em.indexOf("@")>0?em.split("@")[0]:em).replace(/[._-]+/g," ").trim(); }
   const partes=base.split(/\s+/).filter(Boolean);
-  if(!partes.length) return "A";
+  if(!partes.length) return "F";
   return (partes[0].charAt(0)+(partes.length>1?partes[1].charAt(0):"")).toUpperCase();
 }
 

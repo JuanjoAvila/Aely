@@ -59,7 +59,7 @@ test("★ back.html no pinta msg inventado y reenvía solo error", async ({ page
   await page.goto("/back.html?msg=" + encodeURIComponent(INVENTADO), { waitUntil: "domcontentloaded" });
   await expect(page.locator("body")).not.toContainText("URGENT");
   await expect(page.locator("body")).not.toContainText("900-FAKE");
-  await expect(page.locator("#msg")).toHaveText(/Volviendo a Aely/i);
+  await expect(page.locator("#msg")).toHaveText(/Volviendo a Fuvy/i);
   await expect(page.locator("#btn")).toHaveAttribute("href", "micartera://bank?msg=error");
 });
 

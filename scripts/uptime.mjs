@@ -30,7 +30,9 @@ export const TIMEOUT_MS = 10_000;
 export const REINTENTOS = 2;
 export const ETIQUETA = "uptime";
 
-const TITULO = /<title>\s*Aely\s*<\/title>/i;
+// Acepta los dos nombres: el título cambia a Fuvy (12/12/2026) cuando se promocione, y hasta entonces
+// producción sigue diciendo Aely. Sin esto el vigía daría la web por caída el día del promote.
+const TITULO = /<title>\s*(Aely|Fuvy)\s*<\/title>/i;
 
 export function redactar(texto, secretos) {
   let s = String(texto ?? "");

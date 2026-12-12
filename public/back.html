@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Aely</title>
+<title>Fuvy</title>
 <!-- Página PUENTE del retorno de Open Banking en la APK. bank-callback (Supabase) redirige
      aquí porque su gateway ya no permite servir HTML (fuerza Content-Type: text/plain +
      CSP sandbox y el navegador enseñaba el código fuente — visto 2026-07-10). Este puente
@@ -29,7 +29,7 @@
 <div class="ico" id="ico">✅</div>
 <div class="ttl" id="ttl">Banco conectado</div>
 <div class="msg" id="msg" hidden></div>
-<a class="btn" id="btn" href="micartera://bank?ok=1">Volver a Aely</a>
+<a class="btn" id="btn" href="micartera://bank?ok=1">Volver a Fuvy</a>
 <script>
 (function(){
   var CODIGOS={eb_error:1,sin_code:1,state:1,caducado:1,sin_cuenta:1,error:1};
@@ -48,14 +48,14 @@
   if(tok){
     try{ history.replaceState(null,"",location.pathname); }catch(e){}
     document.getElementById("ico").textContent="🏦";
-    document.getElementById("ttl").textContent="Vuelve a Aely para terminar";
+    document.getElementById("ttl").textContent="Vuelve a Fuvy para terminar";
   } else if(!ok){
     document.getElementById("ico").textContent="⚠️";
     document.getElementById("ttl").textContent="No se pudo conectar el banco";
     // Mensaje fijo: nunca el `msg` de la URL (SEC-01).
     var m=document.getElementById("msg");
     m.hidden=false;
-    m.textContent="Volviendo a Aely…";
+    m.textContent="Volviendo a Fuvy…";
   }
   document.getElementById("btn").setAttribute("href",target);
   setTimeout(function(){ location.href=target; },400);

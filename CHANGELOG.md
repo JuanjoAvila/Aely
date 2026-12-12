@@ -1,3 +1,10 @@
+## [4.26.295] — 2026-12-12 · Candidata de beta: la app pasa a llamarse Fuvy (solo el nombre visible)
+
+- **fuvy** (opción A del dueño, 12/12 19:32): «Aely» → «Fuvy» en lo que se VE: textos es/en/ca de `01-i18n.js` (catalán «d'Aely» → «de Fuvy»), título, `apple-mobile-web-app-title` y splash de `shell.html`, `manifest.json` (name/short_name/description), cabecera del onboarding y pie de Ajustes, avisos locales (`showNotification`), nombre del passkey (`rp.name`; `rp.id` no cambia, así las llaves ya creadas siguen valiendo), imagen y fichero del informe mensual (`fuvy-informe-*.png`), inicial de avatar por defecto («F»), páginas `privacy*`, `delete-account*` y `back.html`, y `docs/play/DATA-SAFETY.md`.
+- **No se toca** (lo lee el OTA, la nube o el nativo): nombre del repo y URL de Pages (`/Aely/`), `applicationId`/paquete Android, plugin `AelyHaptics`, claves de `localStorage`, nombres de APK `Aely-*.apk` de `release-apk.mjs`/`apk.json`, Edge Functions y migraciones. Tampoco el nativo (`strings.xml` `app_name`, etiquetas del `AndroidManifest`, textos Java de avisos): sin APK nueva no llegaría y la ficha pide no subir versionCode; el icono del lanzador seguirá diciendo Aely hasta la próxima APK. El logo A-Dot (la «A») tampoco: es diseño, no texto.
+- `scripts/uptime.mjs` acepta `<title>` Aely o Fuvy: producción dice Aely hasta el promote y sin esto el vigía la daría por caída ese día. Un caso de `tests/uptime.test.mjs` ya usa Fuvy.
+- Histórico de `RELEASE_NOTES` y `CHANGELOG` intacto (es histórico). Topes de bundle sin tocar.
+
 ## [4.26.294] — 2026-12-12 · Candidata de beta: variante de Play sin la APK propia (s9) y cascada de borrado de cuenta (s17)
 
 - **s9 Play** (480c91064 + 0f69b6c4c + e43859f1f, [vender]): `appInfo()` devuelve `play:true` (`BuildConfig.PLAY`) en la variante de Play y `_mcCheckApkUpdate` se corta antes de bajar `apk.json`, con el porqué `apk_why_play` en es/en/ca: Play prohíbe que una app instalada desde la tienda se instale a sí misma otra APK. El OTA web no cambia. Borrador `docs/play/DATA-SAFETY.md` para el formulario Data safety. Necesita APK de la variante play para notarse; la variante propia no cambia.
