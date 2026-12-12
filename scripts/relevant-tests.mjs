@@ -976,6 +976,8 @@ const STEPS_SUPABASE = [
   "categorize-limitador", "categorize-handler",
   // Plazos de retención: migración 0034 + docs/RETENCION.md + privacy (2/12/2026).
   "retencion",
+  // Borrar cuenta se lleva toda tabla con user_id (cascada + Edge), fila 17 de salida (12/12).
+  "cascada-borrado",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
   "broker-api",
 ];

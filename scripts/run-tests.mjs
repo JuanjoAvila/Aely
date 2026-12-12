@@ -414,6 +414,7 @@ const steps = [
   ["aislamiento-dos-usuarios", ["node", "tests/aislamiento-dos-usuarios.test.mjs"]],
   ["entitlements-acceso", ["node", "--test", "tests/entitlements-acceso.test.mjs"]],
   ["retencion", ["node", "tests/retencion.test.mjs"]],
+  ["cascada-borrado", ["node", "tests/cascada-borrado.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
   ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
