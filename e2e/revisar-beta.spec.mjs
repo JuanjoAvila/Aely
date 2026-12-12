@@ -168,6 +168,31 @@ for(const lang of ["es","en","ca"])test(`cola beta: solo novedades y entregas pe
   expect(await page.evaluate(()=>store.get("_betaReview_9.9.1.1_v"))).toEqual({_h:1,"h:historica":{verdict:"approved",at:1}});
 });
 
+/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9): lista TODAS las betas por encima de
+ * producción y lleva a UN solo promote. Si deja de listar una, él sube sin saber qué sube; si
+ * sale con todo ya en producción, invita a un promote vacío que el workflow rechaza. */
+test("botón de promote: lista las betas pendientes y desaparece cuando ya están en producción",async({page})=>{
+  await abrirRevisionBeta(page);
+  await page.evaluate(()=>{
+    RELEASE_NOTES=[{v:"9.9.3",t:{es:"Tercera"},tandas:[]},{v:"9.9.2",t:{es:"Segunda"},tandas:[]},{v:"9.9.1",t:{es:"En prod"},tandas:[]}];
+    CONFIG.APP_VERSION="9.9.3.4";
+    window._mcProdEntregas={web:{},pruebas:{}};window._mcProdApk=48;window._mcProdApkRevisiones={};
+    window._mcProdVersion=()=>Promise.resolve("9.9.1");
+    cloud.betaReport=()=>Promise.resolve();
+    const host=document.createElement("div");host.id="e2e-promote";document.body.appendChild(host);
+    window.__promoteRoot=ReactDOM.createRoot(host);window.__promoteRoot.render(React.createElement(BetaReviewPanel,{onClose:function(){},showToast:function(){}}));
+  });
+  const card=page.locator("#e2e-promote [data-testid=beta-promote]");
+  await expect(card).toContainText("v9.9.3 · Tercera");
+  await expect(card).toContainText("v9.9.2 · Segunda");
+  await expect(card).not.toContainText("En prod");
+  const btn=card.locator("a.btn-primary");
+  await expect(btn).toHaveText("Pasar las 2 a producción");
+  await expect(btn).toHaveAttribute("href",/\/actions\/workflows\/promote-beta\.yml$/);
+  await page.evaluate(()=>{window._mcProdVersion=()=>Promise.resolve("9.9.3");document.dispatchEvent(new Event("visibilitychange"));});
+  await expect(card).toHaveCount(0);
+});
+
 /* «Code review» pero probando la app (petición 2026-07-24).
  *
  * Lo que hay que blindar es la REGLA, no la estética: no se puede aprobar una beta con cosas sin
