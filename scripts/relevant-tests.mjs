@@ -664,6 +664,11 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
+  // Órdenes en «Pregúntame» (#938): intérprete y ejecutor diferidos, y lo que la app les deja (hoja, `set`,
+  // `setCat`, la tarjeta de askConfirm y quién tapa a quién en el shell).
+  ...["src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js", "src/modules/16-help-assistant.js", "src/modules/11-app-main.js",
+    "src/modules/04-tab-gastos.js", "src/modules/05-dialogs-inv.js", "src/modules/08-motor-bank.js", "src/modules/01-i18n.js", "src/shell.html"]
+    .map(function (file) { return { file, specs: ["e2e/asistente-ordenes.spec.mjs", "e2e/help-assistant.spec.mjs"] }; }),
   // App vacía (08/12/2026): el vacío de Inicio, Gastos, Plan, Cartera y Apuntar, y que con datos no cambia nada.
   ...["02-ui-shared", "03-tab-dash", "04-tab-gastos", "14-v4-screens", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/app-vacia.spec.mjs"] })),
   // Menores de diseño de Inicio (235): «?» y enlaces de 44 px, movimientos planos, fila de metas,

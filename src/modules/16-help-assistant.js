@@ -254,10 +254,27 @@ function helpStepLines(topicId){
   return String(t(item.body)||"").replace(/[\\/]n/g,"\n").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0,3);
 }
 
+/* ÓRDENES (#938): el intérprete y su ejecutor van en public/asistente.js, fuera del bundle, y se
+   piden al preguntar (precacheado: vale sin conexión). Si no llega a tiempo, contesta la ayuda.
+   App deja aquí el estado vivo y `set`; Gastos, `setCat` y la tarjeta de traspaso. */
+var MC_ASIST={};
+function asistPide(text, ui){
+  if(!MC_ASIST.carga) MC_ASIST.carga=new Promise(function(ok){
+    var s=document.createElement("script");
+    s.onload=ok;
+    s.onerror=function(){ MC_ASIST.carga=null; s.remove(); ok(); };
+    s.src="asistente.js";
+    document.head.appendChild(s);
+  });
+  return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
+    return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));
+  }).catch(function(){ return false; });
+}
+
 function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
   const [question,setQuestion]=useState("");
   const [asked,setAsked]=useState("");
-  const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low} */
+  const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
   const [busy,setBusy]=useState(false);
   const [stepsOpen,setStepsOpen]=useState(false);
   const [consentOpen,setConsentOpen]=useState(false);
@@ -279,6 +296,8 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     var first=root.querySelector('[data-act="back"]');
     if(first) first.focus({preventScroll:true});
     var keys=function(e){
+      // Con una tarjeta encima, Escape y Tab son suyos: cerraba también esta hoja.
+      if(document.documentElement.classList.contains("ask-open")) return;
       if(e.key==="Escape"){ e.preventDefault(); requestClose(); return; }
       if(e.key!=="Tab") return;
       if(!mcTabTrap(e,root)) e.preventDefault();
@@ -310,6 +329,9 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
       window.removeEventListener("resize",sync);
     };
   },[]);
+
+  // Cerrada la hoja, una respuesta que llega tarde no puede abrir ninguna tarjeta.
+  useEffect(function(){ return function(){ requestRef.current++; }; },[]);
 
   const paintLocal=function(text){
     if(helpLooksSecret(text)){
@@ -344,8 +366,15 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     if(e) e.preventDefault();
     var text=question.trim(); if(!text) return;
     if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-    requestRef.current++; setBusy(false); setAsked(text); setStepsOpen(false); setRemoteTried(false); setRemoteNotice(null);
-    paintLocal(text);
+    var id=++requestRef.current, vivo=function(){ return id===requestRef.current; };
+    setBusy(false); setAsked(text); setStepsOpen(false); setRemoteTried(false); setRemoteNotice(null);
+    if(helpLooksSecret(text)){ paintLocal(text); return; }
+    setBusy(true);
+    asistPide(text,{vivo:vivo,pinta:function(a){ if(vivo()) setAnswer(a); }}).then(function(suya){
+      if(!vivo()) return;
+      setBusy(false);
+      if(!suya) paintLocal(text);
+    });
     // OpenAI es opcional: solo con consentimiento, sesión y una duda local poco clara.
   };
   const askOnline=async function(forceOk){
@@ -415,6 +444,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
           answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
           React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
+          answer.extra||null,
           ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
             t(ctaLabel)),
           answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},

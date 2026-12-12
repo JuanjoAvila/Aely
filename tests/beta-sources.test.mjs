@@ -7370,6 +7370,20 @@ test("Integra 4.26.291: nota de dos puntos sin tanda, registro y vivas intactos 
   const built=betaNotes(notes,source,registro);
   assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
+// 4.26.296 (12/12/2026): sobre la 4.26.295, órdenes en «Pregúntame» (#938 fase 1). Se lee de a1b0e9364, la rama ya con shell.html;
+// los remates de la versión solo tocan src/lazy, que ningún alcance lee. Registro intacto: lo nuevo va fuera del bundle. Cambian los
+// 33: 30 por `Expenses` (deja `setCat` y la tarjeta de traspaso en `MC_ASIST`), 2 por `App` (el estado vivo) y 1 por el z-index de shell.html.
+const sourceBeta295=sourceAt("1da9a06b8c744879e0776b1d99f87408d8e03159"),sourceRama296=sourceAt("a1b0e936467a5ea495fb11a384278f9ffac1a9ac");
+test("Integra 4.26.296: registro intacto y declara los 33 alcances que mueven las órdenes de «Pregúntame» (#938)",()=>{
+  const antes=f=>nl(sourceBeta295(f)),source=f=>nl(sourceRama296(f)),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,JSON.parse(antes("scripts/beta-sources.json")),"registro intacto");
+  // Un alcance ya retirado cuyo ancla no se encuentra falla igual antes y después: no es un cambio.
+  const web=(id,src)=>{try{return betaRevision(id,src,undefined,registro[id]).web;}catch(e){return String(e.code||e.message);}};
+  const cambian=Object.keys(registro).filter(id=>web(id,antes)!==web(id,source));
+  assert.deepEqual(cambian,["inc-2709-14-preguntar","inc-0210-03-gastos-periodo","inc-0210-02-categoria-elegida","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","recibo-cargo-en-gastos","gastos-suscripciones-botones","vuelta-sin-tiron","renombrar-y-notas-seguras","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","traspaso-propio-confirmado","traspaso-ingreso-manual","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","diseno-237","beta-245"],"cambian estos y ninguno más");
+  const vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(vivas.filter(id=>cambian.includes(id)),["beta-245"],"de las tandas con guion a mano, solo una");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
