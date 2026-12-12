@@ -1,5 +1,29 @@
 [
   {
+    "v": "4.26.294",
+    "d": "2026-12-12",
+    "t": {
+      "es": "Preparando la llegada a Google Play",
+      "en": "Getting ready for Google Play",
+      "ca": "Preparant l'arribada a Google Play"
+    },
+    "items": {
+      "es": [
+        "La versión de la app que se instale desde Google Play se actualizará desde la propia tienda, sin descargas aparte.",
+        "Borrar la cuenta se lleva todos tus datos, sin dejar nada atrás."
+      ],
+      "en": [
+        "The app version installed from Google Play will update through the store itself, with no separate downloads.",
+        "Deleting your account removes all your data, leaving nothing behind."
+      ],
+      "ca": [
+        "La versió de l'app que s'instal·li des de Google Play s'actualitzarà des de la mateixa botiga, sense descàrregues a part.",
+        "Esborrar el compte s'emporta totes les teves dades, sense deixar res enrere."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.293",
     "d": "2026-12-12",
     "t": {

@@ -1,3 +1,9 @@
+## [4.26.294] — 2026-12-12 · Candidata de beta: variante de Play sin la APK propia (s9) y cascada de borrado de cuenta (s17)
+
+- **s9 Play** (480c91064 + 0f69b6c4c + e43859f1f, [vender]): `appInfo()` devuelve `play:true` (`BuildConfig.PLAY`) en la variante de Play y `_mcCheckApkUpdate` se corta antes de bajar `apk.json`, con el porqué `apk_why_play` en es/en/ca: Play prohíbe que una app instalada desde la tienda se instale a sí misma otra APK. El OTA web no cambia. Borrador `docs/play/DATA-SAFETY.md` para el formulario Data safety. Necesita APK de la variante play para notarse; la variante propia no cambia.
+- **s17 retención** (f8b56a9dd, [vender] fila 17): `tests/cascada-borrado.test.mjs` comprueba contra las migraciones que borrar la cuenta se lleva toda tabla con `user_id`; colgado en `run-tests` y `relevant-tests`.
+- Sin conflictos de código: solo `public/` generado (se tomó beta y se reconstruyó). Topes de bundle sin tocar.
+
 ## [4.26.293] — 2026-12-12 · Candidata de beta: recorte del bundle (LANG.es fuera), términos en el alta, telemetría que también corta Sentry y botón de promote
 
 - **recorte-bundle** (cc3aaf001 + 4735ed058 + recorte-lang 9279506ad/1c68f4bea/fc744b7b1): fuera CSS sin uso y `dedupeHistRecibos` sin llamada; `LANG.es` sale del index a `public/i18n/es.json`, precacheado por el SW como en/ca, y el arranque lo espera antes de montar (e2e `arranque-offline-idiomas`). Topes de `presupuesto-rendimiento`: el recorte los dejaba en 2220/615 KiB; con s5, s15 y el botón de promote encima la integración mide 2220,0/614,2 KiB (10 B sobre el crudo) y quedan en 2223/617 con el aire de siempre. Recorte asociado: recuperar esos ~3 KiB en la próxima ronda de recorte-bundle.
