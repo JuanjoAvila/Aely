@@ -14,7 +14,7 @@
   const COPULA=lista("es son eran is are was were eren");
   const ENLACE=lista("con with amb en in to a al como as com into per");
   const NOMBRE_CARGO=lista("cargo cargos movimiento movimientos gasto gastos pago apunte adeudo charge charges payment transaction expense carrec carrecs moviment moviments despesa despeses pagament");
-  const VERBO=lista("pon ponlo ponla ponme poner cambia cambialo cambiala cambiar mueve muevelo mover pasa pasalo pasala pasar marca marcalo marcala marcar enlaza enlazalo enlazar vincula vincularlo vincular asigna asignalo asignar clasifica clasificar recategoriza recategorizar categoriza put set change move mark link assign categorize categorise recategorize recategorise posa posal canvia canviar mou marcal enllaca enllacal enllacar vinculal assigna classifica recategoritza");
+  const VERBO=lista("pongas ponga cambies muevas pases marques enlaces vincules asignes clasifiques posis canvi canviis marquis enllacis pon ponlo ponla ponme poner cambia cambialo cambiala cambiar mueve muevelo mover pasa pasalo pasala pasar marca marcalo marcala marcar enlaza enlazalo enlazar vincula vincularlo vincular asigna asignalo asignar clasifica clasificar recategoriza recategorizar categoriza put set change move mark link assign categorize categorise recategorize recategorise posa posal canvia canviar mou marcal enllaca enllacal enllacar vinculal assigna classifica recategoritza");
   const LLEGO=lista("llego llegado llegaron paso pasado cobrado cobro cobraron arrived came charged arribat arriba cobrat vingut passat");
   const EXPLICITA=lista("categoria category recategoriza recategorizar categoriza categorize categorise recategorize recategorise recategoritza clasifica clasificar classifica");
   const RECIBO=lista("recibo recibos bill bills rebut rebuts");
@@ -236,10 +236,14 @@
     if(reciboDelCargo(s,x)!=null) return no("as_es_de_recibo",v,true);
     if(metaDeGasto(x)) return no("as_es_de_meta",v,true);
     if(CAT_NEUTRAS[x.category]&&x.category!==DEUDA_CAT.id||traspasoPropioDerivado(x,s)) return no("as_cat_neutra",v,true);
-    // Solo las cuotas que la propia ficha ofrecería para este cargo (sin pagar y cerca de su día).
-    const o=cuotasEnlazablesAMano(s,x).find(function(q){ return q.d.id===d.id; }), r=o&&marcarCuotaAMano(s,x.id,d.id);
+    // Como la baldosa «Deuda»: vale aunque el calendario ya la dé por pagada, que es justo cuando el
+    // cargo suelto se cuenta dos veces. No vale lejos de su día ni si otro cargo suyo ya la cubre.
+    const k=cuotaCargoCercano(d,dateMs(diaDe(x)));
+    if(!k||k.dias>CUOTA_ALIAS_DIAS||!(k.importe>0)||!debtCuotaDelPlazo(d,d.id+"|"+k.key)) return no("as_cuota_no",v);
+    const ya=s.expenses.reduce(function(a,e){ return e&&e.debtId===d.id&&!e.possibleDup&&cuotaCargoCercano(d,dateMs(diaDe(e))).key===k.key?a+Number(e.amount):a; },0);
+    const r=ya+0.5<k.importe?marcarCuotaAMano(s,x.id,d.id):null;
     if(!r) return no("as_cuota_no",v);
-    const puntos=[punto("as_p_cargo",c),punto("as_p_deuda",txt("as_p_deuda_txt",{deuda:d.name||"",falta:eur(o.falta)}))];
+    const puntos=[punto("as_p_cargo",c),punto("as_p_deuda",txt("as_p_deuda_txt",{deuda:d.name||"",cuota:eur(k.importe)}))];
     if(x.category!==DEUDA_CAT.id) puntos.push(punto("as_p_categoria",catName(x.category)+" → "+catName(DEUDA_CAT.id)));
     cuentaPunto(puntos,s,r.state,x);
     if(r.state.cuotaAlias!==s.cuotaAlias) puntos.push(punto("as_p_aprende",txt("as_p_aprende_cuota",{comercio:nombreDe(x),deuda:d.name||""})));

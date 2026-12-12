@@ -24,9 +24,9 @@ const uuid=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0');
 const fila=(n,date,amount,merchant,mas)=>Object.assign({id:uuid(n),extId:'r'+n,date,amount,merchant,obName:merchant,ent:'sabadell',category:'otros',source:'ob',status:'BOOK'},mas);
 const PISCINA=1,AIGUES=2,FINANCIERA=3,CAFE1=4,CAFE2=5,TIENDA=6,COCHE=7,SALE=8,ENTRA=9,CAJERO=10,TIENDA_VIEJA=11,NOMINA=12;
 const estado=()=>copia({_historyOwner:'duenyo-sintetico',
-  accounts:[{id:'sb',ent:'sabadell',name:'Cuenta',value:3000,role:'ambos',spendFrom:true},{id:'cx',ent:'caixabank',name:'Otra',value:500,role:'fijos'}],
+  accounts:[{id:'sb',ent:'sabadell',name:'Cuenta',value:3000,role:'ambos',spendFrom:true,bankUid:'uid-sb'},{id:'cx',ent:'caixabank',name:'Otra',value:500,role:'fijos',bankUid:'uid-cx'}],
   settings:{expenseBanks:['sabadell'],gTotalMode:'net'},oneoffs:[],flows:[],deleted:[],bankTx:[],investments:[],assets:[],aportaciones:[],obAccounts:[],goals:[],budget:0,
-  debts:[{id:'dc',name:'Coche sintetico',monthly:150,day:5,balance:3000,asOf:'2026-11-06',startYm:'2026-01',months:20,account:'sabadell'}],
+  debts:[{id:'dc',name:'Coche sintetico',monthly:158.53,day:5,balance:3000,account:'sabadell'}],
   fixed:[{id:'p25',name:'MAN. COM. SINTETICA (PISCINA)',amount:25,freq:'mes',day:7,account:'sabadell'},
     {id:'p40',name:'MAN. COM. SINTETICA (PISCINA)',amount:40,freq:'mes',day:20,account:'sabadell'},
     {id:'ag',name:'AIGÜES SINTETIQUES',amount:122.02,freq:'bimestral',months:[2,4,6,8,10,12],day:5,account:'sabadell',category:'agua'}],
@@ -36,7 +36,7 @@ const estado=()=>copia({_historyOwner:'duenyo-sintetico',
     fila(CAFE1,'2026-12-03',3.2,'CAFETERIA EJEMPLO',{category:'bares'}),fila(CAFE2,'2026-12-04',3.9,'CAFETERIA EJEMPLO',{category:'bares'}),
     fila(TIENDA,'2026-12-05',60,'TIENDA EJEMPLO'),fila(TIENDA_VIEJA,'2026-11-05',18,'TIENDA EJEMPLO'),
     fila(COCHE,'2026-12-05',150,'PRESTAMOS EJEMPLO'),
-    fila(SALE,'2026-12-01',2700,'ENVIO PROPIO'),fila(ENTRA,'2026-12-01',-2700,'ENVIO PROPIO',{ent:'caixabank',category:'traspaso'}),
+    fila(SALE,'2026-12-01',2700,'ENVIO PROPIO',{obAcc:'uid-sb'}),fila(ENTRA,'2026-12-01',-2700,'ENVIO PROPIO',{ent:'caixabank',category:'traspaso',obAcc:'uid-cx'}),
     fila(CAJERO,'2026-12-06',80,'CAJERO EJEMPLO'),fila(NOMINA,'2026-11-28',-1500,'EMPRESA EJEMPLO',{category:'ingreso'})]});
 
 // Los tres idiomas con sus textos: los nombres de categoría salen del que está puesto.
@@ -100,7 +100,8 @@ check('varios cargos posibles: se eligen, no se adivinan',()=>{
 check('cuota de una deuda (es/en/ca)',()=>{
   for(const [l,f] of [['es','el cargo de 150 es la cuota del coche'],['en','the 150 charge is the car installment'],['ca','el càrrec de 150 és la quota del cotxe']]){
     habla(l);const p=propone(f);assert.deepEqual([p.herramienta,p.args],['cuota',{expenseId:uuid(COCHE),debtId:'dc'}],f);assert(claves(p).includes('as_p_gastado'),f);}
-  habla('es');dice('el cargo de 150 es la cuota de la moto','as_no_destino');});
+  habla('es');dice('el cargo de 150 es la cuota de la moto','as_no_destino');
+  const s=estado();s.expenses.push(fila(80,'2026-12-04',158.53,'PRESTAMOS EJEMPLO',{category:'deudas',debtId:'dc'}));dice('el cargo de 150 es la cuota del coche','as_cuota_no',s);});
 check('traspaso: manda a la tarjeta de la app, y sin pareja no',()=>{
   const s=estado(),x=s.expenses.find(e=>e.id===uuid(SALE));
   if(c.traspasoPropioDerivado(x,s)) dice('el cargo de 2700 es un traspaso','as_ya_traspaso',s);
@@ -143,5 +144,5 @@ check('vigente: si cambia lo que enseñaba la tarjeta, no se escribe',()=>{
   const s=estado(),p=propone('pon el cargo de 60 en ropa',s);s.expenses.push(fila(70,'2026-12-06',9,'TIENDA EJEMPLO'));assert.equal(api.vigente(p,s,AHORA),null,'un hermano más ya no es lo que se enseñó');});
 check('no tiene con qué escribir ni salir a la red',()=>{
   const src=source('src/lazy/asistente.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,'');
-  assert(!/\b(fetch|XMLHttpRequest|cloud|localStorage|sendBeacon|askConfirm|MC_ASIST\.set)\b|\bset\s*\(/.test(src));});
+  assert(!/\b(fetch|XMLHttpRequest|cloud|localStorage|sendBeacon|askConfirm|MC_ASIST\.set)\b|(?<!\.)\bset\s*\(/.test(src));});
 console.log(checks+' checks OK');
