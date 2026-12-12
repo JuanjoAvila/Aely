@@ -318,6 +318,8 @@ public class MiCarteraPlugin extends Plugin {
             JSObject r = new JSObject();
             r.put("versionName", pi.versionName);
             r.put("versionCode", (int) code);
+            // La web lo lee para no ofrecer la APK propia en la variante de Play (ver installApk).
+            r.put("play", BuildConfig.PLAY);
             call.resolve(r);
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));
