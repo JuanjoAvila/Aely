@@ -218,6 +218,8 @@ const steps = [
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
   ["no-lock-icons", ["node", "tests/no-lock-icons.test.mjs"]],
+  // Toda tabla de supabase/migrations con RLS y políticas atadas a auth.uid() (repo público + anon key en el cliente).
+  ["rls-aislamiento", ["node", "tests/rls-aislamiento.test.mjs"]],
   ["webdebug-guard", ["node", "tests/webdebug-guard.test.mjs"]],
   ["gastos-active-bus", ["node", "tests/gastos-active-bus.test.mjs"]],
   ["budget-notis-deps", ["node", "tests/budget-notis-deps.test.mjs"]],

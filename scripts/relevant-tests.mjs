@@ -978,6 +978,8 @@ const STEPS_SUPABASE = [
   "retencion",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
   "broker-api",
+  // Aislamiento RLS estático de supabase/migrations (vender, 12/12).
+  "rls-aislamiento",
 ];
 
 /* Specs de WebKit a tamaño de iPhone (`e2e-ios/`, playwright.ios.config.mjs). Hoy NO los corre la CI:
