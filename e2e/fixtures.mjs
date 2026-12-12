@@ -660,6 +660,25 @@ export async function gastosAbreGasto(page, nombre) {
   if (await sitio.evaluate((el) => el.classList.contains("gx-gris-it"))) await (await gastosGrisFila(page, nombre)).click();
   else await sitio.click();
 }
+/** Toca un mes (o ciclo) de la fila que sale al bajar, con la fila ya PARADA.
+ *  Si el botón aún se mueve, `click()` reintenta con `scrollIntoView({block:"end"})`, y dentro de una
+ *  cabecera `sticky` eso sube la página a 0: la fila se esconde y ya no vuelve (60 s «not visible»,
+ *  run 49032829834). Un dedo no desplaza nada: en la app el toque entra aunque la fila se mueva. */
+export async function gastosTocaMes(mes) {
+  await expect(mes).toBeVisible();
+  await mes.evaluate((el) => new Promise((ok) => {
+    const host = el.closest(".page-scroll-host"), cab = el.closest(".gx-head");
+    let antes = "", quietos = 0;
+    const paso = () => {
+      const r = el.getBoundingClientRect(), ahora = [r.left, r.top, r.width, host.scrollTop].join();
+      quietos = ahora === antes && !cab.getAnimations({ subtree: true }).length ? quietos + 1 : 0;
+      antes = ahora;
+      if (quietos >= 8) ok(); else requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }));
+  await mes.click();
+}
 /** Baja hasta el primer día pintado del mes `ym` (aaaa-mm, mes de Madrid) en la lista. */
 export async function gastosBajaAlMes(page, ym) {
   const k = await gastosRoot(page).locator(`.gx-dia[data-gx-ym="${ym}"]`).first().getAttribute("data-gx-day");

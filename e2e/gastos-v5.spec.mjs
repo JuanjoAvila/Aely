@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, gastosEstado, gastosPeriodo, gastosBajaAlDia, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosTocaMes, gastosRoot, gastosCifra, gastosEstado, gastosPeriodo, gastosBajaAlDia, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
 
 /* GASTOS v5 · TANDA 1 (20/10/2026, docs/design/gastos-v5/SPEC.md §3, §4 y §11).
    Render puro derivado del estado: lo que `npm test` no ve (AGENTS §7). Cada prueba abre la
@@ -88,9 +88,9 @@ test("tocar un mes salta a su primer día", async ({ page }) => {
   await abre(page);
   await aGastos(page);
   await gastosBajaAlDia(page, "2026-09-25");
-  await gastosRoot(page).locator('.gx-mes[data-ym="2026-08"]').click();
+  await gastosTocaMes(gastosRoot(page).locator('.gx-mes[data-ym="2026-08"]'));
   await expect(gastosEstado(page)).toHaveText("agosto · cerrado · 90 € más que en julio");
-  await gastosRoot(page).locator('.gx-mes[data-ym="2026-09"]').click();
+  await gastosTocaMes(gastosRoot(page).locator('.gx-mes[data-ym="2026-09"]'));
   await expect(gastosEstado(page)).toHaveText("gastado en septiembre · 900 € por debajo");
 });
 
