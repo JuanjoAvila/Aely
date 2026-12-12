@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
 import { trozoE2E, argsWorkersE2E } from "./e2e-shards.mjs";
+import { correPaso } from "./paso-con-plazo.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -169,6 +170,7 @@ const steps = [
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
   ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
+  ["paso-con-plazo", ["node", "tests/paso-con-plazo.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
   // La suite de Pages puede durar más que el antiguo tope de diez minutos del promote.
   ["wait-promote-deploy", ["node", "tests/wait-promote-deploy.test.mjs"]],
@@ -583,7 +585,7 @@ for (const [name, cmd] of runSteps) {
   for (const trozo of trozos) {
     if (trozos.length > 1) console.log(`── beta-sources: proceso ${trozo} ──`);
     const env = trozo ? { ...process.env, BETA_SOURCES_SHARD: trozo } : process.env;
-    const r = spawnSync(cmd[0], cmd.slice(1), { cwd: root, stdio: "inherit", env, shell: process.platform === "win32" });
+    const r = correPaso(trozo ? `${name} ${trozo}` : name, cmd, { cwd: root, env });
     if (r.status !== 0) ok = false;
   }
   recordTime(name, started);
