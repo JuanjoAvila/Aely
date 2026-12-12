@@ -1024,9 +1024,14 @@ const t = (k)=>{
 };
 // textos con variables: tf("key",{name:"x"}) reemplaza {name} en la traducción
 function tf(k,vals){ let s=t(k); if(vals) for(const v in vals) s=s.split("{"+v+"}").join(vals[v]); return s; }
-/* en/ca viven en public/i18n/*.json (build, 4.19.103): el bundle solo lleva es. Antes del
-   primer paint con idioma ≠ es hay que tener el diccionario; si falla el fetch (offline
-   en frío), t() cae a es y no rompe. Idempotente. */
+/* Los diccionarios viven en public/i18n/*.json (build): en/ca desde la 4.19.103 y es desde
+   recorte-lang (12/12), que eran ~124 KiB del index. El bundle solo guarda de es las claves de
+   la pantalla de error (ES_INLINE en scripts/i18n-bundle.mjs) y el build pone LANG_ES_PARCIAL a
+   true. Antes del primer paint hay que tener es (es el respaldo de t() para todo) y luego el
+   idioma pedido; el SW precachea los tres, así que sin red se sirven de la caché. Si aun así
+   falla, se devuelve null y se monta igual: mejor claves crudas que la pantalla en blanco, y al
+   volver la red App reintenta (11-app-main). Idempotente. */
+var LANG_ES_PARCIAL=false;
 var _langPackLoads={};
 function langPackUrl(lang){
   try{
@@ -1037,27 +1042,39 @@ function langPackUrl(lang){
   return "i18n/"+lang+".json";
 }
 function langPackReady(lang){
+  if(LANG_ES_PARCIAL) return false;
   if(!lang || lang==="es") return true;
   var bag=LANG[lang];
   return !!(bag && Object.keys(bag).length>0);
 }
-function ensureLangPack(lang){
-  lang=lang||"es";
-  if(lang==="es" || langPackReady(lang)) return Promise.resolve(lang);
+function loadLangPack(lang){
   if(_langPackLoads[lang]) return _langPackLoads[lang];
   _langPackLoads[lang]=fetch(langPackUrl(lang),{credentials:"same-origin"})
     .then(function(r){ if(!r||!r.ok) throw new Error("i18n HTTP "+(r&&r.status)); return r.json(); })
     .then(function(dict){
       if(!dict || typeof dict!=="object") throw new Error("i18n vacío");
       LANG[lang]=Object.assign(LANG[lang]||{}, dict);
+      if(lang==="es") LANG_ES_PARCIAL=false;
       return lang;
     })
     .catch(function(e){
       _langPackLoads[lang]=null;
-      try{ console.warn("i18n", lang==="en"?"en":"ca", mcLogCode(e)); }catch(err){}
-      return "es";
+      try{ console.warn("i18n", lang, mcLogCode(e)); }catch(err){}
+      return null;
     });
   return _langPackLoads[lang];
+}
+/* Promesa con el idioma ya usable, o null si no se pudo cargar (sin es, null aunque se pida
+   en/ca: sin respaldo, cualquier clave que falte en ellos saldría cruda). */
+function ensureLangPack(lang){
+  lang=lang||"es";
+  if(langPackReady(lang)) return Promise.resolve(lang);
+  var es=LANG_ES_PARCIAL ? loadLangPack("es") : Promise.resolve("es");
+  return es.then(function(okEs){
+    if(!okEs) return null;
+    if(lang==="es" || langPackReady(lang)) return lang;
+    return loadLangPack(lang);
+  });
 }
 /** Idioma guardado antes de montar React (sin pasar por loadState entero). */
 function peekSavedLang(){

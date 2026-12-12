@@ -55,7 +55,7 @@ export function loadLangFromSource(i18nSrc) {
  * Dentro de `const LANG = { … }`, sustituye la propiedad `en`/`ca` por `{}`.
  * No toca LANG_SIMPLE ni MON_I18N (diccionarios pequeños que se quedan en el bundle).
  */
-export function vaciarPropLang(js, lang) {
+export function vaciarPropLang(js, lang, contenido) {
   const decl = js.indexOf("const LANG = {");
   if (decl < 0) throw new Error("i18n-bundle: no encuentro const LANG = {");
   const open = js.indexOf("{", decl);
@@ -68,7 +68,7 @@ export function vaciarPropLang(js, lang) {
   const propOpen = open + 1 + propOpenInInner;
   const propClose = skipBalanced(js, propOpen);
   // Conserva la coma que sigue si la hay (ca es la última y suele llevar coma antes del cierre).
-  return js.slice(0, propOpen) + "{}" + js.slice(propClose + 1);
+  return js.slice(0, propOpen) + (contenido || "{}") + js.slice(propClose + 1);
 }
 
 /** Quita todos los `Object.assign(LANG.en|ca, {…});` del JS ensamblado. */
@@ -94,20 +94,34 @@ export function quitarAssignsLang(js, lang) {
   return out;
 }
 
-/** Extrae en/ca a disco y devuelve el JS sin esos diccionarios. */
+/* recorte-lang (12/12): es también sale a public/i18n/es.json. Era ~124 KiB del index y la única
+   vía honesta de bajar del tope (los recortes de CSS y código muerto daban <2 KiB). En el bundle
+   solo quedan las claves que hacen falta si la app revienta ANTES de tener el diccionario: la
+   pantalla de error tiene que poder decir qué pasa y ofrecer recargar/exportar aunque el JSON
+   no haya llegado. Todo lo demás espera a ensureLangPack("es") en el arranque (12-boot). */
+export const ES_INLINE = ["eb_title", "eb_msg", "eb_reload", "eb_export", "eb_export_fail"];
+
+/** Extrae es/en/ca a disco y devuelve el JS sin esos diccionarios (es deja ES_INLINE). */
 export function extraerIdiomasDelBundle(js, opts) {
   const i18nPath = path.join(root, "src", "modules", "01-i18n.js");
   const i18nSrc = fs.readFileSync(i18nPath, "utf8");
   const LANG = loadLangFromSource(i18nSrc);
   const outDir = (opts && opts.outDir) || path.join(root, "public", "i18n");
   fs.mkdirSync(outDir, { recursive: true });
-  for (const lang of ["en", "ca"]) {
+  for (const lang of ["es", "en", "ca"]) {
     const file = path.join(outDir, lang + ".json");
     fs.writeFileSync(file, JSON.stringify(LANG[lang]));
   }
-  let next = js;
-  for (const lang of ["en", "ca"]) {
-    next = vaciarPropLang(next, lang);
+  const inline = {};
+  for (const k of ES_INLINE) {
+    if (typeof LANG.es[k] !== "string") throw new Error("i18n-bundle: falta la clave de arranque es." + k);
+    inline[k] = LANG.es[k];
+  }
+  const MARCA = "var LANG_ES_PARCIAL=false;";
+  if (!js.includes(MARCA)) throw new Error("i18n-bundle: no encuentro " + MARCA);
+  let next = js.replace(MARCA, "var LANG_ES_PARCIAL=true;");
+  for (const lang of ["es", "en", "ca"]) {
+    next = vaciarPropLang(next, lang, lang === "es" ? JSON.stringify(inline) : "{}");
     next = quitarAssignsLang(next, lang);
   }
   return {

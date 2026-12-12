@@ -649,9 +649,9 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
   };
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
   if(typeof ensureLangPack==="function"){
+    // ready null = no llegó ni es (sin red y sin caché): se monta igual en es con lo que haya.
     ensureLangPack(lg).then(function(ready){
-      if(ready && ready!=="es" && typeof CURLANG!=="undefined") CURLANG=ready;
-      else if(lg==="es" && typeof CURLANG!=="undefined") CURLANG="es";
+      if(typeof CURLANG!=="undefined") CURLANG=ready||"es";
       trasSplash();
     }, trasSplash);
   } else trasSplash();
