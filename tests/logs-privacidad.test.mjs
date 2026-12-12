@@ -221,8 +221,9 @@ await t("inventario de destinos completo: toda nueva ruta obliga a actualizar la
 
 
 await t("consola de idiomas/notas: errores de lectura no muestran contenidos",async()=>{
- const x=client();const logs=[];x.c.console.warn=(...a)=>logs.push(a);x.c.fetch=async()=>{throw error();};x.c._langPackLoads={};x.c.langPackReady=()=>false;x.c.langPackUrl=()=>"synthetic";x.c.LANG={};
- const lang=read("src/modules/01-i18n.js");vm.runInContext(lang.slice(lang.indexOf("function ensureLangPack("),lang.indexOf("/** Idioma guardado")),x.c);assert.equal(await x.c.ensureLangPack("en"),"es");
+ const x=client();const logs=[];x.c.console.warn=(...a)=>logs.push(a);x.c.fetch=async()=>{throw error();};x.c._langPackLoads={};x.c.langPackReady=()=>false;x.c.langPackUrl=()=>"synthetic";x.c.LANG={};x.c.LANG_ES_PARCIAL=false;
+ // Desde recorte-lang (12/12) el fallo devuelve null (antes «es»): sin diccionario no hay idioma usable.
+ const lang=read("src/modules/01-i18n.js");vm.runInContext(lang.slice(lang.indexOf("function loadLangPack("),lang.indexOf("/** Idioma guardado")),x.c);assert.equal(await x.c.ensureLangPack("en"),null);
  const notes=read("src/modules/10-app-components.js"),a=notes.indexOf("var RELEASE_NOTES_MAX="),b=notes.indexOf("/* Panel de Novedades.",a),versions=notes.indexOf("function mcVerBase("),versionsEnd=notes.indexOf("/* IDENTIDAD DE UNA TANDA",versions);
  assert.ok(a>=0&&b>a&&versions>=0&&versionsEnd>versions,"bloques reales de notas y versiones delimitados");
  // Extraer solo ensureReleaseNotes dejaba su verificador fuera y la petición rechazada sin catch.

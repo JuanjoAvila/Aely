@@ -17,7 +17,15 @@ export function extractPureLogicSource(html) {
   let src = m[0].replace(/^<script>\s*/i, "").replace(/<\/script>\s*$/i, "");
   const cut = src.search(/\nclass ErrorBoundary\b/);
   if (cut < 0) throw new Error("No se encontró class ErrorBoundary — revisar el punto de corte");
-  return src.slice(0, cut);
+  src = src.slice(0, cut);
+  /* recorte-lang (12/12): el build saca LANG.es a public/i18n/es.json y en el navegador llega por
+     fetch antes de montar. Aquí no hay arranque, así que se mezcla igual que lo haría
+     ensureLangPack: los tests ven los mismos textos que la app ya cargada. */
+  if (src.includes("var LANG_ES_PARCIAL=true;")) {
+    const es = fs.readFileSync(path.join(root, "public", "i18n", "es.json"), "utf8");
+    src += "\n;Object.assign(LANG.es," + es + ");LANG_ES_PARCIAL=false;\n";
+  }
+  return src;
 }
 
 export function createLogicSandbox(extra = {}) {
