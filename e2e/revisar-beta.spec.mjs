@@ -189,7 +189,6 @@ test("botón de promote: lista las betas pendientes y desaparece cuando ya está
   const btn=card.locator("a.btn-primary");
   await expect(btn).toHaveText("Pasar las 2 a producción");
   await expect(btn).toHaveAttribute("href",/\/actions\/workflows\/promote-beta\.yml$/);
-  if(process.env.PROMOTE_SHOT) await card.screenshot({path:process.env.PROMOTE_SHOT});
   await page.evaluate(()=>{window._mcProdVersion=()=>Promise.resolve("9.9.3");document.dispatchEvent(new Event("visibilitychange"));});
   await expect(card).toHaveCount(0);
 });

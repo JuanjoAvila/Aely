@@ -1120,6 +1120,10 @@ el siguiente bump. **Antes de activar el canal beta, comprueba que la release `b
    La aprobación idéntica se conserva y no se pide otra vez; un cambio de código exige pruebas nuevas. Las
    tandas antiguas sin identidad de código conservan la regla por versión. No se usa una nota antigua como fallback.
 4. Cuando esté aprobado, desde el PC: **Actions → «Promote beta» → Run workflow**, escribiendo `SUBIR`.
+   Desde el móvil (11/12): **Revisar esta beta → «🚀 Pendiente de pasar a producción»** lista las
+   versiones > producción que ya tiene el móvil (beta solo publica con CI verde) y su botón abre ese
+   mismo workflow; un promote sin `tandas` las sube todas. Es un enlace, no una llamada: lanzarlo
+   desde la app pediría un token de escritura en el cliente. E2e: `revisar-beta.spec.mjs` («botón de promote»).
    Vuelve a pasar la suite y mergea `beta` → `main`, que es lo que ven todos.
 
 **El panel NO despliega a propósito.** La app no puede hacer un merge de git, y meter un token de GitHub con
