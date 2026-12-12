@@ -14,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS } from "../scripts/unit-shards.mjs";
+import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS, crearRepartoBetaSources } from "../scripts/unit-shards.mjs";
 import { ciJobs, planFromFiles, planCompleto, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
 import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO, argsWorkersE2E, E2E_PARALELOS, MAX_SERIE_E2E } from "../scripts/e2e-shards.mjs";
 import * as sv from "../scripts/suite-verificada.mjs";
@@ -211,6 +211,25 @@ t("uptime.yml entra en la vigilancia de workflows: cron fuera del minuto 0", () 
   assert.match(y, /node scripts\/uptime\.mjs/);
   assert.match(y, /vars\.SUPABASE_PROJECT_REF/);
   assert.doesNotMatch(y, /eyJ[A-Za-z0-9_-]{10,}/);
+});
+
+// #565 (11/12/2026): el trozo 2 de beta-sources era el cuello de la CI (16 min) porque «uno de cada N» le dejaba
+// PERSIST91 entero más su ración. Cada test tiene que caer en UN trozo y los trozos, salir parejos.
+t("beta-sources se reparte por peso: cada test en un solo trozo y trozos parejos", () => {
+  const pesos = JSON.parse(fs.readFileSync(path.join(root, "scripts/beta-sources-pesos.json"), "utf8"));
+  const nombres = [...Object.keys(pesos).reverse(), "nuevo A", "nuevo B", "nuevo C"];
+  const repartos = Array.from({ length: BETA_SOURCES_SHARDS }, () => crearRepartoBetaSources(pesos, BETA_SOURCES_SHARDS));
+  const carga = new Array(BETA_SOURCES_SHARDS).fill(0);
+  for (const x of nombres) {
+    const vistos = repartos.map((f) => f(x));
+    assert.ok(vistos.every((v) => v === vistos[0]), x + ": todos los trozos lo asignan al mismo");
+    assert.ok(vistos[0] >= 0 && vistos[0] < BETA_SOURCES_SHARDS);
+    carga[vistos[0]] += pesos[x] || 0;
+  }
+  const media = carga.reduce((a, b) => a + b, 0) / BETA_SOURCES_SHARDS;
+  assert.ok(Math.max(...carga) <= media * 1.15, "trozos parejos: " + carga.map((c) => Math.round(c / 1000)).join(" ") + " s");
+  const bs = fs.readFileSync(path.join(root, "tests/beta-sources.test.mjs"), "utf8");
+  assert.ok(bs.includes("trozoDe(name)!==shardI"), "beta-sources usa el reparto por peso");
 });
 
 t("beta-sources entero va en varios procesos (OOM del deploy de la 4.26.274)", () => {

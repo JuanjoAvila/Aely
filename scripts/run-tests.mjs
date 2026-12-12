@@ -32,7 +32,7 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
      all           build + unitarios + Deno + e2e (lo de siempre)
      unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
                    scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
-     beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
+     beta-sources  build + solo beta-sources (con --shard, su parte por peso: crearRepartoBetaSources)
      e2e           build + e2e funcionales (con --shard, su trozo por peso: scripts/e2e-shards.mjs)
      e2e-perf      build + e2e de rendimiento, con un worker */
 function argOf(name) {
