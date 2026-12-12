@@ -67,6 +67,11 @@ const i18n = extraerIdiomasDelBundle(js);
 js = i18n.js;
 console.log(`  · public/i18n/es.json + en.json + ca.json (${i18n.counts.es}/${i18n.counts.en}/${i18n.counts.ca} claves; en el bundle solo las de arranque)`);
 
+/* Asistente de órdenes (#938): intérprete y ejecutor, fuera del index. La app lo pide al preguntar. */
+const asistente = ["asistente.js", "asistente-ejecutor.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "asistente.js"), asistente);
+console.log(`  · public/asistente.js (${(asistente.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
 if (!shell.includes(MARK)) {

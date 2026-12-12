@@ -885,6 +885,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const cc=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT,APORTE_HOGAR_CAT]).find(function(x){ return x.id===newCat; });
     if(showToast) showToast(tf("v4_moved_cat",{cat:(cc?cc.icon+" ":"")+catName(newCat)}));
   };
+  // Las órdenes de «Pregúntame» (#938) recategorizan por aquí, no con una copia.
+  useEffect(function(){ MC_ASIST.setCat=setCat; MC_ASIST.traspaso=recognizeOwnTransfer; return function(){ MC_ASIST.setCat=null; }; });
   // La pareja reconocida al leer no toca ninguna fila: decir que no es solo apuntar el veto, que viaja entre móviles.
   const noEsTraspaso=function(ex){
     set(function(s){ return Object.assign({},s,traspasoPropioNoPon(s,ex,Date.now())); });
