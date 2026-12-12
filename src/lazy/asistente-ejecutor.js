@@ -68,8 +68,11 @@
         if(visto&&visto===A.st.current){
           if(!vale||!A.setCat){ ok(null); return; }
           A.setCat(por(visto.expenses,id),cat);
-          const hecho=function(){ return (por(A.st.current.expenses,id)||{}).category===cat; };
-          espera(hecho).then(function(){ ok(hecho()?{}:null); });
+          // Este mira justo lo que dejó `setCat`: mirando la pantalla, un cambio posterior a la misma fila
+          // hacía contestar «no he tocado nada» con la categoría ya escrita y subida.
+          let hecho;
+          A.set(function(s){ if(hecho===undefined) hecho=(por(s.expenses,id)||{}).category===cat; return s; });
+          espera(function(){ return hecho!==undefined; }).then(function(){ ok(hecho?{}:null); });
         } else if(++n>VUELTAS) ok(null); else setTimeout(prueba,ESPERA_MS);
       })();
     });

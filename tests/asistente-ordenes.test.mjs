@@ -145,4 +145,134 @@ check('vigente: si cambia lo que enseñaba la tarjeta, no se escribe',()=>{
 check('no tiene con qué escribir ni salir a la red',()=>{
   const src=source('src/lazy/asistente.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm,'');
   assert(!/\b(fetch|XMLHttpRequest|cloud|localStorage|sendBeacon|askConfirm|MC_ASIST\.set)\b|(?<!\.)\bset\s*\(/.test(src));});
+
+/* EJECUTOR, con el React de verdad que lleva la app, el 'set' de 11-app-main y el 'setCat' de
+   04-tab-gastos. Lo que vigila depende de CUÁNDO corre React cada cambio: con un 'set' de mentira,
+   que siempre contesta en el acto, estas pruebas saldrían bien aunque el ejecutor estuviera mal. */
+const trozo=(f,desde,hasta)=>{const s=source('src/modules/'+f),i=s.indexOf(desde),j=s.indexOf(hasta,i);assert(i>=0&&j>i,f+': '+desde);return s.slice(i,j);};
+const guion=n=>{const m=source('src/shell.html').match(new RegExp('<script>\\s*/\\* '+n+' \\*/([\\s\\S]*?)</script>'));assert(m,n+' sigue en el shell');return m[1];};
+const nada=()=>{},navegador={console,setTimeout,clearTimeout,navigator:{userAgent:'node'},HTMLIFrameElement:class{}};
+navegador.window=navegador.self=navegador;navegador.addEventListener=nada;vm.createContext(navegador);
+const doc={nodeType:9,nodeName:'#document',addEventListener:nada,activeElement:null,createElement:()=>({setAttribute:nada,style:{}})};doc.ownerDocument=null;navegador.document=doc;
+vm.runInContext(guion('React'),navegador);vm.runInContext(guion('ReactDOM'),navegador);
+const {React,ReactDOM}=navegador;
+c.React.createElement=(type,props,...hijos)=>({type,props,hijos});
+vm.runInContext(source('src/lazy/asistente-ejecutor.js'),c,{filename:'src/lazy/asistente-ejecutor.js'});
+const A=c.MC_ASIST,nube=[];
+c.__nube=(n,e)=>{nube.push([n,copia(e)]);return Promise.resolve(1);};
+vm.runInContext("cloud.enabled=function(){return true;};['setExpenseRecibo','setExpenseDeuda','setExpenseCat'].forEach(function(n){cloud[n]=function(e){return __nube(n,e);};});",c);
+const hazSet=vm.runInContext('(function(useCallback,setStateRaw){'+trozo('11-app-main.js','  const set=useCallback(','  // En el propio commit')+'return set;})',c);
+const hazSetCat=vm.runInContext('(function(set,showToast,withdrawalPending,sourceActionBusy,recognizeWithdrawal){'+trozo('04-tab-gastos.js','  const setCat=function(','  // Las órdenes de «Pregúntame»')+'return setCat;})',c);
+const pausa=ms=>new Promise(ok=>setTimeout(ok,ms));
+const hasta=async(fn,que)=>{for(let i=0;i<600;i++){if(fn())return;await pausa(5);}assert.fail('no llega: '+que);};
+let raiz=null;
+async function app(s=estado()){
+  if(raiz) raiz.unmount();
+  nube.length=0;const a={dichos:[],tarjetas:[],retiradas:[],propios:[],vistosPorSetCat:[],pendiente:{current:{}},avisos:[]};
+  const App=()=>{const [state,poner]=React.useState(s),ref=React.useRef(state);React.useLayoutEffect(()=>{ref.current=state;});
+    const set=hazSet(React.useCallback,poner);a.st=ref;a.set=set;return null;};
+  const caja={nodeType:1,nodeName:'DIV',tagName:'DIV',namespaceURI:'http://www.w3.org/1999/xhtml',ownerDocument:doc,addEventListener:nada,textContent:'',firstChild:null,lastChild:null};
+  raiz=ReactDOM.createRoot(caja);ReactDOM.flushSync(()=>raiz.render(React.createElement(App)));
+  A.st=a.st;A.set=a.set;A.traspaso=e=>a.propios.push(e.id);
+  // El segundo 'set' de setCat es el acuse de la nube y llega más tarde: ese sí puede ver otro estado.
+  let dentro=false;const setCat=hazSetCat(u=>{const suyo=dentro;a.set(v=>{if(suyo)a.vistosPorSetCat.push(v);return u(v);});},m=>a.avisos.push(m),a.pendiente,()=>false,e=>a.retiradas.push(e.id));
+  A.setCat=(e,cat)=>{dentro=true;try{setCat(e,cat);}finally{dentro=false;}};
+  c.askConfirm=o=>new Promise(ok=>a.tarjetas.push({o:copia(o),ok}));
+  a.ui={vivo:()=>true,pinta:r=>a.dichos.push(r)};
+  a.ultimo=()=>a.dichos[a.dichos.length-1];
+  a.pide=f=>A.api.responde(f,a.ui);
+  a.responde=async si=>{const n=a.dichos.length,t=a.tarjetas.pop();assert(t,'sin tarjeta');t.ok(si);await hasta(()=>a.dichos.length>n,'respuesta');await pausa(30);};
+  a.fila=n=>a.st.current.expenses.find(e=>e.id===uuid(n));
+  a.boton=()=>{const e=a.ultimo().extra;assert(e&&e.props['data-testid']==='asist-deshacer','sin Deshacer');return e;};
+  a.deshaz=async()=>{const b=a.boton(),n=a.dichos.length;b.props.onClick();b.props.onClick();await hasta(()=>a.dichos.length>n,'deshecho');await pausa(30);assert.equal(a.dichos.length,n+1,'dos toques, un solo Deshacer');};
+  return a;
+}
+const txt=k=>{const x=vm.runInContext('t('+JSON.stringify(k)+')',c);assert(x&&x!==k,k);return x;};
+const checka=async(n,fn)=>{await fn();checks++;console.log('PASS '+n);};
+// Lo que sella 'set' en cada edición (marcas para la nube) no es contenido de la cartera.
+const difiere=(antes,ahora)=>[...new Set([...Object.keys(antes),...Object.keys(ahora)])].filter(k=>k[0]!=='_'&&JSON.stringify(antes[k])!==JSON.stringify(ahora[k])).sort();
+const filasTocadas=(antes,ahora)=>{assert.equal(ahora.expenses.length,antes.expenses.length);return ahora.expenses.filter((e,i)=>JSON.stringify(copia(e))!==JSON.stringify(copia(antes.expenses[i]))).map(e=>e.id);};
+const toca=(a,fn)=>a.set(s=>fn(copia(s)));
+const cambia=(n,mas)=>s=>{Object.assign(s.expenses.find(e=>e.id===uuid(n)),mas);return s;};
+const ORDENES=[['el cargo de 25 es la piscina',PISCINA],['el agua ya llegó, es el de 112',AIGUES],['pon el cargo de 60 en ropa',TIENDA],['el cargo de 150 es la cuota del coche',COCHE]];
+
+await checka('ejecutor: pedir no escribe, y «No» deja el estado y la nube intactos',async()=>{
+  for(const [f] of ORDENES){const a=await app(),s=a.st.current;assert.equal(a.pide(f),true);await pausa(20);
+    assert.equal(a.tarjetas.length,1,f);assert.equal(a.st.current,s,f);assert.equal(a.tarjetas[0].o.title,txt('as_hago'));
+    assert(a.tarjetas[0].o.points.length&&a.tarjetas[0].o.points.every(p=>p.length===2&&p.every(q=>typeof q==='string'&&q&&!/^as_/.test(q))),f);
+    await a.responde(false);assert.equal(a.st.current,s,f);assert.deepEqual(nube,[],f);assert.equal(a.ultimo().phrase,txt('as_negacion'));}
+  const a=await app();assert.equal(a.pide('hola'),false);assert.equal(a.dichos.length+a.tarjetas.length,0);});
+await checka('ejecutor: «Sí» a un recibo toca solo ese cargo y ese recibo, y Deshacer lo devuelve',async()=>{
+  for(const [f,n,fijo] of [['el cargo de 25 es la piscina',PISCINA,'p25'],['el agua ya llegó, es el de 112',AIGUES,'ag']]){
+    const a=await app(),antes=a.st.current;a.pide(f);await a.responde(true);assert.equal(a.ultimo().phrase,txt('as_hecho'),f);
+    const s=a.st.current,i=s.fixed.findIndex(x=>x.id===fijo);assert.deepEqual(filasTocadas(antes,s),[uuid(n)],f);assert.equal(a.fila(n).reciboId,fijo);
+    assert.equal(c.fixedPaymentState(s,s.fixed[i],2026,12,8).paid,true);s.fixed.forEach((x,j)=>{if(j!==i)assert.deepEqual(copia(x),copia(antes.fixed[j]));});
+    assert(nube.length>0&&nube.every(([m,e])=>m==='setExpenseRecibo'&&e.id===uuid(n)),f);assert.equal(nube[nube.length-1][1].reciboId,fijo);
+    const subidas=nube.length;await a.deshaz();assert.equal(a.ultimo().phrase,txt('as_deshecho'),f);
+    assert.equal(c.fixedPaymentState(a.st.current,a.st.current.fixed[i],2026,12,8).paid,false,f);assert(!a.fila(n).reciboId,f);
+    assert.equal(nube.length,subidas+1,f);assert(!nube[subidas][1].reciboId,f);}});
+await checka('ejecutor: Deshacer no pisa un enlace que ya es otro, ni la cartera de otro dueño',async()=>{
+  for(const cambio of [s=>Object.assign(s,{_historyOwner:'otro-sintetico'}),s=>api.aplicaEnlace(s,propone('el cargo de 25 es la piscina de 40',s).args).state]){
+    const a=await app();a.pide('el cargo de 25 es la piscina');await a.responde(true);const b=a.boton();
+    toca(a,cambio);await pausa(30);const s=a.st.current,subidas=nube.length,n=a.dichos.length;b.props.onClick();await hasta(()=>a.dichos.length>n,'respuesta');
+    assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'));assert.equal(a.st.current,s);assert.equal(nube.length,subidas);}});
+await checka('ejecutor: pasar de un recibo a otro no ofrece Deshacer',async()=>{
+  const a=await app();a.pide('el cargo de 25 es la piscina');await a.responde(true);a.pide('el cargo de 25 es la piscina de 40');await a.responde(true);
+  assert.equal(a.fila(PISCINA).reciboId,'p40');assert(!a.ultimo().extra);});
+await checka('ejecutor: «Sí» a una categoría cambia la fila y los hermanos enseñados, con el setCat de la app',async()=>{
+  const a=await app(),antes=a.st.current;a.pide('pon el cargo de 60 en ropa');await a.responde(true);assert.equal(a.ultimo().phrase,txt('as_hecho'));assert(!a.ultimo().extra);
+  assert.deepEqual(filasTocadas(antes,a.st.current).sort(),[uuid(TIENDA),uuid(TIENDA_VIEJA)].sort());
+  for(const n of [TIENDA,TIENDA_VIEJA]) assert.equal(a.fila(n).category,'ropa');
+  assert.deepEqual(difiere(antes,a.st.current),['catOverrides','catRules','expenses']);
+  assert.deepEqual(nube.map(x=>[x[0],x[1].id]),[['setExpenseCat',uuid(TIENDA)]]);});
+await checka('ejecutor: «Sí» a una cuota marca solo ese cargo',async()=>{
+  const a=await app(),antes=a.st.current;a.pide('el cargo de 150 es la cuota del coche');await a.responde(true);assert.equal(a.ultimo().phrase,txt('as_hecho'));assert(!a.ultimo().extra);
+  assert.deepEqual(filasTocadas(antes,a.st.current),[uuid(COCHE)]);assert.equal(a.fila(COCHE).debtId,'dc');
+  assert.deepEqual(nube.map(x=>[x[0],x[1].id,x[1].debtId]),[['setExpenseDeuda',uuid(COCHE),'dc']]);});
+await checka('ejecutor: si algo cambia con la tarjeta abierta, «Sí» no escribe ni sube',async()=>{
+  for(const [f,n] of ORDENES) for(const [q,fn] of [['importe',cambia(n,{amount:26})],['borrado',s=>{s.expenses=s.expenses.filter(e=>e.id!==uuid(n));return s;}],['dueño',s=>Object.assign(s,{_historyOwner:'otro-sintetico'})]]){
+    const a=await app();a.pide(f);toca(a,fn);await pausa(30);const s=a.st.current;
+    await a.responde(true);assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'),f+' · '+q);assert.equal(a.st.current,s,f+' · '+q);assert.deepEqual(nube,[],f+' · '+q);}});
+/* La carrera de 'setCat': trae su propio 'set', y la comprobación va en otro justo antes. Se mete el
+   cambio en cada hueco posible alrededor del «Sí» y con las tres prioridades de React, y se mira el
+   estado que RECIBE el updater de setCat: si en alguno la propuesta ya no valía, escribió sobre otra cosa. */
+await checka('ejecutor: ningún cambio se cuela entre la comprobación y lo que escribe setCat',async()=>{
+  const micro=n=>async()=>{for(let i=0;i<n;i++)await null;},cuando=[['antes',null],...[0,1,3].map(n=>['micro'+n,micro(n)]),...[0,16].map(n=>['ms'+n,()=>pausa(n)])];
+  const como={normal:(a,fn)=>toca(a,fn),sincrono:(a,fn)=>ReactDOM.flushSync(()=>toca(a,fn)),transicion:(a,fn)=>React.startTransition(()=>toca(a,fn))};
+  const que={categoria:cambia(TIENDA,{category:'ocio'}),hermano:s=>{s.expenses.push(fila(70,'2026-12-06',9,'TIENDA EJEMPLO'));return s;},duenyo:s=>Object.assign(s,{_historyOwner:'otro-sintetico'}),baja:s=>{s.expenses=s.expenses.filter(e=>e.id!==uuid(TIENDA));return s;}};
+  let escritos=0,parados=0;
+  for(const [m,esp] of cuando) for(const p in como) for(const q in que){
+    const caso=[m,p,q].join(' · '),a=await app(),prop=propone('pon el cargo de 60 en ropa',a.st.current);a.pide('pon el cargo de 60 en ropa');
+    const t=a.tarjetas.pop();let puesto;
+    if(!esp){como[p](a,que[q]);t.ok(true);}else{t.ok(true);puesto=esp().then(()=>como[p](a,que[q]));}
+    await puesto;await hasta(()=>a.dichos.length,caso);await pausa(25);
+    for(const s of a.vistosPorSetCat) assert(s._historyOwner==='duenyo-sintetico'&&api.vigente(prop,s,AHORA),'setCat escribió sobre un estado que ya no era el de la tarjeta: '+caso);
+    if(a.vistosPorSetCat.length){escritos++;assert.equal(a.ultimo().phrase,txt('as_hecho'),'escribió y dijo que no: '+caso);assert.equal(nube.length,1,caso);}else{parados++;assert.deepEqual(nube,[],caso);assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'),caso);}
+    assert.notEqual(a.st.current.expenses.find(e=>e.id===uuid(70))?.category,'ropa',caso);}
+  assert(escritos>0&&parados>0,'el banco tiene que dar los dos desenlaces: '+escritos+'/'+parados);});
+await checka('ejecutor: si la ficha está ocupada o Gastos no está montado, no dice «Hecho»',async()=>{
+  const a=await app(),s=a.st.current;a.pendiente.current[uuid(TIENDA)]=true;a.pide('pon el cargo de 60 en ropa');await a.responde(true);
+  assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'));assert.equal(a.st.current,s);assert.deepEqual(nube,[]);
+  A.setCat=null;a.pide('pon el cargo de 60 en ropa');assert.equal(a.tarjetas.length,0);assert.equal(a.ultimo().phrase,txt('as_fuera'));});
+await checka('ejecutor: con React ocupado sube lo que se escribió, no un cálculo aparte',async()=>{
+  const a=await app();a.pide('el cargo de 25 es la piscina');const t=a.tarjetas.pop();
+  toca(a,cambia(CAFE1,{note:'nota sintetica'}));t.ok(true);await hasta(()=>a.dichos.length,'respuesta');await pausa(30);
+  assert.equal(a.ultimo().phrase,txt('as_hecho'));assert.equal(a.fila(CAFE1).note,'nota sintetica');assert.equal(a.fila(PISCINA).reciboId,'p25');assert.equal(nube[0][1].reciboId,'p25');});
+await checka('ejecutor: si React no llega a tiempo, lo que se contestó «no tocado» no se escribe después',async()=>{
+  const a=await app(),set=A.set;let tarde;A.set=u=>{tarde=u;};a.pide('el cargo de 25 es la piscina');a.tarjetas.pop().ok(true);await hasta(()=>a.dichos.length,'respuesta');
+  assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'));const s=a.st.current;set(tarde);await pausa(30);assert.equal(a.st.current,s);assert.deepEqual(nube,[]);});
+await checka('ejecutor: una opción propone, y si ha caducado no abre tarjeta',async()=>{
+  const a=await app();a.pide('pon el cargo de 3 en ocio');const bs=a.ultimo().extra.hijos[0];assert.equal(bs.length,2);assert.equal(a.tarjetas.length,0);
+  bs[1].props.onClick();assert.equal(a.tarjetas.length,1);await a.responde(true);assert.equal(a.fila(CAFE1).category,'ocio');assert.equal(a.fila(CAFE2).category,'bares');
+  toca(a,cambia(CAFE2,{amount:3.95}));await pausa(30);bs[0].props.onClick();assert.equal(a.tarjetas.length,0);assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'));});
+await checka('ejecutor: traspaso y efectivo abren la tarjeta de la app y aquí no se escribe nada',async()=>{
+  const a=await app(),s=a.st.current,x=a.fila(CAJERO);a.pide('el cargo de 80 es una retirada de efectivo');
+  const puede=c.canRecognizeWithdrawal(x,s)&&c.canRecognizeWithdrawal(x);
+  assert.deepEqual(a.retiradas,puede?[uuid(CAJERO)]:[]);assert.equal(a.ultimo().phrase,txt(puede?'as_tarjeta':'as_ha_cambiado'));
+  const p=pide('el cargo de 2.700 es un traspaso',s);a.pide('el cargo de 2.700 es un traspaso');assert.deepEqual(a.propios,p.propuesta?[uuid(SALE)]:[]);
+  await pausa(30);assert.equal(a.tarjetas.length,0);assert.equal(a.st.current,s);assert.deepEqual(nube,[]);assert.equal(a.vistosPorSetCat.length,0);});
+await checka('ejecutor: buscar pinta las filas y crear ofrece la pantalla, sin tarjeta',async()=>{
+  const a=await app();a.pide('busca tienda');assert.equal(a.ultimo().extra.hijos[0].length,2);a.pide('crea un recibo');assert.equal(a.ultimo().action,'receipts');a.pide('crea una meta');assert.equal(a.ultimo().action,'goals');
+  assert.equal(a.tarjetas.length,0);assert(a.dichos.every(d=>d.low===false));});
+raiz.unmount();
 console.log(checks+' checks OK');
