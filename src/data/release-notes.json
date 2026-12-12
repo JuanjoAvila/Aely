@@ -1,5 +1,55 @@
 [
   {
+    "v": "4.26.296",
+    "d": "2026-12-12",
+    "t": {
+      "es": "Pídeselo a Fuvy con tus palabras",
+      "en": "Ask Fuvy in your own words",
+      "ca": "Demana-ho a Fuvy amb les teves paraules"
+    },
+    "items": {
+      "es": [
+        "En «Pregúntame» ya puedes pedir cambios con tus palabras: «el cargo de 25 es la piscina» o «pon el cargo de 60 en ropa».",
+        "Fuvy enseña antes qué va a cambiar y no toca nada hasta que pulsas «Sí».",
+        "También busca movimientos y explica por qué cuenta un cargo, incluso sin conexión."
+      ],
+      "en": [
+        "In «Ask me» you can now ask for changes in your own words: «the 25 charge is the pool» or «put the 60 charge in clothes».",
+        "Fuvy first shows what will change and touches nothing until you tap «Yes».",
+        "It also finds transactions and explains why a charge counts, even offline."
+      ],
+      "ca": [
+        "A «Pregunta’m» ja pots demanar canvis amb les teves paraules: «el càrrec de 25 és la piscina» o «posa el càrrec de 60 a roba».",
+        "Fuvy ensenya abans què canviarà i no toca res fins que prems «Sí».",
+        "També busca moviments i explica per què compta un càrrec, fins i tot sense connexió."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Inicio, botón «?». Escribe «el cargo de <importe> es <un recibo tuyo>» con un cargo de verdad. BIEN: sale «¿Hago esto?» con el cargo, el recibo y si deja de contar; pulsa «No» y no cambia nada. MAL: no sale la tarjeta, no es ese cargo o «No» cambia algo.",
+        "Repítelo y pulsa «Sí». BIEN: dice «Hecho.», en Plan el recibo sale pagado y con «Deshacer» vuelve a pendiente. MAL: el recibo no cambia o «Deshacer» no lo devuelve.",
+        "Escribe «pon el cargo de <importe> en ropa». BIEN: la tarjeta dice la categoría de antes, la nueva y qué más cambia. MAL: falta algo que luego cambia.",
+        "Escribe «el cargo de 25 es un unicornio». BIEN: dice que no ha tocado nada. MAL: propone algo.",
+        "Pon el modo avión y repite el paso 1. BIEN: funciona igual. MAL: no contesta o sale la ayuda de siempre."
+      ],
+      "en": [
+        "Home, «?» button. Type «the <amount> charge is <one of your bills>» with a real charge. RIGHT: «Shall I do this?» appears with the charge, the bill and whether it stops counting; tap «No» and nothing changes. WRONG: no card, a different charge, or «No» changes something.",
+        "Do it again and tap «Yes». RIGHT: it says «Done.», the bill shows as paid in Plan and «Undo» sets it back to pending. WRONG: the bill does not change or «Undo» does not bring it back.",
+        "Type «put the <amount> charge in clothes». RIGHT: the card shows the old category, the new one and what else changes. WRONG: something changes that the card did not mention.",
+        "Type «the 25 charge is a unicorn». RIGHT: it says nothing changed. WRONG: it suggests something.",
+        "Turn on airplane mode and repeat step 1. RIGHT: it works the same. WRONG: no answer, or the usual help appears."
+      ],
+      "ca": [
+        "Inici, botó «?». Escriu «el càrrec de <import> és <un rebut teu>» amb un càrrec de veritat. BÉ: surt «Faig això?» amb el càrrec, el rebut i si deixa de comptar; prem «No» i no canvia res. MALAMENT: no surt la targeta, no és aquell càrrec o «No» canvia alguna cosa.",
+        "Repeteix-ho i prem «Sí». BÉ: diu «Fet.», a Pla el rebut surt pagat i amb «Desfer» torna a pendent. MALAMENT: el rebut no canvia o «Desfer» no el torna.",
+        "Escriu «posa el càrrec de <import> a roba». BÉ: la targeta diu la categoria d'abans, la nova i què més canvia. MALAMENT: falta alguna cosa que després canvia.",
+        "Escriu «el càrrec de 25 és un unicorn». BÉ: diu que no ha tocat res. MALAMENT: proposa alguna cosa.",
+        "Posa el mode avió i repeteix el pas 1. BÉ: funciona igual. MALAMENT: no contesta o surt l'ajuda de sempre."
+      ]
+    }
+  },
+  {
     "v": "4.26.295",
     "d": "2026-12-12",
     "t": {

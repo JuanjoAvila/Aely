@@ -919,7 +919,7 @@ Se piden con la primera pregunta y el SW los precachea, así que valen sin conex
   (`linkFixedPayment`, `marcarCuotaAMano`, `setCat`…): no hay otra regla de dinero que mantener.
 - Nada se escribe sin el «Sí» de `askConfirm`, que enumera lo que cambia. Entre la tarjeta y el «Sí»
   puede entrar el banco o el otro móvil: `vigente` se repite justo antes de escribir y, si algo de lo
-  enseñado ya es distinto, no se toca nada y se dice.
+  enseñado (o la categoría del cargo) ya es distinto, no se toca nada y se dice.
 - Una palabra sin entender, una negación o dos órdenes juntas frenan la orden. Varios cargos posibles
   se ofrecen para elegir; nunca se adivina.
 - La frase no sale del móvil, tampoco para avisar de lo que no se entendió.

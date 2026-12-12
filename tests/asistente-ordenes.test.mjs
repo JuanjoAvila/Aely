@@ -136,6 +136,14 @@ check('importes: miles, decimales y ventana de 60 días',()=>{
   const s=estado();s.expenses.push(fila(60,'2026-12-01',1290.41,'GRANDE EJEMPLO'),fila(61,'2026-08-01',77,'VIEJO EJEMPLO'));
   for(const n of ['1.290,41','1,290.41','1290','1.290 €','1290eur']) assert.equal(propone('pon el cargo de '+n+' en ropa',s).args.expenseId,uuid(60),n);
   dice('pon el cargo de 77 en ropa','as_no_cargo',s);assert.equal(propone('pon el cargo del 1/8 en ropa',s).args.expenseId,uuid(61));});
+check('importe con signo menos: no propone un cargo que sale, y sin signo sigue igual (es/en/ca)',()=>{
+  for(const [l,f] of [['es','el cargo de -25 es la piscina'],['es','el de -25,00 € es la piscina'],['es','el cargo de −25 es la piscina'],['es','el cargo de -€25 es la piscina'],['es','pon el cargo de -60 en ropa'],['es','el cargo de -150 es la cuota del coche'],
+    ['en','the -25 charge is the pool'],['ca','el càrrec de -25 és la piscina']]){habla(l);dice(f,'as_no_cargo');}
+  habla('es');dice('¿por qué cuenta el cargo de -230,50?','as_no_cargo');dice('el cargo de 25 es la piscina de -25','as_no_recibo');
+  // Lo que la app guarda en negativo es lo que entra: con su signo se encuentra, y sin él también.
+  for(const f of ['busca el cargo de -1500','busca el cargo de 1500']) assert.equal(pide(f).frase.k,'as_buscar_entra',f);
+  // Un guion que separa no es un signo.
+  for(const f of ['el cargo de 25 - es la piscina','el cargo - 25 € - es la piscina','el cargo de +25 es la piscina']) assert.equal(propone(f).args.expenseId,uuid(PISCINA),f);});
 check('vigente: si cambia lo que enseñaba la tarjeta, no se escribe',()=>{
   for(const f of ['el cargo de 25 es la piscina','pon el cargo de 60 en ropa','el cargo de 150 es la cuota del coche']){
     const s=estado(),p=propone(f,s);assert.deepEqual(copia(api.vigente(p,s,AHORA)),p,f);
@@ -230,7 +238,7 @@ await checka('ejecutor: «Sí» a una cuota marca solo ese cargo',async()=>{
   assert.deepEqual(filasTocadas(antes,a.st.current),[uuid(COCHE)]);assert.equal(a.fila(COCHE).debtId,'dc');
   assert.deepEqual(nube.map(x=>[x[0],x[1].id,x[1].debtId]),[['setExpenseDeuda',uuid(COCHE),'dc']]);});
 await checka('ejecutor: si algo cambia con la tarjeta abierta, «Sí» no escribe ni sube',async()=>{
-  for(const [f,n] of ORDENES) for(const [q,fn] of [['importe',cambia(n,{amount:26})],['borrado',s=>{s.expenses=s.expenses.filter(e=>e.id!==uuid(n));return s;}],['dueño',s=>Object.assign(s,{_historyOwner:'otro-sintetico'})]]){
+  for(const [f,n] of ORDENES) for(const [q,fn] of [['importe',cambia(n,{amount:26})],['categoría',cambia(n,{category:'ocio'})],['borrado',s=>{s.expenses=s.expenses.filter(e=>e.id!==uuid(n));return s;}],['dueño',s=>Object.assign(s,{_historyOwner:'otro-sintetico'})]]){
     const a=await app();a.pide(f);toca(a,fn);await pausa(30);const s=a.st.current;
     await a.responde(true);assert.equal(a.ultimo().phrase,txt('as_ha_cambiado'),f+' · '+q);assert.equal(a.st.current,s,f+' · '+q);assert.deepEqual(nube,[],f+' · '+q);}});
 /* La carrera de 'setCat': trae su propio 'set', y la comprobación va en otro justo antes. Se mete el

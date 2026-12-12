@@ -82,8 +82,10 @@
         const x=new Date(Y,d>D?M-2:M-1,1);
         return dia(d,x.getMonth()+1,x.getFullYear());
       })
-      .replace(/(^|[^a-z0-9#.,])[-+]?(\d[\d.,]*\d|\d)(?![a-z\d])(?:\s*€)?/g,function(tal,a,n){
+      .replace(/(^|[^a-z0-9#.,])[-+]?(\d[\d.,]*\d|\d)(?![a-z\d])(?:\s*€)?/g,function(tal,a,n,i,todo){
         const v=numeroDe(n); if(!v){ mala=true; return a+" "; }
+        // El menos pegado al número es su signo; con espacio («25 - es…») es un guion que separa.
+        v.menos=/(?:^|[^a-z0-9])[-−–]€?$/.test(todo.slice(0,i+tal.indexOf(n)));
         nums.push(v); return a+" #n"+(nums.length-1)+" ";
       });
     return {toks:s.replace(/[,;:]/g," | ").match(/#[dn]\d+|\||[a-z0-9]+/g)||[], fechas:fechas, nums:nums, mala:mala, plano:s};
@@ -96,7 +98,8 @@
   const nombreDe=function(x){ return x.merchant||x.obName||""; };
   const cargoTxt=function(x){ return [eur(Math.abs(Number(x.amount)||0)),fmtIsoCorto(diaDe(x)),nombreDe(x)].filter(Boolean).join(" · "); };
   // «112» vale para 112,67; con decimales, el céntimo exacto.
-  const casaNum=function(n,importe){ const c=Math.round(Math.abs(Number(importe))*100); return n.exacto?c===n.cent:Math.floor(c/100)*100===n.cent; };
+  // «-25» no es el cargo de 25: lo que sale se guarda en positivo, y en negativo solo lo que entra.
+  const casaNum=function(n,importe){ if(n.menos&&!(Number(importe)<0)) return false; const c=Math.round(Math.abs(Number(importe))*100); return n.exacto?c===n.cent:Math.floor(c/100)*100===n.cent; };
   function vivos(s, ahora, sinVentana, conDudosos){
     const del=expenseDeletedSet(s), hoy=msDia(isoLocal(new Date(ahora)));
     return (s.expenses||[]).filter(function(x){
@@ -196,7 +199,8 @@
     // Visto desde el mes siguiente, hoy es un día negativo, y así lo cuenta `fixedPaymentAdelantado`.
     const meses=[0,1].map(function(k){ const d=new Date(h.getFullYear(),h.getMonth()+k,1); return {y:d.getFullYear(),m:d.getMonth()+1,today:h.getDate()-(k?new Date(h.getFullYear(),h.getMonth()+1,0).getDate():0)}; });
     if(meses.some(function(q){ return reciboPagadoCon(fixedPaymentState(s,f,q.y,q.m,q.today))===id; })) return no("as_ya_enlazado",v,true);
-    const args={expenseId:x.id,fixedId:f.id,fromId:null,modo:"enlazar",y:t0.y,m:t0.m,today:t0.today};
+    // `antes` no se enseña ni se usa al escribir: es para que `vigente` note que la ficha ya es otra.
+    const args={expenseId:x.id,fixedId:f.id,fromId:null,modo:"enlazar",antes:x.category,y:t0.y,m:t0.m,today:t0.today};
     if(fromId!=null){
       if(!(s.fixed||[]).some(function(r){ return r&&r.id===fromId; })) return no("as_no_admite",v,true);
       args.modo="cambiar"; args.fromId=fromId;
