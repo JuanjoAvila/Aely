@@ -129,6 +129,7 @@ const steps = [
   ["f937-cargos-ficha", ["node", "tests/f937-cargos-ficha.test.mjs"]],
   ["f937-recibo-adelantado", ["node", "tests/f937-recibo-adelantado.test.mjs"]],
   ["f937b-traspaso-tarjeta", ["node", "tests/f937b-traspaso-tarjeta.test.mjs"]],
+  ["asistente-ordenes", ["node", "tests/asistente-ordenes.test.mjs"]],
   ["payment-presentation", ["node", "tests/payment-presentation.test.mjs"]],
 
   ["gastos-periodo", ["node", "tests/gastos-periodo.test.mjs"]],
