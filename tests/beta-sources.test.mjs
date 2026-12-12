@@ -8,9 +8,9 @@ import {crearRepartoBetaSources} from "../scripts/unit-shards.mjs";
 // Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
 // (ver scripts/shas-reescritura.mjs); lo vivo y los literales de aquí ya llevan los nuevos.
 const gitShowHistorico=(args,opts)=>conShasReescritos(execFileSync("git",args,opts));
-// Los dos módulos se importan DESPUÉS de registrar el hook de cachés (ver tests/helpers/beta-memo-hook.mjs: sin él
+// Los dos módulos se importan DESPUÉS de registrar el hook de cachés (ver scripts/beta-memo-hook.mjs: sin él
 // este fichero tarda horas y no se puede tocar beta-source-code.mjs sin mover huellas de dos descriptores).
-register("./helpers/beta-memo-hook.mjs",import.meta.url);
+register("../scripts/beta-memo-hook.mjs",import.meta.url);
 const {logicFunctions,scopeDependencies,mutateLogic,logicCalls,benignCalls,logicData,logicReads,scopeText,scopeDataDependencies,mutateData,benignData,codeMask,objectMembers}=await import("../scripts/beta-source-code.mjs");
 const { betaRevision, betaNotes, betaDelivery, betaHistorical, betaCompatible, betaArchived, betaScopeSource }=await import("../scripts/beta-revisions.mjs");
 

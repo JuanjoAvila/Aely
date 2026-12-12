@@ -39,16 +39,20 @@ export function matrizCompleta(names, prefijo) {
   return true;
 }
 
+/** Rendimiento: un solo job (hasta el 12/12/2026) o su matriz entera (E2E_PERF_SHARDS). */
+export function perfCompleto(names) { return names.includes("e2e-perf") || matrizCompleta(names, "e2e-perf"); }
+
 /** @param {{name:string, conclusion:string|null}[]} jobs @returns {{ok:boolean, motivo:string}} */
 export function veredictoJobs(jobs) {
   if (!Array.isArray(jobs) || !jobs.length) return { ok: false, motivo: "sin jobs" };
   const malos = jobs.filter((j) => j.conclusion !== "success");
   if (malos.length) return { ok: false, motivo: "jobs sin success: " + malos.map((j) => j.name + "=" + j.conclusion).join(", ") };
   const names = jobs.map((j) => j.name);
-  for (const n of ["plan", "beta", "tests", "e2e-perf"]) if (!names.includes(n)) return { ok: false, motivo: "falta el job " + n };
+  for (const n of ["plan", "beta", "tests"]) if (!names.includes(n)) return { ok: false, motivo: "falta el job " + n };
   if (!names.includes("unit") && !matrizCompleta(names, "unit")) return { ok: false, motivo: "unitarios incompletos" };
   if (!matrizCompleta(names, "beta-sources")) return { ok: false, motivo: "beta-sources incompleto" };
   if (!matrizCompleta(names, "e2e")) return { ok: false, motivo: "e2e incompleto" };
+  if (!perfCompleto(names)) return { ok: false, motivo: "e2e-perf incompleto" };
   return { ok: true, motivo: "todos los jobs en verde" };
 }
 
@@ -134,7 +138,7 @@ export function veredictoPromote(run, jobs) {
   if (!Array.isArray(jobs)) return { ok: false, motivo: "sin jobs" };
   const names = jobs.filter((j) => j.conclusion === "success").map((j) => j.name);
   if (!names.includes("verificar")) return { ok: false, motivo: "verificar no salió verde" };
-  if (!names.includes("e2e-perf")) return { ok: false, motivo: "falta e2e-perf" };
+  if (!perfCompleto(names)) return { ok: false, motivo: "e2e-perf incompleto" };
   for (const p of ["unit", "beta-sources", "e2e"]) if (!matrizCompleta(names, p)) return { ok: false, motivo: p + " incompleto o no verde" };
   return { ok: true, motivo: "suite del promote en verde" };
 }

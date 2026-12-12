@@ -4,7 +4,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
-import { trozoE2E, argsWorkersE2E } from "./e2e-shards.mjs";
+import { trozoE2E, trozoPerf, esPerf, argsWorkersE2E } from "./e2e-shards.mjs";
 import { correPaso } from "./paso-con-plazo.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -35,7 +35,7 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
                    scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
      beta-sources  build + solo beta-sources (con --shard, su parte por peso: crearRepartoBetaSources)
      e2e           build + e2e funcionales (con --shard, su trozo por peso: scripts/e2e-shards.mjs)
-     e2e-perf      build + e2e de rendimiento, con un worker */
+     e2e-perf      build + e2e de rendimiento, con un worker (con --shard, sus ficheros: trozoPerf) */
 function argOf(name) {
   const eq = process.argv.find((a) => a.startsWith(name + "="));
   if (eq) return eq.slice(name.length + 1);
@@ -49,7 +49,7 @@ if (!PARTS.includes(part)) { console.error("--part tiene que ser " + PARTS.join(
 const shardOk = /^(\d+)\/(\d+)$/.exec(shard);
 if (shard && (!shardOk || +shardOk[1] < 1 || +shardOk[1] > +shardOk[2])) { console.error("--shard va como i/N con 1 ≤ i ≤ N (llegó «" + shard + "»)"); process.exit(2); }
 // Un trozo sin --part no tiene sentido: «la suite entera, pero un octavo» sería un verde a medias.
-if (shard && !["unit", "beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources o --part=e2e"); process.exit(2); }
+if (shard && !["unit", "beta-sources", "e2e", "e2e-perf"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources, --part=e2e o --part=e2e-perf"); process.exit(2); }
 // --list: dice qué pasos correría este trozo (JSON) y sale sin build ni tests. Lo usa
 // tests/ci-rapida.test.mjs para comprobar que la unión de los trozos es la suite entera.
 const listOnly = process.argv.includes("--list");
@@ -172,6 +172,7 @@ const steps = [
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
   ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
+  ["ci-reparto-e2e", ["node", "tests/ci-reparto-e2e.test.mjs"]],
   ["paso-con-plazo", ["node", "tests/paso-con-plazo.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
   // La suite de Pages puede durar más que el antiguo tope de diez minutos del promote.
@@ -564,8 +565,19 @@ const runSteps = part === "all" ? planSteps
   : part === "beta-sources" ? planSteps.filter(([name]) => name === "beta-sources")
   : [];
 const runDeno = denoEnPlan && (part === "all" || (part === "unit" && (!unitMios || unitMios.has("ingest-deno"))));
+/* Specs que abre este trozo: lo mismo para correr que para --list (tests/ci-reparto-e2e.test.mjs
+   comprueba sobre esta lista que la unión de los trozos es la suite entera). */
+const e2eSpecs = part === "unit" || part === "beta-sources" || plan.playwright === false || plan.e2e === "none" ? []
+  : plan.e2e === "all" || !plan.e2e
+    ? fs.readdirSync(path.join(root, "e2e"), { recursive: true })
+      .filter(p => p.endsWith(".spec.mjs")).map(p => "e2e/" + p.replaceAll("\\", "/"))
+    : plan.e2e;
+const e2eGroups = [
+  ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(e2eSpecs.filter(p => !esPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
+  ...(part !== "e2e" ? [["playwright-perf", trozoPerf(e2eSpecs.filter(esPerf), part === "e2e-perf" ? shard : ""), ["--workers=1"]]] : []),
+];
 if (listOnly) {
-  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno }));
+  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno, e2e: e2eGroups.flatMap(([, s]) => s) }));
   process.exit(0);
 }
 
@@ -650,10 +662,6 @@ if (!e2ePart) {
   console.log("\n── playwright-e2e ── (otro trozo)");
 } else if (!failed && plan.playwright !== false && plan.e2e !== "none") {
   console.log("\n── playwright-e2e ──");
-  const specs = plan.e2e === "all" || !plan.e2e
-    ? fs.readdirSync(path.join(root, "e2e"), { recursive: true })
-      .filter(p => p.endsWith(".spec.mjs")).map(p => "e2e/" + p.replaceAll("\\", "/"))
-    : plan.e2e;
   /* `npx playwright` depende de los wrappers de node_modules/.bin, y en este repo faltan en
      varias maquinas (Windows incluido): el runner respondia «"playwright" no se reconoce como un
      comando» y marcaba FAILED sin haber ejecutado un solo e2e. Eso es peor que un rojo: parece
@@ -669,15 +677,11 @@ if (!e2ePart) {
   // Las mediciones con CPU frenada competían con otros tres navegadores: scroll→swipe
   // daba 108/109 ms en dos completas y pasaba aislado (15/9). Medir después conserva
   // el umbral real; los funcionales siguen en paralelo y ningún caso del plan se pierde.
-  const isPerf = p => p.replaceAll("\\", "/").endsWith("/tr-emparejado-rendimiento.spec.mjs") || p.replaceAll("\\", "/").endsWith("/dashboard-memo-profile.spec.mjs") || p.replaceAll("\\", "/").endsWith("/inicio-v42-rendimiento.spec.mjs") || /(?:^|\/)rendimiento(?:-(?:tabs|sostenido))?\.spec\.mjs$/.test(p.replaceAll("\\", "/"));
   // El trozo lo decide scripts/e2e-shards.mjs por peso medido, no `--shard` de Playwright (que
   // reparte por número de tests y dejaba un trozo con el doble de tiempo que otro, #535). Un trozo
   // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
-  // Rendimiento NUNCA se trocea: va en su propio job.
-  const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
-    ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
-  ];
+  // Rendimiento va en su propio job, con un worker; su shard reparte FICHEROS entre máquinas, nunca entre vecinos.
+  const groups = e2eGroups;
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");
   const reports = [];
   fs.rmSync(path.join(root, "test-results", "playwright.json"), { force: true });

@@ -1,4 +1,8 @@
-// Hook de carga SOLO para tests/beta-sources.test.mjs (se registra desde ahí).
+// Hook de carga para tests/beta-sources.test.mjs y scripts/build-app.mjs (cada uno lo registra antes de importar).
+//
+// build-app entró el 2026-12-12: `betaDelivery` recalcula la huella de cada descriptor sobre los mismos módulos y
+// eran ~130 de los ~145 s del build, pagados en CADA uno de los 19 trozos de la CI de beta y otra vez al publicar.
+// tests/ci-reparto-e2e.test.mjs comprueba que con y sin caché sale exactamente lo mismo.
 //
 // Por qué existe: ese fichero llegó a 2,4 h en la CI de beta (2026-10-20; ~64 min en local). Cada catálogo
 // histórico recalcula el cierre de lectores de ~95 descriptores y «cada dato leído» muta 3.414 datos, y cada
@@ -12,7 +16,7 @@
 // Por qué un hook y no editar el módulo: beta-source-code.mjs es parte del alcance de dos descriptores
 // (beta-panel-veredictos, ops-0410-panel-cola). Tocarlo movería sus huellas y obligaría a reabrir la lista
 // cerrada de cada catálogo. Aquí el fichero queda byte a byte igual y el cambio vive solo en memoria, dentro
-// de la corrida del test. Si alguien reescribe esas líneas, el hook ABORTA en vez de seguir sin parchear.
+// de la corrida que lo registra. Si alguien reescribe esas líneas, el hook ABORTA en vez de seguir sin parchear.
 //
 // Qué cambia: nada observable. Las cachés siguen indexadas por el CONTENIDO del texto (un mutante o un fichero
 // distinto es otro texto y se analiza de cero) y la validez de sintaxis por el digest del trozo (compilar es una
@@ -97,15 +101,15 @@ export async function load(url,context,nextLoad){
   let source=String(result.source).replace(/\r\n/g,"\n");
   // Va ANTES de inyectar la caché, que a su vez contiene el único new vm.Script que debe quedar.
   const compilaciones=source.split("new vm.Script(");
-  if(compilaciones.length!==6)throw new Error("beta-memo-hook: se esperaban 5 compilaciones y hay "+(compilaciones.length-1)+". Actualiza tests/helpers/beta-memo-hook.mjs");
+  if(compilaciones.length!==6)throw new Error("beta-memo-hook: se esperaban 5 compilaciones y hay "+(compilaciones.length-1)+". Actualiza scripts/beta-memo-hook.mjs");
   source=compilaciones.join("validScript(");
   for(const [antes,despues] of CAMBIOS){
-    if(source.split(antes).length!==2)throw new Error("beta-memo-hook: el módulo cambió y el parche ya no encaja ("+antes.slice(0,60)+"…). Actualiza tests/helpers/beta-memo-hook.mjs");
+    if(source.split(antes).length!==2)throw new Error("beta-memo-hook: el módulo cambió y el parche ya no encaja ("+antes.slice(0,60)+"…). Actualiza scripts/beta-memo-hook.mjs");
     source=source.replace(antes,()=>despues);
   }
   for(const [antes,despues,veces] of LECTURAS_UNICAS){
     const trozos=source.split(antes);
-    if(trozos.length!==veces+1)throw new Error("beta-memo-hook: se esperaban "+veces+" × "+antes+" y hay "+(trozos.length-1)+". Actualiza tests/helpers/beta-memo-hook.mjs");
+    if(trozos.length!==veces+1)throw new Error("beta-memo-hook: se esperaban "+veces+" × "+antes+" y hay "+(trozos.length-1)+". Actualiza scripts/beta-memo-hook.mjs");
     source=trozos.join(despues);
   }
   source+=AYUDANTES;

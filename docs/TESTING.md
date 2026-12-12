@@ -1236,7 +1236,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
 
 - `.github/workflows/test.yml` — push/PR a **main**: suite **entera**, repartida en paralelo
   desde el 8/11/2026 (ver «Trozos» abajo): `unit` (build + unitarios + Deno + privacidad, sin
-  beta-sources), `beta-sources (i/4)`, `e2e i/8` + `e2e-perf`, y el veredicto en `test`, que solo
+  beta-sources), `beta-sources (i/4)`, `e2e i/6` + `e2e-perf i/2`, y el veredicto en `test`, que solo
   sale verde si salen todos. Las matrices van escritas a mano y `tests/relevant-tests` comprueba
   que cuadran con `E2E_SHARDS` / `BETA_SOURCES_SHARDS`.
 - `.github/workflows/promote-beta.yml` — al subir a producción: suite **entera**, todavía **en
@@ -1280,8 +1280,9 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
-  los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
-  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 7).
+  los de rendimiento, con un worker; desde el 12/12/2026 en dos máquinas (`--shard` reparte ficheros
+  enteros, nunca pone vecinos). Cuántos shards: `ciJobs()` en
+  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 6).
   **Velocidad de la CI de beta (3/12/2026, objetivo <15 min).** Los e2e funcionales corren con
   4 workers en CI (`MC_E2E_WORKERS=4` en beta.yml, test.yml y promote-beta.yml; Playwright ponía 2
   en los runners de 4 vCPU) y rendimiento sigue con 1. Los specs más largos (`E2E_PARALELOS` en
@@ -1291,6 +1292,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   Actions en la cuenta: con 21, uno esperaba en cola y la CI llegaba a 22 min). Ni la caché de
   `node_modules`/Chromium ni compartir el build como artefacto ganan nada aquí: `npm ci` y el
   Chromium son 10-40 s por job, y un job previo de build dejaría las 19 máquinas paradas 3 min.
+  **12/12/2026:** de cada job, 120-220 s eran `build-app` recalculando huellas de beta sobre los mismos
+  módulos; ahora registra las cachés de `scripts/beta-memo-hook.mjs` (salida idéntica byte a byte) y
+  baja a segundos, también al publicar. Son 19 jobs a la vez (3 + 8 + 6 + 2).
+  `tests/ci-reparto-e2e.test.mjs` comprueba que la unión de los trozos es cada spec una sola vez.
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
   los e2e). Ahora corren igual y el rojo de `tests` dice cuál de los trozos falló.
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras
