@@ -4905,6 +4905,13 @@ function mcBetaLog(p){
 
 var _mcSentryReady=false;
 var _mcSentryQueue=[];
+/* El interruptor «Enviar diagnóstico y uso» de Ajustes promete «apágalo y no se envía nada», y
+   Sentry iba por libre: solo miraba el DSN, que CI inyecta en beta y producción (#826 fila 19).
+   Se mira aquí y en beforeSend porque Sentry, una vez iniciado, captura por su cuenta los errores
+   globales sin pasar por mcCaptureError. Sin localStorage (tests en vm) cuenta como encendido. */
+function mcTelemetriaOff(){
+  try{ return localStorage.getItem("aely_telemetria_off")==="1"; }catch(e){ return false; }
+}
 function mcInitSentry(){
   if(!CONFIG.SENTRY_DSN || typeof Sentry==="undefined") return;
   try{
@@ -4917,7 +4924,7 @@ function mcInitSentry(){
       autoSessionTracking: false,
       beforeBreadcrumb: function(){ return null; },
       beforeSendTransaction: function(){ return null; },
-      beforeSend: mcSentryEvent
+      beforeSend: function(ev){ return mcTelemetriaOff() ? null : mcSentryEvent(ev); }
     });
     _mcSentryReady=true;
     while(_mcSentryQueue.length){
@@ -4945,7 +4952,7 @@ function mcLoadSentryDeferred(){
 
 function mcCaptureError(err, ctx){
   try{
-    if(!CONFIG.SENTRY_DSN) return;
+    if(!CONFIG.SENTRY_DSN || mcTelemetriaOff()) return;
     const safe=mcSafeError(err);
     if(typeof Sentry!=="undefined"&&_mcSentryReady){ Sentry.captureException(safe); return; }
     // Cola corta: un error justo al abrir no se pierde si Sentry aún está bajando.
