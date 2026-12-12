@@ -155,6 +155,7 @@ const steps = [
   ["aely-logo-unico", ["node", "tests/aely-logo-unico.test.mjs"]],
   ["release-notes-max", ["node", "tests/release-notes-max.test.mjs"]],
   ["beta-tandas-vacias", ["node", "tests/beta-tandas-vacias.test.mjs"]],
+  ["beta-pruebas-cada-beta", ["node", "tests/beta-pruebas-cada-beta.test.mjs"]],
   ["beta-veredictos", ["node", "tests/beta-veredictos.test.mjs"]],
   ["listo-actor", ["node", "tests/listo-actor.test.mjs"]],
   ["beta-sources", ["node", "tests/beta-sources.test.mjs"]],

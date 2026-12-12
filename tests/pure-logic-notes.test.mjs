@@ -21,8 +21,11 @@ try {
   const raw = JSON.parse(read(notesPath, "utf8"));
   assert.equal(actual.length, raw.length);
   assert.equal(actual[0].v, raw[0].v);
-  assert.equal(actual.flatMap(n=>n.tandas||[]).length,raw.flatMap(n=>n.tandas||[]).length,"no inventa ni pierde tandas");
-  assert.ok(actual.flatMap(n=>n.tandas||[]).every(g=>g.codigo), "toda revisión materializa su identidad completa");
+  // Las automáticas (12/12) solo nacen en notas con `tandas:[]`: una por nota y sin alcance.
+  const autos=actual.filter(n=>(n.tandas||[]).some(g=>g.auto));
+  assert.ok(autos.every(n=>n.tandas.length===1&&!raw.find(r=>r.v===n.v).tandas.length),"la automática no se mezcla con tandas escritas");
+  assert.equal(actual.flatMap(n=>n.tandas||[]).filter(g=>!g.auto).length,raw.flatMap(n=>n.tandas||[]).length,"no inventa ni pierde tandas");
+  assert.ok(actual.flatMap(n=>n.tandas||[]).every(g=>g.codigo||g.auto), "toda revisión materializa su identidad completa");
   assert.equal(reads, 1);
   assert.equal(cli.RELEASE_NOTES, actual);
   assert.equal(vm.runInNewContext("RELEASE_NOTES", cli), actual, "los globales del monolito ven el mismo histórico");
