@@ -41484,6 +41484,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -56145,6 +56153,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -61261,6 +61277,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -61808,6 +61832,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -95403,6 +95435,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "applyTextSize"
       },
       {
@@ -102865,6 +102905,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "applyTextSize"
       },
       {
@@ -110319,6 +110367,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -113446,6 +113502,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "langPackReady"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -117068,6 +117132,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -219570,6 +219642,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "applyTextSize"
       },
       {
@@ -222158,6 +222238,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -232147,6 +232235,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "applyTextSize"
       },
       {
@@ -237642,6 +237738,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "applyTextSize"
       },
       {
@@ -241522,6 +241626,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -246294,6 +246406,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
