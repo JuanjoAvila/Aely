@@ -1,5 +1,26 @@
 [
   {
+    "v": "4.26.295",
+    "d": "2026-12-12",
+    "t": {
+      "es": "La app pasa a llamarse Fuvy",
+      "en": "The app is now called Fuvy",
+      "ca": "L'app passa a dir-se Fuvy"
+    },
+    "items": {
+      "es": [
+        "La app pasa a llamarse Fuvy. Todo lo demás sigue igual: tus datos, tu cuenta y cómo se usa."
+      ],
+      "en": [
+        "The app is now called Fuvy. Everything else stays the same: your data, your account and how it works."
+      ],
+      "ca": [
+        "L'app passa a dir-se Fuvy. Tota la resta continua igual: les teves dades, el teu compte i com es fa servir."
+      ]
+    },
+    "tandas": []
+  },
+  {
     "v": "4.26.294",
     "d": "2026-12-12",
     "t": {

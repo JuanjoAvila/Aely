@@ -103,7 +103,8 @@ await t("sano: 200 con título, REST 2xx y OPTIONS de la función sin 5xx", asyn
 await t("un 401 de la función no es caída; un 5xx sí", async () => {
   const fetchImpl = async (url) => {
     if (String(url) === VERSION_URL) return respuesta(200, VERSION_JSON);
-    if (String(url) === APP_URL) return respuesta(200, "<title>Aely</title>");
+    // Con el nombre nuevo (Fuvy, 12/12/2026): el resto de casos siguen con Aely, así quedan los dos.
+    if (String(url) === APP_URL) return respuesta(200, "<title>Fuvy</title>");
     if (String(url).includes("/rest/v1/")) return respuesta(200, "{}");
     return respuesta(401, "unauthorized");
   };

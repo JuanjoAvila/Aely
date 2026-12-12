@@ -21,7 +21,7 @@ async function start(page,lang,previous=false,fixed){
     expect(prior.origin).toBe(new URL(test.info().project.use.baseURL).origin);
     expect(prior.pathname).toMatch(/^\/privacy(?:\.html)?$/);
     expect(prior.search).toBe("");expect(prior.hash).toBe("");
-    await expect(page).toHaveTitle("Privacidad — Aely");
+    await expect(page).toHaveTitle("Privacidad — Fuvy");
     await expect(page.getByRole("heading",{name:"Privacidad y datos",exact:true})).toBeVisible();
   }
   await page.goto("/");

@@ -20,9 +20,9 @@ test("sin nombre: el correo, con la misma regla que el nombre", () => {
   assert.equal(avatarIniciales("", "e2e@test.local"), "E");
   assert.equal(avatarIniciales(null, "juan.avila@test.local"), "JA");
 });
-test("sin nada: «A» de Aely, nunca «MC»", () => {
-  assert.equal(avatarIniciales("", ""), "A");
-  assert.equal(avatarIniciales(null, null), "A");
+test("sin nada: «F» de Fuvy, nunca «MC»", () => {
+  assert.equal(avatarIniciales("", ""), "F");
+  assert.equal(avatarIniciales(null, null), "F");
 });
 test("Inicio, Perfil y Ajustes usan la función, no reglas propias", () => {
   const leer = (f) => fs.readFileSync(new URL("../src/modules/" + f, import.meta.url), "utf8");

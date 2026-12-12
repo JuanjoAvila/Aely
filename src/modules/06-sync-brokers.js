@@ -649,7 +649,7 @@ function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&w
 // Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
 function trNotifyApproved(){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Aely", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();

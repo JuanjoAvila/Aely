@@ -22,7 +22,7 @@ Columnas: **R** = recogido (sale del móvil a nuestro servidor), **C** = compart
 en el sentido de Play (no cuenta el encargado que trata por cuenta nuestra ni lo que el usuario
 pide expresamente), **Opc.** = el usuario puede usar la app sin darlo.
 
-| Tipo en Play | Qué es en Aely | R | C | Fin | Opc. | Borrable | Fuente en código |
+| Tipo en Play | Qué es en Fuvy | R | C | Fin | Opc. | Borrable | Fuente en código |
 |---|---|---|---|---|---|---|---|
 | Info personal → Correo | Correo de la cuenta | Sí | No | Gestión de cuenta | Sí (la app funciona sin sesión, solo local) | Sí | `00-core.js` `signUpPassword`, `signInWithOtp` |
 | Info financiera → Info de pagos / Otra info financiera | Cartera: cuentas, saldos, inversiones, deudas, presupuesto | Sí | No | Funcionalidad de la app | Sí (solo local sin sesión) | Sí | `00-core.js` `pullState`/push |
