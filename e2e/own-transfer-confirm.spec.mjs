@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {seedLoggedInDashboard,dismissNews,FIXTURE_NOW,installFixtureClock,gastosAbreGasto} from './fixtures.mjs';
-
+// En modo parallel (CI de beta <15 min, 12/12/2026): cada test monta su propio estado y en modo
+// normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
+test.describe.configure({mode:"parallel"});
 const owner='e2e-user';
 const out={id:'550e8400-e29b-41d4-a716-446655440001',date:new Date(FIXTURE_NOW).toISOString(),merchant:'Envío sintético a otra cuenta',amount:80,category:'otros',source:'ob',ent:'caixabank',obAcc:'fixture-a',extId:'fixture-out'};
 const incoming={...out,id:'550e8400-e29b-41d4-a716-446655440002',merchant:'Entrada sintética en cuenta propia',amount:-80,category:'traspaso',ent:'revolut',obAcc:'fixture-b',extId:'fixture-in'};

@@ -115,7 +115,7 @@ function LockScreen({onUnlock}){
   const link={background:"none",border:"none",color:"var(--muted)",cursor:"pointer",fontSize:"14px",fontWeight:600,minHeight:44,padding:"10px 16px",marginTop:"4px",fontFamily:"inherit"};
   return React.createElement("div",{style:wrap},
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
-    React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Aely"),
+    React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
     React.createElement("button",{style:btn,onClick:tryUnlock},t("lk_unlockbtn")),
     React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
@@ -1436,7 +1436,8 @@ function betaChecklist(version, prodVersion, prodApk){
       || RELEASE_NOTES[0];
     // Sin red también conserva las tandas modernas anteriores: perder producción no
     // puede quitar A al añadir B ni cambiar su decisión. El legado mantiene su fallback.
-    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo; })
+    // Las automáticas (`auto`, sin alcance) cuentan igual: sin red no se le esconde lo que probar.
+    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo||!!g.auto; })
       && (!/^\d+\.\d+\.\d+$/.test(base)||!mcIsNewer(n.v,base)); });
     // La ronda moderna no sustituye los puntos propios de una versión sin tandas.
     if(one&&round.indexOf(one)<0)round.unshift(one);
@@ -2940,7 +2941,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     React.createElement("div",{className:"v4-set-profile"},
       React.createElement("div",{className:"v4-set-av"}, avatarIniciales(profileOf(state).fullName, meEmail)),
       React.createElement("div",{style:{minWidth:0,flex:1}},
-        React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Aely"),
+        React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Fuvy"),
         React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
         // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
         // dos veces seguidas (captura del iPad, 4/12/2026).
@@ -3455,7 +3456,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     // El canal y las DOS versiones (OTA + APK) se cantan en el pie: si el icono no cambia,
     // aquí se ve al momento si sigues en una APK vieja aunque la web ya esté al día (2026-07-26).
     React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
-      "Aely · "+(apkVer
+      "Fuvy · "+(apkVer
         ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
         : ("v"+CONFIG.APP_VERSION))+((typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
   );
@@ -3511,9 +3512,9 @@ function Onboarding({set, onCloud, onSignup}){
   const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
 
   if(step===0) return paso([
-    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Aely"},
+    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Fuvy"},
       React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
-      React.createElement("div",{className:"v4-ob-word"},"Aely")
+      React.createElement("div",{className:"v4-ob-word"},"Fuvy")
     ),
     React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
     React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),

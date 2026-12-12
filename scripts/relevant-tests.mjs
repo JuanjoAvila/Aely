@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UNIT_SHARDS } from "./unit-shards.mjs";
+import { E2E_PERF_SHARDS } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -1157,7 +1158,9 @@ export function planFromFiles(files) {
 /* 8 → 7 (3/12/2026): Actions deja 20 jobs a la vez en la cuenta. Con beta + 3 unit + 8 beta-sources +
    8 e2e + rendimiento eran 21 y uno esperaba a que acabase otro (run 46990970310: el e2e 8/8 salió a
    los 7 min y fue el más tardío). Con 4 workers por máquina (argsWorkersE2E) 7 trozos bastan. */
-export const E2E_SHARDS = 7;
+/* 7 → 6 (12/12/2026): esa máquina la usa el segundo trozo de rendimiento (E2E_PERF_SHARDS), que era
+   el suelo de la CI. Siguen siendo 19 a la vez, con uno de margen. */
+export const E2E_SHARDS = 6;
 // 4 → 8 (1/12/2026): con 4, el trozo más lento de un plan completo llegaba a 36 min (run 45759256790)
 // y era el cuello de toda la CI de beta. Los unitarios van en UNIT_SHARDS trozos (scripts/unit-shards.mjs).
 export const BETA_SOURCES_SHARDS = 8;
@@ -1177,7 +1180,9 @@ export function ciJobs(plan, specsEnDisco) {
     const count = plan.e2e === "all" || !plan.e2e ? specsEnDisco : plan.e2e.length;
     const n = Math.min(E2E_SHARDS, Math.max(1, Math.ceil(count / 12)));
     for (let i = 1; i <= n; i++) e2e.push({ part: "e2e", shard: i + "/" + n });
-    e2e.push({ part: "e2e-perf", shard: "" });
+    // Un plan acotado trae como mucho un par de specs de rendimiento: una máquina basta.
+    if (plan.e2e === "all" || !plan.e2e) for (let i = 1; i <= E2E_PERF_SHARDS; i++) e2e.push({ part: "e2e-perf", shard: i + "/" + E2E_PERF_SHARDS });
+    else e2e.push({ part: "e2e-perf", shard: "" });
   }
   const bs = betaSources ? Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_SHARDS) : [];
   const unitShards = unit ? Array.from({ length: UNIT_SHARDS }, (_, i) => (i + 1) + "/" + UNIT_SHARDS) : [];

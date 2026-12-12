@@ -16,10 +16,11 @@ export const PESOS = {
   "listo-actor": 291,
   "pull-historico-entero": 209,
   "sync-memoria": 157,
-  "i18n-bundle": 138,
+  "i18n-bundle": 15, // eran 138: casi todo, el build sin cachés (12/12/2026)
   "ingest-deno": 120,
   "beta-veredictos": 102,
   "auth-disposal-fit": 90,
+  "ci-reparto-e2e": 60,
   "inicio-v42": 54,
   "ob-iguales-ordinal": 26,
   "pure-logic-notes": 23,

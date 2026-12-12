@@ -254,6 +254,10 @@ Deudas, mes de Madrid: `deudas-mes-madrid.test.mjs` (12 contratos Node, en el ru
 
 Deudas: `deudas-alargar-plazo.test.mjs` está en el runner Node; `deudas-alargar-plazo.spec.mjs` está en el mapa de `09-tab-debts-goals.js`. Cubre elección explícita, guardado, datos conservados y tres idiomas. [Casos y límites](briefs/deudas-alargar-plazo-20261019.md).
 
+## Las pruebas del panel beta salen solas (12/12/2026)
+
+Desde la 4.26.268 (29/11) todas las notas nacieron con `tandas:[]` («sin tanda nueva») y el panel beta se quedó vacío veinte versiones. Ahora `betaNotes` (`scripts/beta-revisions.mjs`, lo que ensambla el build) da a toda nota ≥ 4.26.268 con `tandas:[]` una tanda automática `pruebas-<versión>` con sus propios puntos numerados («1. Comprueba: …», es/en/ca). Sin alcance en `beta-sources.json`: se retira por versión al llegar a producción. Una tanda escrita a mano (pasos BIEN/MAL y alcance) sigue mandando. Si una nota de verdad no tiene nada que probar, o se retira su última tanda aprobada, lleva `sinPruebas:"motivo"`; si no, volvería como automática. Para un guion BIEN/MAL sin escribir alcance, la nota lleva `pruebas` (es/en/ca, sin numerar): esos pasos sustituyen a los `items`, que son lo que lee la familia en Novedades (desde la 4.26.295). Lo vigila `tests/beta-pruebas-cada-beta.test.mjs` (en `steps`): rojo si la versión de `VERSION` o cualquier nota desde la 268 sale sin pruebas.
+
 ## FIN-23/24 · un cargo paga un recibo, candidata local 20/10/2026
 
 `tests/recibo-un-cargo-un-recibo.test.mjs` (en `steps`) reproduce el doble cómputo de la revisión de youtube-r4: YouTube acreditado por su BOOK del 5/10 (cargo del 2/10, misma ref) y Spotify del mismo banco y céntimos; la base ofrece Spotify y, enlazado, Plan da los dos por pagados. Cubre prueba guardada, solo extracto y sin extracto; el enlace doble ya guardado (no cuenta dos veces, no se borra, viaja igual a la nube y se deshace); el enlace hecho antes de que llegue el BOOK; el BOOK que cae en el mes siguiente (también para el mismo recibo); los controles que tienen que seguir enlazando (otra ref, sin ref, 8 días, BOOK anterior, otros céntimos, otra cuenta, otro banco, veto) y FIN-24 (dos filas con la misma ref en el mes, dentro o fuera del margen; la devolución no cuenta). `e2e/plan-expense-links.spec.mjs` suma dos pruebas «FIN-23…»: Plan con un solo pagado, la ficha con «YouTube Premium», sin la opción Spotify y, si había enlace guardado, con «Deshacer vínculo». No se ha probado en el móvil.
@@ -1232,7 +1236,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
 
 - `.github/workflows/test.yml` — push/PR a **main**: suite **entera**, repartida en paralelo
   desde el 8/11/2026 (ver «Trozos» abajo): `unit` (build + unitarios + Deno + privacidad, sin
-  beta-sources), `beta-sources (i/4)`, `e2e i/8` + `e2e-perf`, y el veredicto en `test`, que solo
+  beta-sources), `beta-sources (i/4)`, `e2e i/6` + `e2e-perf i/2`, y el veredicto en `test`, que solo
   sale verde si salen todos. Las matrices van escritas a mano y `tests/relevant-tests` comprueba
   que cuadran con `E2E_SHARDS` / `BETA_SOURCES_SHARDS`.
 - `.github/workflows/promote-beta.yml` — al subir a producción: suite **entera**, todavía **en
@@ -1276,8 +1280,9 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
-  los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
-  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 7).
+  los de rendimiento, con un worker; desde el 12/12/2026 en dos máquinas (`--shard` reparte ficheros
+  enteros, nunca pone vecinos). Cuántos shards: `ciJobs()` en
+  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 6).
   **Velocidad de la CI de beta (3/12/2026, objetivo <15 min).** Los e2e funcionales corren con
   4 workers en CI (`MC_E2E_WORKERS=4` en beta.yml, test.yml y promote-beta.yml; Playwright ponía 2
   en los runners de 4 vCPU) y rendimiento sigue con 1. Los specs más largos (`E2E_PARALELOS` en
@@ -1287,6 +1292,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   Actions en la cuenta: con 21, uno esperaba en cola y la CI llegaba a 22 min). Ni la caché de
   `node_modules`/Chromium ni compartir el build como artefacto ganan nada aquí: `npm ci` y el
   Chromium son 10-40 s por job, y un job previo de build dejaría las 19 máquinas paradas 3 min.
+  **12/12/2026:** de cada job, 120-220 s eran `build-app` recalculando huellas de beta sobre los mismos
+  módulos; ahora registra las cachés de `scripts/beta-memo-hook.mjs` (salida idéntica byte a byte) y
+  baja a segundos, también al publicar. Son 19 jobs a la vez (3 + 8 + 6 + 2).
+  `tests/ci-reparto-e2e.test.mjs` comprueba que la unión de los trozos es cada spec una sola vez.
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
   los e2e). Ahora corren igual y el rojo de `tests` dice cuál de los trozos falló.
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras

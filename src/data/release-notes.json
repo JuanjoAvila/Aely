@@ -1,5 +1,52 @@
 [
   {
+    "v": "4.26.295",
+    "d": "2026-12-12",
+    "t": {
+      "es": "La app pasa a llamarse Fuvy",
+      "en": "The app is now called Fuvy",
+      "ca": "L'app passa a dir-se Fuvy"
+    },
+    "items": {
+      "es": [
+        "La app pasa a llamarse Fuvy. Todo lo demás sigue igual: tus datos, tu cuenta y cómo se usa."
+      ],
+      "en": [
+        "The app is now called Fuvy. Everything else stays the same: your data, your account and how it works."
+      ],
+      "ca": [
+        "L'app passa a dir-se Fuvy. Tota la resta continua igual: les teves dades, el teu compte i com es fa servir."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Abre la app. BIEN: la pantalla de carga dice «Fuvy» y, si la tienes instalada como web, la pestaña también. MAL: sigue diciendo «Aely» o sale vacía.",
+        "Ajustes, abajo del todo. BIEN: el pie dice «Fuvy · v4.26.295». MAL: dice «Aely» o no sale la versión.",
+        "Ajustes › Privacidad y Borrar cuenta. BIEN: los títulos dicen «Fuvy» y el botón es «Volver a Fuvy». MAL: queda algún «Aely».",
+        "Genera el informe del mes y compártelo. BIEN: la imagen dice «Fuvy» y el archivo se llama fuvy-informe-….png. MAL: la imagen o el nombre siguen con «Aely».",
+        "Novedades. BIEN: la 4.26.295 dice «La app pasa a llamarse Fuvy» en castellano, inglés y catalán. MAL: falta en algún idioma.",
+        "Panel de pruebas. BIEN: esta versión trae su lista de qué probar, y las anteriores sin aprobar también. MAL: sale vacío."
+      ],
+      "en": [
+        "Open the app. RIGHT: the loading screen says «Fuvy» and, if it is installed as a web app, the tab too. WRONG: it still says «Aely» or shows nothing.",
+        "Settings, at the very bottom. RIGHT: the footer says «Fuvy · v4.26.295». WRONG: it says «Aely» or the version is missing.",
+        "Settings › Privacy and Delete account. RIGHT: the titles say «Fuvy» and the button reads «Back to Fuvy». WRONG: some «Aely» is left.",
+        "Create the monthly report and share it. RIGHT: the image says «Fuvy» and the file is called fuvy-informe-….png. WRONG: the image or the name still say «Aely».",
+        "What's new. RIGHT: 4.26.295 says «The app is now called Fuvy» in Spanish, English and Catalan. WRONG: a language is missing.",
+        "Testing panel. RIGHT: this version brings its own list of what to test, and so do the earlier ones not yet approved. WRONG: it is empty."
+      ],
+      "ca": [
+        "Obre l'app. BÉ: la pantalla de càrrega diu «Fuvy» i, si la tens instal·lada com a web, la pestanya també. MALAMENT: continua dient «Aely» o surt buida.",
+        "Ajustos, a baix de tot. BÉ: el peu diu «Fuvy · v4.26.295». MALAMENT: diu «Aely» o no surt la versió.",
+        "Ajustos › Privadesa i Esborrar compte. BÉ: els títols diuen «Fuvy» i el botó és «Tornar a Fuvy». MALAMENT: queda algun «Aely».",
+        "Genera l'informe del mes i comparteix-lo. BÉ: la imatge diu «Fuvy» i el fitxer es diu fuvy-informe-….png. MALAMENT: la imatge o el nom continuen amb «Aely».",
+        "Novetats. BÉ: la 4.26.295 diu «L'app passa a dir-se Fuvy» en castellà, anglès i català. MALAMENT: falta en algun idioma.",
+        "Panell de proves. BÉ: aquesta versió porta la seva llista de què provar, i les anteriors sense aprovar també. MALAMENT: surt buit."
+      ]
+    }
+  },
+  {
     "v": "4.26.294",
     "d": "2026-12-12",
     "t": {

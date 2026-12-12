@@ -8,9 +8,9 @@ import {crearRepartoBetaSources} from "../scripts/unit-shards.mjs";
 // Lo leído de commits antiguos cita los hashes de antes de la reescritura del 2026-11-30
 // (ver scripts/shas-reescritura.mjs); lo vivo y los literales de aquí ya llevan los nuevos.
 const gitShowHistorico=(args,opts)=>conShasReescritos(execFileSync("git",args,opts));
-// Los dos módulos se importan DESPUÉS de registrar el hook de cachés (ver tests/helpers/beta-memo-hook.mjs: sin él
+// Los dos módulos se importan DESPUÉS de registrar el hook de cachés (ver scripts/beta-memo-hook.mjs: sin él
 // este fichero tarda horas y no se puede tocar beta-source-code.mjs sin mover huellas de dos descriptores).
-register("./helpers/beta-memo-hook.mjs",import.meta.url);
+register("../scripts/beta-memo-hook.mjs",import.meta.url);
 const {logicFunctions,scopeDependencies,mutateLogic,logicCalls,benignCalls,logicData,logicReads,scopeText,scopeDataDependencies,mutateData,benignData,codeMask,objectMembers}=await import("../scripts/beta-source-code.mjs");
 const { betaRevision, betaNotes, betaDelivery, betaHistorical, betaCompatible, betaArchived, betaScopeSource }=await import("../scripts/beta-revisions.mjs");
 
@@ -5576,7 +5576,7 @@ test("Catálogo166 añade la tanda de las secciones de Gastos (solo web) sobre l
     assert.notEqual(mutated.web,currents[id].web,id+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g0,i)=>{
     assert.equal(g0.web,currents[tandas[i]].web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[i]],currents[tandas[i]].web);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -5720,7 +5720,7 @@ test("Catálogo169 histórico añade la tanda de la hoja de Filtros definitiva (
     assert.notEqual(mutated.web,currents[id].web,id+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g0,i)=>{
     assert.equal(g0.web,currents[tandas[i]].web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[i]],currents[tandas[i]].web);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -5848,7 +5848,7 @@ test("Catálogo170 histórico añade la tanda de dos móviles (solo web) sobre l
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -5965,7 +5965,7 @@ test("Catálogo171 histórico (solo web) saca del panel la tanda de dos móviles
     assert.notEqual(mutated.web,current.web,desc+" cambia de huella: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   for(const id of vivas5)assert.equal(receipt.web[id],betaRevision(id,source,undefined,scopes[id]).web,"la tanda de "+id+" se mide contra la fuente nueva");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
 });
@@ -6077,7 +6077,7 @@ test("Catálogo172 histórico añade la tanda de los reportes del 25/10 (ciclos,
   {const a="  if(cloudEffectState.current!==state && !goalSyncMetadataOnly(cloudEffectState.current,state)) cloudUploadState.current=state;";assert.equal(source(A0).split(a).length,2);
     assert.throws(()=>betaRevision(desc,f=>f===A0?source(f).replace(a,()=>"  if(!goalSyncMetadataOnly(cloudEffectState.current,state)) cloudUploadState.current=state;"):source(f),undefined,scopes[desc]),e=>e.code==="BETA_SCOPE_ABSENT","el envío por re-render aborta");}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[desc],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -6196,7 +6196,7 @@ test("Catálogo174 añade la tanda del mes futuro (solo web) sobre la 173, que c
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -6305,7 +6305,7 @@ test("Catálogo176 añade la tanda del vínculo de recibo (solo web) sobre la 17
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);
   assert.equal(receipt.web["gastos-lag-ciclos-r3"],betaRevision("gastos-lag-ciclos-r3",old,undefined,integrated["gastos-lag-ciclos-r3"]).web,"la huella de la tanda de la 175 es la que ya probó el móvil");
@@ -6408,7 +6408,7 @@ test("Catálogo207 histórico rehace la tanda de t6 con la frase del dueño sobr
     const mutated=betaRevision(tandaT,x=>x===M8?source(x).replace(a,()=>b):source(x),undefined,scopes[tandaT]);
     assert.notEqual(mutated.web,currentT.web,tandaT+" reabre la tanda web");}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gT=built[0].tandas[0];
   assert.equal(gT.web,currentT.web);assert.equal(gT.native,undefined);assert.equal(gT.edge,undefined);assert.equal(gT.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gT[key],undefined,"identidad nueva sin "+key);
@@ -6591,7 +6591,7 @@ test("Catálogo229 histórico retira las diez tandas aprobadas en la 228 con tan
     const mutated=betaRevision(nueva,x=>x===V14?source(x).replace(a,()=>b):source(x),undefined,scopes[nueva]);
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web");}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -6692,7 +6692,7 @@ test("Catálogo230 histórico retira la tanda aprobada en la 229 con tandas: [],
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -6839,7 +6839,7 @@ test("Catálogo248 histórico conserva las seis tandas sin veredicto, abre beta-
   const mueve=id=>betaRevision(id,source,undefined,scopes[id]).web!==betaRevision(id,old,undefined,integrated[id]).web;
   assert.deepEqual(previas.filter(mueve),["beta-247","beta-245","beta-244","beta-243","dinero-242"],"se mueven las cinco que leen lo que cambia; beta-246, quieta");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -6978,7 +6978,7 @@ test("Catálogo249 histórico conserva las siete tandas sin veredicto, abre beta
   const mueve=id=>betaRevision(id,source,undefined,scopes[id]).web!==betaRevision(id,old,undefined,integrated[id]).web;
   assert.deepEqual(previas.filter(mueve),previas,"las siete leen lo que cambia (el banco y la nube de 00, ENT, Sentry) y mueven su huella");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -7030,7 +7030,7 @@ test("Catálogo250 histórico abre la nota 4.26.250 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.251 (22/11/2026): sobre la 4.26.250 (4531d01eb), una rama: claude/plan-gastado. Nota sin tanda nueva; las ocho vivas intactas.
@@ -7055,7 +7055,7 @@ test("Catálogo251 histórico abre la nota 4.26.251 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.252 (22/11/2026): sobre la 4.26.251 (ede1266f8), una rama: claude/seg-e2-h (H1, H3 y H4 de la revisión E2). Nota sin tanda nueva; las ocho vivas intactas.
@@ -7083,7 +7083,7 @@ test("Catálogo252 histórico abre la nota 4.26.252 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.253 (23/11/2026): sobre la 4.26.252 (a1e03927c), integración del rediseño de Plan, Deudas y Metas. Nota sin tanda nueva; las ocho vivas intactas.
@@ -7108,7 +7108,7 @@ test("Catálogo253 histórico abre la nota 4.26.253 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.263 (28/11/2026): sobre la 4.26.262 (863f39f7a), tres arreglos que no son web: cobros del widget (claude/fix-widget-cobro),
@@ -7202,7 +7202,7 @@ test("Catálogo285 abre la nota 4.26.286 sin tanda nueva, suma al registro lo de
   assert.equal(source("android/app/build.gradle"),antes("android/app/build.gradle"),"sin Java nuevo");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.287 (07/12/2026): sobre la 4.26.286, en `claude/integra-287`: #860 (catálogo entero de categorías, Feria y
 // suscripciones, víspera del día 1, presupuesto en frío con la cifra de Inicio, MyInvestor sin falso aviso de caída),
@@ -7250,7 +7250,7 @@ test("Catálogo286 abre la nota 4.26.287 sin tanda nueva, suma cobradoAdelantado
   assert.equal(code(antes("android/app/build.gradle")),"68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.288 (08/12/2026): sobre la 4.26.287.3 (f8fd8a291), sin código nuevo. main y beta quedaron con VERSION 4.26.287 y el
 // OTA no actualiza si la versión no cambia: los móviles con la 287.1 no recibían pulido-287, entrar-ajustes ni movimiento-apple.
@@ -7316,7 +7316,7 @@ test("Integra 4.26.289: nota de ocho puntos sin tanda, el registro suma al final
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.290 (09/12/2026): sobre la 4.26.289, en `claude/integra-290`: gasto-711 (solo test y diag-widget), #826 fila 5
 // (privacy*.html) y salida-15 (interruptor de telemetría: `cloud.logEvent` y `cloud.logSesion` miran
@@ -7341,7 +7341,7 @@ test("Integra 4.26.290: nota de dos puntos sin tanda, registro intacto, las trec
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.291 (09/12/2026): sobre la 4.26.290 con f290b, en `claude/integra-291`: #966 (barrido de la barra al volver a la
 // app en TrExpenseListener/MiCarteraPlugin y el punto de la frase en `extraerComercio` de ingest). Nota de dos puntos sin
@@ -7368,7 +7368,7 @@ test("Integra 4.26.291: nota de dos puntos sin tanda, registro y vivas intactos 
   assert.equal(code(source("android/app/build.gradle")),"68","versionCode sigue en la 68");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
@@ -7413,7 +7413,7 @@ test("Dos correos sobre la 285 (histórico desde la 286): sin nota nueva, el reg
   assert.equal(source("android/app/build.gradle"),antes("android/app/build.gradle"),"sin Java nuevo");
   assert.deepEqual(JSON.parse(source("public/apk.json")),JSON.parse(antes("public/apk.json")),"apk.json de beta intacto");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.285 (06/12/2026): sobre la 4.26.284, en `claude/integra-285`: #794 (Ropa y calzado, Seguros, Deporte y Comisiones
 // bancarias, solo para altas con `categoriaNuevaDeAlta`) y la APK 68 (`build.gradle` y `apk.json` de beta). Nota sin tanda
@@ -7445,7 +7445,7 @@ test("Catálogo284 abre la nota 4.26.285 sin tanda nueva, suma al registro categ
   assert.match(source("android/app/build.gradle"),/versionCode 68\s+versionName "4\.26\.284"/,"build.gradle en la 68");
   assert.equal(apk.versionCode,68);assert.equal(apk.versionName,"4.26.284","apk.json de beta en la 68");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.282 (05/12/2026): sobre la 4.26.281, en `claude/integra-282`: #754 (tres usos de cuenta a la vez con `accInvierte`/
 // `migraUsosCuentas`, Round up y Saveback dentro de la ficha de cada bróker, alias de comercio numérico, edición moderna
@@ -7487,7 +7487,7 @@ test("Catálogo281 abre la nota 4.26.282 sin tanda nueva, suma al registro lo qu
   assert.match(source("android/app/build.gradle"),/versionCode 67\s+versionName "4\.26\.280"/,"build.gradle sigue en la 67");
   assert.ok(apk.versionCode===66&&apk.versionName==="4.26.270"||apk.versionCode===67&&apk.versionName==="4.26.280","apk.json: la 66 o la 67, nunca otra");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.280 (03/12/2026): sobre la 4.26.279, en `claude/integra-280`: los tres fallos de la cuenta de la pareja
 // (`flowImporteCasiExacto`, `ownTransferAccount` sin IBAN, `marcarCargosEnlazados`), brókers por login (keepalive de TR,
@@ -7535,7 +7535,7 @@ test("Catálogo280 abre la nota 4.26.281 (la candidata 280 renumerada: su APK 4.
   assert.match(source("android/app/build.gradle"),/versionCode 67\s+versionName "4\.26\.280"/,"build.gradle en la 67 con la versión de la web");
   assert.ok(apk.versionCode===66&&apk.versionName==="4.26.270"||apk.versionCode===67&&apk.versionName==="4.26.280","apk.json: la 66 hasta que se publique la 67, nunca otra");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.279 (02/12/2026): sobre la 4.26.278, en `claude/backlog-275`: Modo viaje en Compartido (VIAJE-01, fase 1), módulo nuevo
 // `19-viaje.js` con su puerta en `Shared` (10), textos en 01 y CSS en el shell; #342 (la serie del patrimonio casa los
@@ -7577,7 +7577,7 @@ test("Catálogo279 histórico abre la nota 4.26.279 sin tanda nueva, suma al reg
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.278 (02/12/2026): sobre la 4.26.277, en `claude/fallos-277`: los cinco fallos que se vieron en la 277. La ficha de Mis
 // bancos ofrece «Renovar permiso» también si caduca pronto; el cargo pendiente de «¿Cuál es el cargo?» da el recibo por pagado
@@ -7619,7 +7619,7 @@ test("Catálogo278 histórico abre la nota 4.26.278 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.277 (02/12/2026): sobre la 4.26.276, en `claude/saldos-banco-cartera`: Mis bancos pinta el saldo de cada banco con
 // la misma función que Cartera (`saldoDeBancoEnlazado` → `saldoCuentaMostrada`) y fecha el de TR con la lectura del puente
@@ -7665,7 +7665,7 @@ test("Catálogo277 histórico abre la nota 4.26.277 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.276 (02/12/2026): sobre la 4.26.275, en `claude/hogar-aportacion`: la aportación fija de la pareja (bloque CONVIVENCIA
 // de 08: aviso, previsión en Plan, corte de repartos y copia antes del corte) entra como ingreso «Aportación pareja» fuera de
@@ -7715,7 +7715,7 @@ test("Catálogo276 histórico abre la nota 4.26.276 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.275 (02/12/2026): sobre la 4.26.274, en `claude/bancos-limpios`: Mis bancos separa las conexiones cuyas cuentas él
 // quitó de Cartera (`bankLinkSinCuentas`, 08) en «Sin cuentas en Cartera» con «Quitar conexión», y fuera la tarjeta
@@ -7761,7 +7761,7 @@ test("Catálogo275 histórico abre la nota 4.26.275 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.274 (01/12/2026): sobre la 4.26.273, en `claude/cuadre-274`: lo que quedaba de `claude/recibos-centimos` tras b4c03a096
 // (05222cf6f..41288001b): Deudas cuenta lo cobrado a trozos y lo que cobró el banco, la última cuota admite hasta el 1 % de
@@ -7807,7 +7807,7 @@ test("Catálogo274 histórico abre la nota 4.26.274 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.273 (01/12/2026): sobre la 4.26.272, en `claude/menta-273`: el borde menta del salto a una deuda cuelga de `.rpt-row` (antes de la
 // `.v4-debt-card` que ya no se pinta) y fuera `useEditable`, sin llamada ni descriptor. Las otras siete sin llamada (relDay,
@@ -7874,7 +7874,7 @@ test("Catálogo273 histórico abre la nota 4.26.273 sin tanda nueva, declara las
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 test("Catálogo272 histórico abre la nota 4.26.272 sin tanda nueva, deja intactas las trece vivas y el registro, y no toca la APK",()=>{
   const before=JSON.parse(sourceBeta271("src/data/release-notes.json")),integrated=JSON.parse(sourceBeta271("scripts/beta-sources.json"));
@@ -7904,7 +7904,7 @@ test("Catálogo272 histórico abre la nota 4.26.272 sin tanda nueva, deja intact
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.271 (01/12/2026): sobre la 4.26.270 (22bd70b4f), en `claude/integra-271`, cuatro ramas que salían de la 269: quitar
 // cualquier cuenta conectada (b82cf2529), Libertad sin año absurdo y la hoja del presupuesto sin «Ahorro al mes» (802e67c1c),
@@ -7989,7 +7989,7 @@ test("Catálogo271 histórico abre la nota 4.26.271 sin tanda nueva, deja intact
   assert.equal(apk.versionCode,66);assert.equal(apk.versionName,"4.26.270","sin APK nueva: sigue la 66");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle sigue en la 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.270 (30/11/2026): sobre la 4.26.269 (c1d84d18e), en `claude/integra-270`: el aviso de TR ya casado a una cuota
 // empareja con el «Movimiento» genérico del banco (f65a2d08a) y el lector de notificaciones se re-enlaza si ColorOS lo mata,
@@ -8031,7 +8031,7 @@ test("Catálogo270 histórico abre la nota 4.26.270 sin tanda nueva, deja intact
   assert.ok(Object.keys(apk.revisiones||{}).length>=16,"conserva las revisiones nativas de la 64");
   assert.match(source("android/app/build.gradle"),/versionCode 66\s+versionName "4\.26\.270"/,"build.gradle anuncia la APK 66");
   const built=betaNotes(notes,source,registro);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.269 (29/11/2026): sobre la 4.26.268 (6a9ac041b), en `claude/metas-maqueta`: la maqueta de Metas del 29/11 (puntos
 // 2, 3 y 5; el 1, el presupuesto con un solo mando, NO va): «Lo básico» en filas con los ajustes en la ficha, el colchón con
@@ -8078,7 +8078,7 @@ test("Catálogo269 histórico abre la nota 4.26.269 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 // 4.26.268 (29/11/2026): sobre la 4.26.267 (8ff3c730b), en `claude/fecha-datos-viejos`: el aviso «datos del …» de Metas y
 // Cartera mira `invDatosAtMs` (lo más reciente entre las cotizaciones y la sincronización de los brókers), no solo
@@ -8118,7 +8118,7 @@ test("Catálogo268 histórico abre la nota 4.26.268 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.267 (29/11/2026): sobre la 4.26.266 (a84af1e4b), en `claude/tr-sync-http`: cada fallo de sync de Trade Republic
@@ -8165,7 +8165,7 @@ test("Catálogo267 histórico abre la nota 4.26.267 con la tanda beta-267, deja 
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // La 265 servida (cabeza de beta antes de la 266): 038b8fe63. Catálogo265 pasa a histórico con la 266.
@@ -8231,7 +8231,7 @@ test("Catálogo266 histórico abre la nota 4.26.266 con la tanda beta-266, deja 
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // La 264 servida (cabeza de beta antes de la 265): 41d4fd720. Catálogo264 pasa a histórico con la 265.
@@ -8295,7 +8295,7 @@ test("Catálogo265 histórico abre la nota 4.26.265 con la tanda beta-265, deja 
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.264 (28/11/2026): sobre la 4.26.263 (e138126cf), cuatro arreglos web en `claude/integra-264`: lo pospuesto fuera de
@@ -8352,7 +8352,7 @@ test("Catálogo264 histórico abre la nota 4.26.264 con la tanda beta-264, deja 
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 test("Catálogo263 histórico abre la nota 4.26.263 sin tanda nueva, deja intactas las nueve vivas, no toca el registro ni la APK",()=>{
@@ -8374,7 +8374,7 @@ test("Catálogo263 histórico abre la nota 4.26.263 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.262 (28/11/2026, la 261 re-numerada con H7; antes 4.26.261 del 26/11): sobre la 4.26.259 (bfdc9233a), el ahorro en apartados (rama claude/ahorro-bolsas) más los arreglos de Plan del 26/11,
@@ -8435,7 +8435,7 @@ test("Catálogo261 histórico abre la nota 4.26.262 con la tanda beta-260 de los
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,JSON.parse(source("scripts/beta-sources.json")));
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.259 (26/11/2026): sobre la 4.26.258 (fe6349c5c), bichos H1-H4 de las metas con «Restar del presupuesto». Nota sin tanda nueva; las ocho vivas intactas.
@@ -8464,7 +8464,7 @@ test("Catálogo259 histórico abre la nota 4.26.259 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.256 (24/11/2026): sobre la 4.26.255 (89bb23712), integración de cifras del Plan, cabecera sin fila Libre/Entran y arreglos de las hojas de deuda y meta. Nota sin tanda nueva; las ocho vivas intactas.
@@ -8492,7 +8492,7 @@ test("Catálogo258 histórico abre la nota 4.26.258 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 test("Catálogo256 histórico abre la nota 4.26.256 sin tanda nueva, deja intactas las ocho vivas, no toca el registro ni la APK",()=>{
@@ -8519,7 +8519,7 @@ test("Catálogo256 histórico abre la nota 4.26.256 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.255 (24/11/2026): sobre la 4.26.254 (13add5841), integración del arreglo de la CI de beta y la tanda de diseño de Plan (cabecera sin barra, hojas de añadir, cascada de «A dónde va tu sueldo» y fichas de deuda). Nota sin tanda nueva; las ocho vivas intactas.
@@ -8549,7 +8549,7 @@ test("Catálogo255 histórico abre la nota 4.26.255 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.254 (24/11/2026): sobre la 4.26.253 (1e444af0c), integración de tres ramas (hogar con código endurecido, amortizar el resto de una deuda vencida, zona de bancos D2). Nota sin tanda nueva; las ocho vivas intactas.
@@ -8574,7 +8574,7 @@ test("Catálogo254 histórico abre la nota 4.26.254 sin tanda nueva, deja intact
   const apk=JSON.parse(source("public/apk.json"));
   assert.equal(apk.versionCode,64);assert.equal(apk.versionName,"4.26.206","sin APK nueva: sigue la 64");
   const built=betaNotes(notes,source,integrated);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
 });
 
 // 4.26.247 (19/11/2026): sobre la 4.26.246 (4ffd2e831), dos ramas: claude/bancos-1911 hasta 80901ee17 (D1 de Mis bancos, PASS del
@@ -8724,7 +8724,7 @@ test("Catálogo247 histórico conserva las cinco tandas sin veredicto (rehace lo
   // Las cinco de antes siguen sin veredicto y en su versión, pero su huella se mueve: el panel las vuelve a pedir.
   for(const id of previas)assert.notEqual(betaRevision(id,source,undefined,scopes[id]).web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -8840,7 +8840,7 @@ test("Catálogo246 histórico conserva beta-245, beta-244, beta-243 y dinero-242
   // beta-245, beta-244, beta-243 y dinero-242 siguen sin veredicto y en su versión, pero su huella se mueve: el panel las vuelve a pedir.
   for(const id of previas)assert.notEqual(betaRevision(id,source,undefined,scopes[id]).web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -8968,7 +8968,7 @@ test("Catálogo245 histórico conserva beta-244, beta-243 y dinero-242 sin vered
   // beta-244, beta-243 y dinero-242 siguen sin veredicto y en su versión, pero su huella se mueve: el panel las vuelve a pedir.
   for(const id of previas)assert.notEqual(betaRevision(id,source,undefined,scopes[id]).web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9078,7 +9078,7 @@ test("Catálogo244 histórico conserva beta-243 y dinero-242 sin veredicto, abre
   // beta-243 y dinero-242 siguen sin veredicto y sus huellas no se mueven: el panel las sigue pidiendo tal cual.
   for(const id of previas)assert.equal(betaRevision(id,source,undefined,scopes[id]).web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella no se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9197,7 +9197,7 @@ test("Catálogo243 histórico conserva dinero-242 sin veredicto, abre beta-243 (
   assert.notEqual(ant.web,betaRevision("dinero-242",old,undefined,integrated["dinero-242"]).web,"dinero-242: su huella se mueve con ENT");
   assert.equal(betaRevision("dinero-242",f=>f==="src/modules/00-core.js"?old(f):source(f),undefined,scopes["dinero-242"]).web,betaRevision("dinero-242",old,undefined,integrated["dinero-242"]).web,"dinero-242: solo la mueve 00-core");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9310,7 +9310,7 @@ test("Catálogo242 histórico trae la nota única de producción 241, deja el pa
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9416,7 +9416,7 @@ test("Catálogo241 histórico retira concepto-239 (sin veredicto, la sustituye t
   assert.equal(ants[0].web,betaRevision("diseno-240",old,undefined,integrated["diseno-240"]).web,"diseno-240: su huella no se mueve");
   assert.notEqual(ants[1].web,betaRevision("dinero-238",old,undefined,integrated["dinero-238"]).web,"dinero-238: su huella se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9527,7 +9527,7 @@ test("Catálogo240 histórico conserva dinero-238 y concepto-239 sin veredicto, 
   const ants=previas.map(id=>betaRevision(id,source,undefined,scopes[id]));
   previas.forEach((id,i)=>assert.equal(ants[i].web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella no se mueve"));
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9639,7 +9639,7 @@ test("Catálogo239 histórico conserva dinero-238 sin veredicto, trae las notas 
   const ant=betaRevision("dinero-238",source,undefined,scopes["dinero-238"]);
   assert.equal(ant.web,betaRevision("dinero-238",old,undefined,integrated["dinero-238"]).web,"dinero-238: su huella no se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9743,7 +9743,7 @@ test("Catálogo238 histórico retira las cinco aprobadas el 17/11 (con tandas: [
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -9896,7 +9896,7 @@ test("Catálogo237 histórico conserva remate-236, diseno-235 y dinero-234 sin v
   const ants=previas.map(id=>betaRevision(id,source,undefined,scopes[id]));
   previas.forEach((id,i)=>assert.notEqual(ants[i].web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella se mueve"));
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g,i)=>{
     const id=nuevas[i];assert.equal(g.id,id);
     assert.equal(g.web,current[id].web);assert.equal(g.native,undefined);assert.equal(g.edge,undefined);assert.equal(g.apk,undefined);
@@ -10053,7 +10053,7 @@ test("Catálogo236 histórico conserva diseno-235 y dinero-234 sin veredicto, ab
   const ants=previas.map(id=>betaRevision(id,source,undefined,scopes[id]));
   previas.forEach((id,i)=>assert.notEqual(ants[i].web,betaRevision(id,old,undefined,integrated[id]).web,id+": su huella se mueve"));
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10193,7 +10193,7 @@ test("Catálogo235 histórico conserva dinero-234 sin veredicto, abre diseno-235
   const ant=betaRevision(anterior,source,undefined,scopes[anterior]),ant234=betaRevision(anterior,old,undefined,integrated[anterior]);
   assert.notEqual(ant.web,ant234.web,anterior+": su huella se mueve");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10297,7 +10297,7 @@ test("Catálogo234 histórico retira auditorias-233, aprobada (con tandas: []), 
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10403,7 +10403,7 @@ test("Catálogo233 histórico retira plan-gastos-232, aprobada (con tandas: []),
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10500,7 +10500,7 @@ test("Catálogo232 histórico sustituye plan-gastos-231 por plan-gastos-232 (con
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10603,7 +10603,7 @@ test("Catálogo231 histórico sustituye recibos-230 por plan-gastos-231 (con tan
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10790,7 +10790,7 @@ test("Catálogo213 histórico funde la zona Recibos en una tanda, retira las sie
     const mutated=betaRevision(nueva,x=>x===V14?source(x).replace(a,()=>b):source(x),undefined,scopes[nueva]);
     assert.notEqual(mutated.web,current.web,nueva+" reabre la tanda web");}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[15].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -10921,7 +10921,7 @@ test("Catálogo212 histórico añade las tandas de quitar recibo con Deshacer, l
     assert.notEqual(mutated.web,current[id].web,id+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g,i)=>{
     assert.equal(g.web,current[nuevas[i]].web);assert.equal(g.native,undefined);assert.equal(g.edge,undefined);assert.equal(g.apk,undefined);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g[key],undefined,"identidad nueva sin "+key);
@@ -11061,7 +11061,7 @@ test("Catálogo211 histórico añade las tandas del recibo anual y del velo de l
     assert.notEqual(mutated.web,current.web,id+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   for(const [g,current] of [[built[0].tandas[0],currentA],[built[0].tandas[1],currentB]]){
     assert.equal(g.web,current.web);assert.equal(g.native,undefined);assert.equal(g.edge,undefined);assert.equal(g.apk,undefined);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g[key],undefined,"identidad nueva sin "+key);
@@ -11197,7 +11197,7 @@ test("Catálogo210 histórico añade la tanda del traspaso propio confirmado sob
     assert.notEqual(mutated.web,currentM.web,tandaM+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gM=built[0].tandas[0];
   assert.equal(gM.web,currentM.web);assert.equal(gM.native,undefined);assert.equal(gM.edge,undefined);assert.equal(gM.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gM[key],undefined,"identidad nueva sin "+key);
@@ -11320,7 +11320,7 @@ test("Catálogo209 histórico añade la tanda de «Lo descuento» con deudas sin
     assert.notEqual(mutated.web,currentM.web,tandaM+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gM=built[0].tandas[0];
   assert.equal(gM.web,currentM.web);assert.equal(gM.native,undefined);assert.equal(gM.edge,undefined);assert.equal(gM.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gM[key],undefined,"identidad nueva sin "+key);
@@ -11452,7 +11452,7 @@ test("Catálogo208 histórico añade la tanda de la inversión mensual de Trade 
     assert.notEqual(mutated.web,currentM.web,tandaM+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gM=built[0].tandas[0];
   assert.equal(gM.web,currentM.web);assert.equal(gM.native,undefined);assert.equal(gM.edge,undefined);assert.equal(gM.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gM[key],undefined,"identidad nueva sin "+key);
@@ -11583,7 +11583,7 @@ test("Catálogo206 histórico añade las tandas del aviso de la víspera con «�
     const mutated=betaRevision(id,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[id]);
     assert.notEqual(mutated.web,cur.web,id+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gN=built[0].tandas[0],gD=built[0].tandas[1];
   assert.equal(gN.web,currentN.web);assert.equal(gN.native,currentN.native);assert.equal(gN.edge,undefined);assert.equal(gN.apk,64);
   assert.equal(gD.web,currentD.web);assert.equal(gD.native,undefined);assert.equal(gD.edge,undefined);assert.equal(gD.apk,undefined);
@@ -11711,7 +11711,7 @@ test("Catálogo205 añade la tanda de Plan › Recibos v6 t6 (mes cerrado con fo
     const mutated=betaRevision(tandaT,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tandaT]);
     assert.notEqual(mutated.web,currentT.web,tandaT+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gT=built[0].tandas[0];
   assert.equal(gT.web,currentT.web);assert.equal(gT.native,undefined);assert.equal(gT.edge,undefined);assert.equal(gT.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gT[key],undefined,"identidad nueva sin "+key);
@@ -11835,7 +11835,7 @@ test("Catálogo204 histórico añade la tanda de Plan › Recibos v6 t5 (persona
     const mutated=betaRevision(tandaT,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tandaT]);
     assert.notEqual(mutated.web,currentT.web,tandaT+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gT=built[0].tandas[0];
   assert.equal(gT.web,currentT.web);assert.equal(gT.native,undefined);assert.equal(gT.edge,undefined);assert.equal(gT.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gT[key],undefined,"identidad nueva sin "+key);
@@ -11948,7 +11948,7 @@ test("Catálogo203 añade la tanda de Plan › Recibos (QA de la 200 y cuota mar
     const mutated=betaRevision(tandaQ,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tandaQ]);
     assert.notEqual(mutated.web,currentQ.web,tandaQ+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const gQ=built[0].tandas[0];
   assert.equal(gQ.web,currentQ.web);assert.equal(gQ.native,undefined);assert.equal(gQ.edge,undefined);assert.equal(gQ.apk,undefined);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(gQ[key],undefined,"identidad nueva sin "+key);
@@ -12066,7 +12066,7 @@ test("Catálogo202 histórico añade las tandas de guardar un recibo pagado sin 
     const mutated=betaRevision(tanda,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tanda]);
     assert.notEqual(mutated.web,current.web,tanda+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const [gA,gB]=built[0].tandas;
   assert.equal(gA.web,currentA.web);assert.equal(gB.web,currentB.web);
   for(const g of [gA,gB]){assert.equal(g.native,undefined);assert.equal(g.edge,undefined);assert.equal(g.apk,undefined);
@@ -12135,7 +12135,7 @@ test("Catálogo201 histórico retira las dos tandas aprobadas (199 y 200), deja 
   assert.ok(!expectedMoves[viva200],"la de filtros de Gastos, aprobada, no cambia de huella");
   assert.ok(expectedMoves[retirada],"la de Recibos de la 199, aprobada, sí se mueve y ya no importa");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
   // Mutante sobre la fuente real: quitar la guarda de «sin sobre ni intención» reabre la huella de Inicio, que ya vigila la lectura manual.
   const a="if(!intent&&!s.manualBalanceReads) return s;",b="if(!intent) return s;";
@@ -12217,7 +12217,7 @@ test("Catálogo200 histórico añade la tanda del botón de filtros de Gastos (s
     const mutated=betaRevision(tanda,x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tanda]);
     assert.notEqual(mutated.web,current.web,tanda+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tanda],current.web);
   assert.equal(receipt.web[viva199],betaRevision(viva199,old,undefined,integrated[viva199]).web,"la huella de la tanda de la 199 es la que ya sirvió la beta");
@@ -12320,7 +12320,7 @@ test("Catálogo199 histórico añade la tanda de añadir y editar recibos por pa
     const mutated=betaRevision(tandas[5],x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[5]]);
     assert.notEqual(mutated.web,current.web,tandas[5]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[5]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -12874,7 +12874,7 @@ test("Catálogo198 histórico añade la tanda de Inicio y Gastos (solo web) sobr
     const mutated=betaRevision(tandas[4],x=>x===file?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[4]]);
     assert.notEqual(mutated.web,current.web,tandas[4]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[4]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -12968,7 +12968,7 @@ test("Catálogo197 añade la tanda de la barra inferior al cargar más en Gastos
     const mutated=betaRevision(tandas[3],x=>x===A11?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[3]]);
     assert.notEqual(mutated.web,current.web,tandas[3]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,undefined);assert.equal(g0.edge,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[3]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13069,7 +13069,7 @@ test("Catálogo196 añade la tanda de Conectar Trade Republic (APK 63) sobre la 
     assert.notEqual(mutated.web,current.web,tandas[2]+" reabre la tanda web: "+a);
     assert.equal(mutated.native,current.native);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,current.native);assert.equal(g0.edge,undefined);assert.equal(g0.apk,63);assert.equal(receipt.web[tandas[2]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13168,7 +13168,7 @@ test("Catálogo195 añade la tanda del aviso al vincular un cargo a mano (solo w
     const mutated=betaRevision(tandas[1],x=>x===f?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[1]]);
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined,"sin servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13271,7 +13271,7 @@ test("Catálogo194 añade la tanda de «¿Te llega?» de Recibos (solo web) sobr
     const mutated=betaRevision(tandas[1],x=>x===f?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[1]]);
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined,"sin servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13356,7 +13356,7 @@ test("Catálogo193 añade la tanda de recibos anuales y moneda de inversiones (s
     const mutated=betaRevision(tandas[1],x=>x===f?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[1]]);
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined,"sin servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13456,7 +13456,7 @@ test("Catálogo192 añade la tanda de renombrar un traspaso sin volverlo ingreso
     const mutated=betaRevision(tandas[1],x=>x===f?source(x).replace(a,()=>b):source(x),undefined,scopes[tandas[1]]);
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined,"sin servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13561,7 +13561,7 @@ test("Catálogo191 añade la tanda de renombrar sin esconder otro gasto (web y e
     assert.notEqual(mutated.edge,current.edge,tandas[1]+" reabre la huella de servidor: "+f);
     assert.equal(mutated.web,current.web);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,current.edge,"el panel la marca con servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13667,7 +13667,7 @@ test("Catálogo190 añade la tanda de pausar y posponer recibos (solo web) sobre
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13752,7 +13752,7 @@ test("Catálogo189 añade la tanda de tocar una deuda (solo web) sobre la 188, r
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13837,7 +13837,7 @@ test("Catálogo188 añade la tanda de Plan › Recibos nuevo (solo web) sobre la
     assert.notEqual(mutated.web,current.web,tandas[3]+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[3]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -13924,7 +13924,7 @@ test("Catálogo187 añade la tanda del anillo de Inicio que cuenta lo usado (sol
     assert.notEqual(mutated.web,current.web,tandas[2]+" reabre la tanda web: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[2]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -14017,7 +14017,7 @@ test("Catálogo186 añade la tanda del widget que se actualiza solo (web e inges
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda web: "+a);
     assert.equal(mutated.edge,current.edge);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,current.edge,"el panel la marca con servidor por confirmar");assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -14123,7 +14123,7 @@ test("Catálogo185 añade la tanda del widget pasado del límite (APK 62), retir
     const mutated=betaRevision(tandas[0],f=>f===M0?source(f).replace(a,()=>b):source(f),undefined,scopes[tandas[0]]);
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda web: "+a);}
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.native,current.native);assert.equal(g0.edge,undefined);assert.equal(g0.apk,62);assert.equal(receipt.web[tandas[0]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"identidad nueva sin "+key);
@@ -14245,7 +14245,7 @@ test("Catálogo184 añade la tanda del límite sin la nómina (solo web) sobre l
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   assert.equal(receipt.web[tandas[0]],betaRevision(tandas[0],source,undefined,scopes[tandas[0]]).web,"la tanda de la 183 lleva su huella nueva");
@@ -14362,7 +14362,7 @@ test("Catálogo183 añade la tanda de scroll fluido y cifras coherentes (solo we
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -14477,7 +14477,7 @@ test("Catálogo182 añade la tanda de recibos sueltos y textos cortos (solo web)
     assert.notEqual(mutated.web,current.web,tandas[1]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[1]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -14603,7 +14603,7 @@ test("Catálogo181 añade la tanda de Meses y los rótulos de letra (solo web) s
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);
   for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -14664,7 +14664,7 @@ test("Catálogo180 (solo web) no añade tanda sobre la 179, deja las tres sin ve
   assert.deepEqual(vivas,vivas3);
   assert.deepEqual(vivas.filter(id=>expectedMoves[id]),[],"ninguna tanda viva mueve huella");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   for(const id of vivas3)assert.equal(receipt.web[id],betaRevision(id,old,undefined,integrated[id]).web,"la tanda "+id+" conserva la huella web que ya enseñaba la 179");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
 });
@@ -14748,7 +14748,7 @@ test("Catálogo179 (solo web) no añade tanda sobre la 178, deja las tres sin ve
   assert.equal(expectedMoves["inicio-mes-futuro"],undefined,"inicio-mes-futuro conserva su huella");
   assert.deepEqual(vivas.filter(id=>expectedMoves[id]),["recibo-vinculo-saldo","gastos-lag-ciclos-r3"],"solo estas dos vivas mueven huella, como en la 177");
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   assert.equal(receipt.web["inicio-mes-futuro"],betaRevision("inicio-mes-futuro",old,undefined,integrated["inicio-mes-futuro"]).web,"la tanda inicio-mes-futuro conserva la huella que ya enseñaba la 178");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
 });
@@ -14833,7 +14833,7 @@ test("Catálogo178 (solo web) no añade tanda sobre la 177, deja las tres sin ve
   assert.deepEqual(vivas,vivas3);
   for(const id of vivas)assert.equal(expectedMoves[id],undefined,"ninguna tanda viva mueve su huella: "+id);
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   for(const id of vivas3)assert.equal(receipt.web[id],betaRevision(id,old,undefined,integrated[id]).web,"la tanda "+id+" conserva la huella que ya enseñaba la 177");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
 });
@@ -14915,7 +14915,7 @@ test("Catálogo177 (solo web) no añade tanda sobre la 176, deja las tres sin ve
   assert.deepEqual(vivas.filter(id=>expectedMoves[id]),movidasVivas,"de las tres vivas, solo se mueven las dos que leen la prueba de pago");
   for(const id of Object.keys(expectedMoves).filter(id=>!movidasVivas.includes(id)))assert.equal(vivas.includes(id),false,"huella que se mueve sin tanda viva: "+id);
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   for(const id of vivas3)assert.equal(receipt.web[id],betaRevision(id,movidasVivas.includes(id)?source:old,undefined,movidasVivas.includes(id)?scopes[id]:integrated[id]).web,"la huella de la tanda "+id+(movidasVivas.includes(id)?" se mide contra la fuente nueva":" es la que ya enseñaba la 176"));
   assert.equal(receipt.web["inicio-mes-futuro"],betaRevision("inicio-mes-futuro",old,undefined,integrated["inicio-mes-futuro"]).web,"la tanda de la 174 conserva la huella que ya probó el móvil");
   assert.deepEqual(receipt.pruebas,Object.fromEntries(notes.flatMap(n=>(n.tandas||[]).map(g=>[g.id,{v:n.v,contenido:JSON.stringify([g.id,g.t.es,g.items.es,1])}]))),"un guion por probar por cada tanda");
@@ -15035,7 +15035,7 @@ test("Catálogo175 añade la tanda del lag de Gastos, tercera ronda (solo web) s
     assert.notEqual(mutated.web,current.web,tandas[0]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);
   assert.equal(receipt.web["inicio-mes-futuro"],betaRevision("inicio-mes-futuro",old,undefined,integrated["inicio-mes-futuro"]).web,"la huella de la tanda de la 174 es la que ya probó el móvil");
@@ -15209,7 +15209,7 @@ test("Catálogo173 histórico añade la tanda de Plan entre dos móviles (solo w
     assert.notEqual(mutated.web,currentLag.web,tandas[1]+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   const g0=built[0].tandas[0];
   assert.equal(g0.web,current.web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[0]],current.web);assert.equal(receipt.web[tandas[1]],currentLag.web);assert.equal(built[0].tandas[1].web,currentLag.web);
   assert.equal(receipt.web[desc172],betaRevision(desc172,source,undefined,scopes[desc172]).web,"la tanda de la 172 se mide contra la fuente nueva");
@@ -15352,7 +15352,7 @@ test("Catálogo168 histórico añade la tanda de Suscripciones como bandeja con 
     assert.notEqual(mutated.web,currents[id].web,id+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g0,i)=>{
     assert.equal(g0.web,currents[tandas[i]].web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[i]],currents[tandas[i]].web);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);
@@ -15484,7 +15484,7 @@ test("Catálogo167 histórico añade la tanda del filtro por categoría de Gasto
     assert.notEqual(mutated.web,currents[id].web,id+" reabre la tanda: "+a);
   }
   const built=betaNotes(notes,source,scopes),receipt=betaDelivery(built,source,scopes);
-  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).map(g=>g.id)),vivas,"lo que el build entrega al panel");
+  assert.deepEqual(built.flatMap(n=>(n.tandas||[]).filter(g=>!g.auto).map(g=>g.id)),vivas,"lo que el build entrega al panel (sin las automáticas)");
   built[0].tandas.forEach((g0,i)=>{
     assert.equal(g0.web,currents[tandas[i]].web);assert.equal(g0.edge,undefined);assert.equal(g0.native,undefined);assert.equal(g0.apk,undefined);assert.equal(receipt.web[tandas[i]],currents[tandas[i]].web);
     for(const key of ["desde","codigoDesde","revisionesDesde","huella","historial","codigosCompatibles","compatibilidadGit","compatibilidadSha","referenciaAnterior","referenciaHistorica"])assert.equal(g0[key],undefined,"guion nuevo sin "+key);

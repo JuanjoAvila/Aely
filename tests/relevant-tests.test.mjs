@@ -145,7 +145,7 @@ t("el reparto de la CI: suite entera en todas las máquinas, docs sin ninguna", 
   const shards = todo.e2e.filter((j) => j.part === "e2e");
   assert.equal(shards.length, E2E_SHARDS);
   assert.deepEqual(shards.map((j) => j.shard), shards.map((_, i) => (i + 1) + "/" + E2E_SHARDS), "ningún trozo se queda fuera");
-  assert.equal(todo.e2e.filter((j) => j.part === "e2e-perf").length, 1, "rendimiento va aparte, con un worker");
+  assert.deepEqual(todo.e2e.filter((j) => j.part === "e2e-perf").map((j) => j.shard), ["1/2", "2/2"], "rendimiento va aparte, con un worker por máquina");
   const docs = ciJobs(planFromFiles(["docs/TESTING.md"]), 212);
   assert.deepEqual(docs.bs, []);
   assert.deepEqual(docs.e2e, []);
@@ -164,7 +164,7 @@ t("las matrices de los workflows cubren todos los trozos y el veredicto conserva
   assert.ok(!main.includes('shard: "' + (E2E_SHARDS + 1) + "/"), "test.yml con un shard de más");
   const bs = Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => '"' + (i + 1) + "/" + BETA_SOURCES_SHARDS + '"');
   assert.ok(main.includes("shard: [" + bs.join(", ") + "]"), "test.yml: trozos de beta-sources = BETA_SOURCES_SHARDS");
-  assert.ok(main.includes("part: e2e-perf"), "rendimiento corre en main");
+  for (const s of ["1/2", "2/2"]) assert.ok(main.includes('part: e2e-perf, shard: "' + s + '"'), "rendimiento " + s + " corre en main");
   assert.match(main, /\n  test:\r?\n    needs: \[unit, beta-sources, e2e\]/);
   const beta = fs.readFileSync(path.join(root, ".github/workflows/beta.yml"), "utf8");
   assert.match(beta, /\n  tests:\r?\n    needs: \[plan, unit, beta-sources, e2e\]/, "el job que se mira antes de promocionar sigue llamándose tests");
