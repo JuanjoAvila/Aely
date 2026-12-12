@@ -14,7 +14,7 @@ de retirada, así que ante la duda se declara de más, no de menos.
 | ¿El usuario puede pedir que se borren? | Sí | Ajustes → Tu cuenta → Borrar mi cuenta (Edge Function `delete-account`) y vía web sin la app (enlace de `privacy.html`). |
 | ¿Sigue la política de familias? | No aplica | No va dirigida a menores. |
 | ¿Revisión de seguridad independiente (MASA)? | No | No se ha hecho. |
-| URL de política | `https://juanjoavila.github.io/.../privacy.html` | PENDIENTE: URL final y dominio propio (nombre comercial por cerrar). |
+| URL de política | `https://juanjoavila.github.io/Aely/privacy.html` | PENDIENTE: URL final y dominio propio (nombre comercial por cerrar). |
 
 ## Datos, uno por uno
 

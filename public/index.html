@@ -11485,7 +11485,7 @@ const LANG = {
     apk_ready:"⬇️ App {v} lista · toca para instalar", apk_downloading:"Descargando la actualización… se abrirá el instalador", apk_perm:"Permite «instalar apps desconocidas» a Aely y vuelve a tocar el botón",
     // El porqué de que la app no se actualice sola: antes este camino se callaba y «no pasaba nada».
     apk_why_noapp:"Instalar la app solo se puede desde la app de Android", apk_why_oldapk:"La app que tienes instalada no sabe actualizarse sola: instala la última a mano una vez",
-    apk_why_manifest:"El canal {ch} no dice qué app hay publicada", apk_why_noinfo:"No se puede leer qué versión de la app tienes instalada",
+    apk_why_manifest:"El canal {ch} no dice qué app hay publicada", apk_why_noinfo:"No se puede leer qué versión de la app tienes instalada", apk_why_play:"Las actualizaciones de la app llegan por Google Play",
     apk_why_state:"app: canal {ch} ofrece la {want}, tienes la {have}", apk_ch_beta:"pruebas", apk_ch_stable:"estable",
     ob_signup:"Crear cuenta nueva",
     st_notifs:"Notificaciones", st_simple_lbl:"Modo sencillo",
@@ -55514,6 +55514,13 @@ window._mcCheckApkUpdate=function(opts){
   var mc=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MiCartera;
   if(!mc||!mc.appInfo) return Promise.resolve(porque(t("apk_why_noapp")));
   if(!mc.installApk) return Promise.resolve(porque(t("apk_why_oldapk")));
+  /* La variante de Google Play (BuildConfig.PLAY, 12/12/2026) no puede instalarse APKs a sí misma:
+     Play lo prohíbe y le quitamos el permiso. Se mira ANTES de bajar apk.json para que esa app ni
+     ofrezca el pill ni lance la noti de «actualizar app»: sus versiones llegan por la tienda. La
+     web (bundle OTA) sigue igual. Si appInfo falla, se sigue el camino de siempre, que ya lo explica. */
+  return Promise.resolve().then(function(){ return mc.appInfo(); }).then(function(i){ return !!(i&&i.play); }, function(){ return false; })
+  .then(function(play){
+  if(play) return porque(t("apk_why_play"));
   return mcFetchManifest("apk.json")
     .then(function(r){ var from=r.from; return Promise.resolve(r.json()).then(function(a){ return {a:a, from:from}; }); })
     .then(function(m){
@@ -55552,6 +55559,7 @@ window._mcCheckApkUpdate=function(opts){
       try{ cloud.logEvent('error','APK '+mcChannel()+': '+m.slice(0,200)); }catch(_){}
       return false;
     });
+  });
 };
 
 (function(){
