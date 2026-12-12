@@ -109,6 +109,18 @@ export async function client(page, server, overrides = {}) {
   await expect.poll(()=>server.calls.filter(q=>q.table==="expenses" && q.op==="read").length).toBeGreaterThan(readsBefore);
   await expect.poll(()=>page.evaluate(()=>!!mcLoadRaw(mcStateKey())?.lastSync)).toBe(true);
   await expect.poll(()=>server.calls.filter(q=>q.table==="app_state" && q.op!=="read").length).toBeGreaterThan(writesBefore);
+  // La primera escritura no cierra el arranque: tras ella entra la foto diaria de saldos
+  // (`accountBalanceHistory`) y su subida con ACK sale 1,2 s después (debounce). En CI, más lento,
+  // caía después de que el test guardase su «antes» y parecía que mirar una copia cambiaba la
+  // cartera (run 294). Se espera a que no haya envíos en más de un debounce y el ACK local case
+  // con la revisión de la fila.
+  let seen=-1,since=0;
+  await expect.poll(async()=>{
+    const n=server.calls.filter(q=>q.table==="app_state" && q.op!=="read").length;
+    if(n!==seen){seen=n;since=Date.now();return false;}
+    const rev=await page.evaluate(()=>mcLoadRaw(mcStateKey())?._stateSync?.revision);
+    return Date.now()-since>1600 && rev===server.db.app_state[0]?.updated_at;
+  },{timeout:15000,intervals:[200]}).toBe(true);
 }
 export async function openBackups(page) {
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent("mc-open-settings")));
