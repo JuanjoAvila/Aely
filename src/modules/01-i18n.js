@@ -3175,6 +3175,23 @@ function dateMs(v){
   const ms=_pdMs(String(v||"").trim());
   return isNaN(ms)?Date.now():ms;
 }
+/* Las marcas de `dateMs` de un histórico entero, una vez por array (13/12/2026). Con más de 5.000 fechas
+   distintas la caché de arriba no las admite todas, y Metas recorre el histórico unas quince veces (seis meses
+   por tres lectores): con 20.000 apuntes y CPU x6, 1 s de hilo parado al acabar la entrada de Inicio. El array es
+   nuevo cada vez que cambia un gasto. Con una fecha ilegible no se guarda: `dateMs` la lee como «ahora». */
+var _gastosMs=new WeakMap();
+function gastosMs(exps){
+  var ms=_gastosMs.get(exps), guarda=true;
+  if(ms&&ms.length===exps.length) return ms;
+  ms=new Float64Array(exps.length);
+  exps.forEach(function(e,i){
+    var v=e&&e.date;
+    if(typeof v!=="string"||isNaN(_pdMs(v.trim()))) guarda=false;
+    ms[i]=dateMs(v);
+  });
+  if(guarda) _gastosMs.set(exps,ms);
+  return ms;
+}
 /* `dayKey` y `diaDeGasto` viven ahora en `00-core.js`, que es donde tienen que estar: no son
    traducción, son la regla de «qué día es esto» y la usan tanto las cabeceras de Gastos como el
    orden a mano. Aquí solo se usan. Ver allí el porqué de que vayan en hora LOCAL. */
@@ -3544,8 +3561,9 @@ function recompensasDelMes(state, trAcc, monthStartMs){
 function insumosSaldoGasto(state){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
-  const thisMonthExp=((state&&state.expenses)||[]).filter(function(e){
-    return parseDate(e.date)>=monthStart && expenseCountsCash(e, state);
+  const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
+  const thisMonthExp=exps.filter(function(e,i){
+    return ms[i]>=desde && expenseCountsCash(e, state);
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   const injTR=(trAcc && nominaYaEntro()) ? accInject(trAcc) : 0;

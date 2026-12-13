@@ -11446,6 +11446,23 @@ function dateMs(v){
   const ms=_pdMs(String(v||"").trim());
   return isNaN(ms)?Date.now():ms;
 }
+/* Las marcas de `dateMs` de un histórico entero, una vez por array (13/12/2026). Con más de 5.000 fechas
+   distintas la caché de arriba no las admite todas, y Metas recorre el histórico unas quince veces (seis meses
+   por tres lectores): con 20.000 apuntes y CPU x6, 1 s de hilo parado al acabar la entrada de Inicio. El array es
+   nuevo cada vez que cambia un gasto. Con una fecha ilegible no se guarda: `dateMs` la lee como «ahora». */
+var _gastosMs=new WeakMap();
+function gastosMs(exps){
+  var ms=_gastosMs.get(exps), guarda=true;
+  if(ms&&ms.length===exps.length) return ms;
+  ms=new Float64Array(exps.length);
+  exps.forEach(function(e,i){
+    var v=e&&e.date;
+    if(typeof v!=="string"||isNaN(_pdMs(v.trim()))) guarda=false;
+    ms[i]=dateMs(v);
+  });
+  if(guarda) _gastosMs.set(exps,ms);
+  return ms;
+}
 /* `dayKey` y `diaDeGasto` viven ahora en `00-core.js`, que es donde tienen que estar: no son
    traducción, son la regla de «qué día es esto» y la usan tanto las cabeceras de Gastos como el
    orden a mano. Aquí solo se usan. Ver allí el porqué de que vayan en hora LOCAL. */
@@ -11815,8 +11832,9 @@ function recompensasDelMes(state, trAcc, monthStartMs){
 function insumosSaldoGasto(state){
   const accounts=(state&&state.accounts)||[];
   const monthStart=startOfMonth();
-  const thisMonthExp=((state&&state.expenses)||[]).filter(function(e){
-    return parseDate(e.date)>=monthStart && expenseCountsCash(e, state);
+  const exps=(state&&state.expenses)||[], ms=gastosMs(exps), desde=+monthStart;
+  const thisMonthExp=exps.filter(function(e,i){
+    return ms[i]>=desde && expenseCountsCash(e, state);
   });
   const trAcc=accounts.find(function(a){ return a.spendFrom; });
   const injTR=(trAcc && nominaYaEntro()) ? accInject(trAcc) : 0;
@@ -15728,9 +15746,13 @@ function mcCalentarCapa(el){
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
    volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
-let _mcDedos=0, _mcGestoMs=-1e9;
+/* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
+   gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
+let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
+    window.addEventListener("mc-splash-gone",function(){ _mcEntradaMs=performance.now(); },{once:true});
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
@@ -15766,7 +15788,8 @@ function mcEnsayarEnHueco(hacer, espera){
   let vivo=true, tm=0, esperas=0;
   const sigue=function(dl){
     if(!vivo) return;
-    const h=document.documentElement.classList;
+    const h=document.documentElement.classList, resta=mcEntradaResta();
+    if(resta>0){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },resta); return; }
     if(h.contains("sheet-open")||h.contains("bills-open")){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },2000); return; }
     if(dl&&!dl.didTimeout&&typeof dl.timeRemaining==="function"&&dl.timeRemaining()<8&&esperas<10){
       esperas++; tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },150); return;
@@ -31727,8 +31750,9 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
-  (state.expenses||[]).forEach(function(e){
-    const ms=dateMs(e.date);
+  const exps=state.expenses||[], marcas=gastosMs(exps);
+  exps.forEach(function(e,i){
+    const ms=marcas[i];
     if(ms<startMs) return;
     if(ms>=endMs) return;
     /* Los ingresos grandes del ciclo que la app ya vio y NO lo abren. Ingest no sabe si uno
@@ -35722,11 +35746,13 @@ const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state);
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   let min=Infinity;
-  ((state&&state.expenses)||[]).forEach(function(e){
-    if(!e||!e.date||expenseIsTombstoned(e,del)) return;
-    const ms=_pdMs(String(e.date).trim());
-    if(!isNaN(ms)&&ms<min) min=ms;
+  exps.forEach(function(e,i){
+    if(!e||!e.date) return;
+    // La lápida, al final: solo importa la de una fila que sería la primera.
+    const ms=marcas[i];
+    if(ms<min&&!expenseIsTombstoned(e,del)) min=ms;
   });
   return min===Infinity?null:min;
 }
@@ -35780,11 +35806,12 @@ function gastoRealMedio(state, nowMs){
   const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
     let diario=bruto;
-    ((state&&state.expenses)||[]).forEach(function(e){
-      const ms=e&&e.date?dateMs(e.date):NaN;
+    exps.forEach(function(e,i){
+      const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
       const d=porMarcar.get(e);
       if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
@@ -35931,12 +35958,12 @@ function metaLibertadProgreso(state, totals, nowMs){
 function metaAportacionMes(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
-  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
+  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
   const planC=trAcc?Math.round((trAcc.monthlyInvest||0)*100):0;
   let totalC=0, hay=false;
   meses.forEach(function(w){
-    const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    const delMes=exps.filter(function(e,i){ const ms=e&&e.date?marcas[i]:NaN; return ms>=w.startMs&&ms<w.endMs; });
     let mesC=0, planVisto=false;
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
@@ -40717,7 +40744,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="d60feb380a60b1d87f583ac1e29a705429ebfa1da189bc58a73084b3ea3dbdff";
+var _rnSha="04e2065e72ecfa37fb1d66e74cba4d3af0ce36505e2eaa06cec7b46ea22931d9";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

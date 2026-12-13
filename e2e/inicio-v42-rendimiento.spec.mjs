@@ -51,7 +51,9 @@ test("Inicio y arrastre con historial grande a CPU x6",async({page},testInfo)=>{
     window.addEventListener("mc-splash-gone",()=>{
       window.__v42ConNube=window.__mcBootReady===true&&window.__mcSplashTimedOut!==true;
       prev=0;window.__v42Frames=[];window.__v42Recording=true;
-      setTimeout(()=>{window.__v42Recording=false;window.__v42Entry=window.__v42Frames.slice();},1400);
+      // Un hueco aún abierto al cerrar también cuenta (13/12/2026): el hilo parado desde los 0,8 s hasta pasados
+      // los 1,4 no dejaba ni un frame que apuntar, y la muestra daba 60 fps con medio segundo congelado.
+      setTimeout(()=>{const hueco=performance.now()-prev;if(prev&&hueco>32)window.__v42Frames.push(hueco);window.__v42Recording=false;window.__v42Entry=window.__v42Frames.slice();},1400);
     });
   });
   const client=await page.context().newCDPSession(page);
