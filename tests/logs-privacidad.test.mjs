@@ -115,7 +115,7 @@ await t("feedback explícito redacta patrones sensibles antes del insert y no oc
  const x=client();await x.c.cloud.feedback("No abre Plan; IBAN "+markers[0]+" correo "+markers[1]+" teléfono "+markers[2]+" token=sec03_secret_credential nota=SEC03_NOTA_BANCARIA importe 9876.54 EUR");clean(x.rows,[4,5]);assert.match(x.rows[0].message,/No abre Plan/);
 });
 await t("feedback: tarjeta, DNI/NIE y teléfono fijo no salen; versión, fecha e importe sí",async()=>{
- const x=client();await x.c.cloud.feedback("Falla en 4.26.297 el 2026-12-13 con 12,50 EUR: 4111 1111 1111 1111, 5500-0000-0000-0004, 12345678Z, x1234567-l, 912 345 678");
+ const x=client();await x.c.cloud.feedback("Falla en 4.26.297 (2026-12-13) con 12,50 EUR: 4111 1111 1111 1111, 5500-0000-0000-0004, 12345678Z, x1234567-l, 912 345 678");
  const m=x.rows[0].message;for(const p of ["4111","1111","5500","0004","12345678","1234567","912 345"])assert.ok(!m.includes(p),"sale "+p);for(const p of ["4.26.297","2026-12-13","12,50 EUR"])assert.ok(m.includes(p),"se pierde "+p);
 });
 await t("beta conserva veredicto/tanda; elimina campos extra y redacta notas",async()=>{

@@ -6,7 +6,7 @@
 // ============================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
-import { ebApi, ebConfig, ebFailure,   jsonResp, makeJWT } from "../_shared/enablebanking.ts";
+import { ebApi, ebConfig, ebFailure, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { withCors } from "../_shared/cors.ts";
 import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";

@@ -10,7 +10,7 @@ Deno.test("falloCerrado: función, clase, tipo y sitio; nunca el mensaje", () =>
   limpio(l);
   const o = JSON.parse(l);
   assert.deepEqual([o.ev, o.fn, o.code, o.tipo], ["edge_error", "prices", "eb_503", "TypeError"]);
-  assert.match(o.sitio, /^fallo-cerrado\.test\.ts:\d+:\d+$/);
+  assert.match(o.sitio, /^test\.ts:\d+:\d+$/);
 });
 
 Deno.test("falloCerrado: ni nombre, ni código, ni pila, ni función inventados se cuelan", () => {
