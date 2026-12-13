@@ -165,14 +165,101 @@ test("una invitada que luego entra se lleva lo suyo", async ({ page, context }) 
   await expect.poll(() => enNube(nube, ID2)).toEqual(["efectivo:30"]);
 });
 
-test("las sesiones de bróker y el teléfono de la 1 no pasan a la 2", async ({ page, context }) => {
-  await context.addInitScript(() => { window.__fuera = window.__fuera || [];
-    const p = (n, extra) => Object.assign({ status: async () => ({ connected: false }) }, extra);
-    window.MiCarteraTR = p("tr", { logout: async () => { window.__fuera.push("tr"); return { ok: true }; }, sync: async () => ({ ok: false }) }); });
-  await conUno(page, context, false);
-  await page.evaluate(() => { localStorage.setItem("mc_tr_phone", "+34600000000"); localStorage.setItem("_miExpired", "1"); localStorage.setItem("_miLoginAt", "1"); });
+/* Brókers: la sesión vive en el móvil y no en la cuenta. Con otra cuenta dentro ni se usa ni se enseña, y
+ * tampoco se cierra ni se borra: al volver su dueño sigue donde estaba (13/12/2026). */
+const TEL1 = "+34600111222", DISP1 = "disp-de-la-uno";
+async function conBrokers(page, context) {
+  await context.addInitScript(() => {
+    const pide = (k, r) => async (a) => { const l = JSON.parse(localStorage.getItem("_e2e_puente") || "[]"); l.push(k); localStorage.setItem("_e2e_puente", JSON.stringify(l)); return typeof r === "function" ? r(a) : r; };
+    window.Capacitor = { isNativePlatform: () => false, Plugins: {
+      TradeRepublic: { status: async () => ({ connected: true }), login: pide("tr.login", { ok: true, api: "v1", flow: "code", processId: "p" }), verify: pide("tr.verify", { ok: true }),
+        sync: pide("tr.sync", { ok: true, cash: 777, positions: [{ isin: "IE00SECRETO", name: "Fondo de la uno", shares: 3, value: 345, cost: 300 }] }), logout: pide("tr.logout", { ok: true }) },
+      MyInvestorCreds: { status: async () => ({ saved: true }), save: pide("mi.save", { ok: true }), clear: pide("mi.clear", { ok: true }),
+        login: pide("mi.login", { status: 200, data: { payload: { data: { accessToken: "token-de-la-uno", refreshToken: "r" } } } }) } } };
+  });
+  const nube = await conUno(page, context, true);
+  nube.edge = [];
+  await context.route(/functions\/v1\//, (r) => { if (r.request().method() === "OPTIONS") return r.fallback();
+    nube.edge.push(r.request().url().split("/functions/v1/")[1] + " " + r.request().postData());
+    return r.fulfill({ status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: "{}" }); });
+  nube.tablas.myinvestor_links = [{ user_id: ID2, status: "expired", device_id: "disp-dos" }];
+  await page.evaluate(([tel, disp]) => { const p = { mc_tr_phone: tel, _trAuthExpired: "1", _miExpired: "1", _miDeviceId: disp, _miLoginAt: "1" };
+    Object.keys(p).forEach((k) => localStorage.setItem(k, p[k])); }, [TEL1, DISP1]);
+  return nube;
+}
+const marcas = (page) => page.evaluate(() => ["mc_tr_phone", "_trAuthExpired", "_miDeviceId", "_miLoginAt"].map((k) => localStorage.getItem(k)));
+const puente = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("_e2e_puente") || "[]"));
+async function fichaTR(page) { // Mis bancos → Trade Republic
+  await cierraAvisos(page);
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
+  const filaTR = page.locator('.v4-banks-push .bk-row[data-broker="trade_republic"]');
+  await expect(filaTR.or(page.locator(".v4-banks-push .bk-sec").first()).first()).toBeVisible();
+  if (!(await filaTR.count())) await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: "trade_republic" } })));
+  else await filaTR.click();
+  const f = page.locator('.bk-ficha [data-broker-flow="trade_republic"]');
+  await expect(f).toBeVisible();
+  return f;
+}
+
+test("las sesiones de bróker y el teléfono de la 1 no pasan a la 2, y al volver la 1 siguen", async ({ page, context }) => {
+  await conBrokers(page, context);
+  const suyas = [TEL1, "1", DISP1, "1"];
   await salir(page); await entrar(page, UNO);
-  expect(await page.evaluate(() => [localStorage.getItem("mc_tr_phone"), window.__fuera]), "la misma cuenta conserva la suya").toEqual(["+34600000000", []]);
+  expect(await marcas(page), "la misma cuenta conserva las suyas").toEqual(suyas);
   await salir(page); await entrar(page, DOS);
-  expect(await page.evaluate(() => [localStorage.getItem("mc_tr_phone"), localStorage.getItem("_miExpired"), localStorage.getItem("_miLoginAt"), window.__fuera])).toEqual([null, null, null, ["tr"]]);
+  const dos = await marcas(page);
+  expect([dos[0], dos[1], dos[3]], "la 2 no hereda ninguna").toEqual([null, null, null]);
+  expect(dos[2]).not.toBe(DISP1);
+  await recarga(page);
+  expect((await marcas(page))[0]).toBe(null);
+  await salir(page); await entrar(page, UNO);
+  expect(await marcas(page), "al volver la 1 siguen").toEqual(suyas);
+  expect((await puente(page)).filter((x) => /logout|clear/.test(x)), "y nadie las cerró").toEqual([]);
+});
+
+test("con la 2 dentro, nada del bróker de la 1 llega a su pantalla ni a su nube", async ({ page, context }) => {
+  const nube = await conBrokers(page, context);
+  await salir(page);
+  const antes = (await puente(page)).length; nube.edge.length = 0;
+  await entrar(page, DOS); await recarga(page); await page.waitForTimeout(4000);
+  await cierraAvisos(page); await pestana(page, "cartera");
+  await expect(page.locator('[data-bs-chip="trade_republic"]'), "ni el aviso de sesión caducada").toHaveCount(0);
+  const tr = await fichaTR(page);
+  await expect(tr.locator('input[type="tel"]'), "la ficha está sin conectar y sin teléfono").toHaveValue("");
+  await expect(page.locator("body")).not.toContainText("Fondo de la uno");
+  expect((await puente(page)).slice(antes), "no se usa ninguna sesión guardada").toEqual([]);
+  const suyo = JSON.stringify([nube.edge, Object.values(nube.tablas).flat().filter((f) => f.user_id === ID2)]);
+  for (const x of [TEL1.slice(3), DISP1, "token-de-la-uno", "SECRETO", "777"]) expect(suyo, x).not.toContain(x);
+  // Si la 2 conecta su propio Trade Republic, la sesión del móvil pasa a ser suya y la 1 no la usa al volver.
+  await tr.locator('input[type="tel"]').fill("600333444"); await tr.locator('input[type="password"]').fill("1234");
+  await tr.getByRole("button", { name: "Conectar", exact: true }).click();
+  await tr.locator("input").last().fill("1234"); await tr.locator("button.btn-primary").first().click();
+  await expect.poll(async () => (await puente(page)).slice(antes)).toEqual(["tr.login", "tr.verify", "tr.sync"]);
+  await recarga(page); await salir(page); await entrar(page, UNO);
+  expect((await marcas(page))[0]).toBe(TEL1);
+  await expect((await fichaTR(page)).locator('input[type="tel"]'), "la 1 ve la suya sin conectar").toHaveValue(TEL1);
+});
+
+test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve a apartarse", async ({ page, context }) => {
+  const nube = await conUno(page, context, false), uno = idDe(nube, UNO);
+  await context.route(/functions\/v1\/delete-account/, (r) => r.request().method() === "OPTIONS" ? r.fallback()
+    : r.fulfill({ status: 200, headers: { "content-type": "application/json", "access-control-allow-origin": "*" }, body: '{"ok":true}' }));
+  const copia = () => page.evaluate((id) => { const c = (JSON.parse(localStorage.getItem("micartera_v3_apartado") || "{}"))[id];
+    return c ? [(c.accounts || []).length, (c.expenses || []).length] : [0, 0]; }, uno);
+  await salir(page); await entrar(page, DOS);
+  expect(await copia(), "la 1 está apartada con lo suyo").toEqual([1, 1]);
+  await salir(page); await entrar(page, UNO);
+  await perfil(page);
+  await page.getByRole("button", { name: /Ajustes/ }).first().click();
+  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
+  await page.locator("button:visible", { hasText: "Borrar mi cuenta" }).last().click();
+  await page.getByText("Sí, borrar todo").last().click();
+  await page.locator('.tabsheet input[type="password"]').fill(CLAVE);
+  await page.locator(".tabsheet button", { hasText: "Sí, borrar todo" }).click();
+  await expect.poll(() => sesiones(page)).toBe(0);
+  await expect.poll(copia, "su copia se va con la cuenta").toEqual([0, 0]);
+  await page.waitForTimeout(1500);
+  await entrar(page, DOS);
+  expect(await copia(), "ni se vuelve a apartar al entrar otra").toEqual([0, 0]);
+  expect((await local(page)).cuentas).toEqual([]);
 });
