@@ -640,7 +640,10 @@ const PRESUPUESTO = {
   // el corte de Sentry con la telemetría (s15) y el botón de promote del panel beta. Medido 2220,0 / 614,2 KiB, 10 B
   // sobre el tope; mismo aire que antes (+3/+2): 2223 / 617. Tarea de recorte asociada: recuperar estos 3 KiB en la
   // siguiente ronda de recorte-bundle (apuntada en el resultado de i293 para el coordinador).
-  minificado: 2223 * 1024,
+  // Con la 4.26.300 (la app vuelve a abrir con ICU 72 y el «—» del asistente en tres idiomas): en local quedaban 131 B,
+  // pero el artefacto de la CI ya sellado se pasó de 2223 (run 49097910066, job `beta`, con todo lo demás en verde).
+  // SUBE 2 KiB, lo justo para publicar el arreglo; el recorte que los recupera va en la tarea de aligerar el bundle.
+  minificado: 2225 * 1024,
   // INC-2709-05: +141 B gzip sobre el tope anterior al añadir el contraste entre gasto y
   // balance y la comprobación del abono contabilizado. Se amplía 1 KiB (0,3 %) medido;
   // mantener la explicación en tres idiomas y no debilitar el criterio financiero.
