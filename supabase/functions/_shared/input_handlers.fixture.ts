@@ -16,7 +16,7 @@ export const VALID: Record<string,unknown> = {
  'myinvestor-connect':{customerId:'synthetic',password:'synthetic-password',deviceId:'synthetic-device'},
  'myinvestor-sync':{userInitiated:true},'myinvestor-disconnect':{},'myinvestor-keepalive':{},
 };
-export async function fixture(name:string,{authorized=true,expiredState=false,mutate=null,denyIP=false,denyUser=false,legacy=false,datosRpc=null}:any={}) {
+export async function fixture(name:string,{authorized=true,expiredState=false,mutate=null,denyIP=false,denyUser=false,legacy=false,datosRpc=null,falloEB=null}:any={}) {
  const snapshot={sha:'current-working-tree'};
  const effects:any[]=[],reads:any[]=[],logs:any[]=[];let handler:any;
  const env:Record<string,string>={APP_URL:'https://synthetic.invalid/',SUPABASE_URL:'https://db.invalid',SUPABASE_ANON_KEY:'synthetic',SUPABASE_SERVICE_ROLE_KEY:'synthetic',OPENAI_API_KEY:'synthetic',AELY_HELP_AI_ENABLED:'true'};
@@ -42,7 +42,7 @@ export async function fixture(name:string,{authorized=true,expiredState=false,mu
   if(String(url).includes('/securities-accounts/'))return json({payload:{data:[]}});
   throw Error('Unexpected mocked fetch');
  };
- const eb:any={jsonResp:(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}}),ebConfig:()=>({}),makeJWT:async()=>'synthetic-jwt',ebFailure:()=>({status:0,code:'SIN_CODIGO'}),ebSessionVerdict:()=>({}),mapTransaction:(x:any)=>x,fetchBankTransactions:async()=>{effects.push(['ebTransactions']);return {transactions:[],complete:true};},ebApi:async(_:any,route:string)=>{effects.push(['ebApi',route]);if(route==='/auth')return {url:'https://bank.invalid/synthetic'};if(route.startsWith('/aspsps'))return {aspsps:[{name:'Synthetic',country:'ES'}]};if(route==='/sessions')return {session_id:'synthetic-session',accounts:[{uid:'synthetic-account'}]};return {};}};
+ const eb:any={jsonResp:(body:any,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json'}}),ebConfig:()=>({}),makeJWT:async()=>{if(falloEB)throw falloEB;return 'synthetic-jwt';},ebFailure:(e:any)=>({status:0,code:/WRONG_ASPSP_PROVIDED/.test(String(e?.message))?'WRONG_ASPSP_PROVIDED':'SIN_CODIGO'}),ebSessionVerdict:()=>({}),mapTransaction:(x:any)=>x,fetchBankTransactions:async()=>{effects.push(['ebTransactions']);return {transactions:[],complete:true};},ebApi:async(_:any,route:string)=>{effects.push(['ebApi',route]);if(route==='/auth')return {url:'https://bank.invalid/synthetic'};if(route.startsWith('/aspsps'))return {aspsps:[{name:'Synthetic',country:'ES'}]};if(route==='/sessions')return {session_id:'synthetic-session',accounts:[{uid:'synthetic-account'}]};return {};}};
  const tokenStore:any={encryptSessionId:async()=>'synthetic-encrypted',decryptSessionId:async()=>'synthetic-session',isEncrypted:(v:any)=>String(v||'').startsWith('enc:'),miTokensFromRow:async(row:any)=>({access:row.access_token,refresh:row.refresh_token,deviceId:row.device_id}),miTokensToRow:async()=>{effects.push(['encrypt']);return {access_token:'enc:next-access',refresh_token:'enc:next-refresh'};}};
  const id=String(++serial),context={db,eb,tokenStore,fetch:fakeFetch,console:{error:(...x:any[])=>logs.push(x),log:(...x:any[])=>logs.push(x)},deno:{env:{get:(k:string)=>env[k]},serve:(f:any)=>{handler=f;}}};contexts.set(id,context);
  const prelude=`const ctx=(globalThis as any).__sec01Contexts.get('${id}'); const Deno=ctx.deno, fetch=ctx.fetch, console=ctx.console;\n`;

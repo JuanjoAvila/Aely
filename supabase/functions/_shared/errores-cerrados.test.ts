@@ -7,8 +7,6 @@ import assert from "node:assert/strict";
    Los mensajes que el proveedor dirige al usuario (MyInvestor al iniciar sesión) no entran aquí:
    son para él, no un volcado interno. */
 const RAIZ = new URL("../", import.meta.url);
-// bank-sync es de la ronda E (dinero): su catch final sigue pendiente y se quita de aquí al cerrarlo.
-const PENDIENTES = new Set(["bank-sync/index.ts"]);
 const FUGA = /jsonResp(?:Cors)?\([^;]*?(?:\(\s*e\s+as\s+Error\s*\)\??\.message|\berror\??\.message\b|\be\??\.message\b)/;
 
 export function fugas(src: string): string[] {
@@ -32,7 +30,6 @@ Deno.test("ninguna función devuelve mensajes internos al cliente", () => {
     let src: string;
     try { src = Deno.readTextFileSync(new URL(rel, RAIZ)); } catch { continue; }
     vistas.push(rel);
-    if (PENDIENTES.has(rel)) continue;
     for (const l of fugas(src)) malas.push(rel + ": " + l);
   }
   assert.ok(vistas.includes("bank-connect/index.ts") && vistas.length >= 10, "no se recorrieron las funciones");

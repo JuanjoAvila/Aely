@@ -526,6 +526,7 @@ const denoEnLista = [
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",
+  "supabase/functions/_shared/fallo-cerrado.test.ts",
   "supabase/functions/_shared/ratelimit-ip.test.ts",
   // Brókers por API (19/11): firma de Kraken contra el ejemplo oficial, códigos de Flex y que una
   // clave que pueda mover dinero no se guarde nunca.

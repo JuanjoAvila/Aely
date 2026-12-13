@@ -27,6 +27,10 @@ test("una fila sin nombre devuelve sus campos con algo dentro, sin valores",()=>
   const txt=JSON.stringify(c);
   for(const v of ["2050","REF-INVENTADA","Transfer","2026-11-30"]) assert.ok(!txt.includes(v),"no sale el valor "+v);
 });
+test("un nombre de campo que no es de esquema sale como «otra»",()=>{
+  const antes=logs.length; B.logFilasSinNombre("ING",[{...SIN_NOMBRE,"ES00 INVENTADO 12":"x",extra:{"Ana Ejemplo":"x"}}]);
+  const l=logs.splice(antes)[0]; assert.ok(!/ES00|INVENTADO|Ana/.test(l),l); assert.ok(JSON.parse(l).claves.includes("otra")&&JSON.parse(l).claves.includes("booking_date"));
+});
 test("el comercio sigue siendo «Movimiento»: la identidad de la fila no cambia",()=>{
   assert.equal(E.mapTransaction(SIN_NOMBRE).merchant,"Movimiento");
   assert.equal(E.mapTransaction({...SIN_NOMBRE,bank_transaction_code:{description:"Interest"}}).merchant,"Movimiento");

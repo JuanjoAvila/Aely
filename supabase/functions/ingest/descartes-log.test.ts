@@ -96,3 +96,23 @@ Deno.test('s18 un emoji cortado por el tope no deja medio carácter',async()=>{
 Deno.test('s18 formulario de MacroDroid sigue entrando',async()=>{
  const r=await crudo(new URLSearchParams({texto:FRASE}).toString());equal([r.status,r.filas[0]?.importe],[200,37.41],'form');
 });
+// s19 (13/12): corte durante la lectura, sin rechazar nada que antes entrase, y excepción sin texto en el log.
+async function flujo(trozos:Uint8Array[]){
+ let servidos=0;const body=new ReadableStream<Uint8Array>({pull(c){if(servidos>=trozos.length)c.close();else c.enqueue(trozos[servidos++]);}},{highWaterMark:0});
+ activeDb=storage();const warn=console.warn;console.warn=()=>{};
+ try{const r=await handler(new Request('https://synthetic.invalid/ingest',{method:'POST',headers:{'x-ingest-token':TOKEN},body}));return {status:r.status,data:await r.json(),servidos};}finally{console.warn=warn;}
+}
+const bytes=(s:string)=>new TextEncoder().encode(s);
+Deno.test('s19 un cuerpo enorme sin tamaño anunciado se corta a medias',async()=>{
+ const r=await flujo(Array.from({length:200},()=>bytes(' '.repeat(4096))));equal([r.status,r.servidos<20],[413,true],'corte tras '+r.servidos);
+});
+Deno.test('s19 acentos partidos entre trozos, texto largo con tildes y un byte ilegible siguen entrando',async()=>{
+ const b=bytes(JSON.stringify({texto:FRASE+' ñ€',nota:'é'.repeat(12000)}));const r=await flujo(Array.from(b,(_,i)=>i).filter(i=>i%997===0).map(i=>b.slice(i,i+997)));
+ equal([r.status,r.data.ok,r.data.skipped],[200,true,undefined],'24 KB en 12.000 letras');
+ const q=bytes('{"texto":"'+FRASE+' X"}');q[q.length-3]=0xe9;const m=await flujo([q]);equal([m.status,m.data.ok,m.data.skipped],[200,true,undefined],'Latin-1');
+});
+Deno.test('s19 una excepción sigue en 500 (Android reintenta) y el log no la cita',async()=>{
+ activeDb={from(){throw Error(FRASE+' '+TOKEN);},rpc:()=>Promise.resolve({data:true,error:null})};const l:string[]=[],err=console.error;console.error=(...a:unknown[])=>{l.push(a.join(' '));};
+ let r:Response;try{r=await handler(new Request('https://synthetic.invalid/ingest',{method:'POST',headers:{'x-ingest-token':TOKEN},body:'{}'}));}finally{console.error=err;}
+ equal([r.status,await r.json()],[500,{ok:false,error:'error'}],'500 cerrado');limpio(l,'excepción');equal([l.length,JSON.parse(l[0]).fn],[1,'ingest'],'queda rastro');
+});
