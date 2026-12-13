@@ -145,7 +145,7 @@ public class MiCarteraPlugin extends Plugin {
         act.runOnUiThread(() -> {
             try {
                 BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
-                        .setTitle("Aely")
+                        .setTitle("Fuvy")
                         .setSubtitle("Desbloquea para entrar")
                         .setAllowedAuthenticators(AUTHS)
                         .build();
@@ -256,7 +256,7 @@ public class MiCarteraPlugin extends Plugin {
         // para los avisos de actualización ya distingue ota de apk.
         String tag = call.getString("tag");
         if (tag == null || tag.isEmpty()) tag = gotoTarget != null ? gotoTarget : String.valueOf(body);
-        Notif.show(getContext(), title != null ? title : "Aely", body,
+        Notif.show(getContext(), title != null ? title : "Fuvy", body,
                 Notif.idFor(tag), gotoTarget);
         call.resolve();
     }
@@ -498,7 +498,7 @@ public class MiCarteraPlugin extends Plugin {
         final String name = FileSaver.safeName(call.getString("name"), "aely.bin");
         final String mime = call.getString("mime", "application/octet-stream");
         final String data = FileSaver.stripDataUrl(call.getString("data"));
-        final String title = call.getString("title", "Aely");
+        final String title = call.getString("title", "Fuvy");
         final String body = call.getString("body", "{f}");
         if (data.isEmpty()) { call.reject("sin datos"); return; }
         final Context ctx = getContext();

@@ -89,20 +89,20 @@ final class WidgetPeriod {
         String l = v2 ? lang : "es";
         if ("en".equals(l)) {
             String p = ciclo ? "this cycle" : "this month";
-            return new String[]{(ciclo ? "AELY · MY CYCLE" : "AELY · THIS MONTH") + (v2 ? (neto ? " · NET SPENDING" : " · SPENT") : ""),
+            return new String[]{(ciclo ? "FUVY · MY CYCLE" : "FUVY · THIS MONTH") + (v2 ? (neto ? " · NET SPENDING" : " · SPENT") : ""),
                     "of {b} " + p + " · {l} left", "of {b} " + p + " · {x} over 🚨",
                     (neto ? "net " : "spent ") + p, "✅ You can spend ",
                     "No data for " + p, "Open the app to update", "updated "};
         }
         if ("ca".equals(l)) {
             String p = ciclo ? "aquest cicle" : "aquest mes";
-            return new String[]{(ciclo ? "AELY · EL MEU CICLE" : "AELY · AQUEST MES") + (v2 ? (neto ? " · DESPESA NETA" : " · DESPESA") : ""),
+            return new String[]{(ciclo ? "FUVY · EL MEU CICLE" : "FUVY · AQUEST MES") + (v2 ? (neto ? " · DESPESA NETA" : " · DESPESA") : ""),
                     "de {b} " + p + " · et queden {l}", "de {b} " + p + " · {x} de més 🚨",
                     (neto ? "net " : "gastat ") + p, "✅ Pots gastar ",
                     "Sense dades d'" + p, "Obre l'app per actualitzar", "actualitzat "};
         }
         String p = ciclo ? "este ciclo" : "este mes";
-        return new String[]{(ciclo ? "AELY · MI CICLO" : "AELY · ESTE MES") + (v2 ? (neto ? " · GASTO NETO" : " · GASTO") : ""),
+        return new String[]{(ciclo ? "FUVY · MI CICLO" : "FUVY · ESTE MES") + (v2 ? (neto ? " · GASTO NETO" : " · GASTO") : ""),
                 "de {b} " + p + " · te quedan {l}", "de {b} " + p + " · {x} de más 🚨",
                 (neto ? "neto " : "gastado ") + p, "✅ Puedes gastar ",
                 "Sin datos de " + p, "Abre la app para actualizar", "actualizado "};

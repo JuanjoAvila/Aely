@@ -125,7 +125,7 @@ En `android/app/src/main/AndroidManifest.xml`, dentro de `<application> … </ap
 ```xml
 <service
     android:name=".TrExpenseListener"
-    android:label="Aely · captura de gastos"
+    android:label="Fuvy · captura de gastos"
     android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
     android:exported="false">
     <intent-filter>
