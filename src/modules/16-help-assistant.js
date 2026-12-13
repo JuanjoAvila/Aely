@@ -10,7 +10,7 @@ const HELP_TOPICS=[
   {id:"receipts",title:"help_receipts",body:"help_receipts_body",cue:"help_cue_receipts",actions:["receipts","banks"]}
 ];
 const HELP_ACTION_LABELS={cash:"help_open_cash",accounts:"help_open_accounts",goals:"help_open_goals",debts:"help_open_debts",banks:"help_open_banks",expenses:"help_open_expenses",history:"help_open_history",receipts:"help_open_receipts",settings:"settings"};
-const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_next_bills_unknown","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
+const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_budget_unknown","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_next_bills_unknown","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
 const HELP_INTENTS=["budget_left","next_bills","end_of_month","account_balance"];
 /* Ents reales del catálogo (misma clave que state.accounts[].ent). */
 const HELP_BANKS=["sabadell","caixabank","revolut","trade_republic","myinvestor","efectivo","other"];
@@ -86,7 +86,7 @@ function helpLocalIntent(question){
   if(/\b(me queda|em queda)\b/.test(q) && /\b(mes|month|presupuesto|budget)\b/.test(q)
     && !/\b(cuota|recibo|rebut|deuda|deute|bill|debt)\b/.test(q))
     return "budget_left";
-  if(/\b(que recibos|quin(s)? rebut|what bills|recibos.*falt|rebuts.*falt|proximos cargos|propers carrecs)\b/.test(q)
+  if(/\b(que recibos|quins? rebuts?|what bills|recibos.*falt|rebuts.*falt|proximos cargos|propers carrecs)\b/.test(q)
     || /\b(recibo|rebut|bill)\b/.test(q) && /\b(falt|pend|queda|next)\b/.test(q))
     return "next_bills";
   if(/\b(llego|arribo|fin de mes|fi de mes|end of (the )?month|llegare)\b/.test(q))
@@ -99,16 +99,17 @@ function helpLocalIntent(question){
    cobrados del mes (misma regla que totals.pendingThisMonth), no nº de bancos. */
 function helpSnap(state, totals){
   state=state||{}; totals=totals||{};
-  var budAmt=0, spent=0, rem=0;
+  // Si el resumen falla, lo que queda no se sabe: NaN, no «te quedan 0 €».
+  var budAmt=0, spent=NaN, rem=NaN;
   try{
     if(typeof dashboardBudgetStats==="function"){
       var bud=dashboardBudgetStats(state);
       budAmt=bud.budget!=null?bud.budget:(state.budget||0);
-      spent=Math.max(0, bud.against||0);
+      spent=Math.max(0, bud.against==null?0:Number(bud.against));
       rem=bud.remaining!=null?bud.remaining:(budAmt-spent);
     }else{
       budAmt=Number(state.budget)||0;
-      spent=Number(totals.spent)||0;
+      spent=totals.spent==null?0:Number(totals.spent);
       rem=totals.remaining!=null?Number(totals.remaining):(budAmt-spent);
     }
   }catch(e){ budAmt=Number(state.budget)||0; }
@@ -195,9 +196,11 @@ function helpCueForTopic(topicId, value){
 function helpAnswerFromSnap(intent, snap, bank){
   snap=snap||{};
   if(intent==="budget_left"){
-    var bud=Number(snap.budget)||0;
-    var rem=snap.remaining!=null?Number(snap.remaining):(bud-(Number(snap.spent)||0));
-    if(!(bud>0)) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    var bud=snap.budget==null?0:Number(snap.budget);
+    var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
+    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
+    if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
     if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
     return {cue:"help_cue_budget_left",action:"expenses",vars:{x:Math.max(0,rem),b:bud,money:true}};
   }
