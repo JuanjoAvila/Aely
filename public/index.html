@@ -5533,7 +5533,10 @@ const ENT = {
   // Sobre de billetes (tanda 6): nunca Open Banking, no es gasto diario.
   efectivo:       { label:"Efectivo",       mono:"€",  color:"#8FA89A" },
 };
-const entOf = (id)=> ENT[id] || { label:id, mono:"··", color:"#8FA89A" };
+/* «sin_banco»: el recibo o la deuda que se apunta sin tener aún ninguna cuenta. Antes nacía en «Sabadell»,
+   inventado y guardado (primer día, 13/12/2026). Va escrito y no vacío porque los motores leen una cuenta
+   vacía como Sabadell (lo de antes), y fuera de ENT para que ningún selector lo ofrezca como banco. */
+const entOf = (id)=> ENT[id] || { label:id==="sin_banco"?t("sv_sin_banco"):id, mono:"··", color:"#8FA89A" };
 /* BOLSAS DE AHORRO. `state.aportaciones` sigue siendo la ÚNICA lista (el ahorro al mes es su suma); cada fila puede llevar
    `bolsa`: "emergencia", "inversion" o "propia" (una bolsa que añade el usuario, con su `name`). Sin marca —todo lo de antes—
    es «otros»: no se migra ni se reescribe nada, y un móvil con la versión anterior sigue sumando lo mismo. */
@@ -14626,12 +14629,13 @@ function avatarIniciales(nombre, email){
   return (partes[0].charAt(0)+(partes.length>1?partes[1].charAt(0):"")).toUpperCase();
 }
 
-/* Sin una sola cuenta, inversión, bien, deuda ni movimiento, «0,00 €» en grande no es una cifra:
+/* Sin una sola cuenta, inversión, bien ni deuda, «0,00 €» en grande no es una cifra:
    es una pantalla vacía que parece un saldo (auditoría de diseño 15/11/2026). Inicio y Cartera
-   cambian la cifra por la salida: añadir la primera cuenta. */
+   cambian la cifra por la salida: añadir la primera cuenta. Los gastos no cuentan: apuntar el primero
+   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). */
 function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
-  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts")&&vacio("expenses");
+  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
 }
 function PrimeraCuentaHero(){
   return React.createElement("div",{className:"v4-first-acc","data-testid":"hero-first-acc"},
@@ -19299,14 +19303,16 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const subARecibos=function(sp, amtTxt){
     const useAmt=parseFloat(String(amtTxt).replace(",","."))||sp.amount;
     const acc=(state.accounts||[]).find(function(a){ return accRole(a)==="fijos"; })||(state.accounts||[]).find(function(a){ return accRole(a)==="ambos"; });
+    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
+    const ent=(acc&&acc.ent)||((state.accounts||[]).length?"sabadell":"sin_banco");
     // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.
     // Con su periodo: un anual apuntado «al mes» contaría doce veces lo que se paga (237).
     const f0=parseDate(sp.ult[0].e.date), freq=sp.per==="semana"?"semana":sp.per==="anio"?"anual":"mes";
-    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:(acc&&acc.ent)||"sabadell" });
+    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:ent });
     if(freq==="anual") it.months=[f0.getMonth()+1];
     const dd=f0.getDate(); if(freq!=="semana"&&dd>=1&&dd<=31) it.day=dd;
     set(function(s){ return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
-    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf((acc&&acc.ent)||"sabadell").label}));
+    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf(ent).label}));
   };
   const subBaja=function(sp){
     return askConfirm({title:tf("gv5_sub_baja_q",{n:sp.name}), sub:t("gv5_sub_baja_sub"), ok:t("gv5_sub_baja_si")}).then(function(ok){
@@ -24632,7 +24638,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const heroGain=completeCost?Math.max(0,gainTotal):0;
     const heroSum=Math.max(1,heroBase+heroGain);
     return React.createElement("div",{className:"v4-investments-full",ref:brokerDrag.bind},
-      React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
+      // Sin una sola inversión no hay nada que valga: «VALEN AHORA 0,00 €» parecía un saldo. Lo dice la
+      // tarjeta de vacío de abajo, con su botón (primer día, 13/12/2026).
+      state.investments.length>0 && React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
         /* La moneda va DEBAJO de la cifra (DIS-35, auditoría de diseño 233): a su lado le robaba
            el ancho y «5.200,00 €» se partía en dos líneas a 360 px. */
         React.createElement("div",null,
@@ -35065,14 +35073,15 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const [adding,setAdding]=useState(false);
   const [form,setForm]=useState(DEBT_BLANK);
   const addCloser=useRef(null), addedRef=useRef(false);
-  const banks=(function(){ const b=[]; (state.accounts||[]).forEach(a=>{ if(b.indexOf(a.ent)<0) b.push(a.ent); }); ["sabadell","trade_republic","familia"].forEach(x=>{ if(b.indexOf(x)<0) b.push(x); }); return b; })();
+  // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
+  const banks=(function(){ if(!(state.accounts||[]).length) return ["sin_banco","familia"]; const b=[]; (state.accounts||[]).forEach(a=>{ if(b.indexOf(a.ent)<0) b.push(a.ent); }); ["sabadell","trade_republic","familia"].forEach(x=>{ if(b.indexOf(x)<0) b.push(x); }); return b; })();
   // La cuenta con la que ya pagas tus deudas (la más repetida) o, si no hay, la del gasto diario: la hoja nace con ella elegida.
   const cuentaHabitual=function(){
     const n={}; state.debts.forEach(function(d){ if(d.account&&banks.indexOf(d.account)>=0) n[d.account]=(n[d.account]||0)+1; });
     const top=Object.keys(n).sort(function(a,b){ return n[b]-n[a]; })[0];
     if(top) return top;
     const diaria=(state.accounts||[]).find(function(a){ return accDaily(a); });
-    return diaria&&diaria.ent||DEBT_BLANK.account;
+    return diaria&&diaria.ent||((state.accounts||[]).length?DEBT_BLANK.account:"sin_banco");
   };
   const total=state.debts.reduce((a,d)=>a+debtBalance(d),0);
   const monthly=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d):0),0);
@@ -35102,6 +35111,10 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     // deuda ya empezada: retrasa el ancla tantos meses como cuotas pagadas para que
     // debtPaidCount()===paid hoy (compensa el +1 que suma si la cuota de este mes ya pasó)
     if(paid>0){ let anchor=ymNow()-paid; if(months>0 && it.day!=null && it.day<=madridYmdParts(Date.now()).d) anchor+=1; it.asOf=anchor; }
+    // Sin día de cobro ni cuotas pagadas, el día 1 de arriba lo pone la app: contaba como cobrada la cuota de
+    // este mes y 3.000 nacía debiendo 2.900 (primer día, 13/12/2026). La 1.ª cae el mes que viene, como en
+    // `deudaAPlazos`. Con el día tecleado manda lo pactado: si ya ha pasado, la de este mes cuenta (FIN36).
+    if(months>0&&paid===0&&!day) it.asOf=ymNow()+1;
     if(months>0) it.startMonth=it.asOf;
     if(months>0&&paid===0) it.startDay=netWorthDay(); // Con cuotas previas no conocemos el día de origen.
     set(s=>Object.assign({},s,{debts:s.debts.concat([it])}));
@@ -35677,7 +35690,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   // App vacía (la misma regla que Inicio y Cartera): Metas pinta su tarjeta y aquí no se repite el vacío de abajo.
-  const vacia=goals.length===0&&mcSinNada(state);
+  const vacia=goals.length===0&&mcSinNada(state)&&!(state.expenses||[]).length;
   return React.createElement("div",null,
     React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,vacia:vacia,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),
@@ -40772,7 +40785,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="7a09b8343681d01aeb2c7695b9a438d06791654f637b71247a3edc5f853cad07";
+var _rnSha="f11d01a52bc2fb3d9987c356d92ac7eaf88a38dc003fcd83c9d6ab5b26e00b6d";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41915,13 +41928,13 @@ function Onboarding({set, onCloud, onSignup}){
     React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
     React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},"Hoy")),
-      React.createElement("div",{className:"am num"},"42,18 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
+      React.createElement("div",{className:"am num"},eur(42.18))
     ),
     React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},"Ayer")),
-      React.createElement("div",{className:"am num"},"2,40 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
+      React.createElement("div",{className:"am num"},eur(2.4))
     )
   ],[
     React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
@@ -46056,7 +46069,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   },[open]);
   if(!open) return null;
   const banks=Array.from(new Set((state.accounts||[]).map(function(a){ return a.ent; }).filter(Boolean)));
-  if(!banks.length) banks.push("sabadell");
+  if(!banks.length) banks.push("sin_banco");
   const billBanks=(state.accounts||[]).filter(function(a){
     const r=accRole(a); return r==="fijos"||r==="ambos"||!a.role;
   });
@@ -46071,7 +46084,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     openerRef.current=document.activeElement;
     setSavedBill(null);
     if(!simple&&(kind==="fixed"||kind==="oneoff"||kind==="flow")){ setPasos({mode:"add",once:kind==="oneoff",flujo:kind==="flow",nombre:nombre||"",n:Date.now()}); return; }
-    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sabadell",kind:kind||"fixed",
+    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sin_banco",kind:kind||"fixed",
       month:cm, year:cy, flowKind:"income"});
     setAddStep("what");
   };
@@ -46724,7 +46737,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     // Con el mes en curso marcado (y desactivado) el −/+ daba el día 32 (beta, 31/10/2026).
     // «Añadir "x" como recibo» desde el buscador de Tus recibos llega con el nombre puesto.
     if(!edit) return {name:nombre||"",category:"",amount:"",variable:false,mode:once?"once":"rec",freq:"mes",months:[],day:null,
-      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sabadell",reparto:[],
+      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sin_banco",reparto:[],
       fk:"income",when:"",to:null};
     if(kind==="flow"){
       const ms=Array.isArray(it.months)?it.months.slice().sort(function(a,b){ return a-b; }):[];
@@ -50078,7 +50091,12 @@ function App(){
         // También una ausencia tardía despierta backup y debounce después del commit.
         read.revision=null;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
-        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;return Object.assign({},prev,{[cloudMergeKey.current]:{read:read}});},false);
+        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
+          /* Cuenta sin fila: lo de aquí pasa a ser suyo (se sube justo debajo), así que se sella ya. Sin el
+             sello, la primera sesión entera iba sin dueño y al reabrir ganaba la nube: lo que aún no había
+             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. */
+          const sello=!prev._historyOwner&&(!cloud.datosUid||cloud.datosUid(readSession)===u)&&!mcSinBase(prev,u)?{_historyOwner:u}:null;
+          return Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
     }).then(function(){
@@ -50718,7 +50736,14 @@ function App(){
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
       // login ya acredita otro titular si había sesión; dropTx no debe releer esos IDs.
-      if(login) syncFromCloud(s, {freshLogin:true,
+      /* Abrir la app con la sesión ya puesta NO es un login: aquí llega igual (INITIAL_SESSION o
+         TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
+         lo apuntado sin cobertura, o justo antes de cerrar, se perdía al reabrir (13/12/2026). Se
+         reconoce por la base de esta misma cuenta, que cerrar sesión borra (`_stateSync:null`), no por
+         el nombre del evento, que cambia con el token caducado. */
+      const local=stateRef.current,base=local&&local._stateSync;
+      const reabre=!prev&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
+      if(login) syncFromCloud(s, {freshLogin:!reabre,
         dropTx:!!prev});
     });
     return ()=>{ alive=false;clearTimeout(resumeTimer);resumePull=null;cloudPullRef.resume=null;
@@ -52305,7 +52330,7 @@ function App(){
     if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
-      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)); setTourOpen(true); },700);
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
   },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
@@ -53809,7 +53834,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()?onCloudClick:null), onSignup:(cloud.enabled()?onSignupClick:null)}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
