@@ -2078,8 +2078,31 @@ function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(m
    (du≠me), lo local solo es de X si lleva su marca; si no, se aparta ENTERO antes de mezclar nada y la
    base pasa a ser un estado vacío ya marcado como de X: no queda nada suyo que mezclar ni que subir. */
 function mcLocalEsDeDatos(s, me, du){
-  if(!s||!me||!du||du===me) return true;   // con lo propio manda la mezcla de siempre (y su fresh login)
+  if(!s||!me||!du) return true;
+  /* Con lo propio manda la mezcla de siempre, pero solo si lo de aquí es suyo o de nadie: salir y entrar
+     con OTRA cuenta en el mismo móvil enseñaba en la segunda el dinero de la primera y le subía sus
+     gastos (13/12/2026). Lo que no tiene dueño es lo apuntado sin cuenta, y se lo lleva quien entra. */
+  if(du===me&&!s._historyOwner) return true;
   return s._historyOwner===du;
+}
+/* Lo último que este móvil vio de la nube, guardado DENTRO del estado al salir: sin ello, al volver la
+   misma cuenta lo que no llegó a subir no se distingue de algo viejo y ganaba la nube (13/12/2026).
+   Viaja solo con su estado y no sube (`slimForCloud`). Los conflictos no: salir los borra a propósito. */
+function mcBaseSalida(s){
+  const o=s&&s._historyOwner,m=s&&s._stateSync;
+  if(!o||!m||m.owner!==o) return s&&s._baseSalida||null;
+  const base={owner:o};
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){
+    if(s[k]&&s[k].owner===o){ base[k]=Object.assign({},s[k]); if(base[k].conflicts) base[k].conflicts=[]; }
+  });
+  return base;
+}
+function mcBaseVuelve(s, me){
+  const b=s&&s._baseSalida;
+  if(!b||b.owner!==me||s._historyOwner!==me) return s;
+  const r=Object.assign({},s); delete r._baseSalida;
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){ if(b[k]&&!r[k]) r[k]=b[k]; });
+  return r;
 }
 // Lo apartado no se pierde: queda tal cual en el móvil, por titular, y sigue en la fila propia de la nube.
 const MC_APARTADO_SUFIJO="_apartado";
@@ -2087,13 +2110,23 @@ function mcApartarLocal(s, me, du){
   const de=s&&s._historyOwner||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
   try{
     const todos=store.get(key)||{},antes=todos[de];
-    // Un apartado vacío no pisa uno con datos, ni uno viejo al más nuevo.
-    if(s&&(s.accounts||[]).length+(s.expenses||[]).length&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
-      const copia=Object.assign({},s); delete copia._goalSync; delete copia._planSync; delete copia._stateSync;
+    /* Una base que aún no bajó de la nube y está vacía no pisa una copia con datos, ni una vieja a la más
+       nueva. Cuenta cualquier lista: una cartera solo con deudas o metas también se guarda. */
+    const listas=buildEmpty(),algo=!!s&&Object.keys(listas).some(function(k){ return k!=="verNotes"&&Array.isArray(listas[k])&&(s[k]||[]).length>0; });
+    if(s&&(algo||antes&&!s._sinBase)&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
+      const copia=Object.assign({},estadoSinIngestToken(s)),salida=mcBaseSalida(s);
+      delete copia._goalSync; delete copia._planSync; delete copia._stateSync; delete copia._baseSalida;
+      if(salida) copia._baseSalida=salida;
       todos[de]=copia; store.set(key,todos);
     }
   }catch(e){}
+  // El idioma y el tema son del móvil, no de la cartera: no saltan al cambiar de cuenta.
+  const delMovil={}; ["lang","theme"].forEach(function(k){ const v=s&&s.settings&&s.settings[k]; if(v!==undefined) delMovil[k]=v; });
+  // Vuelve quien ya estuvo en este móvil: lo suyo, tal como lo dejó.
+  const suya=du===me?mcApartado(me):null;
+  if(suya&&suya._historyOwner===me) return Object.assign({},suya,{settings:Object.assign({},suya.settings,delMovil)});
   const base=buildEmpty();
+  Object.assign(base.settings,delMovil);
   base.onboarded=!!(s&&s.onboarded); base.tourSeen=!!(s&&s.tourSeen); base.setupHint=false;
   base._historyOwner=du;
   /* INVARIANTE (verif-p2d 3.ª, 04/12/2026): la marca de X no basta para subir a la fila de X. Esta base
@@ -2116,9 +2149,11 @@ function mcEncimaDeDatos(prev, nube, du){
 /* Se aplica a la entrada de `syncFromCloud` y `syncCloudExpenses` (11): lo local de otra cartera se
    aparta ya en la referencia (lo que lean a continuación) y en el estado de React. */
 function mcApartarSiAjeno(ref, set, u, du){
-  if(mcLocalEsDeDatos(ref.current,u,du)) return false;
-  ref.current=mcApartarLocal(ref.current,u,du);
-  set(function(prev){ return mcLocalEsDeDatos(prev,u,du)?prev:mcApartarLocal(prev,u,du); },false);
+  const paso=function(s){ const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du); return du===u?mcBaseVuelve(l,u):l; };
+  const antes=ref.current,nuevo=paso(antes);
+  if(nuevo===antes) return false;
+  ref.current=nuevo;
+  set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
   return true;
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
@@ -2776,7 +2811,7 @@ const cloud = (function(){
     // Copia de seguridad diaria del estado COMPLETO (idempotente por día) + poda a 30 días.
     // Best-effort: si la tabla aún no existe (migración 0002 sin aplicar), simplemente falla y se ignora.
     async backupState(uid, data){
-      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync;
+      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync; delete snapshot._baseSalida;
       if(!sb || !uid) return;
       const today=new Date().toISOString().slice(0,10);
       // La invitada solo tiene SELECT e INSERT delegados (0035): si el titular ya hizo la copia de hoy,
@@ -6594,7 +6629,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;

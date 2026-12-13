@@ -910,10 +910,11 @@ function App(){
     if(!s || !s.user) return;
     const u=s.user.id,du=cloud.datosUid?cloud.datosUid(s):u;
     if(!sessionRef.current || sessionRef.current.user.id!==u)return;
+    // La puerta común (00-core), antes de preguntar y de leer nada: sin red tampoco se ve lo de otra cuenta.
+    mcApartarSiAjeno(stateRef,set,u,du);
     if(!(opts&&opts.datosVisto)&&typeof cloud.datosMiDueno==="function"&&datosPregunta(s,opts))return;
     // Sin saber de quién es la cartera no se baja: se daría por lista la propia, vacía (p2c, medio 1).
     if(cloud.datosDudoso&&cloud.datosDudoso(u))return;
-    mcApartarSiAjeno(stateRef,set,u,du);   // la puerta común (00-core), antes de leer nada
     const STATE_READ_PLAZO=25000,readSession=sessionRef.current;
     if(cloudPullRef.current&&cloudPullRef.current.owner===u&&cloudPullRef.current.session===readSession){
       const current=cloudPullRef.current;
@@ -1107,8 +1108,9 @@ function App(){
         set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
           /* Cuenta sin fila: lo de aquí pasa a ser suyo (se sube justo debajo), así que se sella ya. Sin el
              sello, la primera sesión entera iba sin dueño y al reabrir ganaba la nube: lo que aún no había
-             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. */
-          const sello=!prev._historyOwner&&(!cloud.datosUid||cloud.datosUid(readSession)===u)&&!mcSinBase(prev,u)?{_historyOwner:u}:null;
+             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. Y con la fila acreditada como ausente, la
+             base vacía de quien entra donde había otra cuenta ya es la buena: con `_sinBase` no subiría nunca. */
+          const sello=(!prev._historyOwner||mcSinBase(prev,u))&&(!cloud.datosUid||cloud.datosUid(readSession)===u)?{_historyOwner:u,_sinBase:undefined}:null;
           return Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
@@ -1744,7 +1746,7 @@ function App(){
         }
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
         // De la cola de cada dueño quedan solo los identificadores: sin ACK, la intención sobrevive al cierre (FIN-11).
-        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_baseSalida:mcBaseSalida(p),_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));},false);
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
@@ -1753,11 +1755,14 @@ function App(){
          TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
          lo apuntado sin cobertura, o justo antes de cerrar, se perdía al reabrir (13/12/2026). Se
          reconoce por la base de esta misma cuenta, que cerrar sesión borra (`_stateSync:null`), no por
-         el nombre del evento, que cambia con el token caducado. */
+         el nombre del evento, que cambia con el token caducado.
+         Volver a entrar con la cuenta que salió, o cambiar a una que ya estuvo aquí, recupera esa base con
+         su estado (`mcApartarSiAjeno`): lo que no llegó a subir sigue siendo lo último suyo. */
+      const vuelve=!!login&&mcApartarSiAjeno(stateRef,set,s.user.id,cloud.datosUid?cloud.datosUid(s):s.user.id);
       const local=stateRef.current,base=local&&local._stateSync;
-      const reabre=!prev&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
+      const reabre=(!prev||vuelve)&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
       if(login) syncFromCloud(s, {freshLogin:!reabre,
-        dropTx:!!prev});
+        dropTx:!!prev&&!reabre});
     });
     return ()=>{ alive=false;clearTimeout(resumeTimer);resumePull=null;cloudPullRef.resume=null;
       // Un vuelo que termina tras desmontar no conserva autoridad para releer ni escribir.
