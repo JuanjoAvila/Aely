@@ -26,6 +26,8 @@ export function authWorld(parts,{enabled=true,offline=false}={}){
     mcStateKey(){return 'synthetic';},goalSyncClear(){},planSyncClear(){},expenseRowMemoReset(){},obAbsorbedSignOut(){},
     obConfirmedStorageKey:owner=>'synthetic_oback_'+owner,obAbsorbedStorageKey:owner=>'synthetic_obabs_'+owner,
     obConfirmedStorage:()=>({removeItem(){}}),obConfirmedReadCache:new Map(),obConfirmedBlocked:new Set(),obAbsorbedClearNotice(){},
+    // La puerta real se prueba en invitada-base-de-x y otra-cuenta; aquí solo su contrato: lo ajeno sale de la referencia.
+    mcBaseSalida(){return null;},mcApartarSiAjeno(ref,set,u){const o=ref.current&&ref.current._historyOwner;if(!o||o===u)return false;ref.current={_historyOwner:u};return true;},
     estadoSinIngestToken,setRecovery(v){trace.push({type:'recovery',v});},setShowAuth(v){trace.push({type:'showAuth',v});}};
   return {env,live,retained,sessions,idles,timers,trace,get removed(){return removed;},
     mount(){env.sessionRef={current:null};let cleanup;new Function(...Object.keys(env),'useEffect',parts.effect)(...Object.values(env),fn=>{cleanup=fn();});return ()=>{if(cleanup)cleanup();};},

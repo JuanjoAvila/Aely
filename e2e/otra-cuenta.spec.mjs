@@ -64,10 +64,13 @@ async function efectivo(page, n) {
   await cierraAvisos(page);
   await pestana(page, "cartera");
   const ya = raiz(page).locator("[data-account-id]").first(); // con efectivo ya creado, entra más dinero por su ficha
+  await expect(ya.or(raiz(page).getByTestId("cartera-mas")).first()).toBeVisible();
   if (await ya.count()) { await ya.click(); await page.locator('[data-act="ef-entrada"]').click(); }
   else { await raiz(page).getByTestId("cartera-mas").click(); await raiz(page).getByRole("button", { name: /^\+ (Efectivo|Cash)$/ }).click(); }
   await page.locator(".tabsheet input").last().fill(String(n));
   await page.locator(".tabsheet button").last().click();
+  const ficha = page.locator(".v4-sheet-back"); // la ficha sigue abierta debajo de la pregunta
+  if (await ficha.count()) { await page.waitForTimeout(500); await ficha.click({ position: { x: 195, y: 8 } }); await expect(ficha).toHaveCount(0); }
 }
 const sinSubir = async (context) => { const r = (x) => (/PATCH|POST/.test(x.request().method()) ? x.abort() : x.fallback());
   await context.route(/rest\/v1\/(app_state|expenses)/, r); return () => context.unroute(/rest\/v1\/(app_state|expenses)/, r); };
