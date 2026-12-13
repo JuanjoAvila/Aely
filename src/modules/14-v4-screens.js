@@ -4822,7 +4822,7 @@ function CarteraHeroAmt({target}){
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
   return React.createElement("div",{className:"serif num cartera-hero-amt"},
-    ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
+    ph.sign+ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 
 function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSync, syncInv, onReconnectBank, showToast}){

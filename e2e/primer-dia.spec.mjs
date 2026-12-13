@@ -146,3 +146,58 @@ test("Tus inversiones vacía no dice que valen 0,00 €", async ({ page, context
   await expect(page.locator(".v4-investments-full")).not.toContainText("VALEN AHORA");
   await expect(page.locator(".v4-investments-full")).not.toContainText("0,00 €");
 });
+
+// La deuda sin cuentas deja el patrimonio en negativo: Inicio decía -3.000 y Cartera 3.000,00 € (13/12/2026).
+test("con patrimonio negativo, Cartera lleva el menos igual que Inicio", async ({ page, context }) => {
+  await nubeFalsa(context);
+  await alta(page);
+  await empieza(page);
+  const hoja = await deuda(page, [["value", "3000"], ["months", "30"]]);
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  await pestana(page, "cartera");
+  await expect(raiz(page).locator(".cartera-hero-amt")).toHaveText(/^-3\.?000,00 €$/);
+});
+
+test("la deuda cuya 1.ª cuota cae el mes que viene enseña ese mes, no el de hoy", async ({ page, context }) => {
+  await nubeFalsa(context);
+  await alta(page);
+  await empieza(page);
+  const hoja = await deuda(page, [["value", "3000"], ["months", "30"]]);
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  const fila = raiz(page).locator("[data-debt-id]");
+  const meses = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+  const hoy = Number(new Intl.DateTimeFormat("en", { timeZone: "Europe/Madrid", month: "numeric" }).format(new Date())) - 1;
+  await expect(fila).toContainText(new RegExp("01\\s*" + meses[(hoy + 1) % 12], "i"));
+});
+
+test("cerrar sesión y volver a entrar en el mismo móvil no pierde nada", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await alta(page);
+  await empieza(page);
+  const hoja = await deuda(page, [["value", "3000"], ["months", "30"]]);
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  const deudas = async () => ((await estado(page)).debts || []).map((d) => d.name + ":" + d.value + ":" + d.account);
+  await expect.poll(deudas).toEqual(["Coche:3000:sin_banco"]);
+  await expect.poll(() => JSON.stringify(nube.tablas.app_state || [])).toContain("Coche");
+  await pestana(page, "inicio");
+  await raiz(page).locator(".v4-avatar").first().click();
+  await page.getByRole("button", { name: /Ajustes/ }).first().click();
+  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
+  await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
+  await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
+  const sesiones = () => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length);
+  await expect.poll(sesiones).toBe(0);
+  await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial: recargar a la vez lo corta
+  await page.reload();
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+  expect(await deudas()).toEqual(["Coche:3000:sin_banco"]);
+  await raiz(page).locator(".v4-avatar").first().click();
+  await page.locator('[data-act="perfil-entrar"]').click();
+  await page.locator('input[type="email"]').fill("nueva@example.invalid");
+  await page.locator('input[type="password"]').fill("una-clave-de-prueba-larga");
+  await page.locator('input[type="password"] ~ button').first().click();
+  await expect.poll(sesiones).toBe(1);
+  await page.waitForTimeout(2500); // la mezcla con la nube va después de entrar
+  expect(await deudas()).toEqual(["Coche:3000:sin_banco"]);
+  expect(nube.tablas.app_state.length).toBe(1);
+});
