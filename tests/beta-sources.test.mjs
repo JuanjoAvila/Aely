@@ -7430,7 +7430,7 @@ test("Integra 4.26.299: registro intacto, de las tandas vivas solo cambia beta-2
   // La prueba de que es SOLO la fecha: deshacer esas dos líneas devuelve la huella de la 298.
   const sinFecha=f=>{
     const s=source(f);
-    if(f==="src/modules/02-ui-shared.js")return s.replace("onClick:onDate},pr6Cap(dateLabel))","onClick:onDate},dateLabel)");
+    if(f==="src/modules/02-ui-shared.js")return s.replace("onClick:onDate},pr6Cap(dateLabel))","onClick:onDate},dateLabel)").replace(/\n *\/\/ La mayúscula va en el texto: `capitalize`[^\n]*/,"");
     if(f==="src/shell.html")return s.replace("font-size:12.5px;font-weight:700;}\n  .v4-ficha-amount-row","font-size:12.5px;font-weight:700;text-transform:capitalize;}\n  .v4-ficha-amount-row");
     return s;
   };
