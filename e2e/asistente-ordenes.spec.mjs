@@ -29,6 +29,20 @@ const si = (page) => page.locator(".askback .btn-primary");
 const no = (page) => page.locator(".askback .btn-ghost");
 const deshacer = (page) => page.getByTestId("asist-deshacer");
 
+/* El arranque sube la cartera DOS veces y la segunda espera 1,2 s en cola. Dos fotos iguales separadas
+   500 ms cabían en esa espera, y con la máquina cargada la subida caía después de la foto: parecía que
+   preguntar escribía (13/12; sin preguntar nada sale igual). Asentado = la nube tiene la cartera, el
+   móvil su último acuse, y ni el estado ni las subidas cambian en un tramo mayor que esa espera. El
+   tramo lo mide un temporizador de la PROPIA página: vence detrás de lo que ya estuviera en cola, por
+   lento que vaya el hilo. */
+const arranqueAsentado = (page) => page.evaluate(async () => {
+  const mira = () => ({ vivo: MC_ASIST.st.current, subidas: window.__e2eStateWrites || 0 });
+  const a = mira();
+  await new Promise((ok) => setTimeout(ok, 2000));
+  const b = mira(), nube = (window.__e2eCloudRows?.app_state || [])[0];
+  return !!nube && a.vivo === b.vivo && a.subidas === b.subidas && b.vivo._goalSync?.revision === nube.updated_at;
+});
+
 async function abre(page, lang = "es") {
   test.info().annotations.push({ type: "own-clock" });
   await page.clock.install({ time: new Date("2026-12-08T12:00:00+01:00") });
@@ -40,9 +54,7 @@ async function abre(page, lang = "es") {
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
   await abreHoja(page);
-  // El arranque (sellos, primera subida) también escribe: se compara desde que se queda quieto.
-  let antes = "";
-  await expect.poll(async () => { const s = JSON.stringify(await foto(page)), igual = s === antes; antes = s; return igual; }, { intervals: [500], timeout: 15_000 }).toBe(true);
+  await expect.poll(() => arranqueAsentado(page), { message: "arranque asentado: subido, con acuse y sin nada en cola", timeout: 15_000 }).toBe(true);
 }
 async function abreHoja(page) {
   await page.locator(".page-live .aely-help-entry-mini").click();
