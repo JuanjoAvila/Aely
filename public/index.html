@@ -2317,6 +2317,9 @@
   .v4-ficha-body[data-testid="ap"][data-kb="1"] > .v4-ficha-kbfold.teclas,
   .v4-ficha-body[data-testid="ap"][data-kb="1"] .v4-ficha-kbfold.abajo{
     transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),opacity .1s ease-out,visibility 0s .28s;}
+  /* El pago va a ese ritmo con cualquier letra: plegándose más despacio de lo que sube la hoja, el concepto subía
+     50 px y volvía a bajar (13/12). Se funde aún antes: a medio plegar asomaba la baldosa verde cortada. */
+  .v4-ficha-body[data-testid="ap"][data-kb="1"] .v4-ficha-kbfold.abajo{transition-duration:.28s,.05s,0s;}
   /* Con el teclado ya en pantalla la hoja se recorta a lo que queda a la vista: lo que faltara por
      plegarse se pliega de golpe (si no, las categorías asomaban cortadas bajo «Listo», 240). */
   .v4-sheet[data-kb-ya="1"] > .v4-ficha-body[data-testid="ap"][data-kb="1"] .v4-ficha-kbfold{transition:none;}
@@ -16892,8 +16895,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     return React.createElement("div",{className:"v4-ficha-kbfold"+(cls?" "+cls:""),"aria-hidden":kb?"true":null,inert:kb?"":undefined},
       React.createElement("div",{className:"v4-ficha-kbfold-in"},hijo));
   };
-  // Con las categorías delante, el pago queda pegado al numérico y se va con él (`abajo`, shell.html).
-  const metaBlock=React.createElement(React.Fragment,{key:"meta"},pliega(catsFirst?"abajo":null,payRow),afterMeta||null);
+  // El pago se pliega con el numérico, al ritmo con que sube la hoja (`abajo`, shell.html).
+  const metaBlock=React.createElement(React.Fragment,{key:"meta"},pliega("abajo",payRow),afterMeta||null);
   // Apuntar y la ficha, la misma cabecera: «CATEGORÍA … Todas ›» (antes Apuntar llevaba una baldosa «Más»).
   const todasBtn=function(cls,hijos){
     return React.createElement("button",{type:"button",className:cls,"data-testid":(testPrefix||"expense")+"-cat-more",onClick:onAllCategories},hijos);
@@ -40714,7 +40717,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="0ab1226a9dd32f2e73868f9dcb6b72ba17f143a45951679a6ee41bbf4006ab5a";
+var _rnSha="efa6652d6df11ab5ebe72d84abbc0bc74228cff199151b8b5500be4f0649c5f8";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

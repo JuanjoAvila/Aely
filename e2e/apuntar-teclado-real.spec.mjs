@@ -186,23 +186,33 @@ for (const alFinal of [false, true]) test("el teclado sube animándose (" + (alF
 
 /* El concepto no cae bajo el dedo al tocarlo, tampoco con letra Enorme: ahí el pago va debajo de las categorías y,
    yéndose de golpe, la hoja caía 84-120 px antes de subir (filtro de diseño 240, segunda vuelta). Primera vez (alto
-   supuesto) y segunda (alto recordado), con la ventana enterándose al final como en su móvil. */
-for (const [w, h] of [[393, 851], [412, 915]]) test(`letra Enorme ${w}×${h}: al tocar el concepto, no cae bajo el dedo`, async ({ page }) => {
-  const hoja = await abreApuntar(page, w, h, "huge");
+   supuesto) y segunda (alto recordado), con la ventana enterándose al final como en su móvil.
+   Con letra Normal el pago va encima de las categorías y se plegaba más despacio de lo que sube la hoja: el concepto
+   subía 47-52 px y volvía a bajar. En apuntar-concepto-teclado solo salía con la CPU lenta (CI, 13/12): allí el teclado
+   aparece de golpe y en una máquina rápida llega antes de que empiece la subida prevista. Aquí esa subida corre siempre,
+   y el concepto se sigue desde ANTES del toque. */
+const sigueConcepto = (page) => page.evaluate(() => {
+  const ys = window.__conceptoY = [], el = document.querySelector(".v4-exp-sheet .v4-ficha-concept");
+  const f = () => { if (window.__conceptoY !== ys) return; ys.push(el.getBoundingClientRect().top); requestAnimationFrame(f); };
+  f();
+});
+for (const letra of ["normal", "huge"]) for (const [w, h] of [[393, 851], [412, 915]]) test(`letra ${letra === "huge" ? "Enorme" : "Normal"} ${w}×${h}: al tocar el concepto, no cae bajo el dedo`, async ({ page }) => {
+  const hoja = await abreApuntar(page, w, h, letra);
   const kb = Math.round(h * 0.38);
   for (const vez of [1, 2]) {
+    await sigueConcepto(page);
     await hoja.locator(".v4-ficha-concept").click();
     const registro = graba(page);
     await page.evaluate((px) => window.__teclado(px, 5, 250, true), kb);
-    const fr = await registro;
+    await registro;
+    const ys = await page.evaluate(() => { const l = window.__conceptoY; window.__conceptoY = null; return l; });
     // Ni salto en un fotograma ni ir y volver: puede asentarse un poco más abajo, pero deslizándose.
     let salto = 0;
-    for (let i = 1; i < fr.length; i++) salto = Math.max(salto, Math.abs(fr[i].c - fr[i - 1].c));
-    const c0 = fr[0].c, c1 = fr[fr.length - 1].c;
-    const contra = c1 >= c0 ? c0 - Math.min(...fr.map((x) => x.c)) : Math.max(...fr.map((x) => x.c)) - c0;
-    const pasa = c1 >= c0 ? Math.max(...fr.map((x) => x.c)) - c1 : c1 - Math.min(...fr.map((x) => x.c));
+    for (let i = 1; i < ys.length; i++) salto = Math.max(salto, Math.abs(ys[i] - ys[i - 1]));
+    // Cuánto se sale del tramo entre donde estaba al tocarlo y donde acaba.
+    const y0 = ys[0], y1 = ys[ys.length - 1], fuera = Math.max(Math.min(y0, y1) - Math.min(...ys), Math.max(...ys) - Math.max(y0, y1));
     expect(salto, "vez " + vez + ": salto del concepto en un fotograma").toBeLessThanOrEqual(30);
-    expect(Math.max(contra, pasa), "vez " + vez + ": el concepto va y vuelve").toBeLessThanOrEqual(40);
+    expect(fuera, "vez " + vez + ": el concepto va y vuelve").toBeLessThanOrEqual(30);
     await hoja.locator('[data-testid="ap-kb-done"]').click();
     await page.evaluate(() => window.__teclado(0));
     await page.waitForTimeout(500);

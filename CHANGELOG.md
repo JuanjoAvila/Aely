@@ -6,6 +6,7 @@
 - **Remate A**: con la tarjeta de enlazar un recibo abierta, un cambio de CATEGORÍA del cargo (la otra persona, el banco) no se notaba y «Sí» escribía: la tarjeta no enseña la categoría y `vigente` solo compara la propuesta. Ahora la propuesta lleva la categoría de partida (`antes`), como ya hacía la de recategorizar, y contesta «Esto ha cambiado».
 - **Remate B**: «-25» perdía el signo al leerse y proponía el cargo de +25. Un menos pegado al número (también «−» y «-€25») solo casa ya con lo que la app guarda en negativo, que es lo que entra; «25 - es…», con espacio, sigue siendo un guion que separa.
 - **La tarjeta quedaba debajo** de «Pregúntame» (z-index 230 contra 12000) y no se podían pulsar «Sí» ni «No»: lo cazó `e2e/asistente-ordenes`, 14 pruebas a 390 px. Arreglo en `shell.html`, solo con esa hoja puesta.
+- **Apuntar, al tocar el concepto**: con letra Normal el campo subía 47-52 px y volvía a bajar. El pago se plegaba más despacio (0,3 s con 60 ms de espera) de lo que sube la hoja (0,28 s). Ahora va al ritmo del numérico, como ya hacía con letra Enorme. Venía de antes de la 295; la CI lo vio por máquina lenta (run 49046044957). `e2e/apuntar-teclado-real` lo mide también con letra Normal y desde antes del toque.
 - `e2e/revisar-beta`: la lista de versiones de Novedades se quedó en la 294 al integrar la 295; suma 295 y 296. Sin APK: `versionCode` sigue en la 69.
 
 ## [4.26.295] — 2026-12-12 · Candidata de beta: la app pasa a llamarse Fuvy (solo el nombre visible) y las pruebas del panel beta vuelven en cada versión
