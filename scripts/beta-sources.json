@@ -182327,7 +182327,7 @@
       },
       {
         "file": "src/modules/04-tab-gastos.js",
-        "from": "    // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.",
+        "from": "    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.",
         "to": "account:ent });",
         "includeTo": true
       },
