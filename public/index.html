@@ -2425,7 +2425,7 @@
   .v4-ficha-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:6px;}
   .v4-ficha-seg{width:174px;margin:0;padding:3px;border-radius:14px;}
   .v4-ficha-seg .v4-seg-btn{min-height:36px;padding:6px 8px;font-size:12.5px;border-radius:10px;}
-  .v4-ficha-date{min-height:44px;padding:0 4px;color:var(--muted-2);font-size:12.5px;font-weight:700;text-transform:capitalize;}
+  .v4-ficha-date{min-height:44px;padding:0 4px;color:var(--muted-2);font-size:12.5px;font-weight:700;}
   .v4-ficha-amount-row{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:1px;}
   .v4-ficha-amount{min-height:58px;max-width:calc(100% - 82px);border:0;background:transparent;color:var(--text);
     font-size:clamp(40px,calc(13vw / var(--zoom,1)),56px);font-weight:550;font-variation-settings:"opsz" 40;letter-spacing:-2px;
@@ -16966,7 +16966,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
           React.createElement("button",{type:"button",className:"v4-seg-btn"+(!isIn?" on":""),onClick:function(){ if(isIn) mcTickHaptic(); onKind("gasto"); }},t("v4_gasto")),
           React.createElement("button",{type:"button",className:"v4-seg-btn"+(isIn?" on":""),onClick:function(){ if(!isIn) mcTickHaptic(); onKind("ingreso"); }},t("v4_ingreso"))),
         // La fecha se cambia aquí: la píldora 📅 repetía lo mismo con otras mayúsculas (DIS-03/04).
-        React.createElement("button",{type:"button",className:"v4-ficha-date","data-testid":(testPrefix||"expense")+"-date",onClick:onDate},dateLabel))),
+        // La mayúscula va en el texto: `capitalize` subía cada palabra y en catalán salía «Dv., 18 De Set.».
+        React.createElement("button",{type:"button",className:"v4-ficha-date","data-testid":(testPrefix||"expense")+"-date",onClick:onDate},pr6Cap(dateLabel)))),
       React.createElement("div",{className:"v4-ficha-amount-row"},
         React.createElement("button",{type:"button",className:"v4-ficha-amount v4-apuntar-amt serif num"+(amountEmpty?" empty":""),
           "aria-label":t("f_amount_aria"),"aria-expanded":plegado&&!locked?!!numpadOpen:null,onClick:locked?onLocked:(onAmount||undefined)},amount),
@@ -40647,7 +40648,7 @@ function AutoBackupsPanel({state, showToast, uid, onClose}){
     days!==null && days.length===0 && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,padding:"18px 2px"}}, t("bk_auto_none")),
     days!==null && days.map(function(d){
       return React.createElement("div",{key:d,style:dayRow},
-        React.createElement("div",{style:{fontWeight:700,fontSize:14,textTransform:"capitalize"}}, fmtDay(d)),
+        React.createElement("div",{style:{fontWeight:700,fontSize:14}}, pr6Cap(fmtDay(d))),
         React.createElement("button",{className:"btn btn-ghost",disabled:!!busy,onClick:function(){ inspect(d); }}, busy===d?"…":t("bk_view"))
       );
     })
@@ -40750,7 +40751,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="cc41522a291a313397fd70e6ad6bc343921b44a3c2517e427e37c7ff5c41a470";
+var _rnSha="0732b524b3ebc0da764e9fd559a12f4f23396e53e542baf586deb8e3eb6afe10";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48571,7 +48572,7 @@ function helpAnswerFromSnap(intent, snap, bank){
     var bankName=snap.mainBank||"";
     if(proj==null||!isFinite(Number(proj))) return {cue:"help_cue_end_unknown",action:"receipts",vars:null};
     var ok=Number(proj)>=0;
-    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true}};
+    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true,aprox:true}};
   }
   if(intent==="account_balance"){
     var bals=snap.balances||{};
@@ -48591,9 +48592,11 @@ function helpFormatVars(vars){
   if(!vars) return null;
   var out={};
   Object.keys(vars).forEach(function(k){
-    if(k==="money"||k==="moneyX") return;
+    if(k==="money"||k==="moneyX"||k==="aprox") return;
     var v=vars[k];
-    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=typeof eur0==="function"?eur0(v):String(v);
+    // El mismo formato que Inicio: decía «290 €» con 289,80 € a la vista detrás de la hoja. Solo se
+    // redondea cómo acabará el mes, que es una previsión y así lo dice la frase («unos…»).
+    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=vars.aprox?eur0(v):cycleMoney(v);
     else out[k]=String(v);
   });
   return out;
