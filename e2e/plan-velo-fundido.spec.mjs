@@ -38,11 +38,18 @@ async function frenar(page) {
   return cdp;
 }
 
+/* Lo más que avanza la ENTRADA entre dos miradas, en ms de animación. Se mira desde el hilo principal y,
+   con la máquina cargada, pasaban 100 ms o más sin mirar: salía 0,00 0,11 0,75 y el guardián daba rojo
+   sin que la app hiciera nada mal, porque cada valor caía en su sitio de la curva (promote del 13/12/2026).
+   Si hubo hueco, la animación vuelve a donde se la vio y sigue desde ahí. Solo retrocede una animación
+   que exista: sin fundido no hay nada que rebobinar y cae igual. La salida va siempre a su ritmo. */
+const PASO = 25;
+
 /* Clic en el mismo turno que arma el rAF: el de Playwright sondea el DOM y se come los
    fotogramas del fundido. El primer callback ya ve el velo recién montado. */
 async function grabar(page, kind) {
-  const budget = kind === "mitad" ? 1400 : 900;
-  await page.evaluate(({ kind, budget }) => {
+  const budget = kind === "close" ? 900 : 1600;
+  await page.evaluate(({ kind, budget, PASO }) => {
     /* Opacidad del elemento que de verdad funde: el ::before. En el bundle anterior no hay
        ::before y el velo es el alfa del background del padre (sale de golpe a 0,28). */
     const alfaVelo = (bk) => {
@@ -58,6 +65,8 @@ async function grabar(page, kind) {
       return n.length > 3 ? n[3] : 1;
     };
     const frames = window.__velo = [];
+    window.__veloFin = false;
+    let entrada = null, visto = null, cortado = false;
     const t0 = performance.now();
     (function frame() {
       const backs = document.querySelectorAll(".v4-sheet-back");
@@ -66,23 +75,44 @@ async function grabar(page, kind) {
       const btn = document.querySelector(".v4-screen .v4-seg-btn[data-seg].on");
       const bs = btn ? getComputedStyle(btn) : null;
       const ps = btn && btn.parentElement ? getComputedStyle(btn.parentElement) : null;
+      let dura = null;
+      if (bk && kind !== "close" && !entrada) {
+        entrada = bk.getAnimations({ subtree: true }).filter((x) => x.effect.target === bk || x.effect.target === sh);
+        visto = entrada.map((x) => x.currentTime || 0);
+        const velo = entrada.find((x) => x.effect.target === bk);
+        dura = velo ? velo.effect.getComputedTiming().duration : 0;
+      } else if (entrada && !cortado) {
+        entrada.forEach((x, i) => {
+          if (x.currentTime == null) return; // La app la quitó: no se resucita.
+          if (x.currentTime > visto[i] + PASO) x.currentTime = visto[i] + PASO;
+          visto[i] = x.currentTime;
+        });
+      }
       const a = bk ? alfaVelo(bk) : null;
       frames.push({
         t: performance.now() - t0, a, y: sh ? sh.getBoundingClientRect().top : null,
         filter: bs ? bs.filter : null, z: bs ? bs.zIndex : null,
-        pfilter: ps ? ps.filter : null, pz: ps ? ps.zIndex : null,
+        pfilter: ps ? ps.filter : null, pz: ps ? ps.zIndex : null, dura,
       });
       if (kind === "mitad" && bk && window.__veloCut == null && a != null) {
         const vivos = frames.filter((f) => f.a != null);
         const primero = vivos[0].a;
+        // Valores y no fotogramas: el rAF del reloj de Playwright puede mirar dos veces el mismo
+        // fotograma, y con 0,00 0,00 0,22 se cerraba con solo dos (rojo del 13/12/2026).
+        const valores = new Set(vivos.map((f) => f.a.toFixed(2))).size;
         // A mitad de la subida: ya se ha oscurecido un poco y la entrada no ha terminado.
-        if (vivos.length >= 3 && a >= 0.15 && a <= 0.62 && a > primero + 0.05) {
+        if (valores >= 3 && a >= 0.25 && a <= 0.62 && a > primero + 0.05) {
           window.__veloCut = frames.length - 1;
           frames[frames.length - 1].cut = true;
+          cortado = true;
           bk.click();
         }
       }
-      if (performance.now() - t0 < budget) requestAnimationFrame(frame);
+      // Un parón de la máquina de un segundo se comía la toma entera con cuatro miradas: el plazo pide
+      // también los fotogramas que caben en él cuando todo va bien.
+      const va = performance.now() - t0;
+      if (va < budget || (frames.length < 50 && va < 8000)) requestAnimationFrame(frame);
+      else window.__veloFin = true;
     })();
     if (kind === "llega" || kind === "mitad") document.querySelector('[data-testid="plan-llega"]').click();
     else if (kind === "deben") document.querySelector('[data-testid="plan-deben"]').click();
@@ -95,13 +125,20 @@ async function grabar(page, kind) {
       const backs = document.querySelectorAll(".v4-sheet-back");
       backs[backs.length - 1].click();
     }
-  }, { kind, budget });
+  }, { kind, budget, PASO });
   // Espera de Playwright, no un timer de la página: el reloj fijo del test no tiene que avanzarlo.
   await page.waitForTimeout(budget + 80);
+  await page.waitForFunction(() => window.__veloFin, null, { polling: 100, timeout: 15_000 });
   return page.evaluate(() => window.__velo);
 }
 
 function vivos(frames) { return frames.filter((f) => f.a != null && f.y != null); }
+
+/* Rebobinando, un fundido de 60 ms podría pasar por bueno: su duración de verdad se mira aparte. */
+function exigeDuracion(frames, label) {
+  const f = frames.find((x) => x.dura != null);
+  expect(f && f.dura, label + " el velo tarda en entrar").toBeGreaterThanOrEqual(300);
+}
 
 function barraQuieta(frames, label) {
   for (const f of frames) {
@@ -127,6 +164,7 @@ function exigeEntrada(frames, label) {
   const medio = live.find((f) => f.a >= 0.2 && f.a <= 0.7);
   expect(medio, label + " hay un fotograma a medio fundido").toBeTruthy();
   expect(medio.y, label + " el fundido acompaña a la subida").toBeGreaterThan(reposo + 24);
+  exigeDuracion(frames, label);
   barraQuieta(frames, label);
 }
 
@@ -225,6 +263,7 @@ function exigeMitad(frames, label) {
   expect(new Set(sube.map((a) => a.toFixed(2))).size, label + " la entrada no tiene varios fotogramas").toBeGreaterThanOrEqual(3);
   expect(sube[sube.length - 1], label + " se cerró demasiado tarde").toBeLessThan(0.7);
   expect(sube[sube.length - 1], label + " el velo no había empezado a entrar").toBeGreaterThan(sube[0] + 0.05);
+  exigeDuracion(frames, label);
   // El mínimo de toda la toma es el punto de corte: a partir de ahí la hoja baja, así que
   // no sirve de reposo. Se mira cuánto había subido ya respecto al primer fotograma.
   const y0 = before[0].y, yC = before[before.length - 1].y;
