@@ -735,3 +735,23 @@ test("PD6 · tras un error se puede corregir y reintentar", async ({ page, conte
   await campo.press("Enter");
   await expect(page.getByTestId("auth-title")).toHaveCount(0);
 });
+
+enMovil("PD7 · terminología de inversiones en la lista y la ficha", async (page, lg) => {
+  await primerDia(page, lg);
+  await pestana(page, "cartera");
+  await raiz(page).getByTestId("cartera-mas").click();
+  await raiz(page).getByRole("button", { name: { es: "Ver todas tus inversiones", en: "See all your investments", ca: "Veure totes les inversions" }[lg] }).click();
+  const pantalla = page.locator(".v4-investments-full");
+  const vacio = pantalla.locator("[data-inv-empty]");
+  await expect(vacio).toBeVisible();
+  await captura(page, "07-inversiones", lg);
+  const termino = lg === "es" ? "bróker" : "broker";
+  await expect.soft(vacio.locator(".ph")).toContainText(termino);
+  const boton = vacio.locator('[data-act="inv-add"]');
+  await expect.soft(boton).toContainText(termino);
+  await boton.click();
+  const ficha = pantalla.locator("[data-inv-manual-add]");
+  await expect(ficha).toBeVisible();
+  await captura(page, "07-posicion", lg);
+  await expect(ficha.locator("label").first()).toContainText(lg === "es" ? "Bróker" : "Broker");
+});
