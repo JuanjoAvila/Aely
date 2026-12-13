@@ -35,6 +35,7 @@ Deno.test("keepalive no suma: antes 2, después 2", async () => {
   await run("keepalive", f, { refresh: refreshed });
   assert.equal(hits(f), 2);
   assert.equal(f.rates.length, 0);
+  assert.equal(f.syncRates.length, 0);
 });
 Deno.test("apertura automática y cliente antiguo sin body no suman: antes 2, después 2", async () => {
   for (const body of [undefined, { userInitiated: false }, { userInitiated: "true" }]) {
@@ -154,7 +155,13 @@ Deno.test("fallo pasajero no cuenta; limitador caído tampoco caduca", async () 
   assert.equal(hits(f), 2);
   assert.equal(f.rates.length, 0);
   f.rateError = true;
-  const unavailable = await run("sync", f, { body: { userInitiated: true }, access: () => response(401) });
+  let accessCalls = 0;
+  const unavailable = await run("sync", f, { body: { userInitiated: true }, access: () => { accessCalls++; return response(401); } });
+  // Caído, ninguno de los dos cubos frena: se lee el banco (y se reintenta) como siempre.
+  assert.equal(unavailable.status, 200);
+  assert.equal(unavailable.data.code, "access_401_after_refresh");
+  assert.equal(accessCalls, 2);
+  assert.equal(hits(f), 2);
   assert.equal(unavailable.data.authExpired, undefined);
   assert.equal(f.row.status, "active");
 });
@@ -163,6 +170,44 @@ Deno.test("sin migración disponible se avisa sin llamar al banco ni sumar", asy
   const r = await run("sync", f, { access: () => { throw new Error("no debe llamar"); } });
   assert.equal(r.data.code, "counter_not_available");
   assert.equal(f.rates.length, 0);
+});
+Deno.test("tope por titular: cada sincronización gasta una, también si hay refresco", async () => {
+  const f = fixture();
+  for (let n = 1; n <= 2; n++) {
+    // La segunda pasa por 401 + refresco + relectura: tres peticiones al banco, una del cubo.
+    const r = await run("sync", f, { access: (i) => n === 2 && i === 0 ? response(401) : accounts() });
+    assert.equal(r.data.ok, true);
+    assert.equal(f.syncRates.length, n);
+    assert.equal(JSON.stringify(f.syncRates[n - 1]), JSON.stringify({ bucket: "mi-sync:synthetic", limit: 10, windowSecs: 600 }));
+    assert.equal(f.counters.get("mi-sync:synthetic"), n);
+  }
+  assert.equal(f.rates.length, 0);
+});
+Deno.test("tope pasado: 429 sin llamar al banco, sin sumar 401 ni caducar; la décima aún entra", async () => {
+  // Con dos 401 ya sumados, un tercero caducaría el enlace: es el caso que más daño haría.
+  const f = fixture(); seedHits(f, 2); f.counters.set("mi-sync:synthetic", 9);
+  let bankCalls = 0;
+  const options = {
+    body: { userInitiated: true },
+    access: () => { bankCalls++; return response(503); },
+    refresh: () => { bankCalls++; return refreshed(); },
+  };
+  const tenth = await run("sync", f, options);
+  assert.equal(tenth.status, 200);
+  assert.equal(bankCalls, 1);
+  const before = JSON.stringify(f.row), writes = f.writes.length;
+  options.access = () => { bankCalls++; return response(401); };
+  const r = await run("sync", f, options);
+  assert.equal(r.status, 429);
+  assert.equal(r.data.ok, false);
+  assert.equal(r.data.code, "rate");
+  assert.equal(r.data.authExpired, undefined);
+  assert.equal(bankCalls, 1);
+  assert.equal(hits(f), 2);
+  assert.equal(f.rates.length, 0);
+  assert.equal(f.writes.length, writes);
+  assert.equal(JSON.stringify(f.row), before);
+  assert.equal(f.row.status, "active");
 });
 
 Deno.test("lectura buena concurrente: el fallo viejo tampoco caduca el contador recién reiniciado", async () => {
