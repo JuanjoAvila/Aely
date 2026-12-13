@@ -1,5 +1,7 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { decryptSecret, encryptSecret } from "./crypto.ts";
+import { recifrarPendientes } from "./recifrar.ts";
+import { miConClaveVieja } from "./token_store.ts";
 
 Deno.test("crypto: round-trip con clave de prueba", async () => {
   const key = crypto.getRandomValues(new Uint8Array(32));
@@ -119,4 +121,110 @@ Deno.test("rotación: clave anterior mal formada da un error claro y sin su valo
     // Lo que ya abre la clave actual no depende de la vieja: no se deja a nadie sin banco.
     assertEquals(await conClaves(nueva, mala, () => decryptSecret(actual)), "otra-sintetica");
   }
+});
+
+// ── Recifrado de lo guardado ───────────────────────────────────────────────────────────────
+type Fila = Record<string, string | null>;
+// BD mínima que filtra de verdad: una escritura condicionada que no casa no toca nada.
+function bd(tablas: Record<string, Fila[]>, op: { caida?: string; antesDeEscribir?: (tabla: string) => void } = {}) {
+  const escrituras: string[] = [];
+  return { escrituras, from: (tabla: string) => ({
+    select: () => {
+      const q = { order: () => q, range: async (a: number, b: number) => tabla === op.caida
+        ? { data: null, error: { code: "synthetic" } }
+        : { data: tablas[tabla].slice(a, b + 1).map((f) => ({ ...f })), error: null } };
+      return q;
+    },
+    update: (patch: Fila) => {
+      const filtros: [string, string | null][] = [];
+      const q = {
+        eq: (c: string, v: string) => { filtros.push([c, v]); return q; },
+        is: (c: string, v: null) => { filtros.push([c, v]); return q; },
+        select: async () => {
+          op.antesDeEscribir?.(tabla);
+          const casan = tablas[tabla].filter((f) => filtros.every(([c, v]) => f[c] === v));
+          casan.forEach((f) => { Object.assign(f, patch); escrituras.push(tabla); });
+          return { data: casan, error: null };
+        },
+      };
+      return q;
+    },
+  }) };
+}
+async function callado<T>(fn: () => Promise<T>): Promise<{ r: T; log: string }> {
+  const original = console.log, lineas: string[] = [];
+  console.log = (...a: unknown[]) => { lineas.push(a.map(String).join(" ")); };
+  try { return { r: await fn(), log: lineas.join("\n") }; } finally { console.log = original; }
+}
+async function escenario() {
+  const vieja = claveNueva(), nueva = claveNueva();
+  const v = (s: string) => conClaves(vieja, null, () => encryptSecret(s));
+  const n = (s: string) => conClaves(nueva, null, () => encryptSecret(s));
+  const tablas: Record<string, Fila[]> = {
+    bank_links: [{ id: "b1", session_id: await v("ses-1") }, { id: "b2", session_id: await n("ses-2") }, { id: "b3", session_id: null }, { id: "b4", session_id: "ses-legacy" }],
+    myinvestor_links: [{ user_id: "u1", access_token: await n("acc"), refresh_token: await v("ref") }],
+    broker_links: [{ user_id: "u1", broker: "kraken", cred_a: await v("ka"), cred_b: await v("kb") }, { user_id: "u2", broker: "ibkr", cred_a: null, cred_b: null }],
+  };
+  return { vieja, nueva, tablas };
+}
+
+Deno.test("recifrado: pasa todo a la clave nueva, dice cuánto y la vieja ya sobra", async () => {
+  const { vieja, nueva, tablas } = await escenario();
+  const intacta = tablas.bank_links[1].session_id, db = bd(tablas);
+  const { r, log } = await callado(() => conClaves(nueva, vieja, () => recifrarPendientes(db)));
+  assertEquals(r, {
+    bank_links: { filas: 4, recifradas: 1, pendientes: 0, ilegibles: 0, completo: true },
+    myinvestor_links: { filas: 1, recifradas: 1, pendientes: 0, ilegibles: 0, completo: true },
+    broker_links: { filas: 2, recifradas: 1, pendientes: 0, ilegibles: 0, completo: true },
+  });
+  assertEquals(tablas.bank_links[1].session_id, intacta);
+  const leidos = await conClaves(nueva, null, async () => [
+    await decryptSecret(tablas.bank_links[0].session_id), await decryptSecret(tablas.myinvestor_links[0].access_token),
+    await decryptSecret(tablas.myinvestor_links[0].refresh_token), await decryptSecret(tablas.broker_links[0].cred_a), await decryptSecret(tablas.broker_links[0].cred_b)]);
+  assertEquals(leidos, ["ses-1", "acc", "ref", "ka", "kb"]);
+  // El log es para mirarlo en el panel: recuentos, sin ids, cifrados ni claves.
+  assertEquals(log, "ENC_ROTACION " + JSON.stringify(r));
+  const otra = bd(tablas);
+  await callado(() => conClaves(nueva, vieja, () => recifrarPendientes(otra)));
+  assertEquals(otra.escrituras, []);
+});
+
+Deno.test("recifrado: sin rotación no toca la BD, y sin clave nueva válida no guarda en claro", async () => {
+  const { vieja, nueva, tablas } = await escenario();
+  const db = bd(tablas), antes = JSON.stringify(tablas);
+  assertEquals(await conClaves(nueva, null, () => recifrarPendientes({ from: () => { throw new Error("no debe leer"); } })), null);
+  for (const mala of [null, btoa("corta")]) {
+    const { r } = await callado(() => conClaves(mala, vieja, () => recifrarPendientes(db)));
+    assertEquals(Object.values(r!).some((t) => t.completo), false);
+  }
+  assertEquals(JSON.stringify(tablas), antes);
+});
+
+Deno.test("recifrado: una reconexión a la vez gana, y una tabla caída no pasa por cero", async () => {
+  const { vieja, nueva, tablas } = await escenario();
+  const db = bd(tablas, { caida: "broker_links", antesDeEscribir: (t) => { if (t === "bank_links") tablas.bank_links[0].session_id = "reconectado"; } });
+  const { r } = await callado(() => conClaves(nueva, vieja, () => recifrarPendientes(db)));
+  assertEquals(tablas.bank_links[0].session_id, "reconectado");
+  assertEquals(r!.bank_links.pendientes, 1);
+  assertEquals(r!.broker_links.completo, false);
+});
+
+Deno.test("recifrado: más de una página y tope de escrituras por pasada", async () => {
+  const vieja = claveNueva(), nueva = claveNueva();
+  const s = await conClaves(vieja, null, () => encryptSecret("ses"));
+  const tablas = { bank_links: Array.from({ length: 501 }, (_, i) => ({ id: "b" + i, session_id: s })), myinvestor_links: [], broker_links: [] };
+  const pasada = async () => (await callado(() => conClaves(nueva, vieja, () => recifrarPendientes(bd(tablas))))).r!.bank_links;
+  assertEquals(await pasada(), { filas: 501, recifradas: 200, pendientes: 301, ilegibles: 0, completo: true });
+  await pasada();
+  assertEquals(await pasada(), { filas: 501, recifradas: 101, pendientes: 0, ilegibles: 0, completo: true });
+});
+
+Deno.test("recifrado: ilegible se cuenta aparte, y la fila de MyInvestor avisa aunque solo falte el refresco", async () => {
+  const { vieja, nueva, tablas } = await escenario();
+  tablas.bank_links[0].session_id = await conClaves(claveNueva(), null, () => encryptSecret("perdida"));
+  assertEquals(await conClaves(nueva, vieja, () => miConClaveVieja(tablas.myinvestor_links[0])), true);
+  assertEquals(await conClaves(nueva, null, () => miConClaveVieja(tablas.myinvestor_links[0])), false);
+  const { r } = await callado(() => conClaves(nueva, vieja, () => recifrarPendientes(bd(tablas))));
+  assertEquals(r!.bank_links, { filas: 4, recifradas: 0, pendientes: 0, ilegibles: 1, completo: true });
+  assertEquals(await conClaves(nueva, vieja, () => miConClaveVieja(tablas.myinvestor_links[0])), false);
 });

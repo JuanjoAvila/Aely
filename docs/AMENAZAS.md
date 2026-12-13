@@ -40,6 +40,7 @@ seguridad no puede depender de que nadie mire el código.
 | 14 | **Consentimiento bancario huérfano** (una autorización PSD2 viva que ninguna fila conoce) | ⚠ | En fuente desde el 18/11, sin desplegar: lo revocan `bank-disconnect` (ya activo), `delete-account` y el `bank-callback` que pierde la carrera con una reconexión (`_shared/eb-revocar.ts`). Si el proveedor no responde, caduca solo a los 90 días como mucho. |
 | 15 | **Adivinar el código de un Hogar** (da lectura de los saldos de sus miembros) | ⚠ | Códigos de 10 de `getRandomValues`. El freno de la 0022 no contaba los fallos (la excepción deshacía el contador); la 0028 (sin aplicar) añade una función que sí los cuenta, tope global, caducidad y expulsar. Falta que la app la use. **El hueco sigue abierto** hasta retirar `join_household_by_code` (la app instalada la usa): sus fallos siguen sin contarse aunque se aplique la 0028. |
 | 16 | **Clickjacking** (la app metida en un iframe de otra web) | ✅ | GitHub Pages no manda `X-Frame-Options` (medido el 18/11) y `frame-ancestors` no vale en `<meta>`. Desde la 4.26.243, `12-boot` no monta la app dentro de un marco: la página queda en blanco. |
+| 17 | **Clave de cifrado de los tokens filtrada o vieja** (`TOKEN_ENCRYPTION_KEY`) | ⚠ | En fuente desde el 13/12, sin desplegar: se puede cambiar sin desconectar a nadie (`TOKEN_ENCRYPTION_KEY_OLD` y recifrado por el cron; pasos en `SETUP-SUPABASE.md`). Si se filtró junto con la base, además hay que revocar y reconectar. |
 
 ## Lo que sale de aquí (y va al ROADMAP)
 

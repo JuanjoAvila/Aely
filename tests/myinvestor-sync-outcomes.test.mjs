@@ -24,7 +24,7 @@ const cuentas = () => json(200, { payload: { data: [] } });
 // (supabase-js no lanza: lo entrega). `entretanto(fila)` es lo que otro proceso hace con la fila
 // antes de que el handler la vuelva a leer. `veces` es el contador del limitador, que vive en
 // la BD y por eso se comparte entre pulsaciones.
-async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null, entretanto = null, veces = { hits: 0 }, body = { userInitiated: true }, tope = null }) {
+async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null, entretanto = null, veces = { hits: 0 }, body = { userInitiated: true }, tope = null, conVieja = null }) {
   const fila = link.user_id ? link : Object.assign({ user_id: "synthetic", status: "active", access_token: "acceso-viejo", refresh_token: "refresco-viejo", device_id: "dev", refresh_expires_at: null }, link);
   if (!fila.access_counter_version) fila.access_counter_version = "11111111-1111-4111-8111-111111111111";
   if (!fila.connection_version) fila.connection_version = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
@@ -64,11 +64,12 @@ async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null
     if (veces.caido) return { ok: true, checked: false };
     return { ok: ++veces.hits <= limit, checked: true };
   };
-  const names = ["Deno", "createClient", "withCors", "miTokensFromRow", "miTokensToRow", "rateLimit", "fetch"];
+  const names = ["Deno", "createClient", "withCors", "miTokensFromRow", "miTokensToRow", "rateLimit", "fetch", "isEncrypted", "miConClaveVieja"];
   new Function(...names, src)(
-    { serve: (f) => { handler = f; }, env: { get: (key) => key === "TOKEN_ENCRYPTION_KEY" ? undefined : "synthetic" } }, () => db, (f) => f,
+    { serve: (f) => { handler = f; }, env: { get: (key) => key === "TOKEN_ENCRYPTION_KEY" && !conVieja ? undefined : "synthetic" } }, () => db, (f) => f,
     async (l) => ({ access: l.access_token, refresh: l.refresh_token, deviceId: l.device_id }),
-    async (access, refresh) => ({ access_token: access, refresh_token: refresh }), limitador, fetchFn
+    async (access, refresh) => ({ access_token: access, refresh_token: refresh }), limitador, fetchFn,
+    () => true, async (l) => conVieja(l)
   );
   const res = await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(body) }));
   return { status: res.status, data: await res.json(), writes, calls, fila, rate, topes };
@@ -79,6 +80,17 @@ async function t(name, fn) { try { await fn(); console.log("  ✓ " + name); } c
 const caducado = () => json(401, {});
 
 console.log("myinvestor-sync-outcomes");
+
+await t("rotación de clave: la fila con la clave anterior se recifra ANTES de gastar el refresco", async () => {
+  let vistas = 0, escriturasAlRefrescar = -1, escrituras = 0;
+  const r = await sync({ conVieja: () => { vistas++; return true; }, guardar: () => { escrituras++; return null; },
+    acceso: (n) => n === 0 ? caducado() : cuentas(), refresco: () => { escriturasAlRefrescar = escrituras; return tokens(); } });
+  assert.equal(r.data.ok, true); assert.equal(vistas, 1);
+  assert.equal(escriturasAlRefrescar, 1);
+  assert.equal(r.fila.refresh_token, "refresco-nuevo");
+  const igual = await sync({ conVieja: () => false, acceso: () => cuentas(), refresco: () => tokens() });
+  assert.equal(igual.writes.some((w) => "access_token" in w), false);
+});
 
 await t("acceso caducado + refresco aceptado: sincroniza con el token nuevo y sigue activo", async () => {
   const vistos = [];

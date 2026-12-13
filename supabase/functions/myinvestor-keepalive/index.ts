@@ -13,6 +13,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { CORS, jsonResp, MI_BASE, miHeaders, miRefreshOutcome } from "../_shared/myinvestor.ts";
 import { miTokensFromRow, miTokensToRow } from "../_shared/token_store.ts";
+import { recifrarPendientes } from "../_shared/recifrar.ts";
 import { timingSafeEqual } from "../_shared/entrada.ts";
 import { miSaveRefresh } from "../_shared/myinvestor-refresh-save.ts";
 import { readInput } from "../_shared/request_body.ts";
@@ -31,6 +32,8 @@ Deno.serve(async (req) => {
     // Tiempo constante (SEC-01, 14/9): `!==` cortaba en el primer byte distinto.
     if (!sec || !key || !timingSafeEqual(key, String(sec.secret))) return jsonResp({ ok: false, error: "clave incorrecta" }, 401);
 
+    // Antes de leer los enlaces: el bucle parte ya de lo recifrado y su guardado condicionado casa.
+    const rotacion = await recifrarPendientes(admin);
     const { data: links } = await admin.from("myinvestor_links").select("*").eq("status", "active");
     let refreshed = 0, expired = 0, skipped = 0;
     for (const link of links || []) {
@@ -128,7 +131,7 @@ Deno.serve(async (req) => {
         } catch { /* telemetría best-effort: no cambia el resultado ni frena otros enlaces */ }
       }
     }
-    return jsonResp({ ok: true, refreshed, expired, skipped });
+    return jsonResp({ ok: true, refreshed, expired, skipped, ...(rotacion ? { rotacion } : {}) });
   } catch (e) {
     // P3-09: código cerrado también hacia el cron (la respuesta queda en net._http_response).
     return jsonResp({ ok: false, error: "error" }, 500);

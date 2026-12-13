@@ -14,7 +14,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { jsonResp, MI_BASE, miHeaders, miPositionsFrom, miReadWithRefresh, miRefreshOutcome, type MiRefreshOutcome } from "../_shared/myinvestor.ts";
-import { miTokensFromRow, miTokensToRow, isEncrypted } from "../_shared/token_store.ts";
+import { miConClaveVieja, miTokensFromRow, miTokensToRow, isEncrypted } from "../_shared/token_store.ts";
 import { miSaveRefresh } from "../_shared/myinvestor-refresh-save.ts";
 import { withCors } from "../_shared/cors.ts";
 import { uidDeDatos } from "../_shared/datos.ts";
@@ -44,8 +44,10 @@ Deno.serve(withCors(async (req: Request) => {
     let { data: link } = await admin.from("myinvestor_links").select("*").eq("user_id", datosUid).maybeSingle();
     // El recifrado legacy también escribe tokens. Guardarlo con el mismo CAS y
     // releer evita comparar el plaintext anterior con el ciphertext recién creado.
+    // Lo cifrado con la clave anterior, igual y ANTES de refrescar: así el recifrado del cron no
+    // puede cambiar la fila con un refresco ya gastado en vuelo, que se perdería por «raced».
     if (link?.connection_version && link.access_token && Deno.env.get("TOKEN_ENCRYPTION_KEY")
-      && (!isEncrypted(link.access_token) || (link.refresh_token && !isEncrypted(link.refresh_token)))) {
+      && (!isEncrypted(link.access_token) || (link.refresh_token && !isEncrypted(link.refresh_token)) || await miConClaveVieja(link))) {
       const plain = await miTokensFromRow(link);
       const enc = await miTokensToRow(plain.access!, plain.refresh);
       const saved = await miSaveRefresh(admin, link, enc, true);

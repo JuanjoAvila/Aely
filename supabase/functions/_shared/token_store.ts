@@ -1,5 +1,5 @@
 // Helpers para leer/escribir tokens cifrados en myinvestor_links y bank_links.
-import { decryptSecret, encryptSecret } from "./crypto.ts";
+import { cifradoConClaveVieja, decryptSecret, encryptSecret } from "./crypto.ts";
 
 const ENC_PREFIX = "enc:v1:";
 
@@ -17,6 +17,11 @@ export async function miTokensFromRow(link: {
     refresh: await decryptSecret(link.refresh_token ?? null),
     deviceId: link.device_id ?? null,
   };
+}
+
+/** Rotación de clave en marcha y algún token de la fila sigue con la anterior. */
+export async function miConClaveVieja(link: { access_token?: string | null; refresh_token?: string | null }): Promise<boolean> {
+  return await cifradoConClaveVieja(link.access_token) || await cifradoConClaveVieja(link.refresh_token);
 }
 
 export async function miTokensToRow(access: string, refresh: string | null): Promise<{

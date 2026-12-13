@@ -77,7 +77,7 @@ export async function run(
     createClient: () => db, withCors: (h: typeof handler) => h,
     miTokensFromRow: async (row: any) => ({ access: row.access_token, refresh: row.refresh_token, deviceId: row.device_id }),
     miTokensToRow: async (a: string, r: string) => ({ access_token: a, refresh_token: r }),
-    isEncrypted: () => false, timingSafeEqual: (a: string, b: string) => a === b,
+    isEncrypted: () => false, miConClaveVieja: async () => false, recifrarPendientes: async () => null, timingSafeEqual: (a: string, b: string) => a === b,
     fetch: async (url: string) => {
       if (url.endsWith("/token/refresh")) return (options.refresh || refreshed)();
       if (url.endsWith("/v2/auth/token")) return (options.login || refreshed)();

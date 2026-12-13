@@ -89,7 +89,7 @@ async function tick(rows, refresco, key = "clave", options = {}) {
     calls.push(token);
     return refresco(token, rows.find((r) => (options.decodedRefresh || r.refresh_token) === token), init);
   };
-  const names = ["Deno", "createClient", "miTokensFromRow", "miTokensToRow", "timingSafeEqual", "fetch", "setTimeout", "clearTimeout"];
+  const names = ["Deno", "createClient", "miTokensFromRow", "miTokensToRow", "timingSafeEqual", "fetch", "setTimeout", "clearTimeout", "recifrarPendientes"];
   new Function(...names, src)(
     { serve: (f) => { handler = f; }, env: { get: () => "synthetic" } }, () => db,
     async (l) => {
@@ -101,7 +101,8 @@ async function tick(rows, refresco, key = "clave", options = {}) {
       return { access_token: access, refresh_token: refresh };
     }, (a, b) => a === b, fetchFn,
     (fn, delay) => { const timer = { delay, cleared: false, id: setTimeout(fn, options.fastClock ? 5 : delay) }; timers.push(timer); return timer; },
-    timer => { timer.cleared = true; clearTimeout(timer.id); }
+    timer => { timer.cleared = true; clearTimeout(timer.id); },
+    async () => options.recifrar ? options.recifrar(rows) : null
   );
   const res = await handler(new Request("https://edge.invalid", { method: "POST", headers: { "x-cron-key": key } }));
   assert.ok(timers.every(t => t.cleared), "cada petición terminada limpia su reloj");
@@ -113,6 +114,19 @@ const filterIndex = process.argv.indexOf("--filter");
 async function t(name, fn) { if (filterIndex >= 0 && !name.includes(process.argv[filterIndex + 1])) return; try { await fn(); console.log("  ✓ " + name); } catch (e) { failures++; console.error("  ✗ " + name + ": " + e.message); } }
 
 console.log("myinvestor-keepalive");
+
+await t("rotación de clave: recifra ANTES de leer los enlaces, y el token renovado se guarda", async () => {
+  const recuento = { myinvestor_links: { pendientes: 0 } };
+  const r = await tick([enlace("a")], () => nuevos(), "clave", { recifrar: (rows) => { rows[0].refresh_token = "recifrado-a"; return recuento; } });
+  assert.deepEqual(r.calls, ["recifrado-a"]);
+  assert.equal(r.writes[0]._filas, 1);
+  assert.deepEqual(r.data, { ok: true, refreshed: 1, expired: 0, skipped: 0, rotacion: recuento });
+});
+await t("rotación de clave: sin la clave del cron no se recifra nada", async () => {
+  let veces = 0;
+  const r = await tick([enlace("a")], () => nuevos(), "otra", { recifrar: () => { veces++; return {}; } });
+  assert.equal(r.status, 401); assert.equal(veces, 0);
+});
 
 await t("Remates: falta connection_version es connection_unavailable sin guardar", async () => {
   const r = await tick([enlace("a", { connection_version: undefined })], () => { throw new Error("no debe llamar al banco"); });
