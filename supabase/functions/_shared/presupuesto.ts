@@ -26,6 +26,19 @@
 /** Zona de la casa. Cliente e ingest deben usar LA MISMA (B09-B, 2026-09-07). */
 export const MC_TZ = "Europe/Madrid";
 
+/* «2026-12-13» (o «2026-12» si el formatter no lleva día). Espejo de `mcIsoDe` (01-i18n.js): el TEXTO
+   de Intl cambia con la versión (con ICU 72 «en-CA» sale «12/13/2026» y partirlo por «-» da NaN); sus
+   piezas, no. */
+function isoDe(fmt: Intl.DateTimeFormat, when: number): string {
+  let y = "", m = "", d = "";
+  for (const p of fmt.formatToParts(new Date(when))) {
+    if (p.type === "year") y = p.value;
+    else if (p.type === "month") m = p.value;
+    else if (p.type === "day") d = p.value;
+  }
+  return y + "-" + m.padStart(2, "0") + (d ? "-" + d.padStart(2, "0") : "");
+}
+
 /**
  * Epoch ms del día 1 del mes calendario que contiene `when`, a las 00:00:00 en `timeZone`.
  * B09-B: ingest usaba `Date.UTC(y,m,1)` y el cliente `new Date(y,m,1)` local; una compra el
@@ -50,11 +63,11 @@ export function inicioDeMesMs(when: number | Date = Date.now(), timeZone: string
     });
     _inicioMesByYm = {};
   }
-  const ym = _inicioMesYmFmt.format(new Date(t0)); // "2026-09"
+  const ym = isoDe(_inicioMesYmFmt, t0); // "2026-09"
   if (_inicioMesByYm[ym] != null) return _inicioMesByYm[ym];
   const [y, m] = ym.split("-").map(Number);
   const target = y + "-" + String(m).padStart(2, "0") + "-01";
-  const localYmd = (ms: number) => _inicioMesDiaFmt!.format(new Date(ms));
+  const localYmd = (ms: number) => isoDe(_inicioMesDiaFmt!, ms);
   // Primer ms UTC cuya fecha local en la zona es el día 1 (DST-safe).
   let lo = Date.UTC(y, m - 1, 1) - 14 * 3600_000;
   let hi = Date.UTC(y, m - 1, 1) + 14 * 3600_000;
@@ -492,9 +505,9 @@ export function reservadoDesde(data: any, desdeMs: number): number {
  * En esos dos casos el widget puede ir un poco por detrás de Inicio hasta que la app enlace el cargo.
  */
 const cleanDayTs = (v: unknown): number | null => { const n = parseInt(String(v), 10); return n >= 1 && n <= 31 ? n : null; };
+const _ymdMadridFmt = new Intl.DateTimeFormat("en-CA", { timeZone: MC_TZ, year: "numeric", month: "2-digit", day: "2-digit" });
 function ymdMadrid(ms: number): { y: number; m: number; d: number } {
-  const p = new Intl.DateTimeFormat("en-CA", { timeZone: MC_TZ, year: "numeric", month: "2-digit", day: "2-digit" })
-    .format(new Date(ms)).split("-");
+  const p = isoDe(_ymdMadridFmt, ms).split("-");
   return { y: +p[0], m: +p[1], d: +p[2] };
 }
 // deno-lint-ignore no-explicit-any

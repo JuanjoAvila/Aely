@@ -1643,7 +1643,7 @@ function netWorthPointOk(d, v, today){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||typeof v!=="number"||!Number.isFinite(v)||d>today) return false;
   const ms=Date.parse(d+"T12:00:00Z");
   const utc=netWorthPointOk.utc||(netWorthPointOk.utc=new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}));
-  return Number.isFinite(ms)&&utc.format(ms)===d;
+  return Number.isFinite(ms)&&mcIsoDe(utc,ms)===d;
 }
 /* EL CIERRE DE HOY NO MUEVE LA SERIE (20/10/2026). «Tus cuentas» guarda el saldo de hoy cada vez
    que cambia (`recordAccountBalances`); con un gasto nuevo eso reescribía `accountBalanceHistory`
@@ -1758,8 +1758,8 @@ function netWorthSeries(state, options){
       m={date:e.date,merchant:e.merchant,ms:ms,day:"",civil:0,atm:false,off:null};
       if(Number.isFinite(ms)){
         if(!/^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:?\d{2}))?$/i.test(raw)) m.off=new Date(ms).getTimezoneOffset();
-        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[fmt.format(hour*3600000),fmt.format(hour*3600000+3599999)]);
-        m.day=bounds[0]===bounds[1]?bounds[0]:fmt.format(ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
+        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[mcIsoDe(fmt,hour*3600000),mcIsoDe(fmt,hour*3600000+3599999)]);
+        m.day=bounds[0]===bounds[1]?bounds[0]:mcIsoDe(fmt,ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
       }
       memo.set(e,m);
     }
@@ -2020,7 +2020,7 @@ function netWorthSeries(state, options){
   const invBridge=bridges.find(function(b){ return b.kind==="investment"; });
   let invIndex=investments.length-1;
   for(let ms=Date.parse(today+"T12:00:00Z"),from=Date.parse(start+"T12:00:00Z");ms>=from;ms-=864e5){
-    const day=utcFmt.format(ms);
+    const day=mcIsoDe(utcFmt,ms);
     while(invIndex>=0&&investments[invIndex].day>day)invIndex--;
     // Antes de la primera foto vale la primera foto menos lo aportado entre medias: así una
     // aportación al bróker de agosto no sale como pérdida, aunque la foto más antigua sea de

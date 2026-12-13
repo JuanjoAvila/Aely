@@ -11482,6 +11482,17 @@ function relDay(d){
    y el test month-window carga los DOS. Antes: cliente = hora del dispositivo, ingest = UTC;
    el día 1 a las 00:30 en España caía en meses distintos (widget ≠ app). */
 const MC_TZ="Europe/Madrid";
+/* «2026-12-13» (o «2026-12» si el formatter no lleva día) de un instante. El TEXTO de Intl cambia con
+   la versión: con ICU 72 (WebView 113) «en-CA» sale «12/13/2026», al partirlo por «-» daba NaN y la
+   app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
+   con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
+function mcIsoDe(fmt, when){
+  const p=fmt.formatToParts(new Date(when)); let y="", m="", d="";
+  for(let i=0;i<p.length;i++){
+    if(p[i].type==="year") y=p[i].value; else if(p[i].type==="month") m=p[i].value; else if(p[i].type==="day") d=p[i].value;
+  }
+  return y+"-"+m.padStart(2,"0")+(d?"-"+d.padStart(2,"0"):"");
+}
 /* Cache de formatters + ym→ms: sin esto, cada startOfMonth() recreaba Intl y hacía
    búsqueda binaria (~15 format). Con histórico grande el filter de totals llamaba
    startOfMonth() POR gasto y mataba el premontado de pestañas (e2e rendimiento-tabs,
@@ -11496,11 +11507,11 @@ function inicioDeMesMs(when, timeZone){
     _mcInicioMesDiaFmt=new Intl.DateTimeFormat("en-CA",{timeZone:timeZone,year:"numeric",month:"2-digit",day:"2-digit"});
     _mcInicioMesByYm={};
   }
-  const ym=_mcInicioMesYmFmt.format(new Date(t0));
+  const ym=mcIsoDe(_mcInicioMesYmFmt,t0);
   if(_mcInicioMesByYm[ym]!=null) return _mcInicioMesByYm[ym];
   const parts=ym.split("-"); const y=+parts[0], m=+parts[1];
   const target=y+"-"+(m<10?"0":"")+m+"-01";
-  const localYmd=function(ms){ return _mcInicioMesDiaFmt.format(new Date(ms)); };
+  const localYmd=function(ms){ return mcIsoDe(_mcInicioMesDiaFmt,ms); };
   let lo=Date.UTC(y,m-1,1)-14*3600000, hi=Date.UTC(y,m-1,1)+14*3600000;
   while(lo<hi){
     const mid=Math.floor((lo+hi)/2);
@@ -14876,7 +14887,7 @@ function netWorthPointOk(d, v, today){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||typeof v!=="number"||!Number.isFinite(v)||d>today) return false;
   const ms=Date.parse(d+"T12:00:00Z");
   const utc=netWorthPointOk.utc||(netWorthPointOk.utc=new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}));
-  return Number.isFinite(ms)&&utc.format(ms)===d;
+  return Number.isFinite(ms)&&mcIsoDe(utc,ms)===d;
 }
 /* EL CIERRE DE HOY NO MUEVE LA SERIE (20/10/2026). «Tus cuentas» guarda el saldo de hoy cada vez
    que cambia (`recordAccountBalances`); con un gasto nuevo eso reescribía `accountBalanceHistory`
@@ -14991,8 +15002,8 @@ function netWorthSeries(state, options){
       m={date:e.date,merchant:e.merchant,ms:ms,day:"",civil:0,atm:false,off:null};
       if(Number.isFinite(ms)){
         if(!/^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:?\d{2}))?$/i.test(raw)) m.off=new Date(ms).getTimezoneOffset();
-        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[fmt.format(hour*3600000),fmt.format(hour*3600000+3599999)]);
-        m.day=bounds[0]===bounds[1]?bounds[0]:fmt.format(ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
+        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[mcIsoDe(fmt,hour*3600000),mcIsoDe(fmt,hour*3600000+3599999)]);
+        m.day=bounds[0]===bounds[1]?bounds[0]:mcIsoDe(fmt,ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
       }
       memo.set(e,m);
     }
@@ -15253,7 +15264,7 @@ function netWorthSeries(state, options){
   const invBridge=bridges.find(function(b){ return b.kind==="investment"; });
   let invIndex=investments.length-1;
   for(let ms=Date.parse(today+"T12:00:00Z"),from=Date.parse(start+"T12:00:00Z");ms>=from;ms-=864e5){
-    const day=utcFmt.format(ms);
+    const day=mcIsoDe(utcFmt,ms);
     while(invIndex>=0&&investments[invIndex].day>day)invIndex--;
     // Antes de la primera foto vale la primera foto menos lo aportado entre medias: así una
     // aportación al bróker de agosto no sale como pérdida, aunque la foto más antigua sea de
@@ -31905,7 +31916,7 @@ var CLOSED_MONTH_CARD_DAYS=5;
 var _mcMadridYmdFmt=null;
 function madridYmdParts(ms){
   if(!_mcMadridYmdFmt) _mcMadridYmdFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
-  const s=_mcMadridYmdFmt.format(new Date(ms));
+  const s=mcIsoDe(_mcMadridYmdFmt,ms);
   const p=s.split("-");
   return {y:+p[0], m:+p[1], d:+p[2], ym:p[0]+"-"+p[1]};
 }
@@ -40751,7 +40762,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f7203836925197c30a9739848094f9e801cac04649104c5f19b1dd9c3a51a0ac";
+var _rnSha="968f367c8b5e25f523ac85cc133417ca2472ea778723638edb483445c95267d5";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -51855,7 +51866,7 @@ function App(){
     return function(){ window.removeEventListener("mc-open-auth",h); };
   },[]);
 
-  const madridDay=function(){ return new Date().toLocaleDateString("en-CA",{timeZone:MC_TZ}); };
+  const madridDay=function(){ return netWorthDay(); };
   const [calendarDay,setCalendarDay]=useState(madridDay);
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.

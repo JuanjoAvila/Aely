@@ -5798,7 +5798,7 @@ var CLOSED_MONTH_CARD_DAYS=5;
 var _mcMadridYmdFmt=null;
 function madridYmdParts(ms){
   if(!_mcMadridYmdFmt) _mcMadridYmdFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
-  const s=_mcMadridYmdFmt.format(new Date(ms));
+  const s=mcIsoDe(_mcMadridYmdFmt,ms);
   const p=s.split("-");
   return {y:+p[0], m:+p[1], d:+p[2], ym:p[0]+"-"+p[1]};
 }

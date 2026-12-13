@@ -3210,6 +3210,17 @@ function relDay(d){
    y el test month-window carga los DOS. Antes: cliente = hora del dispositivo, ingest = UTC;
    el día 1 a las 00:30 en España caía en meses distintos (widget ≠ app). */
 const MC_TZ="Europe/Madrid";
+/* «2026-12-13» (o «2026-12» si el formatter no lleva día) de un instante. El TEXTO de Intl cambia con
+   la versión: con ICU 72 (WebView 113) «en-CA» sale «12/13/2026», al partirlo por «-» daba NaN y la
+   app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
+   con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
+function mcIsoDe(fmt, when){
+  const p=fmt.formatToParts(new Date(when)); let y="", m="", d="";
+  for(let i=0;i<p.length;i++){
+    if(p[i].type==="year") y=p[i].value; else if(p[i].type==="month") m=p[i].value; else if(p[i].type==="day") d=p[i].value;
+  }
+  return y+"-"+m.padStart(2,"0")+(d?"-"+d.padStart(2,"0"):"");
+}
 /* Cache de formatters + ym→ms: sin esto, cada startOfMonth() recreaba Intl y hacía
    búsqueda binaria (~15 format). Con histórico grande el filter de totals llamaba
    startOfMonth() POR gasto y mataba el premontado de pestañas (e2e rendimiento-tabs,
@@ -3224,11 +3235,11 @@ function inicioDeMesMs(when, timeZone){
     _mcInicioMesDiaFmt=new Intl.DateTimeFormat("en-CA",{timeZone:timeZone,year:"numeric",month:"2-digit",day:"2-digit"});
     _mcInicioMesByYm={};
   }
-  const ym=_mcInicioMesYmFmt.format(new Date(t0));
+  const ym=mcIsoDe(_mcInicioMesYmFmt,t0);
   if(_mcInicioMesByYm[ym]!=null) return _mcInicioMesByYm[ym];
   const parts=ym.split("-"); const y=+parts[0], m=+parts[1];
   const target=y+"-"+(m<10?"0":"")+m+"-01";
-  const localYmd=function(ms){ return _mcInicioMesDiaFmt.format(new Date(ms)); };
+  const localYmd=function(ms){ return mcIsoDe(_mcInicioMesDiaFmt,ms); };
   let lo=Date.UTC(y,m-1,1)-14*3600000, hi=Date.UTC(y,m-1,1)+14*3600000;
   while(lo<hi){
     const mid=Math.floor((lo+hi)/2);
