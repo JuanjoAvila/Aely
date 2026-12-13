@@ -65,7 +65,7 @@ for (const [lang, pregunta, resto] of [
 for (const [lang, pregunta, dice] of [
   ["es", "¿Qué recibos me faltan?", "Recibos pendientes este mes: 2. Total: —, porque hay un importe que no puedo leer."],
   ["en", "What bills are left this month?", "Pending bills this month: 2. Total: —, because there is an amount I cannot read."],
-  ["ca", "Quin rebut em queda?", "Rebuts pendents aquest mes: 2. Total: —, perquè hi ha un import que no puc llegir."],
+  ["ca", "Quins rebuts em falten?", "Rebuts pendents aquest mes: 2. Total: —, perquè hi ha un import que no puc llegir."],
 ]) {
   test("Pregúntame dice «—» y por qué si el total de recibos no es un número · " + lang, async ({ page }) => {
     await abre(page, lang);
@@ -77,5 +77,27 @@ for (const [lang, pregunta, dice] of [
     const dicho = await hoja.getByRole("status").innerText();
     expect(dicho).toContain(dice);
     expect(dicho).not.toContain("0 €");
+  });
+}
+
+// Lo que queda del presupuesto, si no es un número, salía como «Te quedan NaN €».
+for (const [lang, pregunta, dice] of [
+  ["es", "¿Cuánto me queda este mes?", "Presupuesto que te queda: —, porque hay un importe que no puedo leer."],
+  ["en", "How much do I have left this month?", "Budget left: —, because there is an amount I cannot read."],
+  ["ca", "Quant em queda aquest mes?", "Pressupost que et queda: —, perquè hi ha un import que no puc llegir."],
+]) {
+  test("Pregúntame dice «—» y por qué si lo que queda no es un número · " + lang, async ({ page }) => {
+    await abre(page, lang);
+    await page.evaluate(() => {
+      const real = window.dashboardBudgetStats;
+      window.dashboardBudgetStats = (...a) => ({ ...real(...a), remaining: NaN });
+    });
+    await page.locator(".aely-help-entry-mini").first().click();
+    const hoja = page.getByRole("dialog");
+    await hoja.locator("input,textarea").first().fill(pregunta);
+    await hoja.locator(".aely-help-send").click();
+    const dicho = await hoja.getByRole("status").innerText();
+    expect(dicho).toContain(dice);
+    expect(dicho).not.toContain("NaN");
   });
 }

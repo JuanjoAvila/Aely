@@ -3218,6 +3218,9 @@ const MC_TZ="Europe/Madrid";
    app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
    con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
 function mcIsoDe(fmt, when){
+  // Leer las piezas cuesta el doble que el texto y al abrir se llama dos veces por gasto: si el texto ya
+  // viene en ISO, como en cualquier móvil al día, vale tal cual. Con ICU 72 no casa y van las piezas.
+  const s=fmt.format(when); if(/^\d{4}-\d\d(-\d\d)?$/.test(s)) return s;
   const p=fmt.formatToParts(new Date(when)); let y="", m="", d="";
   for(let i=0;i<p.length;i++){
     if(p[i].type==="year") y=p[i].value; else if(p[i].type==="month") m=p[i].value; else if(p[i].type==="day") d=p[i].value;
