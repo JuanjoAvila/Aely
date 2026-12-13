@@ -29,7 +29,7 @@ export const MC_TZ = "Europe/Madrid";
 /* «2026-12-13» (o «2026-12» si el formatter no lleva día). Espejo de `mcIsoDe` (01-i18n.js): el TEXTO
    de Intl cambia con la versión (con ICU 72 «en-CA» sale «12/13/2026» y partirlo por «-» da NaN); sus
    piezas, no. */
-function isoDe(fmt: Intl.DateTimeFormat, when: number): string {
+export function isoDe(fmt: Intl.DateTimeFormat, when: number): string {
   let y = "", m = "", d = "";
   for (const p of fmt.formatToParts(new Date(when))) {
     if (p.type === "year") y = p.value;
