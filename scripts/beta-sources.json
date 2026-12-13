@@ -2294,6 +2294,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -4505,6 +4509,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -6546,6 +6554,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -7722,6 +7734,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -9652,6 +9668,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -11693,6 +11713,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -12377,6 +12401,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "auditoria": {
@@ -14458,6 +14486,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -15097,6 +15129,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -18350,6 +18386,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -20244,6 +20284,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -22270,6 +22314,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -23237,6 +23285,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -25243,6 +25295,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -26327,6 +26383,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -27420,6 +27480,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -28456,6 +28520,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -30770,6 +30838,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -31521,6 +31593,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -33533,6 +33609,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -35756,6 +35836,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -36866,6 +36950,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -37481,6 +37569,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_UUID_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -38005,6 +38097,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -39565,6 +39661,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -40272,6 +40372,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -42241,6 +42345,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -44282,6 +44390,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -46190,6 +46302,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -48216,6 +48332,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -50300,6 +50420,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -52201,6 +52325,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -54823,6 +54951,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -56638,6 +56770,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -59754,6 +59890,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -59870,6 +60010,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -60000,6 +60144,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -61774,6 +61922,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -63748,6 +63900,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -66603,6 +66759,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -68200,6 +68360,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -68589,6 +68753,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -69089,6 +69257,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -71571,6 +71743,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -72184,6 +72360,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -73791,6 +73971,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -73868,6 +74052,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -75995,6 +76183,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -77805,6 +77997,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -79235,6 +79431,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -80653,6 +80853,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -82160,6 +82364,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -83820,6 +84028,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -85022,6 +85234,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -86566,6 +86782,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -88424,6 +88644,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -90703,6 +90927,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -92077,6 +92305,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -93731,6 +93963,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -95520,6 +95756,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -97112,6 +97352,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -98841,6 +99085,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -101251,6 +101499,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -103010,6 +103262,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -104606,6 +104862,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -106299,6 +106559,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -107260,6 +107524,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -108653,6 +108921,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -111800,6 +112072,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -115158,6 +115434,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -117264,6 +117544,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -118868,6 +119152,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -120267,6 +120555,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -121880,6 +122172,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -123438,6 +123734,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -125713,6 +126013,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -127146,6 +127450,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -128652,6 +128960,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -130250,6 +130562,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -132436,6 +132752,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -134967,6 +135287,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -137114,6 +137438,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -139256,6 +139584,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -141394,6 +141726,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -143283,6 +143619,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -145474,6 +145814,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -147704,6 +148048,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -149865,6 +150213,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -149903,6 +150255,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -152110,6 +152466,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -152689,6 +153049,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -153778,6 +154142,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -156316,6 +156684,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -158826,6 +159198,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -161064,6 +161440,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -163077,6 +163457,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -165248,6 +165632,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -166840,6 +167228,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -169275,6 +169667,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -171011,6 +171407,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -172414,6 +172814,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -173427,6 +173831,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -175303,6 +175711,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -176712,6 +177124,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -177261,6 +177677,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -179453,6 +179873,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -181811,6 +182235,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -184039,6 +184467,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -184868,6 +185300,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -186903,6 +187339,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -188212,6 +188652,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -190241,6 +190685,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -192302,6 +192750,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -194012,6 +194464,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -196274,6 +196730,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -197628,6 +198088,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -199351,6 +199815,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -201367,6 +201835,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -203700,6 +204172,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -205918,6 +206394,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -208148,6 +208628,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -210997,6 +211481,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -213870,6 +214358,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -216806,6 +217298,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -219448,6 +219944,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -222371,6 +222871,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -224510,6 +225014,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -227210,6 +227718,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -229055,6 +229567,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -231050,6 +231566,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -232594,6 +233114,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -234484,6 +235008,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -236014,6 +236542,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -238134,6 +238666,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -239939,6 +240475,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -241564,6 +242104,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -244474,6 +245018,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -245384,6 +245932,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -246552,6 +247104,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -248874,6 +249430,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -250853,6 +251413,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -252869,6 +253433,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -254804,6 +255372,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -256791,6 +257363,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -259133,6 +259709,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -260532,6 +261112,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true

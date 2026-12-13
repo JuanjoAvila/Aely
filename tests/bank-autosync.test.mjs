@@ -7,9 +7,9 @@ import fs from "node:fs";
 import vm from "node:vm";
 
 const read = (p) => fs.readFileSync(new URL("../" + p, import.meta.url), "utf8").replace(/\r\n/g, "\n");
-const motor = read("src/modules/08-motor-bank.js"), core = read("src/modules/00-core.js");
+const motor = read("src/modules/08-motor-bank.js"), core = read("src/modules/00-core.js"); const i18n = read("src/modules/01-i18n.js");
 const cut = (s, from, to) => { const a = s.indexOf(from), b = s.indexOf(to, a); assert.ok(a >= 0 && b > a, from); return s.slice(a, b); };
-const madrid = cut(motor, "var _mcMadridYmdFmt=null;", "function closedMonthWindow(");
+const madrid = cut(i18n, "function mcIsoDe(", "/* Cache de formatters") + cut(motor, "var _mcMadridYmdFmt=null;", "function closedMonthWindow(");
 const auto = cut(motor, "const BANK_AUTO_GAP_MS=", "/* UN BANCO POR PETICION");
 const limited = core.match(/function bankRateLimited\(e\)\{[^\n]+\}/)[0];
 const bankSyncSrc = cut(core, "    async bankSync(body, aspsps){", "    // IMPORTAR HISTÓRICO");

@@ -40762,7 +40762,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="968f367c8b5e25f523ac85cc133417ca2472ea778723638edb483445c95267d5";
+var _rnSha="a252f99ac03959b1e17feb42a8da07bed0c6aab10d54a678238ca9d59f4c3b31";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
