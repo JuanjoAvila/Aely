@@ -336,6 +336,22 @@ for(const lang of ["es","en","ca"]){
     await expect(rows.filter({hasText:"Nombre pendiente"}).getByTestId("mov-rename-pending")).toHaveCount(1);
     await expect(rows.filter({hasText:base.merchant})).toHaveCount(0);
   });
+  /* CI de la 4.26.302 (13/12/2026): en una cuenta sin fila, la nube sella el dueño con Gastos ya montado.
+     El aviso programado antes del sello se tiraba y el ⏳ no salía hasta otro cambio en los gastos. */
+  test(lang+": el aviso de renombrado pendiente sobrevive a que la cartera estrene dueño",async({page})=>{
+    const desde="2026-09-30T12:00:00Z";
+    await open(page,lang,{__cloudDelays:{app_state:60000,expenses:600000},expenses:[{id:"cargo-sello",date:"2026-09-25T12:00:00.000Z",merchant:"PROVEEDOR SINTETICO SA",amount:42,ent:"trade_republic",category:"otros",source:"ob",
+      renamePending:{merchant:"Nombre pendiente",at:Date.parse(desde)+58000}}]},desde);
+    await page.locator('.botnav-tab[data-tour="gastos"]').click();
+    const fila=page.locator('.v4-gastos-list-body button.v4-mov').filter({hasText:"Nombre pendiente"});
+    await expect(fila).toHaveCount(1);
+    // Premisa: el aviso se programó sin dueño y aún no ha vencido.
+    expect(await page.evaluate(()=>{const s=loadState();return {de:s._historyOwner||null,slow:!!s.expenses[0].renamePending.slow};})).toEqual({de:null,slow:false});
+    await page.clock.runFor(60000);
+    await page.waitForFunction(()=>loadState()._historyOwner==="e2e-user");
+    await page.clock.runFor(6000);
+    await expect(fila.getByTestId("mov-rename-pending")).toHaveCount(1);
+  });
   test(lang+": renombrado en cuarentena: la lista vuelve al nombre guardado y la ficha mantiene el aviso",async({page})=>{
     const base={id:"cargo-ren",date:"2026-09-25T12:00:00.000Z",merchant:"PROVEEDOR SINTETICO SA",amount:42,ent:"trade_republic",category:"otros",source:"ob",renamePending:{merchant:"Nombre pendiente",at:1,failures:3,quarantined:true}};
     await open(page,lang,{__cloudDelays:{expenses:600000},expenses:[base]});

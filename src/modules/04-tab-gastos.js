@@ -1101,14 +1101,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      (ver `renameAvisoVisible`). Se mira antes de escribir: `set()` sella el estado aunque el
      updater no cambie nada, y eso reescribiría el histórico por una marca que ya está. */
   const renameAvisoTimers=useRef({}), renameAckVisto=useRef({});
+  /* Sin dueño todavía (`!owner`) la cartera es de quien entra: la primera lectura de la nube la sella con
+     Gastos ya montado y sus gastos no cambian, así que nadie volvía a programar nada. El ⏳ no salía, y un
+     ACK en vuelo se tiraba (CI de la 4.26.302, 13/12/2026). La fila se sigue casando por id, día, importe y hora. */
   const programaAvisoLento=function(e,pending,owner){
     const k=e.id+"|"+pending.at;
     if(pending.slow||renameAvisoTimers.current[k])return;
     renameAvisoTimers.current[k]=setTimeout(function(){
       delete renameAvisoTimers.current[k];
       const fresh=renameState.current;
-      const sigue=fresh._historyOwner===owner&&(fresh.expenses||[]).some(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.slow;});
-      if(sigue)set(function(s){return s._historyOwner===owner?expenseRenameSlow(s,e,pending):s;});
+      const sigue=(!owner||fresh._historyOwner===owner)&&(fresh.expenses||[]).some(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.slow;});
+      if(sigue)set(function(s){return !owner||s._historyOwner===owner?expenseRenameSlow(s,e,pending):s;});
     },typeof navigator!=="undefined"&&navigator.onLine===false?0:Math.max(0,RENAME_AVISO_MS-(Date.now()-pending.at))); // sin red: ya se sabe
   };
   const retryRenames=function(volvioRed){
@@ -1119,7 +1122,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(pending&&!pending.quarantined&&!expenseIsTombstoned(e,deleted))programaAvisoLento(e,pending,owner);
       if(!pending||pending.quarantined||expenseIsTombstoned(e,deleted)||editCola.current.pend.some(function(p){return p.rename&&p.id===e.id&&p.rename.at===pending.at;}))return;
       const job={id:e.id,rename:pending,current:function(){
-        const fresh=renameState.current;if(fresh._historyOwner!==owner)return null;
+        const fresh=renameState.current;if(owner&&fresh._historyOwner!==owner)return null;
         const x=(fresh.expenses||[]).find(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&!x.renamePending.quarantined&&x.renamePending.at===pending.at&&!expenseIsTombstoned(x,expenseDeletedSet(fresh));});
         /* El ACK anterior aún no ha llegado al estado (React lo pinta después), pero la nube ya
            tiene ese nombre: sin esto la intención siguiente salía con el nombre viejo, la nube
@@ -1127,17 +1130,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const ya=x&&renameAckVisto.current[x.id];
         if(ya&&x.merchant===ya.merchant)delete renameAckVisto.current[x.id];
         return ya&&x.merchant===ya.from?Object.assign({},x,{merchant:ya.merchant}):x;
-      },ack:function(orig,ack){renameAckVisto.current[orig.id]={from:orig.merchant,merchant:ack.comercio};set(function(fresh){return fresh._historyOwner===owner?expenseRenameAck(fresh,orig,pending,ack):fresh;});},fail:function(orig,failures,quarantined,red){
-        const fresh=renameState.current,active=fresh._historyOwner===owner&&(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.date===orig.date&&x.amount===orig.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.quarantined;});
+      },ack:function(orig,ack){renameAckVisto.current[orig.id]={from:orig.merchant,merchant:ack.comercio};set(function(fresh){return !owner||fresh._historyOwner===owner?expenseRenameAck(fresh,orig,pending,ack):fresh;});},fail:function(orig,failures,quarantined,red){
+        const fresh=renameState.current,active=(!owner||fresh._historyOwner===owner)&&(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.date===orig.date&&x.amount===orig.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.quarantined;});
         if(!active)return;
         if(!quarantined)renameEspera(job,red);
         // Sin red no cuenta como fallo; solo adelanta el aviso, que entonces dice la verdad.
         if(red){
           const yaLento=(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.renamePending&&x.renamePending.at===pending.at&&x.renamePending.slow;});
-          if(!yaLento)set(function(s){return s._historyOwner===owner?expenseRenameSlow(s,orig,pending):s;});
+          if(!yaLento)set(function(s){return !owner||s._historyOwner===owner?expenseRenameSlow(s,orig,pending):s;});
           return;
         }
-        set(function(s){return s._historyOwner===owner?expenseRenameFailure(s,orig,pending,failures):s;});
+        set(function(s){return !owner||s._historyOwner===owner?expenseRenameFailure(s,orig,pending,failures):s;});
         if(quarantined)showToast(t("g_rename_paused"));
       }};
       editCola.current.pend.push(job);

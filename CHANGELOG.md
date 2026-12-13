@@ -1,3 +1,16 @@
+## [4.26.302] — 2026-12-13 · Candidata de beta: cada cuenta, solo con lo suyo en el mismo móvil
+
+- **Otra cuenta en el mismo móvil veía y podía subir lo de la anterior (s26d)**: al entrar, lo local de otra cuenta se aparta entero (`mcApartarSiAjeno`, 00) antes de preguntar a la nube y vuelve con su dueña. Al salir se guarda la última base vista (`_baseSalida`), así que lo que no llegó a subir se mezcla y sube al volver.
+- **Las sesiones de bróker también tienen dueño (s26d4)**: las marcas sueltas (`mc_tr_phone`, `_trAuthExpired`, `_mi*`) se guardan por cuenta en `mc_brk_cuentas`, y el puente nativo (`brkPuente`, 06) contesta «sin conectar» a quien no es el dueño. Una lectura en vuelo al cambiar de cuenta se tira. Borrar la cuenta borra su copia apartada y sus marcas. Límite conocido: el móvil guarda UNA sesión por bróker; si la segunda cuenta conecta el suyo, sustituye al de la primera.
+- **Reabrir la app no es un login (s26)**: con la sesión ya puesta, la nube ganaba siempre y lo apuntado sin cobertura se perdía al reabrir. La cuenta sin fila se sella al crearse.
+- **Primer día (s26 y s26b)**: sin ninguna cuenta, el recibo y la deuda nacen «Sin banco» y no en Sabadell; una deuda sin día no nace con una cuota pagada; «Tus inversiones» vacía no dice que valen 0,00 €; la bienvenida no vuelve a pedir entrar con la sesión puesta y su muestra sale en el idioma elegido.
+- **Remates (s26c)**: Cartera pinta el menos del patrimonio negativo, la deuda sin empezar enseña el mes de su primera cuota y la cuenta «Familia» se traduce.
+- **Cambiar la clave de cifrado sin desconectar a nadie (s25; en fuente, SIN DESPLEGAR)**: los tokens se leen también con `TOKEN_ENCRYPTION_KEY_OLD` y el cron de `myinvestor-keepalive` los recifra. Pasos en `docs/SETUP-SUPABASE.md`.
+- **CI de beta**: el recorte de pruebas compara con el último run verde, no con el push anterior.
+- **Presupuesto**: el tope sube de 2225 / 617 a 2230 / 618 KiB; el artefacto sellado se pasaba 4.000 B en crudo y 208 en gzip. Tarea asociada: recorte-303; la 303 no se publica sin volver a 2225 / 617 o menos.
+- **Pruebas**: `e2e/otra-cuenta` y `e2e/primer-dia` recorren la app contra una nube simulada por red; `ci-base-verde` es nueva, y `crypto`, `myinvestor-keepalive`, `fin36` y `auth-disposal` suman casos.
+- Las trece tandas vivas con guion a mano vuelven a pedir revisión. Sin APK nueva: `versionCode` sigue en la 70.
+
 ## [4.26.301] — 2026-12-13 · Candidata de beta: los brókers dicen que esperes tras demasiados intentos
 
 - **El freno del servidor (429) no se explicaba en los brókers (s24)**: supabase-js lo entrega como excepción y la ficha de MyInvestor pintaba su `message` tal cual («Edge Function returned a non-2xx status code»); Kraken e Interactive Brokers decían solo que no se había podido. Ahora `errTxt` (00) lee `context.status` y las fichas (06) dicen que esperes unos minutos. Un 429 no caduca la sesión, no avisa de desconexión y no cambia ni una cifra. Al sincronizar MyInvestor, otro fallo del servidor da la frase genérica, no «revisa usuario/contraseña».

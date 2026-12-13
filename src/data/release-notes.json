@@ -1,5 +1,55 @@
 [
   {
+    "v": "4.26.302",
+    "d": "2026-12-13",
+    "t": {
+      "es": "En un móvil compartido, cada cuenta ve solo lo suyo",
+      "en": "On a shared phone, each account sees only its own data",
+      "ca": "En un mòbil compartit, cada compte veu només el que és seu"
+    },
+    "items": {
+      "es": [
+        "Si sales y entras con otra cuenta en el mismo móvil, cada una ve solo su dinero, sus gastos y sus brókers. Al volver a la tuya, todo sigue donde lo dejaste.",
+        "Lo que apuntas sin cobertura ya no se pierde al cerrar y volver a abrir la app.",
+        "En Cartera, si debes más de lo que tienes, el patrimonio sale con el signo menos delante.",
+        "Una deuda que empieza más adelante enseña el mes de su primera cuota. Y si aún no tienes ninguna cuenta, la app ya no supone un banco por ti."
+      ],
+      "en": [
+        "If you sign out and sign in with another account on the same phone, each one sees only its own money, expenses and brokers. When you return to yours, everything is where you left it.",
+        "What you log without coverage is no longer lost when you close and reopen the app.",
+        "In Portfolio, if you owe more than you have, your net worth now shows the minus sign.",
+        "A debt that starts later shows the month of its first payment. And if you have no accounts yet, the app no longer assumes a bank for you."
+      ],
+      "ca": [
+        "Si surts i entres amb un altre compte al mateix mòbil, cadascun veu només els seus diners, les seves despeses i els seus bròkers. Quan tornes al teu, tot és on ho vas deixar.",
+        "El que apuntes sense cobertura ja no es perd en tancar i tornar a obrir l’app.",
+        "A Cartera, si deus més del que tens, el patrimoni surt amb el signe menys al davant.",
+        "Un deute que comença més endavant ensenya el mes de la seva primera quota. I si encara no tens cap compte, l’app ja no suposa un banc per tu."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Necesitas una segunda cuenta de prueba. En Inicio toca el círculo con tu inicial, «Ir a Ajustes», «Tu cuenta» y «Cerrar sesión». Es normal que tus cifras sigan a la vista hasta que entre la otra cuenta. Toca otra vez el círculo, «Entrar», y entra con la segunda. BIEN: no sale ningún saldo, gasto ni bróker de la tuya. MAL: ves algo tuyo. OJO: no conectes ningún bróker con la segunda cuenta; el móvil guarda una sola sesión por bróker y tendrías que volver a conectar el tuyo.",
+        "Cierra la sesión de la segunda cuenta y entra con la tuya. BIEN: están tus saldos, tus gastos y tus brókers, sin nada repetido. MAL: falta algo, un gasto sale dos veces o un bróker que funcionaba te pide conectar.",
+        "Pon el modo avión, apunta un gasto de 1 € con el botón +, cierra la app del todo, ábrela y quita el modo avión. BIEN: el gasto sigue en Gastos, una sola vez. MAL: desaparece o sale dos veces. Después puedes borrarlo.",
+        "Abre Cartera y mira «Patrimonio neto». BIEN: es la misma cifra que en Inicio, y si es negativa lleva el menos delante en las dos. MAL: no coinciden o falta el menos."
+      ],
+      "en": [
+        "You need a second test account. In Home tap the circle with your initial, «Go to Settings», «Your account» and «Sign out». It is normal to still see your figures until the other account signs in. Tap the circle again, «Sign in», and use the second account. RIGHT: no balance, expense or broker of yours appears. WRONG: you see something of yours. CAREFUL: do not connect any broker with the second account; the phone keeps a single session per broker and you would have to connect yours again.",
+        "Sign out of the second account and sign in with yours. RIGHT: your balances, expenses and brokers are there, with nothing repeated. WRONG: something is missing, an expense appears twice or a broker that worked asks you to connect.",
+        "Turn on airplane mode, log a 1 € expense with the + button, close the app completely, open it and turn airplane mode off. RIGHT: the expense is still in Spending, just once. WRONG: it disappears or appears twice. You can delete it afterwards.",
+        "Open Portfolio and look at «Net worth». RIGHT: it is the same figure as in Home, and if it is negative both show the minus sign. WRONG: they do not match or the minus is missing."
+      ],
+      "ca": [
+        "Necessites un segon compte de prova. A Inici toca el cercle amb la teva inicial, «Ves a Configuració», «El teu compte» i «Tanca la sessió». És normal que les teves xifres es vegin fins que entri l’altre compte. Torna a tocar el cercle, «Entra», i entra amb el segon. BÉ: no surt cap saldo, despesa ni bròker del teu. MALAMENT: veus alguna cosa teva. ALERTA: no connectis cap bròker amb el segon compte; el mòbil guarda una sola sessió per bròker i hauries de tornar a connectar el teu.",
+        "Tanca la sessió del segon compte i entra amb el teu. BÉ: hi ha els teus saldos, despeses i bròkers, sense res repetit. MALAMENT: falta alguna cosa, una despesa surt dues vegades o un bròker que funcionava et demana connectar.",
+        "Posa el mode avió, apunta una despesa d’1 € amb el botó +, tanca l’app del tot, obre-la i treu el mode avió. BÉ: la despesa continua a Despeses, una sola vegada. MALAMENT: desapareix o surt dues vegades. Després la pots esborrar.",
+        "Obre Cartera i mira «Patrimoni net». BÉ: és la mateixa xifra que a Inici, i si és negativa porta el menys al davant a totes dues. MALAMENT: no coincideixen o falta el menys."
+      ]
+    }
+  },
+  {
     "v": "4.26.301",
     "d": "2026-12-13",
     "t": {
