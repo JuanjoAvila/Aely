@@ -22,7 +22,13 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const lee = (f) => fs.readFileSync(path.join(root, f), "utf8");
 const tsJs = transformSync(lee("supabase/functions/_shared/presupuesto.ts"), { loader: "ts", format: "esm" }).code;
 // El sufijo hace distinta la URL: cada carga estrena módulo, sin los formatters de la anterior.
-const servidor = (n) => import("data:text/javascript;base64," + Buffer.from(tsJs + "\n// " + n).toString("base64"));
+const modulo = (js, n) => import("data:text/javascript;base64," + Buffer.from(js + "\n// " + n).toString("base64"));
+const servidor = (n) => modulo(tsJs, n);
+// widget.ts importa de presupuesto.ts: van juntos en un módulo, que desde un data: no hay rutas relativas.
+const widgetJs = transformSync(lee("supabase/functions/_shared/presupuesto.ts") + "\n"
+  + lee("supabase/functions/ingest/widget.ts").replace(/^import \{[\s\S]*?\} from "\.\.\/_shared\/presupuesto\.ts";/m, ""), { loader: "ts", format: "esm" }).code;
+assert.ok(!/^import\b/m.test(widgetJs), "widget.ts importa algo más que presupuesto.ts: actualiza esta prueba");
+const widget = (n) => modulo(widgetJs, "widget " + n);
 const madridDaySrc = /const madridDay=(function\(\)\{[^\n]*\});/.exec(lee("src/modules/11-app-main.js"));
 assert.ok(madridDaySrc, "11-app-main.js ya no define madridDay en una línea: actualiza esta prueba");
 
@@ -99,6 +105,33 @@ Object.assign(casos, {
   },
 });
 
+/* Widget de Mi ciclo: el ciclo termina mañana a las 00:00 de Madrid (`tomorrow`, sin exportar: sale en `diag.end`). */
+const cicloDe = (ahora) => {
+  const start = ahora - 5 * 86400000;
+  const nomina = { id: "n1", fecha: iso(start), importe: -1500, comercio: "Nomina sintetica", cat: "nomina", source: "ob:sabadell#refnomina" };
+  const pago = { id: "p1", fecha: iso(ahora - 60000), importe: 25, comercio: "Compra sintetica", cat: "super", source: "ob:sabadell#refpago" };
+  return { start, filas: [nomina, pago], nomina };
+};
+function fotoCiclo(wid, ahora) {
+  const { start, filas, nomina } = cicloDe(ahora), diag = {};
+  const data = { budget: 1000, accounts: [{ ent: "sabadell", role: "diario", spendFrom: true }], settings: { budgetCycle: true, expenseBanks: ["sabadell"] },
+    widgetPeriod: { v: 2, kind: "ciclo", start, anchor: wid.claveComoLaApp(nomina), scope: "" } };
+  const foto = () => wid.widgetSnapshot(data, filas, ahora, { id: "p1", event: "sintetico", key: "sintetica" }, undefined, diag);
+  foto(); data.widgetPeriod.scope = diag.edgeScope;   // la primera pasada dice el alcance que la app habría escrito
+  return { foto: foto(), diag };
+}
+for (const [n, [cuando, sale]] of Object.entries({
+  "a mediodía": ["2026-12-13T12:00:00Z", "2026-12-13T23:00:00.000Z"],
+  "a las 00:30 de Madrid (aún ayer en UTC)": ["2026-08-31T22:30:00Z", "2026-09-01T22:00:00.000Z"],
+  "la víspera de adelantar la hora": ["2026-03-28T12:00:00Z", "2026-03-28T23:00:00.000Z"],
+  "el día que se atrasa la hora": ["2026-10-25T10:00:00Z", "2026-10-25T23:00:00.000Z"],
+  "en Nochevieja": ["2026-12-31T12:00:00Z", "2026-12-31T23:00:00.000Z"],
+})) casos["ingest/widget.ts Mi ciclo, fin del ciclo " + n] = ({ wid }) => [iso(fotoCiclo(wid, ms(cuando)).diag.end), sale];
+casos["ingest/widget.ts Mi ciclo: hay foto y lleva el gasto"] = ({ wid }) => {
+  const { foto, diag } = fotoCiclo(wid, ms("2026-12-13T12:00:00Z"));
+  return [[diag.motivo, foto && foto.periodKind, foto && foto.spent, foto && foto.budget], ["ok", "ciclo", 25, 1000]];
+};
+
 function corre(entorno) {
   const out = {};
   for (const [n, fn] of Object.entries(casos)) {
@@ -109,14 +142,14 @@ function corre(entorno) {
 }
 
 console.log("fecha-icu72");
-const hoy = corre({ cli: loadPureLogicFromFile(), srv: await servidor("hoy") });
+const hoy = corre({ cli: loadPureLogicFromFile(), srv: await servidor("hoy"), wid: await widget("hoy") });
 let icu72;
 imponeIcu72();
 try {
   // Sin esto la prueba podría salir verde por no estar imponiendo nada.
   assert.equal(new Intl.DateTimeFormat("en-CA", { timeZone: "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(0), "01/01/1970");
   assert.equal(new Date(0).toLocaleDateString("en-CA", { timeZone: "UTC", year: "numeric", month: "2-digit" }), "01/1970");
-  icu72 = corre({ cli: loadPureLogicFromFile(), srv: await servidor("icu72") });
+  icu72 = corre({ cli: loadPureLogicFromFile(), srv: await servidor("icu72"), wid: await widget("icu72") });
 } finally { quitaIcu72(); }
 
 const plano = (x) => JSON.parse(JSON.stringify(x));
