@@ -72364,6 +72364,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "errTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankRateLimited"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSinRed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaAt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaPend"
       }
     ],
     "edge": [
