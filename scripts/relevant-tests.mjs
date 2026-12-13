@@ -895,6 +895,8 @@ export const E2E_MAP = [
 /** Specs que no son de una pantalla: persistencia, swipes, frames. Si se toca CUALQUIER
  *  módulo de src (no el núcleo: ese ya dispara todo), van con el recorte. */
 export const CROSSCUTTING = [
+  // Otra cuenta en el mismo móvil (13/12): el dinero de una no se ve ni sube en la otra, venga de donde venga el cambio.
+  "e2e/otra-cuenta.spec.mjs",
   /* Reposo tras cargar (14/11): dos filas de saldo con la misma clave dejaban la app renderizando
      sin parar. Un bucle así puede nacer en cualquier módulo, no en una pantalla. */
   "e2e/saldos-sin-bucle.spec.mjs",

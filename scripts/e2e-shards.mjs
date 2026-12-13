@@ -35,6 +35,7 @@ export const PESOS_E2E = {
   "e2e/gastos-mes-madrid.spec.mjs": 126,
   "e2e/botnav-indicador.spec.mjs": 123,
   "e2e/movilidad-categorias.spec.mjs": 123,
+  "e2e/otra-cuenta.spec.mjs": 400,
   "e2e/savedat-arranque.spec.mjs": 120,
   "e2e/inicio-v42.spec.mjs": 114,
   "e2e/invitada-local-apartado.spec.mjs": 107,
