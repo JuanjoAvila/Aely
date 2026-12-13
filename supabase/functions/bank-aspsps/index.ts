@@ -30,6 +30,8 @@ Deno.serve(withCors(async (req: Request) => {
     const body = input.body;
     const url = new URL(req.url);
     const country = String(body.country || url.searchParams.get("country") || "ES").toUpperCase();
+    // El del cuerpo ya viene validado; el de la URL no.
+    if (!/^[A-Z]{2}$/.test(country)) return jsonResp({ ok: false, error: "cuerpo inválido" }, 400);
 
     const { appId, pem } = ebConfig();
     const jwt = await makeJWT(appId, pem);

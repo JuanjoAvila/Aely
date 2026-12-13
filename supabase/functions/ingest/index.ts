@@ -45,7 +45,7 @@ import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMes
 import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
 import {
-  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
+  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, recortar, timingSafeEqual,
 } from "../_shared/entrada.ts";
 
 Deno.serve(async (req) => {
@@ -117,13 +117,18 @@ Deno.serve(async (req) => {
   if (anunciado > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
   const raw = await req.text();
   if (raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
-  let data: Record<string, string> = {};
-  try { data = JSON.parse(raw); }
-  catch { data = Object.fromEntries(new URLSearchParams(raw)); }
-  if (!data || typeof data !== "object") data = {};
+  // 400 y no 500: Android descarta un 4xx y reintenta un 5xx, y este cuerpo no va a mejorar solo.
+  const rechaza = (motivo: string) => {
+    logDescarte(motivo, { user: colaId(userId) });
+    return logIngestSkip(supabase, userId, motivo, "desconocida", 0, 0).then(() => json({ ok: false, error: "cuerpo inválido" }, 400));
+  };
+  const data = cuerpoIngest(raw);
+  if (!data) return rechaza("cuerpo inválido");
 
   const texto = recortar(data.texto || data.notiText || "", INGEST_MAX_TEXTO);
-  const titulo = recortar(data.titulo || data.notiTitle || "", INGEST_MAX_TEXTO);
+  const tituloCrudo: unknown = data.titulo || data.notiTitle || "";
+  // En Wallet el título es el comercio: si llega como objeto, el gasto entra sin nombre, no se pierde.
+  const titulo = recortar(tituloCrudo, INGEST_MAX_TEXTO) || (typeof tituloCrudo === "object" ? "Desconocido" : "");
   const triggertime = recortar(data.fecha || data.triggertime || "", 40);
 
   /* DE QUÉ APP VENÍA (2026-08-06). El lector nativo lo manda desde la 4.16.0; sin el campo se
@@ -144,7 +149,7 @@ Deno.serve(async (req) => {
      Una APK anterior no manda `evento`: conserva temporalmente la red legacy de abajo. */
   // Fase 1: nunca emitir la marca nueva hasta que el lector esté en todos los móviles.
   const nativeTwins = Deno.env.get("INGEST_NATIVE_TWINS") === "1";
-  let eventKey = claveEvento(data.evento, fuente, texto);
+  let eventKey = claveEvento(recortar(data.evento, 200), fuente, texto);
   let pendingNative: Record<string, any> | null = null;
   if (eventKey) {
     const { data: ack, error: ackError } = await supabase.from("expenses")
@@ -228,6 +233,8 @@ Deno.serve(async (req) => {
       cat = categorizar(comercio);
     }
   }
+
+  if (!(Math.abs(importe) < INGEST_IMPORTE_LIMITE)) return rechaza("importe fuera de rango");
 
   // CONCEPTO (2026-07-24): el mensaje del bizum / la descripción que venía en la noti. Se guarda
   // aparte del título para que el histórico se explique solo y no haya que abrir la app del banco.
@@ -363,7 +370,8 @@ Deno.serve(async (req) => {
   if (error) {
     await logIngestError(supabase, userId, "no se pudo guardar el gasto",
       { code: String(error.code || "unknown"), source: fuente });
-    return json({ ok: false, error: error.message }, 500);
+    // PostgREST puede repetir el valor rechazado en su mensaje: fuera solo sale uno cerrado.
+    return json({ ok: false, error: "no se pudo guardar el gasto" }, 500);
   }
   // `ignoreDuplicates` no es un INSERT: antes se respondía éxito y Android confirmaba otro gasto.
   if (!inserted || !inserted.length) return skip("dup: conflicto exacto sin nueva fila", { tipo, dup: true });

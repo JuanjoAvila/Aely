@@ -43,6 +43,10 @@ type ObjectBody = Record<string, unknown>;
 const object = (b: unknown): b is ObjectBody => b !== null && typeof b === "object" && !Array.isArray(b);
 const text = (v: unknown): v is string => typeof v === "string" && v.trim().length > 0;
 const optional = (b: ObjectBody, k: string, rule: (v: unknown) => boolean) => !(k in b) || rule(b[k]);
+// Nombre de banco: con NUL, saltos o un emoji partido, Postgres y el proveedor lo rechazan (500).
+const banco = (v: unknown): v is string => text(v) && v.length <= 200 && !/[\p{Cc}\p{Cs}]/u.test(v);
+// Va en una cabecera hacia MyInvestor: un salto de línea o un carácter fuera de Latin-1 hace lanzar a fetch.
+const cabecera = (v: unknown): v is string => text(v) && /^[\t\x20-\x7e\x80-\xff]+$/.test(v.trim());
 const country = (v: unknown) => typeof v === "string" && /^[a-z]{2}$/i.test(v);
 // Brókers por API (0031): solo los dos que existen, y credenciales con forma de credencial. Una
 // clave de Kraken es base64 (≤ ~90) y el Query ID de IBKR son cifras.
@@ -55,11 +59,11 @@ export function validInput(name: InputName, b: unknown): b is ObjectBody {
   if (!object(b)) return false;
   switch (name) {
     case "bank-aspsps": return optional(b, "country", country);
-    case "bank-connect": return optional(b, "aspsp_name", (v) => typeof v === "string")
+    case "bank-connect": return optional(b, "aspsp_name", (v) => v === "" || banco(v))
       && optional(b, "country", country) && optional(b, "platform", (v) => v === "app" || v === "web")
       && optional(b, "confirm", (v) => typeof v === "boolean");
     case "bank-confirm": return typeof b.token === "string" && /^[A-Za-z0-9_-]{43}$/.test(b.token);
-    case "bank-disconnect": return text(b.aspsp_name);
+    case "bank-disconnect": return banco(b.aspsp_name);
     case "bank-sync": return optional(b, "dateFrom", (v) => typeof v === "string" && date(v.slice(0, 10))
         && (v.length === 10 || /^\d{4}-\d{2}-\d{2}T/.test(v) && Number.isFinite(Date.parse(v))))
       && optional(b, "recoverGaps", (v) => typeof v === "boolean")
@@ -76,8 +80,8 @@ export function validInput(name: InputName, b: unknown): b is ObjectBody {
     // manual. La comparación estricta del handler conserva ese oráculo del contador.
     case "myinvestor-sync": return true;
     case "myinvestor-connect": {
-      if (!optional(b, "storeTokens", (v) => typeof v === "boolean") || !text(b.deviceId)) return false;
-      if (b.storeTokens === true) return text(b.accessToken)
+      if (!optional(b, "storeTokens", (v) => typeof v === "boolean") || !cabecera(b.deviceId) || b.deviceId.trim().length > 256) return false;
+      if (b.storeTokens === true) return cabecera(b.accessToken)
         && optional(b, "refreshToken", (v) => v === null || typeof v === "string")
         && optional(b, "refreshExpiresIn", (v) => v === null || typeof v === "number" && Number.isFinite(v) && v >= 0
           && Number.isFinite(new Date(Date.now() + v * 1000).getTime()));

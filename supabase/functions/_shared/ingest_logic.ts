@@ -91,7 +91,10 @@ export function parseFecha(t: string): string {
   const s = String(t ?? "").trim();
   const n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
   const d = !isNaN(n) && n > 0 ? new Date(n) : new Date(s);
-  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  // Fuera de 2000-2100 no es la hora de un aviso (segundos por milisegundos, o un año que Postgres
+  // no admite y tumbaba el INSERT): vale lo mismo que una fecha ilegible.
+  const anyo = d.getUTCFullYear();
+  return anyo >= 2000 && anyo <= 2100 ? d.toISOString() : new Date().toISOString();
 }
 
 /**
