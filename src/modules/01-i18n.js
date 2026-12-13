@@ -1164,6 +1164,22 @@ Object.assign(LANG.ca,{
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
   h_ru:"Round up: el teu banc arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un % de regal per pagar-hi.",
 });
+// Cartera sin vincular el banco.
+Object.assign(LANG.es,{
+  ac_add_manual:"Añadir cuenta manual", ac_choose_bank:"Elige tu banco", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nombre de la cuenta (opcional)",
+  ac_manual_help:"Apunta el saldo de hoy sin conectar tu banco. Podrás actualizarlo en la ficha de la cuenta.",
+  ac_manual_bad:"Escribe el saldo sin separadores de miles y con dos decimales como máximo."
+});
+Object.assign(LANG.en,{
+  ac_add_manual:"Add manual account", ac_choose_bank:"Choose your bank", ac_manual_amount:"Current balance (€)", ac_manual_name:"Account name (optional)",
+  ac_manual_help:"Enter today’s balance without connecting your bank. You can update it in the account details.",
+  ac_manual_bad:"Enter the balance without thousands separators and with up to two decimal places."
+});
+Object.assign(LANG.ca,{
+  ac_add_manual:"Afegir compte manual", ac_choose_bank:"Tria el teu banc", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nom del compte (opcional)",
+  ac_manual_help:"Anota el saldo d’avui sense connectar el banc. El podràs actualitzar a la fitxa del compte.",
+  ac_manual_bad:"Escriu el saldo sense separadors de milers i amb dos decimals com a màxim."
+});
 /* Roles de cuenta + import OB + informe mensual */
 Object.assign(LANG.es,{
   pt_ficha_saldo:"Saldo", pt_ficha_banco:"Saldo del banco", pt_ficha_quitar:"Quitar esta cuenta", pt_ficha_sync:"Última sincronización: {x}", ac_share_q:"Parte mía", ac_share_all:"Cuenta entera en tu patrimonio", ac_share_counts:"En tu patrimonio cuentan {x}", ac_share_change:"Cambiar", ac_share_title:"¿Qué parte de esta cuenta es tuya?", ac_share_sub:"En porcentaje, de 0 a 100. Solo cambia tu patrimonio: los gastos y el presupuesto siguen igual.", ac_share_ok:"Guardar", ac_share_bad:"Pon un número entre 0 y 100", ac_share_joint_hint:"Parece una cuenta con dos titulares. Si solo la mitad es tuya, pon 50 % y tu patrimonio contará solo tu parte.", pt_share_meta:"{n} % tuyo", ac_legacy_q:"{bank} tiene {n} movimientos antiguos que no dicen de qué cuenta salieron. ¿Son todos de esta cuenta?", ac_legacy_sub:"Se aplica a los {n} a la vez, también a los más grandes. Solo cambia tu patrimonio y su gráfica; puedes deshacerlo aquí mismo.", ac_legacy_yes:"Sí, son de esta cuenta", ac_legacy_no:"No, son de otra cuenta", ac_legacy_later:"Preguntar después", ac_legacy_decide:"Decidir", ac_legacy_undo:"Deshacer", ac_legacy_done_yes:"Los movimientos antiguos de {bank} sin cuenta cuentan como de esta cuenta.", ac_legacy_done_no:"Los movimientos antiguos de {bank} sin cuenta cuentan como de otra cuenta.", ac_legacy_done_other:"Los movimientos antiguos de {bank} sin cuenta los asignaste a otra cuenta.",

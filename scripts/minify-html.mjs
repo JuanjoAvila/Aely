@@ -40,6 +40,24 @@ const before = Buffer.byteLength(html);
 const RCE = "_RcE";
 const RCE_PUENTE = "function " + RCE + "(){return React.createElement.apply(React,arguments)}";
 const esVendor = (code) => /^\s*\/\*\s*React(DOM)?\s*\*\//.test(code);
+// Primera cuenta y revisión de recibos (13/12/2026). Para que quepan sin
+// subir el presupuesto, compartir referencias a estáticas nativas que no
+// dependen de "this". Evitar Date, DOM y APIs que cambian en ejecución.
+// Solo en el monolito. Si un nombre ya está ocupado, dejar esa llamada intacta.
+function referenciasApp() {
+  const define = { "React.createElement": RCE };
+  const refs = [];
+  const nativas = {
+    "Object.assign": "_a", "Object.keys": "_o", "Array.isArray": "_i", "Number.isFinite": "_f",
+    "Math.round": "_r", "Math.abs": "_b", "Math.min": "_m", "Math.max": "_x", "Math.floor": "_t",
+  };
+  for (const [metodo, nombre] of Object.entries(nativas)) {
+    if (new RegExp("(?<![\\w$])" + nombre + "(?![\\w$])").test(html)) continue;
+    define[metodo] = nombre;
+    refs.push(nombre + "=" + metodo);
+  }
+  return { define, banner: RCE_PUENTE + ";" + (refs.length ? "const " + refs.join(",") + ";" : "") };
+}
 async function minifyJs(code) {
   const app = !esVendor(code) && code.includes("React.createElement(");
   if (app && new RegExp("(?<![\\w$])" + RCE + "(?![\\w$])").test(code)) throw new Error(RCE + " ya existe en el bundle");
@@ -50,7 +68,7 @@ async function minifyJs(code) {
     minifyIdentifiers: false,   // NO renombrar: la app depende de nombres globales
     charset: "utf8",
     target: "es2018",
-    ...(app ? { define: { "React.createElement": RCE }, banner: RCE_PUENTE + ";" } : {}),
+    ...(app ? referenciasApp() : {}),
   });
   // Un "</script>" literal dentro de un string JS cerraría el tag HTML → re-escapar.
   return r.code.replace(/<\/script/gi, "<\\/script");

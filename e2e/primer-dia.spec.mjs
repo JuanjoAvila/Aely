@@ -317,3 +317,82 @@ test.describe("PD1 · la primera descarga del idioma se corta", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "ca");
   });
 });
+
+const abrirManual = (page) => raiz(page).getByTestId("account-add-manual");
+async function cuentaManual(page, banco, saldo) {
+  await abrirManual(page).click();
+  const hoja = page.getByTestId("manual-account");
+  await expect(hoja.getByRole("combobox")).toHaveValue("");
+  await expect(hoja.locator('[data-act="manual-save"]')).toBeDisabled();
+  await hoja.getByRole("combobox").selectOption(banco);
+  await hoja.locator('input[inputmode="decimal"]').fill(saldo);
+  return hoja;
+}
+async function dobleToque(boton) {
+  await expect(boton).toBeEnabled();
+  await boton.evaluate((b) => { b.click(); b.click(); });
+}
+
+enMovil("PD2 · primera cuenta sin conexión bancaria", async (page, lg) => {
+  await primerDia(page, lg);
+  await pestana(page, "cartera");
+  await expect(raiz(page).getByTestId("hero-first-acc")).toBeVisible();
+  await captura(page, "02-cartera", lg);
+  await expect(abrirManual(page)).toHaveText({ es: "Añadir cuenta manual", en: "Add manual account", ca: "Afegir compte manual" }[lg]);
+  const hoja = await cuentaManual(page, "ing", "500,25");
+  await captura(page, "02-saldo", lg);
+  await dobleToque(hoja.locator('[data-act="manual-save"]'));
+  await expect(hoja).toHaveCount(0);
+  await expect(raiz(page).locator("[data-account-id]")).toHaveCount(1);
+  await expect(raiz(page).locator("[data-account-id]")).toContainText(/ING.*500[,.]25/);
+  const { accounts, hasBankLink } = await estado(page);
+  expect(accounts).toHaveLength(1);
+  expect(accounts[0]).toMatchObject({ ent: "ing", value: 500.25 });
+  expect(accounts[0].bankIban || accounts[0].bankUid || hasBankLink).toBeFalsy();
+});
+
+test("PD2 · rechaza importes parciales, permite saldo cero y no duplica el banco", async ({ page, context }) => {
+  await nubeFalsa(context);
+  await primerDia(page, "es");
+  await pestana(page, "cartera");
+  const hoja = await cuentaManual(page, "ing", "1a");
+  const guardar = hoja.locator('[data-act="manual-save"]');
+  for (const valor of ["1a", "1,23.4", "1,234", "", "1e3"]) {
+    await hoja.locator('input[inputmode="decimal"]').fill(valor);
+    await expect(guardar).toBeDisabled();
+  }
+  await hoja.locator('input[inputmode="decimal"]').fill("0");
+  await guardar.click();
+  await expect.poll(() => cuentas(page)).toEqual(["ing:0"]);
+  await expect(hoja).toHaveCount(0);
+  await abrirManual(page).click();
+  await expect(hoja.locator('option[value="ing"]:not(:disabled)')).toHaveCount(0);
+  await hoja.locator('[data-act="manual-cancel"]').click();
+  await expect(hoja).toHaveCount(0);
+  expect(await cuentas(page)).toEqual(["ing:0"]);
+});
+
+test("PD2 · guardar sin red después del primer gasto conserva el saldo al reabrir", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await primerDia(page, "es");
+  await expect.poll(() => nube.tablas.app_state?.length).toBe(1);
+  await page.locator(".botnav-fab").click();
+  for (const k of "12") await page.locator('.v4-exp-sheet .v4-keys button[aria-label="' + k + '"]').click();
+  await page.locator(".v4-exp-sheet button").last().click();
+  await pestana(page, "cartera");
+  await context.route(/rest\/v1\/app_state/, (r) => /PATCH|POST/.test(r.request().method()) ? r.abort() : r.fallback());
+  await context.setOffline(true);
+  const hoja = await cuentaManual(page, "ing", "-20,50");
+  await hoja.locator("input[maxlength]").fill("Diaria");
+  await hoja.locator('[data-act="manual-save"]').click();
+  const fila = raiz(page).locator("[data-account-id]");
+  await expect(fila).toContainText(/Diaria.*-20,50/);
+  await expect.poll(async () => (await estado(page)).accounts?.[0]?.name).toBe("Diaria");
+  await context.setOffline(false);
+  const leida = page.waitForResponse((r) => /app_state\?select=data/.test(r.url()) && r.request().method() === "GET");
+  await page.reload();
+  await leida;
+  await pestana(page, "cartera");
+  await expect(fila).toHaveCount(1);
+  await expect(fila).toContainText(/Diaria.*-20,50/);
+});

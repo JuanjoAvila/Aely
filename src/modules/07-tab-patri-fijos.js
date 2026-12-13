@@ -367,6 +367,62 @@ function mcTrozos(partes, cls){
         React.createElement("span",{className:String(p).length<=22?"mc-pt":null}, p+(i<ps.length-1?" ·":"")));
     }));
 }
+// Los recibos se asignan por entidad. Nunca se elige una por defecto ni se da
+// de alta otra base para el mismo banco (tampoco si acaba de llegar por sync).
+function entidadParaRecibos(k){
+  return Object.prototype.hasOwnProperty.call(ENT,k)&&!["efectivo","familia","degiro","ibkr","kraken"].includes(k);
+}
+function bancosParaAlta(s){
+  const usadas=(s.accounts||[]).concat(s.obAccounts||[]);
+  return Object.keys(ENT).filter(function(k){
+    return entidadParaRecibos(k)&&!saldoLoMandaPuenteNativo(s,k)&&
+      !usadas.some(function(a){ return a.ent===k; });
+  });
+}
+function AltaCuentaManual({state,set,onClose}){
+  const [ent,setEnt]=useState(""), [raw,setRaw]=useState(""), [nombre,setNombre]=useState("");
+  const closer=useRef(null), guardando=useRef(false);
+  const bancos=bancosParaAlta(state).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
+  const falta=!!ent&&bancos.indexOf(ent)<0;
+  const txt=raw.trim(), saldo=Number(txt.replace(",","."));
+  const valido=/^-?(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(txt)&&Number.isSafeInteger(Math.round(saldo*100));
+  const listo=!!ent&&!falta&&valido;
+  const guardar=function(e){
+    e.preventDefault();
+    if(!listo||guardando.current) return;
+    guardando.current=true;
+    const id=uid();
+    set(function(s){
+      if(s._historyOwner!==state._historyOwner||bancosParaAlta(s).indexOf(ent)<0) return s;
+      // La primera sirve para el día a día y los recibos. Una segunda no le
+      // quita el gasto diario. Un gasto anterior ya está en el saldo de hoy.
+      const diaria=!(s.accounts||[]).some(accDaily);
+      const a={id:id,ent:ent,name:nombre.trim()||ENT[ent].label,role:diaria?"ambos":"fijos",spendFrom:diaria,value:0};
+      // La lectura ya ancla el saldo. En la primera sesión, impedir que la
+      // migración de v3.50 lo vuelva a ajustar al abrir. No marcar buildEmpty:
+      // también se usa como plantilla al leer carteras antiguas de la nube.
+      const alta=Object.assign({},s,{accounts:(s.accounts||[]).concat([a]),_dynBalAnchored:true});
+      return manualBalanceWrite(alta,[{id:id,typed:saldo,expected:manualBalanceTarget(a)}]);
+    });
+    closer.current();
+  };
+  return React.createElement(PlanEditSheet,{title:t("ac_add_manual"),onClose:onClose,closer:closer},
+    React.createElement("form",{className:"add-form","data-testid":"manual-account",onSubmit:guardar},
+      React.createElement("div",{className:"hint"},t("ac_manual_help")),
+      React.createElement("label",null,t("ap_bank"),
+        React.createElement("select",{className:"af-in",value:falta?"":ent,onChange:function(e){ setEnt(e.target.value); }},
+          React.createElement("option",{value:"",disabled:true},t("ac_choose_bank")),
+          bancos.map(function(k){ return React.createElement("option",{key:k,value:k},ENT[k].label); }))),
+      falta&&React.createElement("div",{role:"alert"},t("plan_edit_changed")),
+      React.createElement("label",null,t("ac_manual_name"),
+        React.createElement("input",{className:"af-in",maxLength:60,autoComplete:"off",value:nombre,onChange:function(e){ setNombre(e.target.value); }})),
+      React.createElement("label",null,t("ac_manual_amount"),
+        React.createElement("input",{className:"af-in",inputMode:"decimal",autoComplete:"off",value:raw,
+          "aria-invalid":!!txt&&!valido,onChange:function(e){ setRaw(e.target.value); }})),
+      !!txt&&!valido&&React.createElement("div",{role:"alert"},t("ac_manual_bad")),
+      React.createElement("button",{type:"submit",className:"btn btn-primary btn-block","data-act":"manual-save",disabled:!listo},t("save")),
+      React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"manual-cancel",onClick:function(){ closer.current(); }},t("gl_cancel"))));
+}
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
   const [sheetAsset,setSheetAsset]=useState(null);

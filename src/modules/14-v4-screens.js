@@ -4881,6 +4881,9 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
      08/12/2026). Una vez desplegadas, o en cuanto hubo algo, no se vuelven a plegar: borrar el último
      bien no puede recolocar la pantalla bajo el dedo. */
   const [carteraAbierta,setCarteraAbierta]=useState(!sinNada);
+  const [altaManual,setAltaManual]=useState(false);
+  const aMano=bancosParaAlta(state).length>0&&React.createElement("button",{type:"button",className:"v4-link-mini","data-testid":"account-add-manual",
+    onClick:function(){ setAltaManual(true); }},t("ac_add_manual"));
   useEffect(function(){ if(!sinNada) setCarteraAbierta(true); },[sinNada]);
   const plegada=sinNada&&!carteraAbierta;
   return React.createElement("div",{className:"v4-screen"},
@@ -4889,6 +4892,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       React.createElement("div",{className:"v4-micro"}, heroLab),
       React.createElement(FxNotice,{missing:totals.fxMissing}),
       sinNada ? React.createElement(PrimeraCuentaHero) : React.createElement(CarteraHeroAmt,{target:heroTarget}),
+      sinNada&&aMano,
       !sinNada && React.createElement("div",{className:"v4-stackbar",style:{marginTop:16}},
         active.map(function(x){
           return React.createElement("i",{key:x.k,style:{flex:Math.max(0.02,(x.v/sum)*100),background:x.color}});
@@ -4953,7 +4957,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
               "aria-label":t("v4_connect_accounts"),
               onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},
               t("pf_add"))
-          )})
+          )}),
+        !sinNada&&aMano
       ) },
       // Bienes (piso, coche…) es su propio bloque: no son cuentas de banco (feedback 2026-07-25).
       { id:"bienes", el:React.createElement(React.Fragment,null,
@@ -4976,6 +4981,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         return React.createElement(React.Fragment,{key:id},byId[id].el);
       });
     })(),
+    altaManual&&React.createElement(AltaCuentaManual,{state:state,set:set,onClose:function(){ setAltaManual(false); }}),
     // La hija vive FUERA de los bloques: es un portal, no una sección, y meterla dentro la
     // desmontaría si cambia el orden (cerrándose sola a media consulta).
     !simple && React.createElement(InvestmentsPush,{open:invTools,onClose:closeInvestments,state:state,set:set,fetchPrices:fetchPrices,pricing:pricing,syncInv:syncInv,totals:totals,showToast:showToast})
