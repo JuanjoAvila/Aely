@@ -1327,7 +1327,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
   const hMeta={abrir:function(g){ setFichaMetaId(g.id); },aportar:contribute,eliminar:delGoal,editar:function(g){ setEditingGoal(g); },crear:crearKind,cambiar:cambiarKind};
 
   // App vacía (la misma regla que Inicio y Cartera): Metas pinta su tarjeta y aquí no se repite el vacío de abajo.
-  const vacia=goals.length===0&&mcSinNada(state);
+  const vacia=goals.length===0&&mcSinNada(state)&&!(state.expenses||[]).length;
   return React.createElement("div",null,
     React.createElement(RptMetasVista,{state:state,set:set,totals:totals,goals:goals,vacia:vacia,h:hMeta,tabs:tabs,onInfo:onAbrirReparto,onOferta:desdeBolsa,onAdd:function(){ setAdding(true); }}),
     React.createElement(ReservaDetect,{state:state,set:set,showToast:showToast}),

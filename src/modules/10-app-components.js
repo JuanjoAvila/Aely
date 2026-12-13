@@ -3545,13 +3545,13 @@ function Onboarding({set, onCloud, onSignup}){
     React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
     React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},"Hoy")),
-      React.createElement("div",{className:"am num"},"42,18 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
+      React.createElement("div",{className:"am num"},eur(42.18))
     ),
     React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},"Ayer")),
-      React.createElement("div",{className:"am num"},"2,40 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
+      React.createElement("div",{className:"am num"},eur(2.4))
     )
   ],[
     React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")

@@ -1377,12 +1377,13 @@ function avatarIniciales(nombre, email){
   return (partes[0].charAt(0)+(partes.length>1?partes[1].charAt(0):"")).toUpperCase();
 }
 
-/* Sin una sola cuenta, inversión, bien, deuda ni movimiento, «0,00 €» en grande no es una cifra:
+/* Sin una sola cuenta, inversión, bien ni deuda, «0,00 €» en grande no es una cifra:
    es una pantalla vacía que parece un saldo (auditoría de diseño 15/11/2026). Inicio y Cartera
-   cambian la cifra por la salida: añadir la primera cuenta. */
+   cambian la cifra por la salida: añadir la primera cuenta. Los gastos no cuentan: apuntar el primero
+   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). */
 function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
-  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts")&&vacio("expenses");
+  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
 }
 function PrimeraCuentaHero(){
   return React.createElement("div",{className:"v4-first-acc","data-testid":"hero-first-acc"},

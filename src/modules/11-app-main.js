@@ -1104,7 +1104,12 @@ function App(){
         // También una ausencia tardía despierta backup y debounce después del commit.
         read.revision=null;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
-        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;return Object.assign({},prev,{[cloudMergeKey.current]:{read:read}});},false);
+        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
+          /* Cuenta sin fila: lo de aquí pasa a ser suyo (se sube justo debajo), así que se sella ya. Sin el
+             sello, la primera sesión entera iba sin dueño y al reabrir ganaba la nube: lo que aún no había
+             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. */
+          const sello=!prev._historyOwner&&(!cloud.datosUid||cloud.datosUid(readSession)===u)&&!mcSinBase(prev,u)?{_historyOwner:u}:null;
+          return Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
     }).then(function(){
@@ -3331,7 +3336,7 @@ function App(){
     if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
-      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)); setTourOpen(true); },700);
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
   },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
@@ -4835,7 +4840,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()?onCloudClick:null), onSignup:(cloud.enabled()?onSignupClick:null)}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );
