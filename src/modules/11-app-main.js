@@ -1749,7 +1749,14 @@ function App(){
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
       // login ya acredita otro titular si había sesión; dropTx no debe releer esos IDs.
-      if(login) syncFromCloud(s, {freshLogin:true,
+      /* Abrir la app con la sesión ya puesta NO es un login: aquí llega igual (INITIAL_SESSION o
+         TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
+         lo apuntado sin cobertura, o justo antes de cerrar, se perdía al reabrir (13/12/2026). Se
+         reconoce por la base de esta misma cuenta, que cerrar sesión borra (`_stateSync:null`), no por
+         el nombre del evento, que cambia con el token caducado. */
+      const local=stateRef.current,base=local&&local._stateSync;
+      const reabre=!prev&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
+      if(login) syncFromCloud(s, {freshLogin:!reabre,
         dropTx:!!prev});
     });
     return ()=>{ alive=false;clearTimeout(resumeTimer);resumePull=null;cloudPullRef.resume=null;
