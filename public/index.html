@@ -5536,7 +5536,7 @@ const ENT = {
 /* «sin_banco»: el recibo o la deuda que se apunta sin tener aún ninguna cuenta. Antes nacía en «Sabadell»,
    inventado y guardado (primer día, 13/12/2026). Va escrito y no vacío porque los motores leen una cuenta
    vacía como Sabadell (lo de antes), y fuera de ENT para que ningún selector lo ofrezca como banco. */
-const entOf = (id)=> ENT[id] || { label:id==="sin_banco"?t("sv_sin_banco"):id, mono:"··", color:"#8FA89A" };
+const entOf = (id)=> id==="familia"&&CURLANG!=="es" ? Object.assign({},ENT.familia,{label:t("sv_familia")}) : ENT[id] || { label:id==="sin_banco"?t("sv_sin_banco"):id, mono:"··", color:"#8FA89A" };
 /* BOLSAS DE AHORRO. `state.aportaciones` sigue siendo la ÚNICA lista (el ahorro al mes es su suma); cada fila puede llevar
    `bolsa`: "emergencia", "inversion" o "propia" (una bolsa que añade el usuario, con su `name`). Sin marca —todo lo de antes—
    es «otros»: no se migra ni se reescribe nada, y un móvil con la versión anterior sigue sumando lo mismo. */
@@ -36879,6 +36879,8 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
     const desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
+    // Una financiación que aún no ha empezado se cobra por primera vez en el mes de su ancla: con el de hoy salía «01 DIC» y la cuota era en enero (13/12/2026).
+    const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
     if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
@@ -36886,7 +36888,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     else if(tipo==="cero") sub=t(d.settledAt?"db_settled":"db_est_zero");
     else sub=tipo==="hecha"?(day?tf("rpt_d_dia_acaba",{d:day,m:fin!=null?rptMes(fin):"—"}):rptFinTexto(fin,li&&li.n)):(fin!=null?rptFinTexto(fin,li&&li.n):(li?tf("db_left_count",{n:li.n,tot:li.tot}):""));
     if(tipo==="hecha") l=React.createElement("div",{style:{display:"grid",placeItems:"center",color:"var(--mint-ink,var(--mint))"}},rptIcon("check",22));
-    else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(hoy.m-1).toLowerCase());
+    else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(mesFila).toLowerCase());
     const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial?x.faltaC:x.c;
     return React.createElement(RptFila,{key:d.id,nombre:d.name,punto:React.createElement(PlanConflictDot,{record:planSyncConflict(state,"debts",d.id)}),l:l,sub:sub,subCls:subCls,subTest:subTest,am:rptC(importe),amCls:amCls,onClick:function(){ h.abrir(d); },attrs:{"data-debt-id":d.id,"data-act":"debt-open"}});
   };
@@ -40785,7 +40787,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f11d01a52bc2fb3d9987c356d92ac7eaf88a38dc003fcd83c9d6ab5b26e00b6d";
+var _rnSha="6e724e4b75d810a9824902a94508ce5dad8034dc55a74503e257694420503bbb";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -47658,7 +47660,7 @@ function CarteraHeroAmt({target}){
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
   return React.createElement("div",{className:"serif num cartera-hero-amt"},
-    ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
+    ph.sign+ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 
 function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSync, syncInv, onReconnectBank, showToast}){
