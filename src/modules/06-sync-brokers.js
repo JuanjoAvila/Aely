@@ -310,7 +310,12 @@ function MyInvestorSync({state, set, onConn}){
     if(step==="connected") miSignalStatus(false);
     else if(expired) miSignalStatus(true);
   },[step,expired]);
-  const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
+  // `r.error` es la frase que escribe nuestro servidor y se enseña tal cual. Un `message` es una
+  // excepción: sin `errTxt` el freno del servidor (429) salía como «Edge Function returned a non-2xx
+  // status code» (s24, 13/12/2026). `generica`: al sincronizar no se pide revisar la contraseña.
+  const fail=function(r,generica){ setBusy(false); const dicho=r&&r.error, m=r&&r.message;
+    setErr(dicho||(m?errTxt(r,generica||"mi_err"):t("mi_err")));
+    try{ cloud.logEvent('error','MI: '+(bankRateLimited(r)?"HTTP 429":(dicho||m||"sin detalle"))); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
     return cloud.myinvestorStore({ deviceId:deviceId(), accessToken:tk.accessToken, refreshToken:tk.refreshToken, refreshExpiresIn:tk.refreshExpiresIn }).then(function(r){
@@ -409,7 +414,7 @@ function MyInvestorSync({state, set, onConn}){
       const m={};
       r.positions.forEach(function(po){ const k=po.isin||po.name; const sug=brokerSuggest({isin:po.isin,name:po.name}, brkSyncCandidates(state.investments, "myinvestor")); m[k]=sug||"__new"; });
       setPositions(r.positions); setMap(m); setStep("preview");
-    }).catch(fail);
+    }).catch(function(e){ fail(e,"err_generic"); });
   };
   const keyOf=function(p){ return p.isin||p.name; };
   const mappedN=positions?positions.filter(function(p){ return map[keyOf(p)]; }).length:0;
@@ -936,7 +941,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
       setBusy(false);
       if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
-    }).catch(function(){ setBusy(false); setErr(t("bx_e_error")); });
+    }).catch(function(e){ setBusy(false); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
   // Título con el nombre corto («Conectar IBKR»): el largo partía en tres renglones con letra Enorme.
   const label=entOf(ent).short||entOf(ent).label;
@@ -1008,7 +1013,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     if(busy) return;
     setBusy("sync"); setErr(""); setMsg("");
     brkSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
-      .catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+      .catch(function(e){ setBusy(""); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
   const disconnect=function(){
     askConfirm({ title:tf("bx_remove_q",{x:label}), sub:tf("bx_remove_sub",{x:label}), ok:t("bx_remove"), danger:true }).then(function(yes){

@@ -339,6 +339,8 @@ function errTxt(e,generica){
   try{ console.warn("toast:",mcLogCode(e)); }catch(_){}
   if(m&&Object.values(LANG[CURLANG]||LANG.es).indexOf(m)>=0) return "✕ "+m;
   const k=LANG.es[m]!=null?m
+    // El freno de nuestras Edge Functions: supabase-js solo lo deja en el status de `context`.
+    :e&&e.context&&e.context.status===429?"err_ratelimit"
     :/invalid login credentials/i.test(m)?"err_login"
     :/contraseña incorrecta|wrong password/i.test(m)?"err_pass"
     :/already (been )?registered/i.test(m)?"err_registered"

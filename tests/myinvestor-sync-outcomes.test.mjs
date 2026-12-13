@@ -24,11 +24,11 @@ const cuentas = () => json(200, { payload: { data: [] } });
 // (supabase-js no lanza: lo entrega). `entretanto(fila)` es lo que otro proceso hace con la fila
 // antes de que el handler la vuelva a leer. `veces` es el contador del limitador, que vive en
 // la BD y por eso se comparte entre pulsaciones.
-async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null, entretanto = null, veces = { hits: 0 }, body = { userInitiated: true } }) {
+async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null, entretanto = null, veces = { hits: 0 }, body = { userInitiated: true }, tope = null }) {
   const fila = link.user_id ? link : Object.assign({ user_id: "synthetic", status: "active", access_token: "acceso-viejo", refresh_token: "refresco-viejo", device_id: "dev", refresh_expires_at: null }, link);
   if (!fila.access_counter_version) fila.access_counter_version = "11111111-1111-4111-8111-111111111111";
   if (!fila.connection_version) fila.connection_version = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
-  const writes = [], calls = [], rate = [];
+  const writes = [], calls = [], rate = [], topes = [];
   let handler, lecturas = 0, selects = 0, intentos = 0;
   const db = { auth: { getUser: async () => ({ data: { user: { id: "synthetic" } } }) }, from: () => ({
     select: () => ({ eq: () => ({ maybeSingle: async () => { if (selects++ > 0 && entretanto) entretanto(fila); return { data: { ...fila } }; } }) }),
@@ -54,6 +54,12 @@ async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null
     throw new Error("ruta sintética no prevista: " + path);
   };
   const limitador = async (_db, bucket, limit, windowSecs) => {
+    // El tope general (s24) lleva su propia cuenta: `rate` y `veces` son del contador de los 401.
+    if (bucket.startsWith("mi-sync:")) {
+      topes.push({ bucket, limit, windowSecs });
+      if (!tope || tope.caido) return { ok: true, checked: !tope };
+      return { ok: ++tope.hits <= limit, checked: true };
+    }
     rate.push({ bucket, limit, windowSecs });
     if (veces.caido) return { ok: true, checked: false };
     return { ok: ++veces.hits <= limit, checked: true };
@@ -65,7 +71,7 @@ async function sync({ acceso, refresco, detalle, link = {}, guardar = () => null
     async (access, refresh) => ({ access_token: access, refresh_token: refresh }), limitador, fetchFn
   );
   const res = await handler(new Request("https://app.invalid", { method: "POST", body: JSON.stringify(body) }));
-  return { status: res.status, data: await res.json(), writes, calls, fila, rate };
+  return { status: res.status, data: await res.json(), writes, calls, fila, rate, topes };
 }
 
 let failures = 0;
@@ -207,6 +213,35 @@ await t("el 403 del acceso sigue siendo un aviso suave, como antes", async () =>
   const r = await sync({ acceso: () => json(403, {}), refresco: () => { throw new Error("no debe llamar"); } });
   assert.equal(r.data.softFail, true);
   assert.deepEqual(r.writes, []);
+});
+
+await t("tope por titular: 10 en 10 minutos; la 11.ª es un 429 que no llama a MyInvestor ni toca el enlace", async () => {
+  const tope = { hits: 0 }, fila = { user_id: "synthetic", status: "active", access_token: "acceso-viejo", refresh_token: "refresco-viejo", device_id: "dev", refresh_expires_at: null };
+  const una = (body) => sync({ acceso: () => cuentas(), refresco: () => { throw new Error("no debe llamar"); }, link: fila, tope, body });
+  // Abrir la app (sin señal) y pulsar (con ella) gastan del mismo cupo.
+  for (let i = 1; i <= 10; i++) {
+    const r = await una({ userInitiated: i % 2 === 0 });
+    assert.equal(r.status, 200, "petición " + i);
+    assert.equal(r.data.ok, true);
+    assert.deepEqual(r.topes, [{ bucket: "mi-sync:synthetic", limit: 10, windowSecs: 600 }]);
+  }
+  const antes = { ...fila };
+  const r = await una({ userInitiated: true });
+  assert.equal(r.status, 429);
+  assert.deepEqual(r.data, { ok: false, code: "rate", error: "Has sincronizado muchas veces seguidas. Espera unos minutos y prueba otra vez." });
+  assert.deepEqual(r.calls, [], "ni una llamada a MyInvestor");
+  assert.deepEqual(r.writes, []);
+  assert.deepEqual(r.rate, [], "no suma al contador que caduca el enlace");
+  assert.deepEqual(fila, antes);
+});
+
+await t("con un enlace caducado, el tope tampoco lo mueve; y si el limitador no responde, deja pasar", async () => {
+  const r = await sync({ acceso: () => cuentas(), refresco: () => tokens(), link: { status: "expired" }, tope: { hits: 10 } });
+  assert.equal(r.status, 429);
+  assert.equal(r.data.authExpired, undefined);
+  assert.equal(r.fila.status, "expired");
+  const caido = await sync({ acceso: () => cuentas(), refresco: () => tokens(), tope: { hits: 99, caido: true } });
+  assert.equal(caido.data.ok, true);
 });
 
 if (failures) { console.error("\n" + failures + " fallo(s)"); process.exit(1); }

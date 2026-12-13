@@ -1,6 +1,6 @@
 import {
   bancoDeSource, bancosDeGastoDiario, claveComoLaApp, comercioDeNomina, esAportacionAMeta, esCargoDeRecibo,
-  esPosibleRepetido, filasComoLaApp, inicioDeMesMs, statsDelMes, type FilaGasto,
+  esPosibleRepetido, filasComoLaApp, inicioDeMesMs, isoDe, statsDelMes, type FilaGasto,
 } from "../_shared/presupuesto.ts";
 
 const neutral = (f: FilaGasto) => ["inversion", "traspaso", "deudas"].includes(String(f.cat))
@@ -39,12 +39,13 @@ export async function readWidgetRows(db: any, userId: string, start: number): Pr
 }
 
 // El ciclo termina mañana en Madrid, como Inicio; no sumar apuntes de otro día futuro.
+// El día sale de `isoDe`: partir el texto de Intl daba RangeError con ICU 72 (13/12/2026).
 function tomorrow(now: number): number {
   const fmt = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Madrid", year: "numeric", month: "2-digit", day: "2-digit" });
-  const [y, m, d] = fmt.format(now).split("-").map(Number);
+  const [y, m, d] = isoDe(fmt, now).split("-").map(Number);
   const utc = Date.UTC(y, m - 1, d + 1), target = new Date(utc).toISOString().slice(0, 10);
   let lo = utc - 14 * 3600000, hi = utc + 14 * 3600000;
-  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (fmt.format(mid) < target) lo = mid + 1; else hi = mid; }
+  while (lo < hi) { const mid = Math.floor((lo + hi) / 2); if (isoDe(fmt, mid) < target) lo = mid + 1; else hi = mid; }
   return lo;
 }
 
