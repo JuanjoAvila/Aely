@@ -1180,6 +1180,21 @@ Object.assign(LANG.ca,{
   ac_manual_help:"Anota el saldo d’avui sense connectar el banc. El podràs actualitzar a la fitxa del compte.",
   ac_manual_bad:"Escriu el saldo sense separadors de milers i amb dos decimals com a màxim."
 });
+Object.assign(LANG.es,{
+  ac_bills_to:"¿Pasar los recibos sin banco a {bank}?", ac_bills_review:"Revisar recibos",
+  ac_bills_apply:"Pasar a {bank}", ac_bills_role:"Esta cuenta se usará para recibos.",
+  ac_bills_info:"Elige qué recibos asignar en la app. Tu saldo actual se mantiene."
+});
+Object.assign(LANG.en,{
+  ac_bills_to:"Move bills with no bank to {bank}?", ac_bills_review:"Review bills",
+  ac_bills_apply:"Move to {bank}", ac_bills_role:"This account will be used for bills.",
+  ac_bills_info:"Choose which bills to assign in the app. Your current balance will stay the same."
+});
+Object.assign(LANG.ca,{
+  ac_bills_to:"Vols passar els rebuts sense banc a {bank}?", ac_bills_review:"Revisar rebuts",
+  ac_bills_apply:"Passar a {bank}", ac_bills_role:"Aquest compte s’utilitzarà per als rebuts.",
+  ac_bills_info:"Tria quins rebuts vols assignar a l’aplicació. El saldo actual es manté."
+});
 /* Roles de cuenta + import OB + informe mensual */
 Object.assign(LANG.es,{
   pt_ficha_saldo:"Saldo", pt_ficha_banco:"Saldo del banco", pt_ficha_quitar:"Quitar esta cuenta", pt_ficha_sync:"Última sincronización: {x}", ac_share_q:"Parte mía", ac_share_all:"Cuenta entera en tu patrimonio", ac_share_counts:"En tu patrimonio cuentan {x}", ac_share_change:"Cambiar", ac_share_title:"¿Qué parte de esta cuenta es tuya?", ac_share_sub:"En porcentaje, de 0 a 100. Solo cambia tu patrimonio: los gastos y el presupuesto siguen igual.", ac_share_ok:"Guardar", ac_share_bad:"Pon un número entre 0 y 100", ac_share_joint_hint:"Parece una cuenta con dos titulares. Si solo la mitad es tuya, pon 50 % y tu patrimonio contará solo tu parte.", pt_share_meta:"{n} % tuyo", ac_legacy_q:"{bank} tiene {n} movimientos antiguos que no dicen de qué cuenta salieron. ¿Son todos de esta cuenta?", ac_legacy_sub:"Se aplica a los {n} a la vez, también a los más grandes. Solo cambia tu patrimonio y su gráfica; puedes deshacerlo aquí mismo.", ac_legacy_yes:"Sí, son de esta cuenta", ac_legacy_no:"No, son de otra cuenta", ac_legacy_later:"Preguntar después", ac_legacy_decide:"Decidir", ac_legacy_undo:"Deshacer", ac_legacy_done_yes:"Los movimientos antiguos de {bank} sin cuenta cuentan como de esta cuenta.", ac_legacy_done_no:"Los movimientos antiguos de {bank} sin cuenta cuentan como de otra cuenta.", ac_legacy_done_other:"Los movimientos antiguos de {bank} sin cuenta los asignaste a otra cuenta.",

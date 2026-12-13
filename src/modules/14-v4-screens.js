@@ -4913,6 +4913,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         React.createElement("span",{style:{color:(totals.debtTotal||0)>0?"var(--coral)":"var(--text)",fontWeight:700}}, " "+eur0(-(totals.debtTotal||0))+" "),
         t("v4_debts_foot_b"))
     ),
+    React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),

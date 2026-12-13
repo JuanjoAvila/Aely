@@ -396,3 +396,187 @@ test("PD2 · guardar sin red después del primer gasto conserva el saldo al reab
   await expect(fila).toHaveCount(1);
   await expect(fila).toContainText(/Diaria.*-20,50/);
 });
+
+async function primerRecibo(page) {
+  await plan(page, "recibos");
+  await raiz(page).getByTestId("plan-empezar").last().click();
+  const hoja = page.locator(".v4-sheet");
+  await hoja.locator('[data-rp4="name"]').fill("Luz");
+  await sigue(page);
+  for (const k of "50") await hoja.locator('[data-rp4-paso="1"]').getByRole("button", { name: k, exact: true }).click();
+  await sigue(page);
+  await hoja.locator('[data-rp4-dia="20"]').click();
+  await sigue(page);
+  await sigue(page);
+  await sigue(page);
+  await expect.poll(() => bancosRecibos(page)).toEqual(["sin_banco"]);
+  await expect(hoja.locator("[data-rp4-cta]")).toHaveCount(0);
+}
+const bancosRecibos = async (page) => (await estado(page)).fixed.map((f) => f.account);
+const propuesta = (page) => raiz(page).getByTestId("bills-unassigned");
+async function revisarRecibos(page, lg) {
+  await expect(propuesta(page)).toBeVisible();
+  await propuesta(page).getByRole("button").click();
+  const hoja = page.getByTestId("bills-to-account");
+  await expect(hoja).toBeVisible();
+  await expect(hoja).toContainText("ING");
+  await expect(hoja).toContainText("Luz");
+  await expect(hoja).toContainText(/50([,.]00)?\s*€/);
+  await expect(hoja).toContainText({ es: "Sin banco", en: "No bank", ca: "Sense banc" }[lg]);
+  expect(await bancosRecibos(page)).toEqual(["sin_banco"]);
+  return hoja;
+}
+
+enMovil("PD3 · llega la primera cuenta, revisión y confirmación de los recibos", async (page, lg, nube) => {
+  await primerDia(page, lg);
+  await primerRecibo(page);
+  // El otro móvil añade la primera cuenta. Hacerla llegar por la lectura normal
+  // permite comprobar también la oferta sin depender del alta manual en este móvil.
+  const datos = () => nube.tablas.app_state?.[0]?.data;
+  await expect.poll(() => datos()?.fixed?.[0]?.account).toBe("sin_banco");
+  datos().accounts = [{ id: "cta-1", ent: "ing", name: "ING", role: "ambos", value: 500 }];
+  datos()._savedAt = Date.now() + 1;
+  const leida = page.waitForResponse((r) => /app_state\?select=data/.test(r.url()) && r.request().method() === "GET");
+  await page.reload();
+  await leida;
+  await expect.poll(() => cuentas(page)).toEqual(["ing:500"]);
+  await pestana(page, "cartera");
+  await expect(raiz(page).locator("[data-account-id]")).toContainText("ING");
+  await captura(page, "03-recibos", lg);
+  const hoja = await revisarRecibos(page, lg);
+  await captura(page, "03-revision", lg);
+  await hoja.locator('[data-act="bills-cancel"]').click();
+  await expect(hoja).toHaveCount(0);
+  expect(await bancosRecibos(page)).toEqual(["sin_banco"]);
+  await revisarRecibos(page, lg);
+  await dobleToque(hoja.locator('[data-act="bills-apply"]'));
+  await expect.poll(() => bancosRecibos(page)).toEqual(["ing"]);
+  await expect(propuesta(page)).toHaveCount(0);
+  await expect.poll(() => datos()?.fixed?.[0]?.account).toBe("ing");
+});
+
+test("PD3 · primera cuenta a mano, dos bancos y ningún cambio sin confirmar", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  // Sin cartera sembrada: comprobar la misma primera sesión al volver a abrir.
+  await alta(page);
+  await empieza(page);
+  await primerRecibo(page);
+  await pestana(page, "cartera");
+  const primera = await cuentaManual(page, "ing", "500");
+  // El nombre lo elige la persona y puede no tener espacios. Deben caber
+  // el destino y el botón de confirmación incluso al usar el máximo.
+  const nombre = "A".repeat(60);
+  await primera.locator("input[maxlength]").fill(nombre);
+  await primera.locator('[data-act="manual-save"]').click();
+  await expect(primera).toHaveCount(0);
+  const hoja = await revisarRecibos(page, "es");
+  await expect(hoja).toContainText(nombre);
+  for (const zona of [propuesta(page), hoja, hoja.locator('[data-act="bills-apply"]')]) {
+    await expect.soft(zona).toBeVisible();
+    expect.soft(await zona.evaluate((n) => n.scrollWidth - n.clientWidth)).toBeLessThanOrEqual(1);
+  }
+  await hoja.locator('[data-act="bills-cancel"]').click();
+  await expect(hoja).toHaveCount(0);
+  const otra = await cuentaManual(page, "bbva", "200");
+  await otra.locator('[data-act="manual-save"]').click();
+  await expect.poll(() => cuentas(page)).toEqual(["ing:500", "bbva:200"]);
+  await expect(propuesta(page)).toHaveCount(0);
+  expect(await bancosRecibos(page)).toEqual(["sin_banco"]);
+  await expect.poll(() => nube.tablas.app_state[0].data.accounts.length).toBe(2);
+  await page.reload();
+  await pestana(page, "cartera");
+  await expect(raiz(page).locator("[data-account-id]")).toHaveCount(2);
+  expect(await cuentas(page)).toEqual(["ing:500", "bbva:200"]);
+  expect(await bancosRecibos(page)).toEqual(["sin_banco"]);
+  await expect(propuesta(page)).toHaveCount(0);
+});
+
+test("PD3 · la primera cuenta diaria sigue siendo diaria al aceptar recibos", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await alta(page);
+  await empieza(page);
+  await primerRecibo(page);
+  const datos = () => nube.tablas.app_state?.[0]?.data;
+  await expect.poll(() => datos()?.fixed?.[0]?.account).toBe("sin_banco");
+  datos().fixed[0].day = 1;
+  datos().accounts = [{ id: "cta-1", ent: "ing", name: "ING", role: "diario", spendFrom: true, value: 500 }];
+  datos()._savedAt = Date.now() + 1;
+  await page.reload();
+  await expect.poll(() => cuentas(page)).toEqual(["ing:500"]);
+  await pestana(page, "cartera");
+  const hoja = await revisarRecibos(page, "es");
+  await expect(hoja).toContainText("Esta cuenta se usará para recibos");
+  expect((await estado(page)).accounts[0].role).toBe("diario");
+  await hoja.locator('[data-act="bills-apply"]').click();
+  await expect.poll(() => bancosRecibos(page)).toEqual(["ing"]);
+  expect((await estado(page)).accounts[0]).toMatchObject({ role: "ambos", spendFrom: true });
+  await expect(raiz(page).locator("[data-account-id]")).toContainText(/500,00/);
+});
+
+test("PD3 · seleccionar solo un recibo en la primera cuenta vinculada conserva saldo y deuda", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await primerDia(page, "es");
+  await primerRecibo(page);
+  await expect.poll(() => nube.tablas.app_state?.[0]?.data?.fixed?.[0]?.account).toBe("sin_banco");
+  const remoto = nube.tablas.app_state[0].data;
+  remoto.obAccounts = [{ key: "cuenta-1", ent: "ing", name: "Diaria", cur: "EUR", value: 500 }];
+  remoto.fixed[0].day = 1;
+  remoto.fixed.push({ id: "f2", name: "Agua", amount: 25, freq: "mes", day: 18, account: "sin_banco" },
+    { id: "f3", name: "Red", amount: 20, freq: "mes", day: 19, account: "bbva" });
+  remoto.debts = [{ id: "d1", name: "Coche", value: 3000, monthly: 100, account: "sin_banco" }];
+  remoto._savedAt = Date.now() + 1;
+  await page.reload();
+  await expect.poll(async () => (await estado(page)).obAccounts?.length).toBe(1);
+  await pestana(page, "cartera");
+  await expect(raiz(page).locator("[data-ob-key]")).toContainText(/500,00/);
+  await propuesta(page).getByRole("button").click();
+  const hoja = page.getByTestId("bills-to-account");
+  await expect(hoja.getByRole("checkbox")).toHaveCount(2);
+  await expect(hoja).not.toContainText(/Red|Coche/);
+  await hoja.getByRole("checkbox", { name: /Agua/ }).uncheck();
+  await hoja.getByRole("checkbox", { name: /Luz/ }).uncheck();
+  await expect(hoja.locator('[data-act="bills-apply"]')).toBeDisabled();
+  await hoja.getByRole("checkbox", { name: /Luz/ }).check();
+  await hoja.locator('[data-act="bills-apply"]').click();
+  await expect(hoja).toHaveCount(0);
+  await expect.poll(() => bancosRecibos(page)).toEqual(["ing", "sin_banco", "bbva"]);
+  await expect(raiz(page).locator("[data-account-id]")).toContainText(/500,00/);
+  expect((await estado(page)).debts[0].account).toBe("sin_banco");
+  await expect.poll(() => nube.tablas.app_state[0].data.fixed.find((f) => f.name === "Luz")?.account).toBe("ing");
+  await page.reload();
+  await pestana(page, "cartera");
+  await expect(raiz(page).locator("[data-account-id]")).toContainText(/500,00/);
+  expect(await bancosRecibos(page)).toEqual(["ing", "sin_banco", "bbva"]);
+});
+
+test("PD3 · la revisión usa el cargo del mes, el día excepcional y el plazo del seguro", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  const ahora = new Date(), fecha = new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - 1, 15, 12));
+  await page.clock.install({ time: fecha });
+  await alta(page);
+  await empieza(page);
+  await primerRecibo(page);
+  await expect.poll(() => nube.tablas.app_state?.[0]?.data?.fixed?.[0]?.account).toBe("sin_banco");
+  const remoto = nube.tablas.app_state[0].data;
+  const m = fecha.getUTCMonth() + 1, ym = fecha.getUTCFullYear() * 12 + m;
+  remoto.accounts = [{ id: "cta-1", ent: "ing", name: "ING", role: "ambos", value: 500 }];
+  remoto.fixed[0].soloMes = { [ym]: { day: 16, amt: 42.55 } };
+  const schedule = [{ m, day: 17, amt: 170 }, { m: m % 12 + 1, day: 4, amt: 130 }];
+  remoto.fixed.push({ id: "f2", name: "Seguro", freq: "año", amount: 300, account: "sin_banco", schedule });
+  remoto._savedAt = await page.evaluate(() => Date.now() + 1);
+  await page.reload();
+  await expect.poll(() => cuentas(page)).toEqual(["ing:500"]);
+  await pestana(page, "cartera");
+  await propuesta(page).getByRole("button").click();
+  const hoja = page.getByTestId("bills-to-account");
+  await expect(hoja.getByRole("checkbox")).toHaveCount(2);
+  await expect.soft(hoja.getByRole("checkbox", { name: /Luz/ })).toHaveAccessibleName(/día 16.*42,55/);
+  await expect.soft(hoja.getByRole("checkbox", { name: /Seguro/ })).toHaveAccessibleName(/día 17.*170,00/);
+  expect(await bancosRecibos(page)).toEqual(["sin_banco", "sin_banco"]);
+  await hoja.locator('[data-act="bills-apply"]').click();
+  await expect.poll(() => bancosRecibos(page)).toEqual(["ing", "ing"]);
+  await expect(raiz(page).locator("[data-account-id]")).toContainText(/500,00/);
+  const { fixed } = await estado(page);
+  expect(fixed[0].soloMes[ym]).toMatchObject({ day: 16, amt: 42.55 });
+  expect(fixed[1].schedule).toEqual(schedule);
+});
