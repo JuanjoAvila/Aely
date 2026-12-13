@@ -370,7 +370,7 @@ Deno.serve(async (req) => {
   if (error) {
     await logIngestError(supabase, userId, "no se pudo guardar el gasto",
       { code: String(error.code || "unknown"), source: fuente });
-    // El texto de PostgREST puede repetir el valor rechazado: fuera solo sale un código cerrado.
+    // PostgREST puede repetir el valor rechazado en su mensaje: fuera solo sale uno cerrado.
     return json({ ok: false, error: "no se pudo guardar el gasto" }, 500);
   }
   // `ignoreDuplicates` no es un INSERT: antes se respondía éxito y Android confirmaba otro gasto.
