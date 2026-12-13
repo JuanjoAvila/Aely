@@ -664,6 +664,9 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
+  // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
+  ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",
+    "src/modules/16-help-assistant.js", "src/shell.html"].map(function (file) { return { file, specs: ["e2e/fecha-y-cifra-pintadas.spec.mjs"] }; }),
   // Órdenes en «Pregúntame» (#938): intérprete y ejecutor diferidos, y lo que la app les deja (hoja, `set`,
   // `setCat`, la tarjeta de askConfirm y quién tapa a quién en el shell).
   ...["src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js", "src/modules/16-help-assistant.js", "src/modules/11-app-main.js",
