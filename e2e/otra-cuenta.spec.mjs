@@ -36,28 +36,29 @@ async function empieza(page) {
   await page.locator(".tour-btns button").first().click({ timeout: 10_000 });
   await expect(page.locator(".tour-wrap")).toHaveCount(0);
 }
-async function ajustes(page) {
-  await cierraAvisos(page);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
-  await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
+async function perfil(page) {
+  await cierraAvisos(page); await pestana(page, "inicio");
+  await raiz(page).locator(".v4-avatar").first().click();
 }
-async function salir(page) {
-  await ajustes(page);
-  await page.getByText(/^(Cerrar sesión|Sign out)$/).first().click();
-  await page.locator(".tabsheet").getByRole("button", { name: /^(Cerrar sesión|Sign out)$/ }).click();
-  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length)).toBe(0);
-  await page.waitForTimeout(1200);
+const sesiones = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length);
+async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesión, y confirmar
+  await perfil(page);
+  await page.getByRole("button", { name: /Ajustes/ }).first().click();
+  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
+  await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
+  await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
+  await expect.poll(() => sesiones(page)).toBe(0);
+  await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial
 }
 async function entrar(page, mail) {
   const bienvenida = page.locator(".v4-ob-link");
   if (await bienvenida.count()) await bienvenida.nth(0).click();
-  else { await ajustes(page); await page.getByText(/^(Iniciar sesión|Sign in)$/).first().click(); }
+  else { await perfil(page); await page.locator('[data-act="perfil-entrar"]').click(); }
   await page.locator('input[type="email"]').fill(mail);
   await page.locator('input[type="password"]').fill(CLAVE);
-  await page.getByTestId("auth-title").waitFor();
-  await page.getByRole("button", { name: /^(Entrar|Enter)$/ }).click();
-  await expect(page.getByTestId("auth-title")).toHaveCount(0);
-  await page.waitForTimeout(4500);
+  await page.locator('input[type="password"] ~ button').first().click();
+  await expect.poll(() => sesiones(page)).toBe(1);
+  await page.waitForTimeout(4500); // la mezcla con la nube va después de entrar
 }
 async function efectivo(page, n) {
   await cierraAvisos(page);
