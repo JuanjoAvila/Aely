@@ -580,3 +580,51 @@ test("PD3 · la revisión usa el cargo del mes, el día excepcional y el plazo d
   expect(fixed[0].soloMes[ym]).toMatchObject({ day: 16, amt: 42.55 });
   expect(fixed[1].schedule).toEqual(schedule);
 });
+
+// Día 15 en Madrid, sin adelantar el reloj más allá de la sesión simulada.
+async function diaQuince(page) {
+  const ahora = new Date();
+  // Date.now debe avanzar: el arranque retira la pantalla de carga por tiempo transcurrido.
+  await page.clock.install({ time: new Date(Date.UTC(ahora.getUTCFullYear(), ahora.getUTCMonth() - (ahora.getUTCDate() < 15 ? 1 : 0), 15, 12)) });
+}
+
+enMovil("PD4 · cuota de este mes antes de guardar", async (page, lg) => {
+  await diaQuince(page);
+  await primerDia(page, lg);
+  const hoja = await deuda(page, [["value", "3000"], ["months", "30"], ["day", "5"]]);
+  await hoja.locator('[data-act="hoja-guardar"]').scrollIntoViewIfNeeded();
+  await captura(page, "04-deuda", lg);
+  await expect.soft(hoja.getByTestId("debt-this-month")).toContainText({
+    es: "la cuota de este mes", en: "this month’s payment", ca: "la quota d’aquest mes"
+  }[lg]);
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  // La fila da la cuota. La cabecera indica el saldo pendiente.
+  await expect(raiz(page).locator("[data-debt-id]")).toContainText(/100[.,]00\s*€/);
+  await expect(raiz(page).getByTestId("debts-debes")).toContainText(/2[.,\s]?900\b/);
+  await captura(page, "04-pendiente", lg);
+});
+
+for (const [dia, aviso, importe] of [["15", true, /2\.?900/], ["16", false, /3\.?000/]]) {
+  test("PD4 · hoy es 15, cobro el " + dia, async ({ page, context }) => {
+    await nubeFalsa(context);
+    await diaQuince(page);
+    await primerDia(page, "es");
+    const hoja = await deuda(page, [["value", "3000"], ["months", "30"]]);
+    await expect(hoja.getByTestId("debt-this-month")).toHaveCount(0);
+    await hoja.locator('[data-debt-add="day"]').click();
+    for (const c of dia) await hoja.locator('.v4-keys button[aria-label="' + c + '"]').click();
+    await expect(hoja.getByTestId("debt-this-month")).toHaveCount(aviso ? 1 : 0);
+    await hoja.locator('[data-act="hoja-guardar"]').click();
+    await expect(raiz(page).getByTestId("debts-debes")).toContainText(importe);
+  });
+}
+
+test("PD4 · cuota mensual sin plazo no descuenta un pago al darla de alta", async ({ page, context }) => {
+  await nubeFalsa(context);
+  await diaQuince(page);
+  await primerDia(page, "es");
+  const hoja = await deuda(page, [["value", "3000"], ["monthly", "100"], ["day", "5"]]);
+  await expect(hoja.getByTestId("debt-this-month")).toHaveCount(0);
+  await hoja.locator('[data-act="hoja-guardar"]').click();
+  await expect(raiz(page).getByTestId("debts-debes")).toContainText(/3\.?000/);
+});
