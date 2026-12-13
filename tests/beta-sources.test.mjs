@@ -7476,6 +7476,46 @@ test("Integra 4.26.301: el registro solo crece en myinvestor-contador-a-cero y d
   assert.deepEqual(vivas.filter(id=>web.includes(id)||edge.includes(id)),["beta-248","beta-247","beta-246","beta-245","beta-243"],"de las trece tandas con guion a mano, cinco vuelven a pedir revisión");
   assert.deepEqual(cambian("native"),[],"nativo intacto");
 });
+// s26c y s26d (13/12/2026): sobre la 4.26.301 publicada. s26c reancla el bloque de «Pasar a Recibos», que ahora elige la cuenta. s26d
+// separa lo de cada cuenta en el mismo móvil: los alcances que entran, salen o borran la cuenta suman al final lo que eso llama (00) y
+// de quién es cada sesión de bróker (06, que el inventario de mutantes no recorre: por eso se comprueba aquí).
+const sourceBeta301=sourceAt("f0ea9c4ab183ae253823376de620107ab35da705"),sourceRamaS26c=sourceAt("d2268a8d89c76fbef1ecf87061112dcbdfca2c29"),sourceRamaS26d=sourceAt("30833b44e2e10a5509b19568eb73f2b819bbf3e6");
+test("Integra s26d: el registro reancla un bloque y solo suma al final de 31 alcances lo del cambio de cuenta y las sesiones de bróker",()=>{
+  const lee=f=>nl(sourceRamaS26c(f)),source=f=>nl(sourceRamaS26d(f)),registroDe=f=>JSON.parse(f("scripts/beta-sources.json"));
+  const publicado=registroDe(sourceBeta301),viejo=registroDe(lee),registro=registroDe(source);
+  const gastos="src/modules/04-tab-gastos.js",reancla=[];
+  for(const id of Object.keys(publicado))publicado[id].web.forEach((u,i)=>{if(JSON.stringify(u)!==JSON.stringify(viejo[id].web[i])){reancla.push(id);publicado[id].web[i]={...u,from:"    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.",to:"account:ent });"};assert.equal(u.file,gastos);}});
+  assert.deepEqual(publicado,viejo,"s26c: solo cambia el ancla de ese bloque");
+  assert.deepEqual(reancla,["plan-recibos-t6"]);
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  const core="src/modules/00-core.js",brokers="src/modules/06-sync-brokers.js";
+  const fn=(file,...n)=>n.map(x=>({file,function:x})),dato=(file,...n)=>n.map(x=>({file,data:x}));
+  const vuelve=fn(core,"mcBaseSalida","mcApartado","mcBaseVuelve"),marcas=dato(brokers,"BRK_DOC","brkDocMem");
+  const entra=[...fn(brokers,"brkDoc","brkDocPon","brkMarcasFuera","brkEntra"),...marcas];
+  const suma=new Map(),pon=(ids,u)=>ids.forEach(id=>suma.set(id,u));
+  pon(["fin05-widget-reentrada","fin05-pago-cerrada","widget-app-cerrada","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","feature-0310-01-movilidad","widget-pago-app-cerrada","widget-ciclo-puente","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","vuelta-sin-tiron","plan-dos-moviles"],[...fn(core,"estadoSinIngestToken"),...vuelve,...entra]);
+  pon(["sync-dos-moviles"],[...vuelve,...entra]);
+  pon(["recibos-cifra-cuadra","cartera-sin-lagazo"],[...vuelve,...fn(brokers,"brkDoc","brkDocPon","brkCuenta","brkMarcasFuera","brkEntra"),...marcas]);
+  pon(["inc-0710-auth-disposal"],[...fn(core,"mcBaseSalida","mcApartarSiAjeno","mcLocalEsDeDatos","mcApartarLocal","mcBaseVuelve"),...fn("src/modules/01-i18n.js","buildEmpty"),...fn(core,"mcApartado","estadoSyncBase"),...fn("src/modules/01-i18n.js","mkOf"),...fn(core,"slimForCloud","estadoSyncAjustes"),...fn("src/modules/01-i18n.js","mk"),...fn(core,"perfilSinDatosBanco"),...dato(core,"MC_APARTADO_SUFIJO","ESTADO3_FUERA","ESTADO3_AJUSTES_FUERA"),...entra]);
+  pon(["limpieza-ajustes-perfil","vibracion-ajustador","vibracion-ajustador-r2","vibracion-r4","diseno-235","remate-236","diseno-240","beta-243","beta-245","beta-248"],[...fn(core,"mcOlvidaCuenta"),...dato(core,"MC_APARTADO_SUFIJO"),...fn(brokers,"brkDoc","brkDocPon","brkMarcasFuera","brkOlvida"),...marcas]);
+  pon(["inc-0310-broker-resultados"],[...fn(brokers,"brkDoc","brkDocPon","brkCuenta","brkAjeno","brkNativoDe","brkPuente"),...marcas,...dato(brokers,"BRK_AJENO","BRK_SUYA")]);
+  pon(["myinvestor-contador-a-cero"],[...fn(brokers,"brkDoc","brkCuenta"),...marcas]);
+  assert.equal(suma.size,31);
+  for(const id of Object.keys(registro))assert.deepEqual(registro[id],suma.has(id)?{...viejo[id],web:viejo[id].web.concat(suma.get(id))}:viejo[id],id+": lo de antes intacto y delante");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web"),vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual([web.length,createHash("sha256").update(web.join("\n")).digest("hex")],[111,"c07e9fe8c3480f2ab2f8c3eb2b6269c5c5af554138518f1a4917c1409c4c602c"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  assert.deepEqual(vivas.filter(id=>!web.includes(id)),[],"las trece tandas con guion a mano vuelven a pedir revisión");
+  assert.equal(vivas.length,13);
+  // Los mutantes de las sesiones de bróker: cada función y cada dato mueve la huella de todo alcance que lo suma.
+  const fns=logicFunctions(source,[brokers]),datos=logicData(source,[brokers]);
+  for(const [id,us] of suma)for(const u of us.filter(u=>u.file===brokers)){
+    const texto=u.function?mutateLogic(source(brokers),fns.get(u.function)):mutateData(source(brokers),datos.get(u.data));
+    assert.notEqual(betaRevision(id,f=>f===brokers?texto:source(f),["web"],registro[id]).web,betaRevision(id,source,["web"],registro[id]).web,id+": sin vigilar "+(u.function||u.data));
+  }
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
