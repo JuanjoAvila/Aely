@@ -67,10 +67,12 @@ test("lo apuntado en la primera sesión aguanta cerrar la app antes de que suba 
   expect(await cuentas(page)).toEqual(["efectivo:80"]);
 });
 
-test("la muestra de la bienvenida sale en el idioma del móvil", async ({ browser }) => {
-  for (const [locale, hoy, ayer] of [["en-GB", "Today", "Yesterday"], ["ca-ES", "Avui", "Ahir"]]) {
-    const context = await browser.newContext({ locale, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+test("la muestra de la bienvenida sale en el idioma elegido", async ({ browser }) => {
+  for (const [lang, hoy, ayer] of [["en", "Today", "Yesterday"], ["ca", "Avui", "Ahir"]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
     await nubeFalsa(context);
+    await context.addInitScript((lang) => localStorage.setItem("micartera_v3", JSON.stringify({ accounts: [], investments: [], assets: [], debts: [], expenses: [], fixed: [], flows: [], oneoffs: [], goals: [], history: [0],
+      onboarded: false, _dataVer: 6, settings: { lang } })), lang);
     const page = await context.newPage();
     await page.goto("/");
     await page.locator(".v4-ob-foot > button").click({ timeout: 20_000 });
