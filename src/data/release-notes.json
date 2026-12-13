@@ -1,5 +1,52 @@
 [
   {
+    "v": "4.26.299",
+    "d": "2026-12-13",
+    "t": {
+      "es": "«Pregúntame» dice la misma cifra que Inicio",
+      "en": "«Ask me» gives the same figure as Home",
+      "ca": "«Pregunta’m» diu la mateixa xifra que Inici"
+    },
+    "items": {
+      "es": [
+        "«Pregúntame» responde con céntimos lo que te queda, tus recibos pendientes y el saldo de una cuenta: antes redondeaba.",
+        "Si no puede sumar tus recibos pendientes, lo dice en vez de poner 0 €.",
+        "La fecha al apuntar un gasto y en las copias automáticas lleva solo la primera letra en mayúscula."
+      ],
+      "en": [
+        "«Ask me» now gives cents for what you have left, your pending bills and an account balance: it used to round them.",
+        "If it cannot add up your pending bills, it says so instead of showing 0 €.",
+        "The date when you add an expense and in automatic backups now has only its first letter capitalised."
+      ],
+      "ca": [
+        "«Pregunta’m» respon amb cèntims el que et queda, els rebuts pendents i el saldo d’un compte: abans arrodonia.",
+        "Si no pot sumar els teus rebuts pendents, ho diu en lloc de posar 0 €.",
+        "La data en apuntar una despesa i a les còpies automàtiques porta només la primera lletra en majúscula."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "En Inicio, mira lo que te queda del presupuesto. Pulsa «?» arriba y pregunta «¿Cuánto me queda este mes?». BIEN: dice la misma cifra, con sus céntimos si los tiene. MAL: la redondea o dice otra.",
+        "En «?», pregunta «¿Qué recibos me faltan?» y pulsa «Abrir Recibos». BIEN: el importe es el mismo que sale arriba en Recibos. MAL: no coincide, o dice que te quedan recibos por 0 €.",
+        "Pulsa el botón de apuntar y mira la fecha, arriba a la derecha. BIEN: solo la primera letra va en mayúscula, como «Dom, 13 dic». MAL: el mes también empieza en mayúscula, como «Dom, 13 Dic». No hace falta guardar nada.",
+        "Ajustes, «Copia de seguridad», «Copias automáticas». BIEN: cada día de la lista lleva solo la primera letra en mayúscula. MAL: el mes también la lleva. Si aún no hay copias, salta este paso."
+      ],
+      "en": [
+        "On Home, look at what is left of your budget. Tap «?» at the top and ask «How much do I have left this month?». RIGHT: it gives the same figure, with cents if there are any. WRONG: it rounds it or gives another one.",
+        "In «?», ask «What bills are left this month?» and tap «Open Bills». RIGHT: the amount matches the one at the top of Bills. WRONG: it does not match, or it says you have bills for 0 €.",
+        "Tap the add button and look at the date, top right. RIGHT: it reads normally, like «Sun 13 Dec». WRONG: it is missing or badly written. No need to save anything.",
+        "Settings, «Backup», «Automatic backups». RIGHT: each day in the list reads normally, with its first letter capitalised. WRONG: it starts in lower case. If there are no backups yet, skip this step."
+      ],
+      "ca": [
+        "A Inici, mira què et queda del pressupost. Prem «?» a dalt i pregunta «Quant em queda aquest mes?». BÉ: diu la mateixa xifra, amb els cèntims si en té. MALAMENT: l’arrodoneix o en diu una altra.",
+        "A «?», pregunta «Quin rebut em queda?» i prem «Obrir Rebuts». BÉ: l’import és el mateix que surt a dalt a Rebuts. MALAMENT: no coincideix, o diu que et queden rebuts per 0 €.",
+        "Prem el botó d’apuntar i mira la data, a dalt a la dreta. BÉ: només la primera lletra va en majúscula, com «Dg., 13 de des.». MALAMENT: surt «Dg., 13 De Des.». No cal desar res.",
+        "Ajustos, «Còpia de seguretat», «Còpies automàtiques». BÉ: cada dia de la llista porta només la primera lletra en majúscula. MALAMENT: el mes també en porta. Si encara no hi ha còpies, salta aquest pas."
+      ]
+    }
+  },
+  {
     "v": "4.26.298",
     "d": "2026-12-13",
     "t": {

@@ -7414,6 +7414,28 @@ test("Integra 4.26.298: registro intacto, ninguna huella web ni nativa cambia y 
   assert.deepEqual(edge,["fin05-pago-cerrada","tr-descripcion-clasificacion","widget-app-cerrada","bancos-acuse-reconexion","tr-iguales-ordinal","recibo-cargo-en-gastos","bancos-reconexion-revoca","compras-identicas-ids"],"cambian estos y ninguno más");
   assert.deepEqual(vivas.filter(id=>edge.includes(id)),[],"ninguna tanda viva vuelve a pedir revisión");
 });
+// 4.26.299 (13/12/2026): sobre la 4.26.298, s22 (fecha con una sola mayúscula, «Pregúntame» con la cifra de Inicio, nombre nativo
+// Fuvy) y el total de recibos ilegible. `beta-248` cambia solo por la fecha: `ExpenseFichaLayout` (02) y el CSS de `.v4-ficha-date`.
+const sourceBeta298=sourceAt("6a9e1a4445d2ef10805796b91f68271169c7c285"),sourceRama299=sourceAt("8bfc9fe77b939e9645721d3cbcdcdef55826212c");
+test("Integra 4.26.299: registro intacto, de las tandas vivas solo cambia beta-248 y solo por la fecha de la ficha",()=>{
+  const antes=f=>nl(sourceBeta298(f)),source=f=>nl(sourceRama299(f)),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,JSON.parse(antes("scripts/beta-sources.json")),"registro intacto");
+  const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,antes,c)!==capa(id,source,c)),web=cambian("web"),nativo=cambian("native");
+  const vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(web,["inc-2909-02-inicio-natural","inc-3009-nomina-anticipada","vibracion-r3","remate-236","concepto-239","teclado-241","beta-248"],"web: cambian estos y ninguno más");
+  assert.deepEqual(nativo,["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-01-widget-periodo","widget-pago-app-cerrada","widget-ciclo-puente","vibracion-borde-y-mi-ciclo","vibracion-suave-ronda-2","vibracion-suave-ronda-3","vibracion-ajustador","vibracion-ajustador-r2","vibracion-r4"],"nativo: el nombre visible, y ninguno más");
+  assert.deepEqual(cambian("edge"),[],"servidor intacto");
+  assert.deepEqual(vivas.filter(id=>web.includes(id)||nativo.includes(id)),["beta-248"],"la única tanda viva que cambia");
+  // La prueba de que es SOLO la fecha: deshacer esas dos líneas devuelve la huella de la 298.
+  const sinFecha=f=>{
+    const s=source(f);
+    if(f==="src/modules/02-ui-shared.js")return s.replace("onClick:onDate},pr6Cap(dateLabel))","onClick:onDate},dateLabel)");
+    if(f==="src/shell.html")return s.replace("font-size:12.5px;font-weight:700;}\n  .v4-ficha-amount-row","font-size:12.5px;font-weight:700;text-transform:capitalize;}\n  .v4-ficha-amount-row");
+    return s;
+  };
+  assert.equal(capa("beta-248",sinFecha,"web"),capa("beta-248",antes,"web"),"beta-248: sin el cambio de la fecha, la huella de antes");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");

@@ -1,3 +1,13 @@
+## [4.26.299] — 2026-12-13 · Candidata de beta: «Pregúntame» dice la misma cifra que Inicio
+
+- **«Pregúntame» redondeaba (s22)**: decía «290 €» con 289,80 € a la vista en Inicio. Usa `cycleMoney`, la función de Inicio, en lo que queda del presupuesto, los recibos pendientes y el saldo de una cuenta. Solo sigue redondeada la previsión de fin de mes, que es una estimación y lo dice («unos…»).
+- **Un total que no es un número ya no son cero euros**: con el total ilegible decía «2 recibos por 0 €». Ahora «Recibos pendientes este mes: 2. Total: —, porque hay un importe que no puedo leer». Es un seguro: `planChargesMonth` ya deja fuera los importes que no son positivos, así que hoy no se conoce un estado real que llegue ahí.
+- **Fechas (s22)**: `text-transform:capitalize` subía cada palabra («Vie, 18 Sept», «Dv., 18 De Set.») en Apuntar, en la ficha de un gasto y en las copias automáticas. La mayúscula va ahora en el texto (`pr6Cap`).
+- **Nombre Fuvy en el Android nativo (s22; en fuente, SIN APK)**: etiqueta de la app, widget, huella, avisos y nombre del canal. No llega a ningún móvil hasta que haya una APK nueva. `Notif` vuelve a declarar el canal aunque exista, con el mismo id, para que cambie de nombre; sin probar en un móvil. `applicationId`, claves y URLs, intactos.
+- **Ficha de Google Play (s21; borrador)**: textos y prueba de cada afirmación en `docs/play/FICHA.md`, y `scripts/ficha-play.mjs` saca las capturas con un estado inventado.
+- **Gastos no se toca**: «290 € por debajo» bajo 310,20 € es el margen redondeado a euros, como se pidió («64 € por debajo», 26/10/2026) y lo fija `e2e/cifras-coherentes`; la pantalla no enseña otro margen exacto que lo contradiga.
+- Huellas: en web cambia `beta-248`, la única tanda viva, por la fecha de `ExpenseFichaLayout` y su CSS; las otras seis web y las trece nativas son de tandas retiradas. Sin APK: `versionCode` sigue en la 69.
+
 ## [4.26.298] — 2026-12-13 · Candidata de beta: las sugerencias se envían sin tarjeta, DNI/NIE ni teléfono fijo
 
 - **Sugerencias (s19, AMENAZAS fila 9)**: `mcLogText` ya omitía IBAN, correo, móvil y credenciales; suma tarjeta (13-19 cifras), DNI/NIE y fijo. Es lo que viaja a `app_events`, también en las notas del panel beta; el apunte propio (`verNotes`) sigue como se escribió. Versión, fecha e importe se conservan. **Queda**: solo casa el fijo de tres en tres (912 345 678, no 91 234 56 78) y el DNI sin puntos; nombres y comercios sí viajan.
