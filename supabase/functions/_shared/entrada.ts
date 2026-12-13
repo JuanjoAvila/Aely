@@ -30,8 +30,32 @@ export const INGEST_MAX_NOTA = 300;
 export const INGEST_TOPE_DIA = 300;
 
 export function recortar(s: unknown, max: number): string {
-  const t = typeof s === "string" ? s : s == null ? "" : String(s);
-  return t.length > max ? t.slice(0, max) : t;
+  let t = "";
+  // Un objeto del cuerpo no es texto: se guardaba «[object Object]», y si traía su propio `toString`
+  // la conversión lanzaba y la función contestaba 500.
+  if (typeof s === "string") t = s;
+  else if (s != null && (typeof s !== "object" || Array.isArray(s))) { try { t = String(s); } catch (_) { t = ""; } }
+  if (t.length > max) t = t.slice(0, max);
+  // Cortar por la mitad un emoji deja un sustituto suelto y Postgres rechaza la fila entera: el
+  // gasto no se apuntaba y Android lo reintentaba sin que pudiera entrar nunca.
+  return t.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(?<![\ud800-\udbff])[\udc00-\udfff]/g, "");
+}
+
+/** `expenses.importe` es numeric(12,2): por encima, el INSERT falla siempre. */
+export const INGEST_IMPORTE_LIMITE = 1e10;
+
+/**
+ * Cuerpo de ingest: JSON o formulario (MacroDroid). `null` = no es ninguna de las dos cosas.
+ * Un JSON roto solo se rechaza si leído como formulario tampoco trae nada: ante la duda, pasa.
+ */
+export function cuerpoIngest(raw: string): Record<string, string> | null {
+  try {
+    const j = JSON.parse(raw);
+    return j !== null && typeof j === "object" && !Array.isArray(j) ? j : null;
+  } catch (_) { /* no es JSON: formulario */ }
+  const form = Object.fromEntries(new URLSearchParams(raw));
+  const conocido = ["texto", "notiText", "titulo", "notiTitle"].some((k) => k in form);
+  return !conocido && /^\s*[{[]/.test(raw) ? null : form;
 }
 
 /* LO QUE VUELVE DEL BANCO A LA APP (bank-callback → back.html → toast).

@@ -19,6 +19,7 @@
 // ============================================================
 
 import { type RateVerdict } from "../_shared/ratelimit.ts";
+import { readBodyLimited } from "../_shared/request_body.ts";
 import { cuentaVeterana, cupoGlobal, type Cupo } from "../_shared/cupos.ts";
 
 export const DEFAULT_SYMS = ["NVDA", "GOOG", "TSM", "AVGO", "MU", "AMD", "VWCE", "GOLD"];
@@ -67,7 +68,7 @@ const cors = { "Access-Control-Allow-Headers": "authorization, x-client-info, ap
 
 export function normalizeSymbols(raw: unknown[]): string[] {
   return [...new Set(
-    raw.map((s) => String(s).trim().toUpperCase()).filter((s) => SYM_RE.test(s)),
+    raw.filter((s) => typeof s === "string" || typeof s === "number").map((s) => String(s).trim().toUpperCase()).filter((s) => SYM_RE.test(s)),
   )].slice(0, PRICES_MAX_SYMS);
 }
 
@@ -91,34 +92,6 @@ function json(obj: unknown, status = 200) {
     status,
     headers: { ...cors, "Content-Type": "application/json" },
   });
-}
-
-async function readBodyLimited(req: Request, max: number): Promise<
-  { ok: true; text: string } | { ok: false; status: number; error: string }
-> {
-  const announced = Number(req.headers.get("content-length") || 0);
-  if (announced > max) return { ok: false, status: 413, error: "cuerpo demasiado grande" };
-  if (!req.body) return { ok: true, text: "" };
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let bytes = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    bytes += value.length;
-    if (bytes > max) {
-      await reader.cancel();
-      return { ok: false, status: 413, error: "cuerpo demasiado grande" };
-    }
-    chunks.push(value);
-  }
-  const all = new Uint8Array(bytes);
-  let off = 0;
-  for (const c of chunks) {
-    all.set(c, off);
-    off += c.length;
-  }
-  return { ok: true, text: new TextDecoder().decode(all) };
 }
 
 async function fromFinnhub(
@@ -175,10 +148,13 @@ export async function handlePrices(req: Request, deps: PricesDeps): Promise<Resp
     const body = await readBodyLimited(req, PRICES_MAX_BODY);
     if (!body.ok) return json({ ok: false, error: body.error }, body.status);
     if (body.text) {
-      try {
-        const b = JSON.parse(body.text);
-        if (b && Array.isArray(b.symbols)) syms = normalizeSymbols(b.symbols);
-      } catch (_e) { /* sin body o no-JSON → defaults */ }
+      // Sin cuerpo valen los de siempre (la app no lo manda con la cartera vacía); con uno roto, 400.
+      let b: unknown;
+      try { b = JSON.parse(body.text); } catch (_e) { return json({ ok: false, error: "cuerpo inválido" }, 400); }
+      if (b === null || typeof b !== "object" || Array.isArray(b)) return json({ ok: false, error: "cuerpo inválido" }, 400);
+      const pedidos = (b as { symbols?: unknown }).symbols;
+      if (pedidos != null && !Array.isArray(pedidos)) return json({ ok: false, error: "cuerpo inválido" }, 400);
+      if (pedidos) syms = normalizeSymbols(pedidos);
     }
   }
   if (!syms.length) {
