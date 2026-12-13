@@ -1,5 +1,43 @@
 [
   {
+    "v": "4.26.298",
+    "d": "2026-12-13",
+    "t": {
+      "es": "Tus sugerencias viajan con menos datos",
+      "en": "Your feedback carries less personal data",
+      "ca": "Els teus suggeriments viatgen amb menys dades"
+    },
+    "items": {
+      "es": [
+        "Al enviar una sugerencia o un error, los números de tarjeta, DNI o NIE y teléfono fijo se tapan antes de salir del móvil.",
+        "Alguno escrito de otra forma puede no reconocerse: mejor no los pongas."
+      ],
+      "en": [
+        "When you send a suggestion or a bug, card, Spanish ID (DNI or NIE) and landline numbers are hidden before leaving your phone.",
+        "One written in an unusual way may not be recognised, so it is best to leave them out."
+      ],
+      "ca": [
+        "En enviar un suggeriment o un error, els números de targeta, DNI o NIE i telèfon fix es tapen abans de sortir del mòbil.",
+        "Algun escrit d’una altra manera pot no reconèixer-se: millor no els posis."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Ajustes, Novedades, «Enviar sugerencia o error». Escribe esto, con números inventados: «Prueba: tarjeta 4111 1111 1111 1111, DNI 12345678Z, fijo 912 345 678 y 12,50 €». Pulsa Enviar. BIEN: sale «Apuntado y enviado» y en «Tus apuntes» tu texto sigue entero, porque lo tapado es lo que se envía. MAL: no se envía aunque tengas conexión.",
+        "Solo si al final de Ajustes te sale «Actividad»: ábrela, pulsa «Recargar» abajo del todo y luego «Sugerencias». BIEN: tu prueba llega con «[dato privado omitido]» tres veces y los 12,50 € a la vista. MAL: se lee alguno de los tres números."
+      ],
+      "en": [
+        "Settings, What's new, «Send feedback or a bug». Type this, with made-up numbers: «Test: card 4111 1111 1111 1111, ID 12345678Z, landline 912 345 678 and 12.50 €». Tap Send. RIGHT: it says «Saved and sent» and «Your notes» still shows your full text, because only what is sent gets hidden. WRONG: it is not sent even though you are online.",
+        "Only if «Actividad» appears at the end of Settings: open it, tap «Recargar» at the very bottom and then «Sugerencias». RIGHT: your test arrives with «[private data omitted]» three times and the 12.50 € visible. WRONG: any of the three numbers can be read."
+      ],
+      "ca": [
+        "Ajustos, Novetats, «Envia un suggeriment o error». Escriu això, amb números inventats: «Prova: targeta 4111 1111 1111 1111, DNI 12345678Z, fix 912 345 678 i 12,50 €». Prem Envia. BÉ: surt «Apuntat i enviat» i a «Els teus apunts» el teu text continua sencer, perquè el que es tapa és el que s’envia. MALAMENT: no s’envia encara que tinguis connexió.",
+        "Només si al final d’Ajustos et surt «Actividad»: obre-la, prem «Recargar» a baix de tot i després «Sugerencias». BÉ: la teva prova arriba amb «[dada privada omesa]» tres vegades i els 12,50 € a la vista. MALAMENT: es llegeix algun dels tres números."
+      ]
+    }
+  },
+  {
     "v": "4.26.297",
     "d": "2026-12-13",
     "t": {

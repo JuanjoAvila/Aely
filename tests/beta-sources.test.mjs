@@ -7401,6 +7401,19 @@ test("Integra 4.26.297: el registro solo suma gastosMs y su caché al final de 8
   assert.deepEqual([cambian.length,huella(cambian)],[95,"db5c7f2e3353134dc9f3f47e8df700e2c2384e8f0b141ddda9e4dfa503d49a2e"],"las 84 y las once que ya la tenían dentro de un bloque vigilado");
   assert.deepEqual(vivas.filter(id=>cambian.includes(id)),["beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-243","dinero-242"],"de las trece tandas con guion a mano, once");
 });
+// 4.26.298 (13/12/2026): sobre la 4.26.297, s19 (sugerencias sin tarjeta, DNI/NIE ni fijo; logs cerrados en las Edge Functions) y s20.
+// `mcLogText` no entra en ningún alcance web. Solo se mueve la capa de servidor de ocho tandas retiradas, por `ingest` y `bank-sync`.
+const sourceBeta297=sourceAt("05bcc63922d555cdf5406e0b3054c4113356cb88"),sourceRama298=sourceAt("9f334efbdfdbc1a22dde53f52490a6256823c0df");
+test("Integra 4.26.298: registro intacto, ninguna huella web ni nativa cambia y declara las ocho de servidor que mueve s19",()=>{
+  const antes=f=>nl(sourceBeta297(f)),source=f=>nl(sourceRama298(f)),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,JSON.parse(antes("scripts/beta-sources.json")),"registro intacto");
+  const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,antes,c)!==capa(id,source,c));
+  assert.deepEqual([cambian("web"),cambian("native")],[[],[]],"ni web ni nativo");
+  const edge=cambian("edge"),vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual(edge,["fin05-pago-cerrada","tr-descripcion-clasificacion","widget-app-cerrada","bancos-acuse-reconexion","tr-iguales-ordinal","recibo-cargo-en-gastos","bancos-reconexion-revoca","compras-identicas-ids"],"cambian estos y ninguno más");
+  assert.deepEqual(vivas.filter(id=>edge.includes(id)),[],"ninguna tanda viva vuelve a pedir revisión");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");

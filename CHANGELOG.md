@@ -1,3 +1,10 @@
+## [4.26.298] — 2026-12-13 · Candidata de beta: las sugerencias se envían sin tarjeta, DNI/NIE ni teléfono fijo
+
+- **Sugerencias (s19, AMENAZAS fila 9)**: `mcLogText` ya omitía IBAN, correo, móvil y credenciales; suma tarjeta (13-19 cifras), DNI/NIE y fijo. Es lo que viaja a `app_events`, también en las notas del panel beta; el apunte propio (`verNotes`) sigue como se escribió. Versión, fecha e importe se conservan. **Queda**: solo casa el fijo de tres en tres (912 345 678, no 91 234 56 78) y el DNI sin puntos; nombres y comercios sí viajan.
+- **Logs de las Edge Functions (s19; en fuente, SIN DESPLEGAR)**: los errores se registran con función, clase, tipo y línea, nunca con su texto (`falloCerrado` en `_shared/cors.ts`); `bank-sync` no devuelve el mensaje de la excepción en su 500 ni registra como nombre de campo algo que no es de esquema; `ingest` corta al leer un cuerpo enorme aunque no anuncie su tamaño, y `bank-connect` contesta 400 a un banco que el proveedor no reconoce.
+- **Petición repetida a `ingest` (s20; solo prueba y documento)**: con `evento` ya no duplicaba. Lo fija `ingest/native-identity.test.ts` y AMENAZAS fila 6 dice ahora lo medido.
+- Ninguna huella web ni nativa del panel cambia; sí la de servidor de ocho tandas ya retiradas. Sin APK: `versionCode` sigue en la 69.
+
 ## [4.26.297] — 2026-12-13 · Candidata de beta: abrir la app con muchos movimientos deja de pararse
 
 - **Inicio se congelaba al acabar la entrada** (perf-entrada, 13/12): con 20.000 apuntes y CPU x6, el primer hueco libre (~0,8 s tras el splash) montaba Metas y paraba el hilo 1-1,7 s. `gastoRealMedio`, `metaAportacionMes` e `insumosSaldoGasto` releían la fecha de cada apunte unas quince veces, y con más de 5.000 fechas distintas la caché de `_pdMs` no las admite. `gastosMs` (01) las lee una vez por array: 75-110 ms en cuatro pasadas. Ninguna cifra cambia (200 estados al azar, antes y después idénticos). El ensayo en seco de Apuntar (250 ms) ya no cae en la entrada: espera 1,5 s desde el splash.
