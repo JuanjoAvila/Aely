@@ -285,6 +285,7 @@ const steps = [
   ["jarvis-resumen", ["node", "tests/jarvis-resumen.test.mjs"]],
   ["presupuesto-categoria", ["node", "tests/presupuesto-categoria.test.mjs"]],
   ["month-window", ["node", "tests/month-window.test.mjs"]],
+  ["fecha-icu72", ["node", "tests/fecha-icu72.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
   ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
