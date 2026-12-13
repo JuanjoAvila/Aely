@@ -1246,14 +1246,15 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   se deja anotado, no hecho.
 - `tests/wait-promote-deploy.test.mjs` — reproduce un deploy cuya suite supera diez minutos,
   un fallo real y la comprobación del sello de Pages; se ejecuta desde `scripts/run-tests.mjs`.
-- `.github/workflows/beta.yml` — push a **beta**: desde el 11/10/2026 **publicar no espera a la
-  suite** (orden del dueño: 55 min por beta era inasumible). El job `beta` solo pasa
-  `test:syntax` y publica (~5 min); la suite corre en paralelo y el veredicto queda en el job
-  `tests`, que avisa en rojo sin frenar. Un rojo ahí hay que mirarlo igual: la beta ya está en su
-  móvil. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
+- `.github/workflows/beta.yml` — push a **beta**: desde el 4/12/2026 el job `beta` **solo publica si
+  `tests` sale verde**. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
   (`scripts/relevant-tests.mjs --ci`, que escribe el plan y el reparto en `GITHUB_OUTPUT`) y a la
   vez corren `unit`, `beta-sources (i/4)` y la matriz `e2e i/N` + `e2e-perf`; `tests` sale rojo si
   cualquiera de los que tocaban falla o se cancela (`skipped` = el plan no lo pedía).
+  El recorte sale del diff contra el **último run verde** de `beta.yml` que sea ancestro del commit,
+  no contra el push anterior: así, lo que tocó un push rojo se vuelve a probar hasta que salga verde.
+  El plan imprime la base y el porqué; si no puede saberla (API, permisos, commit ausente), corre la
+  suite entera. Lo prueba `tests/ci-base-verde.test.mjs`.
   Docs → sin Chromium. Ingest → Deno, sin e2e. Gastos → sus specs + transversales (persistencia,
   swipe, frames). Núcleo (motor, i18n, shell, runner) o un workflow → todo.
   Los **registros de tests** del panel (`scripts/beta-sources.json`, `scripts/beta-archives.json`,

@@ -1209,6 +1209,34 @@ export function filesFromGit(before, sha) {
   return r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 }
 
+/**
+ * CON QUÉ SE COMPARA EL PUSH: el último run de beta.yml en verde que sea ancestro de `sha`. Antes era
+ * `event.before` (el push anterior), y si ese push había salido rojo el siguiente se saltaba sus e2e,
+ * salía verde y publicaba con el rojo tapado (13/12/2026, runs 49108004142 → 49109899805). Ante
+ * cualquier duda (API, permisos, un commit que no está en el clon) no hay base y corre la suite entera.
+ * @returns {Promise<{base: string|null, motivo: string}>}
+ */
+export async function baseVerde({ sha, before, repo, token, api = "https://api.github.com" }) {
+  try {
+    const r = await fetch(api + "/repos/" + repo + "/actions/workflows/beta.yml/runs?branch=beta&status=success&per_page=50", {
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!r.ok) throw new Error("API de Actions HTTP " + r.status);
+    for (const run of (await r.json()).workflow_runs) {
+      if (run.conclusion !== "success" || run.head_branch !== "beta") continue;
+      const g = spawnSync("git", ["merge-base", "--is-ancestor", run.head_sha, sha], { cwd: root, encoding: "utf8" });
+      if (g.status === 1) continue; // beta se reescribió: ese verde no está en esta historia
+      if (g.status !== 0) throw new Error("git no puede comparar con " + run.head_sha);
+      return { base: run.head_sha, motivo: "último verde de beta, run " + run.id +
+        (run.head_sha === before ? " (el push anterior)" : " (el push anterior, " + (before || "").slice(0, 9) + ", no tiene run verde)") };
+    }
+    return { base: null, motivo: "ningún run verde de beta es ancestro" };
+  } catch (e) {
+    return { base: null, motivo: String(e && e.message || e) };
+  }
+}
+
 function parseArgv(argv) {
   const out = { files: [], git: false, ci: false, write: "relevant-plan.json" };
   for (let i = 0; i < argv.length; i++) {
@@ -1238,6 +1266,7 @@ const invoked = process.argv[1] ? path.resolve(process.argv[1]) : "";
 if (self.toLowerCase() === invoked.toLowerCase()) {
   const opt = parseArgv(process.argv.slice(2));
   let files = opt.files;
+  let sinDiff = "no hay diff (rama nueva o git falló): suite entera";
   if (opt.ci) {
     const event = process.env.GITHUB_EVENT_NAME || "";
     const before = process.env.GITHUB_EVENT_BEFORE || "";
@@ -1245,14 +1274,17 @@ if (self.toLowerCase() === invoked.toLowerCase()) {
     if (event !== "push") {
       files = null;
     } else {
-      files = filesFromGit(before, sha);
+      const b = await baseVerde({ sha, before, repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, api: process.env.GITHUB_API_URL });
+      if (b.base) console.log("base: " + b.base.slice(0, 9) + " · " + b.motivo);
+      else sinDiff = "sin base verde (" + b.motivo.replace(/\s+/g, " ") + "): suite entera";
+      files = filesFromGit(b.base, sha);
     }
   } else if (opt.git && !files.length) {
     files = filesFromGit("HEAD~1");
   }
   const plan = files ? planFromFiles(files) : full(opt.ci && (process.env.GITHUB_EVENT_NAME || "") !== "push"
     ? "workflow_dispatch / no es un push: suite entera"
-    : "no hay diff (rama nueva o git falló): suite entera");
+    : sinDiff);
   printPlan(plan);
   const outPath = path.join(root, opt.write);
   fs.writeFileSync(outPath, JSON.stringify(plan, null, 2));

@@ -220,6 +220,9 @@ jobs:
   plan:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read       # buscar el último run verde de beta, la base del recorte
     concurrency:
       group: beta-tests-plan
       cancel-in-progress: true
@@ -244,12 +247,14 @@ jobs:
       # (docs → sin Chromium; ingest → Deno; Gastos → sus specs). Si se toca el núcleo
       # (motor, i18n, shell, el runner) o un workflow, corre TODO. Promote y test.yml
       # de main NO usan esto — ahí la red de seguridad es la suite entera.
+      # Compara con el último run VERDE, no con el push anterior: si aquel salió rojo, este lo tapaba.
       - name: Plan de tests
         id: plan
         env:
           GITHUB_EVENT_NAME: ${{ github.event_name }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           GITHUB_SHA: ${{ github.sha }}
+          GH_TOKEN: ${{ github.token }}
         run: node scripts/relevant-tests.mjs --ci
 
       # scripts/suite-verificada.mjs (promote y deploy) sabe que el plan fue la suite entera porque
