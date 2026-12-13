@@ -101,3 +101,14 @@ t("las fechas se leen una vez por histórico; otro array o una fecha ilegible se
   assert.notEqual(c.gastosMs(rota),c.gastosMs(rota),"y no se guarda");
   assert.equal(c.gastoRealMedio(estado(rota),AHORA).mes,c.gastoRealMedio(estado(uno),AHORA).mes);
 });
+// Integración de la 4.26.297: `gastosMs` da «ahora» a lo ilegible, como `dateMs`; aquí esas filas nunca contaron como
+// primer movimiento (ni las de fecha numérica: se leía su texto). Vacía, nula, numérica o ilegible, lo mismo que antes.
+t("el primer movimiento ignora la fecha vacía, nula, numérica o ilegible, como antes de `gastosMs`", ()=>{
+  const raras=["",null,undefined,"sin fecha",1700000000000,0].map((date,i)=>({id:"r"+i,merchant:"X",amount:5,category:"super",date}));
+  raras.forEach(e=>assert.equal(c.grmPrimerMovimiento({expenses:[e]}),null,String(e.date)));
+  const buena=en("b",5,9,10);
+  assert.equal(c.grmPrimerMovimiento({expenses:raras.concat([buena])}),Date.parse(buena.date));
+  // Y el saldo del mes sigue leyendo cada fecha como `parseDate`.
+  const viejo=e=>+c.parseDate(e.date);
+  assert.deepEqual(Array.from(c.gastosMs(raras)),raras.map(viejo));
+});

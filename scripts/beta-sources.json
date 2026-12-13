@@ -20236,6 +20236,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -25227,6 +25235,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -28432,6 +28448,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -30738,6 +30762,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -33493,6 +33525,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -35708,6 +35748,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -42185,6 +42233,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -46126,6 +46182,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -52129,6 +52193,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -54743,6 +54815,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -56550,6 +56630,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -59658,6 +59746,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -61670,6 +61766,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -63636,6 +63740,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -66483,6 +66595,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -68072,6 +68192,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -68953,6 +69081,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -71427,6 +71563,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -75843,6 +75987,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -83660,6 +83812,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -86398,6 +86558,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -90527,6 +90695,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -93547,6 +93723,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -98649,6 +98833,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -101051,6 +101243,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -102802,6 +103002,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -106083,6 +106291,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -111576,6 +111792,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -114926,6 +115150,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -117024,6 +117256,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -123190,6 +123430,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -125457,6 +125705,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "edge": [
@@ -132172,6 +132428,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -134695,6 +134959,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -136834,6 +137106,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -138968,6 +139248,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -141098,6 +141386,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -142979,6 +143275,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -145162,6 +145466,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -147384,6 +147696,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -149537,6 +149857,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -151774,6 +152102,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -155972,6 +156308,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -158474,6 +158818,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -160704,6 +161056,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -162709,6 +163069,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -164872,6 +165240,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -168891,6 +169267,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -170619,6 +171003,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -174903,6 +175295,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -176853,6 +177253,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -179037,6 +179445,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -181387,6 +181803,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -183607,6 +184031,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -186463,6 +186895,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -189793,6 +190233,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -191846,6 +192294,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -193548,6 +194004,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -195802,6 +196266,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -198871,6 +199343,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -200879,6 +201359,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -203204,6 +203692,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -205414,6 +205910,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -207636,6 +208140,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -210477,6 +210989,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -213342,6 +213862,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -216270,6 +216798,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -218904,6 +219440,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -221819,6 +222363,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -223950,6 +224502,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -226642,6 +227202,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -228479,6 +229047,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -230466,6 +231042,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -237542,6 +238126,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -239339,6 +239931,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -243866,6 +244466,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -244768,6 +245376,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -245928,6 +246544,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcLocalEsDeDatos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -248242,6 +248866,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "BOLSA_COLCHON_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -250213,6 +250845,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -252221,6 +252861,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -254148,6 +254796,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -256127,6 +256783,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true
@@ -258461,6 +259125,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
       }
     ],
     "unidades": true

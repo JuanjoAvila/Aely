@@ -1421,13 +1421,15 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
 function grmPrimerMovimiento(state){
-  const del=expenseDeletedSet(state);
+  const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   let min=Infinity;
   exps.forEach(function(e,i){
     if(!e||!e.date) return;
+    // `gastosMs` pone «ahora» a lo ilegible, y eso no es el primer movimiento de nadie: esas se releen aquí.
+    let ms=marcas[i];
+    if(typeof e.date!=="string"||ms>=ahora) ms=_pdMs(String(e.date).trim());
     // La lápida, al final: solo importa la de una fila que sería la primera.
-    const ms=marcas[i];
     if(ms<min&&!expenseIsTombstoned(e,del)) min=ms;
   });
   return min===Infinity?null:min;
