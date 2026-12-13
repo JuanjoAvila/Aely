@@ -6554,6 +6554,7 @@ function mcApartarSiAjeno(ref, set, u, du){
   const paso=function(s){ const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du); return du===u?mcBaseVuelve(l,u):l; };
   const antes=ref.current,nuevo=paso(antes);
   if(nuevo===antes) return false;
+  expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
   return true;
@@ -8201,7 +8202,8 @@ async function obAbsorbedRetry(getState,getOwner,apply,offset){
   if(!owner||!s||s._historyOwner!==owner||mcSandbox()||!cloud.enabled())return offset||0;
   if(obAbsorbedRuns.has(owner))return obAbsorbedRuns.get(owner);
   const list=obAbsorbedMerge(s.obAbsorbedPending,[],owner);if(!list)return offset||0;
-  apply(function(prev){return getOwner()===owner&&prev._historyOwner===owner?Object.assign({},prev,{obAbsorbedPending:list}):prev;});
+  // Con la misma cola no hay estado nuevo: esto corre en cada vuelta a primer plano y reescribía la cartera.
+  apply(function(prev){return getOwner()===owner&&prev._historyOwner===owner&&prev.obAbsorbedPending!==list?Object.assign({},prev,{obAbsorbedPending:list}):prev;});
   const start=(offset||0)%Math.max(1,list.length);
   const batch=list.slice(start).concat(list.slice(0,start)).slice(0,4);
   const run=(async function(){
