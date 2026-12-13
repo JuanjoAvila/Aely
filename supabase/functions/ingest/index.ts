@@ -45,10 +45,20 @@ import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMes
 import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
 import {
-  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, recortar, timingSafeEqual,
+  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, leerCuerpoIngest, recortar, timingSafeEqual,
 } from "../_shared/entrada.ts";
+import { falloCerrado } from "../_shared/cors.ts";
 
+// Sigue siendo un 500: Android lo reintenta y el gasto no se pierde. Lo que cambia es que el log de
+// la función no recibe el mensaje de la excepción, que puede citar la notificación (s19).
 Deno.serve(async (req) => {
+  try { return await atender(req); } catch (e) {
+    console.error(falloCerrado("ingest", e));
+    return json({ ok: false, error: "error" }, 500);
+  }
+});
+
+async function atender(req: Request): Promise<Response> {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
 
   // Cliente service role (salta RLS): lo usamos para resolver el token → usuario y para escribir.
@@ -115,8 +125,8 @@ Deno.serve(async (req) => {
   //    token podía mandar megas; se corta ANTES de leer el cuerpo si lo anuncia, y después si no.
   const anunciado = Number(req.headers.get("content-length") || 0);
   if (anunciado > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
-  const raw = await req.text();
-  if (raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
+  const raw = await leerCuerpoIngest(req);
+  if (raw === null || raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
   // 400 y no 500: Android descarta un 4xx y reintenta un 5xx, y este cuerpo no va a mejorar solo.
   const rechaza = (motivo: string) => {
     logDescarte(motivo, { user: colaId(userId) });
@@ -566,7 +576,7 @@ Deno.serve(async (req) => {
 
   return json({ ok: true, tipo, fecha, importe, comercio, comercio_visto: comercioVisto, cat, nota: nota || null,
     ack: ackId, alert, month, widget });
-});
+}
 
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), {

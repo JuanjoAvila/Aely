@@ -9,7 +9,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import { ebApi, ebConfig, ebFailure, ebSessionVerdict, jsonResp, makeJWT, mapTransaction, fetchBankTransactions } from "../_shared/enablebanking.ts";
 import { decryptSessionId } from "../_shared/token_store.ts";
-import { withCors } from "../_shared/cors.ts";
+import { falloCerrado, withCors } from "../_shared/cors.ts";
 import { cupoLecturaAuto, uidDeDatos } from "../_shared/datos.ts";
 import { readInput } from "../_shared/request_body.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
@@ -32,7 +32,7 @@ function obLogBank(raw: unknown): string {
 
 /* #342 (01/12/2026): ¿QUÉ MANDA EL BANCO EN LAS FILAS QUE ACABAN EN «Movimiento»? Solo los NOMBRES de
    los campos con algo dentro (un nivel de anidado: «bank_transaction_code.description»), nunca sus
-   valores: es lo que falta para decidir de dónde sacar el nombre sin adivinar. El comercio NO se
+   valores (y un nombre que no parezca de esquema sale como «otra»: lo elige el banco): es lo que falta para decidir de dónde sacar el nombre sin adivinar. El comercio NO se
    cambia en `mapTransaction`: en Trade Republic no hay ext_id y «Movimiento» es la identidad de la
    fila (clave día|importe|comercio, gemelos pendiente→reservado y la pata de llegada de un traspaso
    propio); otro nombre para filas ya guardadas las duplicaría. null si la fila ya tiene nombre.
@@ -60,7 +60,7 @@ function logFilasSinNombre(raw: unknown, txs: unknown[]) {
   for (const t of txs) { const c = clavesSinNombre(t); if (c) { n++; c.forEach((k) => claves.add(k)); } }
   if (!n) return;
   const bank = String(raw || "").toLowerCase() === "trade republic" ? "Trade Republic" : obLogBank(raw);
-  console.log(JSON.stringify({ ev: "ob_sin_nombre", bank, filas: n, de: txs.length, claves: [...claves].sort() }));
+  console.log(JSON.stringify({ ev: "ob_sin_nombre", bank, filas: n, de: txs.length, claves: [...new Set([...claves].map((k) => /^[a-z][a-z_]{0,39}(?:\.[a-z][a-z_]{0,39})?$/.test(k) ? k : "otra"))].sort() }));
 }
 
 function obReadFailureCode(err: unknown) {
@@ -649,6 +649,8 @@ Deno.serve(withCors(async (req: Request) => {
     const anyOk = out.some((l) => (l as { ok?: boolean }).ok);
     return jsonResp({ ok: true, dryRun: true, anyOk, links: out });
   } catch (e) {
-    return jsonResp({ ok: false, error: String((e as Error)?.message || e) }, 500);
+    // El mensaje no sale ni al cliente ni al log (P3-09, s19): la app solo mira el estado y `auto_cupo`.
+    console.error(falloCerrado("bank-sync", e));
+    return jsonResp({ ok: false, error: "error" }, 500);
   }
 }));

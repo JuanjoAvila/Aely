@@ -29,6 +29,25 @@ export const INGEST_MAX_NOTA = 300;
 // Envíos al día por persona (#826 fila 14): el porqué, junto al uso en ingest/index.ts.
 export const INGEST_TOPE_DIA = 300;
 
+/**
+ * Lee el cuerpo cortando por el camino: el que no anuncia su tamaño se leía entero antes del 413.
+ * `null` = demasiado grande. El corte va a 3 bytes por carácter, lo máximo que ocupa cada unidad de
+ * un texto UTF-8, para no rechazar nada que antes entrase; el tope fino sigue en ingest. Un byte
+ * ilegible se sustituye, como hacía `req.text()`: rechazar el cuerpo por él perdería el gasto.
+ */
+export async function leerCuerpoIngest(req: Request): Promise<string | null> {
+  if (!req.body) return "";
+  const reader = req.body.getReader(), dec = new TextDecoder();
+  let bytes = 0, texto = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return texto + dec.decode();
+    bytes += value.byteLength;
+    if (bytes > INGEST_MAX_BODY * 3) { void reader.cancel().catch(() => {}); return null; }
+    texto += dec.decode(value, { stream: true });
+  }
+}
+
 export function recortar(s: unknown, max: number): string {
   let t = "";
   // Un objeto del cuerpo no es texto: se guardaba «[object Object]», y si traía su propio `toString`
