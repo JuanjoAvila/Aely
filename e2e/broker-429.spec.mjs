@@ -17,8 +17,8 @@ const INV = [{ id: "mi1", ent: "myinvestor", name: "Fondo indexado", isin: "IE00
 
 async function entra(page, { lang = "es", status = "active", fns = {}, rows = {}, extra = {} } = {}) {
   await page.addInitScript(() => {
-    window.__miAvisos = [];
-    window.addEventListener("mc-mi-status", (e) => window.__miAvisos.push(e.detail || null));
+    window.__miMuerta = 0;
+    window.addEventListener("mc-broker-status", (e) => { if (e.detail && e.detail.ent === "myinvestor" && e.detail.dead) window.__miMuerta++; });
   });
   await seedLoggedInDashboard(page, Object.assign({
     investments: INV, accounts: [], lastMiSync: AYER,
@@ -41,9 +41,9 @@ const llamadas = (page, fn) => page.evaluate((fn) => (window.__e2eInvokes || [])
 async function nadaCambia(page) {
   const s = await page.evaluate(() => {
     const x = JSON.parse(localStorage.getItem("micartera_v3"));
-    return { inv: x.investments.map((i) => [i.id, i.shares, i.value, i.cost]), at: x.lastMiSync, mark: localStorage.getItem("_miAuthExpired") };
+    return { inv: x.investments.map((i) => [i.id, i.shares, i.value, i.cost]), at: x.lastMiSync, mark: localStorage.getItem("_miExpired"), muerta: window.__miMuerta };
   });
-  expect(s).toEqual({ inv: [["mi1", 2, 250, 200]], at: AYER, mark: null });
+  expect(s).toEqual({ inv: [["mi1", 2, 250, 200]], at: AYER, mark: null, muerta: 0 });
 }
 
 for (const lang of ["es", "en", "ca"]) {
@@ -107,8 +107,11 @@ for (const status of ["active", "expired"]) {
     await expect(toast).toContainText(/MyInvestor.*no respondió/);
     await expect(toast).not.toContainText(/caducada|desconectad/i);
     await expect(page.locator("[data-inv-hero]")).toContainText("250");
-    await expect(page.locator('[data-bs-chip="myinvestor"]')).toHaveCount(0);
-    await nadaCambia(page);
+    // Con `expired` la píldora ya la pone Cartera por lo que dice la BD; el 429 no añade ninguna.
+    if (status === "active") {
+      await expect(page.locator('[data-bs-chip="myinvestor"]')).toHaveCount(0);
+      await nadaCambia(page);
+    }
   });
 }
 

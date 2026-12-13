@@ -174,6 +174,10 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/broker-api.spec.mjs"] },
+  // El 429 en las fichas de bróker (s24, 13/12): la ficha en 06, `errTxt` y `cloud.*` en 00, el
+  // resumen de «Actualizar inversiones» en 11, la ficha que las monta en 10 y los textos en 01.
+  ...["00-core", "01-i18n", "06-sync-brokers", "10-app-components", "11-app-main"]
+    .map(function(m){ return { file: "src/modules/" + m + ".js", specs: ["e2e/broker-429.spec.mjs"] }; }),
   // Aviso de datos viejos de inversión (29/11): la fecha sale de `invDatosAtMs` (00) y la pintan
   // Metas (18, con el cálculo en 09) y Cartera (06). Los casos viven en metas-basico y cartera-inversiones.
   { file: "src/modules/00-core.js", specs: ["e2e/metas-basico.spec.mjs", "e2e/cartera-inversiones.spec.mjs"] },

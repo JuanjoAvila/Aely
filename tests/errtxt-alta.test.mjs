@@ -26,6 +26,9 @@ for(const lang of ['es','en','ca']){
     [err('For security purposes, you can only request this after 42 seconds.'),'err_ratelimit'],
     [err('captcha verification process failed','captcha_failed'),'err_captcha'],
     [err('captcha protection: request disallowed (no captcha response)'),'err_captcha'],
+    // El 429 de una Edge Function solo se ve en `context.status`; otro status sigue en la genérica.
+    [Object.assign(new Error('Edge Function returned a non-2xx status code'),{context:{status:429}}),'err_ratelimit'],
+    [Object.assign(new Error('Edge Function returned a non-2xx status code'),{context:{status:500}}),'err_generic'],
     // Los de antes siguen igual.
     [err('Invalid login credentials'),'err_login'],
     [err('User already registered'),'err_registered'],

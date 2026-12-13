@@ -36,6 +36,11 @@ Deno.serve(withCors(async (req: Request) => {
     if (!datosUid) return jsonResp({ ok: false, error: "datos_no_disponibles" }, 503);
 
     const admin = createClient(SUPABASE_URL, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    /* Tope por titular (s24, 13/12), el mismo que `broker-sync`: insistir es lo que dispara el
+       anti-bot de MyInvestor. Va antes de leer el enlace, así que un 429 no puede caducarlo ni
+       gastar un refresco. La app abre con una petición y cada pulsación gasta otra. */
+    const gate = await rateLimit(admin, "mi-sync:" + datosUid, 10, 600);
+    if (!gate.ok) return jsonResp({ ok: false, code: "rate", error: "Has sincronizado muchas veces seguidas. Espera unos minutos y prueba otra vez." }, 429);
     let { data: link } = await admin.from("myinvestor_links").select("*").eq("user_id", datosUid).maybeSingle();
     // El recifrado legacy también escribe tokens. Guardarlo con el mismo CAS y
     // releer evita comparar el plaintext anterior con el ciphertext recién creado.
