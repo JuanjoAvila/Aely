@@ -201,3 +201,19 @@ test("cerrar sesión y volver a entrar en el mismo móvil no pierde nada", async
   expect(await deudas()).toEqual(["Coche:3000:sin_banco"]);
   expect(nube.tablas.app_state.length).toBe(1);
 });
+
+test("en inglés y catalán, la cuenta «Familia» de la deuda sale traducida", async ({ browser }) => {
+  for (const [lang, txt] of [["en", "Family"], ["ca", "Família"]]) {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" });
+    await nubeFalsa(context);
+    await context.addInitScript((lang) => { if (!localStorage.getItem("micartera_v3")) localStorage.setItem("micartera_v3", JSON.stringify({ accounts: [], investments: [], assets: [], debts: [], expenses: [], fixed: [], flows: [], oneoffs: [], goals: [], history: [0],
+      onboarded: false, _dataVer: 6, settings: { lang } })); }, lang);
+    const page = await context.newPage();
+    await alta(page);
+    await empieza(page);
+    const hoja = await deuda(page, [["value", "3000"]]);
+    await page.locator('[data-act="mas-datos"]').last().click();
+    await expect(hoja.locator('[data-debt-add-account="familia"]')).toHaveText(txt);
+    await context.close();
+  }
+});
