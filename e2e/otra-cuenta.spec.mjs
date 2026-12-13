@@ -63,8 +63,9 @@ async function entrar(page, mail) {
 async function efectivo(page, n) {
   await cierraAvisos(page);
   await pestana(page, "cartera");
-  await raiz(page).getByTestId("cartera-mas").click();
-  await raiz(page).getByRole("button", { name: /^\+ (Efectivo|Cash)$/ }).click();
+  const ya = raiz(page).locator("[data-account-id]").first(); // con efectivo ya creado, entra más dinero por su ficha
+  if (await ya.count()) { await ya.click(); await page.locator('[data-act="ef-entrada"]').click(); }
+  else { await raiz(page).getByTestId("cartera-mas").click(); await raiz(page).getByRole("button", { name: /^\+ (Efectivo|Cash)$/ }).click(); }
   await page.locator(".tabsheet input").last().fill(String(n));
   await page.locator(".tabsheet button").last().click();
 }
@@ -84,6 +85,7 @@ async function conUno(page, context, filaDos) {
   await expect.poll(() => (nube.tablas.app_state || []).length).toBe(1);
   if (filaDos) { const d = JSON.parse(JSON.stringify(fila(nube, idDe(nube, UNO)).data));
     Object.assign(d, { _historyOwner: ID2, onboarded: true, tourSeen: true, accounts: [{ id: "dos1", ent: "efectivo", name: "Efectivo", value: 25 }] });
+    delete d.obAbsorbedConfirmed; // va empaquetado con su dueño: el de la 1 no puede estar en la fila de la 2
     nube.tablas.app_state.push({ user_id: ID2, data: d, updated_at: new Date(Date.now() - 86400000).toISOString() }); }
   await efectivo(page, 80); await apunta(page, 12);
   await expect.poll(() => enNube(nube, idDe(nube, UNO))).toEqual(["efectivo:80"]);
