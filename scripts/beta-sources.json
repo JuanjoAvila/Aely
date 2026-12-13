@@ -4513,6 +4513,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -6558,6 +6598,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -11717,6 +11797,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -18390,6 +18510,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -20288,6 +20448,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -22318,6 +22518,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -30842,6 +31082,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -31597,6 +31877,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkAjeno"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkNativoDe"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkPuente"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_AJENO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_SUYA"
       }
     ],
     "unidades": true
@@ -37573,6 +37893,94 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartarSiAjeno"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcLocalEsDeDatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartarLocal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "buildEmpty"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "slimForCloud"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "perfilSinDatosBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -44394,6 +44802,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -48336,6 +48784,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -54955,6 +55443,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -59894,6 +60422,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -63904,6 +64472,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -66763,6 +67363,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -71747,6 +72387,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -72384,6 +73064,22 @@
       {
         "file": "src/modules/00-core.js",
         "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -90951,6 +91647,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -97376,6 +98112,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -104886,6 +105654,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -112096,6 +112896,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -115458,6 +116298,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -119176,6 +120056,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -143643,6 +144555,42 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -148072,6 +149020,46 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -222895,6 +223883,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -225038,6 +226058,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -235032,6 +236084,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -240499,6 +241583,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -245042,6 +246158,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -249454,6 +250602,38 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
