@@ -628,3 +628,37 @@ test("PD4 · cuota mensual sin plazo no descuenta un pago al darla de alta", asy
   await hoja.locator('[data-act="hoja-guardar"]').click();
   await expect(raiz(page).getByTestId("debts-debes")).toContainText(/3\.?000/);
 });
+
+async function compra(page, concepto) {
+  await page.locator(".botnav-fab").click();
+  const hoja = page.locator(".v4-exp-sheet");
+  for (const k of "12") await hoja.locator('.v4-keys button[aria-label="' + k + '"]').click();
+  if (concepto) {
+    await hoja.locator(".v4-ficha-concept").fill(concepto);
+    await hoja.locator(".v4-ficha-concept").blur();
+  }
+  await hoja.locator("button").last().click();
+  await expect(hoja).toHaveCount(0);
+}
+
+enMovil("PD5 · gasto sin concepto y gasto con concepto", async (page, lg) => {
+  await primerDia(page, lg);
+  await compra(page);
+  await pestana(page, "gastos");
+  const filas = raiz(page).locator(".gx-root .v4-mov");
+  const cat = { es: "Supermercado", en: "Groceries", ca: "Supermercat" }[lg];
+  await expect(filas).toHaveCount(1);
+  await expect(filas.locator(".nm-title")).toHaveText(cat);
+  await filas.scrollIntoViewIfNeeded();
+  await captura(page, "05-gasto", lg);
+  await expect(filas.getByText(cat, { exact: true })).toHaveCount(1);
+  await expect(filas.locator(".nm-sub")).toHaveCount(0);
+  await compra(page, "Pan");
+  await expect(filas).toHaveCount(2);
+  const con = filas.filter({ hasText: "Pan" });
+  await expect(con.locator(".nm-title")).toHaveText("Pan");
+  await expect(con.locator(".nm-cat")).toHaveText(cat);
+  const sin = filas.filter({ has: page.locator(".nm-title", { hasText: cat }) });
+  await expect(sin).toHaveAccessibleName(new RegExp(cat));
+  await expect(sin).not.toHaveAccessibleName(new RegExp(cat + ".*" + cat));
+});
