@@ -2517,9 +2517,13 @@ function mcCalentarCapa(el){
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
    volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
-let _mcDedos=0, _mcGestoMs=-1e9;
+/* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
+   gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
+let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
+    window.addEventListener("mc-splash-gone",function(){ _mcEntradaMs=performance.now(); },{once:true});
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
@@ -2555,7 +2559,8 @@ function mcEnsayarEnHueco(hacer, espera){
   let vivo=true, tm=0, esperas=0;
   const sigue=function(dl){
     if(!vivo) return;
-    const h=document.documentElement.classList;
+    const h=document.documentElement.classList, resta=mcEntradaResta();
+    if(resta>0){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },resta); return; }
     if(h.contains("sheet-open")||h.contains("bills-open")){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },2000); return; }
     if(dl&&!dl.didTimeout&&typeof dl.timeRemaining==="function"&&dl.timeRemaining()<8&&esperas<10){
       esperas++; tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },150); return;

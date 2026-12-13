@@ -5648,8 +5648,9 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
-  (state.expenses||[]).forEach(function(e){
-    const ms=dateMs(e.date);
+  const exps=state.expenses||[], marcas=gastosMs(exps);
+  exps.forEach(function(e,i){
+    const ms=marcas[i];
     if(ms<startMs) return;
     if(ms>=endMs) return;
     /* Los ingresos grandes del ciclo que la app ya vio y NO lo abren. Ingest no sabe si uno

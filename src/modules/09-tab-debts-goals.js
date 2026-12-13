@@ -1422,11 +1422,13 @@ const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
 function grmPrimerMovimiento(state){
   const del=expenseDeletedSet(state);
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   let min=Infinity;
-  ((state&&state.expenses)||[]).forEach(function(e){
-    if(!e||!e.date||expenseIsTombstoned(e,del)) return;
-    const ms=_pdMs(String(e.date).trim());
-    if(!isNaN(ms)&&ms<min) min=ms;
+  exps.forEach(function(e,i){
+    if(!e||!e.date) return;
+    // La lápida, al final: solo importa la de una fila que sería la primera.
+    const ms=marcas[i];
+    if(ms<min&&!expenseIsTombstoned(e,del)) min=ms;
   });
   return min===Infinity?null:min;
 }
@@ -1480,11 +1482,12 @@ function gastoRealMedio(state, nowMs){
   const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
+  const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
     let diario=bruto;
-    ((state&&state.expenses)||[]).forEach(function(e){
-      const ms=e&&e.date?dateMs(e.date):NaN;
+    exps.forEach(function(e,i){
+      const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
       const d=porMarcar.get(e);
       if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
@@ -1631,12 +1634,12 @@ function metaLibertadProgreso(state, totals, nowMs){
 function metaAportacionMes(state, nowMs){
   nowMs=nowMs!=null?nowMs:Date.now();
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
-  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[];
+  const del=expenseDeletedSet(state), exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   const trAcc=((state&&state.accounts)||[]).find(function(a){ return a&&a.spendFrom; });
   const planC=trAcc?Math.round((trAcc.monthlyInvest||0)*100):0;
   let totalC=0, hay=false;
   meses.forEach(function(w){
-    const delMes=exps.filter(function(e){ const ms=e&&e.date?dateMs(e.date):NaN; return ms>=w.startMs&&ms<w.endMs; });
+    const delMes=exps.filter(function(e,i){ const ms=e&&e.date?marcas[i]:NaN; return ms>=w.startMs&&ms<w.endMs; });
     let mesC=0, planVisto=false;
     delMes.forEach(function(e){
       if(e.category!=="inversion"||e.possibleDup||expenseIsTombstoned(e,del)) return;
