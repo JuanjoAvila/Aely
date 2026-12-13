@@ -16062,10 +16062,31 @@ function useSheetSwipe(open, onClose, opts){
       back.style.setProperty("--veil-ease",ease);
       back.classList.add("v4-sheet-out");
     }
-    closeTimer.current=setTimeout(function(){
+    const acaba=function(){
+      clearTimeout(closeTimer.current);
       closeTimer.current=null;
       closing.current=false;
       finish();
+    };
+    /* A los `ms` del reloj de JS la bajada puede no haber acabado: con el hilo cargado la transición arranca
+       más tarde que el `setTimeout`, y la hoja se quitaba con el velo aún al 23 % (rojo de
+       `plan-velo-fundido`, 13/12/2026). Si queda algo en marcha se espera a que acabe y a que se pinte
+       (`finished` avisa antes de pintar el último fotograma: de ahí los dos rAF). Con tope: `finish`
+       puede ser un Guardar, y con la app en segundo plano no hay fotogramas. El ::before solo sale
+       pidiendo el subárbol. */
+    closeTimer.current=setTimeout(function(){
+      const host=back||el;
+      const quedan=host.getAnimations?host.getAnimations({subtree:true}).filter(function(a){
+        const de=a.effect&&a.effect.target;
+        return (de===el&&a.transitionProperty==="transform")||(de===back&&a.transitionProperty==="opacity");
+      }):[];
+      if(!quedan.length){ acaba(); return; }
+      const tope=closeTimer.current=setTimeout(acaba,600);
+      // Desmontada o reabierta mientras tanto: el tope ya no es el suyo y no cierra nada.
+      const pintado=function(){ if(closeTimer.current===tope) acaba(); };
+      Promise.allSettled(quedan.map(function(a){ return a.finished; })).then(function(){
+        requestAnimationFrame(function(){ requestAnimationFrame(pintado); });
+      });
     },ms);
   };
   const closeAnimated=function(done){ runClose(done,false); };
