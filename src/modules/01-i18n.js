@@ -1082,13 +1082,22 @@ function ensureLangPack(lang){
     return loadLangPack(lang);
   });
 }
+// Solo para el primer arranque. La precarga y la cartera nueva deben pedir el
+// mismo idioma aunque la red falle o se cierre el alta a medias (13/12/2026).
+function idiomaDelMovil(){
+  try{
+    const lg=String(navigator.language||(navigator.languages||[])[0]||"").toLowerCase().split(/[-_]/)[0];
+    if(lg==="ca"||lg==="en") return lg;
+  }catch(e){}
+  return "es";
+}
 /** Idioma guardado antes de montar React (sin pasar por loadState entero). */
 function peekSavedLang(){
   try{
     var k=(typeof localStorage!=="undefined" && localStorage.getItem("_mcSandbox")==="1")
       ? "micartera_sandbox" : "micartera_v3";
     var raw=localStorage.getItem(k);
-    if(!raw) return "es";
+    if(!raw) return idiomaDelMovil();
     var s=JSON.parse(raw);
     var lg=s&&s.settings&&s.settings.lang;
     return (lg==="en"||lg==="ca"||lg==="es") ? lg : "es";
@@ -4915,6 +4924,7 @@ function loadState(){
   }
   // Sin estado guardado = usuario nuevo → arranca VACÍO y verá el onboarding (no hereda la cartera de ejemplo).
   const init = sellarAbonoTraspasos(buildEmpty());
+  init.settings.lang=idiomaDelMovil();
   mcSaveRaw(mcStateKey(), init);
   applyTheme(init.settings&&init.settings.theme);
   applyA11y(init);

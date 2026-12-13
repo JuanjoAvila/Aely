@@ -3,7 +3,9 @@ import { nubeFalsa } from "./helpers/nube-falsa.mjs";
 
 /* PRIMER DÍA de una persona ajena (13/12/2026): alta real contra una nube simulada por red, sin estado
  * sembrado. Lo que aquí falla no lo ve `seedLoggedInDashboard`, que arranca con la cuenta ya hecha. */
-test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
+// La base comprueba textos y meses en castellano. Fijar el idioma del dispositivo
+// para esas aserciones. Los recorridos multilingües cambian el locale en su grupo.
+test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", locale: "es-ES" });
 
 async function alta(page) {
   await page.goto("/");
@@ -216,4 +218,102 @@ test("en inglés y catalán, la cuenta «Familia» de la deuda sale traducida", 
     await expect(hoja.locator('[data-debt-add-account="familia"]')).toHaveText(txt);
     await context.close();
   }
+});
+
+// Un mismo recorrido en los tres idiomas. Salvo al probar la detección, fijamos la
+// preferencia antes del alta para poder distinguir fallos de idioma y de pantalla.
+const bienvenidas = { es: "Bienvenido/a", en: "Welcome", ca: "Benvingut/da" };
+function enMovil(caso, prueba) {
+  for (const [lg, locale] of Object.entries({ es: "es-ES", en: "en-GB", ca: "ca-ES" })) {
+    test.describe(caso + " · " + lg, () => {
+      test.use({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, locale });
+      test("alta", async ({ page, context }) => {
+        const nube = await nubeFalsa(context);
+        await prueba(page, lg, nube);
+      });
+    });
+  }
+}
+async function captura(page, punto, lg) {
+  const fase = process.env.PD_CAPTURAS;
+  if (!["antes", "despues"].includes(fase)) return;
+  // El carrusel de pestañas se desplaza por JS, incluso cuando Playwright
+  // desactiva las animaciones CSS. No fotografiar el paso entre dos pestañas.
+  await page.waitForTimeout(600);
+  await page.locator(".toast").last().waitFor({ state: "hidden" });
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise((ok) => requestAnimationFrame(() => requestAnimationFrame(ok)))));
+  await page.screenshot({ path: "pruebas-primer-dia/" + fase + "/" + punto + "-" + lg + ".png",
+    animations: "disabled", scale: "css", mask: [page.locator('input:is([type="email"],[type="password"]):visible')] });
+}
+async function idiomaGuardado(page, lg) {
+  await page.addInitScript((lang) => {
+    if (!localStorage.getItem("micartera_v3")) localStorage.setItem("micartera_v3", JSON.stringify({
+      accounts: [], investments: [], assets: [], debts: [], expenses: [], fixed: [], flows: [], oneoffs: [], goals: [],
+      history: [0], onboarded: false, _dataVer: 6, settings: { lang }
+    }));
+  }, lg);
+}
+async function bienvenida(page) {
+  await page.goto("/");
+  await expect(page.locator(".v4-ob-title")).toBeVisible({ timeout: 20_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
+}
+async function primerDia(page, lg) {
+  await idiomaGuardado(page, lg);
+  await alta(page);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
+  await empieza(page);
+}
+
+enMovil("PD1 · idioma del móvil sin preferencias", async (page, lg) => {
+  await bienvenida(page);
+  await captura(page, "01-idioma", lg);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
+  await expect(page.locator("html")).toHaveAttribute("lang", lg);
+  await page.locator(".v4-ob-link").nth(1).click();
+  await expect(page.getByTestId("auth-title")).toBeVisible();
+  await page.reload();
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
+  await alta(page);
+  await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
+});
+
+test.describe("PD1 · el móvil no sustituye la elección", () => {
+  test.use({ locale: "en-US" });
+  for (const lg of ["es", "ca"]) test("se conserva " + lg, async ({ page, context }) => {
+    await nubeFalsa(context);
+    await idiomaGuardado(page, lg);
+    await bienvenida(page);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas[lg]);
+    await expect(page.locator("html")).toHaveAttribute("lang", lg);
+  });
+});
+
+test.describe("PD1 · idioma no disponible", () => {
+  test.use({ locale: "fr-FR" });
+  test("respaldo en español", async ({ page, context }) => {
+    await nubeFalsa(context);
+    await bienvenida(page);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.es);
+    await expect(page.locator("html")).toHaveAttribute("lang", "es");
+  });
+});
+
+test.describe("PD1 · la primera descarga del idioma se corta", () => {
+  test.use({ locale: "ca-ES" });
+  test("conserva la preferencia y recupera el catalán al volver la red", async ({ page, context }) => {
+    await nubeFalsa(context);
+    const paquete = /\/i18n\/ca\.json(?:\?|$)/;
+    let intentos = 0;
+    await page.route(paquete, (r) => { intentos++; return r.abort(); });
+    await bienvenida(page);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.es);
+    expect(intentos).toBeGreaterThan(0);
+    expect((await estado(page)).settings.lang).toBe("ca");
+    await page.unroute(paquete);
+    await context.setOffline(true);
+    await context.setOffline(false);
+    await expect(page.locator(".v4-ob-title")).toHaveText(bienvenidas.ca);
+    await expect(page.locator("html")).toHaveAttribute("lang", "ca");
+  });
 });
