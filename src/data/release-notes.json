@@ -1,5 +1,43 @@
 [
   {
+    "v": "4.26.301",
+    "d": "2026-12-13",
+    "t": {
+      "es": "Si un bróker recibe demasiados intentos, la app te lo explica",
+      "en": "If a broker gets too many attempts, the app explains it",
+      "ca": "Si un bròker rep massa intents, l’app t’ho explica"
+    },
+    "items": {
+      "es": [
+        "Si conectas o actualizas MyInvestor, Kraken o Interactive Brokers demasiadas veces seguidas y toca esperar, la app te dice que esperes unos minutos. Antes salía un error que no se entendía.",
+        "Mientras esperas, el bróker sigue conectado y tus cifras no cambian."
+      ],
+      "en": [
+        "If you connect or update MyInvestor, Kraken or Interactive Brokers too many times in a row and have to wait, the app tells you to wait a few minutes. Before, it showed an error that made no sense.",
+        "While you wait, the broker stays connected and your figures do not change."
+      ],
+      "ca": [
+        "Si connectes o actualitzes MyInvestor, Kraken o Interactive Brokers massa vegades seguides i toca esperar, l’app et diu que esperis uns minuts. Abans sortia un error que no s’entenia.",
+        "Mentre esperes, el bròker continua connectat i les teves xifres no canvien."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "En Cartera, entra en «Ver todas tus inversiones» y toca «Actualizar inversiones» una sola vez. BIEN: tus brókers se actualizan como siempre, o la app dice en español cuál no respondió. MAL: sale un texto en inglés, o un bróker conectado pasa a desconectado.",
+        "El aviso nuevo es difícil de provocar a mano y no hace falta que lo intentes: insistir puede hacer que el bróker te bloquee un rato. Solo si te sale algún día al conectar o actualizar MyInvestor, Kraken o Interactive Brokers: BIEN: dice que esperes unos minutos, y el bróker y sus cifras siguen igual. MAL: sale un texto en inglés, te pide conectar otra vez o cambia una cifra."
+      ],
+      "en": [
+        "In Portfolio, open «See all your investments» and tap «Update investments» just once. RIGHT: your brokers update as usual, or the app says in plain words which one did not respond. WRONG: a technical error appears, or a connected broker turns into disconnected.",
+        "The new message is hard to trigger by hand and there is no need to try: insisting may get you blocked by the broker for a while. Only if it ever appears when connecting or updating MyInvestor, Kraken or Interactive Brokers: RIGHT: it tells you to wait a few minutes, and the broker and its figures stay the same. WRONG: a technical error appears, it asks you to connect again or a figure changes."
+      ],
+      "ca": [
+        "A Cartera, entra a «Veure totes les inversions» i toca «Actualitzar inversions» una sola vegada. BÉ: els teus bròkers s’actualitzen com sempre, o l’app diu en català quin no ha respost. MALAMENT: surt un text en anglès, o un bròker connectat passa a desconnectat.",
+        "L’avís nou és difícil de provocar a mà i no cal que ho intentis: insistir pot fer que el bròker et bloquegi una estona. Només si algun dia et surt en connectar o actualitzar MyInvestor, Kraken o Interactive Brokers: BÉ: diu que esperis uns minuts, i el bròker i les seves xifres continuen igual. MALAMENT: surt un text en anglès, et demana connectar una altra vegada o canvia una xifra."
+      ]
+    }
+  },
+  {
     "v": "4.26.300",
     "d": "2026-12-13",
     "t": {

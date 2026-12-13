@@ -7456,6 +7456,23 @@ test("Integra 4.26.300: el registro solo suma mcIsoDe al final de 146 alcances y
   assert.deepEqual(vivas.filter(id=>!web.includes(id)),[],"las trece tandas con guion a mano vuelven a pedir revisión: todas leen el mes");
   assert.equal(vivas.length,13);
 });
+// 4.26.301 (13/12/2026): sobre la 4.26.300 publicada, los brókers explican el 429 (`errTxt` en 00 y las fichas de 06). El tope de
+// `myinvestor-sync` y el día del widget en `ingest` van en fuente, sin desplegar. El registro no se toca.
+const sourceBeta300=sourceAt("349787de7dcb96b88fd3117cedb966777ae053d6"),sourceRama301=sourceAt("ccc328ac32e15d9bfc541015de6580f94b7b0f79");
+test("Integra 4.26.301: registro intacto y declaradas las huellas que mueven el 429 de los brókers y el día del widget",()=>{
+  const antes=f=>nl(sourceBeta300(f)),source=f=>nl(sourceRama301(f)),viejo=JSON.parse(antes("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,viejo,"el registro publicado en la 300, sin tocar");
+  const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=(c,con=source)=>Object.keys(registro).filter(id=>capa(id,antes,c)!==capa(id,con,c));
+  const web=cambian("web"),edge=cambian("edge"),vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  const huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  assert.deepEqual([web.length,huella(web)],[53,"96e68879b84be7446a5ad694a5ae56469e356435c8c2bb1d399a865ea7428549"],"web: la lista exacta de las que leen `errTxt` o la ficha de MyInvestor");
+  const sin=(fs,c)=>cambian(c,f=>fs.includes(f)?antes(f):source(f));
+  assert.deepEqual(sin(["src/modules/00-core.js","src/modules/06-sync-brokers.js"],"web"),[],"sin esos dos módulos, ninguna cambia en web");
+  assert.deepEqual(edge,["tr-iguales-ordinal","recibo-cargo-en-gastos","bancos-reconexion-revoca","compras-identicas-ids","myinvestor-contador-a-cero","compras-pendientes-otro-dia","gastos-dos-bancos","widget-se-actualiza-solo","gastos-renombrar-otro-banco"],"servidor: las nueve que leen `presupuesto.ts`, el widget o `myinvestor-sync`");
+  assert.deepEqual(vivas.filter(id=>web.includes(id)||edge.includes(id)),["beta-248","beta-247","beta-246","beta-245","beta-243"],"de las trece tandas con guion a mano, cinco vuelven a pedir revisión");
+  assert.deepEqual(cambian("native"),[],"nativo intacto");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");

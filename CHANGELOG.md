@@ -1,3 +1,12 @@
+## [4.26.301] — 2026-12-13 · Candidata de beta: los brókers dicen que esperes tras demasiados intentos
+
+- **El freno del servidor (429) no se explicaba en los brókers (s24)**: supabase-js lo entrega como excepción y la ficha de MyInvestor pintaba su `message` tal cual («Edge Function returned a non-2xx status code»); Kraken e Interactive Brokers decían solo que no se había podido. Ahora `errTxt` (00) lee `context.status` y las fichas (06) dicen que esperes unos minutos. Un 429 no caduca la sesión, no avisa de desconexión y no cambia ni una cifra. Al sincronizar MyInvestor, otro fallo del servidor da la frase genérica, no «revisa usuario/contraseña».
+- **Tope de `myinvestor-sync`, 10 peticiones cada 600 s por titular (en fuente, SIN DESPLEGAR)**: va antes de leer el enlace, así que un 429 no puede caducarlo ni gastar un refresco. Se despliega después de que esta app esté publicada: la anterior enseñaba el error en inglés.
+- **Widget de Mi ciclo con ICU 72 (s23; en fuente, SIN DESPLEGAR)**: `tomorrow` en `ingest/widget.ts` saca el día de `isoDe` en vez de partir el texto de `Intl`. Era lo que quedaba pendiente en la 4.26.300.
+- **Documento**: `docs/AMENAZAS.md`, filas 6 a 9, al día con lo desplegado el 13/12 y los frenos reales de cada función.
+- **Pruebas**: `e2e/broker-429` abre las fichas con el freno simulado (MyInvestor en los tres idiomas, y Kraken); `errtxt-alta`, `fecha-icu72` y `myinvestor-sync-outcomes` suman sus casos.
+- Huellas: en web cambian 53, por `errTxt` y la ficha de MyInvestor, y entre ellas cinco de las trece tandas vivas con guion a mano (beta-243, 245, 246, 247 y 248), que vuelven a pedir revisión; en servidor, nueve ya retiradas; en nativo, ninguna. Sin APK nueva: `versionCode` sigue en la 70.
+
 ## [4.26.300] — 2026-12-13 · Candidata de beta: la app vuelve a abrir con el WebView 113
 
 - **La app no abría con ICU 72 (WebView y Chromium 113)**: pintaba «Algo se ha torcido · Invalid time value» nada más entrar. `Intl` con «en-CA» escribe ahí el mes como «12/2026» en vez de «2026-12»; al partirlo por «-» salía NaN e `inicioDeMesMs` lanzaba RangeError. Toda fecha de `Intl` con la que se calcula pasa ahora por `mcIsoDe` (01), que lee las piezas de `formatToParts` si el texto no viene ya en ISO (leerlas siempre encarecía el arranque: con 5.000 gastos y CPU a x6, de unos 250 a unos 430 ms de cálculo de fechas; así queda como en la 4.26.299). Comprobado en un Chromium 113.0.5672.53 real: la 4.26.299 falla e Inicio, Gastos, Plan, Cartera y «Pregúntame» funcionan en la 4.26.300.
