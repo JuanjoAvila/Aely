@@ -1602,7 +1602,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const heroGain=completeCost?Math.max(0,gainTotal):0;
     const heroSum=Math.max(1,heroBase+heroGain);
     return React.createElement("div",{className:"v4-investments-full",ref:brokerDrag.bind},
-      React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
+      // Sin una sola inversión no hay nada que valga: «VALEN AHORA 0,00 €» parecía un saldo. Lo dice la
+      // tarjeta de vacío de abajo, con su botón (primer día, 13/12/2026).
+      state.investments.length>0 && React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
         /* La moneda va DEBAJO de la cifra (DIS-35, auditoría de diseño 233): a su lado le robaba
            el ancho y «5.200,00 €» se partía en dos líneas a 360 px. */
         React.createElement("div",null,
