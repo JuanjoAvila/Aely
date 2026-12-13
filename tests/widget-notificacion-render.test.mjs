@@ -463,7 +463,7 @@ ${transport}
     persistedCycle.prefs.edit().putString("periodKind","ciclo").putString("magnitude","neto")
       .putString("scope",${JSON.stringify(snapshots[1].scope)}).putFloat("spent",${snapshots[1].spent}f).commit();
     render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO"),"cabecera exacta de foto ciclo persistida APK52");
+    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO"),"cabecera exacta de foto ciclo persistida APK52");
     persistedCycle.handleResponse(notification(month,false).toString(),MiCarteraWidget.beginIngest(persistedCycle),"raw"); render(persistedCycle);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"pago cerrado legacy sobre foto ciclo persistida conserva cifra neta");
     ok(!MiCarteraWidget.last.text.get(R.id.w_sub).equals("Abre la app para actualizar"),"pago conocido no deja aviso bloqueado");
@@ -476,7 +476,7 @@ ${transport}
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"abrir sin cobertura del evento incierto no inventa ACK");
     legacyApp(persistedCycle,cycle,${snapshots[1].spent+5},100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|uncertain-cycle|","",2,"ciclo","neto","es",${JSON.stringify(snapshots[1].scope)}); render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO")&&MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"cobertura real recupera cifra y cabecera ciclo");
+    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO")&&MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"cobertura real recupera cifra y cabecera ciclo");
     System.out.println("PASS suplemento móvil: foto ciclo APK52 persistida, legacy cerrado, incertidumbre y recuperación sólo con cobertura exacta");
     Listener c=production52(month); render(c);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("50 €"),"foto APK52 inicial");

@@ -213,7 +213,7 @@ function helpAnswerFromSnap(intent, snap, bank){
     var bankName=snap.mainBank||"";
     if(proj==null||!isFinite(Number(proj))) return {cue:"help_cue_end_unknown",action:"receipts",vars:null};
     var ok=Number(proj)>=0;
-    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true}};
+    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true,aprox:true}};
   }
   if(intent==="account_balance"){
     var bals=snap.balances||{};
@@ -233,9 +233,11 @@ function helpFormatVars(vars){
   if(!vars) return null;
   var out={};
   Object.keys(vars).forEach(function(k){
-    if(k==="money"||k==="moneyX") return;
+    if(k==="money"||k==="moneyX"||k==="aprox") return;
     var v=vars[k];
-    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=typeof eur0==="function"?eur0(v):String(v);
+    // El mismo formato que Inicio: decía «290 €» con 289,80 € a la vista detrás de la hoja. Solo se
+    // redondea cómo acabará el mes, que es una previsión y así lo dice la frase («unos…»).
+    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=vars.aprox?eur0(v):cycleMoney(v);
     else out[k]=String(v);
   });
   return out;

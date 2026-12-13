@@ -407,7 +407,7 @@ public class Driver {
     Apk a=apk(54); abrir(a,"nueva",54,0,true);
     ok(a.prefs().getLong("periodStart",0)==ciclo,"APK 54 guarda el inicio REAL del ciclo, no el día 1: "+a.prefs().getLong("periodStart",0)+" frente a "+ciclo);
     ok(cifra(a).equals(neto(0))&&!pie(a).equals(AVISO),"APK 54 escribe la cifra de Mi ciclo: "+cifra(a));
-    ok(a.text(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO"),"cabecera de ciclo");
+    ok(a.text(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO"),"cabecera de ciclo");
     Apk m=apk(54); m.updateWidget(Fx.bridge(fotos.optString("nueva/54/mes",null).replace("@GEN@","x").replace("@CUT@","0")));
     ok(m.prefs().getLong("periodStart",0)==mes&&m.text(R.id.w_title).contains("ESTE MES"),"el mes natural sigue guardando el día 1");
     System.out.println("PASS contrato APK 54: payload web → JSON del puente → plugin → widget escribe ciclo y mes");
@@ -507,7 +507,7 @@ public class Driver {
         empujar(a,"alternar"+(cafe?"Cafe":"")+"/"+paso,mark);
         boolean c=paso.equals("ciclo");
         String esperado=c?(cafe?"1.824 €":"1.822 €"):(cafe?"1.438 €":"1.436 €");
-        ok(a.text(R.id.w_title).equals(c?"AELY · MI CICLO · GASTO NETO":"AELY · ESTE MES · GASTO")&&cifra(a).equals(esperado)&&!pie(a).equals(AVISO),
+        ok(a.text(R.id.w_title).equals(c?"FUVY · MI CICLO · GASTO NETO":"FUVY · ESTE MES · GASTO")&&cifra(a).equals(esperado)&&!pie(a).equals(AVISO),
           "APK 62 + web 186, alternar a "+paso+" "+donde+": "+a.text(R.id.w_title)+" | "+cifra(a)+" | "+pie(a));
       }
     }

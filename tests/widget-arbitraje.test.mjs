@@ -233,12 +233,12 @@ public class WidgetSnapshotArbiterTest {
     ok(!WidgetPeriod.sameScope("foto-A", "foto-B"));
     ok(!WidgetPeriod.sameScope("", ""));
     ok(WidgetPeriod.sameScope("foto-A", "foto-A"));
-    ok(WidgetPeriod.labels(2,"es","ciclo","neto")[WidgetPeriod.TITULO].equals("AELY · MI CICLO · GASTO NETO"));
-    ok(WidgetPeriod.labels(2,"en","ciclo","neto")[WidgetPeriod.TITULO].equals("AELY · MY CYCLE · NET SPENDING"));
-    ok(WidgetPeriod.labels(2,"ca","mes","gasto")[WidgetPeriod.TITULO].equals("AELY · AQUEST MES · DESPESA"));
+    ok(WidgetPeriod.labels(2,"es","ciclo","neto")[WidgetPeriod.TITULO].equals("FUVY · MI CICLO · GASTO NETO"));
+    ok(WidgetPeriod.labels(2,"en","ciclo","neto")[WidgetPeriod.TITULO].equals("FUVY · MY CYCLE · NET SPENDING"));
+    ok(WidgetPeriod.labels(2,"ca","mes","gasto")[WidgetPeriod.TITULO].equals("FUVY · AQUEST MES · DESPESA"));
     ok(WidgetPeriod.labels(2,"en","mes","gasto")[WidgetPeriod.QUEDAN].equals("of {b} this month · {l} left"));
     ok(WidgetPeriod.labels(2,"es","ciclo","neto")[WidgetPeriod.SIN_PRESUPUESTO].equals("neto este ciclo"));
-    ok(WidgetPeriod.labels(0,"en","ciclo","neto")[WidgetPeriod.TITULO].equals("AELY · ESTE MES")); // APK/web antigua
+    ok(WidgetPeriod.labels(0,"en","ciclo","neto")[WidgetPeriod.TITULO].equals("FUVY · ESTE MES")); // APK/web antigua
     WidgetSnapshotArbiter.State v2=base(cobro,"trade_republic");
     ok(WidgetSnapshotArbiter.pendingUnknown(v2,"pago","k"));
     ok(v2.unknownPending); // una respuesta rechazada conserva la identidad hasta ACK, no solo un booleano
