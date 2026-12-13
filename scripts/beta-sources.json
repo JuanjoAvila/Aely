@@ -182328,7 +182328,7 @@
       {
         "file": "src/modules/04-tab-gastos.js",
         "from": "    // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.",
-        "to": "account:(acc&&acc.ent)||\"sabadell\" });",
+        "to": "account:ent });",
         "includeTo": true
       },
       {
