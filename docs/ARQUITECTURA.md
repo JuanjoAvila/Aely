@@ -40,6 +40,11 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
   (00-core.js:1770) decide si lo local es de X y, si no, `mcApartarLocal` (00-core.js:1776) lo guarda
   entero en `micartera_v3_apartado` y la base queda marcada `_sinBase` hasta adoptar la fila de X.
   Detalle y límites en CARTERA-COMPARTIDA.md §10.
+- **Otra cuenta en el mismo móvil (4.26.302).** La misma puerta corre al entrar, antes de leer la nube
+  (`mcApartarSiAjeno`): lo de la cuenta anterior se aparta y vuelve con ella, con la última base vista
+  (`_baseSalida`) para subir lo que quedó pendiente. Las marcas de bróker van por cuenta en
+  `mc_brk_cuentas` y `brkPuente` (06) niega la sesión nativa a quien no es su dueño. El móvil guarda una
+  sola sesión por bróker. Borrar la cuenta borra su copia (`mcOlvidaCuenta`).
 - **Qué se desempaqueta con qué uid.** La fila de X trae las colas de absorción y las bases de
   Metas/Plan a nombre de X, así que `syncFromCloud` y `commitCloudRead` usan `du` para `ob*`,
   `goalSyncPull` y `planSyncPull` (11-app-main.js:961, 1002, 1003). Con `u` la invitada no adoptaba la

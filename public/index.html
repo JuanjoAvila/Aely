@@ -6478,8 +6478,31 @@ function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(m
    (du≠me), lo local solo es de X si lleva su marca; si no, se aparta ENTERO antes de mezclar nada y la
    base pasa a ser un estado vacío ya marcado como de X: no queda nada suyo que mezclar ni que subir. */
 function mcLocalEsDeDatos(s, me, du){
-  if(!s||!me||!du||du===me) return true;   // con lo propio manda la mezcla de siempre (y su fresh login)
+  if(!s||!me||!du) return true;
+  /* Con lo propio manda la mezcla de siempre, pero solo si lo de aquí es suyo o de nadie: salir y entrar
+     con OTRA cuenta en el mismo móvil enseñaba en la segunda el dinero de la primera y le subía sus
+     gastos (13/12/2026). Lo que no tiene dueño es lo apuntado sin cuenta, y se lo lleva quien entra. */
+  if(du===me&&!s._historyOwner) return true;
   return s._historyOwner===du;
+}
+/* Lo último que este móvil vio de la nube, guardado DENTRO del estado al salir: sin ello, al volver la
+   misma cuenta lo que no llegó a subir no se distingue de algo viejo y ganaba la nube (13/12/2026).
+   Viaja solo con su estado y no sube (`slimForCloud`). Los conflictos no: salir los borra a propósito. */
+function mcBaseSalida(s){
+  const o=s&&s._historyOwner,m=s&&s._stateSync;
+  if(!o||!m||m.owner!==o) return s&&s._baseSalida||null;
+  const base={owner:o};
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){
+    if(s[k]&&s[k].owner===o){ base[k]=Object.assign({},s[k]); if(base[k].conflicts) base[k].conflicts=[]; }
+  });
+  return base;
+}
+function mcBaseVuelve(s, me){
+  const b=s&&s._baseSalida;
+  if(!b||b.owner!==me||s._historyOwner!==me) return s;
+  const r=Object.assign({},s); delete r._baseSalida;
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){ if(b[k]&&!r[k]) r[k]=b[k]; });
+  return r;
 }
 // Lo apartado no se pierde: queda tal cual en el móvil, por titular, y sigue en la fila propia de la nube.
 const MC_APARTADO_SUFIJO="_apartado";
@@ -6487,13 +6510,23 @@ function mcApartarLocal(s, me, du){
   const de=s&&s._historyOwner||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
   try{
     const todos=store.get(key)||{},antes=todos[de];
-    // Un apartado vacío no pisa uno con datos, ni uno viejo al más nuevo.
-    if(s&&(s.accounts||[]).length+(s.expenses||[]).length&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
-      const copia=Object.assign({},s); delete copia._goalSync; delete copia._planSync; delete copia._stateSync;
+    /* Una base que aún no bajó de la nube y está vacía no pisa una copia con datos, ni una vieja a la más
+       nueva. Cuenta cualquier lista: una cartera solo con deudas o metas también se guarda. */
+    const listas=buildEmpty(),algo=!!s&&Object.keys(listas).some(function(k){ return k!=="verNotes"&&Array.isArray(listas[k])&&(s[k]||[]).length>0; });
+    if(s&&!(antes&&antes.borrada)&&(algo||antes&&!s._sinBase)&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
+      const copia=Object.assign({},estadoSinIngestToken(s)),salida=mcBaseSalida(s);
+      delete copia._goalSync; delete copia._planSync; delete copia._stateSync; delete copia._baseSalida;
+      if(salida) copia._baseSalida=salida;
       todos[de]=copia; store.set(key,todos);
     }
   }catch(e){}
+  // El idioma y el tema son del móvil, no de la cartera: no saltan al cambiar de cuenta.
+  const delMovil={}; ["lang","theme"].forEach(function(k){ const v=s&&s.settings&&s.settings[k]; if(v!==undefined) delMovil[k]=v; });
+  // Vuelve quien ya estuvo en este móvil: lo suyo, tal como lo dejó.
+  const suya=du===me?mcApartado(me):null;
+  if(suya&&suya._historyOwner===me) return Object.assign({},suya,{settings:Object.assign({},suya.settings,delMovil)});
   const base=buildEmpty();
+  Object.assign(base.settings,delMovil);
   base.onboarded=!!(s&&s.onboarded); base.tourSeen=!!(s&&s.tourSeen); base.setupHint=false;
   base._historyOwner=du;
   /* INVARIANTE (verif-p2d 3.ª, 04/12/2026): la marca de X no basta para subir a la fila de X. Esta base
@@ -6516,10 +6549,22 @@ function mcEncimaDeDatos(prev, nube, du){
 /* Se aplica a la entrada de `syncFromCloud` y `syncCloudExpenses` (11): lo local de otra cartera se
    aparta ya en la referencia (lo que lean a continuación) y en el estado de React. */
 function mcApartarSiAjeno(ref, set, u, du){
-  if(mcLocalEsDeDatos(ref.current,u,du)) return false;
-  ref.current=mcApartarLocal(ref.current,u,du);
-  set(function(prev){ return mcLocalEsDeDatos(prev,u,du)?prev:mcApartarLocal(prev,u,du); },false);
+  // Las sesiones de bróker de este móvil también tienen dueño (06): se deciden con el estado de antes.
+  if(typeof brkEntra==="function") brkEntra(u,ref.current&&ref.current._historyOwner,du);
+  const paso=function(s){ const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du); return du===u?mcBaseVuelve(l,u):l; };
+  const antes=ref.current,nuevo=paso(antes);
+  if(nuevo===antes) return false;
+  ref.current=nuevo;
+  set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
   return true;
+}
+/* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
+   cartera sigue en pantalla hasta que entre otra y entonces se volvería a apartar (13/12/2026). */
+function mcOlvidaCuenta(de){
+  if(!de||mcSandbox()) return;
+  const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
+  todos[de]={borrada:true}; store.set(key,todos);
+  if(typeof brkOlvida==="function") brkOlvida(de);
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -7176,7 +7221,7 @@ const cloud = (function(){
     // Copia de seguridad diaria del estado COMPLETO (idempotente por día) + poda a 30 días.
     // Best-effort: si la tabla aún no existe (migración 0002 sin aplicar), simplemente falla y se ignora.
     async backupState(uid, data){
-      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync;
+      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync; delete snapshot._baseSalida;
       if(!sb || !uid) return;
       const today=new Date().toISOString().slice(0,10);
       // La invitada solo tiene SELECT e INSERT delegados (0035): si el titular ya hizo la copia de hoy,
@@ -10994,7 +11039,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;
@@ -22634,7 +22679,7 @@ function brkApiSnapshot(res){
    clave + semilla TOTP cifradas en el Keystore para volver a entrar solo. Aquí solo llega la cartera
    en bruto (`update` + `info` de DEGIRO) y se convierte en lo mismo que sale de un fichero, así la
    tarjeta, la vista previa y `brkApiAuto` son las de IBKR/Kraken. Nada pasa por el servidor. */
-function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?p:null; }catch(e){ return null; } }
+function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?(typeof brkPuente==="function"?brkPuente("dg",p):p):null; }catch(e){ return null; } }
 var DG_CODE={ totp:"dg_totp", inapp:"dg_inapp", rejected:"dg_rejected", captcha:"dg_captcha", waf:"rate", bad_input:"dg_input", expired:"expired", no_creds:"expired" };
 function dgCode(o){ return DG_CODE[o]||"dg_net"; }
 /** Estado del móvil → una fila como las de `broker_links`, para que `brkApiEstado` diga lo mismo:
@@ -23145,8 +23190,92 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
+   marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
+   la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
+   las marcas se guardan a nombre de su dueño y vuelven con él, y el puente nativo contesta «sin conectar»
+   a cualquier otra cuenta (`brkPuente`). `cuenta` = de quién son las marcas sueltas de ahora. */
+const BRK_DOC="mc_brk_cuentas";
+let brkDocMem=null;   // solo si el móvil no deja guardar: mejor recordarlo hasta cerrar que enseñar lo ajeno
+function brkDoc(){
+  if(brkDocMem) return brkDocMem;
+  try{ const d=JSON.parse(localStorage.getItem(BRK_DOC)||"null"); return d&&d.cuenta&&d.nativo&&d.guardado?d:null; }catch(e){ return null; }
+}
+function brkDocPon(d){ try{ localStorage.setItem(BRK_DOC,JSON.stringify(d)); brkDocMem=null; }catch(e){ brkDocMem=d; } }
+function brkCuenta(){ const d=brkDoc(); return d?d.cuenta:null; }
+function brkAjeno(k){ const d=brkDoc(); return !!d&&d.nativo[k]!==d.cuenta; }
+function brkNativoDe(k,de){ const d=brkDoc(); if(d){ d.nativo[k]=de; brkDocPon(d); } }
+// Saca las marcas sueltas del móvil y las devuelve. El DNI que dejaban versiones viejas (`_miCid`) no se guarda.
+function brkMarcasFuera(){
+  const r={};
+  try{
+    Object.keys(localStorage).forEach(function(k){
+      if(!/^(mc_tr_phone|_trAuthExpired|_trDeadNotif|_mi[A-Z].*)$/.test(k)) return;
+      if(k!=="_miCid") r[k]=localStorage.getItem(k);
+      localStorage.removeItem(k);
+    });
+  }catch(e){}
+  return r;
+}
+/* Entra `me` (la llama `mcApartarSiAjeno`, antes de que la cartera cambie de dueño). `h` = dueño del
+   estado que había; `du` = dueño de los datos de `me`. Lo de antes de este arreglo, sin marca, es de `h`:
+   si `h` es la cartera compartida de alguien de este móvil, de esa persona. */
+function brkEntra(me, h, du){
+  if(!me) return;
+  let d=brkDoc();
+  if(!d){
+    let de=me;
+    if(h&&h!==me&&h!==du){ const m=mcDatosMapa(); de=m[h]===h?h:(Object.keys(m).find(function(k){ return m[k]===h; })||h); }
+    d={cuenta:de,nativo:{tr:de,mi:de,dg:de},guardado:{}};
+    if(de===me){ brkDocPon(d); return; }
+  }
+  if(d.cuenta===me) return;
+  const salen=brkMarcasFuera(), vuelven=d.guardado[me]||{};
+  if(Object.keys(salen).length) d.guardado[d.cuenta]=salen;
+  delete d.guardado[me]; d.cuenta=me; brkDocPon(d);
+  Object.keys(vuelven).forEach(function(k){ try{ localStorage.setItem(k,vuelven[k]); }catch(e){} });
+  // Lo que ya estuviera pintado (aviso de Cartera, resumen de Ajustes) se relee.
+  const dead=brokerSesionDead();
+  Object.keys(dead).forEach(function(k){ brokerSignalStatus(k,dead[k]); });
+  try{ window.dispatchEvent(new CustomEvent("mc-tr-status")); }catch(e){}
+}
+// Cuenta borrada: sus marcas se van con ella.
+function brkOlvida(de){
+  const d=brkDoc(); if(!d||!de) return;
+  if(d.cuenta===de) brkMarcasFuera();
+  delete d.guardado[de]; brkDocPon(d);
+}
+// Lo que contesta el puente a quien no es el dueño de la sesión guardada.
+const BRK_AJENO={
+  tr:{status:{connected:false}, sync:{ok:false,authExpired:true}, logout:{ok:true}, keepaliveLog:{events:[]}},
+  mi:{status:{saved:false}, login:{status:0,error:"no_creds"}, clear:{ok:true}},
+  dg:{status:{connected:false}, sync:{outcome:"expired"}, logout:{ok:true}, keepaliveLog:{events:[]}}
+};
+// La llamada que deja en el móvil la sesión (o la clave) de quien está dentro: desde ahí es suya.
+const BRK_SUYA={tr:"verify", mi:"save", dg:"login"};
+/* El móvil guarda UNA sesión por bróker: si la otra cuenta conecta la suya, sustituye a la anterior. Con
+   TR, pedir el login ya suelta las cookies de antes (`dropDeadSession`): hasta que se apruebe no es de
+   nadie, para que un cierre a medias no deje la sesión de una a nombre de la otra. */
+function brkPuente(k, real){
+  if(!real||!brkAjeno(k)) return real;
+  const p={}, fijo=BRK_AJENO[k];
+  ["status","login","verify","sync","logout","save","clear","keepaliveLog","keepaliveAck"].forEach(function(n){
+    if(typeof real[n]!=="function") return;
+    p[n]=function(a){
+      if(!brkAjeno(k)) return real[n](a);
+      if(fijo[n]) return Promise.resolve(Object.assign({},fijo[n]));
+      const de=brkCuenta();
+      if(k==="tr"&&n==="login") brkNativoDe(k,null);
+      return Promise.resolve(real[n](a)).then(function(r){
+        if(n===BRK_SUYA[k]&&r&&(r.ok===true||r.outcome==="ok")) brkNativoDe(k,de);
+        return r;
+      });
+    };
+  });
+  return p;
+}
 function miCredsBridge(){
-  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?p:null; }catch(e){ return null; }
+  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
 // o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
 function miReloginPlan(o){
@@ -23189,6 +23318,7 @@ function miSilentRelogin(status){
   const creds=miCredsBridge();
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
+  const de=brkCuenta();
   _miRelogin=Promise.resolve(creds.status()).then(function(s){
     const st=miRelState(), now=Date.now();
     const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
@@ -23201,6 +23331,8 @@ function miSilentRelogin(status){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
     },function(){ return {status:0}; }).then(function(r){
+      // Entró otra cuenta mientras tanto: esos tokens no se suben a la suya.
+      if(brkCuenta()!==de) return {ok:false};
       const oc=miReloginOutcome(r, st.fails);
       info.http=Number(r&&r.status)||(r&&r.otp?202:r&&r.recaptcha?403:r&&r.tokens?200:null);
       if(oc.outcome==="ok"){
@@ -23562,8 +23694,8 @@ function trBridge(){
   try{
     if(typeof window==="undefined") return null;
     const cap=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic;
-    if(cap) return cap;
-    if(window.MiCarteraTR) return window.MiCarteraTR;
+    if(cap) return brkPuente("tr",cap);
+    if(window.MiCarteraTR) return brkPuente("tr",window.MiCarteraTR);
   }catch(e){}
   return null;
 }
@@ -40696,7 +40828,7 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
   const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
   const stateFields=useMemo(function(){
     // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","_stateSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
+    return backupChangedFields(snapshot,current,["_planSync","_stateSync","_baseSalida","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
   },[snapshot,current]);
   const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
   const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
@@ -40787,7 +40919,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="6e724e4b75d810a9824902a94508ce5dad8034dc55a74503e257694420503bbb";
+var _rnSha="2e203a23bdc9444541b3fbca47edeb6b019164cfa676baf281d19e239930fd08";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41716,7 +41848,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
             askText({ title:t("st_delete_acc_pwd"), sub:t("st_delete_acc_pwd_sub"), ph:"••••••••", ok:t("st_delete_acc_ok"), secret:true })
               .then(function(pwd){
                 if(pwd==null) return;
+                const borrada=uid;
                 cloud.deleteAccount(String(pwd)).then(function(){
+                  mcOlvidaCuenta(borrada);
                   showToast(t("st_delete_acc_done"));
                   onClose();
                 }).catch(function(e){ showToast(e&&e.message==="titular_con_miembros"?t("st_delete_acc_members"):errTxt(e)); });
@@ -42256,7 +42390,7 @@ class ErrorBoundary extends React.Component{
     // El detalle del error iba en #5a6b62 (contraste 3,31 sobre este fondo). Va el valor de
     // `--muted-2` del tema oscuro a pelo, no la variable: este fondo es oscuro en TODOS los temas y
     // la variable del claro (#5F6F66) se quedaría corta aquí (revisión externa 234).
-    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
+    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;delete snapshot._baseSalida;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
     return React.createElement("div",{style:wrap},
       React.createElement("div",{style:{fontSize:46}},"🛟"),
       React.createElement("div",{style:{fontWeight:800,fontSize:21,fontFamily:"Fraunces,serif"}}, t("eb_title")),
@@ -49899,10 +50033,11 @@ function App(){
     if(!s || !s.user) return;
     const u=s.user.id,du=cloud.datosUid?cloud.datosUid(s):u;
     if(!sessionRef.current || sessionRef.current.user.id!==u)return;
+    // La puerta común (00-core), antes de preguntar y de leer nada: sin red tampoco se ve lo de otra cuenta.
+    mcApartarSiAjeno(stateRef,set,u,du);
     if(!(opts&&opts.datosVisto)&&typeof cloud.datosMiDueno==="function"&&datosPregunta(s,opts))return;
     // Sin saber de quién es la cartera no se baja: se daría por lista la propia, vacía (p2c, medio 1).
     if(cloud.datosDudoso&&cloud.datosDudoso(u))return;
-    mcApartarSiAjeno(stateRef,set,u,du);   // la puerta común (00-core), antes de leer nada
     const STATE_READ_PLAZO=25000,readSession=sessionRef.current;
     if(cloudPullRef.current&&cloudPullRef.current.owner===u&&cloudPullRef.current.session===readSession){
       const current=cloudPullRef.current;
@@ -50096,8 +50231,9 @@ function App(){
         set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
           /* Cuenta sin fila: lo de aquí pasa a ser suyo (se sube justo debajo), así que se sella ya. Sin el
              sello, la primera sesión entera iba sin dueño y al reabrir ganaba la nube: lo que aún no había
-             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. */
-          const sello=!prev._historyOwner&&(!cloud.datosUid||cloud.datosUid(readSession)===u)&&!mcSinBase(prev,u)?{_historyOwner:u}:null;
+             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. Y con la fila acreditada como ausente, la
+             base vacía de quien entra donde había otra cuenta ya es la buena: con `_sinBase` no subiría nunca. */
+          const sello=(!prev._historyOwner||mcSinBase(prev,u))&&(!cloud.datosUid||cloud.datosUid(readSession)===u)?{_historyOwner:u,_sinBase:undefined}:null;
           return Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
@@ -50545,6 +50681,8 @@ function App(){
     const jobs=[];
     const st=stateRef.current||{};
     const updatedB=[],expiredB=[],soft=[],sinEfectivo=[]; let tried=0;
+    // Lo leído para una cuenta no se apunta en la que haya entrado mientras tanto (13/12/2026).
+    const de=typeof brkCuenta==="function"?brkCuenta():null, otraCuenta=function(){ return typeof brkCuenta==="function"&&brkCuenta()!==de; };
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
@@ -50560,6 +50698,7 @@ function App(){
           tried++; let request;
           try{ request=bridge.sync(); }catch(e){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); return Promise.resolve(); }
           return Promise.resolve(request).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired&&!res.softFail&&!res.wafBlocked){ expiredB.push("Trade Republic"); signalTrDead(); trLogFailure("broker_manual_sync","auth_expired",res.diag,res); return; }
           /* anti-bot/hipo: en automático silencio y se reintenta luego. Pero si lo has pedido TÚ, callarse
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
@@ -50594,12 +50733,14 @@ function App(){
            «MyInvestor está desconectado» y un minuto después Mis bancos lo enseñaba sincronizado.
            Igual que la ficha de MyInvestor (06), se prueba con un sync antes de avisar; solo un
            `authExpired` del sync (o un sync que no se puede hacer) deja el aviso. */
+        if(otraCuenta()) return;
         const bdExpired=!!(r&&r.status==="expired");
         if(!bdExpired && !(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         const cuenta=!bdExpired||opts.manual;   // en automático, lo ya caducado no suma al resumen (como antes)
         if(cuenta) tried++;
         const miDead=function(){ signalMiStatus(true); if(cuenta) expiredB.push("MyInvestor"); };
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired){ miDead(); return; }
           if(bdExpired && !(res&&res.ok&&Array.isArray(res.positions))){ miDead(); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
@@ -50623,6 +50764,7 @@ function App(){
           if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
           tried++;
           return brkSync(l.broker, opts.manual===true).then(function(res){
+            if(otraCuenta()) return;
             if(res&&res.authExpired){ expiredB.push(name); return; }
             const parsed=brkApiSnapshot(res);
             if(!parsed){ if(opts.manual) soft.push(name); return; }
@@ -50733,7 +50875,7 @@ function App(){
         }
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
         // De la cola de cada dueño quedan solo los identificadores: sin ACK, la intención sobrevive al cierre (FIN-11).
-        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_baseSalida:mcBaseSalida(p),_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));},false);
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
@@ -50742,11 +50884,14 @@ function App(){
          TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
          lo apuntado sin cobertura, o justo antes de cerrar, se perdía al reabrir (13/12/2026). Se
          reconoce por la base de esta misma cuenta, que cerrar sesión borra (`_stateSync:null`), no por
-         el nombre del evento, que cambia con el token caducado. */
+         el nombre del evento, que cambia con el token caducado.
+         Volver a entrar con la cuenta que salió, o cambiar a una que ya estuvo aquí, recupera esa base con
+         su estado (`mcApartarSiAjeno`): lo que no llegó a subir sigue siendo lo último suyo. */
+      const vuelve=!!login&&mcApartarSiAjeno(stateRef,set,s.user.id,cloud.datosUid?cloud.datosUid(s):s.user.id);
       const local=stateRef.current,base=local&&local._stateSync;
-      const reabre=!prev&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
+      const reabre=(!prev||vuelve)&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
       if(login) syncFromCloud(s, {freshLogin:!reabre,
-        dropTx:!!prev});
+        dropTx:!!prev&&!reabre});
     });
     return ()=>{ alive=false;clearTimeout(resumeTimer);resumePull=null;cloudPullRef.resume=null;
       // Un vuelo que termina tras desmontar no conserva autoridad para releer ni escribir.
