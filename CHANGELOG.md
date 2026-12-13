@@ -1,3 +1,12 @@
+## [4.26.300] — 2026-12-13 · Candidata de beta: la app vuelve a abrir con el WebView 113
+
+- **La app no abría con ICU 72 (WebView y Chromium 113)**: pintaba «Algo se ha torcido · Invalid time value» nada más entrar. `Intl` con «en-CA» escribe ahí el mes como «12/2026» en vez de «2026-12»; al partirlo por «-» salía NaN e `inicioDeMesMs` lanzaba RangeError. Toda fecha de `Intl` con la que se calcula pasa ahora por `mcIsoDe` (01), que lee las piezas de `formatToParts` si el texto no viene ya en ISO (leerlas siempre encarecía el arranque: con 5.000 gastos y CPU a x6, de unos 250 a unos 430 ms de cálculo de fechas; así queda como en la 4.26.299). Comprobado en un Chromium 113.0.5672.53 real: la 4.26.299 falla e Inicio, Gastos, Plan, Cartera y «Pregúntame» funcionan en la 4.26.300.
+- **El mismo fallo en el servidor (en fuente, SIN DESPLEGAR)**: `isoDe` en `_shared/presupuesto.ts`. Queda `ingest/widget.ts` (`tomorrow`), que parte el texto igual y fallaría si el servidor llevara ICU 72.
+- **«Pregúntame» en catalán**: «Quins rebuts em falten?» no casaba, porque la expresión solo admitía «rebut» en singular, y salía la guía general.
+- **Lo que queda del presupuesto, si no es un número**: podía decir «Te quedan NaN €», o 0 € si el resumen fallaba. Ahora dice «—» y por qué (`help_cue_budget_unknown`). Es un seguro: no se conoce un estado real que llegue ahí.
+- **Prueba**: `tests/fecha-icu72` impone el texto de ICU 72 sobre el `Intl` de la máquina y exige el mismo resultado que con el de hoy (21 casos, cliente y servidor).
+- Huellas: en web cambian 146, todas por sumar `mcIsoDe`, y entre ellas las trece tandas vivas con guion a mano (todas leen el mes), que vuelven a pedir revisión; en servidor, seis ya retiradas, por `presupuesto.ts`; en nativo, ninguna. Sin APK nueva: `versionCode` sigue en la 70.
+
 ## [4.26.299] — 2026-12-13 · Candidata de beta: «Pregúntame» dice la misma cifra que Inicio
 
 - **«Pregúntame» redondeaba (s22)**: decía «290 €» con 289,80 € a la vista en Inicio. Usa `cycleMoney`, la función de Inicio, en lo que queda del presupuesto, los recibos pendientes y el saldo de una cuenta. Solo sigue redondeada la previsión de fin de mes, que es una estimación y lo dice («unos…»).

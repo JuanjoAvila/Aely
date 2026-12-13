@@ -11487,6 +11487,9 @@ const MC_TZ="Europe/Madrid";
    app no abría (auditoría, 13/12/2026). Las piezas de `formatToParts` no cambian: toda fecha de Intl
    con la que se calcule pasa por aquí. Espejo en supabase/functions/_shared/presupuesto.ts. */
 function mcIsoDe(fmt, when){
+  // Leer las piezas cuesta el doble que el texto y al abrir se llama dos veces por gasto: si el texto ya
+  // viene en ISO, como en cualquier móvil al día, vale tal cual. Con ICU 72 no casa y van las piezas.
+  const s=fmt.format(when); if(/^\d{4}-\d\d(-\d\d)?$/.test(s)) return s;
   const p=fmt.formatToParts(new Date(when)); let y="", m="", d="";
   for(let i=0;i<p.length;i++){
     if(p[i].type==="year") y=p[i].value; else if(p[i].type==="month") m=p[i].value; else if(p[i].type==="day") d=p[i].value;
@@ -40762,7 +40765,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="a252f99ac03959b1e17feb42a8da07bed0c6aab10d54a678238ca9d59f4c3b31";
+var _rnSha="c5e6af42795b68a6f5e24623dd297df0027b8c3217f995257c0cfd5553b24da4";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

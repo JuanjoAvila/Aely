@@ -7436,6 +7436,26 @@ test("Integra 4.26.299: registro intacto, de las tandas vivas solo cambia beta-2
   };
   assert.equal(capa("beta-248",sinFecha,"web"),capa("beta-248",antes,"web"),"beta-248: sin el cambio de la fecha, la huella de antes");
 });
+// 4.26.300 (13/12/2026): sobre la 4.26.299, la app vuelve a abrir con ICU 72. `mcIsoDe` (01) entra en los lectores del mes, del día
+// de Madrid y del patrimonio: los alcances que llegan a ella la suman al final. El resto del cambio es «Pregúntame» y el servidor.
+const sourceBeta299=sourceAt("3453cb2ce07950e80389649a5af52ccbe47aa3b8"),sourceRama300=sourceAt("c31ac38e25308398358988b8b8d5f6cb9b472e12");
+test("Integra 4.26.300: el registro solo suma mcIsoDe al final de 146 alcances y declara las huellas que mueve la fecha sin partir texto",()=>{
+  const antes=f=>nl(sourceBeta299(f)),source=f=>nl(sourceRama300(f)),viejo=JSON.parse(antes("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  const suma=[{file:"src/modules/01-i18n.js",function:"mcIsoDe"}];
+  const fns=logicFunctions(source),suman=Object.keys(registro).filter(id=>registro[id].web.length!==viejo[id].web.length);
+  for(const id of Object.keys(registro))assert.deepEqual(registro[id],suman.includes(id)?{...viejo[id],web:viejo[id].web.concat(suma)}:viejo[id],id+": lo de la 299 intacto y delante");
+  for(const id of suman)assert.ok(scopeDependencies(registro[id],source,fns).some(fn=>fn.name==="mcIsoDe"),id+": suma mcIsoDe sin leerla");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,antes,viejo,c)!==capa(id,source,registro,c)),huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  const web=cambian("web"),edge=cambian("edge"),vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual([suman.length,huella(suman)],[146,"d650b4ebbe9e73d53404d14a5b17b10c0dcac531f3905e1aebd616d62348ebea"],"la lista exacta de alcances que suman");
+  assert.deepEqual(web,suman,"web: cambian esos 146 y ninguno más");
+  assert.deepEqual(cambian("native"),[],"nativo intacto");
+  assert.deepEqual(edge,["tr-iguales-ordinal","recibo-cargo-en-gastos","compras-identicas-ids","compras-pendientes-otro-dia","gastos-dos-bancos","gastos-renombrar-otro-banco"],"servidor: las seis que leen `presupuesto.ts`");
+  assert.deepEqual(vivas.filter(id=>!web.includes(id)),[],"las trece tandas con guion a mano vuelven a pedir revisión: todas leen el mes");
+  assert.equal(vivas.length,13);
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");

@@ -1,5 +1,49 @@
 [
   {
+    "v": "4.26.300",
+    "d": "2026-12-13",
+    "t": {
+      "es": "La app vuelve a abrir en móviles sin actualizar",
+      "en": "The app opens again on phones that are not up to date",
+      "ca": "L’app torna a obrir-se en mòbils sense actualitzar"
+    },
+    "items": {
+      "es": [
+        "La app vuelve a abrir en móviles con el navegador interno sin actualizar: en algunos salía «Algo se ha torcido» al entrar.",
+        "«Pregúntame» entiende en catalán la pregunta por tus recibos en plural: «Quins rebuts em falten?».",
+        "Si «Pregúntame» no puede saber lo que te queda del presupuesto, pone «—» y te dice por qué."
+      ],
+      "en": [
+        "The app opens again on phones whose built-in browser is not up to date: on some of them an error screen appeared on opening.",
+        "«Ask me» understands the question about your bills in the plural in Catalan: «Quins rebuts em falten?».",
+        "If «Ask me» cannot tell what is left of your budget, it shows «—» and says why."
+      ],
+      "ca": [
+        "L’app torna a obrir-se en mòbils amb el navegador intern sense actualitzar: en alguns sortia una pantalla d’error en entrar.",
+        "«Pregunta’m» entén la pregunta pels teus rebuts en plural: «Quins rebuts em falten?».",
+        "Si «Pregunta’m» no pot saber què et queda del pressupost, posa «—» i et diu per què."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Cierra la app del todo y vuelve a abrirla. Pasa por Inicio, Gastos, Plan y Cartera. BIEN: las cuatro se abren y con las cifras de siempre. MAL: sale «Algo se ha torcido» o una cifra ha cambiado sola.",
+        "En «?», arriba en Inicio, escribe en catalán «Quins rebuts em falten?». BIEN: te habla de tus recibos pendientes, o dice que no hay ninguno. MAL: contesta otra cosa.",
+        "En «?», pregunta «¿Cuánto me queda este mes?». BIEN: dice la misma cifra que Inicio. MAL: dice otra, o pone «—» con la cifra a la vista en Inicio."
+      ],
+      "en": [
+        "Close the app completely and open it again. Go through Home, Expenses, Plan and Portfolio. RIGHT: all four open with the usual figures. WRONG: an error screen appears or a figure has changed on its own.",
+        "In «?», at the top of Home, type in Catalan «Quins rebuts em falten?». RIGHT: it tells you about your pending bills, or says there are none. WRONG: it answers something else.",
+        "In «?», ask «How much do I have left this month?». RIGHT: it gives the same figure as Home. WRONG: it gives another one, or shows «—» while Home shows the figure."
+      ],
+      "ca": [
+        "Tanca l’app del tot i torna-la a obrir. Passa per Inici, Despeses, Pla i Cartera. BÉ: totes quatre s’obren i amb les xifres de sempre. MALAMENT: surt una pantalla d’error o una xifra ha canviat sola.",
+        "A «?», a dalt a Inici, escriu «Quins rebuts em falten?». BÉ: et parla dels teus rebuts pendents, o diu que no n’hi ha cap. MALAMENT: contesta una altra cosa.",
+        "A «?», pregunta «Quant em queda aquest mes?». BÉ: diu la mateixa xifra que Inici. MALAMENT: en diu una altra, o posa «—» amb la xifra a la vista a Inici."
+      ]
+    }
+  },
+  {
     "v": "4.26.299",
     "d": "2026-12-13",
     "t": {
