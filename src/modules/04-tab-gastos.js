@@ -1605,14 +1605,16 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const subARecibos=function(sp, amtTxt){
     const useAmt=parseFloat(String(amtTxt).replace(",","."))||sp.amount;
     const acc=(state.accounts||[]).find(function(a){ return accRole(a)==="fijos"; })||(state.accounts||[]).find(function(a){ return accRole(a)==="ambos"; });
+    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
+    const ent=(acc&&acc.ent)||((state.accounts||[]).length?"sabadell":"sin_banco");
     // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.
     // Con su periodo: un anual apuntado «al mes» contaría doce veces lo que se paga (237).
     const f0=parseDate(sp.ult[0].e.date), freq=sp.per==="semana"?"semana":sp.per==="anio"?"anual":"mes";
-    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:(acc&&acc.ent)||"sabadell" });
+    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:ent });
     if(freq==="anual") it.months=[f0.getMonth()+1];
     const dd=f0.getDate(); if(freq!=="semana"&&dd>=1&&dd<=31) it.day=dd;
     set(function(s){ return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
-    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf((acc&&acc.ent)||"sabadell").label}));
+    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf(ent).label}));
   };
   const subBaja=function(sp){
     return askConfirm({title:tf("gv5_sub_baja_q",{n:sp.name}), sub:t("gv5_sub_baja_sub"), ok:t("gv5_sub_baja_si")}).then(function(ok){

@@ -3233,7 +3233,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   },[open]);
   if(!open) return null;
   const banks=Array.from(new Set((state.accounts||[]).map(function(a){ return a.ent; }).filter(Boolean)));
-  if(!banks.length) banks.push("sabadell");
+  if(!banks.length) banks.push("sin_banco");
   const billBanks=(state.accounts||[]).filter(function(a){
     const r=accRole(a); return r==="fijos"||r==="ambos"||!a.role;
   });
@@ -3248,7 +3248,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     openerRef.current=document.activeElement;
     setSavedBill(null);
     if(!simple&&(kind==="fixed"||kind==="oneoff"||kind==="flow")){ setPasos({mode:"add",once:kind==="oneoff",flujo:kind==="flow",nombre:nombre||"",n:Date.now()}); return; }
-    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sabadell",kind:kind||"fixed",
+    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sin_banco",kind:kind||"fixed",
       month:cm, year:cy, flowKind:"income"});
     setAddStep("what");
   };
@@ -3901,7 +3901,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     // Con el mes en curso marcado (y desactivado) el −/+ daba el día 32 (beta, 31/10/2026).
     // «Añadir "x" como recibo» desde el buscador de Tus recibos llega con el nombre puesto.
     if(!edit) return {name:nombre||"",category:"",amount:"",variable:false,mode:once?"once":"rec",freq:"mes",months:[],day:null,
-      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sabadell",reparto:[],
+      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sin_banco",reparto:[],
       fk:"income",when:"",to:null};
     if(kind==="flow"){
       const ms=Array.isArray(it.months)?it.months.slice().sort(function(a,b){ return a-b; }):[];

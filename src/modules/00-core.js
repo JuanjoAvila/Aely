@@ -1133,7 +1133,10 @@ const ENT = {
   // Sobre de billetes (tanda 6): nunca Open Banking, no es gasto diario.
   efectivo:       { label:"Efectivo",       mono:"€",  color:"#8FA89A" },
 };
-const entOf = (id)=> ENT[id] || { label:id, mono:"··", color:"#8FA89A" };
+/* «sin_banco»: el recibo o la deuda que se apunta sin tener aún ninguna cuenta. Antes nacía en «Sabadell»,
+   inventado y guardado (primer día, 13/12/2026). Va escrito y no vacío porque los motores leen una cuenta
+   vacía como Sabadell (lo de antes), y fuera de ENT para que ningún selector lo ofrezca como banco. */
+const entOf = (id)=> ENT[id] || { label:id==="sin_banco"?t("sv_sin_banco"):id, mono:"··", color:"#8FA89A" };
 /* BOLSAS DE AHORRO. `state.aportaciones` sigue siendo la ÚNICA lista (el ahorro al mes es su suma); cada fila puede llevar
    `bolsa`: "emergencia", "inversion" o "propia" (una bolsa que añade el usuario, con su `name`). Sin marca —todo lo de antes—
    es «otros»: no se migra ni se reescribe nada, y un móvil con la versión anterior sigue sumando lo mismo. */

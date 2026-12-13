@@ -67,6 +67,12 @@ try{
       equal(d.asOf,sample.month-(day===1?2:3),tz+": ancla ajustada a cuotas previas");
       equal(Object.hasOwn(d,"startDay"),false,"cuotas previas no acreditan nacimiento diario");
     }
+    // Sin día tecleado (13/12/2026): el 1 lo pone la app, así que no da por cobrada la cuota de este mes.
+    const sinDia=manual(c,{day:""});
+    equal(cents(c.debtBalance(sinDia)),100000,tz+": sin día, debe lo que se apuntó");
+    equal(c.debtPaidCount(sinDia),0,tz+": sin día, ninguna cuota pagada");
+    equal(sinDia.asOf,sample.month+1,tz+": sin día, la primera cuota el mes que viene");
+    equal(manual(c,{day:"",paid:"3"}).asOf,sample.month-2,tz+": sin día y con cuotas previas, como antes");
     const open=manual(c,{months:""});
     equal(cents(c.debtBalance(open)),100000,tz+": sin plazo no cobra cuota del mismo mes");
     equal(Object.hasOwn(open,"startDay"),false,"sin plazo no inventa nacimiento");
