@@ -5,7 +5,7 @@
 - **Widget de Mi ciclo con ICU 72 (s23; en fuente, SIN DESPLEGAR)**: `tomorrow` en `ingest/widget.ts` saca el día de `isoDe` en vez de partir el texto de `Intl`. Era lo que quedaba pendiente en la 4.26.300.
 - **Documento**: `docs/AMENAZAS.md`, filas 6 a 9, al día con lo desplegado el 13/12 y los frenos reales de cada función.
 - **Pruebas**: `e2e/broker-429` abre las fichas con el freno simulado (MyInvestor en los tres idiomas, y Kraken); `errtxt-alta`, `fecha-icu72` y `myinvestor-sync-outcomes` suman sus casos.
-- Huellas: en web cambian 53, por `errTxt` y la ficha de MyInvestor, y entre ellas cinco de las trece tandas vivas con guion a mano (beta-243, 245, 246, 247 y 248), que vuelven a pedir revisión; en servidor, nueve ya retiradas; en nativo, ninguna. Sin APK nueva: `versionCode` sigue en la 70.
+- Huellas: en web cambian 53, por `errTxt` y la ficha de MyInvestor, y entre ellas cinco de las trece tandas vivas con guion a mano (beta-243, 245, 246, 247 y 248), que vuelven a pedir revisión; en servidor, nueve ya retiradas; en nativo, ninguna. El alcance `myinvestor-contador-a-cero` suma lo que ahora lee la ficha (`errTxt`, `bankRateLimited`, `mcSinRed` y sus dos datos). Sin APK nueva: `versionCode` sigue en la 70.
 
 ## [4.26.300] — 2026-12-13 · Candidata de beta: la app vuelve a abrir con el WebView 113
 

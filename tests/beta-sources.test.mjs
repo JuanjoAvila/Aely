@@ -7457,11 +7457,14 @@ test("Integra 4.26.300: el registro solo suma mcIsoDe al final de 146 alcances y
   assert.equal(vivas.length,13);
 });
 // 4.26.301 (13/12/2026): sobre la 4.26.300 publicada, los brókers explican el 429 (`errTxt` en 00 y las fichas de 06). El tope de
-// `myinvestor-sync` y el día del widget en `ingest` van en fuente, sin desplegar. El registro no se toca.
-const sourceBeta300=sourceAt("349787de7dcb96b88fd3117cedb966777ae053d6"),sourceRama301=sourceAt("ccc328ac32e15d9bfc541015de6580f94b7b0f79");
-test("Integra 4.26.301: registro intacto y declaradas las huellas que mueven el 429 de los brókers y el día del widget",()=>{
+// `myinvestor-sync` y el día del widget en `ingest` van en fuente, sin desplegar. La ficha
+// de MyInvestor lee ahora `errTxt` y `bankRateLimited`: su alcance suma al final lo que eso arrastra.
+const sourceBeta300=sourceAt("349787de7dcb96b88fd3117cedb966777ae053d6"),sourceRama301=sourceAt("e6130b6ffa3911a2d836eb4997602ee0118e8bb3");
+test("Integra 4.26.301: el registro solo crece en myinvestor-contador-a-cero y declara las huellas que mueven el 429 de los brókers y el día del widget",()=>{
   const antes=f=>nl(sourceBeta300(f)),source=f=>nl(sourceRama301(f)),viejo=JSON.parse(antes("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
-  assert.deepEqual(registro,viejo,"el registro publicado en la 300, sin tocar");
+  const mi="myinvestor-contador-a-cero",core="src/modules/00-core.js";
+  const suma=["errTxt","bankRateLimited","mcSinRed"].map(f=>({file:core,function:f})).concat(["_redVivaAt","_redVivaPend"].map(d=>({file:core,data:d})));
+  assert.deepEqual(registro,{...viejo,[mi]:{...viejo[mi],web:viejo[mi].web.concat(suma)}},"lo publicado en la 300, intacto y delante");
   const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
   const cambian=(c,con=source)=>Object.keys(registro).filter(id=>capa(id,antes,c)!==capa(id,con,c));
   const web=cambian("web"),edge=cambian("edge"),vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
