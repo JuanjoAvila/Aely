@@ -255,4 +255,18 @@ CONDICIONADA, lector de avisos (iría en «Gastos»)
 • Si hi dones permís, Fuvy llegeix els avisos de pagament de Google Wallet i Trade Republic i apunta la despesa per tu. El text d'aquests avisos s'envia al nostre servidor per fer-ho.
 ```
 
-@@EVID@@
+## De dónde sale cada afirmación
+
+| Afirmación | Prueba |
+|---|---|
+| Patrimonio, presupuesto, al día, próximos cargos, recibos, cuentas, bienes, «Pregúntame» | se ven en las capturas |
+| Deudas y metas | Plan; `18-plan-deudas-metas.js` |
+| Sugerir categoría · límites | `00-core.js:1045` · `04-tab-gastos.js:1514` |
+| Suscripciones | Gastos → Suscripciones; `e2e/gastos-suscripciones-deteccion.spec.mjs` |
+| Ficheros Revolut, DEGIRO, IBKR | `e2e/revolut-csv-import`, `degiro-import`, `ibkr-import` |
+| Hogar · modo viaje | `privacy.html` («saldos que compartes») · `19-viaje.js:24` |
+| Idiomas · temas | `public/i18n/` · `01-i18n.js:4847` |
+| Widget · huella | `AndroidManifest.xml:60` · `00-core.js:6614` |
+| OpenAI solo la pregunta, nube en la UE, sin venta de datos | `privacy.html` |
+| Sin anuncios | `DATA-SAFETY.md` (sin `AD_ID` ni SDK de publicidad) |
+| Descargar · borrar cuenta · diagnóstico | `10-app-components.js:3264` · `00-core.js:3156` · `00-core.js:500` |
