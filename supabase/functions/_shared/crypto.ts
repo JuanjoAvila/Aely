@@ -3,6 +3,9 @@
 // AES-256-GCM con clave en TOKEN_ENCRYPTION_KEY (32 bytes, base64).
 // Formato almacenado: enc:v1:<base64(iv(12) + ciphertext+tag)>
 // Retrocompat: valores sin prefijo se tratan como plaintext (migración gradual).
+// Rotación: se cifra SIEMPRE con TOKEN_ENCRYPTION_KEY; TOKEN_ENCRYPTION_KEY_OLD (opcional) solo
+// sirve para leer lo anterior mientras se recifra. El prefijo no cambia: el código desplegado
+// antes tomaría otro por texto en claro y lo mandaría al banco. Pasos en docs/SETUP-SUPABASE.md.
 // ============================================================
 
 const PREFIX = "enc:v1:";
@@ -20,11 +23,13 @@ function bytesToB64(bytes: Uint8Array): string {
   return btoa(s);
 }
 
-async function loadKey(): Promise<CryptoKey | null> {
-  const keyB64 = Deno.env.get("TOKEN_ENCRYPTION_KEY");
+// El error nombra el secreto que está mal, nunca su valor.
+async function loadKey(nombre = "TOKEN_ENCRYPTION_KEY"): Promise<CryptoKey | null> {
+  const keyB64 = Deno.env.get(nombre);
   if (!keyB64) return null;
-  const raw = b64ToBytes(keyB64);
-  if (raw.length !== 32) throw new Error("TOKEN_ENCRYPTION_KEY debe ser 32 bytes en base64");
+  let raw: Uint8Array | null = null;
+  try { raw = b64ToBytes(keyB64); } catch { /* no es base64: mismo error que un largo malo */ }
+  if (!raw || raw.length !== 32) throw new Error(nombre + " debe ser 32 bytes en base64");
   const keyBytes = new Uint8Array(raw);
   return crypto.subtle.importKey("raw", keyBytes, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
@@ -73,16 +78,33 @@ export async function encryptSecret(plaintext: string | null | undefined): Promi
   return PREFIX + bytesToB64(combined);
 }
 
-export async function decryptSecret(stored: string | null | undefined): Promise<string | null> {
-  if (stored == null || stored === "") return stored ?? null;
-  if (!stored.startsWith(PREFIX)) return stored;
+async function abrir(stored: string): Promise<{ texto: string; conVieja: boolean }> {
   const key = await loadKey();
   if (!key) throw new Error("TOKEN_ENCRYPTION_KEY requerida para descifrar secretos");
   const combined = b64ToBytes(stored.slice(PREFIX.length));
   const iv = combined.slice(0, 12);
   const data = combined.slice(12);
-  const dec = await crypto.subtle.decrypt({ name: "AES-GCM", iv }, key, data);
-  return new TextDecoder().decode(dec);
+  const con = async (k: CryptoKey) =>
+    new TextDecoder().decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv }, k, data));
+  try { return { texto: await con(key), conVieja: false }; } catch (e) {
+    // GCM autentica: un dato manipulado tampoco abre con la anterior, así que probarla no lo cuela.
+    const vieja = await loadKey("TOKEN_ENCRYPTION_KEY_OLD");
+    if (!vieja) throw e;
+    return { texto: await con(vieja), conVieja: true };
+  }
+}
+
+export async function decryptSecret(stored: string | null | undefined): Promise<string | null> {
+  if (stored == null || stored === "") return stored ?? null;
+  if (!stored.startsWith(PREFIX)) return stored;
+  return (await abrir(stored)).texto;
+}
+
+/* ¿Este valor guardado depende todavía de la clave anterior? Sin rotación en marcha no se
+   descifra nada. Lanza si no lo abre ninguna de las dos. */
+export async function cifradoConClaveVieja(stored: string | null | undefined): Promise<boolean> {
+  if (!stored || !stored.startsWith(PREFIX) || !Deno.env.get("TOKEN_ENCRYPTION_KEY_OLD")) return false;
+  return (await abrir(stored)).conVieja;
 }
 
 /* ¿Se puede cifrar AHORA? Los brókers (0031) no guardan nada sin cifrar, con o sin
