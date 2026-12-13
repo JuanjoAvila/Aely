@@ -79,6 +79,15 @@ assert.equal(ctx.helpCashWantsAccounts("where do I withdraw cash?"),false);
   assert.equal(unk.cue,"help_cue_end_unknown");
   const one=ctx.helpAnswerFromSnap("next_bills",{pendingCount:1,pendingTotal:40});
   assert.equal(one.cue,"help_cue_next_bills_one");
+  // Un total que no es un número no son cero euros: se dice «—» y por qué (revisión de s22, 13/12/2026).
+  for(const total of [NaN,null,undefined,Infinity,"x"]) for(const n of [1,2]){
+    const sin=ctx.helpAnswerFromSnap("next_bills",{pendingCount:n,pendingTotal:total});
+    assert.equal(sin.cue,"help_cue_next_bills_unknown",String(total));
+    assert.deepEqual({...ctx.helpFormatVars(sin.vars)},{n:String(n),x:"—"});
+  }
+  assert.equal(ctx.helpFormatVars(ctx.helpAnswerFromSnap("next_bills",{pendingCount:null,pendingTotal:NaN}).vars).n,"—");
+  assert.equal(ctx.helpAnswerFromSnap("next_bills",{pendingCount:0,pendingTotal:0}).cue,"help_cue_next_bills_none");
+  assert.equal(ctx.helpAnswerFromSnap("next_bills",ctx.helpSnap({},{pendingThisMonth:NaN})).cue,"help_cue_next_bills_unknown");
   const b=ctx.helpAnswerFromSnap("account_balance",{balances:{sabadell:1234},balanceCounts:{sabadell:1}},"sabadell");
   assert.equal(b.cue,"help_cue_balance");
   assert.equal(b.vars.x,1234);

@@ -60,3 +60,22 @@ for (const [lang, pregunta, resto] of [
     expect(dicho).toContain("600 €");
   });
 }
+
+// Un total que no es un número salía como «2 recibos por 0 €»: un cero que nadie ha calculado.
+for (const [lang, pregunta, dice] of [
+  ["es", "¿Qué recibos me faltan?", "Recibos pendientes este mes: 2. Total: —, porque hay un importe que no puedo leer."],
+  ["en", "What bills are left this month?", "Pending bills this month: 2. Total: —, because there is an amount I cannot read."],
+  ["ca", "Quin rebut em queda?", "Rebuts pendents aquest mes: 2. Total: —, perquè hi ha un import que no puc llegir."],
+]) {
+  test("Pregúntame dice «—» y por qué si el total de recibos no es un número · " + lang, async ({ page }) => {
+    await abre(page, lang);
+    await page.evaluate(() => { window.pendingBillsSummary = () => ({ count: 2, total: NaN }); });
+    await page.locator(".aely-help-entry-mini").first().click();
+    const hoja = page.getByRole("dialog");
+    await hoja.locator("input,textarea").first().fill(pregunta);
+    await hoja.locator(".aely-help-send").click();
+    const dicho = await hoja.getByRole("status").innerText();
+    expect(dicho).toContain(dice);
+    expect(dicho).not.toContain("0 €");
+  });
+}

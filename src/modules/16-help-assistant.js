@@ -10,7 +10,7 @@ const HELP_TOPICS=[
   {id:"receipts",title:"help_receipts",body:"help_receipts_body",cue:"help_cue_receipts",actions:["receipts","banks"]}
 ];
 const HELP_ACTION_LABELS={cash:"help_open_cash",accounts:"help_open_accounts",goals:"help_open_goals",debts:"help_open_debts",banks:"help_open_banks",expenses:"help_open_expenses",history:"help_open_history",receipts:"help_open_receipts",settings:"settings"};
-const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
+const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_next_bills_unknown","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
 const HELP_INTENTS=["budget_left","next_bills","end_of_month","account_balance"];
 /* Ents reales del catálogo (misma clave que state.accounts[].ent). */
 const HELP_BANKS=["sabadell","caixabank","revolut","trade_republic","myinvestor","efectivo","other"];
@@ -121,12 +121,13 @@ function helpSnap(state, totals){
       var pending=pendingBillsSummary(state,cm,cy,today);
       pendN=pending.count; pendTot=pending.total;
     }else if(totals.pendingThisMonth!=null){
-      pendTot=Number(totals.pendingThisMonth)||0;
-      pendN=pendTot>0?1:0;
+      pendTot=Number(totals.pendingThisMonth);
+      pendN=pendTot>0?1:pendTot<=0?0:null;
     }
   }catch(e2){
-    pendTot=Number(totals.pendingThisMonth)||0;
-    pendN=pendTot>0?1:0;
+    // Sin resumen ni total no se sabe si queda algo: `null`, no «cero recibos».
+    pendTot=totals.pendingThisMonth==null?null:Number(totals.pendingThisMonth);
+    pendN=pendTot==null?null:pendTot>0?1:pendTot<=0?0:null;
   }
   var bals={}, balsCount={};
   try{
@@ -202,7 +203,9 @@ function helpAnswerFromSnap(intent, snap, bank){
   }
   if(intent==="next_bills"){
     var n=snap.pendingCount==null?null:(Number(snap.pendingCount)||0);
-    var tot=Number(snap.pendingTotal)||0;
+    var tot=snap.pendingTotal==null?NaN:Number(snap.pendingTotal);
+    // Un total que no es un número no son cero euros: decía «2 recibos por 0 €» (revisión de s22, 13/12/2026).
+    if(!isFinite(tot)&&n!==0) return {cue:"help_cue_next_bills_unknown",action:"receipts",vars:{n:n==null?"—":n,x:"—"}};
     if(!(tot>0)&&!(n>0)) return {cue:"help_cue_next_bills_none",action:"receipts",vars:null};
     if(!(n>0)) return {cue:"help_cue_next_bills_amount",action:"receipts",vars:{x:tot,moneyX:true}};
     if(n===1) return {cue:"help_cue_next_bills_one",action:"receipts",vars:{n:1,x:tot,moneyX:true}};
