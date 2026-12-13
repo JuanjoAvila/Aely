@@ -70,6 +70,8 @@ const foto = (page) => page.evaluate(() => ({
   saldos: MC_ASIST.st.current.accounts.map((a) => eur(saldoCuentaMostrada(a, insumosSaldoGasto(MC_ASIST.st.current)))),
   movil: [localStorage.getItem("micartera_v3"), localStorage.getItem("micartera_v3_exp")],
   subidas: (window.__e2eUpdates || []).length,
+  // El estado entero sube por otro camino que las filas: sin contarlo, una subida al preguntar salía verde.
+  subidasEstado: window.__e2eStateWrites || 0,
 }));
 /* Qué ha cambiado: «lista/id» en gastos, recibos y deudas, y el nombre a secas en lo demás. Lo que
    empieza por «_» son los sellos que pone cada guardado, no contenido de la cartera; `pr6Fotos` es la
