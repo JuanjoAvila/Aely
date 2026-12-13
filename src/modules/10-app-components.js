@@ -3331,7 +3331,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
             askText({ title:t("st_delete_acc_pwd"), sub:t("st_delete_acc_pwd_sub"), ph:"••••••••", ok:t("st_delete_acc_ok"), secret:true })
               .then(function(pwd){
                 if(pwd==null) return;
+                const borrada=uid;
                 cloud.deleteAccount(String(pwd)).then(function(){
+                  mcOlvidaCuenta(borrada);
                   showToast(t("st_delete_acc_done"));
                   onClose();
                 }).catch(function(e){ showToast(e&&e.message==="titular_con_miembros"?t("st_delete_acc_members"):errTxt(e)); });

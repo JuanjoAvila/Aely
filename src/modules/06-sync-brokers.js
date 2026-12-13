@@ -109,8 +109,92 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
+   marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
+   la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
+   las marcas se guardan a nombre de su dueño y vuelven con él, y el puente nativo contesta «sin conectar»
+   a cualquier otra cuenta (`brkPuente`). `cuenta` = de quién son las marcas sueltas de ahora. */
+const BRK_DOC="mc_brk_cuentas";
+let brkDocMem=null;   // solo si el móvil no deja guardar: mejor recordarlo hasta cerrar que enseñar lo ajeno
+function brkDoc(){
+  if(brkDocMem) return brkDocMem;
+  try{ const d=JSON.parse(localStorage.getItem(BRK_DOC)||"null"); return d&&d.cuenta&&d.nativo&&d.guardado?d:null; }catch(e){ return null; }
+}
+function brkDocPon(d){ try{ localStorage.setItem(BRK_DOC,JSON.stringify(d)); brkDocMem=null; }catch(e){ brkDocMem=d; } }
+function brkCuenta(){ const d=brkDoc(); return d?d.cuenta:null; }
+function brkAjeno(k){ const d=brkDoc(); return !!d&&d.nativo[k]!==d.cuenta; }
+function brkNativoDe(k,de){ const d=brkDoc(); if(d){ d.nativo[k]=de; brkDocPon(d); } }
+// Saca las marcas sueltas del móvil y las devuelve. El DNI que dejaban versiones viejas (`_miCid`) no se guarda.
+function brkMarcasFuera(){
+  const r={};
+  try{
+    Object.keys(localStorage).forEach(function(k){
+      if(!/^(mc_tr_phone|_trAuthExpired|_trDeadNotif|_mi[A-Z].*)$/.test(k)) return;
+      if(k!=="_miCid") r[k]=localStorage.getItem(k);
+      localStorage.removeItem(k);
+    });
+  }catch(e){}
+  return r;
+}
+/* Entra `me` (la llama `mcApartarSiAjeno`, antes de que la cartera cambie de dueño). `h` = dueño del
+   estado que había; `du` = dueño de los datos de `me`. Lo de antes de este arreglo, sin marca, es de `h`:
+   si `h` es la cartera compartida de alguien de este móvil, de esa persona. */
+function brkEntra(me, h, du){
+  if(!me) return;
+  let d=brkDoc();
+  if(!d){
+    let de=me;
+    if(h&&h!==me&&h!==du){ const m=mcDatosMapa(); de=m[h]===h?h:(Object.keys(m).find(function(k){ return m[k]===h; })||h); }
+    d={cuenta:de,nativo:{tr:de,mi:de,dg:de},guardado:{}};
+    if(de===me){ brkDocPon(d); return; }
+  }
+  if(d.cuenta===me) return;
+  const salen=brkMarcasFuera(), vuelven=d.guardado[me]||{};
+  if(Object.keys(salen).length) d.guardado[d.cuenta]=salen;
+  delete d.guardado[me]; d.cuenta=me; brkDocPon(d);
+  Object.keys(vuelven).forEach(function(k){ try{ localStorage.setItem(k,vuelven[k]); }catch(e){} });
+  // Lo que ya estuviera pintado (aviso de Cartera, resumen de Ajustes) se relee.
+  const dead=brokerSesionDead();
+  Object.keys(dead).forEach(function(k){ brokerSignalStatus(k,dead[k]); });
+  try{ window.dispatchEvent(new CustomEvent("mc-tr-status")); }catch(e){}
+}
+// Cuenta borrada: sus marcas se van con ella.
+function brkOlvida(de){
+  const d=brkDoc(); if(!d||!de) return;
+  if(d.cuenta===de) brkMarcasFuera();
+  delete d.guardado[de]; brkDocPon(d);
+}
+// Lo que contesta el puente a quien no es el dueño de la sesión guardada.
+const BRK_AJENO={
+  tr:{status:{connected:false}, sync:{ok:false,authExpired:true}, logout:{ok:true}, keepaliveLog:{events:[]}},
+  mi:{status:{saved:false}, login:{status:0,error:"no_creds"}, clear:{ok:true}},
+  dg:{status:{connected:false}, sync:{outcome:"expired"}, logout:{ok:true}, keepaliveLog:{events:[]}}
+};
+// La llamada que deja en el móvil la sesión (o la clave) de quien está dentro: desde ahí es suya.
+const BRK_SUYA={tr:"verify", mi:"save", dg:"login"};
+/* El móvil guarda UNA sesión por bróker: si la otra cuenta conecta la suya, sustituye a la anterior. Con
+   TR, pedir el login ya suelta las cookies de antes (`dropDeadSession`): hasta que se apruebe no es de
+   nadie, para que un cierre a medias no deje la sesión de una a nombre de la otra. */
+function brkPuente(k, real){
+  if(!real||!brkAjeno(k)) return real;
+  const p={}, fijo=BRK_AJENO[k];
+  ["status","login","verify","sync","logout","save","clear","keepaliveLog","keepaliveAck"].forEach(function(n){
+    if(typeof real[n]!=="function") return;
+    p[n]=function(a){
+      if(!brkAjeno(k)) return real[n](a);
+      if(fijo[n]) return Promise.resolve(Object.assign({},fijo[n]));
+      const de=brkCuenta();
+      if(k==="tr"&&n==="login") brkNativoDe(k,null);
+      return Promise.resolve(real[n](a)).then(function(r){
+        if(n===BRK_SUYA[k]&&r&&(r.ok===true||r.outcome==="ok")) brkNativoDe(k,de);
+        return r;
+      });
+    };
+  });
+  return p;
+}
 function miCredsBridge(){
-  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?p:null; }catch(e){ return null; }
+  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
 // o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
 function miReloginPlan(o){
@@ -153,6 +237,7 @@ function miSilentRelogin(status){
   const creds=miCredsBridge();
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
+  const de=brkCuenta();
   _miRelogin=Promise.resolve(creds.status()).then(function(s){
     const st=miRelState(), now=Date.now();
     const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
@@ -165,6 +250,8 @@ function miSilentRelogin(status){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
     },function(){ return {status:0}; }).then(function(r){
+      // Entró otra cuenta mientras tanto: esos tokens no se suben a la suya.
+      if(brkCuenta()!==de) return {ok:false};
       const oc=miReloginOutcome(r, st.fails);
       info.http=Number(r&&r.status)||(r&&r.otp?202:r&&r.recaptcha?403:r&&r.tokens?200:null);
       if(oc.outcome==="ok"){
@@ -526,8 +613,8 @@ function trBridge(){
   try{
     if(typeof window==="undefined") return null;
     const cap=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic;
-    if(cap) return cap;
-    if(window.MiCarteraTR) return window.MiCarteraTR;
+    if(cap) return brkPuente("tr",cap);
+    if(window.MiCarteraTR) return brkPuente("tr",window.MiCarteraTR);
   }catch(e){}
   return null;
 }

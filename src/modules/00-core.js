@@ -2113,7 +2113,7 @@ function mcApartarLocal(s, me, du){
     /* Una base que aún no bajó de la nube y está vacía no pisa una copia con datos, ni una vieja a la más
        nueva. Cuenta cualquier lista: una cartera solo con deudas o metas también se guarda. */
     const listas=buildEmpty(),algo=!!s&&Object.keys(listas).some(function(k){ return k!=="verNotes"&&Array.isArray(listas[k])&&(s[k]||[]).length>0; });
-    if(s&&(algo||antes&&!s._sinBase)&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
+    if(s&&!(antes&&antes.borrada)&&(algo||antes&&!s._sinBase)&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
       const copia=Object.assign({},estadoSinIngestToken(s)),salida=mcBaseSalida(s);
       delete copia._goalSync; delete copia._planSync; delete copia._stateSync; delete copia._baseSalida;
       if(salida) copia._baseSalida=salida;
@@ -2149,12 +2149,22 @@ function mcEncimaDeDatos(prev, nube, du){
 /* Se aplica a la entrada de `syncFromCloud` y `syncCloudExpenses` (11): lo local de otra cartera se
    aparta ya en la referencia (lo que lean a continuación) y en el estado de React. */
 function mcApartarSiAjeno(ref, set, u, du){
+  // Las sesiones de bróker de este móvil también tienen dueño (06): se deciden con el estado de antes.
+  if(typeof brkEntra==="function") brkEntra(u,ref.current&&ref.current._historyOwner,du);
   const paso=function(s){ const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du); return du===u?mcBaseVuelve(l,u):l; };
   const antes=ref.current,nuevo=paso(antes);
   if(nuevo===antes) return false;
   ref.current=nuevo;
   set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
   return true;
+}
+/* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
+   cartera sigue en pantalla hasta que entre otra y entonces se volvería a apartar (13/12/2026). */
+function mcOlvidaCuenta(de){
+  if(!de||mcSandbox()) return;
+  const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
+  todos[de]={borrada:true}; store.set(key,todos);
+  if(typeof brkOlvida==="function") brkOlvida(de);
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por

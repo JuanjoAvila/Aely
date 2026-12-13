@@ -1558,6 +1558,8 @@ function App(){
     const jobs=[];
     const st=stateRef.current||{};
     const updatedB=[],expiredB=[],soft=[],sinEfectivo=[]; let tried=0;
+    // Lo leído para una cuenta no se apunta en la que haya entrado mientras tanto (13/12/2026).
+    const de=typeof brkCuenta==="function"?brkCuenta():null, otraCuenta=function(){ return typeof brkCuenta==="function"&&brkCuenta()!==de; };
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
@@ -1573,6 +1575,7 @@ function App(){
           tried++; let request;
           try{ request=bridge.sync(); }catch(e){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); return Promise.resolve(); }
           return Promise.resolve(request).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired&&!res.softFail&&!res.wafBlocked){ expiredB.push("Trade Republic"); signalTrDead(); trLogFailure("broker_manual_sync","auth_expired",res.diag,res); return; }
           /* anti-bot/hipo: en automático silencio y se reintenta luego. Pero si lo has pedido TÚ, callarse
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
@@ -1607,12 +1610,14 @@ function App(){
            «MyInvestor está desconectado» y un minuto después Mis bancos lo enseñaba sincronizado.
            Igual que la ficha de MyInvestor (06), se prueba con un sync antes de avisar; solo un
            `authExpired` del sync (o un sync que no se puede hacer) deja el aviso. */
+        if(otraCuenta()) return;
         const bdExpired=!!(r&&r.status==="expired");
         if(!bdExpired && !(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         const cuenta=!bdExpired||opts.manual;   // en automático, lo ya caducado no suma al resumen (como antes)
         if(cuenta) tried++;
         const miDead=function(){ signalMiStatus(true); if(cuenta) expiredB.push("MyInvestor"); };
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired){ miDead(); return; }
           if(bdExpired && !(res&&res.ok&&Array.isArray(res.positions))){ miDead(); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
@@ -1636,6 +1641,7 @@ function App(){
           if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
           tried++;
           return brkSync(l.broker, opts.manual===true).then(function(res){
+            if(otraCuenta()) return;
             if(res&&res.authExpired){ expiredB.push(name); return; }
             const parsed=brkApiSnapshot(res);
             if(!parsed){ if(opts.manual) soft.push(name); return; }

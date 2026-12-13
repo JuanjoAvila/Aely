@@ -168,15 +168,15 @@ test("una invitada que luego entra se lleva lo suyo", async ({ page, context }) 
 /* Brókers: la sesión vive en el móvil y no en la cuenta. Con otra cuenta dentro ni se usa ni se enseña, y
  * tampoco se cierra ni se borra: al volver su dueño sigue donde estaba (13/12/2026). */
 const TEL1 = "+34600111222", DISP1 = "disp-de-la-uno";
-async function conBrokers(page, context) {
-  await context.addInitScript(() => {
+async function conBrokers(page, context, conectado) {
+  await context.addInitScript((conectado) => {
     const pide = (k, r) => async (a) => { const l = JSON.parse(localStorage.getItem("_e2e_puente") || "[]"); l.push(k); localStorage.setItem("_e2e_puente", JSON.stringify(l)); return typeof r === "function" ? r(a) : r; };
     window.Capacitor = { isNativePlatform: () => false, Plugins: {
-      TradeRepublic: { status: async () => ({ connected: true }), login: pide("tr.login", { ok: true, api: "v1", flow: "code", processId: "p" }), verify: pide("tr.verify", { ok: true }),
+      TradeRepublic: { status: async () => ({ connected: conectado }), login: pide("tr.login", { ok: true, api: "v1", flow: "code", processId: "p" }), verify: pide("tr.verify", { ok: true }),
         sync: pide("tr.sync", { ok: true, cash: 777, positions: [{ isin: "IE00SECRETO", name: "Fondo de la uno", shares: 3, value: 345, cost: 300 }] }), logout: pide("tr.logout", { ok: true }) },
       MyInvestorCreds: { status: async () => ({ saved: true }), save: pide("mi.save", { ok: true }), clear: pide("mi.clear", { ok: true }),
         login: pide("mi.login", { status: 200, data: { payload: { data: { accessToken: "token-de-la-uno", refreshToken: "r" } } } }) } } };
-  });
+  }, conectado);
   const nube = await conUno(page, context, true);
   nube.edge = [];
   await context.route(/functions\/v1\//, (r) => { if (r.request().method() === "OPTIONS") return r.fallback();
@@ -191,18 +191,14 @@ const marcas = (page) => page.evaluate(() => ["mc_tr_phone", "_trAuthExpired", "
 const puente = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("_e2e_puente") || "[]"));
 async function fichaTR(page) { // Mis bancos → Trade Republic
   await cierraAvisos(page);
-  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
-  const filaTR = page.locator('.v4-banks-push .bk-row[data-broker="trade_republic"]');
-  await expect(filaTR.or(page.locator(".v4-banks-push .bk-sec").first()).first()).toBeVisible();
-  if (!(await filaTR.count())) await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: "trade_republic" } })));
-  else await filaTR.click();
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: "trade_republic" } })));
   const f = page.locator('.bk-ficha [data-broker-flow="trade_republic"]');
   await expect(f).toBeVisible();
   return f;
 }
 
 test("las sesiones de bróker y el teléfono de la 1 no pasan a la 2, y al volver la 1 siguen", async ({ page, context }) => {
-  await conBrokers(page, context);
+  await conBrokers(page, context, false); // con el puente conectado, la app quita sola la marca de caducada
   const suyas = [TEL1, "1", DISP1, "1"];
   await salir(page); await entrar(page, UNO);
   expect(await marcas(page), "la misma cuenta conserva las suyas").toEqual(suyas);
@@ -218,7 +214,7 @@ test("las sesiones de bróker y el teléfono de la 1 no pasan a la 2, y al volve
 });
 
 test("con la 2 dentro, nada del bróker de la 1 llega a su pantalla ni a su nube", async ({ page, context }) => {
-  const nube = await conBrokers(page, context);
+  const nube = await conBrokers(page, context, true);
   await salir(page);
   const antes = (await puente(page)).length; nube.edge.length = 0;
   await entrar(page, DOS); await recarga(page); await page.waitForTimeout(4000);
