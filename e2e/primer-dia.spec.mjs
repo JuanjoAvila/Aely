@@ -662,3 +662,76 @@ enMovil("PD5 · gasto sin concepto y gasto con concepto", async (page, lg) => {
   await expect(sin).toHaveAccessibleName(new RegExp(cat));
   await expect(sin).not.toHaveAccessibleName(new RegExp(cat + ".*" + cat));
 });
+
+enMovil("PD6 · dos Intro en la contraseña, una sola entrada", async (page, lg, nube) => {
+  await idiomaGuardado(page, lg);
+  await bienvenida(page);
+  await page.locator(".v4-ob-link").first().click();
+  await expect(page.getByTestId("auth-title")).toBeVisible();
+  const id = crypto.randomUUID(), email = id + "@example.invalid", clave = crypto.randomUUID();
+  nube.usuarios.set(email, { id, email, clave });
+  const peticiones = [];
+  let soltar;
+  const enEspera = new Promise((ok) => { soltar = ok; });
+  await page.context().route(/\/auth\/v1\/token\?grant_type=password/, async (r) => {
+    if (r.request().method() === "POST") {
+      peticiones.push(r.request().method());
+      await enEspera;
+    }
+    await r.fallback();
+  });
+  const campo = page.locator('input[autocomplete="current-password"]');
+  await page.locator('input[type="email"]').fill(email);
+  await campo.fill(clave);
+  try {
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect.poll(() => peticiones.length, { timeout: 3000 }).toBe(1);
+  } finally {
+    await captura(page, "06-entrada", lg);
+    soltar();
+  }
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  await expect.poll(() => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length)).toBe(1);
+  expect(peticiones).toEqual(["POST"]);
+});
+
+test("PD6 · Intro respeta el consentimiento y la composición del teclado", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await bienvenida(page);
+  await page.locator(".v4-ob-link").nth(1).click();
+  const campo = page.locator('input[autocomplete="new-password"]');
+  await page.locator('input[type="email"]').fill(crypto.randomUUID() + "@example.invalid");
+  await campo.fill(crypto.randomUUID());
+  let altas = 0;
+  page.on("request", (r) => { if (/\/auth\/v1\/signup/.test(r.url()) && r.method() === "POST") altas++; });
+  await campo.press("Enter");
+  await expect(page.getByTestId("auth-accept").locator("input")).not.toBeChecked();
+  await page.getByTestId("auth-accept").locator("input").check();
+  await campo.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await campo.dispatchEvent("keydown", { key: "Enter", repeat: true });
+  await expect(page.locator('button:visible').filter({ hasText: /^(Crear cuenta|Create account|Crea un compte)$/ }).last()).toBeEnabled();
+  expect(altas).toBe(0);
+  await campo.press("Enter");
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+  expect(altas).toBe(1);
+  expect(nube.usuarios.size).toBe(1);
+});
+
+test("PD6 · tras un error se puede corregir y reintentar", async ({ page, context }) => {
+  const nube = await nubeFalsa(context);
+  await bienvenida(page);
+  await page.locator(".v4-ob-link").first().click();
+  const id = crypto.randomUUID(), email = id + "@example.invalid", clave = crypto.randomUUID();
+  nube.usuarios.set(email, { id, email, clave });
+  const campo = page.locator('input[autocomplete="current-password"]');
+  await page.locator('input[type="email"]').fill(email);
+  await campo.fill(crypto.randomUUID());
+  const error = page.waitForResponse((r) => /\/auth\/v1\/token/.test(r.url()) && r.status() === 400);
+  await campo.press("Enter");
+  await error;
+  await expect(page.locator('input[type="password"] ~ button').first()).toBeEnabled();
+  await campo.fill(clave);
+  await campo.press("Enter");
+  await expect(page.getByTestId("auth-title")).toHaveCount(0);
+});

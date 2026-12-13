@@ -131,6 +131,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const [email,setEmail]=useState((session&&session.user&&session.user.email)||"");
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
+  const enviando=useRef(false);
   const [bioOn,setBioOn]=useState(bio.enabled());
   /* Alta: casilla de términos y privacidad SIN marcar de serie (consentimiento activo; una casilla
      premarcada no vale como aceptación). `legal` abre el texto dentro de la app, encima de la hoja. */
@@ -149,8 +150,11 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
   const submit=function(){
+    // Intro y el botón pueden llegar antes de que React pinte el disabled.
+    if(enviando.current||busy) return;
     if(!email||!pass){ showToast(t("au_need")); return; }
     if(mode==="up"&&!accept){ showToast(t("au_accept_need")); return; }
+    enviando.current=true;
     setBusy(true);
     const p = mode==="in" ? cloud.signInPassword(email.trim(),pass) : cloud.signUpPassword(email.trim(),pass);
     p.then(function(data){
@@ -160,7 +164,12 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
       if(mode==="up"&&!(data&&data.session)){ setPass(""); setMode("mail"); return; }
       showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
      .catch(function(e){ showToast(errTxt(e)); })
-     .then(function(){ setBusy(false); });
+     .finally(function(){ enviando.current=false; setBusy(false); });
+  };
+  const intro=function(e){
+    if(e.key!=="Enter"||e.isComposing||(e.nativeEvent&&e.nativeEvent.isComposing)||e.keyCode===229) return;
+    e.preventDefault();
+    if(!e.repeat) submit();
   };
   const toggleBio=function(){
     if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
@@ -233,7 +242,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     React.createElement("div",{style:card,onClick:stop},
       React.createElement("div",{className:"serif","data-testid":"auth-title",style:title}, mode==="in"?t("au_signin"):t("au_signup")),
       React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
-      React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",onChange:function(e){ setPass(e.target.value); }}),
+      React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",enterKeyHint:"go",onKeyDown:intro,onChange:function(e){ setPass(e.target.value); }}),
       mode==="up" && React.createElement("label",{"data-testid":"auth-accept",style:{display:"flex",alignItems:"flex-start",gap:"10px",margin:"8px 0 2px",fontSize:"13px",lineHeight:1.45,color:"var(--muted)",cursor:"pointer"}},
         React.createElement("input",{type:"checkbox",checked:accept,onChange:function(e){ setAccept(e.target.checked); },style:{width:20,height:20,flex:"0 0 auto",margin:"1px 0 0",accentColor:"var(--mint)"}}),
         React.createElement("span",null, t("au_accept_a"),
