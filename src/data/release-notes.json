@@ -1,5 +1,46 @@
 [
   {
+    "v": "4.26.297",
+    "d": "2026-12-13",
+    "t": {
+      "es": "Abrir la app va más fluido",
+      "en": "Opening the app is smoother",
+      "ca": "Obrir l’app va més fluid"
+    },
+    "items": {
+      "es": [
+        "Si tienes muchos movimientos guardados, la app ya no se queda parada un momento justo después de abrirse."
+      ],
+      "en": [
+        "If you have many transactions saved, the app no longer freezes for a moment right after opening."
+      ],
+      "ca": [
+        "Si tens molts moviments desats, l’app ja no s’atura un moment just després d’obrir-se."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Cierra la app del todo y ábrela. En cuanto salga Inicio, desliza hacia abajo. BIEN: responde al dedo desde el principio. MAL: se queda parada cerca de un segundo.",
+        "Ciérrala, ábrela y toca enseguida Gastos y luego Plan. BIEN: cambia de pestaña al momento. MAL: tarda o da un tirón.",
+        "Plan, Metas. BIEN: el gasto medio y lo que llevas ahorrado son los mismos que antes de actualizar. MAL: alguna cifra ha cambiado sin motivo.",
+        "Nada más abrir, pulsa el botón de Apuntar. BIEN: la hoja sube seguida. MAL: se para a medio camino."
+      ],
+      "en": [
+        "Close the app completely and open it. As soon as Home appears, scroll down. RIGHT: it follows your finger from the start. WRONG: it freezes for about a second.",
+        "Close it, open it and quickly tap Spending and then Plan. RIGHT: the tab changes at once. WRONG: it is slow or jerky.",
+        "Plan, Goals. RIGHT: the average spending and what you have saved are the same as before updating. WRONG: a figure has changed for no reason.",
+        "Right after opening, tap the Add button. RIGHT: the sheet slides up in one go. WRONG: it stops halfway."
+      ],
+      "ca": [
+        "Tanca l’app del tot i obre-la. Tan bon punt surti Inici, llisca cap avall. BÉ: respon al dit des del principi. MALAMENT: es queda aturada prop d’un segon.",
+        "Tanca-la, obre-la i toca de seguida Despeses i després Pla. BÉ: canvia de pestanya a l’instant. MALAMENT: triga o fa una estrebada.",
+        "Pla, Metes. BÉ: la despesa mitjana i el que portes estalviat són els mateixos que abans d’actualitzar. MALAMENT: alguna xifra ha canviat sense motiu.",
+        "Només obrir, prem el botó d’Apuntar. BÉ: el full puja seguit. MALAMENT: s’atura a mig camí."
+      ]
+    }
+  },
+  {
     "v": "4.26.296",
     "d": "2026-12-12",
     "t": {

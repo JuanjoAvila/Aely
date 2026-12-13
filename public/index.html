@@ -35745,13 +35745,15 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
 const GRM_MESES=6, GRM_MIN=3, GRM_DIAS_MIN=20;
 const _gastoRealMemo=new WeakMap();
 function grmPrimerMovimiento(state){
-  const del=expenseDeletedSet(state);
+  const del=expenseDeletedSet(state), ahora=Date.now();
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   let min=Infinity;
   exps.forEach(function(e,i){
     if(!e||!e.date) return;
+    // `gastosMs` pone «ahora» a lo ilegible, y eso no es el primer movimiento de nadie: esas se releen aquí.
+    let ms=marcas[i];
+    if(typeof e.date!=="string"||ms>=ahora) ms=_pdMs(String(e.date).trim());
     // La lápida, al final: solo importa la de una fila que sería la primera.
-    const ms=marcas[i];
     if(ms<min&&!expenseIsTombstoned(e,del)) min=ms;
   });
   return min===Infinity?null:min;
@@ -40744,7 +40746,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="04e2065e72ecfa37fb1d66e74cba4d3af0ce36505e2eaa06cec7b46ea22931d9";
+var _rnSha="cc41522a291a313397fd70e6ad6bc343921b44a3c2517e427e37c7ff5c41a470";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

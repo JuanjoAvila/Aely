@@ -7384,6 +7384,23 @@ test("Integra 4.26.296: registro intacto y declara los 33 alcances que mueven la
   const vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
   assert.deepEqual(vivas.filter(id=>cambian.includes(id)),["beta-245"],"de las tandas con guion a mano, solo una");
 });
+// 4.26.297 (13/12/2026): sobre la 4.26.296, la entrada sin parones. `gastosMs` (01) entra en los lectores del mes y de Metas: los
+// alcances que llegan a ella y no la tenían dentro de un bloque ya vigilado la suman al final, con su caché. Nada más cambia.
+const sourceBeta296=sourceAt("90bb78bb4c80201cb24cecb5a512ccbdbb32808d"),sourceRama297=sourceAt("428f80d95331ad36c3e8ad29585fbe7c861cedb6");
+test("Integra 4.26.297: el registro solo suma gastosMs y su caché al final de 84 alcances y declara las huellas que mueve la entrada",()=>{
+  const antes=f=>nl(sourceBeta296(f)),source=f=>nl(sourceRama297(f)),viejo=JSON.parse(antes("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  const suma=[{file:"src/modules/01-i18n.js",function:"gastosMs"},{file:"src/modules/01-i18n.js",data:"_gastosMs"}];
+  const fns=logicFunctions(source),suman=Object.keys(registro).filter(id=>registro[id].web.length!==viejo[id].web.length);
+  for(const id of Object.keys(registro))assert.deepEqual(registro[id],suman.includes(id)?{...viejo[id],web:viejo[id].web.concat(suma)}:viejo[id],id+": lo de la 296 intacto y delante");
+  for(const id of suman)assert.ok(scopeDependencies(registro[id],source,fns).some(fn=>fn.name==="gastosMs"),id+": suma gastosMs sin leerla");
+  const web=(id,src,reg)=>{try{return betaRevision(id,src,undefined,reg[id]).web;}catch(e){return String(e.code||e.message);}};
+  const cambian=Object.keys(registro).filter(id=>web(id,antes,viejo)!==web(id,source,registro)),huella=x=>createHash("sha256").update(x.join("\n")).digest("hex");
+  const vivas=JSON.parse(source("src/data/release-notes.json")).flatMap(n=>(n.tandas||[]).map(g=>g.id));
+  assert.deepEqual([suman.length,huella(suman)],[84,"86cdf8cded66eb755413933b573f1b5b7fb31426becee2fd055768f4c72a6170"],"la lista exacta de alcances que suman");
+  assert.deepEqual([cambian.length,huella(cambian)],[95,"db5c7f2e3353134dc9f3f47e8df700e2c2384e8f0b141ddda9e4dfa503d49a2e"],"las 84 y las once que ya la tenían dentro de un bloque vigilado");
+  assert.deepEqual(vivas.filter(id=>cambian.includes(id)),["beta-266","beta-265","beta-264","beta-260","beta-249","beta-248","beta-247","beta-246","beta-245","beta-243","dinero-242"],"de las trece tandas con guion a mano, once");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
