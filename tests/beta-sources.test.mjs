@@ -304,7 +304,8 @@ const anclaHoja303=u=>u&&u.file==="src/shell.html"&&u.from==="  .tabsheet{"&&u.t
 // de inc-2909-03-retirada que acababa ahí acaba ahora en `bankLabelOf`, la línea siguiente. Misma unidad, otro `to`.
 // ios/pulido-vacia (287) quita dos espacios a la lista de recientes de Inicio: se compara con el ancla de antes.
 const recientes287=u=>u&&u.file==="src/modules/03-tab-dash.js"&&u.from==="      recent.length===0"?{...u,from:"        recent.length===0"}:u;
-const finSync277=u=>u&&u.file==="src/modules/11-app-main.js"&&u.from==="      if(obAdded.length && !opts.manual)"&&u.to==="      const bankLabelOf=function(l)"?{...u,to:"      // Resultado por banco"}:u;
+// subida-303: el aviso de importados sale ahora desde el efecto que sube las filas; su bloque lo sigue hasta `obAckPend.current=pend;`.
+const finSync277=u=>u&&u.file==="src/modules/11-app-main.js"&&(u.from==="      if(obAdded.length && !opts.manual)"&&u.to==="      const bankLabelOf=function(l)"||u.from==="        if(altas.length && !opts.manual && !avisado)"&&u.to==="      obAckPend.current=pend;")?{...u,from:"      if(obAdded.length && !opts.manual)",to:"      // Resultado por banco"}:u;
 // Integración129: la limpieza de código muerto borró unidades enteras (freqLabel, FREQ_LABEL, FREQ_OPTS,
 // el componente Fijos de motor-bank) y los textos que servían de ancla a tres bloques. Las comparaciones
 // con descriptores anteriores traducen el descriptor viejo a la ancla de hoy (o lo dan por retirado a

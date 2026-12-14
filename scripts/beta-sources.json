@@ -18702,8 +18702,8 @@
       },
       {
         "file": "src/modules/11-app-main.js",
-        "from": "      if(obAdded.length && !opts.manual)",
-        "to": "      const bankLabelOf=function(l)"
+        "from": "        if(altas.length && !opts.manual && !avisado)",
+        "to": "      obAckPend.current=pend;"
       },
       {
         "file": "src/modules/04-tab-gastos.js",
@@ -20488,6 +20488,11 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/11-app-main.js",
+        "from": "      // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.",
+        "to": "      const bankLabelOf=function(l)"
       }
     ],
     "unidades": true
@@ -60462,6 +60467,10 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "edge": [
@@ -67403,6 +67412,10 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -99877,6 +99890,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -104054,6 +104071,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -107383,6 +107404,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -124670,6 +124695,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -162452,6 +162481,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -166644,6 +166677,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -170679,6 +170716,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -172419,6 +172460,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -176723,6 +176768,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -180885,6 +180934,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -183247,6 +183300,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -185479,6 +185536,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -191697,6 +191758,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -195476,6 +195541,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -197742,6 +197811,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -205184,6 +205257,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -207406,6 +207483,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -209640,6 +209721,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -212493,6 +212578,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -215370,6 +215459,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -252617,6 +252710,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
@@ -256576,6 +256673,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
       }
     ],
     "unidades": true
