@@ -7560,6 +7560,28 @@ test("Integra subida-303: el registro muda un bloque sin soltar su sitio y 24 al
     assert.notEqual(huella("inc-2909-03-retirada",app,source(app).replace(de,a)),sana("inc-2909-03-retirada",app),"sin vigilar: "+de);
   }
 });
+// efectivo-303 (14/12/2026): con varios sobres, el gasto en efectivo lo resta uno solo. Todo el que pinta, corrige o cierra un saldo
+// llega a las dos funciones nuevas, así que su alcance las suma al final.
+const sourceAntesEfectivo303=sourceAt("bf7d47ea4"),sourceEfectivo303=sourceAt("acb465cb0");
+test("Integra efectivo-303: 98 alcances suman al final qué sobre lleva el gasto y se mueven 101 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntesEfectivo303(f)),source=f=>nl(sourceEfectivo303(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const core="src/modules/00-core.js",nuevas=["sobreDelGasto","gastoDeCuenta"],suma=new Map(),esperado=JSON.parse(JSON.stringify(viejo));
+  for(const id of Object.keys(registro)){const us=registro[id].web?registro[id].web.slice(viejo[id].web.length).map(u=>u.function):[];if(us.length){suma.set(id,us);for(const f of us)esperado[id].web.push({file:core,function:f});}}
+  assert.deepEqual(registro,esperado,"solo se añade al final; nada se recorta");
+  const con=k=>[...suma].filter(([,us])=>us.join()===k).map(([id])=>id);
+  assert.deepEqual(con("sobreDelGasto"),["feature-0210-01-gasolina-taxi","categoria-coche","concepto-239","teclado-241","beta-244"]);
+  assert.deepEqual(con("gastoDeCuenta"),["inicio-recientes-sin-repetidos"]);
+  assert.deepEqual([suma.size,con(nuevas.join()).length],[98,92],"el resto, las dos y en este orden");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web");
+  assert.deepEqual([web.length,createHash("sha256").update(web.join("\n")).digest("hex")],[101,"b8c6b083cf9eea62a40c9e21e4fe5fefa09ccbc23ecf86a1008103a3756b6f0c"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Los mutantes: cada función nueva mueve la huella de quien la suma.
+  const fns=logicFunctions(source,[core]);
+  for(const f of nuevas){const mala=mutateLogic(source(core),fns.get(f));
+    for(const [id,us] of suma)if(us.includes(f))assert.notEqual(capa(id,x=>x===core?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
