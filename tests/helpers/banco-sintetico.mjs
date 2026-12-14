@@ -288,7 +288,7 @@ export const importa = new Function("flattenBankTx", "importObExpenses", "prev",
 // distinta aunque el test vaya más rápido que el reloj: en un móvil hay una red en medio.
 let marca = MS;
 export const relojMovil = { now: () => ++marca };
-export const recogeAcuse = new Function("links", "Date", mAck[0] + " return {at:at,ack:ack};");
+export const recogeAcuse = new Function("links", "Date", mAck[0] + " return {at:at,ack:ack,sube:function(){}};");
 // El efecto REAL, con sus dos pasos en el orden en que están escritos: volcar y acusar.
 // Devuelve lo que contestó `obAckSave` (false si el efecto no llegó a llamarlo).
 const efecto = new Function("obAckPend", "state", "flushPersist", "obAckSave", mEfecto[1]);

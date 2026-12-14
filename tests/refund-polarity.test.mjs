@@ -157,7 +157,7 @@ function zeroCycle(f,raw=clientSource,initial=[]){
  const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic',null,e=>deleted.push(e),'synthetic',c.mcLocalEsDeDatos);
  for(let i=0;i<3;i++){
   const u=uploaded.length,n=notices.length;
-  invoke('let obAdded=[],obMarcados=[],obRecat=[];'+raw.slice(a,b),[]);
+  invoke('let obAdded=[];const pend={altas:{},recibos:{},recat:{}};'+raw.slice(a,b)+'obAdded.forEach(function(e){subirGasto(e);});',[]);
   const previous=s.expenses;
   invoke(raw.slice(p,q)+'return base;\n      });',uploaded.map(toRow));
   if(initial.length)assert.ok(uploaded.slice(u).every(e=>initial.some(old=>old.id===e.id)),"solo backfill de filas locales previas");

@@ -50336,6 +50336,9 @@ function App(){
       return bankSyncEnCurso.current||Promise.resolve();
     }
     bankSyncing.current=true; avisoSync.current=null;
+    // De quién es esta lectura: si entra otra cuenta mientras el banco contesta, lo suyo ni se apunta ni se sube.
+    const dueno=sessionRef.current.user&&sessionRef.current.user.id;
+    const sigueDentro=function(){ const s=sessionRef.current; return !!(s&&s.user&&s.user.id===dueno); };
     /* Las filas de `bank_links` en crudo, EN PARALELO al sync. Hacen falta porque el sync no ve
        los enlaces `pending` (la Edge solo consulta active/expired/error), y un banco que se quedó
        a medio autorizar no salía por ningún lado: ni saldo, ni movimientos, ni aviso. Suyo, 11/9:
@@ -50371,6 +50374,7 @@ function App(){
          de avanzar por su cuenta. */
       return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1,auto:opts.auto===true}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
+      if(!sigueDentro()) return;
       const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
       const links=obSoloMarca((res&&res.links)||[], solo);
       // Telemetría (caso CaixaBank 2026-07-11): banco que sincroniza «bien» (ok!==false) pero no
@@ -50390,14 +50394,39 @@ function App(){
       }catch(e){}
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
-      let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
-      let obRecat=[];                                             // filas que ya estaban y reconcileObDupes recategoriza
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
       const at=Date.now(), ack={};
       links.forEach(function(l){ if(l&&l.ack) ack[l.aspsp]=l.ack; });
-      obAckPend.current={at:at,ack:ack};
+      /* LO QUE HAY QUE SUBIR ESPERA AL MISMO EFECTO (14/12/2026). Se leía justo después de `set()`, y con
+         el móvil cargado React aún no había ejecutado el updater: la lista iba vacía y ni el gasto nuevo,
+         ni la marca de recibo, ni la recategorización salían hacia la nube. El updater solo apunta ids
+         (puede ejecutarse dos veces y cada vez nacen ids distintos) y `sube` manda las filas que de verdad
+         están en el estado ya guardado, una vez cada una y con su `#dup`. `antes` es la lectura anterior
+         si React juntó las dos en un solo commit: sin ella, lo suyo no saldría. */
+      const pend={at:at,ack:ack,antes:obAckPend.current,altas:{},recibos:{},recat:{}};
+      let avisado=false;                                          // el aviso de banco caído manda sobre el de importados
+      pend.sube=function(s){
+        if(pend.antes) pend.antes.sube(s);
+        if(!sigueDentro()) return;
+        const altas=[], recibos=[], recat=[];
+        (s.expenses||[]).forEach(function(e){
+          if(!e) return;
+          const r=pend.recat[e.id];
+          if(pend.altas[e.id]){ altas.push(e); return; }          // el alta ya lleva su marca y su categoría
+          if(pend.recibos[e.id]&&e.reciboId) recibos.push(e);
+          if(r&&e.category===r.cat) recat.push(r);
+        });
+        altas.forEach(function(e){ subirGasto(e, "ob-import"); });
+        if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        subirRecatObDupes(recat);
+        // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
+        // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
+        // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
+        if(altas.length && !opts.manual && !avisado) showToast(tf("ob_imported",{n:altas.length}));
+      };
+      obAckPend.current=pend;
       set(function(prev){
         const txs=flattenBankTx(links, prev.bankTx);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
@@ -50438,11 +50467,12 @@ function App(){
         // lados comparten gemelos y solo se recalientan los grupos del alta.
         // Con lo del banco ya dentro, lo mismo que el pull: el Saveback y sus dos apuntes (#684).
         const ob=obDupesTrasImportar(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),add);
-        obRecat=ob.nube;
+        ob.nube.forEach(function(r){ pend.recat[r.expense.id]=r; });
         const paired=reconcileGemelosAutomaticos(ob.state,invState);
         invState=paired;
         const pairedById={}; (paired.expenses||[]).forEach(function(e){ pairedById[e.id]=e; });
         obAdded=(add||[]).map(function(e){ return pairedById[e.id]||e; });
+        obAdded.forEach(function(e){ pend.altas[e.id]=1; });
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
@@ -50453,7 +50483,7 @@ function App(){
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
         const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
-        if(marcados.subir.length) obMarcados=marcados.subir;
+        marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
         /* Cuándo se leyó el saldo de cada banco, dicho por el servidor. `last_sync` ya no vale
@@ -50463,14 +50493,6 @@ function App(){
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
         return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
-      // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
-      setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
-      if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
-      if(obRecat.length) setTimeout(function(){ subirRecatObDupes(obRecat); }, 0);
-      // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
-      // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
-      // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
-      if(obAdded.length && !opts.manual) showToast(tf("ob_imported",{n:obAdded.length}));
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
       // el límite. Los apuntes manuales de efectivo conservan su recorrido propio.
@@ -50507,7 +50529,7 @@ function App(){
           ? tf("bk_notif_n",{n:issues.length})
           : tf(claveNoti,{bank:lbl});
         // A mano, el banco caído ya tiene su fila en `filasSyncBancos`, junto a los que fueron bien.
-        if(!opts.auto && !opts.manual) avisaSync(null, "⚠ "+msg);
+        if(!opts.auto && !opts.manual){ avisado=true; avisaSync(null, "⚠ "+msg); }
         if(opts.manual){
           const nat=natPlugin();
           if(nat&&nat.showNotification){
@@ -50554,7 +50576,9 @@ function App(){
      apuntado desde el commit: se vuelca ahora y `obAckSave` comprueba en disco que entró antes
      de escribir el acuse (el estado y, si alguna escritura de gastos falló, también el
      histórico: por eso se le pasa). Si la app se cierra antes de llegar aquí no queda ni lo
-     uno ni lo otro, y la pulsación siguiente vuelve a pedir el mismo trozo. */
+     uno ni lo otro, y la pulsación siguiente vuelve a pedir el mismo trozo. Lo que esa lectura
+     tiene que subir a la nube (`sube`) sale aquí, lo último: con la fila ya en el móvil, si la app
+     se cierra a mitad el gasto lo repone el repaso del pull siguiente. */
   const obAckPend=useRef(null);
   useEffect(function(){
     const p=obAckPend.current;
@@ -50562,6 +50586,7 @@ function App(){
     obAckPend.current=null;
     flushPersist();
     obAckSave(p.at, p.ack, state.expenses);
+    p.sube(state);
   },[state.lastBankSync]);
 
   /* LOS BANCOS AL DÍA SIN TOCAR NADA (16/11/2026, orden del dueño). Al arrancar y al volver a
