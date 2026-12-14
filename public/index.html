@@ -10031,7 +10031,7 @@ function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
     const cuentas=f.estado.accounts||[],deNube=function(a){ return (remote.accounts||[]).some(function(n){ return String(n.id)===String(a.id); }); };
     const sobre=cuentas.find(function(a){ return isEfectivoEnt(a)&&deNube(a); }),sobra=sobre?cuentas.filter(function(a){ return isEfectivoEnt(a)&&!deNube(a); }):[];
     if(sobra.length) f.estado.accounts=cuentas.filter(function(a){ return sobra.indexOf(a)<0; }).map(function(a){
-      return a===sobre?Object.assign({},a,{value:+sobra.reduce(function(x,o){ return x+(o.value||0); },a.value||0).toFixed(2)}):a; });
+      return a===sobre?conValor(a,+sobra.reduce(function(x,o){ return x+(o.value||0); },a.value||0).toFixed(2)):a; });
   }
   return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
 }
