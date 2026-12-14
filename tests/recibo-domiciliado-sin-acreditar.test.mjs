@@ -825,7 +825,7 @@ test("al bajar el estado de la nube, App une los vetos con `reciboNoUnion` (el b
 });
 
 test("tras el pull, App reescribe en la nube las filas que `sinMarca` le deja (el bloque REAL de syncCloudExpenses)", ()=>{
-  const m=/const trasLeer=unaSubida\(function\(x\)\{[\s\S]*?\n      \}\);\n/.exec(bundle), una=/\nfunction unaSubida\([\s\S]*?\n\}\n/.exec(bundle);
+  const m=/const trasLeer=unaSubida\(function\(x\)\{[\s\S]*?\n      \}\);\r?\n/.exec(bundle), una=/\nfunction unaSubida\([\s\S]*?\n\}\r?\n/.exec(bundle);
   assert.ok(m&&una,"no se encuentra la subida de `sinMarca` tras mergeExpensesFromCloud");
   assert.match(bundle,/trasLeer\(\{sinMarca:merged\.sinMarca,/,"el updater se la pasa");
   const subidas=[], fila={source:"ob",ent:"trade_republic"};

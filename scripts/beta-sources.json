@@ -4569,6 +4569,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -6662,6 +6666,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -11877,6 +11885,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -18606,6 +18618,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -20557,6 +20573,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -22635,6 +22655,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -25624,6 +25648,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -31219,6 +31247,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "edge": [
@@ -34038,6 +34070,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -36273,6 +36309,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -44971,6 +45011,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -48969,6 +49013,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "native": [
@@ -55652,6 +55700,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "edge": [
@@ -60651,6 +60703,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "edge": [
@@ -64709,6 +64765,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
       }
     ],
     "unidades": true
@@ -67620,6 +67680,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -72672,6 +72740,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "edge": [
@@ -77156,6 +77228,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -91964,6 +92040,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -100174,6 +100254,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -102596,6 +102680,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -104371,6 +104463,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -107712,6 +107808,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -113273,6 +113373,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -116683,6 +116787,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -118801,6 +118909,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -125035,6 +125147,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -127322,6 +127438,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarIntentoTraspaso"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasoIntentos"
       }
     ],
     "edge": [
@@ -134073,6 +134205,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -136616,6 +136752,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -138775,6 +138915,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -140929,6 +141073,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -143079,6 +143227,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -145016,6 +145168,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -147219,6 +147375,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -149501,6 +149661,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -151674,6 +151838,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -153935,6 +154103,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -158161,6 +158333,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -160683,6 +160859,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -162937,6 +163117,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -167149,6 +167333,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -171196,6 +171384,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -172948,6 +173140,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -177264,6 +177460,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -181438,6 +181638,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -183812,6 +184016,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -186056,6 +186264,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -192294,6 +192506,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -194367,6 +194583,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -196093,6 +196313,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -198371,6 +198595,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -203492,6 +203720,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -205841,6 +206073,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -208075,6 +208311,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -210321,6 +210561,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -213186,6 +213430,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -216075,6 +216323,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -219023,6 +219275,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -221677,6 +221933,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -224644,6 +224904,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -229539,6 +229803,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -233403,6 +233671,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
       }
     ],
     "unidades": true
@@ -246987,6 +247259,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -253450,6 +253726,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -257429,6 +257709,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
