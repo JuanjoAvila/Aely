@@ -25,8 +25,9 @@ export function extractPureLogicSource(html) {
     const es = fs.readFileSync(path.join(root, "public", "i18n", "es.json"), "utf8");
     src += "\n;Object.assign(LANG.es," + es + ");LANG_ES_PARCIAL=false;\n";
   }
-  // recorte-303: el importador de hojas llega en el navegador con hojaCarga(); aquí va detrás.
-  src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
+  // recorte-303: el importador de hojas llega en el navegador con hojaCarga(); aquí va detrás. Solo si
+  // el bundle trae esa puerta: las pruebas que cargan uno antiguo (git show) ya lo llevan dentro.
+  if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
   return src;
 }
 

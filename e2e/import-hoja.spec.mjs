@@ -338,6 +338,34 @@ test("sin red desde antes de abrirlo: se abre desde Ajustes, lee el fichero y gu
   await expect.poll(() => page.evaluate(() => (localStorage.getItem("micartera_v3_exp") || "").includes("Bar Paco"))).toBe(true);
 });
 
+/* Sin copia en caché y sin red, sw.js contesta con index.html: el <script> «carga» (onload) pero no
+   trae el importador. Es lo que deja un precacheo a medias. */
+test("sin red y sin el fichero en caché: avisa, la app sigue, y con red abre sin cargarlo dos veces", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
+  const enCache = () => page.evaluate(async () => {
+    let n = 0;
+    for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (r.url.endsWith("/import-hoja.js")) n++; }
+    return n;
+  });
+  await expect.poll(enCache, { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./import-hoja.js"); });
+  expect(await enCache()).toBe(0);
+  await context.setOffline(true);
+  const fila = await filaImportar(page);
+  await fila.click();
+  await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  await expect(page.locator(".set-card").first()).toBeVisible();
+  await expect(page.locator(".hoja-import")).toHaveCount(0);
+  await context.setOffline(false);
+  await fila.click();
+  await expect(page.locator(".hoja-import")).toBeVisible();
+  expect(await page.locator('script[src="import-hoja.js"]').count()).toBe(1);
+  expect(errores.filter((m) => /already been declared|HojaImport/.test(m))).toEqual([]);
+});
+
 test.describe("si import-hoja.js no llega", () => {
   test.use({ serviceWorkers: "block" });
   test("avisa, no deja nada a medias y al volver la red la misma fila abre", async ({ page }) => {
@@ -350,5 +378,28 @@ test.describe("si import-hoja.js no llega", () => {
     await page.unroute("**/import-hoja.js");
     await fila.click();
     await expect(page.locator(".hoja-import")).toBeVisible();
+  });
+
+  test("llega tarde, después del aviso: doble toque, cerrar y reabrir lo cargan una sola vez", async ({ page }) => {
+    const errores = [];
+    let pedidas = 0, soltar;
+    const puerta = new Promise((ok) => { soltar = ok; });
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.route("**/import-hoja.js", async (r) => { pedidas++; await puerta; await r.continue(); });
+    await abrirAjustes(page);
+    const fila = await filaImportar(page);
+    await fila.evaluate((el) => { el.click(); el.click(); });
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")), { timeout: 12_000 });
+    await expect(page.locator(".hoja-import")).toHaveCount(0);
+    await fila.click();
+    soltar();
+    await expect(page.locator(".hoja-import")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(".hoja-import")).toHaveCount(0);
+    await fila.click();
+    await expect(page.locator(".hoja-import")).toBeVisible();
+    expect(pedidas).toBe(1);
+    expect(await page.locator('script[src="import-hoja.js"]').count()).toBe(1);
+    expect(errores).toEqual([]);
   });
 });

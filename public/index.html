@@ -37359,9 +37359,12 @@ var _hojaCarga=null;
 function hojaCarga(){
   if(!_hojaCarga) _hojaCarga=new Promise(function(ok,mal){
     var s=document.createElement("script");
-    s.onload=ok;
     // Sin soltar la promesa, un corte de red dejaría el importador roto hasta reabrir la app.
-    s.onerror=function(){ _hojaCarga=null; s.remove(); mal(new Error("import-hoja")); };
+    const falla=function(){ _hojaCarga=null; s.remove(); mal(new Error("import-hoja")); };
+    s.onerror=falla;
+    // Que «cargue» no basta: sin red y sin copia, el service worker contesta con index.html y onload
+    // salta igual. Pintar HojaImport entonces tiraba la app entera a la pantalla de error.
+    s.onload=function(){ if(typeof HojaImport==="function") ok(); else falla(); };
     s.src="import-hoja.js";
     document.head.appendChild(s);
   });
