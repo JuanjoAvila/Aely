@@ -27,7 +27,7 @@ export async function sync(reply,{acks=true,balanceError=null,ageDays=5,rows=nul
 }
 export const old={ent:"caixabank",id:"old",date:day(-2),amount:7,merchant:"Antes",status:"BOOK",extra:"conservar"};
 export function updater(source,links,overrides={},logic=ctx,commit=false){
-  const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),end=source.indexOf("      // INC-2909-03:",start);
+  const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),viejo=source.indexOf("      // sube las importadas",start),end=viejo>=0?viejo:source.indexOf("      // INC-2909-03:",start);
   assert.ok(start>=0&&end>start);
   const names=["flattenBankTx","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
   const proof=[];
