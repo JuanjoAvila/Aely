@@ -45,7 +45,8 @@ test("NO-GO 3: sync REAL antes de pullState conserva volver a unir del otro móv
  const r=await cloudSync(c,split,joined);assert.equal(cents(c,r.state),1000);assert.deepEqual(r.trace,["state","expenses"]);assert.equal(r.writes.filter(w=>w.dup===false).length,0);
 });
 test("sync de pareja no mezcla ni repara si falla la decisión o cambia el titular",async()=>{
- const c=context(),s=sync(c,state([notice()]),[tx()]);
+ // Ya marcada con quien entra (`_entra`): la primera lectura no la toca.
+ const c=context(),s={...sync(c,state([notice()]),[tx()]),_entra:"synthetic-owner"};
  await assert.rejects(cloudSync(c,s,s,{stateError:true}),/synthetic state read failed/);
  const r=await cloudSync(c,s,s,{changeOwner:true});assert.equal(r.state,s);assert.deepEqual(r.trace,["state"]);assert.equal(r.writes.length,0);
 });
