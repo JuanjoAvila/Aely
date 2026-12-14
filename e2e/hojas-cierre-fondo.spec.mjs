@@ -174,6 +174,49 @@ test("Aportar: dos toques en el botón suman una vez, y tocar fuera no suma", as
   await expect.poll(saved).toBe(300);
 });
 
+/* La hoja tarda ~0,45 s en bajar. Guardando al final, cerrar la app en ese hueco perdía la aportación (14/12/2026). */
+const aMedias = {
+  "cerrar la app": async (page) => {
+    await page.reload();
+    await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  },
+  "mandarla a segundo plano": (page) => page.evaluate(() => {
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }),
+  "cambiar de pestaña": (page) => page.evaluate(() => document.querySelector('.botnav-tab[data-tour="gastos"]').click()),
+};
+for (const [que, hace] of Object.entries(aMedias)) test("Aportar: " + que + " mientras baja la hoja ni pierde ni duplica lo aportado", async ({ page }) => {
+  const h = HOJAS.aportar;
+  await h.prepara(page); await abreQuieta(page, h);
+  for (const k of ["5", "0"]) await page.locator(h.hoja + ' .v4-keys button[aria-label="' + k + '"]').click();
+  // La bajada se deja parada nada más empezar: lo que venga después la pilla siempre a medias.
+  const baja = await page.evaluate(async (sel) => {
+    const s = document.querySelector(sel), vivo = window.setTimeout;
+    window.setTimeout = (f, ms, ...a) => vivo(f, ms === 420 ? 3000 : ms, ...a);
+    s.querySelector(".v4-cta").click(); await null; await null;
+    window.setTimeout = vivo;
+    return s.isConnected && s.parentElement.classList.contains("v4-sheet-out");
+  }, h.hoja);
+  expect(baja, "la hoja está bajando").toBe(true);
+  await hace(page);
+  // En segundo plano no hay más turnos: lo que no esté escrito ya, se pierde.
+  if (que === "mandarla a segundo plano") expect((await guardado(page)).goals[0].saved).toBe(300);
+  await expect(page.locator(h.hoja)).toHaveCount(0);
+  await page.waitForTimeout(600); // El volcado normal va con 400 ms de retraso: uno doble saldría aquí.
+  expect((await guardado(page)).goals[0].saved).toBe(300);
+});
+
+test("Aportar: si ya se iba sin guardar, el botón no suma", async ({ page }) => {
+  const h = HOJAS.aportar;
+  await h.prepara(page); await abreQuieta(page, h);
+  for (const k of ["5", "0"]) await page.locator(h.hoja + ' .v4-keys button[aria-label="' + k + '"]').click();
+  await page.evaluate((sel) => { const s = document.querySelector(sel); s.parentElement.click(); s.querySelector(".v4-cta").click(); }, h.hoja);
+  await expect(page.locator(h.hoja)).toHaveCount(0);
+  await page.waitForTimeout(600);
+  expect((await guardado(page)).goals[0].saved).toBe(250);
+});
+
 test("Conectar bróker: al conectar baja una vez, no vuelve a subir vacía, y queda la vista previa", async ({ page }) => {
   const h = HOJAS.broker;
   await h.prepara(page);
