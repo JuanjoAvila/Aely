@@ -1,5 +1,55 @@
 [
   {
+    "v": "4.26.303",
+    "d": "2026-12-14",
+    "t": {
+      "es": "El efectivo cuadra y las hojas bajan con suavidad",
+      "en": "Cash adds up and sheets close smoothly",
+      "ca": "L’efectiu quadra i els fulls baixen amb suavitat"
+    },
+    "items": {
+      "es": [
+        "Si tienes varios sobres de efectivo, cada gasto en efectivo se resta una sola vez, de un solo sobre. Antes se restaba de todos, así que tu total puede subir.",
+        "Lo que apuntas al estrenar una cuenta no se pierde, aunque la abras a la vez en otro móvil.",
+        "Los filtros de Gastos, aportar a una meta, la ficha de una cuenta, conectar un bróker y el aviso de sincronizar bajan con suavidad al cerrarlos."
+      ],
+      "en": [
+        "If you have several cash envelopes, each cash expense is taken off once, from a single envelope. Before, it was taken off all of them, so your total may go up.",
+        "What you log when you start a new account is not lost, even if you open it on another phone at the same time.",
+        "The Spending filters, adding to a goal, an account’s details, connecting a broker and the sync notice now slide down smoothly when you close them."
+      ],
+      "ca": [
+        "Si tens diversos sobres d’efectiu, cada despesa en efectiu es resta una sola vegada, d’un sol sobre. Abans es restava de tots, així que el teu total pot pujar.",
+        "El que apuntes en estrenar un compte no es perd, encara que l’obris alhora en un altre mòbil.",
+        "Els filtres de Despeses, aportar a una meta, la fitxa d’un compte, connectar un bròker i l’avís de sincronitzar baixen amb suavitat en tancar-los."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Abre Cartera y mira tu efectivo. BIEN: con un solo sobre, la cifra es la de siempre. OJO: con dos o más, el total puede haber subido respecto a antes; es lo correcto, porque cada gasto se restaba en todos los sobres y ahora solo en uno. MAL: con un solo sobre la cifra ha cambiado sola.",
+        "Toca el botón +, apunta 1 €, elige «Efectivo» y guarda. Vuelve a Cartera. BIEN: baja 1 € un solo sobre y los demás no se mueven. MAL: bajan dos sobres o no baja ninguno. Después puedes borrar el gasto.",
+        "En Gastos toca el botón de filtros y cierra la hoja tocando el fondo oscuro. BIEN: la hoja baja y el fondo se aclara poco a poco. MAL: desaparece de golpe o se queda oscuro.",
+        "En Cartera toca una de tus cuentas y cierra su ficha tocando el fondo oscuro. BIEN: baja con la misma suavidad que los filtros. MAL: desaparece de golpe o no se cierra.",
+        "Solo si tienes otro correo para probar: abre la app en una ventana de incógnito, toca «Saltar», añade 10 € en Cartera con «+ Efectivo», toca en Inicio el círculo de arriba y «Crear cuenta nueva». Al entrar, recarga la página. BIEN: siguen los 10 €, una sola vez. MAL: desaparecen o salen dos veces."
+      ],
+      "en": [
+        "Open Portfolio and look at your cash. RIGHT: with a single envelope, the figure is the same as always. NOTE: with two or more, the total may have gone up; that is correct, because each expense was taken off every envelope and now only off one. WRONG: with a single envelope the figure has changed by itself.",
+        "Tap the + button, log 1 €, choose «Cash» and save. Go back to Portfolio. RIGHT: a single envelope goes down by 1 € and the others do not move. WRONG: two envelopes go down or none does. You can delete the expense afterwards.",
+        "In Spending tap the filters button and close the sheet by tapping the dark background. RIGHT: the sheet goes down and the background clears little by little. WRONG: it vanishes suddenly or stays dark.",
+        "In Portfolio tap one of your accounts and close its details by tapping the dark background. RIGHT: it goes down as smoothly as the filters. WRONG: it vanishes suddenly or does not close.",
+        "Only if you have another email for testing: open the app in an incognito window, tap «Skip», add 10 € in Portfolio with «+ Cash», then in Home tap the circle at the top and «Create a new account». Once in, reload the page. RIGHT: the 10 € are still there, just once. WRONG: they disappear or appear twice."
+      ],
+      "ca": [
+        "Obre Cartera i mira el teu efectiu. BÉ: amb un sol sobre, la xifra és la de sempre. ALERTA: amb dos o més, el total pot haver pujat respecte d’abans; és correcte, perquè cada despesa es restava a tots els sobres i ara només a un. MALAMENT: amb un sol sobre la xifra ha canviat sola.",
+        "Toca el botó +, apunta 1 €, tria «Efectiu» i desa. Torna a Cartera. BÉ: baixa 1 € un sol sobre i els altres no es mouen. MALAMENT: baixen dos sobres o no en baixa cap. Després pots esborrar la despesa.",
+        "A Despeses toca el botó de filtres i tanca el full tocant el fons fosc. BÉ: el full baixa i el fons s’aclareix a poc a poc. MALAMENT: desapareix de cop o es queda fosc.",
+        "A Cartera toca un dels teus comptes i tanca la seva fitxa tocant el fons fosc. BÉ: baixa amb la mateixa suavitat que els filtres. MALAMENT: desapareix de cop o no es tanca.",
+        "Només si tens un altre correu per provar: obre l’app en una finestra d’incògnit, toca «Salta», afegeix 10 € a Cartera amb «+ Efectiu», toca a Inici el cercle de dalt i «Crea un compte nou». Quan hi entris, recarrega la pàgina. BÉ: els 10 € hi són, una sola vegada. MALAMENT: desapareixen o surten dues vegades."
+      ]
+    }
+  },
+  {
     "v": "4.26.302",
     "d": "2026-12-13",
     "t": {

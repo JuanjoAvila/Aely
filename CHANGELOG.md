@@ -1,3 +1,14 @@
+## [4.26.303] — 2026-12-14 · Candidata de beta: el efectivo resta una vez, la cuenta nueva no pierde lo apuntado y cinco hojas cierran animadas
+
+- **Con varios sobres, un gasto en efectivo se restaba en todos (efectivo-303)**: el gasto dice «efectivo», no qué sobre; con 20 y 30 y un gasto de 7 salían 36 en vez de 43. Ahora lo lleva uno solo (`sobreDelGasto` y `gastoDeCuenta`, 00): el de gasto diario si lo hay y, si no, el de id menor, para que salga el mismo en los dos móviles. Vale al pintar, en el total, al cerrar el mes, al editar el saldo, al cambiar el rol y al borrar un sobre. Con un solo sobre nada cambia; con dos, el total puede subir.
+- **Entradas y cajero**: lo que entra va al sobre de la ficha abierta; antes, con dos sobres, se sumaba en los dos.
+- **Estrenar cuenta no pierde lo apuntado (dueno-303)**: lo apuntado sin cuenta se marca al entrar (`_entra`), sin esperar a la nube, y es de la primera cuenta que entra. La cuenta sin fila guarda como base que no había nada: si otro móvil crea la fila antes, se suman las dos partes. Límite conocido: si la cuenta nunca llegó a leer la nube, sigue ganando la nube.
+- **Lo que trae el banco se sube con sus filas ya guardadas (subida-303)**: la lista se leía justo después de `set()` y, con el móvil cargado, React aún no la había rellenado. El alta, la marca de recibo y la recategorización salen ahora del efecto, y si entra otra cuenta mientras el banco contesta no se apunta ni se sube nada suyo. Lo mismo en las marcas de cuota, de meta y del plan.
+- **Cinco hojas cerraban de golpe al tocar el fondo (hojas-303)**: los filtros de Gastos, Aportar, el resultado de sincronizar, conectar un bróker y la ficha de cuenta pasan por `swipe.close`. Aportar guarda al tocar el botón, no al acabar de bajar, y dos toques suman una vez.
+- **Presupuesto (recorte-303)**: importar una hoja sale del index a `public/import-hoja.js`, precacheado, y el tope baja de 2230 / 618 a 2211 / 613 KiB, como pedía la 302.
+- **Pruebas**: `hojas-cierre-fondo` y `subida-ob` son nuevas; `otra-cuenta`, `efectivo` e `import-hoja` suman casos, y `beta-sources` declara la lista exacta de alcances que se mueven, con sus mutantes.
+- Sin APK nueva: `versionCode` sigue en la 70. Sin servidor ni SQL.
+
 ## [4.26.302] — 2026-12-13 · Candidata de beta: cada cuenta, solo con lo suyo en el mismo móvil
 
 - **Otra cuenta en el mismo móvil veía y podía subir lo de la anterior (s26d)**: al entrar, lo local de otra cuenta se aparta entero (`mcApartarSiAjeno`, 00) antes de preguntar a la nube y vuelve con su dueña. Al salir se guarda la última base vista (`_baseSalida`), así que lo que no llegó a subir se mezcla y sube al volver.
