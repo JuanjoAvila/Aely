@@ -6,6 +6,9 @@ import { test, expect } from "@playwright/test";
 import { nubeFalsa } from "./helpers/nube-falsa.mjs";
 test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block" });
 test.describe.configure({ timeout: 120_000 });
+// En modo parallel (14/12/2026): 23 tests en serie eran 914 s en un solo worker y el trozo 4/6 acababa
+// 10 min después que el resto (ver E2E_PARALELOS). Cada test monta su nube y sus contextos.
+test.describe.configure({ mode: "parallel" });
 
 const CLAVE = "una-clave-de-prueba-larga", UNO = "uno@example.invalid", DOS = "dos@example.invalid";
 const ID2 = "00000000-0000-4000-8000-0000000000e2";
