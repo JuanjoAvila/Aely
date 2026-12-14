@@ -47,7 +47,7 @@ const abreFicha = (page, n) => gastosRoot(page).locator("button.v4-mov").filter(
 const HAZ = {
   async cuota(page) { await abreFicha(page, "Cargo Ejemplo"); await page.getByTestId("exp-debt").click(); await page.getByTestId("exp-cuota-de").getByRole("button", { name: /Coche/ }).click(); },
   async banco(page) { await abreFicha(page, "Apunte a mano"); await page.getByTestId("exp-bank").click(); await page.getByTestId("exp-bank-list").locator("button").filter({ has: page.locator('[alt*="Sabadell"],[title*="Sabadell"]') }).or(page.getByTestId("exp-bank-list").getByRole("button", { name: /Sabadell/ })).first().click(); },
-  async borrado(page) { await abreFicha(page, "Cafe Ejemplo"); await page.locator(".v4-ficha-del").click(); },
+  async borrado(page) { await abreFicha(page, "Cafe Ejemplo"); await page.locator(".v4-ficha-del").click(); await page.locator(".askback .btn-primary").click(); },
 };
 const LLEGA = {
   cuota: (n) => /^deudas .*~deuda\.coche/.test(n[ID.cuota] || ""),
