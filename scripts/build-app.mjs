@@ -83,6 +83,10 @@ console.log(`  · public/i18n/es.json + en.json + ca.json (${i18n.counts.es}/${i
 const asistente = ["asistente.js", "asistente-ejecutor.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "asistente.js"), asistente);
 console.log(`  · public/asistente.js (${(asistente.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Importador de hojas (recorte-303): se pide al abrirlo desde Ajustes (15-import-hoja.js). */
+const importHoja = fs.readFileSync(path.join(root, "src", "lazy", "import-hoja.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "import-hoja.js"), importHoja);
+console.log(`  · public/import-hoja.js (${(importHoja.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

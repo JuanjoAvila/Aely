@@ -123,7 +123,7 @@ t("altas de gasto usan mcExpenseId; uid() global intacto", () => {
     "src/modules/08-motor-bank.js",
     "src/modules/10-app-components.js",
     "src/modules/14-v4-screens.js",
-    "src/modules/15-import-hoja.js",
+    "src/lazy/import-hoja.js",
   ];
   for (const f of files) {
     const src = readFileSync(join(root, f), "utf8");

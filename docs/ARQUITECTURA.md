@@ -910,6 +910,12 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
 
+### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
+
+`15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
+`src/lazy/import-hoja.js` y se piden al tocar la fila de Ajustes. El SW lo precachea y el OTA y el APK lo
+llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fila se puede volver a tocar.
+
 ### Órdenes: `public/asistente.js`, fuera del bundle (#938, fase 1)
 
 «El cargo de 25 es la piscina» o «pon el cargo de 60 en ropa», sin modelo ni red. Son dos ficheros de
