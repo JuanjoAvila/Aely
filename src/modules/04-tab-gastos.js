@@ -492,6 +492,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // `state` con la porción diferida: lo que se pinta de la lista sale siempre de UNA foto.
   const stateDef=Object.assign({},state,lapidasDef);
   const keyOfE=keyOfExpense;
+  // Borra en la nube y, con su acuse, lo saca de la cola. → promesa, para que Deshacer la espere.
+  const borradoEnVuelo=useRef({});
+  const subeBorrado=function(b){
+    const k=b.lapida+"|"+b.id;
+    if(borradoEnVuelo.current[k]) return borradoEnVuelo.current[k];
+    const p=borrarGastoNube(b,"gastos-borrar").then(function(ok){
+      delete borradoEnVuelo.current[k];
+      if(ok) set(function(s){ const l=borradosPendQuita(s.borradosPend,[b]); return l===s.borradosPend?s:Object.assign({},s,{borradosPend:l}); });
+    });
+    return borradoEnVuelo.current[k]=p;
+  };
   const delExpense=function(e){
     if(undoTimerRef.current) clearTimeout(undoTimerRef.current);
     const key=expenseDeletionKey(e), list=state.expenses||[], index=list.findIndex(function(x){ return x.id===e.id; });
@@ -499,6 +510,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const pair=gemeloAutomaticoDe(state,e);
     const paired=pair&&list.find(function(x){ return x.autoGemelo===e.id&&keyOfE(x)===pair.banco; });
     const pairedIndex=paired?list.indexOf(paired):-1;
+    const porBorrar=wasCloud?[e].concat(paired?[paired]:[]).map(function(row){ return borradoPendiente(state,row); }):[];
     // La lápida entra junto con la retirada local: si la nube refresca durante los cinco segundos,
     // no puede resucitar la fila por detrás del toast. La escritura remota sí se encadena para que
     // Deshacer vuelva a subir el MISMO id después de que termine cualquier delete aún en vuelo.
@@ -516,10 +528,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Un apunte del banco borrado A MANO deja rastro «sin aviso» (12/10/2026): así el importador
       // no confunde su lápida con un «es el mismo» antiguo y no da por reclamado ningún aviso.
       if(e.source==="ob"||e.source==="ob-hist") next.gemelos=pushGemelos(next.gemelos,[bankDeletionLink(e)]);
+      if(porBorrar.length) next.borradosPend=borradosPendPon(s.borradosPend,porBorrar);
       return next;
     });
-    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,
-      cloudDelete:wasCloud?Promise.all([e].concat(paired?[paired]:[]).map(function(row){ return borrarGastoNube(row,"gastos-borrar"); })):Promise.resolve()};
+    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,porBorrar:porBorrar};
+    porBorrar.forEach(subeBorrado);
     undoDeleteRef.current=pending; setUndoDelete(pending);
     undoTimerRef.current=setTimeout(function(){
       if(undoDeleteRef.current!==pending) return;
@@ -542,10 +555,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       }
       const next=Object.assign({},s,{expenses:expenses},lapidaLevanta(s,pending.key));
       if(pending.paired) Object.assign(next,lapidaLevanta(next,expenseDeletionKey(pending.paired)));
+      if(s.borradosPend) next.borradosPend=borradosPendQuita(s.borradosPend,pending.porBorrar);
       return next;
     });
     if(pending.wasCloud){
-      Promise.resolve(pending.cloudDelete).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
+      // El borrado que siga en vuelo (el primero o un reintento) acaba antes de volver a subirlo.
+      Promise.all(pending.porBorrar.map(function(b){ return borradoEnVuelo.current[b.lapida+"|"+b.id]; })).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
     }
   };
   /* Posible repetido OB↔noti (2026-09-07): «es el mismo» borra la fila OB; «son distintos»
@@ -899,7 +914,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
     // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
-    const sube=unaSubida(function(e){ if(cloud.enabled()) cloud.setExpenseDeuda(e).catch(function(){}); });
+    const sube=unaSubida(function(e){ subirCuota(e,set); });
     set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); sube(r&&r.e); return r?r.state:s; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
@@ -1056,7 +1071,37 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // vienen con su banco real y cambiárselo sería mentirse.
   const setBank=function(ex,b){
     if(ex && ex.source && ex.source!=="manual") return;
-    return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{ent:b||undefined}):e; })}); });
+    if(sourceActionBusy(ex.id)) return false;
+    /* Se aplica aquí y se sube con reintento, como la meta (14/12/2026). Antes esperaba el acuse para
+       aplicarlo: sin red el cambio se tiraba y había que acordarse de repetirlo. El banco de un apunte a
+       mano no lo decide nadie más, así que no hay nada que esperar de la nube. */
+    const sube=unaSubida(subeBanco);
+    set(function(s){
+      const orig=(s.expenses||[]).find(function(e){ return e.id===ex.id; });
+      if(!orig||(orig.ent||"")===(b||"")){ sube(null); return s; }
+      const e=Object.assign({},orig,{ent:b||undefined,bancoPend:true});
+      sube(e);
+      return Object.assign({},s,{expenses:s.expenses.map(function(x){ return x===orig?e:x; })});
+    });
+    return true;
+  };
+  // Una a la vez por gasto: si lo cambia con otra en vuelo, al acabar sale la última elección.
+  const bancoEnVuelo=useRef({});
+  const subeBanco=function(e){
+    if(!cloud.enabled()||mcSandbox()||mcSandboxTransition()||bancoEnVuelo.current[e.id]) return;
+    const b=e.ent||"", mismo=function(x){ return x.id===e.id&&x.bancoPend&&(x.ent||"")===b; };
+    bancoEnVuelo.current[e.id]=true;
+    cloud.setExpenseBank(e,e.ent).then(function(ack){
+      if(!ack||ack.acknowledged!==true||!Array.isArray(ack.rows)||!ack.rows.length) return;
+      set(function(p){ return (p.expenses||[]).some(mismo)?Object.assign({},p,{expenses:p.expenses.map(function(x){
+        if(!mismo(x)) return x;
+        const y=Object.assign({},x); delete y.bancoPend; return y;
+      })}):p; });
+    }).catch(function(){}).then(function(){
+      delete bancoEnVuelo.current[e.id];
+      const otra=(renameState.current.expenses||[]).find(function(x){ return x.id===e.id&&x.bancoPend&&(x.ent||"")!==b; });
+      if(otra) subeBanco(otra);
+    });
   };
   // Guarda el CONCEPTO escrito a mano (2026-07-24). `noteEdited` blinda el texto: el siguiente
   // sync del banco rellena conceptos vacíos, pero nunca pisa lo que ha escrito el usuario.
@@ -1153,18 +1198,22 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      protegía la fila para siempre: este móvil no la contaba como gasto y el otro y el widget sí, y
      una retirada hecha en el otro móvil no llegaba nunca (revisión del 25/10/2026). Solo escribe en
      la tabla `expenses`: no despierta ningún sync de bancos (AGENTS §7). */
-  const reintentaMetas=function(){
+  // Lo mismo con la cuota y el banco puestos a mano y con los borrados: sin red se perdían (14/12/2026).
+  const reintentaPendientes=function(){
     if(!cloud.enabled()||mcSandbox()||mcSandboxTransition())return;
     const s=renameState.current, deleted=expenseDeletedSet(s);
     (s.expenses||[]).forEach(function(e){
       if(e&&e.metaPend&&!expenseIsTombstoned(e,deleted)&&!metaEnVuelo.current[keyOfExpense(e)+"|"+(e.goalId||"")]) subeMeta(e);
+      if(cuotaSinSubir(e)&&!cuotaEnVuelo[e.id]&&!expenseIsTombstoned(e,deleted)) subirCuota(e,set);
+      if(e&&e.bancoPend&&!expenseIsTombstoned(e,deleted)) subeBanco(e);
     });
+    borradosPorSubir(s).forEach(subeBorrado);
   };
-  useEffect(function(){ reintentaMetas(); },[]);
+  useEffect(function(){ reintentaPendientes(); },[]);
   // Lo que se editó sin conexión se sube al volver: ver `subeEdicionesDeGasto`.
   useEffect(function(){
-    const alVolver=function(){retryRenames(true);reintentaMetas();};
-    const alVerse=function(){ if(document.visibilityState==="visible"){retryRenames(true);reintentaMetas();} };
+    const alVolver=function(){retryRenames(true);reintentaPendientes();};
+    const alVerse=function(){ if(document.visibilityState==="visible"){retryRenames(true);reintentaPendientes();} };
     retryRenames();
     window.addEventListener("online",alVolver);
     document.addEventListener("visibilitychange",alVerse);

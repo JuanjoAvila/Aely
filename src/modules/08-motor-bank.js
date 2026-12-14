@@ -5078,7 +5078,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   const orig=((s&&s.expenses)||[]).find(function(x){ return x && x.id===expenseId; });
   if(!d || !orig || !(orig.amount>0)) return null;
   // `debtManual`: la marcó él, no el motor; es la única que paga la cuota con otro importe.
-  const e=Object.assign({}, orig, { category:DEUDA_CAT.id, debtId:d.id, debtManual:true });
+  const e=Object.assign({}, orig, { category:DEUDA_CAT.id, debtId:d.id, debtManual:true, cuotaPend:true });
   // Lo que él marca a mano manda sobre la marca automática de recibo, aquí y en la nube.
   delete e.reciboId;
   // Y sobre la de meta: una marca por gasto, y la última que puso él es la que vale. En la nube la
@@ -5175,6 +5175,28 @@ function marcarAportacionMeta(s, expenseId, goalId){
   if(goalId!=null) e.goalId=goalId; else delete e.goalId;
   e.metaPend=true;
   return { state:Object.assign({}, s, { expenses:(s.expenses||[]).map(function(x){ return x===orig ? e : x; }) }), e:e };
+}
+/* La cuota puesta a mano que la nube aún no ha confirmado (14/12/2026). Sin red se perdía: nadie la
+   volvía a subir. Solo cuenta mientras la fila siga siendo esa cuota. */
+function cuotaSinSubir(e){ return !!e && !!e.cuotaPend && !!e.debtId && e.category===DEUDA_CAT.id; }
+function ackCuotaWrite(list, e){
+  let out=list;
+  (list||[]).forEach(function(x,i){
+    if(!x || !x.cuotaPend || x.id!==e.id || x.debtId!==e.debtId) return;
+    if(out===list) out=list.slice();
+    const y=Object.assign({}, x); delete y.cuotaPend; out[i]=y;
+  });
+  return out;
+}
+/* Sube la cuota y, con su acuse, la da por subida. La misma puerta para Gastos, Recibos y el reintento:
+   si una no esperase el acuse, el reintento la volvería a subir con la red bien. */
+const cuotaEnVuelo={};
+function subirCuota(e, set){
+  if(!cloud.enabled()) return;
+  const marca=cuotaEnVuelo[e.id]={};
+  cloud.setExpenseDeuda(e).then(function(n){
+    if(n>0) set(function(p){ const l=ackCuotaWrite(p.expenses, e); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+  }).catch(function(){}).then(function(){ if(cuotaEnVuelo[e.id]===marca) delete cuotaEnVuelo[e.id]; });
 }
 /* La nube confirmó la marca de `e`: deja de protegerse en las filas que siguen diciendo lo mismo.
    Si entre medias él volvió a cambiarla, esa fila espera a su propio acuse. Sin cambios, el mismo

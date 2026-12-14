@@ -2750,18 +2750,22 @@ const cloud = (function(){
     // Cuota de deuda marcada por `marcarCuotasDeDeuda` (4.21.0): categoría y, si es de Open
     // Banking, la marca en `source`. La de la noti (`macrodroid`) conserva su source: un
     // `macrodroid~…` lo leería el servidor como «a mano» y lo SUMARÍA; ahí basta `cat:deudas`.
+    // Devuelve cuántas filas cambió: con 0 no hay acuse y la cuota puesta a mano se reintenta (`cuotaPend`).
     async setExpenseDeuda(e){
-      if(!sb) return;
+      if(!sb) return 0;
       const {data:{session}}=await sb.auth.getSession();
-      if(!session) return;
-      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return;
-      const {error}=await expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), mcDataUid(session), e);
+      if(!session) return 0;
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return 0;
+      const q=expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), mcDataUid(session), e);
+      const {data,error}=await (typeof q.select==="function" ? q.select("id") : q);
       if(error) throw error;
+      return Array.isArray(data) ? data.length : 0;
     },
-    async deleteExpense(e){
-      if(!sb) return;
+    // null = no ha salido (sin sesión, o la sesión ya es de otro titular que `owner`): no es un borrado hecho.
+    async deleteExpense(e, owner){
+      if(!sb) return null;
       const {data:{session}}=await sb.auth.getSession();
-      if(!session) return;
+      if(!session || owner&&mcDataUid(session)!==owner) return null;
       const {error}=await expenseCloudEq(sb.from('expenses').delete(), mcDataUid(session), e);
       if(error) throw error;
     },
@@ -3882,10 +3886,33 @@ function subirGastosEnLotes(list, donde){
 // → true si la nube lo borró (o no hay nube); false si falló: quien encadena un alta lo mira.
 function borrarGastoNube(e, donde){
   if(!cloud.enabled()) return Promise.resolve(true);
-  return cloud.deleteExpense(e).then(function(){ return true; }, function(err){
+  return cloud.deleteExpense(e, e.owner).then(function(r){ return !e.lapida||r!==null; }, function(err){
     cloud.logEvent("error","deleteExpense "+(donde||"?")+": "+keyOfExpense(e), _errCloudMsg(err));
     return false;
   });
+}
+
+/* BORRADOS QUE LA NUBE AÚN NO HA CONFIRMADO (14/12/2026). Sin red, el borrado se intentaba una vez y la
+   fila se quedaba en la tabla para siempre: la lápida la esconde en los móviles, pero el widget y el
+   servidor la seguían contando. `borradosPend` es solo de este móvil (`slimForCloud` la quita) y guarda
+   lo justo para repetir el DELETE. Cada uno lleva su titular y su lápida: si la lápida ya no está
+   (Deshacer, una copia restaurada), ese gasto vive y no se borra. */
+const BORRADOS_PEND_MAX=500;
+function borradoPendiente(s,e){
+  return {owner:(s&&s._historyOwner)||null,lapida:expenseDeletionKey(e),id:e.id,date:e.date,amount:e.amount,merchant:e.merchant};
+}
+function borradosPendPon(list,nuevos){
+  return (list||[]).filter(function(b){ return !nuevos.some(function(n){ return n.id===b.id&&n.lapida===b.lapida; }); }).concat(nuevos).slice(-BORRADOS_PEND_MAX);
+}
+// Sin cambios devuelve la MISMA lista: no es motivo para reescribir el estado.
+function borradosPendQuita(list,fuera){
+  const out=(list||[]).filter(function(b){ return !fuera.some(function(n){ return n.id===b.id&&n.lapida===b.lapida; }); });
+  return out.length===(list||[]).length?list:out;
+}
+// Los que toca repetir ahora: de este titular y con su lápida puesta.
+function borradosPorSubir(s){
+  const lapidas=new Set((s&&s.deleted)||[]);
+  return ((s&&s.borradosPend)||[]).filter(function(b){ return b&&(b.owner||null)===(s._historyOwner||null)&&lapidas.has(b.lapida); });
 }
 
 /* UNA SUBIDA POR ACCIÓN (14/12/2026). Lo que sube un `set()` se sabe dentro de su updater, y React puede
@@ -5542,7 +5569,7 @@ function preferBookedExpenses(rows,delSet){
    La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
-const ESTADO3_FUERA=new Set(["expenses","bankTx","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
+const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
   "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
@@ -5771,7 +5798,10 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
   if(incoming.possibleDupOf!=null) put("possibleDupOf", incoming.possibleDupOf);
   /* Cuota de deuda (4.21.0): la marca que baja se adopta; una fila de la nube SIN marca no borra
      la local — el upsert con ignoreDuplicates puede dejar la fila vieja de la nube sin el sufijo. */
-  if(incoming.debtId&&!protects("debtId")){
+  // `cuotaPend`: él la puso a mano y la nube aún no lo ha confirmado; hasta entonces manda la de aquí.
+  const cuotaPend=cuotaSinSubir(local);
+  if(cuotaPend&&incoming.debtId===local.debtId&&incoming.category===local.category&&!!incoming.debtManual===!!local.debtManual) put("cuotaPend", undefined);
+  if(incoming.debtId&&!protects("debtId")&&!(cuotaPend&&incoming.debtId!==local.debtId)){
     /* La marca «a mano» va con su deuda: baja con ella; una fila de la nube con la MISMA deuda y sin
        la marca no la quita (subida pendiente o un móvil viejo que la reescribió sin `~mano`). */
     if(incoming.debtManual) put("debtManual", true);
@@ -5793,6 +5823,7 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
     if(local.metaPend){ if((local.goalId||undefined)===metaIn) put("metaPend", undefined); }
     else put("goalId", metaIn);
   }
+  if(local.bancoPend&&(incoming.ent||"")===(local.ent||"")) put("bancoPend", undefined);
   if(!local.noteEdited && Object.prototype.hasOwnProperty.call(incoming,"note")) put("note", incoming.note);
   const confirmed=Object.keys(preserved).filter(function(k){return incoming[k]===preserved[k]||((k==="debtId"||k==="noCard")&&!incoming[k]&&!preserved[k]);});
   if(confirmed.length){
@@ -5877,7 +5908,8 @@ function uniqueExpenseUuids(rows,delSet,index){
       if(selected)merged[k]=selected[k];
     });
     // La marca «a mano» es de la fila que da la deuda, no de la otra copia.
-    { const de=e.debtId!==undefined?e:a.debtId!==undefined?a:null; if(de&&de.debtManual&&de.debtId===merged.debtId) merged.debtManual=true; else delete merged.debtManual; }
+    { const de=e.debtId!==undefined?e:a.debtId!==undefined?a:null; if(de&&de.debtManual&&de.debtId===merged.debtId) merged.debtManual=true; else delete merged.debtManual;
+      if(de&&de.cuotaPend&&de.debtId===merged.debtId) merged.cuotaPend=true; else delete merged.cuotaPend; }
     if(merged.debtId)delete merged.reciboId;
     if(merged.debtId||merged.reciboId){ delete merged.goalId; delete merged.metaPend; }
     // Lo recuperado de otra copia no se pierde otra vez en un pull viejo.
@@ -6678,7 +6710,7 @@ function planSyncDiscard(s,record){
   return Object.assign({},s,{_planSync:Object.assign({},meta,{conflicts:meta.conflicts.filter(function(c){return c.kind!==record.kind||c.id!==record.id;})})});
 }
 function slimForCloud(s){
-  const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
+  const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;delete c.borradosPend;
   delete c._goalSync;
   delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
   if(s.accountBalanceHistory){

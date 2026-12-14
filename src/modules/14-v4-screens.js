@@ -2147,7 +2147,7 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
      respuestas valen para todos los meses con ese cargo, no solo el que está a la vista. */
   // Solo un cargo del banco o de su aviso, y a 1 € o al 1 % de la cuota como mucho (`cuotaDudaOfrecible`).
   const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
-  const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
+  const sube=function(filas){ (filas||[]).forEach(function(e){ subirCuota(e,set); }); };
   const esCuota=function(){
     const una=unaSubida(sube);
     // Se sube desde dentro del updater: al acabar `set()` puede no haber corrido aún (14/12/2026).
