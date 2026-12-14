@@ -2081,8 +2081,9 @@ function mcLocalEsDeDatos(s, me, du){
   if(!s||!me||!du) return true;
   /* Con lo propio manda la mezcla de siempre, pero solo si lo de aquí es suyo o de nadie: salir y entrar
      con OTRA cuenta en el mismo móvil enseñaba en la segunda el dinero de la primera y le subía sus
-     gastos (13/12/2026). Lo que no tiene dueño es lo apuntado sin cuenta, y se lo lleva quien entra. */
-  if(du===me&&!s._historyOwner) return true;
+     gastos (13/12/2026). Lo que no tiene dueño es lo apuntado sin cuenta, y se lo lleva quien entra:
+     el PRIMERO (`_entra`), que sin nube `_historyOwner` no llega y se lo quedaba el siguiente. */
+  if(du===me&&!s._historyOwner) return !s._entra||s._entra===me;
   return s._historyOwner===du;
 }
 /* Lo último que este móvil vio de la nube, guardado DENTRO del estado al salir: sin ello, al volver la
@@ -2107,7 +2108,7 @@ function mcBaseVuelve(s, me){
 // Lo apartado no se pierde: queda tal cual en el móvil, por titular, y sigue en la fila propia de la nube.
 const MC_APARTADO_SUFIJO="_apartado";
 function mcApartarLocal(s, me, du){
-  const de=s&&s._historyOwner||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
+  const de=s&&(s._historyOwner||s._entra)||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
   try{
     const todos=store.get(key)||{},antes=todos[de];
     /* Una base que aún no bajó de la nube y está vacía no pisa una copia con datos, ni una vieja a la más
@@ -2124,7 +2125,7 @@ function mcApartarLocal(s, me, du){
   const delMovil={}; ["lang","theme"].forEach(function(k){ const v=s&&s.settings&&s.settings[k]; if(v!==undefined) delMovil[k]=v; });
   // Vuelve quien ya estuvo en este móvil: lo suyo, tal como lo dejó.
   const suya=du===me?mcApartado(me):null;
-  if(suya&&suya._historyOwner===me) return Object.assign({},suya,{settings:Object.assign({},suya.settings,delMovil)});
+  if(suya&&(suya._historyOwner||suya._entra)===me) return Object.assign({},suya,{settings:Object.assign({},suya.settings,delMovil)});
   const base=buildEmpty();
   Object.assign(base.settings,delMovil);
   base.onboarded=!!(s&&s.onboarded); base.tourSeen=!!(s&&s.tourSeen); base.setupHint=false;
@@ -2151,7 +2152,13 @@ function mcEncimaDeDatos(prev, nube, du){
 function mcApartarSiAjeno(ref, set, u, du){
   // Las sesiones de bróker de este móvil también tienen dueño (06): se deciden con el estado de antes.
   if(typeof brkEntra==="function") brkEntra(u,ref.current&&ref.current._historyOwner,du);
-  const paso=function(s){ const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du); return du===u?mcBaseVuelve(l,u):l; };
+  /* Lo que iba sin dueño se marca aquí, al entrar y sin esperar a la red. No con `_historyOwner`: ese dice
+     que la nube ya se leyó, y con él lo apuntado sin cuenta contaría como copia buena de esta (14/12/2026). */
+  const paso=function(s){
+    const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du);
+    if(l&&!l._historyOwner&&!l._entra) return Object.assign({},l,{_entra:u});
+    return du===u?mcBaseVuelve(l,u):l;
+  };
   const antes=ref.current,nuevo=paso(antes);
   if(nuevo===antes) return false;
   expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
@@ -6641,7 +6648,7 @@ function planSyncDiscard(s,record){
 function slimForCloud(s){
   const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;

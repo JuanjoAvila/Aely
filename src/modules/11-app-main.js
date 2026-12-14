@@ -1111,7 +1111,14 @@ function App(){
              subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. Y con la fila acreditada como ausente, la
              base vacía de quien entra donde había otra cuenta ya es la buena: con `_sinBase` no subiría nunca. */
           const sello=(!prev._historyOwner||mcSinBase(prev,u))&&(!cloud.datosUid||cloud.datosUid(readSession)===u)?{_historyOwner:u,_sinBase:undefined}:null;
-          return Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});},false);
+          /* Y lo leído, que no hay nada, queda de base: si la fila la crea otro móvil antes de que suba lo de
+             aquí, se suman las dos partes. Sin base ganaba entera una de las dos (14/12/2026). */
+          const next=Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});
+          if(next._historyOwner===u&&!next._stateSync){
+            const nada=buildEmpty();
+            next._stateSync=estadoSyncPull(null,nada,u)._stateSync;next._goalSync=goalSyncPull(nada,nada,u)._goalSync;
+          }
+          return next;},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
     }).then(function(){
