@@ -40237,7 +40237,7 @@
       },
       {
         "file": "src/shell.html",
-        "from": "  .tabsheet-back{",
+        "from": "  .tabsheet{",
         "to": "  .ts-title{"
       },
       {
