@@ -182,3 +182,17 @@ for (const [nombre, codigo, puerta] of acciones) {
     assert.deepEqual(luego.subido, [], "la última pasada no cambia nada");
   });
 }
+// Los mutantes de la subida única, sobre «Es la cuota de…».
+for (const [nombre, de, a, pasadas, esperadas] of [
+  ["repite lo que ya subió", "||k===ya", "", [1, 1], ["f1"]],
+  ["se queda con lo primero", "    v=x;\n", "    if(v===undefined) v=x;\n", [1, 2], ["f2"]],
+  ["arma un temporizador por pasada y no compara", "    if(!t) t=setTimeout(function(){\n      t=0; const k=JSON.stringify(v);\n      if(v==null||k===ya) return;", "    setTimeout(function(){ const k=0;\n      if(v==null) return;", [1, 2], ["f2"]],
+]) test("  cae si la subida única " + nombre, async () => {
+  assert.equal(una.split(de).length, 2, "el mutante no encuentra su sitio");
+  const corre = async (src) => {
+    const m = await monta(acciones[2][1], (n) => ({ id: "f" + pasadas[n - 1] }), src);
+    for (const p of pasadas) { m.corre(); if (pasadas[0] === pasadas[1]) await espera(); } await espera();
+    return m.subido.map((x) => x[1]);
+  };
+  assert.deepEqual(await corre(una), esperadas); assert.notDeepEqual(await corre(una.replace(de, a)), esperadas);
+});

@@ -3888,6 +3888,22 @@ function borrarGastoNube(e, donde){
   });
 }
 
+/* UNA SUBIDA POR ACCIÓN (14/12/2026). Lo que sube un `set()` se sabe dentro de su updater, y React puede
+   ejecutarlo dos veces: con el móvil cargado, la cuota y la meta salían dos veces hacia la nube. Se crea una
+   por acción, fuera del updater, y se le pasa lo que sale en cada pasada (null, nada): manda lo último, una
+   vez. Solo repite si una pasada posterior al envío da otra cosa; si no, la nube se quedaría con lo viejo. */
+function unaSubida(sube){
+  let v, t=0, ya;
+  return function(x){
+    v=x;
+    if(!t) t=setTimeout(function(){
+      t=0; const k=JSON.stringify(v);
+      if(v==null||k===ya) return;
+      ya=k; sube(v);
+    },0);
+  };
+}
+
 /* ---------- Blindaje del banco de pruebas ----------
    Mientras estás en modo pruebas, TODA operación que ESCRIBA en la nube se anula. Es la garantía
    que hace que el modo pruebas sirva para algo: puedes romper lo que quieras y no llega nada a

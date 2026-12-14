@@ -8289,6 +8289,22 @@ function borrarGastoNube(e, donde){
   });
 }
 
+/* UNA SUBIDA POR ACCIÓN (14/12/2026). Lo que sube un `set()` se sabe dentro de su updater, y React puede
+   ejecutarlo dos veces: con el móvil cargado, la cuota y la meta salían dos veces hacia la nube. Se crea una
+   por acción, fuera del updater, y se le pasa lo que sale en cada pasada (null, nada): manda lo último, una
+   vez. Solo repite si una pasada posterior al envío da otra cosa; si no, la nube se quedaría con lo viejo. */
+function unaSubida(sube){
+  let v, t=0, ya;
+  return function(x){
+    v=x;
+    if(!t) t=setTimeout(function(){
+      t=0; const k=JSON.stringify(v);
+      if(v==null||k===ya) return;
+      ya=k; sube(v);
+    },0);
+  };
+}
+
 /* ---------- Blindaje del banco de pruebas ----------
    Mientras estás en modo pruebas, TODA operación que ESCRIBA en la nube se anula. Es la garantía
    que hace que el modo pruebas sirva para algo: puedes romper lo que quieras y no llega nada a
@@ -18384,11 +18400,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   };
   const separarGemelo=function(e,unir){
     if(sourceActionBusy(e.id))return;
+    const sube=unaSubida(function(l){ if(cloud.enabled()) l.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); });
     set(function(s){
       const next=unir?unirGemeloAutomatico(s,e.id):separarGemeloAutomatico(s,e.id);
-      if(next===s) return s;
-      const repairs=gemelosCambiosNube(next,s.expenses);
-      if(cloud.enabled()) setTimeout(function(){ repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); },0);
+      sube(next===s?null:gemelosCambiosNube(next,s.expenses));
       return next;
     });
     showToast(t(unir?"g_auto_paired":"g_auto_separated"));
@@ -18713,8 +18728,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
     // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
-    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s;
-      setTimeout(function(){ if(cloud.enabled()) cloud.setExpenseDeuda(r.e).catch(function(){}); },0); return r.state; });
+    const sube=unaSubida(function(e){ if(cloud.enabled()) cloud.setExpenseDeuda(e).catch(function(){}); });
+    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); sube(r&&r.e); return r?r.state:s; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
   };
@@ -18736,12 +18751,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setMeta=function(ex,goalId){
     if(sourceActionBusy(ex.id))return;
     const subirMeta=function(){
-      const hecho=function(e){
+      const hecho=unaSubida(function(e){
         const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
         if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
         subeMeta(e);
-      };
-      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; setTimeout(function(){ hecho(r.e); },0); return r.state; });
+      });
+      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); hecho(r&&r.e); return r?r.state:s; });
     };
     if(goalId==null){ subirMeta(); return; }
     const g=(state.goals||[]).find(function(x){ return x.id===goalId; });
@@ -31316,15 +31331,17 @@ function recibosBorradosUnion(s, local, nube){
 }
 // Las puertas de borrado y de alta de Plan pasan por aquí: el estado y, después, la nube.
 // La subida se arma DENTRO del updater (14/12/2026): leída al acabar `set()`, con el móvil cargado React aún
-// no lo había ejecutado y la marca no salía hacia la nube. Si lo corre dos veces, es el mismo UPDATE.
+// no lo había ejecutado y la marca no salía hacia la nube. Si lo corre dos veces, sale una (`unaSubida`).
 function quitarDelPlan(set, lista, id){
-  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subirMarcasRecibo(r.subir); return r.state; });
+  const sube=unaSubida(subirMarcasRecibo);
+  set(function(s){ const r=sinCargoDelPlan(s, lista, id); sube(r.subir); return r.state; });
 }
 function ponerEnPlan(set, lista, item){
-  set(function(s){ const r=conReciboEnPlan(s, lista, item); subirMarcasRecibo(r.subir); return r.state; });
+  const sube=unaSubida(subirMarcasRecibo);
+  set(function(s){ const r=conReciboEnPlan(s, lista, item); sube(r.subir); return r.state; });
 }
 function subirMarcasRecibo(filas){
-  if(filas.length) setTimeout(function(){ if(cloud.enabled()) filas.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
+  if(cloud.enabled()) filas.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
 }
 /* LAS CUOTAS DE TUS DEUDAS, EN «DEUDAS» (4.21.0).
    Idea suya del 12/9. Medido con sus datos antes de picar: NINGUNA cuota casa por nombre. El
@@ -40347,7 +40364,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="5cec8afa243c9b3cc6e608b5f4f273807e0d8725fafa5703b51016af289efca7";
+var _rnSha="608ba676fa63c0384f0dae05475f86cddde0980b5975f0fbad2288feb1c804dd";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -44549,19 +44566,20 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
   const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
   const esCuota=function(){
+    const una=unaSubida(sube);
     // Se sube desde dentro del updater: al acabar `set()` puede no haber corrido aún (14/12/2026).
-    set(function(s){ const r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); setTimeout(function(){ sube(r.subir); },0); return r.state; });
+    set(function(s){ const r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); una(r.subir); return r.state; });
     if(showToast) showToast(tf("v4_cuota_confirmada",{name:String(d.name||"").trim()||catName("deudas")}));
   };
   const cambiaCuota=function(){
     const importe=Number(x.amount);
     askConfirm({title:tf("pr6_cuota_a_t",{x:eur(importe)}),sub:t("pr6_cuota_a_s"),ok:t("pr6_cuota_a_ok")}).then(function(yes){
       if(!yes) return;
-      const hecho=function(r){
+      const hecho=unaSubida(function(r){
         if(!r.error) sube(r.subir);
         if(showToast) showToast(t(r.error||"plan_edit_saved"));
-      };
-      set(function(s){ const r=cambiarCuotaAlCobro(s,d.id,importe); setTimeout(function(){ hecho(r); },0); return r.state||s; });
+      });
+      set(function(s){ const r=cambiarCuotaAlCobro(s,d.id,importe); hecho({error:r.error,subir:r.subir}); return r.state||s; });
     });
   };
   return ReactDOM.createPortal(
@@ -49336,6 +49354,19 @@ function App(){
         previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
         missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
       }
+      // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
+      const trasLeer=unaSubida(function(x){
+        x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        x.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); });
+        subirRecatObDupes(x.recat);
+        x.elegidas.forEach(function(r){
+          cloud.setExpenseCat(r.expense, r.cat).then(function(n){
+            if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
+          }).catch(function(){});
+        });
+        if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
+        x.repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
+      });
       set(function(prev){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
@@ -49344,8 +49375,7 @@ function App(){
         const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
-        // o el servidor contaría una u otra según el orden en que las lea.
-        if(merged.sinMarca.length) setTimeout(function(){ merged.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
+        // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
         const igual=!merged.changed && next.length===(prev.expenses||[]).length
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
@@ -49353,27 +49383,12 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
+        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
-        if(rec.recat.length || kept.recat.length){
-          setTimeout(function(){
-            subirRecatObDupes(rec.recat);
-            kept.recat.forEach(function(r){
-              cloud.setExpenseCat(r.expense, r.cat).then(function(n){
-                if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
-              }).catch(function(){});
-            });
-          },0);
-        }
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
-        const repairs=gemelosCambiosNube(rec.state,incoming);
-        if(repairs.length) setTimeout(function(){
-          if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
-          repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
-        },0);
+        trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
         /* Si la nube no trajo nada nuevo, el estado se queda como estaba (19/10/2026): solo
            cambiaría `lastSync`, y eso bastaba para repintar las cuatro pestañas y reescribir la
            cartera en CADA vuelta a primer plano. La hora de la lectura viaja por `mcSetLecturaNube`. */

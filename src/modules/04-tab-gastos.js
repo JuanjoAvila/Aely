@@ -571,11 +571,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   };
   const separarGemelo=function(e,unir){
     if(sourceActionBusy(e.id))return;
+    const sube=unaSubida(function(l){ if(cloud.enabled()) l.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); });
     set(function(s){
       const next=unir?unirGemeloAutomatico(s,e.id):separarGemeloAutomatico(s,e.id);
-      if(next===s) return s;
-      const repairs=gemelosCambiosNube(next,s.expenses);
-      if(cloud.enabled()) setTimeout(function(){ repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); },0);
+      sube(next===s?null:gemelosCambiosNube(next,s.expenses));
       return next;
     });
     showToast(t(unir?"g_auto_paired":"g_auto_separated"));
@@ -900,8 +899,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
     // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
-    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s;
-      setTimeout(function(){ if(cloud.enabled()) cloud.setExpenseDeuda(r.e).catch(function(){}); },0); return r.state; });
+    const sube=unaSubida(function(e){ if(cloud.enabled()) cloud.setExpenseDeuda(e).catch(function(){}); });
+    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); sube(r&&r.e); return r?r.state:s; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
   };
@@ -923,12 +922,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setMeta=function(ex,goalId){
     if(sourceActionBusy(ex.id))return;
     const subirMeta=function(){
-      const hecho=function(e){
+      const hecho=unaSubida(function(e){
         const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
         if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
         subeMeta(e);
-      };
-      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; setTimeout(function(){ hecho(r.e); },0); return r.state; });
+      });
+      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); hecho(r&&r.e); return r?r.state:s; });
     };
     if(goalId==null){ subirMeta(); return; }
     const g=(state.goals||[]).find(function(x){ return x.id===goalId; });

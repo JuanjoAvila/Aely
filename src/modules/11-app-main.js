@@ -779,6 +779,19 @@ function App(){
         previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
         missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
       }
+      // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
+      const trasLeer=unaSubida(function(x){
+        x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        x.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); });
+        subirRecatObDupes(x.recat);
+        x.elegidas.forEach(function(r){
+          cloud.setExpenseCat(r.expense, r.cat).then(function(n){
+            if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
+          }).catch(function(){});
+        });
+        if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
+        x.repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
+      });
       set(function(prev){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
@@ -787,8 +800,7 @@ function App(){
         const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
-        // o el servidor contaría una u otra según el orden en que las lea.
-        if(merged.sinMarca.length) setTimeout(function(){ merged.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
+        // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
         const igual=!merged.changed && next.length===(prev.expenses||[]).length
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
@@ -796,27 +808,12 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
+        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
-        if(rec.recat.length || kept.recat.length){
-          setTimeout(function(){
-            subirRecatObDupes(rec.recat);
-            kept.recat.forEach(function(r){
-              cloud.setExpenseCat(r.expense, r.cat).then(function(n){
-                if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
-              }).catch(function(){});
-            });
-          },0);
-        }
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
-        const repairs=gemelosCambiosNube(rec.state,incoming);
-        if(repairs.length) setTimeout(function(){
-          if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
-          repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
-        },0);
+        trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
         /* Si la nube no trajo nada nuevo, el estado se queda como estaba (19/10/2026): solo
            cambiaría `lastSync`, y eso bastaba para repintar las cuatro pestañas y reescribir la
            cartera en CADA vuelta a primer plano. La hora de la lectura viaja por `mcSetLecturaNube`. */
