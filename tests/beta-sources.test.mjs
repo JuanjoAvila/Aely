@@ -7516,6 +7516,19 @@ test("Integra s26d: el registro reancla un bloque y solo suma al final de 31 alc
     assert.notEqual(betaRevision(id,f=>f===brokers?texto:source(f),["web"],registro[id]).web,betaRevision(id,source,["web"],registro[id]).web,id+": sin vigilar "+(u.function||u.data));
   }
 });
+// hojas-303 (14/12/2026): Filtros, Aportar, el aviso de sincronizar, Conectar bróker y la ficha de cuenta bajan fundiendo el fondo. El
+// registro solo reancla la hoja de Bienes; lo demás que se mueve es código que esos alcances ya vigilaban.
+const sourceAntes303=sourceAt("95ca20185"),sourceHojas303=sourceAt("c42f7da6a");
+test("Integra hojas-303: el registro reancla un bloque y se mueven 21 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes303(f)),source=f=>nl(sourceHojas303(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),bloque=esperado["bienes-completo"].web.filter(u=>u.from==="  .tabsheet-back{");
+  assert.equal(bloque.length,1);bloque[0].from="  .tabsheet{";
+  assert.deepEqual(registro,esperado,"solo cambia el ancla de ese bloque");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  assert.deepEqual(cambian("web"),["inc-3009-nomina-anticipada","feature-0210-01-gasolina-taxi","feature-0310-01-movilidad","inc-0310-broker-resultados","bienes-completo","cuenta-parte-mia","deudas-metas-hoja-edicion","fichas-cierre-suave-atras","cuenta-saldo-cierre-atras","gastos-v5-movimientos","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","diseno-235","diseno-237","diseno-240","beta-245","beta-246","beta-247","beta-248","beta-265","beta-266"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
