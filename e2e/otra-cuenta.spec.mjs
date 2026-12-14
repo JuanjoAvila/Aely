@@ -167,7 +167,7 @@ test("una invitada que luego entra se lleva lo suyo", async ({ page, context }) 
 
 /* Con la nube frenada la app no llega a leer nada, y era esa primera lectura la que ponía el dueño: hasta
  * entonces lo de aquí iba sin marca y se lo quedaba la siguiente cuenta que entrara (14/12/2026). */
-test("nube frenada y varias cuentas seguidas: lo apuntado sin cuenta es de la primera que entra", async ({ page, context }) => {
+test("nube frenada y varias cuentas seguidas: lo apuntado sin cuenta es de la primera que entra", async ({ page, context }) => { test.setTimeout(240_000); // siete entradas y salidas: 80 s con la máquina libre
   const nube = await nubeFalsa(context), TRES = "tres@example.invalid", ID3 = "00000000-0000-4000-8000-0000000000e3";
   nube.usuarios.set(DOS, { id: ID2, email: DOS, clave: CLAVE }); nube.usuarios.set(TRES, { id: ID3, email: TRES, clave: CLAVE });
   await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 9);
