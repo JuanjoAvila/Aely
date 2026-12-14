@@ -10,6 +10,8 @@
 - **Presupuesto**: el tope sube de 2225 / 617 a 2230 / 618 KiB; el artefacto sellado se pasaba 4.000 B en crudo y 208 en gzip. Tarea asociada: recorte-303; la 303 no se publica sin volver a 2225 / 617 o menos.
 - **Pruebas**: `e2e/otra-cuenta` y `e2e/primer-dia` recorren la app contra una nube simulada por red; `ci-base-verde` es nueva, y `crypto`, `myinvestor-keepalive`, `fin36` y `auth-disposal` suman casos.
 - Las trece tandas vivas con guion a mano vuelven a pedir revisión. Sin APK nueva: `versionCode` sigue en la 70.
+- **Segunda entrega (14/12, sin subir `VERSION`: la beta sale como 4.26.302.2) · el velo de las hojas se cortaba al cerrar**: `runClose` (02) desmontaba la hoja a los 420 ms del reloj de JS; con el hilo cargado la transición arranca más tarde y el fondo se quitaba aún al 23 %. Ahora, si a esa hora queda algo en marcha, espera a que acabe y se pinte, con un tope de 600 ms. Frenó el paso a producción del 13/12 (rojo de `plan-velo-fundido`). No se sube a la 303 porque producción sigue en la 4.26.292, así que el número ya es nuevo para todos, y la 303 está reservada a recorte-303.
+- **Pruebas de la segunda entrega**: `e2e/plan-velo-fundido` cuenta valores y no fotogramas, y la entrada no avanza más de 25 ms entre dos miradas; los umbrales no cambian y se añade uno (el velo dura al menos 300 ms). Por ese rebobinado ya no ve un tirón del hilo al entrar la hoja. El panel beta suma un quinto paso; los cuatro de la primera entrega siguen.
 
 ## [4.26.301] — 2026-12-13 · Candidata de beta: los brókers dicen que esperes tras demasiados intentos
 
