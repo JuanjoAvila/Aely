@@ -159,7 +159,7 @@ mi-cartera/
 │   ├── shell.html          #     HTML shell (React, CSS, vendors)
 │   ├── build-order.json    #     Orden de ensamblado de módulos
 │   ├── modules/            #     17 ficheros JS (core, i18n, motor, app, boot, v4, ayuda…)
-│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, se pide al preguntar
+│   └── lazy/               #     Fuera del bundle: órdenes de «Pregúntame» → public/asistente.js, e importar una hoja → public/import-hoja.js; se piden al usarlos
 ├── public/                 # Artefacto desplegable (generado + estáticos)
 │   ├── index.html          #     Generado por `npm run build` — no editar a mano
 │   ├── manifest.json · sw.js · vendor/ · fonts/

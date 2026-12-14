@@ -1349,7 +1349,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
     goals.length===0&&!vacia&&React.createElement("button",{type:"button",className:"btn btn-primary btn-block v4-goal-first","data-act":"goal-first",onClick:function(){ setAdding(true); }},t("gl_first")),
 
     React.createElement(ContributeGoalSheet,{goal:contribGoal,state:state,onClose:function(){ setContribGoal(null); },
-      onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); setContribGoal(null); }}),
+      onContribute:function(amt,bank){ addToGoal(contribGoal,amt,bank); }}),
     fichaMeta&&React.createElement(metaKindDe(fichaMeta)?MbFicha:RptMetaFicha,{key:fichaMeta.id,g:fichaMeta,state:state,totals:totals,h:hMeta,onClose:function(){ setFichaMetaId(null); }}),
     editingGoal&&React.createElement(GoalEditSheet,{key:editingGoal.id,goal:editingGoal,state:state,set:set,onClose:function(){setEditingGoal(null);},onDelete:delGoal,showToast:showToast})
   );
@@ -1362,6 +1362,7 @@ function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
 function ContributeGoalSheet({goal, state, onClose, onContribute}){
   const [raw,setRaw]=useState("");
   const [bank,setBank]=useState(null);
+  const hecho=useRef(false);
   const bankOpts=useMemo(function(){
     const seen={}; const out=[];
     (state.accounts||[]).forEach(function(a){ if(a&&a.ent&&!seen[a.ent]){ seen[a.ent]=1; out.push(a.ent); } });
@@ -1369,7 +1370,7 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
   },[state.accounts]);
   useEffect(function(){
     if(goal){
-      setRaw("");
+      setRaw(""); hecho.current=false;
       // Pre-selecciona el último banco usado en esta meta, o la cuenta de gasto diario, o la 1ª.
       const daily=(state.accounts||[]).find(function(a){ return accDaily(a); });
       setBank(goal.fromBank || (daily&&daily.ent) || (bankOpts[0]||null));
@@ -1380,12 +1381,17 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
   if(!goal) return null;
   const amt=parseNumPadRaw(raw);
   const save=function(){
-    if(!(amt>0)) return;
+    // El botón sigue a la vista mientras la hoja baja: ni suma dos veces ni suma si ya se iba sin guardar.
+    const h=swipe.sheetRef.current;
+    if(!(amt>0)||hecho.current||(h&&h.parentElement.classList.contains("v4-sheet-out"))) return;
+    hecho.current=true;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
+    // Se guarda al tocar y la hoja baja después: si Android mata la app a media bajada, la aportación ya está.
     onContribute(amt, bank);
+    swipe.close();
   };
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:onClose},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"serif",style:{fontSize:20,fontWeight:600,textAlign:"center",marginBottom:2}}, (goal.emoji||"🎯")+" "+tf("gl_contribute_title",{name:goal.name})),

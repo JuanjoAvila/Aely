@@ -25,6 +25,9 @@ export function extractPureLogicSource(html) {
     const es = fs.readFileSync(path.join(root, "public", "i18n", "es.json"), "utf8");
     src += "\n;Object.assign(LANG.es," + es + ");LANG_ES_PARCIAL=false;\n";
   }
+  // recorte-303: el importador de hojas llega en el navegador con hojaCarga(); aquí va detrás. Solo si
+  // el bundle trae esa puerta: las pruebas que cargan uno antiguo (git show) ya lo llevan dentro.
+  if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
   return src;
 }
 
@@ -71,7 +74,7 @@ export function createLogicSandbox(extra = {}) {
     isNaN,
     encodeURIComponent,
     decodeURIComponent,
-    // El importador de PDF (15-import-hoja.js) usa estas cuatro APIs de navegador para descomprimir
+    // El importador de PDF (src/lazy/import-hoja.js) usa estas cuatro APIs de navegador para descomprimir
     // streams FlateDecode sin ninguna librería — Node las trae de serie desde hace tiempo, así que
     // se reenvían tal cual y el .pdf de verdad se puede probar aquí (no solo en e2e, como el .xlsx/
     // .docx, que si necesitan `DOMParser` y ESO Node no lo tiene).

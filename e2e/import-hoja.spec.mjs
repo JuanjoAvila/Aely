@@ -158,10 +158,14 @@ const YA_TENIA = [{
   category: "super", source: "manual",
 }];
 
-async function abrirImportador(page) {
+async function abrirAjustes(page, estado) {
+  await seedLoggedInDashboard(page, estado);
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 30_000 });
+  await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
-  await page.locator('.v4-avatar').click();
-  await page.locator('text=Ajustes').first().click().catch(() => {});
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-settings")));
+  await expect(page.locator(".set-card").first()).toBeVisible({ timeout: 10_000 });
 }
 
 test("un .xlsx real se lee, se mapea solo y separa lo repetido de lo nuevo", async ({ page }) => {
@@ -186,7 +190,7 @@ test("un .xlsx real se lee, se mapea solo y separa lo repetido de lo nuevo", asy
   const res = await page.evaluate(async () => {
     const file = new File([window.__xlsx], "gastos-mama.xlsx",
       { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    const { filas } = await hojaLeer(file);
+    const { filas } = await hojaCarga().then(() => hojaLeer(file));
     const map = hojaAdivinar(filas);
     const { gastos, malas } = hojaAGastos(filas, map, { signo: "gastos" });
     const hist = JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]");
@@ -243,7 +247,7 @@ test("varias hojas con datos: se ofrecen todas por nombre, no se coge a ciegas l
   const res = await page.evaluate(async () => {
     const file = new File([window.__xlsxMulti], "casa-16-anos.xlsx",
       { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    return hojaLeer(file);
+    return hojaCarga().then(() => hojaLeer(file));
   });
 
   expect(res.filas).toBeNull();                 // ambigüedad real → no se elige sola
@@ -268,7 +272,7 @@ test("una sola hoja con datos: sigue sin preguntar nada, como siempre", async ({
     const bytes = fn(filas);
     const file = new File([bytes], "gastos.xlsx",
       { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    return hojaLeer(file);
+    return hojaCarga().then(() => hojaLeer(file));
   }, [CONSTRUIR_XLSX, FILAS]);
 
   expect(res.hojas).toBeUndefined();
@@ -283,7 +287,8 @@ test("la fila para importar la hoja está en Ajustes → Copia de seguridad", as
 
   // Sin puerta de entrada, la pantalla es código muerto — el fallo que AGENTS §7 obliga a mirar
   // cada vez que se añade algo a Ajustes.
-  const existe = await page.evaluate(() => {
+  const existe = await page.evaluate(async () => {
+    await hojaCarga();
     return typeof SheetImport === "function" && typeof hojaLeer === "function";
   });
   expect(existe).toBe(true);
@@ -298,7 +303,103 @@ test("un .xls antiguo lo dice claro en vez de fallar en seco", async ({ page }) 
   // diga qué hacer («Guardar como → .xlsx»), porque es un arreglo de dos toques.
   const err = await page.evaluate(async () => {
     const f = new File([new Uint8Array([0xD0, 0xCF, 0x11, 0xE0])], "viejo.xls");
-    try { await hojaLeer(f); return "no-falló"; } catch (e) { return e.message; }
+    try { await hojaCarga().then(() => hojaLeer(f)); return "no-falló"; } catch (e) { return e.message; }
   });
   expect(err).toBe("xls-viejo");
+});
+
+/* recorte-303 (14/12): el lector ya no va en el index, se pide al tocar la fila. Lo que eso podría
+   romper es abrirlo POR PRIMERA VEZ sin conexión, y que si el fichero no llega no pase nada. */
+const filaImportar = async (page) => {
+  const fila = page.locator("button.set-row").filter({ hasText: await page.evaluate(() => t("ih_title")) }).first();
+  if (await fila.evaluate((el) => !!el.closest(".collapsible:not(.open)")).catch(() => true))
+    await page.locator("button.set-row").filter({ hasText: await page.evaluate(() => t("st_imports")) }).first().click();
+  return fila;
+};
+
+test("sin red desde antes de abrirlo: se abre desde Ajustes, lee el fichero y guarda", async ({ page, context }) => {
+  await abrirAjustes(page, { expenses: YA_TENIA });
+  await page.waitForFunction(async () => {
+    if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
+    for (const k of await caches.keys()) if (await (await caches.open(k)).match("./import-hoja.js")) return true;
+    return false;
+  }, null, { timeout: 30_000 });
+  expect(await page.evaluate(() => typeof hojaLeer), "no se carga hasta abrirlo").toBe("undefined");
+  await context.setOffline(true);
+  await (await filaImportar(page)).click();
+  const hoja = page.locator(".hoja-import");
+  await hoja.locator('input[type="file"]').setInputFiles({ name: "casa.csv", mimeType: "text/csv",
+    buffer: Buffer.from("Fecha;Concepto;Importe\n03/04/2026;Mercadona;23,45\n04/04/2026;Bar Paco;8,10\n") });
+  await hoja.locator(".v4-cta").click();
+  await expect(hoja.locator(".hoja-marc-ok b")).toHaveText("1");
+  await expect(hoja.locator(".hoja-marc-dup b")).toHaveText("1");
+  await hoja.locator(".v4-cta").click();
+  await expect(hoja.locator(".hoja-fin")).toBeVisible();
+  await expect.poll(() => page.evaluate(() => (localStorage.getItem("micartera_v3_exp") || "").includes("Bar Paco"))).toBe(true);
+});
+
+/* Sin copia en caché y sin red, sw.js contesta con index.html: el <script> «carga» (onload) pero no
+   trae el importador. Es lo que deja un precacheo a medias. */
+test("sin red y sin el fichero en caché: avisa, la app sigue, y con red abre sin cargarlo dos veces", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
+  const enCache = () => page.evaluate(async () => {
+    let n = 0;
+    for (const k of await caches.keys()) { const c = await caches.open(k); for (const r of await c.keys()) if (r.url.endsWith("/import-hoja.js")) n++; }
+    return n;
+  });
+  await expect.poll(enCache, { timeout: 30_000 }).toBeGreaterThan(0);
+  await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./import-hoja.js"); });
+  expect(await enCache()).toBe(0);
+  await context.setOffline(true);
+  const fila = await filaImportar(page);
+  await fila.click();
+  await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  await expect(page.locator(".set-card").first()).toBeVisible();
+  await expect(page.locator(".hoja-import")).toHaveCount(0);
+  await context.setOffline(false);
+  await fila.click();
+  await expect(page.locator(".hoja-import")).toBeVisible();
+  expect(await page.locator('script[src="import-hoja.js"]').count()).toBe(1);
+  expect(errores.filter((m) => /already been declared|HojaImport/.test(m))).toEqual([]);
+});
+
+test.describe("si import-hoja.js no llega", () => {
+  test.use({ serviceWorkers: "block" });
+  test("avisa, no deja nada a medias y al volver la red la misma fila abre", async ({ page }) => {
+    await page.route("**/import-hoja.js", (r) => r.abort());
+    await abrirAjustes(page);
+    const fila = await filaImportar(page);
+    await fila.click();
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+    await expect(page.locator(".hoja-import")).toHaveCount(0);
+    await page.unroute("**/import-hoja.js");
+    await fila.click();
+    await expect(page.locator(".hoja-import")).toBeVisible();
+  });
+
+  test("llega tarde, después del aviso: doble toque, cerrar y reabrir lo cargan una sola vez", async ({ page }) => {
+    const errores = [];
+    let pedidas = 0, soltar;
+    const puerta = new Promise((ok) => { soltar = ok; });
+    page.on("pageerror", (e) => errores.push(e.message));
+    await page.route("**/import-hoja.js", async (r) => { pedidas++; await puerta; await r.continue(); });
+    await abrirAjustes(page);
+    const fila = await filaImportar(page);
+    await fila.evaluate((el) => { el.click(); el.click(); });
+    await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")), { timeout: 12_000 });
+    await expect(page.locator(".hoja-import")).toHaveCount(0);
+    await fila.click();
+    soltar();
+    await expect(page.locator(".hoja-import")).toBeVisible();
+    await page.goBack();
+    await expect(page.locator(".hoja-import")).toHaveCount(0);
+    await fila.click();
+    await expect(page.locator(".hoja-import")).toBeVisible();
+    expect(pedidas).toBe(1);
+    expect(await page.locator('script[src="import-hoja.js"]').count()).toBe(1);
+    expect(errores).toEqual([]);
+  });
 });
