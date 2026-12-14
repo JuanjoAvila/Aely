@@ -44,10 +44,11 @@ const sesiones = (page) => page.evaluate(() => Object.keys(localStorage).filter(
 async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesión, y confirmar
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
-  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
-  // Si el toque cae con Ajustes aún entrando, el apartado queda plegado y el botón, tapado: se vuelve a tocar.
-  const cierra = page.locator("button:visible", { hasText: "Cerrar sesión" }).last();
-  if (!await cierra.click({ timeout: 8000 }).then(() => true, () => false)) { await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click(); await cierra.click(); }
+  // Ajustes recuerda sus apartados abiertos mientras dura la sesión de la app: a la segunda salida «Tu cuenta» ya está
+  // desplegada y tocarla la pliega. Solo se toca si está plegada (14/12/2026).
+  const cuenta = page.locator("button.set-row:visible", { hasText: "Tu cuenta" }).last();
+  if (!await cuenta.evaluate((b) => b.nextElementSibling.classList.contains("open"))) await cuenta.click();
+  await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
   await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
   await expect.poll(() => sesiones(page)).toBe(0);
   await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial
