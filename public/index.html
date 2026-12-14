@@ -9092,24 +9092,16 @@ function removeEfectivoAccount(state, id){
   settings.dailyOnlyBanks=(settings.dailyOnlyBanks||[]).filter(function(e){ return e!=="efectivo"; });
   return Object.assign({}, state, { accounts:accounts, settings:settings });
 }
-/* Sobre al que va lo que entra: el de la ficha abierta o, si no se dice (o se borró mientras), el primero.
-   Con dos, uno de cada móvil o «Cartera» y «Hucha», se apuntaba en los dos: entrar 5 sumaba 10 (14/12/2026). */
-function sobreQueRecibe(accounts, id){
-  const sobres=accounts.filter(isEfectivoEnt);
-  return sobres.find(function(a){ return a.id===id; })||sobres[0];
-}
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
    Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
 function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
-  let st=ensureEfectivoAccount(state, 0);
-  const sobre=sobreQueRecibe(st.accounts, id);
+  const st=applyEntradaEfectivo(state, amt, id);
   const accounts=st.accounts.map(function(a){
-    if(a===sobre) return conValor(a, +((a.value||0)+amt).toFixed(2));
     // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
-    if(a.ent===fromEnt && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
+    if(a.ent===fromEnt && !isEfectivoEnt(a) && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
     return a;
   });
   const e={
@@ -9124,13 +9116,15 @@ function applySaqueCajero(state, fromEnt, amount, id){
   };
   return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
 }
-/* Entró efectivo (propina, te devuelven…): solo sube el sobre. */
+/* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
+   borró mientras), el primero. Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
+   sumaba 10 (14/12/2026). */
 function applyEntradaEfectivo(state, amount, id){
   if(!state) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   let st=ensureEfectivoAccount(state, 0);
-  const sobre=sobreQueRecibe(st.accounts, id);
+  const sobres=st.accounts.filter(isEfectivoEnt),sobre=sobres.find(function(a){ return a.id===id; })||sobres[0];
   const accounts=st.accounts.map(function(a){
     if(a!==sobre) return a;
     return conValor(a, +((a.value||0)+amt).toFixed(2));
