@@ -7582,6 +7582,29 @@ test("Integra efectivo-303: 98 alcances suman al final qué sobre lleva el gasto
   for(const f of nuevas){const mala=mutateLogic(source(core),fns.get(f));
     for(const [id,us] of suma)if(us.includes(f))assert.notEqual(capa(id,x=>x===core?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
+// primer-dia-304 (14/12/2026): el primer día de Codex (el idioma sale del móvil) y una sola subida por acción aunque React repita el updater.
+const sourceAntesPrimerDia304=sourceAt("063bb6d10"),sourcePrimerDia304=sourceAt("70875080d");
+test("Integra primer-dia-304: 66 alcances suman al final la subida única y el idioma del móvil, y se mueven 80 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntesPrimerDia304(f)),source=f=>nl(sourcePrimerDia304(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const core="src/modules/00-core.js",i18n="src/modules/01-i18n.js",nombre=u=>u.function||u.data,suma=new Map(),esperado=JSON.parse(JSON.stringify(viejo));
+  for(const id of Object.keys(registro)){const us=registro[id].web?registro[id].web.slice(viejo[id].web.length):[];if(us.length){suma.set(id,us.map(nombre));esperado[id].web.push(...us);}}
+  assert.deepEqual(registro,esperado,"solo se añade al final; nada se recorta");
+  const con=k=>[...suma].filter(([,us])=>us.join()===k).map(([id])=>id);
+  assert.deepEqual(con("idiomaDelMovil"),["limpieza-ajustes-perfil","dinero-238"]);
+  assert.deepEqual(con("idiomaDelMovil,unaSubida"),["tr-empareja-sin-preguntar","renombrar-y-notas-seguras"]);
+  assert.deepEqual(con("unaSubida,subirRecatObDupes,marcarIntentoTraspaso,traspasoIntentos"),["gastos-dos-bancos"],"su bloque del pull llega ahora a la recategorización");
+  assert.deepEqual([suma.size,con("unaSubida").length],[66,61],"el resto, solo la subida única");
+  assert.equal(createHash("sha256").update([...suma.keys()].join("\n")).digest("hex"),"efee0bc625b0eb01d20955b405423c4d1ed66d00adaec48e70216a35a4f58eb1","la lista exacta de los que suman");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web");
+  assert.deepEqual([web.length,createHash("sha256").update(web.join("\n")).digest("hex")],[80,"f3f603d5ec161a6afe29f7cf479c18172e2052877f40f112a0ccfbc5fa4ca021"],"web: la lista exacta");
+  for(const id of suma.keys())assert.ok(web.includes(id),id+": suma y no se mueve");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Los mutantes: cada función nueva mueve la huella de quien la suma.
+  for(const [f,file] of [["unaSubida",core],["idiomaDelMovil",i18n]]){const mala=mutateLogic(source(file),logicFunctions(source,[file]).get(f));
+    for(const [id,us] of suma)if(us.includes(f))assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
