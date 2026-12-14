@@ -258,10 +258,10 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
 function SyncReportSheet({items,onClose}){
-  useBackClose(true,onClose);
+  const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
-  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:onClose},
-    React.createElement("div",{className:"v4-sheet sync-report",onClick:function(e){ e.stopPropagation(); }},
+  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
+    React.createElement("div",Object.assign({className:"v4-sheet sync-report",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
@@ -271,7 +271,7 @@ function SyncReportSheet({items,onClose}){
           React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
         );
       })),
-      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:onClose},t("sync_result_close"))
+      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
     )
   );
 }

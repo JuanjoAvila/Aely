@@ -1382,10 +1382,12 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
   const save=function(){
     if(!(amt>0)) return;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-    onContribute(amt, bank);
+    // Como Apuntar: se guarda al acabar de bajar. `close` solo atiende una vez, así que un segundo
+    // toque en el botón (que ahora sigue a la vista mientras baja) no suma dos veces.
+    swipe.close(function(){ onContribute(amt, bank); });
   };
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:onClose},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"serif",style:{fontSize:20,fontWeight:600,textAlign:"center",marginBottom:2}}, (goal.emoji||"🎯")+" "+tf("gl_contribute_title",{name:goal.name})),

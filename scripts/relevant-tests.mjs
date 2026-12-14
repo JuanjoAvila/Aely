@@ -351,6 +351,14 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
+  // Filtros, Aportar, aviso de sincronizar, Conectar bróker y ficha de cuenta: tocar fuera baja la hoja, no la quita.
+  { file: "src/shell.html", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/06-sync-brokers.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
   // Un compartido enseña tu parte en «Tus recibos» y arriba de Editar, también con el mes pagado entero
   // antes de compartirlo congelado en `soloMes` (feedback 2026-11-28).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-dividido.spec.mjs"] },

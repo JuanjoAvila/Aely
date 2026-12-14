@@ -210,7 +210,6 @@
        scroll ni de `fixed`, así que el host de la ola sigue siendo el único que desplaza. */
     overflow:clip;}
 
-  .tabsheet-back{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center;}
   .tabsheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);border-bottom:none;
     border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));box-shadow:0 -18px 40px -20px rgba(0,0,0,.7);
     animation:sheetup .28s cubic-bezier(.22,.61,.36,1);}
@@ -3124,6 +3123,8 @@
   .v4-banks .bx-chev.open{transform:rotate(180deg);}
   .v4-banks .bx-card-b{margin-top:12px;}
   .bx-sheet-back{z-index:85;}
+  /* Mismo tono de siempre, pero en el ::before que se funde, y entrando a la vez que sube su hoja (.28s). */
+  .bx-sheet-back::before{background:rgba(0,0,0,.55);animation-duration:.28s;}
   .bx-sheet{display:flex;flex-direction:column;max-height:calc(90dvh / var(--zoom,1));padding-bottom:0;box-sizing:border-box;}
   .bx-head{display:flex;align-items:center;gap:12px;margin:6px 0 10px;flex:0 0 auto;}
   .bx-head h2{flex:1;min-width:0;margin:0;font-size:22px;line-height:1.15;overflow-wrap:anywhere;}
@@ -21092,7 +21093,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   };
   const lab=function(k){ return React.createElement("div",{className:"gx-fil-lab"},t(k)); };
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:onClose},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-gastos-filter-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); },style:{maxHeight:"88vh"}}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"gx-fil-top"},
@@ -21165,7 +21166,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
             )
           )
         ),
-        React.createElement("button",{type:"button",className:"btn btn-primary btn-block gx-fil-ver",onClick:onClose},
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block gx-fil-ver",onClick:swipe.close},
           tf("gv5_fil_ver",{x:tf(nVer===1?"gv5_fil_n1":"gv5_fil_n",{n:nVer.toLocaleString(loc())})})),
         /* Aquí acaba «Actualizar gastos» (decisión del dueño, 20/10/2026): la nube se lee sola al
            abrir y al volver a la app, así que el botón ya no hacía nada que no pasara solo. Lo que
@@ -24133,7 +24134,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
     setBusy(true); setErr("");
     brkConnect(ent, {a:a.trim(), b:ui.bType?b:b.trim(), c:c.trim(), d:d.trim(), remember:rem}).then(function(r){
       setBusy(false);
-      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); sh.close(); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
     }).catch(function(e){ setBusy(false); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
@@ -24143,7 +24144,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
     return React.createElement("label",{className:"bx-field"}, t(lab),
       React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,type:type||"text",autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
   };
-  return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
+  return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back bx-sheet-back",onClick:sh.close},
     React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"bx-head"},
@@ -24236,8 +24237,10 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
     plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
   const cardProps={className:"bx-card","data-broker-api":ent};
-  const hoja=sheet && React.createElement(BrokerApiSheet,{ent:ent, onClose:function(){ setSheet(false); },
-    onDone:function(res){ setSheet(false); reload(); if(!open) onToggle(); take(res); }});
+  // Con `key`: al conectar, la tarjeta cambia de forma mientras la hoja aún baja, y sin ella React la
+  // montaba otra vez (volvía a subir, vacía).
+  const hoja=sheet && React.createElement(BrokerApiSheet,{key:"hoja", ent:ent, onClose:function(){ setSheet(false); },
+    onDone:function(res){ reload(); if(!open) onToggle(); take(res); }});
   const errBox=err && React.createElement("div",{className:"alarmbox",role:"alert",style:{marginTop:10}}, err);
   if(!preview&&!(link&&open)) return React.createElement("div",cardProps, head, errBox, hoja);
   const mb={flex:"1 1 auto",minWidth:0,minHeight:44,background:"var(--sur)",border:"1px solid var(--line-soft)",color:"var(--text)",borderRadius:12,padding:"10px 12px",fontSize:13,fontWeight:700,cursor:"pointer"};
@@ -25176,7 +25179,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const stale=!!a.balanceStale||(!!a._obKey&&!!a.stale)||staleAge>48*60*60*1000;
   const staleDay=stale&&balanceDate?new Date(balanceDate).toLocaleDateString(loc(),staleAge>6*24*60*60*1000?{day:"numeric",month:"short"}:{weekday:"long"}):"";
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:cerrar},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); },style:{maxHeight:"calc(88dvh / var(--zoom,1))"}}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-account-head"},
@@ -35898,10 +35901,12 @@ function ContributeGoalSheet({goal, state, onClose, onContribute}){
   const save=function(){
     if(!(amt>0)) return;
     try{ if(navigator.vibrate) navigator.vibrate(12); }catch(e){}
-    onContribute(amt, bank);
+    // Como Apuntar: se guarda al acabar de bajar. `close` solo atiende una vez, así que un segundo
+    // toque en el botón (que ahora sigue a la vista mientras baja) no suma dos veces.
+    swipe.close(function(){ onContribute(amt, bank); });
   };
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:onClose},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"serif",style:{fontSize:20,fontWeight:600,textAlign:"center",marginBottom:2}}, (goal.emoji||"🎯")+" "+tf("gl_contribute_title",{name:goal.name})),
@@ -37974,10 +37979,10 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
 function SyncReportSheet({items,onClose}){
-  useBackClose(true,onClose);
+  const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
-  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:onClose},
-    React.createElement("div",{className:"v4-sheet sync-report",onClick:function(e){ e.stopPropagation(); }},
+  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
+    React.createElement("div",Object.assign({className:"v4-sheet sync-report",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
@@ -37987,7 +37992,7 @@ function SyncReportSheet({items,onClose}){
           React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
         );
       })),
-      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:onClose},t("sync_result_close"))
+      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
     )
   );
 }
@@ -40118,7 +40123,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="063c0a15f07fd0c1e7ac2b592a0e6398d9dc1c8fee699c0a85d4fe1672d89236";
+var _rnSha="ebec347542cda72f047aad3cdf8a19fc8343a319cc9257985444506151cbdc0a";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

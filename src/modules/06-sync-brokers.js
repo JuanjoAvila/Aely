@@ -1026,7 +1026,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
     setBusy(true); setErr("");
     brkConnect(ent, {a:a.trim(), b:ui.bType?b:b.trim(), c:c.trim(), d:d.trim(), remember:rem}).then(function(r){
       setBusy(false);
-      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); sh.close(); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
     }).catch(function(e){ setBusy(false); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
@@ -1036,7 +1036,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
     return React.createElement("label",{className:"bx-field"}, t(lab),
       React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,type:type||"text",autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
   };
-  return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
+  return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back bx-sheet-back",onClick:sh.close},
     React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"bx-head"},
@@ -1129,8 +1129,10 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
     plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
   const cardProps={className:"bx-card","data-broker-api":ent};
-  const hoja=sheet && React.createElement(BrokerApiSheet,{ent:ent, onClose:function(){ setSheet(false); },
-    onDone:function(res){ setSheet(false); reload(); if(!open) onToggle(); take(res); }});
+  // Con `key`: al conectar, la tarjeta cambia de forma mientras la hoja aún baja, y sin ella React la
+  // montaba otra vez (volvía a subir, vacía).
+  const hoja=sheet && React.createElement(BrokerApiSheet,{key:"hoja", ent:ent, onClose:function(){ setSheet(false); },
+    onDone:function(res){ reload(); if(!open) onToggle(); take(res); }});
   const errBox=err && React.createElement("div",{className:"alarmbox",role:"alert",style:{marginTop:10}}, err);
   if(!preview&&!(link&&open)) return React.createElement("div",cardProps, head, errBox, hoja);
   const mb={flex:"1 1 auto",minWidth:0,minHeight:44,background:"var(--sur)",border:"1px solid var(--line-soft)",color:"var(--text)",borderRadius:12,padding:"10px 12px",fontSize:13,fontWeight:700,cursor:"pointer"};
