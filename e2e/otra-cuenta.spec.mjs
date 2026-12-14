@@ -45,7 +45,9 @@ async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesi
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
   await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
-  await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
+  // Si el toque cae con Ajustes aún entrando, el apartado queda plegado y el botón, tapado: se vuelve a tocar.
+  const cierra = page.locator("button:visible", { hasText: "Cerrar sesión" }).last();
+  if (!await cierra.click({ timeout: 8000 }).then(() => true, () => false)) { await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click(); await cierra.click(); }
   await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
   await expect.poll(() => sesiones(page)).toBe(0);
   await page.waitForTimeout(1500); // Ajustes se cierra con un Atrás del historial
