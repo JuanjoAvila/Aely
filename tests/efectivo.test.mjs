@@ -223,4 +223,31 @@ t("con dos sobres, lo sacado del cajero entra una vez y el dinero total no cambi
   assert.deepEqual(valores(ctx.applySaqueCajero(st, "sabadell", 10)), ["a:30", "b:30", "sb:90"]);
 });
 
+/* Estreno con lo de aquí sin subir. Cuando los sobres se juntaban, si el otro móvil tocaba el suyo antes de
+   que este subiera, se perdía una de las dos partes (revisión del 14/12/2026). */
+const estreno = (aqui, nube, nuevo) => {
+  const prev = Object.assign({}, aqui, { _stateSync: ctx.estadoSyncPull(null, conCuentas([]), "u")._stateSync });
+  return baja(prev, nube, nuevo);
+};
+const baja = (prev, nube, nuevo) => { const r = ctx.estadoSyncPull(prev, nube, "u", "r", true, nuevo);
+  return Object.assign({}, prev, r.fusion ? limpio(r.fusion.estado) : {}, { _stateSync: r._stateSync }); };
+const suma = (s) => s.accounts.reduce((n, a) => n + a.value, 0);
+
+for (const nuevo of [false, true]) t("estreno: aquí 30 sin subir, la nube pasa de 50 a 60: son 90, con el reloj de aquí " + (nuevo ? "adelantado" : "atrasado"), () => {
+  let s = estreno(conCuentas([sobre("L", "Efectivo", 30)]), conCuentas([sobre("O", "Efectivo", 50)]), nuevo);
+  const otro = conCuentas([sobre("O", "Efectivo", 60)]);
+  for (let i = 0; i < 3; i++) { s = baja(s, otro, nuevo); assert.deepEqual(valores(s), ["L:30", "O:60"]); }
+  // Sube lo de aquí y el otro móvil, que tenía lo suyo, lo baja.
+  const b = baja(Object.assign({}, otro, { _stateSync: ctx.estadoSyncPull(null, otro, "u")._stateSync }), s, !nuevo);
+  assert.deepEqual(valores(b), ["L:30", "O:60"]); assert.equal(suma(b), 90);
+});
+
+for (const nuevo of [false, true]) t("estreno: la nube trae dos sobres, 50 y 20, y aquí hay 30: son 100 y entrar 5 suma 5 (" + nuevo + ")", () => {
+  const nube = conCuentas([sobre("O1", "Efectivo", 50), sobre("O2", "Hucha", 20)]);
+  let s = estreno(conCuentas([sobre("L", "Efectivo", 30)]), nube, nuevo);
+  s = baja(s, nube, nuevo);
+  assert.deepEqual(valores(s), ["L:30", "O1:50", "O2:20"]); assert.equal(suma(s), 100);
+  for (const id of ["L", "O1", "O2", undefined]) assert.equal(suma(ctx.applyEntradaEfectivo(s, 5, id)), 105);
+});
+
 console.log("efectivo: OK");

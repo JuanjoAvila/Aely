@@ -243,6 +243,41 @@ for (const nombre of ["Hucha", "Efectivo"]) test("cuenta ya hecha con dos sobres
   expect(fila(nube, uno).data.accounts.find((a) => a.id === "hucha").value).toBe(35);
 });
 
+/* Aquí 30 sin subir y la nube con 50; antes de que suba, el otro móvil deja lo suyo en 60. Son 90 en los dos. */
+for (const horas of [-1, 1]) test("cuenta nueva y el otro móvil cambia lo suyo antes de que este suba: 90 en los dos, con el reloj de aquí " + (horas < 0 ? "adelantado" : "atrasado"), async ({ page, context, browser }) => {
+  const nube = await nubeFalsa(context), conRed = await sinSubir(context);
+  await alta(page, UNO); const uno = idDe(nube, UNO); await efectivo(page, 30);
+  const base = await page.evaluate(() => slimForCloud(loadState())); delete base.obAbsorbedConfirmed;
+  const pon = (valor, mas) => { const h = new Date(Date.now() + horas * 3600000 + mas);
+    nube.tablas.app_state = [{ user_id: uno, updated_at: h.toISOString(), data: { ...base, _savedAt: +h, _historyOwner: uno, accounts: [{ id: "otro1", ent: "efectivo", name: "Efectivo", value: valor, role: "fijos" }] } }]; };
+  pon(50, 0); await recarga(page); await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(["efectivo:30", "efectivo:50"]);
+  expect(enNube(nube, uno)).toEqual(["efectivo:50"]);
+  pon(60, 1000); await recarga(page); const suyas = ["efectivo:30", "efectivo:60"];
+  await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(suyas);
+  await conRed(); await recarga(page);
+  await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(suyas);
+  const c2 = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", baseURL: test.info().project.use.baseURL });
+  await nubeFalsa(c2, nube); const p2 = await c2.newPage(); await p2.goto("/"); await lista(p2); await entrar(p2, UNO);
+  await expect.poll(async () => (await local(p2)).cuentas, { timeout: 15_000 }).toEqual(suyas);
+  expect((await local(page)).cuentas).toEqual(suyas); await c2.close();
+});
+
+/* La base de la última lectura es de quien la leyó. Una invitada que miraba esta cartera deja la suya con los
+ * datos de la dueña: si luego entra la dueña y ya no hay fila, esa base ajena no vale y se guarda la propia. */
+test("cuenta sin fila con la base de otra persona: la fila la crea otro móvil y están las dos partes", async ({ page, context }) => {
+  const nube = await nubeFalsa(context), conRed = await sinSubir(context);
+  await alta(page, UNO); const uno = idDe(nube, UNO); await efectivo(page, 30);
+  await expect.poll(async () => (await local(page)).cuentas).toEqual(["efectivo:30"]); await page.waitForTimeout(1500);
+  await page.evaluate((otra) => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s._stateSync = { ...s._stateSync, owner: otra }; localStorage.setItem("micartera_v3", JSON.stringify(s)); }, ID2);
+  await page.reload(); await lista(page); await page.waitForTimeout(3500); // se vuelve a leer que no hay fila
+  const data = await page.evaluate(() => slimForCloud(loadState())), h = new Date(Date.now() + 3600000); delete data.obAbsorbedConfirmed;
+  Object.assign(data, { _savedAt: +h, _historyOwner: uno, accounts: [{ id: "otro1", ent: "efectivo", name: "Efectivo", value: 50, role: "fijos" }] });
+  nube.tablas.app_state = [{ user_id: uno, data, updated_at: h.toISOString() }];
+  await conRed(); await recarga(page);
+  await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(["efectivo:30", "efectivo:50"]);
+  await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:30", "efectivo:50"]);
+});
+
 /* Dos móviles de verdad estrenan la misma cuenta sin cobertura: 5 en uno y 10 en otro son 15, una vez. */
 for (const primero of [0, 1]) test("5 y 10 en dos móviles que estrenan la cuenta son 15, abra antes el " + (primero + 1), async ({ browser }) => {
   const ops = { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", baseURL: test.info().project.use.baseURL };
