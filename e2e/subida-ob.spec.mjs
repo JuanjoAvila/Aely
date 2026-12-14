@@ -45,6 +45,8 @@ const espia = (page) => page.evaluate(() => {
   pon("addExpense", (e) => ({ comercio: e.merchant, source: expenseSourceForCloud(e) }));
   pon("setExpenseRecibo", (e) => ({ recibo: e.reciboId || null }));
   pon("setExpenseCat", (e, cat) => ({ cat }));
+  pon("setExpenseDeuda", (e) => ({ deuda: e.debtId }));
+  pon("setExpenseMeta", (e) => ({ meta: e.goalId || null }));
 });
 const sube = (page, que) => page.evaluate((q) => window.__sube.filter((x) => !q || x.que === q), que);
 const sync = (page, ms = 400) => page.evaluate((f) => { window.__freno = f; window.dispatchEvent(new CustomEvent("mc-bank-role-changed")); }, ms);
@@ -112,4 +114,33 @@ test("si la app muere con el alta a medio subir, al reabrir queda una fila en el
   expect(movil).toEqual([id]);
   expect((await nube(page)).map((r) => r.id)).toEqual([id]);
   expect(await sube(page, "addExpense")).toEqual([]);
+});
+
+/* Cada toque sube UNA vez (14/12/2026): con el móvil cargado React ejecuta dos veces el updater y la cuota y
+   la meta salían dos veces hacia la nube. */
+const CARGO = { id: "00000000-0000-4000-8000-000000000798", date: DIA + "T12:00:00.000Z", amount: 250, merchant: "Cargo Ejemplo", obName: "Cargo Ejemplo",
+  category: "otros", source: "ob", ent: "trade_republic", obAcc: "ES00TR", status: "BOOK" };
+for (const ms of [400, 0]) for (const que of ["cuota", "meta"]) test("marcar la " + que + " sube una sola vez" + (ms ? " con el móvil cargado" : ""), async ({ page }) => {
+  await abre(page, { expenses: [CARGO], txs: [], estado: {
+    debts: [{ id: "coche", name: "Coche", value: 4000, original: 8000, monthly: 200, months: 20, day: 5, account: "trade_republic", asOf: 2026 * 12 + 8 }],
+    goals: [{ id: "viaje", name: "Viaje", target: 1000, saved: 0, done: false, createdAt: "2026-08-01T10:00:00Z" }] } });
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await page.locator("button.v4-mov:visible").filter({ hasText: "Cargo Ejemplo" }).first().click();
+  await page.getByTestId(que === "meta" ? "exp-meta" : "exp-debt").click();
+  if (que === "meta") {
+    await page.getByTestId("exp-meta-viaje").click();
+    await page.evaluate((f) => { window.__freno = f; }, ms);
+    await page.getByRole("dialog").getByRole("button", { name: "Sí, es para la meta" }).click();
+  } else {
+    const coche = page.getByTestId("exp-cuota-de").getByRole("button", { name: /Coche/ }); await expect(coche).toBeVisible();
+    await page.evaluate((f) => { window.__freno = f; }, ms);
+    // Con otro cambio aún en cola (una bajada de la nube), React atiende el toque y luego rehace los dos en orden.
+    if (ms) await cambia(page, (s) => Object.assign({}, s, { lastSync: Date.now() }));
+    await coche.evaluate((b) => b.click());
+  }
+  const puerta = que === "meta" ? "setExpenseMeta" : "setExpenseDeuda";
+  await expect.poll(async () => (await sube(page, puerta)).length, { timeout: 8000 }).toBeGreaterThan(0);
+  await page.waitForTimeout(2500);
+  expect((await sube(page, puerta)).map((x) => [x.id, x.meta || x.deuda])).toEqual([[CARGO.id, que === "meta" ? "viaje" : "coche"]]);
+  expect((await nube(page))[0].source).toContain(que === "meta" ? "~meta.viaje" : "~deuda.coche");
 });

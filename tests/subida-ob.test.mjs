@@ -131,22 +131,54 @@ for (const [como, sesion] of [["entra otra cuenta", { user: { id: B } }], ["se c
 const m04 = read("src/modules/04-tab-gastos.js").replaceAll("\r\n", "\n"), m08 = read("src/modules/08-motor-bank.js").replaceAll("\r\n", "\n"), m14 = read("src/modules/14-v4-screens.js").replaceAll("\r\n", "\n");
 const fila = { id: "f1" }, r = (s) => ({ state: Object.assign({}, s, { hecho: 1 }), subir: [fila], e: fila });
 const plan = trozo(m08, "function quitarDelPlan(", "/* LAS CUOTAS DE TUS DEUDAS"), duda = trozo(m14, "  const sube=function(filas){", "  return ReactDOM.createPortal(");
-for (const [nombre, codigo, puerta] of [
+// La subida única (`unaSubida`, 00) de verdad, no una copia.
+const una = (/\nfunction unaSubida\([\s\S]*?\n}\n/.exec(read("src/modules/00-core.js").replaceAll("\r\n", "\n")) || [""])[0];
+const acciones = [
   ["quitar un cargo de Plan", plan + 'quitarDelPlan(set,"fixed","x");', "setExpenseRecibo"],
   ["poner un recibo en Plan", plan + 'ponerEnPlan(set,"fixed",{});', "setExpenseRecibo"],
   ["«Es la cuota de…»", trozo(m04, "  const setCuota=function(ex,debtId){", "  /* «Es aportación a la meta X»") + 'setCuota({id:"f1"},"d");', "setExpenseDeuda"],
   ["la aportación a una meta", trozo(m04, "  const metaEnVuelo=useRef({});", "    const g=(state.goals||[]).find") + '};setMeta({id:"f1"},null);', "setExpenseMeta"],
   ["confirmar la cuota cobrada", duda + "esCuota();", "setExpenseDeuda"],
   ["cambiar la cuota al cobro", duda + "cambiaCuota();", "setExpenseDeuda"],
-]) test("con React sin atender, " + nombre + " llega a la nube", async () => {
-  const cola = [], subido = [], apunta = (que) => async (e) => { subido.push([que, e.id]); return 0; };
-  const cloud = { enabled: () => true, setExpenseRecibo: apunta("setExpenseRecibo"), setExpenseDeuda: apunta("setExpenseDeuda"), setExpenseMeta: apunta("setExpenseMeta") };
-  const deps = { set: (f) => cola.push(f), cloud, sinCargoDelPlan: r, conReciboEnPlan: r, marcarCuotaAMano: r, marcarAportacionMeta: r, confirmarCobrosDeuda: r, cambiarCuotaAlCobro: r,
-    state: {}, useRef: (v) => ({ current: v }), keyOfExpense: (e) => e.id, sourceActionBusy: () => false, showToast() {}, t: String, tf: String, catName: String, eur: String, DEUDA_CAT: {}, d: { id: "d" }, x: { amount: 1 }, askConfirm: async () => true };
-  new Function(...Object.keys(deps), codigo)(...Object.values(deps));
-  await new Promise((ok) => setTimeout(ok, 5));
+  ["separar un repetido", trozo(m04, "  const separarGemelo=function(e,unir){", "    showToast(t(unir") + '};separarGemelo({id:"f1"});', "setExpenseDup"],
+];
+const espera = () => new Promise((ok) => setTimeout(ok, 5));
+// `cambia(n)`: lo que calcula la pasada n del updater; null es que no cambia nada.
+async function monta(codigo, cambia = () => fila, subidaUnica = una) {
+  let n = 0;
+  const calcula = (s) => { const e = cambia(++n); return e && { state: Object.assign({}, s, { hecho: n }), subir: [e], e }; };
+  const lista = (s) => calcula(s) || { state: s, subir: [] };
+  const cola = [], subido = [], avisos = [], apunta = (que) => async (e) => { subido.push([que, e.id]); return 0; };
+  const cloud = { enabled: () => true, setExpenseRecibo: apunta("setExpenseRecibo"), setExpenseDeuda: apunta("setExpenseDeuda"), setExpenseMeta: apunta("setExpenseMeta"), setExpenseDup: apunta("setExpenseDup") };
+  const deps = { set: (f) => cola.push(f), cloud, sinCargoDelPlan: lista, conReciboEnPlan: lista, marcarCuotaAMano: calcula, marcarAportacionMeta: calcula, confirmarCobrosDeuda: lista, cambiarCuotaAlCobro: lista,
+    separarGemeloAutomatico: (s) => { const x = calcula(s); return x ? Object.assign(x.state, { e: x.e }) : s; }, gemelosCambiosNube: (s) => (s.e ? [{ expense: s.e, dup: false }] : []),
+    state: {}, useRef: (v) => ({ current: v }), keyOfExpense: (e) => e.id, sourceActionBusy: () => false, showToast: (m) => avisos.push(m), t: String, tf: String, catName: String, eur: String, DEUDA_CAT: {}, d: { id: "d" }, x: { amount: 1 }, askConfirm: async () => true };
+  new Function(...Object.keys(deps), subidaUnica + codigo)(...Object.values(deps));
+  await espera();
   assert.equal(cola.length, 1); assert.deepEqual(subido, []);
-  assert.equal(cola[0]({}).hecho, 1);
-  await new Promise((ok) => setTimeout(ok, 5));
-  assert.deepEqual(subido, [[puerta, "f1"]]);
-});
+  return { corre: () => cola[0]({}), subido, avisos };
+}
+for (const [nombre, codigo, puerta] of acciones) {
+  test("con React sin atender, " + nombre + " llega a la nube", async () => {
+    const m = await monta(codigo);
+    assert.equal(m.corre().hecho, 1); await espera();
+    assert.deepEqual(m.subido, [[puerta, "f1"]]);
+  });
+  /* React puede ejecutar el updater otra vez, y con el móvil cargado lo hace cuando la primera subida ya ha
+     salido: cuota y meta escribían dos veces la misma fila (14/12/2026). */
+  test(nombre + ": el updater corre dos veces y sube una", async () => {
+    const tarde = await monta(codigo); tarde.corre(); await espera(); const avisos = tarde.avisos.length; tarde.corre(); await espera();
+    assert.deepEqual(tarde.subido, [[puerta, "f1"]], "con la primera ya subida");
+    assert.equal(tarde.avisos.length, avisos, "ni se avisa otra vez");
+    const junto = await monta(codigo, (n) => ({ id: "f" + n })); junto.corre(); junto.corre(); await espera();
+    assert.deepEqual(junto.subido, [[puerta, "f2"]], "seguidas, vale lo último");
+    const otra = await monta(codigo, (n) => ({ id: "f" + n })); otra.corre(); await espera(); otra.corre(); await espera();
+    assert.deepEqual(otra.subido, [[puerta, "f1"], [puerta, "f2"]], "si la segunda da otra fila, la nube no se queda con la vieja");
+  });
+  test(nombre + ": si no cambia nada, no sube nada", async () => {
+    const nada = await monta(codigo, () => null); nada.corre(); nada.corre(); await espera();
+    assert.deepEqual(nada.subido, []);
+    const luego = await monta(codigo, (n) => (n === 1 ? fila : null)); luego.corre(); luego.corre(); await espera();
+    assert.deepEqual(luego.subido, [], "la última pasada no cambia nada");
+  });
+}
