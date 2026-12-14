@@ -715,6 +715,10 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
   const [adding,setAdding]=useState(false);
   const [form,setForm]=useState(DEBT_BLANK);
   const addCloser=useRef(null), addedRef=useRef(false);
+  // La regla del motor incluye hoy y ajusta el 31 en meses cortos. Solo con
+  // día explícito y plazo: sin día la primera cuota cae el mes que viene.
+  const diaAlta=adding&&cleanDay(form.day), plazoAlta=parseInt(form.months,10)||0;
+  const cuentaEsteMes=diaAlta&&plazoAlta>0&&debtPaidCount({day:diaAlta,months:plazoAlta,asOf:ymNow()})>0;
   // Sin ninguna cuenta no se ofrece ni se guarda un banco que nadie ha dicho (`sin_banco`, en `entOf`).
   const banks=(function(){ if(!(state.accounts||[]).length) return ["sin_banco","familia"]; const b=[]; (state.accounts||[]).forEach(a=>{ if(b.indexOf(a.ent)<0) b.push(a.ent); }); ["sabadell","trade_republic","familia"].forEach(x=>{ if(b.indexOf(x)<0) b.push(x); }); return b; })();
   // La cuenta con la que ya pagas tus deudas (la más repetida) o, si no hay, la del gasto diario: la hoja nace con ella elegida.
@@ -928,6 +932,7 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
             setForm(function(o){ return Object.assign({},o,{value:debtEditNum(fin)}); });
           }},tf("db_usar_x",{x:NF.format(fin)+" €"})));
       })()},
+      cuentaEsteMes&&React.createElement("div",{className:"hint",style:{fontSize:14,fontWeight:600,color:"var(--text)"},role:"status","data-testid":"debt-this-month"},t("db_this_month")),
       React.createElement(RptRestarHoja,{state:state,on:form.restarPres===true,cuota:planEditNumber(form.monthly,true),
         onToggle:function(){ setForm(function(o){ return Object.assign({},o,{restarPres:!(o.restarPres===true)}); }); }})),
     fichaDeuda&&React.createElement(RptDeudaFicha,{key:fichaDeuda.id,d:fichaDeuda,state:state,set:set,r:rep,h:hFicha,onClose:function(){ setFichaId(null); }}),

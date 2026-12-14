@@ -3229,12 +3229,16 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, co
      se ve hay más de uno (`conBanco`); y si no queda nada que decir, la línea ni se pinta. */
   const banco=conBanco&&bk?(entOf(bk).label||entOf(bk).mono):"";
   const meta=[banco,skipTxt].filter(Boolean);
+  // Apuntar guarda la categoría como comercio si se dejó el concepto vacío.
+  // Se compara lo visible (incluido el alias), sin cambiar el gasto ni su búsqueda.
+  const categoria=l||catName(e.category);
+  const subCat=shownName===categoria?"":categoria;
   const importe=(isIncome?"+":"")+eur(Math.abs(e.amount));
   /* Sin asa (DIS-14): en un día con más de un movimiento la fila ENTERA se mantiene pulsada para
      ordenarla (`gxReorden`, que la reconoce por `data-reorden`). Como el gesto no se ve, lo dice
      el nombre accesible, y solo donde es verdad. */
   return React.createElement("button",{type:"button","data-expense-id":e.id,"data-reorden":reordenable?"1":null,
-      "aria-label":reordenable?[shownName||"—",l||catName(e.category),importe,t("g_mov_reorden")].join(" · "):null,
+      "aria-label":reordenable?[shownName||"—",subCat,importe,t("g_mov_reorden")].filter(Boolean).join(" · "):null,
       className:"v4-mov"+(skip?" v4-mov-skip":""),
       onClick:function(){ onOpen(e); },style:skip?{opacity:.72}:null},
     /* La MISMA fila que «Últimos movimientos» de Inicio (237, P2-5): el color de la categoría solo
@@ -3248,8 +3252,8 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, co
       React.createElement("div",{className:"nm-title"}, shownName||"—",
         pendingName&&renameAvisoVisible(e.renamePending)?React.createElement("span",{"data-testid":"mov-rename-pending",role:"img",title:t("g_rename_pending"),"aria-label":t("g_rename_pending"),style:{marginLeft:6,opacity:.7}},"⏳"):null),
       note && React.createElement("div",{className:"nm-note"}, note),
-      React.createElement("div",{className:"nm-sub"},
-        React.createElement("span",{className:"nm-cat"}, l||catName(e.category)),
+      (subCat||meta.length>0)&&React.createElement("div",{className:"nm-sub"},
+        subCat&&React.createElement("span",{className:"nm-cat"}, subCat),
         meta.length?React.createElement("span",{className:"meta"},
           banco?React.createElement("span",null,banco):null,
           banco&&skipTxt?React.createElement("span",{className:"sep"},"·"):null,
