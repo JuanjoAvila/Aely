@@ -95,3 +95,21 @@ test("lo que la importación recategoriza llega a la nube", async ({ page }) => 
   await expect.poll(async () => (await nube(page)).find((r) => r.id === SALIDA.id).cat, { timeout: 4000 }).toBe("inversion");
   expect((await sube(page, "setExpenseCat")).map((x) => [x.id, x.cat])).toEqual([[SALIDA.id, "inversion"]]);
 });
+
+test("si la app muere con el alta a medio subir, al reabrir queda una fila en el móvil y una en la nube", async ({ page }) => {
+  await abre(page);
+  // La petición sale y no llega nunca: es la app que se cierra entre guardar y subir.
+  await page.evaluate(() => { cloud.addExpense = function (e) { window.__colgada = e.id; return new Promise(() => {}); }; });
+  await sync(page);
+  await expect.poll(() => page.evaluate(() => window.__colgada || null)).not.toBeNull();
+  const id = await page.evaluate(() => window.__colgada);
+  expect(await nube(page)).toEqual([]);
+  await page.reload(); await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await expect.poll(async () => (await nube(page)).map((r) => [r.id, r.comercio]), { timeout: 8000 }).toEqual([[id, "Panaderia Ejemplo"]]);
+  // Y volver a leer el mismo movimiento del banco no la repite en ningún lado.
+  await espia(page); await sync(page, 0); await page.waitForTimeout(2500);
+  const movil = await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp")).map((e) => e.id));
+  expect(movil).toEqual([id]);
+  expect((await nube(page)).map((r) => r.id)).toEqual([id]);
+  expect(await sube(page, "addExpense")).toEqual([]);
+});

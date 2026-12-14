@@ -76,6 +76,9 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
+  // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
+  ...["00-core", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/subida-ob.spec.mjs"] })),
   // Alta con antiabuso (#826 fila 14): la hoja «revisa tu correo» (10 la pinta, 01 sus textos) y que
   // el captcha apagado (00) no mande token ni cargue Turnstile.
   ...["00-core", "01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-revisa-correo.spec.mjs"] })),
