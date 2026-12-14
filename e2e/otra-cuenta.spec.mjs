@@ -245,6 +245,38 @@ for (const nombre of ["Hucha", "Efectivo"]) test("cuenta ya hecha con dos sobres
   expect(fila(nube, uno).data.accounts.find((a) => a.id === "hucha").value).toBe(35);
 });
 
+/* Con sobres de 20 y 30, un gasto de 7 en efectivo son 43: cada sobre se lo restaba entero y salían 36
+ * (14/12/2026). En pantalla, en los dos móviles y con los sobres en otro orden en el segundo. */
+test("dos sobres y un gasto de 7: el total es 43 y solo baja uno, el mismo en los dos móviles", async ({ page, context, browser }) => {
+  const nube = await nubeFalsa(context); await alta(page, UNO); const uno = idDe(nube, UNO); await efectivo(page, 20);
+  await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:20"]); await page.waitForTimeout(800);
+  const f = fila(nube, uno), h = new Date(Date.now() + 1000), suyo = f.data.accounts[0];
+  f.data = { ...f.data, _savedAt: +h, accounts: [{ ...suyo, id: "b-hucha", name: "Hucha", value: 30 }, { ...suyo, id: "a-cartera", name: "Cartera" }] }; f.updated_at = h.toISOString();
+  await recarga(page); await apunta(page, 7);
+  await expect.poll(() => gastosNube(nube, uno).length, { timeout: 15_000 }).toBe(1);
+  const pantalla = async (p) => {
+    await cierraAvisos(p); await pestana(p, "cartera");
+    const num = async (l) => Number((await l.innerText()).replace(/[^\d,-]/g, "").replace(",", "."));
+    const out = { total: await p.evaluate(() => { const s = loadState(), i = insumosSaldoGasto(s); return s.accounts.reduce((n, a) => n + saldoCuentaMostrada(a, i), 0); }) };
+    for (const id of ["a-cartera", "b-hucha"]) {
+      const fila = raiz(p).locator('[data-account-id="' + id + '"]'); out[id] = await num(fila.locator(".am"));
+    }
+    return out;
+  };
+  const bien = { total: 43, "a-cartera": 13, "b-hucha": 30 };
+  await expect.poll(() => pantalla(page), { timeout: 15_000 }).toEqual(bien);
+  for (const [id, n] of [["a-cartera", "13"], ["b-hucha", "30"]]) {
+    await raiz(page).locator('[data-account-id="' + id + '"]').click(); const ficha = page.locator(".v4-sheet-back");
+    await expect(ficha).toContainText(new RegExp("(^|\\D)" + n + ",00"));
+    await page.waitForTimeout(500); await ficha.click({ position: { x: 195, y: 8 } }); await expect(ficha).toHaveCount(0);
+  }
+  await pestana(page, "inicio"); await expect(raiz(page).getByText(/(^|\D)43,00/).first()).toBeVisible();
+  const c2 = await browser.newContext({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", baseURL: test.info().project.use.baseURL });
+  await nubeFalsa(c2, nube); const p2 = await c2.newPage(); await p2.goto("/"); await lista(p2); await entrar(p2, UNO);
+  await p2.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s.accounts.reverse(); localStorage.setItem("micartera_v3", JSON.stringify(s)); });
+  await recarga(p2); await expect.poll(() => pantalla(p2), { timeout: 15_000 }).toEqual(bien); await c2.close();
+});
+
 /* Aquí 30 sin subir y la nube con 50; antes de que suba, el otro móvil deja lo suyo en 60. Son 90 en los dos. */
 for (const horas of [-1, 1]) test("cuenta nueva y el otro móvil cambia lo suyo antes de que este suba: 90 en los dos, con el reloj de aquí " + (horas < 0 ? "adelantado" : "atrasado"), async ({ page, context, browser }) => {
   const nube = await nubeFalsa(context), conRed = await sinSubir(context);

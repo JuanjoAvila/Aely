@@ -250,4 +250,54 @@ for (const nuevo of [false, true]) t("estreno: la nube trae dos sobres, 50 y 20,
   for (const id of ["L", "O1", "O2", undefined]) assert.equal(suma(ctx.applyEntradaEfectivo(s, 5, id)), 105);
 });
 
+/* UN GASTO EN EFECTIVO RESTA UNA VEZ (14/12/2026). Cada sobre se restaba el gasto entero del mes: con 20 y 30,
+   un gasto de 7 dejaba 36 en vez de 43. Lo lleva un solo sobre, el mismo que recibe lo que entra sin decir cuál
+   y el mismo en los dos móviles, aunque tengan los sobres en otro orden. */
+const haceMeses = (n) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - n, 1, 12); };
+const gasta = (s, n, cuando) => Object.assign({}, s, { expenses: [{ id: "g" + n, amount: n, ent: "efectivo", source: "manual", category: "bares", date: (cuando || haceMeses(0)).toISOString() }].concat(s.expenses) });
+const pintados = (s) => { const i = ctx.insumosSaldoGasto(s); return limpio(s.accounts.map((a) => a.id + ":" + ctx.saldoCuentaMostrada(a, i))).sort(); };
+const dos = () => conCuentas([sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+const girado = (s) => Object.assign({}, s, { accounts: s.accounts.slice().reverse() });
+
+t("con dos sobres, un gasto de 7 resta en uno: 43, y en el mismo aunque el otro móvil los tenga al revés", () => {
+  const s = gasta(dos(), 7);
+  assert.deepEqual(pintados(s), ["a:13", "b:30"]);
+  assert.deepEqual(pintados(girado(s)), ["a:13", "b:30"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(girado(s), 5)), ["a:25", "b:30"], "y lo que entra sin decir cuál, al mismo");
+});
+
+t("con dos sobres, el cierre del mes deja lo que se pintaba", () => {
+  const p = haceMeses(1), tr = { id: "tr", ent: "trade_republic", value: 100, role: "diario", spendFrom: true, inject: 0 };
+  for (const g of [(x) => x, girado]) {
+    const s = gasta(g(conCuentas([tr].concat(dos().accounts))), 7, p);
+    s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+    assert.deepEqual(valores(ctx.reconcileTR(limpio(s))), ["a:13", "b:30", "tr:100"]);
+  }
+});
+
+t("con dos sobres, corregir el saldo de cada uno deja lo tecleado y no mueve el otro", () => {
+  for (const [id, otro] of [["a", "b:30"], ["b", "a:13"]]) {
+    const s = gasta(dos(), 7), a = s.accounts.find((x) => x.id === id);
+    const r = ctx.manualBalanceWrite(s, [{ id: id, typed: 50, expected: ctx.manualBalanceTarget(a) }]);
+    assert.deepEqual(pintados(r), [id + ":50", otro].sort());
+  }
+});
+
+t("borrar el sobre que lleva el gasto no mueve el saldo del que se queda", () => {
+  const s = gasta(dos(), 7);
+  assert.deepEqual(pintados(ctx.removeEfectivoAccount(s, "a")), ["b:30"]);
+  assert.deepEqual(pintados(ctx.removeEfectivoAccount(s, "b")), ["a:13"]);
+});
+
+t("un sobre de gasto diario, si lo hubiera, es el que lleva el gasto: el otro no lo resta también", () => {
+  const s = gasta(conCuentas([sobre("a", "Cartera", 20), Object.assign(sobre("b", "Hucha", 30), { role: "diario", spendFrom: true, inject: 0 })]), 7);
+  assert.deepEqual(pintados(s), ["a:20", "b:23"]);
+});
+
+t("con un solo sobre, o dos sin id, el gasto también resta una vez", () => {
+  assert.deepEqual(pintados(gasta(conCuentas([sobre("a", "Efectivo", 20)]), 7)), ["a:13"]);
+  const s = gasta(conCuentas([sobre(undefined, "Cartera", 20), sobre(undefined, "Hucha", 30)]), 7), i = ctx.insumosSaldoGasto(s);
+  assert.equal(s.accounts.reduce((n, a) => n + ctx.saldoCuentaMostrada(a, i), 0), 43);
+});
+
 console.log("efectivo: OK");
