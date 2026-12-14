@@ -21,6 +21,9 @@ async function cloudSync(c,initial,remote,opts={},source=html){
  let live=initial;const trace=[],writes=[],timers=[],ref={current:live},session={current:{user:{id:"synthetic-owner"}}},update=updater(c,source);
  const cloud={pullState:async()=>{trace.push("state");if(opts.stateError)throw Error("synthetic state read failed");if(opts.changeOwner)session.current={user:{id:"other-synthetic-owner"}};return {data:clone(c.slimForCloud(remote))};},pullExpenses:async proof=>{trace.push("expenses");proof.valid=true;proof.userId="synthetic-owner";return (opts.expenseState||remote).expenses.map(e=>wire(c,e));},setExpenseDup:async(e,dup)=>{writes.push({id:e.id,dup});},setExpenseRecibo:async()=>{},setExpenseCat:async()=>0};
  const set=fn=>{live=update(live,fn);ref.current=live;};
+ // `unaSubida` vive en 00, fuera de este bloque: sin el mismo reloj, la subida saldría después de mirar `writes`
+ // y los «no sube nada» de abajo pasarían sin comprobar nada (304, 14/12).
+ c.setTimeout=fn=>{timers.push(fn);return timers.length;};
  const factory=vm.runInContext("(function(stateRef,set,cloud,sessionRef,subirGasto,setTimeout,clearTimeout,natPlugin,mcSandbox){const retryObAbsorbedCloud=()=>obAbsorbedRetry(()=>stateRef.current,()=>sessionRef.current&&sessionRef.current.user.id,set);const wS={current:0},wR={current:false},wRead={current:null},wP={current:null},wC={current:[]},wOwner={current:null};"+source.slice(start,end)+"return syncCloudExpenses;})",c);
  const run=factory(ref,set,cloud,session,()=>Promise.resolve(),fn=>{timers.push(fn);return timers.length;},()=>{},()=>null,()=>false);
  await run();timers.forEach(fn=>fn());return {state:live,trace,writes};
