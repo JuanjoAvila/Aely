@@ -87,9 +87,10 @@ async function abreQuieta(page, h) {
 
 /* Toca y, en el mismo turno, lee el velo y la hoja a 0, 25, 50 y 100 % de su salida; luego la deja seguir.
    Devuelve `null` si la hoja ya no está: eso es cerrar de golpe. */
-const cierra = (page, h, que, veces = 1) => page.evaluate(({ sel, que, veces }) => {
+const cierra = (page, h, que, veces = 1) => page.evaluate(async ({ sel, que, veces }) => {
   const s = document.querySelector(sel), bk = s.parentElement, b = que === "fondo" ? bk : s.querySelector(que);
   for (let i = 0; i < veces; i++) b.click();
+  await null; await null; // React quita la hoja en una microtarea, no dentro del clic.
   if (!s.isConnected) return null;
   const an = bk.getAnimations({ subtree: true }).filter((a) => (a.effect.target === s && a.transitionProperty === "transform") || (a.effect.target === bk && a.transitionProperty === "opacity"));
   const ms = an.map((a) => a.effect.getComputedTiming().duration);
@@ -154,7 +155,7 @@ test("con movimiento reducido las cinco se cierran en el acto", async ({ page })
 test("Filtros: lo marcado sigue aplicado al cerrar por fuera", async ({ page }) => {
   const h = HOJAS.filtros;
   await h.prepara(page); await abreQuieta(page, h);
-  await page.locator(h.hoja + ' [data-fil="bares"]').click();
+  await page.locator(h.hoja).getByRole("button", { name: /Bares/ }).first().click();
   await cierra(page, h, "fondo");
   await expect(page.locator(h.hoja)).toHaveCount(0);
   await expect(page.locator(".v4-gastos-list-body button.v4-mov")).toHaveCount(1);
