@@ -4691,15 +4691,22 @@ function removeEfectivoAccount(state, id){
   settings.dailyOnlyBanks=(settings.dailyOnlyBanks||[]).filter(function(e){ return e!=="efectivo"; });
   return Object.assign({}, state, { accounts:accounts, settings:settings });
 }
+/* Sobre al que va lo que entra: el de la ficha abierta o, si no se dice (o se borró mientras), el primero.
+   Con dos, uno de cada móvil o «Cartera» y «Hucha», se apuntaba en los dos: entrar 5 sumaba 10 (14/12/2026). */
+function sobreQueRecibe(accounts, id){
+  const sobres=accounts.filter(isEfectivoEnt);
+  return sobres.find(function(a){ return a.id===id; })||sobres[0];
+}
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
    Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
-function applySaqueCajero(state, fromEnt, amount){
+function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   let st=ensureEfectivoAccount(state, 0);
-  const accounts=(st.accounts||[]).map(function(a){
-    if(isEfectivoEnt(a)) return conValor(a, +((a.value||0)+amt).toFixed(2));
+  const sobre=sobreQueRecibe(st.accounts, id);
+  const accounts=st.accounts.map(function(a){
+    if(a===sobre) return conValor(a, +((a.value||0)+amt).toFixed(2));
     // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
     if(a.ent===fromEnt && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
     return a;
@@ -4717,13 +4724,14 @@ function applySaqueCajero(state, fromEnt, amount){
   return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
 }
 /* Entró efectivo (propina, te devuelven…): solo sube el sobre. */
-function applyEntradaEfectivo(state, amount){
+function applyEntradaEfectivo(state, amount, id){
   if(!state) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   let st=ensureEfectivoAccount(state, 0);
-  const accounts=(st.accounts||[]).map(function(a){
-    if(!isEfectivoEnt(a)) return a;
+  const sobre=sobreQueRecibe(st.accounts, id);
+  const accounts=st.accounts.map(function(a){
+    if(a!==sobre) return a;
     return conValor(a, +((a.value||0)+amt).toFixed(2));
   });
   return Object.assign({}, st, { accounts:accounts });
@@ -5624,14 +5632,6 @@ function fusionarEstado3(base, local, nube, opts){
 function estadoSyncPull(prev,remote,owner,revision,fiable,localNewer){
   const meta=prev&&prev._stateSync&&prev._stateSync.owner===owner?prev._stateSync:null;
   const f=fiable&&meta?fusionarEstado3(meta.base,prev,remote,{localNewer:localNewer}):null;
-  if(f&&f.claves.length){
-    /* El sobre de efectivo es UNO: con dos (uno de cada móvil), lo que entra o se gasta en efectivo se
-       apuntaba en los dos. Lo del de aquí pasa al de la nube, que es el que ya conoce el otro (14/12/2026). */
-    const cuentas=f.estado.accounts||[],deNube=function(a){ return (remote.accounts||[]).some(function(n){ return String(n.id)===String(a.id); }); };
-    const sobre=cuentas.find(function(a){ return isEfectivoEnt(a)&&deNube(a); }),sobra=sobre?cuentas.filter(function(a){ return isEfectivoEnt(a)&&!deNube(a); }):[];
-    if(sobra.length) f.estado.accounts=cuentas.filter(function(a){ return sobra.indexOf(a)<0; }).map(function(a){
-      return a===sobre?conValor(a,+sobra.reduce(function(x,o){ return x+(o.value||0); },a.value||0).toFixed(2)):a; });
-  }
   return {fusion:f&&f.claves.length?f:null,_stateSync:{owner:owner,revision:revision||null,base:estadoSyncBase(remote),conflictos:f?f.conflictos.slice(0,50):[]}};
 }
 // Tras un envío confirmado la nube es lo enviado: esa es la base nueva (como `planSyncAck`).

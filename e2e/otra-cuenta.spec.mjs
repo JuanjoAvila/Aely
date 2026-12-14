@@ -60,10 +60,10 @@ async function entrar(page, mail) {
   await expect.poll(() => sesiones(page)).toBe(1);
   await page.waitForTimeout(4500); // la mezcla con la nube va después de entrar
 }
-async function efectivo(page, n) {
+async function efectivo(page, n, id) { // `id`: en qué sobre, si hay más de uno
   await cierraAvisos(page);
   await pestana(page, "cartera");
-  const ya = raiz(page).locator("[data-account-id]").first(); // con efectivo ya creado, entra más dinero por su ficha
+  const ya = raiz(page).locator(id ? '[data-account-id="' + id + '"]' : "[data-account-id]").first(); // con efectivo ya creado, entra más dinero por su ficha
   await expect(ya.or(raiz(page).getByTestId("cartera-mas")).first()).toBeVisible();
   if (await ya.count()) { await ya.click(); await page.locator('[data-act="ef-entrada"]').click(); }
   else { await raiz(page).getByTestId("cartera-mas").click(); await raiz(page).getByRole("button", { name: /^\+ (Efectivo|Cash)$/ }).click(); }
@@ -205,8 +205,9 @@ for (const [caso, reabre, horas] of [["al reabrir", true, -1], ["al reabrir, con
       accounts: [{ id: "otro1", ent: "efectivo", name: "Efectivo", value: 50 }, { id: "otro2", ent: "bbva", name: "BBVA", value: 200 }] });
     delete data.obAbsorbedConfirmed;
     nube.tablas.app_state = [{ user_id: uno, data, updated_at: hora.toISOString() }];
+    const mio = await page.evaluate(() => loadState().accounts[0].id); // la nube puede bajar antes de tocar: se elige el sobre
     await conRed();
-    if (reabre) await recarga(page); else await efectivo(page, 5);
+    if (reabre) await recarga(page); else await efectivo(page, 5, mio);
     const suyas = ["bbva:200", reabre ? "efectivo:30" : "efectivo:35", "efectivo:50"]; // los dos sobres: ni se juntan ni suben los dos
     const metas = () => page.evaluate(() => (loadState().goals || []).map((g) => g.id + ":" + g.saved));
     for (let i = 0; i < 2; i++) {

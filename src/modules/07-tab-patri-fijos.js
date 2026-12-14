@@ -562,7 +562,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
     const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
-    const doSaqueCajero=function(){
+    const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
       const bankChips=banks.map(function(a){ return { v:a.ent, label:entOf(a.ent).label }; });
@@ -576,19 +576,19 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
               if(raw==null) return;
               const amt=parseAmt(raw);
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
-              set(function(s){ return applySaqueCajero(s, ent, amt); });
+              set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
             });
         });
     };
-    const doEntradaEfectivo=function(){
+    const doEntradaEfectivo=function(id){
       askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
         .then(function(raw){
           if(raw==null) return;
           const amt=parseAmt(raw);
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return applyEntradaEfectivo(s, amt); });
+          set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
@@ -674,7 +674,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         saldoMostrado:function(a){ return a&&a._obKey?a.value:shownAcc(a); },
         sincronizada:function(a){ return !!(a&&a._obKey)||isSynced(a); },
         onBankSync:onBankSync, onReconnectBank:onReconnectBank, bankBusy:bankBusy,
-        onCajero:doSaqueCajero, onEntrada:doEntradaEfectivo
+        onCajero:function(){ doSaqueCajero(sheetCuenta.id); }, onEntrada:function(){ doEntradaEfectivo(sheetCuenta.id); }
       }),
       parte!=="cuentas" && (state.assets||[]).length>0 && React.createElement(React.Fragment,null,
         // El título solo cuando van juntos: en Cartera lo pone la cabecera del bloque (`titulo`), y repetirlo
