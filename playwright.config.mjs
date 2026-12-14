@@ -37,6 +37,10 @@ export default defineConfig({
   // 390px (barras que tapan botones, sheets que no caben). Todo se prueba en viewport de móvil.
   use: {
     ...devices["Pixel 5"],
+    /* La app estrena cartera en el idioma del móvil (1c5b0ac55), y Chromium viene en inglés: los specs
+       que empiezan sin estado sembrado buscaban textos en castellano en una pantalla en inglés
+       (14/12). Quien pruebe otro idioma lo pide con su `test.use({ locale })` (primer-dia). */
+    locale: "es-ES",
     baseURL: BASE,
     trace: "on-first-retry",
     launchOptions,
