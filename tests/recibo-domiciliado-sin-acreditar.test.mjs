@@ -642,6 +642,8 @@ for(const [lista,id] of [["fixed","com"],["oneoffs","o1"]]){
       s=quitado.state;
       await app.billUndoSend(quitado.subir,s._historyOwner);
     } else app.removeOneoffById(f=>{ s=f(s); },id);
+    // La marca sale en un `setTimeout(0)` armado dentro del updater: este va detrás, y luego acaban sus promesas.
+    await new Promise(ok=>setTimeout(ok,0));
     await new Promise(setImmediate);
     const importe=lista==="fixed"?50:45;
     assert.equal(+(gastado(s)-gastado(r.state)).toFixed(2),importe,"la app pasa a contar el cargo");
