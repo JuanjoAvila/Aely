@@ -165,6 +165,59 @@ test("una invitada que luego entra se lleva lo suyo", async ({ page, context }) 
   await expect.poll(() => enNube(nube, ID2)).toEqual(["efectivo:30"]);
 });
 
+/* Con la nube frenada la app no llega a leer nada, y era esa primera lectura la que ponía el dueño: hasta
+ * entonces lo de aquí iba sin marca y se lo quedaba la siguiente cuenta que entrara (14/12/2026). */
+test("nube frenada y varias cuentas seguidas: lo apuntado sin cuenta es de la primera que entra", async ({ page, context }) => {
+  const nube = await nubeFalsa(context), TRES = "tres@example.invalid", ID3 = "00000000-0000-4000-8000-0000000000e3";
+  nube.usuarios.set(DOS, { id: ID2, email: DOS, clave: CLAVE }); nube.usuarios.set(TRES, { id: ID3, email: TRES, clave: CLAVE });
+  await page.goto("/"); await lista(page); await empieza(page); await efectivo(page, 30); await apunta(page, 9);
+  await expect.poll(async () => importes(await local(page))).toEqual([9]);
+  const frenadas = [], frena = (r) => new Promise((ya) => frenadas.push(() => { ya(); return r.abort().catch(() => {}); }));
+  await context.route(/rest\/v1\//, frena);
+  for (const [mail, suyo] of [[DOS, true], [TRES, false], [DOS, true], [TRES, false]]) {
+    await entrar(page, mail);
+    const l = await local(page);
+    expect(l.cuentas, mail).toEqual(suyo ? ["efectivo:30"] : []); expect(importes(l), mail).toEqual(suyo ? [9] : []);
+    if (mail === TRES && await page.locator(".v4-ob-skip").count()) await empieza(page);
+    await salir(page);
+  }
+  await context.unroute(/rest\/v1\//, frena); await Promise.all(frenadas.map((f) => f()));
+  await entrar(page, TRES);
+  expect((await local(page)).cuentas).toEqual([]);
+  expect(enNube(nube, ID3) || []).toEqual([]); expect(gastosNube(nube, ID3)).toEqual([]);
+  await salir(page); await entrar(page, DOS);
+  await expect.poll(() => enNube(nube, ID2), { timeout: 15_000 }).toEqual(["efectivo:30"]);
+  await expect.poll(() => gastosNube(nube, ID2).length, { timeout: 15_000 }).toBe(1);
+  expect(enNube(nube, ID3) || []).toEqual([]);
+});
+
+/* Cuenta nueva: se lee que no hay fila, se va la cobertura antes de crearla y la crea OTRO móvil. Sin base
+ * con que comparar, al reabrir ganaba la nube entera y al reintentar el envío, este móvil (14/12/2026). */
+for (const [caso, reabre, horas] of [["al reabrir", true, -1], ["al reabrir, con el otro más reciente", true, 1], ["sin cerrar la app", false, -1]])
+  test("cuenta nueva sin cobertura y la fila la crea otro móvil: están las dos partes, una vez, " + caso, async ({ page, context }) => {
+    const nube = await nubeFalsa(context), conRed = await sinSubir(context);
+    await alta(page, UNO); const uno = idDe(nube, UNO);
+    await efectivo(page, 30); await apunta(page, 7);
+    await expect.poll(async () => importes(await local(page))).toEqual([7]);
+    expect(nube.tablas.app_state || []).toEqual([]);
+    const data = await page.evaluate(() => slimForCloud(loadState())), hora = new Date(Date.now() + horas * 3600000);
+    Object.assign(data, { _savedAt: +hora, _historyOwner: uno, goals: [{ id: "m-otro", name: "Viaje", target: 500, saved: 100 }],
+      accounts: [{ id: "otro1", ent: "efectivo", name: "Hucha", value: 50 }] });
+    delete data.obAbsorbedConfirmed;
+    nube.tablas.app_state = [{ user_id: uno, data, updated_at: hora.toISOString() }];
+    await conRed();
+    if (reabre) await recarga(page); else await efectivo(page, 5);
+    const suyas = ["efectivo:" + (reabre ? 30 : 35), "efectivo:50"];
+    const metas = () => page.evaluate(() => (loadState().goals || []).map((g) => g.id + ":" + g.saved));
+    for (let i = 0; i < 2; i++) {
+      await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(suyas);
+      await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(suyas);
+      expect(importes(await local(page))).toEqual([7]); expect(await metas()).toEqual(["m-otro:100"]);
+      await expect.poll(() => gastosNube(nube, uno).length, { timeout: 15_000 }).toBe(1);
+      await recarga(page); // y otra vuelta no duplica nada
+    }
+  });
+
 /* Brókers: la sesión vive en el móvil y no en la cuenta. Con otra cuenta dentro ni se usa ni se enseña, y
  * tampoco se cierra ni se borra: al volver su dueño sigue donde estaba (13/12/2026). */
 const TEL1 = "+34600111222", DISP1 = "disp-de-la-uno";
