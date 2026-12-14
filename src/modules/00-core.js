@@ -4638,6 +4638,19 @@ function paidNetDeCuenta(a, paidMap){
   // Marca = id de la cuenta, o la cuenta misma si no tiene id (dos sin id no lo cargan las dos).
   return (m!==null&&typeof m==="object" ? m===a : m===a.id) ? pn : 0;
 }
+/* EL GASTO EN EFECTIVO LO LLEVA UN SOLO SOBRE (14/12/2026). El gasto dice «efectivo», no qué sobre, y cada
+   uno se lo restaba entero: 20 y 30 con un gasto de 7 daban 36 en vez de 43. Es también el que recibe lo que
+   entra sin decir cuál. Se elige por id y no por orden: la lista puede ir en otro orden en el otro móvil. */
+function sobreDelGasto(accounts){
+  const sobres=(accounts||[]).filter(isEfectivoEnt);
+  return sobres.find(accDaily)||sobres.reduce(function(m,a){ return !m||a.id!=null&&(m.id==null||String(a.id)<String(m.id))?a:m; },null);
+}
+// Como `paidNetDeCuenta`: un mapa sin la marca (hecho a mano) se comporta como antes.
+function gastoDeCuenta(a, spentMap){
+  const v=(a&&spentMap&&spentMap[a.ent])||0, m=spentMap&&spentMap.sobre;
+  if(!v||!m||!isEfectivoEnt(a)) return v;
+  return (m.id!=null ? m.id===a.id : m===a) ? v : 0;
+}
 /* Saldo que se PINTA de una cuenta. Diaria → fórmula TR. Efectivo → value − gastos propios
    (nadie re-ancla el sobre). Resto → value + paidNet, SIN restar gastos: las manuales sin OB
    las ajusta él a mano (decisión pendiente del dueño; NO ensanchar a «sin bankIban»). */
@@ -4649,13 +4662,13 @@ function saldoCuentaMostrada(a, o){
   const pn=paidNetDeCuenta(a, paidMap);
   if(typeof accDaily==="function" ? accDaily(a) : (a.role==="diario"||a.role==="ambos"||a.spendFrom)){
     return saldoCuentaGasto({
-      value:a.value, injTR:o.injTR||0, spentOwn:spentMap[a.ent]||0,
+      value:a.value, injTR:o.injTR||0, spentOwn:gastoDeCuenta(a,spentMap),
       roundup:o.roundup||0, monthlyInvest:o.monthlyInvest||0,
       ambos:(typeof accRole==="function"?accRole(a)==="ambos":a.role==="ambos"), paidNet:pn
     });
   }
   var v=(a.value||0)+pn;
-  if(isEfectivoEnt(a)) v-=(spentMap[a.ent]||0);
+  if(isEfectivoEnt(a)) v-=gastoDeCuenta(a,spentMap);
   return v;
 }
 /* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí). */
@@ -4678,7 +4691,8 @@ function ensureEfectivoAccount(state, initialValue){
   settings.dailyOnlyBanks=d0;
   return Object.assign({}, state, { accounts:accounts, settings:settings });
 }
-/* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks. */
+/* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks.
+   Si queda otro y hereda el gasto del mes, conserva el saldo que enseñaba (`conservaNetoDeBanco`). */
 function removeEfectivoAccount(state, id){
   if(!state) return state;
   const accounts=(state.accounts||[]).filter(function(a){
@@ -4689,7 +4703,7 @@ function removeEfectivoAccount(state, id){
   const settings=Object.assign({}, state.settings||{});
   settings.expenseBanks=(settings.expenseBanks||[]).filter(function(e){ return e!=="efectivo"; });
   settings.dailyOnlyBanks=(settings.dailyOnlyBanks||[]).filter(function(e){ return e!=="efectivo"; });
-  return Object.assign({}, state, { accounts:accounts, settings:settings });
+  return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
    Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
@@ -4716,14 +4730,14 @@ function applySaqueCajero(state, fromEnt, amount, id){
   return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
 }
 /* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
-   borró mientras), el primero. Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
+   borró mientras), el que lleva el gasto (`sobreDelGasto`). Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
    sumaba 10 (14/12/2026). */
 function applyEntradaEfectivo(state, amount, id){
   if(!state) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   let st=ensureEfectivoAccount(state, 0);
-  const sobres=st.accounts.filter(isEfectivoEnt),sobre=sobres.find(function(a){ return a.id===id; })||sobres[0];
+  const sobres=st.accounts.filter(isEfectivoEnt),sobre=sobres.find(function(a){ return a.id===id; })||sobreDelGasto(sobres);
   const accounts=st.accounts.map(function(a){
     if(a!==sobre) return a;
     return conValor(a, +((a.value||0)+amt).toFixed(2));
@@ -6374,7 +6388,7 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     if(Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=input.spentByBank[a.ent]||0;
+    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;

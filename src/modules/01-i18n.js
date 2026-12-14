@@ -3607,6 +3607,8 @@ function insumosSaldoGasto(state){
   const spentByBank=gastoDelMesPorBanco(thisMonthExp, trAcc&&trAcc.ent);
   // El sobre resta lo suyo esté o no entre los bancos de gasto (`gastoDelSobre`), igual que al cerrar el mes.
   if(accounts.some(isEfectivoEnt)){ const ms=+monthStart; spentByBank.efectivo=gastoDelSobre(((state&&state.expenses)||[]).filter(function(e){ return e&&dateMs(e.date)>=ms; }), state); }
+  // Qué sobre lo resta, sin enumerar por lo mismo que `cuentaDe`.
+  Object.defineProperty(spentByBank,"sobre",{value:sobreDelGasto(accounts)});
   return { trAcc:trAcc, thisMonthExp:thisMonthExp, injTR:injTR, roundup:roundup, saveback:saveback, monthlyInvest:monthlyInvest,
     spentByBank:spentByBank, paidNetByBank:paidNetByBank, curMonth:curMonth, curYear:curYear, today:today,
     // Avisos de TR aún sin posición: tuyos, cuentan como invertidos hasta aplicarse (`recompensasPendientes`).
@@ -3615,7 +3617,7 @@ function insumosSaldoGasto(state){
 function applyAccountRole(s, totals, id, r){
   const pn=function(i){ return paidNetDeCuenta(i, totals.paidNetByBank); };
   const ruM=totals.roundupThisMonth||0, miM=totals.monthlyInvestThisMonth||0;
-  const spentOwn=function(i){ return (totals.spentByBank&&i.ent&&totals.spentByBank[i.ent])||0; };
+  const spentOwn=function(i){ return gastoDeCuenta(i, totals.spentByBank); };
   const spendBal=function(i){ return saldoCuentaGasto({value:i.value, injTR:totals.injTR||0, spentOwn:spentOwn(i), roundup:ruM, monthlyInvest:miM, ambos:accRole(i)==="ambos", paidNet:pn(i)}); };
   const shownOf=function(a){ return accDaily(a)? spendBal(a) : ((a.value||0) + pn(a)); };
   /* EL `paidNet` QUE VALE ES EL DE DESPUÉS, NO EL DE ANTES (2026-09-12, reportado por él desde
@@ -3717,14 +3719,16 @@ function migraNetoUnaCuenta(s){
    enseñaba, desplazando su base lo que cambia su parte del neto (como `keepShownAcrossFlows`). */
 function conservaNetoDeBanco(antes, despues){
   if(!antes||!despues||antes.accounts===despues.accounts) return despues;
-  const pa=insumosSaldoGasto(antes).paidNetByBank, pd=insumosSaldoGasto(despues).paidNetByBank;
+  const ia=insumosSaldoGasto(antes), id=insumosSaldoGasto(despues), pa=ia.paidNetByBank, pd=id.paidNetByBank;
   const previa={}; (antes.accounts||[]).forEach(function(a){ if(a&&a.id!=null) previa[a.id]=a; });
   let cambia=false;
   const accounts=(despues.accounts||[]).map(function(a){
     // Sin id, la misma cuenta es el mismo objeto (borrar y reordenar no la copian).
     const b=a&&(a.id!=null?previa[a.id]:((antes.accounts||[]).indexOf(a)>=0&&a));
     if(!b||!accFixed(a)||!accFixed(b)) return a;
-    const diff=+(paidNetDeCuenta(b,pa)-paidNetDeCuenta(a,pd)).toFixed(2);
+    // Y el gasto del mes, entre sobres de efectivo (`sobreDelGasto`).
+    const gasto=isEfectivoEnt(a)?gastoDeCuenta(a,id.spentByBank)-gastoDeCuenta(b,ia.spentByBank):0;
+    const diff=+(paidNetDeCuenta(b,pa)-paidNetDeCuenta(a,pd)+gasto).toFixed(2);
     if(Math.abs(diff)<=0.005) return a;
     cambia=true;
     return conValor(a,+((a.value||0)+diff).toFixed(2));
@@ -3888,6 +3892,7 @@ function reconcileTR(s){
     if(acc.roundupManual!=null) delete acc.roundupManual;
     if(acc.savebackManual!=null) delete acc.savebackManual;
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
+    const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
       if(a2.spendFrom) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
@@ -3897,7 +3902,8 @@ function reconcileTR(s){
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
       // «las manuales sin OB las ajusta él a mano»), así que aquí tampoco.
-      if(isEfectivoEnt(a2)) v -= (cierre.porBanco["efectivo"]||0);
+      // Con dos sobres, solo el que lo resta al pintar (`sobreDelGasto`).
+      if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
     am++; if(am>11){am=0;ay++;}

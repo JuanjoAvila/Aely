@@ -5330,7 +5330,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(goGastos) goGastos();
     showToast(isIn?t("v4_apuntar_ok_in"):t("v4_apuntar_ok"));
     if(!isIn && e.ent==="efectivo"){
-      const cash=(state.accounts||[]).find(isEfectivoEnt);
+      const cash=sobreDelGasto(state.accounts);   // el que resta este gasto
       if(cash){
         const monthStart=startOfMonth();
         const spentPrev=(state.expenses||[]).filter(function(x){
