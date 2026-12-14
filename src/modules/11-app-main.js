@@ -1114,7 +1114,7 @@ function App(){
           /* Y lo leído, que no hay nada, queda de base: si la fila la crea otro móvil antes de que suba lo de
              aquí, se suman las dos partes. Sin base ganaba entera una de las dos (14/12/2026). */
           const next=Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});
-          if(next._historyOwner===u&&!next._stateSync){
+          if(next._historyOwner===u&&(next._stateSync||{}).owner!==u){ // ni la base de quien miraba esta cartera
             const nada=buildEmpty();
             next._stateSync=estadoSyncPull(null,nada,u)._stateSync;next._goalSync=goalSyncPull(nada,nada,u)._goalSync;
           }
