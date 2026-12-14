@@ -7532,6 +7532,34 @@ test("Integra hojas-303: el registro reancla un bloque y se mueven 21 alcances w
   assert.deepEqual(cambian("web"),["inc-3009-nomina-anticipada","feature-0210-01-gasolina-taxi","feature-0310-01-movilidad","inc-0310-broker-resultados","bienes-completo","cuenta-parte-mia","deudas-metas-hoja-edicion","fichas-cierre-suave-atras","cuenta-saldo-cierre-atras","gastos-v5-movimientos","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","diseno-235","diseno-237","diseno-240","beta-245","beta-246","beta-247","beta-248","beta-265","beta-266"],"web: la lista exacta");
   assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
 });
+// subida-303 (14/12/2026): lo que trae el banco y las marcas de recibo se suben con sus filas ya guardadas. El aviso de importados se muda al
+// efecto que sube, y su bloque lo sigue; el tramo del que salió (por qué no se ofrece sumar efectivo) se queda vigilado aparte.
+const sourceAntesSubida303=sourceAt("f642da094"),sourceSubida303=sourceAt("a8301ff40");
+test("Integra subida-303: el registro muda un bloque sin soltar su sitio y 24 alcances suman al final la subida de marcas de recibo",()=>{
+  const lee=f=>nl(sourceAntesSubida303(f)),source=f=>nl(sourceSubida303(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const app="src/modules/11-app-main.js",motor="src/modules/08-motor-bank.js",esperado=JSON.parse(JSON.stringify(viejo)),retirada=esperado["inc-2909-03-retirada"].web;
+  const bloque=retirada.filter(u=>u.file===app&&u.from==="      if(obAdded.length && !opts.manual)");
+  assert.equal(bloque.length,1);const fin=bloque[0].to;
+  Object.assign(bloque[0],{from:"        if(altas.length && !opts.manual && !avisado)",to:"      obAckPend.current=pend;"});
+  retirada.push({file:app,from:"      // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.",to:fin});
+  const marcas=["recibo-cargo-en-gastos","tr-empareja-sin-preguntar","gestionar-plan-sin-ola","gestionar-plan-ola","gestionar-plan-ola-r2","recibos-meses-a-mano","plan-recibos-v6-t1","plan-recibos-v6-t2","plan-recibos-t3","fin28-aviso-enlace-manual","plan-recibos-t4","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","deuda-lo-descuento","recibo-anual-mes","recibo-quitar-deshacer","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","beta-249","beta-264"];
+  assert.deepEqual(Object.keys(viejo).filter(id=>viejo[id].web.some(u=>u.file===motor&&["quitarDelPlan","ponerEnPlan"].includes(u.function))),marcas,"los que llegan a quitar o poner en Plan, ni uno más");
+  for(const id of marcas)esperado[id].web.push({file:motor,function:"subirMarcasRecibo"});
+  assert.deepEqual(registro,esperado,"nada más cambia y nada se recorta");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web");
+  assert.deepEqual([web.length,createHash("sha256").update(web.join("\n")).digest("hex")],[58,"1379cbed6becffce6379eed9500f20baccb9b2a86df94f2a7b9c8ab8810ca951"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Los mutantes: la función nueva mueve la huella de quien la suma, y los dos tramos del aviso la de la retirada.
+  const huella=(id,file,texto)=>betaRevision(id,f=>f===file?texto:source(f),["web"],registro[id]).web,sana=(id,file)=>huella(id,file,source(file));
+  const mala=mutateLogic(source(motor),logicFunctions(source,[motor]).get("subirMarcasRecibo"));
+  for(const id of marcas)assert.notEqual(huella(id,motor,mala),sana(id,motor),id+": sin vigilar subirMarcasRecibo");
+  for(const [de,a] of [["altas.length && !opts.manual && !avisado) showToast(","altas.length && !opts.manual && !avisado) alert("],["      const bankLabelOf=function(l)","      showToast(\"+€\");\n      const bankLabelOf=function(l)"]]){
+    assert.equal(source(app).split(de).length,2,de);
+    assert.notEqual(huella("inc-2909-03-retirada",app,source(app).replace(de,a)),sana("inc-2909-03-retirada",app),"sin vigilar: "+de);
+  }
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
