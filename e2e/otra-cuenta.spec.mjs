@@ -76,10 +76,11 @@ async function efectivo(page, n, id) { // `id`: en qué sobre, si hay más de un
 }
 const sinSubir = async (context) => { const r = (x) => (/PATCH|POST/.test(x.request().method()) ? x.abort() : x.fallback());
   await context.route(/rest\/v1\/(app_state|expenses)/, r); return () => context.unroute(/rest\/v1\/(app_state|expenses)/, r); };
-async function apunta(page, n) { // un gasto por el teclado de la app
+async function apunta(page, n, conEfectivo) { // un gasto por el teclado de la app
   await cierraAvisos(page);
   await page.locator(".botnav-fab").click();
   for (const k of String(n)) await page.locator('.v4-exp-sheet .v4-keys button[aria-label="' + k + '"]').click();
+  if (conEfectivo) await page.getByTestId("ap-efectivo").click();
   await page.locator(".v4-exp-sheet button").last().click();
 }
 const importes = (l) => l.gastos.map((g) => Math.abs(Number(g.split(":").pop())));
@@ -252,7 +253,7 @@ test("dos sobres y un gasto de 7: el total es 43 y solo baja uno, el mismo en lo
   await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:20"]); await page.waitForTimeout(800);
   const f = fila(nube, uno), h = new Date(Date.now() + 1000), suyo = f.data.accounts[0];
   f.data = { ...f.data, _savedAt: +h, accounts: [{ ...suyo, id: "b-hucha", name: "Hucha", value: 30 }, { ...suyo, id: "a-cartera", name: "Cartera" }] }; f.updated_at = h.toISOString();
-  await recarga(page); await apunta(page, 7);
+  await recarga(page); await apunta(page, 7, true);
   await expect.poll(() => gastosNube(nube, uno).length, { timeout: 15_000 }).toBe(1);
   const pantalla = async (p) => {
     await cierraAvisos(p); await pestana(p, "cartera");
