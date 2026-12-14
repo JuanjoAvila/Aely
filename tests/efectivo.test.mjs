@@ -192,4 +192,35 @@ t("hotfix: si lo sacó del gasto diario a propósito, no se le vuelve a meter", 
   assert.deepEqual(s.settings.expenseBanks, []);
 });
 
+/* DOS SOBRES (14/12/2026). Quien separa «Cartera» y «Hucha», o crea uno en cada móvil, tiene dos de verdad:
+   al sincronizar no se junta ni se borra ninguno, y lo que entra va a UNO (entrar 5 sumaba 10). */
+const limpio = (x) => JSON.parse(JSON.stringify(x));
+const sobre = (id, name, value) => ({ id: id, ent: "efectivo", name: name, value: value, role: "fijos" });
+const conCuentas = (accounts) => ({ _dataVer: 6, accounts: accounts, settings: {}, expenses: [], investments: [] });
+const valores = (s) => limpio(s.accounts).map((a) => a.id + ":" + a.value).sort();
+
+for (const [caso, otro] of [["Cartera y Hucha", "Hucha"], ["dos con el mismo nombre", "Cartera"]])
+  t("cuenta ya hecha, " + caso + ": el sobre creado aquí no desaparece al bajar la nube", () => {
+    const nube = conCuentas([sobre("a", "Cartera", 20)]), aqui = conCuentas([sobre("a", "Cartera", 20), sobre("b", otro, 30)]);
+    for (const base of [nube, conCuentas([sobre("a", "Cartera", 15)])]) for (const nuevo of [true, false]) {
+      const prev = Object.assign({}, aqui, { _stateSync: ctx.estadoSyncPull(null, base, "u")._stateSync });
+      const r = ctx.estadoSyncPull(prev, nube, "u", "r1", true, nuevo);
+      assert.deepEqual(limpio(r.fusion.estado.accounts), limpio(aqui.accounts));
+    }
+  });
+
+t("con dos sobres, lo que entra va solo al que se toca", () => {
+  const st = conCuentas([sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "b")), ["a:20", "b:35"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "a")), ["a:25", "b:30"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5)), ["a:25", "b:30"], "sin decir cuál, al primero");
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "ya-no-esta")), ["a:25", "b:30"], "si se borró mientras, no se pierde");
+});
+
+t("con dos sobres, lo sacado del cajero entra una vez y el dinero total no cambia", () => {
+  const st = conCuentas([{ id: "sb", ent: "sabadell", value: 100, role: "fijos" }, sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+  assert.deepEqual(valores(ctx.applySaqueCajero(st, "sabadell", 10, "b")), ["a:20", "b:40", "sb:90"]);
+  assert.deepEqual(valores(ctx.applySaqueCajero(st, "sabadell", 10)), ["a:30", "b:30", "sb:90"]);
+});
+
 console.log("efectivo: OK");

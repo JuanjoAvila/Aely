@@ -207,7 +207,7 @@ for (const [caso, reabre, horas] of [["al reabrir", true, -1], ["al reabrir, con
     nube.tablas.app_state = [{ user_id: uno, data, updated_at: hora.toISOString() }];
     await conRed();
     if (reabre) await recarga(page); else await efectivo(page, 5);
-    const suyas = ["bbva:200", "efectivo:" + (reabre ? 80 : 85)]; // un solo sobre: con dos, cada entrada sumaba en los dos
+    const suyas = ["bbva:200", reabre ? "efectivo:30" : "efectivo:35", "efectivo:50"]; // los dos sobres: ni se juntan ni suben los dos
     const metas = () => page.evaluate(() => (loadState().goals || []).map((g) => g.id + ":" + g.saved));
     for (let i = 0; i < 2; i++) {
       await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(suyas);
@@ -217,6 +217,50 @@ for (const [caso, reabre, horas] of [["al reabrir", true, -1], ["al reabrir, con
       await recarga(page); // y otra vuelta no duplica nada
     }
   });
+
+/* Un sobre que creó la persona no se junta ni se borra aunque haya otro, se llame como se llame, y lo que
+ * entra va solo al de la ficha abierta: con dos, entrar 5 sumaba 10 (14/12/2026). */
+for (const nombre of ["Hucha", "Efectivo"]) test("cuenta ya hecha con dos sobres, el segundo «" + nombre + "»: siguen los dos y lo que entra va a uno", async ({ page, context }) => {
+  const nube = await nubeFalsa(context); await alta(page, UNO); const uno = idDe(nube, UNO);
+  await efectivo(page, 20);
+  await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:20"]);
+  const conRed = await sinSubir(context);
+  await page.waitForTimeout(800);
+  await page.evaluate((name) => { const s = JSON.parse(localStorage.getItem("micartera_v3")); s.accounts.push({ id: "hucha", ent: "efectivo", name, value: 30, role: "fijos" }); s._savedAt = Date.now(); localStorage.setItem("micartera_v3", JSON.stringify(s)); }, nombre);
+  await page.reload(); await lista(page); await conRed();
+  // La nube cambia por su lado: hay que fusionar, no basta con quedarse lo de aquí.
+  const f = fila(nube, uno); f.data = { ...f.data, budget: 777, _savedAt: Date.now() + 1000 }; f.updated_at = new Date(Date.now() + 1000).toISOString();
+  for (let i = 0; i < 3; i++) {
+    await recarga(page);
+    await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(["efectivo:20", "efectivo:30"]);
+    await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:20", "efectivo:30"]);
+  }
+  await cierraAvisos(page); await pestana(page, "cartera");
+  await raiz(page).locator('[data-account-id="hucha"]').click(); await page.locator('[data-act="ef-entrada"]').click();
+  await page.locator(".tabsheet input").last().fill("5"); await page.locator(".tabsheet button").last().click();
+  await expect.poll(() => enNube(nube, uno), { timeout: 15_000 }).toEqual(["efectivo:20", "efectivo:35"]);
+  expect(fila(nube, uno).data.accounts.find((a) => a.id === "hucha").value).toBe(35);
+});
+
+/* Dos móviles de verdad estrenan la misma cuenta sin cobertura: 5 en uno y 10 en otro son 15, una vez. */
+for (const primero of [0, 1]) test("5 y 10 en dos móviles que estrenan la cuenta son 15, abra antes el " + (primero + 1), async ({ browser }) => {
+  const ops = { hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 }, serviceWorkers: "block", baseURL: test.info().project.use.baseURL };
+  const cs = [await browser.newContext(ops), await browser.newContext(ops)], nube = await nubeFalsa(cs[0]); await nubeFalsa(cs[1], nube);
+  const ps = [await cs[0].newPage(), await cs[1].newPage()], redes = [await sinSubir(cs[0]), await sinSubir(cs[1])];
+  await alta(ps[0], UNO); const uno = idDe(nube, UNO);
+  await ps[1].goto("/"); await lista(ps[1]); await entrar(ps[1], UNO);
+  if (await ps[1].locator(".v4-ob-skip").count()) await empieza(ps[1]);
+  await efectivo(ps[0], 5); await efectivo(ps[1], 10);
+  await expect.poll(async () => (await local(ps[0])).cuentas).toEqual(["efectivo:5"]);
+  await expect.poll(async () => (await local(ps[1])).cuentas).toEqual(["efectivo:10"]);
+  expect(nube.tablas.app_state || []).toEqual([]);
+  const orden = [primero, 1 - primero], suyas = ["efectivo:10", "efectivo:5"];
+  await redes[0](); await redes[1]();
+  for (let i = 0; i < 3; i++) for (const k of orden) await recarga(ps[k]);
+  for (const p of ps) await expect.poll(async () => (await local(p)).cuentas, { timeout: 15_000 }).toEqual(suyas);
+  expect(enNube(nube, uno)).toEqual(suyas);
+  for (const c of cs) await c.close();
+});
 
 /* Brókers: la sesión vive en el móvil y no en la cuenta. Con otra cuenta dentro ni se usa ni se enseña, y
  * tampoco se cierra ni se borra: al volver su dueño sigue donde estaba (13/12/2026). */
