@@ -18665,9 +18665,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      Así también valen, sin migración, las que él marcó antes de que existiera la marca. */
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
-    let subir=null;
-    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s; subir=r.e; return r.state; });
-    if(subir && cloud.enabled()) cloud.setExpenseDeuda(subir).catch(function(){});
+    // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
+    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s;
+      setTimeout(function(){ if(cloud.enabled()) cloud.setExpenseDeuda(r.e).catch(function(){}); },0); return r.state; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
   };
@@ -18689,12 +18689,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setMeta=function(ex,goalId){
     if(sourceActionBusy(ex.id))return;
     const subirMeta=function(){
-      let subir=null;
-      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; subir=r.e; return r.state; });
-      if(!subir) return;
-      const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
-      if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
-      subeMeta(subir);
+      const hecho=function(e){
+        const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
+        if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
+        subeMeta(e);
+      };
+      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; setTimeout(function(){ hecho(r.e); },0); return r.state; });
     };
     if(goalId==null){ subirMeta(); return; }
     const g=(state.goals||[]).find(function(x){ return x.id===goalId; });
@@ -31107,15 +31107,16 @@ function recibosBorradosUnion(s, local, nube){
   return suelta ? conSaldoMostrado(s, sin) : sin;
 }
 // Las puertas de borrado y de alta de Plan pasan por aquí: el estado y, después, la nube.
+// La subida se arma DENTRO del updater (14/12/2026): leída al acabar `set()`, con el móvil cargado React aún
+// no lo había ejecutado y la marca no salía hacia la nube. Si lo corre dos veces, es el mismo UPDATE.
 function quitarDelPlan(set, lista, id){
-  let subir=[];
-  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subirMarcasRecibo(r.subir); return r.state; });
 }
 function ponerEnPlan(set, lista, item){
-  let subir=[];
-  set(function(s){ const r=conReciboEnPlan(s, lista, item); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  set(function(s){ const r=conReciboEnPlan(s, lista, item); subirMarcasRecibo(r.subir); return r.state; });
+}
+function subirMarcasRecibo(filas){
+  if(filas.length) setTimeout(function(){ if(cloud.enabled()) filas.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
 }
 /* LAS CUOTAS DE TUS DEUDAS, EN «DEUDAS» (4.21.0).
    Idea suya del 12/9. Medido con sus datos antes de picar: NINGUNA cuota casa por nombre. El
@@ -40945,7 +40946,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="063c0a15f07fd0c1e7ac2b592a0e6398d9dc1c8fee699c0a85d4fe1672d89236";
+var _rnSha="af3cfb731ab7be7585dd57b75dbd0592666fa401c89d4e975089582f5509cef2";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -45147,20 +45148,19 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
   const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
   const esCuota=function(){
-    let r=null;
-    set(function(s){ r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); return r.state; });
-    if(r) sube(r.subir);
+    // Se sube desde dentro del updater: al acabar `set()` puede no haber corrido aún (14/12/2026).
+    set(function(s){ const r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); setTimeout(function(){ sube(r.subir); },0); return r.state; });
     if(showToast) showToast(tf("v4_cuota_confirmada",{name:String(d.name||"").trim()||catName("deudas")}));
   };
   const cambiaCuota=function(){
     const importe=Number(x.amount);
     askConfirm({title:tf("pr6_cuota_a_t",{x:eur(importe)}),sub:t("pr6_cuota_a_s"),ok:t("pr6_cuota_a_ok")}).then(function(yes){
       if(!yes) return;
-      let r=null;
-      set(function(s){ r=cambiarCuotaAlCobro(s,d.id,importe); return r.state||s; });
-      if(r&&r.error){ if(showToast) showToast(t(r.error)); return; }
-      if(r) sube(r.subir);
-      if(showToast) showToast(t("plan_edit_saved"));
+      const hecho=function(r){
+        if(!r.error) sube(r.subir);
+        if(showToast) showToast(t(r.error||"plan_edit_saved"));
+      };
+      set(function(s){ const r=cambiarCuotaAlCobro(s,d.id,importe); setTimeout(function(){ hecho(r); },0); return r.state||s; });
     });
   };
   return ReactDOM.createPortal(

@@ -2149,20 +2149,19 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
   const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
   const esCuota=function(){
-    let r=null;
-    set(function(s){ r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); return r.state; });
-    if(r) sube(r.subir);
+    // Se sube desde dentro del updater: al acabar `set()` puede no haber corrido aún (14/12/2026).
+    set(function(s){ const r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); setTimeout(function(){ sube(r.subir); },0); return r.state; });
     if(showToast) showToast(tf("v4_cuota_confirmada",{name:String(d.name||"").trim()||catName("deudas")}));
   };
   const cambiaCuota=function(){
     const importe=Number(x.amount);
     askConfirm({title:tf("pr6_cuota_a_t",{x:eur(importe)}),sub:t("pr6_cuota_a_s"),ok:t("pr6_cuota_a_ok")}).then(function(yes){
       if(!yes) return;
-      let r=null;
-      set(function(s){ r=cambiarCuotaAlCobro(s,d.id,importe); return r.state||s; });
-      if(r&&r.error){ if(showToast) showToast(t(r.error)); return; }
-      if(r) sube(r.subir);
-      if(showToast) showToast(t("plan_edit_saved"));
+      const hecho=function(r){
+        if(!r.error) sube(r.subir);
+        if(showToast) showToast(t(r.error||"plan_edit_saved"));
+      };
+      set(function(s){ const r=cambiarCuotaAlCobro(s,d.id,importe); setTimeout(function(){ hecho(r); },0); return r.state||s; });
     });
   };
   return ReactDOM.createPortal(

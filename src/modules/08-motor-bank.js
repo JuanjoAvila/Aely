@@ -4813,15 +4813,16 @@ function recibosBorradosUnion(s, local, nube){
   return suelta ? conSaldoMostrado(s, sin) : sin;
 }
 // Las puertas de borrado y de alta de Plan pasan por aquí: el estado y, después, la nube.
+// La subida se arma DENTRO del updater (14/12/2026): leída al acabar `set()`, con el móvil cargado React aún
+// no lo había ejecutado y la marca no salía hacia la nube. Si lo corre dos veces, es el mismo UPDATE.
 function quitarDelPlan(set, lista, id){
-  let subir=[];
-  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subirMarcasRecibo(r.subir); return r.state; });
 }
 function ponerEnPlan(set, lista, item){
-  let subir=[];
-  set(function(s){ const r=conReciboEnPlan(s, lista, item); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  set(function(s){ const r=conReciboEnPlan(s, lista, item); subirMarcasRecibo(r.subir); return r.state; });
+}
+function subirMarcasRecibo(filas){
+  if(filas.length) setTimeout(function(){ if(cloud.enabled()) filas.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
 }
 /* LAS CUOTAS DE TUS DEUDAS, EN «DEUDAS» (4.21.0).
    Idea suya del 12/9. Medido con sus datos antes de picar: NINGUNA cuota casa por nombre. El

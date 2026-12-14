@@ -899,9 +899,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      Así también valen, sin migración, las que él marcó antes de que existiera la marca. */
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
-    let subir=null;
-    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s; subir=r.e; return r.state; });
-    if(subir && cloud.enabled()) cloud.setExpenseDeuda(subir).catch(function(){});
+    // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
+    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s;
+      setTimeout(function(){ if(cloud.enabled()) cloud.setExpenseDeuda(r.e).catch(function(){}); },0); return r.state; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
   };
@@ -923,12 +923,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setMeta=function(ex,goalId){
     if(sourceActionBusy(ex.id))return;
     const subirMeta=function(){
-      let subir=null;
-      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; subir=r.e; return r.state; });
-      if(!subir) return;
-      const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
-      if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
-      subeMeta(subir);
+      const hecho=function(e){
+        const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
+        if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
+        subeMeta(e);
+      };
+      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; setTimeout(function(){ hecho(r.e); },0); return r.state; });
     };
     if(goalId==null){ subirMeta(); return; }
     const g=(state.goals||[]).find(function(x){ return x.id===goalId; });

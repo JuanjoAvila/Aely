@@ -125,3 +125,28 @@ for (const [como, sesion] of [["entra otra cuenta", { user: { id: B } }], ["se c
     assert.equal(m.state.expenses.length, 1); assert.deepEqual(m.subidas, []);
   }, ["se sube sin mirar de quién es", ["        if(!sigueDentro()) return;\n        const altas", "        const altas"]]);
 }
+
+/* EL MISMO FALLO FUERA DEL BANCO: variable que rellena el updater y se lee al acabar `set()`. Aquí React
+   atiende tarde (la cola corre después de que la función haya vuelto) y la marca tiene que salir igual. */
+const m04 = read("src/modules/04-tab-gastos.js").replaceAll("\r\n", "\n"), m08 = read("src/modules/08-motor-bank.js").replaceAll("\r\n", "\n"), m14 = read("src/modules/14-v4-screens.js").replaceAll("\r\n", "\n");
+const fila = { id: "f1" }, r = (s) => ({ state: Object.assign({}, s, { hecho: 1 }), subir: [fila], e: fila });
+const plan = trozo(m08, "function quitarDelPlan(", "/* LAS CUOTAS DE TUS DEUDAS"), duda = trozo(m14, "  const sube=function(filas){", "  return ReactDOM.createPortal(");
+for (const [nombre, codigo, puerta] of [
+  ["quitar un cargo de Plan", plan + 'quitarDelPlan(set,"fixed","x");', "setExpenseRecibo"],
+  ["poner un recibo en Plan", plan + 'ponerEnPlan(set,"fixed",{});', "setExpenseRecibo"],
+  ["«Es la cuota de…»", trozo(m04, "  const setCuota=function(ex,debtId){", "  /* «Es aportación a la meta X»") + 'setCuota({id:"f1"},"d");', "setExpenseDeuda"],
+  ["la aportación a una meta", trozo(m04, "  const metaEnVuelo=useRef({});", "    const g=(state.goals||[]).find") + '};setMeta({id:"f1"},null);', "setExpenseMeta"],
+  ["confirmar la cuota cobrada", duda + "esCuota();", "setExpenseDeuda"],
+  ["cambiar la cuota al cobro", duda + "cambiaCuota();", "setExpenseDeuda"],
+]) test("con React sin atender, " + nombre + " llega a la nube", async () => {
+  const cola = [], subido = [], apunta = (que) => async (e) => { subido.push([que, e.id]); return 0; };
+  const cloud = { enabled: () => true, setExpenseRecibo: apunta("setExpenseRecibo"), setExpenseDeuda: apunta("setExpenseDeuda"), setExpenseMeta: apunta("setExpenseMeta") };
+  const deps = { set: (f) => cola.push(f), cloud, sinCargoDelPlan: r, conReciboEnPlan: r, marcarCuotaAMano: r, marcarAportacionMeta: r, confirmarCobrosDeuda: r, cambiarCuotaAlCobro: r,
+    state: {}, useRef: (v) => ({ current: v }), keyOfExpense: (e) => e.id, sourceActionBusy: () => false, showToast() {}, t: String, tf: String, catName: String, eur: String, DEUDA_CAT: {}, d: { id: "d" }, x: { amount: 1 }, askConfirm: async () => true };
+  new Function(...Object.keys(deps), codigo)(...Object.values(deps));
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.equal(cola.length, 1); assert.deepEqual(subido, []);
+  assert.equal(cola[0]({}).hecho, 1);
+  await new Promise((ok) => setTimeout(ok, 5));
+  assert.deepEqual(subido, [[puerta, "f1"]]);
+});
