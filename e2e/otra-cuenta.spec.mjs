@@ -202,12 +202,12 @@ for (const [caso, reabre, horas] of [["al reabrir", true, -1], ["al reabrir, con
     expect(nube.tablas.app_state || []).toEqual([]);
     const data = await page.evaluate(() => slimForCloud(loadState())), hora = new Date(Date.now() + horas * 3600000);
     Object.assign(data, { _savedAt: +hora, _historyOwner: uno, goals: [{ id: "m-otro", name: "Viaje", target: 500, saved: 100 }],
-      accounts: [{ id: "otro1", ent: "efectivo", name: "Hucha", value: 50 }] });
+      accounts: [{ id: "otro1", ent: "efectivo", name: "Efectivo", value: 50 }, { id: "otro2", ent: "bbva", name: "BBVA", value: 200 }] });
     delete data.obAbsorbedConfirmed;
     nube.tablas.app_state = [{ user_id: uno, data, updated_at: hora.toISOString() }];
     await conRed();
     if (reabre) await recarga(page); else await efectivo(page, 5);
-    const suyas = ["efectivo:" + (reabre ? 30 : 35), "efectivo:50"];
+    const suyas = ["bbva:200", "efectivo:" + (reabre ? 80 : 85)]; // un solo sobre: con dos, cada entrada sumaba en los dos
     const metas = () => page.evaluate(() => (loadState().goals || []).map((g) => g.id + ":" + g.saved));
     for (let i = 0; i < 2; i++) {
       await expect.poll(async () => (await local(page)).cuentas, { timeout: 15_000 }).toEqual(suyas);
