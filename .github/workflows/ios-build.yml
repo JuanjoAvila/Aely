@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       # Historia completa: `build-app` lee fuentes históricas de beta por su commit
@@ -105,7 +105,7 @@ jobs:
           if-no-files-found: error
 
   simulador:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -206,7 +206,7 @@ jobs:
   # Job aparte a propósito: si falla, el .ipa sale igual, y el target de pruebas solo existe en
   # este runner (lo crea `anadir-target.rb`), así que no puede colarse en el .ipa.
   recorrido:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0

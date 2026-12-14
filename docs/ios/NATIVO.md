@@ -10,7 +10,7 @@
   en iOS no existen.
 - `Info.plist`: nombre «Aely», solo vertical en iPhone y ningún permiso de uso. El AppIcon de
   1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
-- `.github/workflows/ios-build.yml`: corre en `macos-15` con push a `ios/**` o a mano, sin
+- `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
     `Aely-<versión>-sin-firmar.ipa` (30 días). Corta si el binario no es arm64, si falta el iPad
