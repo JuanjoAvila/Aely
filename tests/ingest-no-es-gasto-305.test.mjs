@@ -56,4 +56,23 @@ for (const texto of ["Preautorización de 50,00 € en REPSOL", "Has recibido un
   await post(env, { fuente: "tr", titulo: "Trade Republic", texto, fecha: String(now), evento: "ev305_tr" });
   assert.equal(env.rows.length, 0, texto);
 }
+
+/* Y AL REVÉS (i305-ingest, 18/12): si la cabecera SÍ trae el comercio en el texto, es el aviso de un
+   pago y cuenta UNA vez, como el «Pago confirmado: has gastado…» de TR. Si ese mismo pago ya estaba
+   apuntado (mismo comercio e importe, cerca), es solo su confirmación y no se repite. */
+for (const nativeTwins of [false, true]) {
+  const solo = fakeDb({ nativeTwins, uuidIds: true });
+  const r = await post(solo, wa("Pago confirmado", "Has pagado 9,90 € en LIDL", 40));
+  assert.equal(r.data.tipo, "gasto", "cabecera con comercio en el texto: es un pago");
+  assert.deepEqual(solo.rows.map((x) => x.comercio), ["LIDL"]);
+  const doble = fakeDb({ nativeTwins, uuidIds: true });
+  await post(doble, wa("LIDL", "9,90 € con Visa ••1234", 41));
+  await post(doble, wa("Pago confirmado", "Has pagado 9,90 € en LIDL", 42));
+  assert.deepEqual(doble.rows.map((x) => x.comercio), ["LIDL"], "la confirmación de un pago ya apuntado no se repite");
+  // Dos cafés iguales de verdad, sin cabecera: siguen siendo dos.
+  const cafes = fakeDb({ nativeTwins, uuidIds: true });
+  await post(cafes, wa("BAR PACO", "1,50 € con Visa ••1234", 43));
+  await post(cafes, wa("BAR PACO", "1,50 € con Visa ••1234", 44));
+  assert.equal(cafes.rows.length, 2, "dos compras iguales por la misma puerta se conservan");
+}
 console.log("  ok");
