@@ -513,11 +513,14 @@ function fixedPaymentExpenseRows(s,name,ym,target){
   var rows=(index.names.get(amount)||[]).filter(function(x){ return x.name.indexOf(" "+name+" ")>=0; }).map(function(x){ return x.row; });
   index.queries.set(key,rows);return rows;
 }
-function fixedPaymentExpenseChoice(rows){
+function fixedPaymentExpenseChoice(rows,s){
   if(rows.length===1) return rows[0];
   if(rows.length!==2) return null;
   var book=rows.find(function(x){ return x.source==="ob"||x.source==="ob-hist"; });
   var notice=rows.find(function(x){ return ["wallet","macrodroid","tr"].indexOf(x.source)>=0; });
+  // Un aviso que ya tiene su BOOK (marcado como repetido de él, i305: «Gas ficticio» y «GAS FICTICIO SA»)
+  // está emparejado: con otro BOOK al lado son dos cargos, no las dos fuentes de un mismo pago.
+  if(notice&&notice.id&&(s&&s.expenses||[]).some(function(x){ return x&&x.possibleDup&&x.possibleDupOf===notice.id&&x!==book&&(x.source==="ob"||x.source==="ob-hist"); })) return null;
   // Dos fuentes concordantes no retiran «pagado» al sincronizar. Sólo una de cada,
   // mismo banco y céntimos y la ventana del importador; no fusionamos filas ni saldos.
   return book&&notice&&expenseBankOf(book)===expenseBankOf(notice)&&
@@ -1253,7 +1256,7 @@ function fixedPaymentState(s,e,y,m,today){
         return f.id!==e.id&&p&&p.identity===fixedPaymentIdentity(expenseBankOf(x),x);
       });
     });
-    expense=fixedPaymentExpenseChoice(rows);
+    expense=fixedPaymentExpenseChoice(rows,s);
   }
   // Agua, luz o gas que cobra otra cifra u otro día, también a final del mes anterior (#937).
   var adelantado=false;
