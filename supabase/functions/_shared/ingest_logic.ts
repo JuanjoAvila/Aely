@@ -388,6 +388,17 @@ function soloPorcentajes(texto: string): boolean {
   return !/\d/.test(t.replace(RE_PORCENTAJE, ""));
 }
 const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
+/* LA CABECERA NO ES UN COMERCIO (i305, 18/12/2026). En Wallet el comercio es el TÍTULO y el título
+   no se escanea (por «BAR STOP», arriba). Un aviso del canal de pagos titulado «Confirmación de
+   pago», «Pago pendiente», «Preautorización» o «Devolución» con importe en el texto entraba como
+   gasto con la cabecera de nombre: su pareja tuvo que borrarlos a mano, y el de confirmación
+   repetía el pago que Wallet ya había avisado con su comercio. Solo el título ENTERO, para que
+   «PAGO DE LA PLAZA» o «DEVOLUCIONES SL» sigan siendo tiendas. */
+const RE_CABECERA_WALLET = /^(?:(?:confirmacion|confirmacio) de (?:pago|pagament|compra)|(?:pago|pagament|compra) (?:confirmad[oa]|confirmat|pendiente|pendent|rechazad[oa]|denegad[oa]|rebutjat|autorizad[oa]|autoritzat)|payment (?:confirmed|confirmation|pending|declined|authori[sz]ed)|pending payment|(?:pre-?autori[sz](?:acion|acio|ation))|devolucion|devolucio|reembolso|reemborsament|refund|pago|payment|pagament)$/;
+function cabeceraWallet(titulo: string): string | null {
+  const t = norm(limpiarTexto(titulo || "")).replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+  return RE_CABECERA_WALLET.test(t) ? t : null;
+}
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
      El 6/8 se arregló que el ruido de TR no se buscara en el nombre del comercio, porque «BAR STOP»
@@ -398,6 +409,8 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   // MyInvestor solo aporta la compra de su fondo; el resto de sus avisos no es gasto de nadie.
   if (fuente === "myinvestor") return fondoMI(texto, titulo) ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "myinvestor: no es compra de fondo" };
   const escaneable = fuente === "wallet" ? "" : titulo;
+  const cabecera = fuente === "wallet" ? cabeceraWallet(titulo) : null;
+  if (cabecera) return { tipo: "ignorado", motivo: "wallet: cabecera sin comercio" };
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
   if (fuente === "tr" && planEjecutadoTR(texto, titulo)) {
