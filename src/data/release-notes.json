@@ -1,5 +1,61 @@
 [
   {
+    "v": "4.26.304",
+    "d": "2026-12-18",
+    "t": {
+      "es": "Cuentas a mano y deudas más claras",
+      "en": "Manual accounts and clearer debts",
+      "ca": "Comptes a mà i deutes més clars"
+    },
+    "items": {
+      "es": [
+        "En Cartera puedes añadir una cuenta solo con su saldo, sin conectar el banco.",
+        "Al añadir una deuda, la app avisa si la cuota de este mes ya cuenta como pagada.",
+        "En Gastos, un gasto sin concepto ya no repite su categoría dos veces.",
+        "Para entrar basta con pulsar Intro después de la contraseña, y dos toques seguidos no entran dos veces.",
+        "Una cartera nueva empieza en el idioma del móvil y, si solo tienes una cuenta, la app ofrece pasarle los recibos que no tenían banco."
+      ],
+      "en": [
+        "In Portfolio you can add an account with just its balance, without connecting your bank.",
+        "When you add a debt, the app tells you if this month’s payment already counts as paid.",
+        "In Spending, an expense with no description no longer shows its category twice.",
+        "To sign in you can just press Enter after your password, and two quick taps no longer sign in twice.",
+        "A new portfolio starts in your phone’s language and, if you only have one account, the app offers to move bills with no bank to it."
+      ],
+      "ca": [
+        "A Cartera pots afegir un compte només amb el saldo, sense connectar el banc.",
+        "En afegir un deute, l’app avisa si la quota d’aquest mes ja compta com a pagada.",
+        "A Despeses, una despesa sense concepte ja no repeteix la categoria dues vegades.",
+        "Per entrar n’hi ha prou de prémer Intro després de la contrasenya, i dos tocs seguits ja no entren dues vegades.",
+        "Una cartera nova comença en l’idioma del mòbil i, si només tens un compte, l’app ofereix passar-li els rebuts que no tenien banc."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "En Cartera, baja hasta el final de tus cuentas y toca «Añadir cuenta manual». Elige un banco que no tengas, escribe 100 en «Saldo actual (€)» y toca «Guardar». BIEN: aparece la cuenta con 100,00 € y en Inicio el patrimonio sube 100 €. MAL: no aparece, sale otro importe o el patrimonio no cambia.",
+        "Cierra la app del todo, ábrela y vuelve a Cartera. Toca la cuenta de 100 €, luego «Quitar esta cuenta» y «Sí, quitar». BIEN: al abrir seguía con sus 100,00 €; al quitarla desaparece y el patrimonio vuelve a lo de antes. MAL: al abrir ya no estaba o el patrimonio no vuelve.",
+        "En Plan, toca «Deudas» y «Añadir deuda». Rellena, por este orden, «Lo que debes» 1000, «Cuota al mes» 100, «Plazo» 10 y «Día de cobro» 1. BIEN: antes de poner el día no sale nada y, al ponerlo, sale «Al guardar, la cuota de este mes ya cuenta como pagada.». MAL: no sale el aviso. Sal con la flecha ‹ de arriba sin guardar.",
+        "Toca el botón +, escribe 2, deja la categoría que venga, no escribas concepto y guarda. Ve a Gastos. BIEN: el gasto enseña el nombre de la categoría una sola vez. MAL: la categoría sale dos veces, una debajo de otra. Después puedes borrar el gasto.",
+        "En una ventana de incógnito abre la app, toca «Ya tengo cuenta · Iniciar sesión», escribe tu correo y tu contraseña y pulsa Intro (o «Ir») en el teclado, sin tocar el botón. BIEN: entras a la primera. MAL: no pasa nada o tienes que tocar el botón."
+      ],
+      "en": [
+        "In Portfolio, scroll to the end of your accounts and tap «Add manual account». Choose a bank you do not have, enter 100 in «Current balance (€)» and tap «Save». RIGHT: the account appears with 100.00 € and in Home your net worth goes up by 100 €. WRONG: it does not appear, it shows another amount or your net worth does not change.",
+        "Close the app completely, open it and go back to Portfolio. Tap the 100 € account, then «Remove this account» and «Yes, remove». RIGHT: on opening it still had its 100.00 €; once removed it disappears and your net worth goes back to what it was. WRONG: on opening it was gone or your net worth does not go back.",
+        "In Plan, tap «Debts» and «Add debt». Fill in, in this order, «What you owe» 1000, «Monthly payment» 100, «Term» 10 and «Payment day» 1. RIGHT: before you enter the day nothing shows and, once you enter it, «When you save, this month’s payment already counts as paid.» appears. WRONG: the notice does not appear. Leave with the ‹ arrow at the top without saving.",
+        "Tap the + button, enter 2, keep the category it suggests, leave the description empty and save. Go to Spending. RIGHT: the expense shows the category name only once. WRONG: the category appears twice, one under the other. You can delete the expense afterwards.",
+        "In an incognito window open the app, tap «I already have an account · Sign in», enter your email and password and press Enter (or «Go») on the keyboard, without tapping the button. RIGHT: you get in first time. WRONG: nothing happens or you have to tap the button."
+      ],
+      "ca": [
+        "A Cartera, baixa fins al final dels teus comptes i toca «Afegir compte manual». Tria un banc que no tinguis, escriu 100 a «Saldo actual (€)» i toca «Desa». BÉ: apareix el compte amb 100,00 € i a Inici el patrimoni puja 100 €. MALAMENT: no apareix, surt un altre import o el patrimoni no canvia.",
+        "Tanca l’app del tot, obre-la i torna a Cartera. Toca el compte de 100 €, després «Treure aquest compte» i «Sí, treu». BÉ: en obrir encara tenia els 100,00 €; en treure’l desapareix i el patrimoni torna al d’abans. MALAMENT: en obrir ja no hi era o el patrimoni no torna.",
+        "A Pla, toca «Deutes» i «Afegeix deute». Omple, per aquest ordre, «El que deus» 1000, «Quota al mes» 100, «Termini» 10 i «Dia de cobrament» 1. BÉ: abans de posar el dia no surt res i, en posar-lo, surt «En desar, la quota d’aquest mes ja compta com a pagada.». MALAMENT: no surt l’avís. Surt amb la fletxa ‹ de dalt sense desar.",
+        "Toca el botó +, escriu 2, deixa la categoria que surti, no escriguis concepte i desa. Ves a Despeses. BÉ: la despesa mostra el nom de la categoria una sola vegada. MALAMENT: la categoria surt dues vegades, una sota l’altra. Després pots esborrar la despesa.",
+        "En una finestra d’incògnit obre l’app, toca «Ja tinc compte · Inicia sessió», escriu el teu correu i la contrasenya i prem Intro (o «Ves») al teclat, sense tocar el botó. BÉ: entres a la primera. MALAMENT: no passa res o has de tocar el botó."
+      ]
+    }
+  },
+  {
     "v": "4.26.303",
     "d": "2026-12-14",
     "t": {

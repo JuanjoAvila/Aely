@@ -1,3 +1,16 @@
+## [4.26.304] — 2026-12-18 · Candidata de beta: cuenta a mano, aviso de la cuota del mes y cada acción sube una vez
+
+- **Cuenta sin conectar el banco (primer-dia, Codex)**: «Añadir cuenta manual» en Cartera (`AltaCuentaManual`, 07) da de alta un banco que no esté ya en `accounts` ni en `obAccounts`, con el saldo de hoy anclado vía `manualBalanceWrite`. La primera hace de gasto diario y recibos; una segunda no se lo quita. Rechaza importes con miles o más de dos decimales en vez de adivinar.
+- **Recibos sin banco con una sola cuenta**: `RecibosSinBanco` propone pasarlos a esa cuenta y vuelve a comprobar dentro del updater (otro móvil puede editar el recibo o la cuenta mientras se lee la confirmación). Con dos cuentas no propone nada: el recibo apunta a una entidad y no sabríamos cuál.
+- **Aviso de la cuota de este mes**: al dar de alta una deuda con día y plazo, si `debtPaidCount` ya cuenta este mes se dice antes de guardar; antes la deuda aparecía con una cuota menos sin explicación.
+- **Gastos**: si el concepto quedó vacío, Apuntar guarda la categoría como comercio y la fila la pintaba dos veces; se compara lo visible y se omite la segunda línea, sin tocar el gasto.
+- **Entrar**: Intro en la contraseña envía, y un `useRef` frena el segundo envío que llegaba antes de que React pintara el `disabled`.
+- **Idioma del móvil** al estrenar cartera (`idiomaDelMovil`, 01), también si la precarga falla; en catalán, «broker» sin tilde en todo el diccionario.
+- **Cada acción sube una sola vez (subida única)**: React puede repetir un updater en modo estricto o al reintentar; la 303 subía dos veces la marca de meta y la de cuota. La subida sale ya del efecto con una huella por acción (00, 04, 08, 11, 14).
+- **CI**: `otra-cuenta` corre en paralelo (cada prueba monta su nube) y la tabla de pesos del reparto se rehace con dos runs reales; simulado ~13m45 frente a 22m11, con los mismos 6 trozos y 19 jobs. Los e2e sin estado fijan `locale: es-ES` porque la app ya estrena en el idioma del navegador.
+- Límite conocido, también en la 303: con la red cortada y recuperada, al reabrir llegan el apunte y la meta pero no la cuota, el cambio de banco ni el borrado. Sin medir en la 292.
+- Sin APK nueva: `versionCode` sigue en la 70. Sin servidor ni SQL.
+
 ## [4.26.303] — 2026-12-14 · Candidata de beta: el efectivo resta una vez, la cuenta nueva no pierde lo apuntado y cinco hojas cierran animadas
 
 - **Con varios sobres, un gasto en efectivo se restaba en todos (efectivo-303)**: el gasto dice «efectivo», no qué sobre; con 20 y 30 y un gasto de 7 salían 36 en vez de 43. Ahora lo lleva uno solo (`sobreDelGasto` y `gastoDeCuenta`, 00): el de gasto diario si lo hay y, si no, el de id menor, para que salga el mismo en los dos móviles. Vale al pintar, en el total, al cerrar el mes, al editar el saldo, al cambiar el rol y al borrar un sobre. Con un solo sobre nada cambia; con dos, el total puede subir.
