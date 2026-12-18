@@ -526,6 +526,8 @@ const denoEnLista = [
   "supabase/functions/_shared/imports-fijos.test.ts",
   // Lector de euros del plan de TR (revisión de Grok 07/12): precio por acción, medio número, miles con espacio, «EUR 50».
   "supabase/functions/_shared/euros-plan.test.ts",
+  // «Pago confirmado» / «Compra autorizada» no son la petición del 3DS (i305-tr, 18/12).
+  "supabase/functions/_shared/ruido-palabra.test.ts",
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",

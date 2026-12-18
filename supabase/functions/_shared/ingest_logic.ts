@@ -388,6 +388,7 @@ function soloPorcentajes(texto: string): boolean {
   return !/\d/.test(t.replace(RE_PORCENTAJE, ""));
 }
 const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
+const RUIDO_PALABRA = new Set(["confirma", "autoriza", "aprueba"]);
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
      El 6/8 se arregló que el ruido de TR no se buscara en el nombre del comercio, porque «BAR STOP»
@@ -428,7 +429,10 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      ejecutada…) va SIEMPRE en la frase; el nombre del comercio es dato del datáfono, no
      descripción. Así que se mira la frase y se deja fuera lo que va detrás del « en ». */
   const frase = norm(escaneable + " " + limpiarTexto(texto).replace(TRAS_EN, "en"));
-  const ruido = IGNORAR.find((k) => frase.includes(k));
+  /* «confirma», «autoriza» y «aprueba» son la PETICIÓN del 3DS («Confirma el pago…») y van como
+     palabra entera: como trozo de texto «Pago confirmado: has gastado…» o «Compra autorizada…»
+     picaban en ellas y un pago ya hecho se tiraba en silencio (i305-tr, 18/12/2026). */
+  const ruido = IGNORAR.find((k) => RUIDO_PALABRA.has(k) ? new RegExp("\\b" + k + "\\b").test(frase) : frase.includes(k));
   if (ruido) return { tipo: "ignorado", motivo: "ruido:" + ruido };
   const d =COMPRA_TARJETA.test(frase) ? frase : t;
   const esBizum  = d.includes("bizum");
