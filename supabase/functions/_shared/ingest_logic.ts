@@ -99,6 +99,11 @@ function sinComercio(s: string): string {
 // confirmación» guardaba ese comercio entero, que no casa ni con el banco ni con su alias. Solo al
 // final y separada, para que «BAR PENDIENTE» siga siendo un bar.
 const COLETILLA_ESTADO = /[\s,;:(\-–]+(?:pendiente de confirmaci[oó]n|pendent de confirmaci[oó]|pending confirmation)\)?\.?$/iu;
+// El IMPORTE que TR pega detrás del nombre tampoco lo es (verificador i305, 18/12/2026):
+// «Confirmación de pago en MERCADONA 12,40 €» guardaba «MERCADONA 12,40 €», que no casa con el
+// «MERCADONA» de Wallet ni del banco y deja el pago repetido. Solo con la moneda pegada al número:
+// sin ella un código («BAR 1801086») o un «KM 12,5» son parte del nombre.
+const IMPORTE_COLA = /[\s,;:(\-–]+(?:€\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|eur(?:os?)?\b)|eur\s+\d[\d.,]*)\)?\.?$/iu;
 
 // Epoch SOLO si son todo dígitos. Antes `parseInt` leía «2026-12-03T10:00…» como 2026 ms (1970):
 // los Atajos de iPhone mandan fecha ISO (2026-12-06). Android manda epoch ms y no cambia.
@@ -512,7 +517,7 @@ export function extraerComercio(texto: string, titulo: string): string {
   // El punto que cierra la frase de TR no es del nombre (#966, 09/12/2026): «Gastaste 8,20 € en
   // 1801086.» guardaba «1801086.», distinto del «1801086» de Wallet y de su alias por código. Una
   // abreviatura de una letra («S.A.») sí es del nombre y se queda.
-  const enFrase = m ? limpiarTexto(m[1]).replace(COLETILLA_ESTADO, "").replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
+  const enFrase = m ? limpiarTexto(m[1]).replace(COLETILLA_ESTADO, "").replace(IMPORTE_COLA, "").replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
   return (m ? enFrase : limpiarTexto(titulo)) || "Desconocido";
 }
 

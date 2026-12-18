@@ -75,4 +75,12 @@ for (const nativeTwins of [false, true]) {
   await post(cafes, wa("BAR PACO", "1,50 € con Visa ••1234", 44));
   assert.equal(cafes.rows.length, 2, "dos compras iguales por la misma puerta se conservan");
 }
+// TR con el importe DETRÁS del comercio (verificador i305, 18/12): el comercio sale limpio, sin
+// arrastrar «12,40 €», y la confirmación de un pago ya apuntado por TR no lo repite.
+for (const nativeTwins of [false, true]) {
+  const env = fakeDb({ nativeTwins, uuidIds: true });
+  const r = await post(env, { fuente: "tr", titulo: "Trade Republic", texto: "Confirmación de pago en MERCADONA 12,40 €", fecha: String(now), evento: "ev305_trc" });
+  assert.equal(r.data.tipo, "gasto");
+  assert.deepEqual(env.rows.map((x) => x.comercio), ["MERCADONA"], "el comercio no arrastra el importe");
+}
 console.log("  ok");

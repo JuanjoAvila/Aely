@@ -31,4 +31,23 @@ assert.equal(extraerComercio("Has pagat 3,10 € a BAR STOP", T), "BAR STOP");
 assert.equal(clasificarConMotivo("Has pagat 3,10 € a BAR STOP", T, "tr").tipo, "gasto", "el comercio no se escanea");
 // El «a» de un bizum no es un comercio: sigue su camino de siempre.
 assert.equal(clasificarConMotivo("Has fet un Bizum de 5,00 € a Anna", T, "tr").tipo, "gasto_nocard");
+// El importe que TR pega DETRÁS del nombre no es del nombre (verificador i305, 18/12): «Confirmación
+// de pago en MERCADONA 12,40 €» guardaba «MERCADONA 12,40 €». Solo con moneda: un código numérico
+// («BAR 1801086», «1801086») es el nombre.
+for (const x of [
+  "Confirmación de pago en MERCADONA 12,40 €",
+  "Confirmación de pago en MERCADONA 12,40€",
+  "Confirmación de pago en MERCADONA, 12,40 EUR",
+  "Confirmación de pago en MERCADONA (12,40 €).",
+  "Payment confirmed at MERCADONA €12.40",
+  "Payment confirmation at MERCADONA - €1,234.56",
+  "Confirmació de pagament en MERCADONA 12,40 €",
+  "Confirmació de pagament en MERCADONA 12,40 euros pendent de confirmació",
+]) {
+  assert.equal(extraerComercio(x, T), "MERCADONA", x);
+  assert.equal(clasificarConMotivo(x, T, "tr").tipo, "gasto", x);
+}
+assert.equal(extraerComercio("Has gastado 4,50 € en BAR 1801086", T), "BAR 1801086");
+assert.equal(extraerComercio("Gastaste 8,20 € en 1801086.", T), "1801086");
+assert.equal(extraerComercio("Has gastado 9,00 € en GASOLINERA KM 12,5", T), "GASOLINERA KM 12,5");
 console.log("tr-coletillas-305 OK");
