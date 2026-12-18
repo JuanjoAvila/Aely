@@ -22,4 +22,11 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
+  # Mínimo iOS 15 también en los pods (18/12/2026). Sin esto CapgoCapacitorUpdater se queda en el
+  # 13.0 de su podspec, ZIPFoundation pide 15.0 y Xcode 26 no compila (run 49378949906).
+  installer.pods_project.targets.each do |target|
+    target.build_configurations.each do |config|
+      config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
+    end
+  end
 end
