@@ -6856,6 +6856,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "recNorm"
       },
       {
@@ -15762,6 +15766,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -45012,6 +45020,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "reconcileBank"
       },
       {
@@ -51099,6 +51111,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "reconcileBank"
       },
       {
@@ -53075,6 +53091,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -57600,6 +57620,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -64841,6 +64865,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "reponerCargoDeRecibo"
       },
       {
@@ -67692,6 +67720,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "tagObAccountsFromBankTx"
       },
       {
@@ -70256,6 +70288,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -110424,6 +110460,10 @@
       },
       {
         "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
         "function": "applyInvestBuy"
       },
       {
@@ -113655,6 +113695,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -125120,6 +125164,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/08-motor-bank.js",
@@ -167185,6 +167233,10 @@
         "function": "importObExpenses"
       },
       {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
         "file": "src/modules/11-app-main.js",
         "from": "      // Una versión retirada del nombre sigue siendo una fila remota real",
         "to": "      /* AQUÍ NO VA UN REPASO QUE RE-MARQUE LOS POSIBLES REPETIDOS VIEJOS"
@@ -189121,6 +189173,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "importObExpenses"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       },
       {
         "file": "src/modules/00-core.js",
