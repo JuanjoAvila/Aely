@@ -529,6 +529,8 @@ const denoEnLista = [
   "supabase/functions/_shared/euros-plan.test.ts",
   // «Pago confirmado» / «Compra autorizada» no son la petición del 3DS (i305-tr, 18/12).
   "supabase/functions/_shared/ruido-palabra.test.ts",
+  // Devolución, coletilla «pendiente de confirmación» y el «a» catalán en los avisos de TR (i305-ingest, 18/12).
+  "supabase/functions/_shared/tr-coletillas-305.test.ts",
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",

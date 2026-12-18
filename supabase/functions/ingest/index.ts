@@ -34,7 +34,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
-  categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
+  cabeceraWallet, categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
   limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, parseFecha, planTR, importePlanTR, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
@@ -211,7 +211,9 @@ async function atender(req: Request): Promise<Response> {
       divisaOrig = pago.divisa;
     }
     importe = eur;
-    comercio = pago.comercio;
+    // Cabecera de título y comercio en el texto (lo deja pasar `clasificarConMotivo`): el nombre
+    // es el del texto, nunca «Pago confirmado» (i305-ingest, 18/12/2026).
+    comercio = cabeceraWallet(titulo) ? extraerComercio(texto, "") : pago.comercio;
     cat = categorizar(comercio);
   } else {
     // Camino de Trade Republic, el de siempre: la frase lo lleva todo y el importe sale del texto.
@@ -251,6 +253,18 @@ async function atender(req: Request): Promise<Response> {
   const nota = recortar(extraerConcepto(texto, titulo), INGEST_MAX_NOTA);
   // Antes de la ventana anti-duplicado: el dedup por comercio compara con lo que se guarda.
   comercio = recortar(comercio, INGEST_MAX_COMERCIO);
+  /* SOLO CONFIRMA UNO YA APUNTADO (i305-ingest, 18/12/2026). Una cabecera de Wallet con el comercio
+     en el texto cuenta si es el único aviso del pago; si ya hay una fila con ese comercio e importe
+     a menos de 2 h, es la confirmación de esa compra y no se repite. Solo para la cabecera: dos
+     avisos normales iguales por la misma puerta siguen siendo dos cafés. */
+  if (fuente === "wallet" && cabeceraWallet(titulo)) {
+    const t1 = new Date(fecha).getTime();
+    const { data: yaEsta } = await supabase.from("expenses").select("id").eq("user_id", userId).eq("comercio", comercio)
+      .gte("importe", importe - 0.02).lte("importe", importe + 0.02)
+      .gte("fecha", new Date(t1 - 2 * 60 * 60 * 1000).toISOString())
+      .lte("fecha", new Date(t1 + 2 * 60 * 60 * 1000).toISOString()).limit(1);
+    if (yaEsta && yaEsta.length) return skip("wallet: confirma un pago ya apuntado", { tipo, dup: true, ack: yaEsta[0].id });
+  }
 
   // 3) Inserción (service role → salta RLS).
   // Dos compras reales iguales notificadas por la MISMA puerta se conservan. Si TR y Wallet
