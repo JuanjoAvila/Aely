@@ -98,7 +98,16 @@ test("Ficha de deuda: Amortizar como acción principal; Editar y Eliminar discre
   const amort = pie.locator('[data-act="ficha-amortizar"]'), editar = pie.locator('[data-act="ficha-editar"]'), elim = pie.locator('[data-act="ficha-eliminar"]');
   await expect(pie.locator("button")).toHaveCount(3);
   await expect(amort).toHaveText("Amortizar");
-  const [ba, be, bx] = await Promise.all([amort.boundingBox(), editar.boundingBox(), elim.boundingBox()]);
+  // La hoja sube con «sheetup» (.42 s) y aquí aún va de camino (650 px por debajo de su sitio). Con tres
+  // boundingBox() sueltos cada caja salía de un fotograma distinto y en CI cargado Editar quedaba «encima»
+  // de Amortizar (beta 304, rojo dos veces). Se espera a que la hoja pare y las tres se leen a la vez.
+  await ficha.evaluate((e) => Promise.all((e.closest(".v4-sheet") || e).getAnimations({ subtree: true })
+    .filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
+  const [ba, be, bx] = await pie.evaluate((p) => ["ficha-amortizar", "ficha-editar", "ficha-eliminar"].map((k) => {
+    const r = p.querySelector('[data-act="' + k + '"]').getBoundingClientRect(); return { y: r.y, height: r.height, width: r.width };
+  }));
+  // Parada, la acción y los dos secundarios caben en la pantalla del móvil.
+  expect(bx.y + bx.height).toBeLessThanOrEqual(844);
   // Editar y Eliminar en la misma línea, bajo la acción principal y con menos peso (sin caja ancha).
   expect(Math.abs(be.y - bx.y)).toBeLessThan(2);
   expect(be.y).toBeGreaterThan(ba.y + ba.height - 1);
