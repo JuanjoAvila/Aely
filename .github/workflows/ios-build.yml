@@ -63,7 +63,9 @@ jobs:
             -derivedDataPath ios/App/build/DerivedData \
             MARKETING_VERSION="$(cat VERSION)" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 60
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          # El error va antes de las 60 últimas líneas: sin el grep, el log del .ipa no lo enseñaba.
+          tail -n 60 xcodebuild.log
 
       # Cada comprobación corta el job: un .ipa de otra arquitectura no se instala, uno solo de
       # iPhone se ve ampliado en el iPad, y un bundle con APP_VERSION "dev" deja la app sin
@@ -135,7 +137,9 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath ios/App/build/DerivedData \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build | tail -n 60
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          # El error va antes de las 60 últimas líneas: sin el grep, el log del .ipa no lo enseñaba.
+          tail -n 60 xcodebuild.log
 
       - name: Comprimir App.app
         run: |
