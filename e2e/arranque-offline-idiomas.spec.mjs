@@ -17,15 +17,19 @@ async function clavesCrudas(page) {
 }
 
 async function esperaSWConDiccionarios(page) {
-  await page.waitForFunction(async () => {
+  /* Con expect.poll y NO con page.waitForFunction: este espera a que el predicado devuelva algo
+     truthy y una función async devuelve SIEMPRE una Promise, así que pasaba al instante con el SW
+     aún instalándose (sin controller, caché a medias). Recargar sin red ahí es una carrera: en
+     local casi siempre la gana, en CI cargado la perdió dos veces seguidas (run 50402282027). */
+  await expect.poll(() => page.evaluate(async () => {
     if (!navigator.serviceWorker || !navigator.serviceWorker.controller) return false;
     const keys = await caches.keys();
     for (const k of keys) {
       const c = await caches.open(k);
-      if ((await c.match("./i18n/es.json")) && (await c.match("./i18n/en.json"))) return true;
+      if ((await c.match("./")) && (await c.match("./i18n/es.json")) && (await c.match("./i18n/en.json"))) return true;
     }
     return false;
-  }, null, { timeout: 30_000 });
+  }), { timeout: 30_000 }).toBe(true);
 }
 
 test("en línea: es llega antes del primer pintado y no se escapa ninguna clave", async ({ page }) => {
