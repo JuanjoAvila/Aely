@@ -1,5 +1,43 @@
 [
   {
+    "v": "4.26.306",
+    "d": "2026-12-19",
+    "t": {
+      "es": "Lo que haces sin conexión no se pierde",
+      "en": "What you do offline is not lost",
+      "ca": "El que fas sense connexió no es perd"
+    },
+    "items": {
+      "es": [
+        "Si marcas una cuota de deuda, cambias el banco de un movimiento o borras un gasto sin conexión, se guarda en cuanto vuelve la red, también si cierras la app antes.",
+        "Borrar un gasto sin conexión y deshacerlo ya no lo borra ni lo repite al volver la red."
+      ],
+      "en": [
+        "If you mark a debt payment, change a transaction's bank or delete an expense while offline, it is saved as soon as you are back online, even if you close the app first.",
+        "Deleting an expense offline and undoing it no longer deletes or repeats it when you are back online."
+      ],
+      "ca": [
+        "Si marques una quota de deute, canvies el banc d’un moviment o esborres una despesa sense connexió, es desa tan bon punt torna la xarxa, també si tanques l’app abans.",
+        "Esborrar una despesa sense connexió i desfer-ho ja no l’esborra ni la repeteix quan torna la xarxa."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Pon el móvil en modo avión. En Gastos, cambia el banco de un movimiento y borra otro. Quita el modo avión y abre la app en otro móvil o en el ordenador. BIEN: el banco nuevo sale y el borrado no está. MAL: sale el banco de antes o el gasto borrado sigue ahí.",
+        "Con modo avión, borra un gasto y pulsa deshacer. Cierra la app, quita el modo avión y vuelve a abrirla. BIEN: el gasto sale una sola vez. MAL: ha desaparecido o sale dos veces."
+      ],
+      "en": [
+        "Turn on airplane mode. In Spending, change the bank of one transaction and delete another. Turn airplane mode off and open the app on another phone or computer. RIGHT: the new bank shows and the deleted one is gone. WRONG: the old bank shows or the deleted expense is still there.",
+        "In airplane mode, delete an expense and tap undo. Close the app, turn airplane mode off and open it again. RIGHT: the expense appears only once. WRONG: it has disappeared or appears twice."
+      ],
+      "ca": [
+        "Posa el mòbil en mode avió. A Despeses, canvia el banc d’un moviment i esborra’n un altre. Treu el mode avió i obre l’app en un altre mòbil o a l’ordinador. BÉ: surt el banc nou i l’esborrat no hi és. MALAMENT: surt el banc d’abans o la despesa esborrada encara hi és.",
+        "Amb mode avió, esborra una despesa i prem desfer. Tanca l’app, treu el mode avió i torna-la a obrir. BÉ: la despesa surt una sola vegada. MALAMENT: ha desaparegut o surt dues vegades."
+      ]
+    }
+  },
+  {
     "v": "4.26.305",
     "d": "2026-12-19",
     "t": {
