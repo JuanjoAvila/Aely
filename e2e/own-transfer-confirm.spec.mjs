@@ -268,8 +268,11 @@ for(const lang of ['es','en','ca'])test(`aviso del cambio de banco ocupa una lí
   await startSourceCaller(page,'setBank',manualA.id,'revolut');await waitSourceCaller(page,manualA.id);
   await expect(sheet.getByTestId('exp-source-refresh')).toBeVisible();
   await expectSingleLineFailure(page,sheet.getByTestId('exp-source-save-status'),lang);
+  // Sin acuse, #305 apunta la intención en `bancoPend` para reintentarla; se guarda un instante
+  // después del aviso, así que comparar sin esperarla dependía de la máquina (CI rojo en en/ca, 19/12).
+  await expect.poll(async()=>((await saved(page)).expenses.find(e=>e.id===manualA.id)||{}).bancoPend).toEqual({ent:'revolut'});
   const after=await saved(page);
-  expect(after.expenses).toEqual(before.expenses);expect(after.expenses.find(e=>e.id===manualA.id).ent).toBe('caixabank');
+  expect(after.expenses).toEqual(before.expenses.map(e=>e.id===manualA.id?{...e,bancoPend:{ent:'revolut'}}:e));expect(after.expenses.find(e=>e.id===manualA.id).ent).toBe('caixabank');
   expect(after.remote).toEqual(before.remote);expect(after.writes).toHaveLength(1);
   for(const key of ['accounts','fixed','debts','positions','oneoffs','flows'])expect(after.state[key]).toEqual(before.state[key]);
   if(lang==='es')await page.screenshot({path:test.info().outputPath('bank-save-recovery.png'),animations:'disabled'});
