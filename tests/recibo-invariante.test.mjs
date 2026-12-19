@@ -403,7 +403,7 @@ function recorreAmplio({c,reloj},ex){
   return {pasos,octubre,noviembre,trasNoviembre,diciembre,estados};
 }
 // La excepción aceptada, medida: qué compras reimporta la 119 que ahora siguen marcadas.
-const conRepetido=new Set();
+const conRepetido=new Set(), gemelosNombre=new Set();
 function compara(ex,etiqueta){
   const a=recorreAmplio(base,ex), b=recorreAmplio(cand,ex);
   /* Segunda excepción: referencias distintas (decisión del coordinador, 15/10/2026).
@@ -435,18 +435,51 @@ function compara(ex,etiqueta){
     });
     return filas?filasExtra:ex.estado.accounts.map(acc=>extra[acc.ent]||0);
   };
-  const comparaSaldo=function(actual,antes,extra,nombre,estado,mes){
-    if(estado){ const r=menosRepetidos(antes,estado,mes); antes=r.paso; if(r.menos.some(Boolean)) conRepetido.add(etiqueta); }
+  /* Séptima excepción: el mismo comercio con otro nombre (i305, 18/12/2026). El aviso del móvil y el
+     cargo del banco son la MISMA compra (el generador copia el aviso del cargo) y la candidata marca el
+     cargo como posible repetido; la referencia lo contaba dos veces. Se declara así: la referencia con
+     esas filas marcadas, y solo si el cargo casa con un aviso de su cuenta, importe al céntimo y ≤2 días. */
+  const conGemelosNombre=function(estA,estB){
+    if(!estB) return {estado:estA,n:0};
+    const porId=new Map(estB.expenses.map(e=>[e.id,e])), banco=e=>e.source==="ob"||e.source==="ob-hist";
+    const claves=estB.expenses.filter(function(e){
+      const aviso=e.possibleDupOf&&banco(e)?porId.get(e.possibleDupOf):null;
+      return aviso&&!banco(aviso)&&aviso.ent===e.ent&&Math.round(aviso.amount*100)===Math.round(e.amount*100)&&Math.abs(cand.c.dateMs(aviso.date)-cand.c.dateMs(e.date))<=2*864e5+12*36e5;
+    }).map(claveFila);
+    let n=0;
+    const expenses=estA.expenses.map(function(e){
+      const i=banco(e)&&!e.possibleDup?claves.indexOf(claveFila(e)):-1;
+      if(i<0) return e;
+      claves.splice(i,1); n++;
+      return Object.assign({},e,{possibleDup:true,_gemeloNombre:true});
+    });
+    // Solo las filas nuevas marcadas, para medir lo que mueven en el saldo anclado de su cuenta.
+    const soloNuevas=Object.assign({},estA,{expenses:expenses.map(e=>e._gemeloNombre?e:Object.assign({},e,{possibleDup:false}))});
+    return {estado:n?Object.assign({},estA,{expenses}):estA,soloNuevas,n};
+  };
+  const comparaSaldo=function(actual,antes,extra,nombre,estado,mes,estadoB,dia){
+    if(estado){
+      const g=conGemelosNombre(estado,estadoB), r=menosRepetidos(antes,estado,mes); antes=r.paso; if(r.menos.some(Boolean)) conRepetido.add(etiqueta);
+      /* La candidata no cuenta esa fila: el presupuesto es el de la referencia con ella marcada, y el saldo
+         anclado de la cuenta diaria baja lo que ella pesaba (como en la quinta excepción). Pintado y previsto, iguales. */
+      if(g.n){
+        gemelosNombre.add(etiqueta); base.reloj.t=aLas(mes,dia);
+        const baseG=menosRepetidos({pintado:[],previsto:[],base:antes.base},g.soloNuevas,mes).paso.base;
+        antes=Object.assign({},antes,{presupuesto:cifras(base.c,g.estado,2026,mes,dia).presupuesto,base:baseG});
+      }
+    }
     const {base:baseB,...restoB}=actual,{base:baseA,...restoA}=antes;
     assert.deepEqual(restoB,restoA,etiqueta+": "+nombre+", gastado/pintado/previsto sin cambios");
     assert.deepEqual(baseB.map(x=>Math.round(x*100)),baseA.map((x,i)=>Math.round(x*100)+(extra[i]||0)),etiqueta+": "+nombre+", base al céntimo más cargos extra por referencia");
   };
-  comparaSaldo(b.pasos.sync,a.pasos.sync,cargosExtraPorReferencia(10,ex.d1,false),"sync",a.estados.sync,10);
-  comparaSaldo(b.pasos.contabilizado,a.pasos.contabilizado,cargosExtraPorReferencia(10,ex.d1,true),"contabilizado",a.estados.contabilizado,10);
-  comparaSaldo(b.pasos.otroDia,a.pasos.otroDia,cargosExtraPorReferencia(10,ex.d2,true),"otro día",a.octubre,10);
+  comparaSaldo(b.pasos.sync,a.pasos.sync,cargosExtraPorReferencia(10,ex.d1,false),"sync",a.estados.sync,10,b.estados.sync,ex.d1);
+  comparaSaldo(b.pasos.contabilizado,a.pasos.contabilizado,cargosExtraPorReferencia(10,ex.d1,true),"contabilizado",a.estados.contabilizado,10,b.estados.contabilizado,ex.d1);
+  comparaSaldo(b.pasos.otroDia,a.pasos.otroDia,cargosExtraPorReferencia(10,ex.d2,true),"otro día",a.octubre,10,b.octubre,ex.d2);
   // Al cerrar, primero la quinta excepción (el redondeo de los posibles repetidos, `menosRepetidos`) y sobre lo que
   // queda la cuarta (`cobroLeidoJustificado`): lo cobrado antes de su día que ya traía la lectura.
-  const cierreA=menosRepetidos(a.pasos.cierre,a.octubre,10,true).paso;
+  const cierreA0=menosRepetidos(a.pasos.cierre,a.octubre,10,true).paso, gOct=conGemelosNombre(a.octubre,b.octubre);
+  // Séptima excepción al cerrar: como la quinta, la cuenta diaria sin el redondeo de esa fila.
+  const cierreA=gOct.n?menosRepetidos(cierreA0,gOct.soloNuevas,10,true).paso:cierreA0;
   /* Sexta excepción: el día que cobra el banco (dia-cobro-real, fallo real 08/12/2026). Con la cuota de
      octubre vinculada a la deuda y cobrada a más de dos días del escrito, noviembre la espera el día del
      banco (`debtDiaBanco`), no el escrito. Si `dn` queda entre los dos, la cuota ya cuenta (o aún no) en
@@ -471,7 +504,10 @@ function compara(ex,etiqueta){
   const cobrosOct=cobroLeidoJustificado(ex,b.octubre,10,ex.d2,b.pasos.cierre.base.map((x,i)=>Math.round(x*100)-Math.round(cierreA.base[i]*100)),etiqueta+": cierre de octubre");
   {
     const sube=v=>v.map((x,i)=>+(x+cobrosOct[i]/100).toFixed(2)), {base:baseA,...restoA}=cierreA;
-    comparaSaldo(b.pasos.cierre,Object.assign({},restoA,{base:baseA,pintado:mas(sube(restoA.pintado),diaNov.pin),previsto:mas(sube(restoA.previsto),diaNov.prev)}),cobrosOct,"cierre");
+    const esperado=Object.assign({},restoA,{base:baseA,pintado:mas(sube(restoA.pintado),diaNov.pin),previsto:mas(sube(restoA.previsto),diaNov.prev)});
+    // La séptima excepción sigue al cerrar: el presupuesto es el de la referencia cerrada con esas filas marcadas.
+    if(gOct.n){ base.reloj.t=aLas(11,ex.dn); esperado.presupuesto=cifras(base.c,base.c.reconcileTR(clon(gOct.estado)),2026,11,ex.dn).presupuesto; }
+    comparaSaldo(b.pasos.cierre,esperado,cobrosOct,"cierre");
   }
   const extrasOctubre=cargosExtraPorReferencia(10,ex.d2,true,true);
   const clavesOctubre=a.octubre.expenses.map(claveFila);
@@ -492,8 +528,10 @@ function compara(ex,etiqueta){
   assert.deepEqual(b.diciembre.map(x=>Math.round(x*100)),ruNov.map((x,i)=>Math.round(x*100)+cobrosNov[i]-diaNov.pin[i]),etiqueta+": cierre de noviembre");
   base.reloj.t=aLas(11,ex.dn);
   const sinEllas=Object.assign({},a.noviembre,{expenses:a.noviembre.expenses.filter(e=>reimportadas.indexOf(e)<0)});
-  assert.deepEqual(pb,cifras(base.c,sinEllas,2026,11,ex.dn).presupuesto,etiqueta+": presupuesto tras sincronizar en noviembre");
-  return {reimportadas:reimportadas.length,menos:+(pa.spent-pb.spent).toFixed(2),marcadas:b.octubre.expenses.filter(e=>e.reciboId).length,a,b};
+  assert.deepEqual(pb,cifras(base.c,conGemelosNombre(sinEllas,b.noviembre).estado,2026,11,ex.dn).presupuesto,etiqueta+": presupuesto tras sincronizar en noviembre");
+  // Lo que la séptima excepción quita no es «menos gastado» de la 119: era la misma compra dos veces.
+  const paG=cifras(base.c,conGemelosNombre(a.noviembre,b.noviembre).estado,2026,11,ex.dn).presupuesto;
+  return {reimportadas:reimportadas.length,menos:+(paG.spent-pb.spent).toFixed(2),marcadas:b.octubre.expenses.filter(e=>e.reciboId).length,a,b};
 }
 
 const AMPLIOS=300;
@@ -518,6 +556,7 @@ test("segunda familia: deudas, puntuales, no mensuales, redondeo, «Mi ciclo» y
   assert.ok(conReimporte>=3,"extractos con la excepción del cruce de mes: "+conReimporte);
   assert.ok(conDeuda>=30,"extractos con una cuota de deuda en Gastos: "+conDeuda);
   assert.ok(conRepetido.size>=30,"extractos con un posible repetido en la cuenta diaria: "+conRepetido.size);
+  assert.ok(gemelosNombre.size>=10,"extractos con el mismo comercio con otro nombre (séptima excepción): "+gemelosNombre.size);
   assert.ok(diaBancoVistos>=2,"extractos donde noviembre espera la cuota el día del banco (sexta excepción): "+diaBancoVistos);
   assert.ok(conRedondeoSimulado>=5,"extractos donde el cierre estima el redondeo y hay cargos de recibo: "+conRedondeoSimulado);
   assert.ok(cobrosLeidosVistos>=5&&inequivocosVistos>=5,"cierres con un recibo cobrado antes de su día y ya leído (cuarta excepción): "+cobrosLeidosVistos+", inequívocos: "+inequivocosVistos);

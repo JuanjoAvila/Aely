@@ -515,9 +515,13 @@ test("H4: importObExpenses no quita pagado al añadir el BOOK de una notificaci�
     assert.equal(c.planChargesMonth(synced,9,2026,30).pendingBills.length,0);
     assert.equal(JSON.stringify(synced),before,"no fusiona ni borra movimientos por inferencia");
     assert.equal(c.fixedPaymentState(Object.assign({},synced,{bankTx:[]}),fixed,2026,9,30).paid,true,"Gastos conserva ambas fuentes sin feed");
-    const repeated=Object.assign({},synced,{expenses:synced.expenses.concat([Object.assign({},incoming[0],{id:"otro-book",date:"2026-09-27T12:00:00.000Z"})])});
+    /* Desde i305 (18/12/2026) el importador marca este BOOK como posible repetido del aviso: «GAS FICTICIO SA»
+       y «Gas ficticio» son el mismo comercio. Un segundo BOOK de verdad entra sin esa marca (el aviso ya está
+       emparejado), así que la copia no la hereda: si la heredara, el caso dejaría de probar dos cargos. */
+    const libre=Object.assign({},incoming[0]); delete libre.possibleDup; delete libre.possibleDupOf;
+    const repeated=Object.assign({},synced,{expenses:synced.expenses.concat([Object.assign({},libre,{id:"otro-book",date:"2026-09-27T12:00:00.000Z"})])});
     assert.equal(c.fixedPaymentState(repeated,fixed,2026,9,30).paid,false,"dos BOOK no se agrupan como un solo pago");
-    const distant=Object.assign({},synced,{bankTx:[],expenses:[notification,Object.assign({},incoming[0],{date:"2026-09-29T12:00:00.000Z"})]});
+    const distant=Object.assign({},synced,{bankTx:[],expenses:[notification,Object.assign({},libre,{date:"2026-09-29T12:00:00.000Z"})]});
     assert.equal(c.fixedPaymentState(distant,fixed,2026,9,30).paid,false,"fuera de la ventana no se supone la misma compra");
   }
 });

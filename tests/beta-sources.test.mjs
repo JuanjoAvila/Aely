@@ -7605,6 +7605,29 @@ test("Integra primer-dia-304: 66 alcances suman al final la subida única y el i
   for(const [f,file] of [["unaSubida",core],["idiomaDelMovil",i18n]]){const mala=mutateLogic(source(file),logicFunctions(source,[file]).get(f));
     for(const [id,us] of suma)if(us.includes(f))assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
+// #305 (18/12): el banco y el aviso del mismo comercio con otro nombre casan una vez. `importObExpenses` (08) lee ahora
+// `comercioParecido`: los 14 alcances que llegan a ella la suman al final, nada se recorta y solo se mueve la capa web.
+const sourceAntesDup305=sourceAt("47c251dae"),sourceDup305=sourceAt("a09e199b9");
+test("Integra dup-305: 14 alcances suman al final comercioParecido y solo se mueve la capa web",()=>{
+  const lee=f=>nl(sourceAntesDup305(f)),source=f=>nl(sourceDup305(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const banco="src/modules/08-motor-bank.js",suma=[],esperado=JSON.parse(JSON.stringify(viejo));
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  for(const id of Object.keys(registro)){const us=registro[id].web?registro[id].web.slice(viejo[id].web.length):[];if(us.length){suma.push(id);for(const u of us)esperado[id].web.push(u);}}
+  assert.deepEqual(registro,esperado,"solo se añade al final; nada se recorta");
+  for(const id of suma)assert.deepEqual(registro[id].web.slice(viejo[id].web.length),[{file:banco,function:"comercioParecido"}],id+": solo comercioParecido");
+  assert.deepEqual(suma,["tr-descripcion-clasificacion","inc-3009-nomina-anticipada","bancos-sin-hueco","bancos-acuse-reconexion","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","cuenta-parte-mia","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","gastos-dos-bancos","gastos-renombrar-otro-banco","tr-inversion-mensual"]);
+  const fns=logicFunctions(source,[banco]);
+  for(const id of suma)assert.ok(scopeDependencies(registro[id],source,logicFunctions(source)).some(fn=>fn.file===banco&&fn.name==="comercioParecido"),id+": suma comercioParecido sin leerlo");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web");
+  assert.deepEqual([web.length,createHash("sha256").update(web.join("\n")).digest("hex")],[14,"fa7d4739d31f62d82fadce78ac46810bc1b3be8d20cde8ad0c86518fc67f3492"],"web: la lista exacta");
+  assert.deepEqual(web,suma,"se mueven justo los que suman");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // El mutante: sin vigilar comercioParecido, romperla no movería la huella de quien lee importObExpenses.
+  const mala=mutateLogic(source(banco),fns.get("comercioParecido"));
+  for(const id of suma)assert.notEqual(capa(id,x=>x===banco?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar comercioParecido");
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");

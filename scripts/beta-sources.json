@@ -7850,6 +7850,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "native": [
@@ -18622,6 +18626,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -46935,6 +46943,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -53026,6 +53038,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -55704,6 +55720,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -60707,6 +60727,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -67688,6 +67712,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -69297,6 +69325,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -72744,6 +72776,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -113377,6 +113413,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -116791,6 +116831,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -127454,6 +127498,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "traspasoIntentos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -168933,6 +168981,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -190461,6 +190513,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
