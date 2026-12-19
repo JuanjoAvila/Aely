@@ -5836,7 +5836,8 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
     if(local.metaPend){ if((local.goalId||undefined)===metaIn) put("metaPend", undefined); }
     else put("goalId", metaIn);
   }
-  if(local.bancoPend&&(incoming.ent||"")===(local.ent||"")) put("bancoPend", undefined);
+  // `bancoPend`: el banco que él eligió sin acuse. Si la nube ya lo tiene (acuse perdido), se adopta.
+  if(local.bancoPend&&(incoming.ent||"")===(local.bancoPend.ent||"")){ put("ent", incoming.ent||undefined); put("bancoPend", undefined); }
   if(!local.noteEdited && Object.prototype.hasOwnProperty.call(incoming,"note")) put("note", incoming.note);
   const confirmed=Object.keys(preserved).filter(function(k){return incoming[k]===preserved[k]||((k==="debtId"||k==="noCard")&&!incoming[k]&&!preserved[k]);});
   if(confirmed.length){

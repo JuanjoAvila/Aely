@@ -1060,36 +1060,25 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // vienen con su banco real y cambiárselo sería mentirse.
   const setBank=function(ex,b){
     if(ex && ex.source && ex.source!=="manual") return;
-    if(sourceActionBusy(ex.id)) return false;
-    /* Se aplica aquí y se sube con reintento, como la meta (14/12/2026). Antes esperaba el acuse para
-       aplicarlo: sin red el cambio se tiraba y había que acordarse de repetirlo. El banco de un apunte a
-       mano no lo decide nadie más, así que no hay nada que esperar de la nube. */
-    const sube=unaSubida(subeBanco);
-    set(function(s){
-      const orig=(s.expenses||[]).find(function(e){ return e.id===ex.id; });
-      if(!orig||(orig.ent||"")===(b||"")){ sube(null); return s; }
-      const e=Object.assign({},orig,{ent:b||undefined,bancoPend:true});
-      sube(e);
-      return Object.assign({},s,{expenses:s.expenses.map(function(x){ return x===orig?e:x; })});
-    });
-    return true;
+    return cambiaBanco(ex,b||"");
   };
-  // Una a la vez por gasto: si lo cambia con otra en vuelo, al acabar sale la última elección.
-  const bancoEnVuelo=useRef({});
-  const subeBanco=function(e){
-    if(!cloud.enabled()||mcSandbox()||mcSandboxTransition()||bancoEnVuelo.current[e.id]) return;
-    const b=e.ent||"", mismo=function(x){ return x.id===e.id&&x.bancoPend&&(x.ent||"")===b; };
-    bancoEnVuelo.current[e.id]=true;
-    cloud.setExpenseBank(e,e.ent).then(function(ack){
-      if(!ack||ack.acknowledged!==true||!Array.isArray(ack.rows)||!ack.rows.length) return;
-      set(function(p){ return (p.expenses||[]).some(mismo)?Object.assign({},p,{expenses:p.expenses.map(function(x){
-        if(!mismo(x)) return x;
-        const y=Object.assign({},x); delete y.bancoPend; return y;
-      })}):p; });
-    }).catch(function(){}).then(function(){
-      delete bancoEnVuelo.current[e.id];
-      const otra=(renameState.current.expenses||[]).find(function(x){ return x.id===e.id&&x.bancoPend&&(x.ent||"")!==b; });
-      if(otra) subeBanco(otra);
+  /* Sigue esperando el acuse para aplicarlo («Sin confirmar» y Actualizar, como el resto de
+     escrituras con acuse), pero sin red la intención ya no se tira: queda en `bancoPend` de la fila
+     y se reintenta al volver la conexión o al reabrir, como la meta (14/12/2026). Solo se apunta si
+     la fila no ha cambiado mientras tanto: otra intención por medio manda sobre esta. */
+  const cambiaBanco=function(ex,b){
+    if(sourceActionBusy(ex.id)) return Promise.resolve(false);
+    const antes=expenseSourceActionSnapshot(withdrawalState.current,ex.id);
+    return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
+      if(e.id!==ex.id) return e;
+      const y=Object.assign({},e,{ent:b||undefined}); delete y.bancoPend; return y;
+    })}); }).then(function(ok){
+      if(ok||!antes||!cloud.enabled()||mcSandbox()) return ok;
+      set(function(s){
+        if(expenseSourceActionSnapshot(s,ex.id)!==antes) return s;
+        return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{bancoPend:{ent:b}}):e; })});
+      });
+      return ok;
     });
   };
   // Guarda el CONCEPTO escrito a mano (2026-07-24). `noteEdited` blinda el texto: el siguiente
@@ -1194,7 +1183,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     (s.expenses||[]).forEach(function(e){
       if(e&&e.metaPend&&!expenseIsTombstoned(e,deleted)&&!metaEnVuelo.current[keyOfExpense(e)+"|"+(e.goalId||"")]) subeMeta(e);
       if(cuotaSinSubir(e)&&!cuotaEnVuelo[e.id]&&!expenseIsTombstoned(e,deleted)) subirCuota(e,set);
-      if(e&&e.bancoPend&&!expenseIsTombstoned(e,deleted)) subeBanco(e);
+      if(e&&e.bancoPend&&!expenseIsTombstoned(e,deleted)) cambiaBanco(e,e.bancoPend.ent||"");
     });
     borradosPorSubir(s).forEach(function(b){ subirBorrado(b,set); });
   };
