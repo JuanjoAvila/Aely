@@ -4,7 +4,7 @@
 - **Cuota**: `subirCuota`/`ackCuotaWrite` con `cuotaEnVuelo` y la marca `cuotaSinSubir`; `setExpenseDeuda` devuelve las filas para el acuse.
 - **Banco**: `setBank` sigue por `runSourceAction` (acuse, «Sin confirmar», Actualizar y R4 intactos). Si falla sin acuse y la fila no cambió (mismo `expenseSourceActionSnapshot`), `cambiaBanco` apunta `bancoPend:{ent}` sin cambiar `ent`; `reintentaPendientes` (online, visible, montaje) lo reintenta. `refreshExpenseFromCloud` adopta el banco si la nube ya lo trae (acuse perdido) y quita la marca.
 - **Borrado**: `subirBorrado(b,set)` + `borradoEnVuelo` a nivel de módulo en 00-core (antes en el cierre de Gastos, fuera del trozo que recortan los tests). Cola `borrados*` con tope `BORRADOS_PEND_MAX`, fuera del estado que sube a la nube; borrar y deshacer sin red no borra ni duplica.
-- Tests: e2e `sin-red-al-volver` (6); `own-transfer-confirm`, `subida-ob` y `ob-iguales-ordinal` reciben la puerta real recortada; `beta-sources` suma los nombres nuevos al final de los alcances y huella declarada en auth-disposal(-fit). Presupuesto gzip al límite (613/613 KB) sin subir tope.
+- Tests: e2e `sin-red-al-volver` (6); `own-transfer-confirm`, `subida-ob` y `ob-iguales-ordinal` reciben la puerta real recortada; `beta-sources` suma los nombres nuevos al final de los alcances y huella declarada en auth-disposal(-fit). Presupuesto gzip: sellado como la CI mide 627.963 B, 251 B sobre 613 KiB (+847 B de este arreglo; la 305 ya iba con 596 B de aire); el tope sube a 615 KiB y recuperarlo (sacar un trozo perezoso del index) queda como tarea siguiente.
 
 ## [4.26.305] — 2026-12-19 · Candidata de beta: aviso y banco del mismo comercio cuentan una vez, y avisos de Trade Republic bien leídos
 
