@@ -133,6 +133,9 @@ const fila = { id: "f1" }, r = (s) => ({ state: Object.assign({}, s, { hecho: 1 
 const plan = trozo(m08, "function quitarDelPlan(", "/* LAS CUOTAS DE TUS DEUDAS"), duda = trozo(m14, "  const sube=function(filas){", "  return ReactDOM.createPortal(");
 // La subida única (`unaSubida`, 00) de verdad, no una copia.
 const una = (/\nfunction unaSubida\([\s\S]*?\n}\n/.exec(read("src/modules/00-core.js").replaceAll("\r\n", "\n")) || [""])[0];
+// La puerta de la cuota (`subirCuota`, 08) también de verdad: Gastos y la ficha de la cuota suben por ella
+// y espera el acuse; sin ella el trozo recortado no tiene con qué subir.
+const cuotaPuerta = (() => { const i = m08.indexOf("function ackCuotaWrite("), j = m08.indexOf("\n}\n", m08.indexOf("function subirCuota(")); assert.ok(i >= 0 && j > i, "no se encuentra subirCuota"); return m08.slice(i, j + 3); })();
 const acciones = [
   ["quitar un cargo de Plan", plan + 'quitarDelPlan(set,"fixed","x");', "setExpenseRecibo"],
   ["poner un recibo en Plan", plan + 'ponerEnPlan(set,"fixed",{});', "setExpenseRecibo"],
@@ -153,7 +156,7 @@ async function monta(codigo, cambia = () => fila, subidaUnica = una) {
   const deps = { set: (f) => cola.push(f), cloud, sinCargoDelPlan: lista, conReciboEnPlan: lista, marcarCuotaAMano: calcula, marcarAportacionMeta: calcula, confirmarCobrosDeuda: lista, cambiarCuotaAlCobro: lista,
     separarGemeloAutomatico: (s) => { const x = calcula(s); return x ? Object.assign(x.state, { e: x.e }) : s; }, gemelosCambiosNube: (s) => (s.e ? [{ expense: s.e, dup: false }] : []),
     state: {}, useRef: (v) => ({ current: v }), keyOfExpense: (e) => e.id, sourceActionBusy: () => false, showToast: (m) => avisos.push(m), t: String, tf: String, catName: String, eur: String, DEUDA_CAT: {}, d: { id: "d" }, x: { amount: 1 }, askConfirm: async () => true };
-  new Function(...Object.keys(deps), subidaUnica + codigo)(...Object.values(deps));
+  new Function(...Object.keys(deps), subidaUnica + cuotaPuerta + codigo)(...Object.values(deps));
   await espera();
   assert.equal(cola.length, 1); assert.deepEqual(subido, []);
   return { corre: () => cola[0]({}), subido, avisos };

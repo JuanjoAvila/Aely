@@ -673,15 +673,16 @@ t("borrar a mano un apunte del banco (el bloque REAL de Gastos) deja rastro «si
   // Desde el 13/10/2026 la lápida la pone `lapidaPon` (con su hora si esa clave se levantó antes).
   const m = gastosSrc.match(/const next=Object\.assign\(\{\},s,\{\s*expenses:\(s\.expenses\|\|\[\]\)\.filter\(function\(x\)\{ return x\.id!==e\.id&&\(!paired\|\|x\.id!==paired\.id\); \}\)\s*\},lapidaPon\(s,key\)\);[\s\S]*?return next;/);
   assert.ok(m, "no se encuentra el bloque de borrar en 04-tab-gastos");
-  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", m[0]).bind(null,c.bankDeletionLink);
+  const borra = new Function("bankDeletionLink", "s", "e", "key", "lapidaPon", "pushGemelos", "paired", "keyOfE", "porBorrar", "borradosPendPon", m[0]).bind(null,c.bankDeletionLink);
   const s = estado();
   const x = sync(s, [ob(-2, 7)])[0];
-  const next = borra(s, x, c.keyOfExpense(x), c.lapidaPon, c.pushGemelos);
+  // Sin nube no hay borrado que subir: `porBorrar` vacío (desde el 19/12/2026 el bloque lo apunta en borradosPend).
+  const next = borra(s, x, c.keyOfExpense(x), c.lapidaPon, c.pushGemelos, undefined, undefined, [], null);
   assert.equal(next.expenses.length, 0);
   same(next.deleted, [c.keyOfExpense(x)]);
   assert.equal(JSON.stringify(next.gemelos), JSON.stringify([{ aviso: "", banco: c.keyOfExpense(x) }]));
   const manual = Object.assign({}, x, { source: "manual", ent: undefined });
-  assert.equal(borra(s, manual, c.keyOfExpense(manual), c.lapidaPon, c.pushGemelos).gemelos, s.gemelos, "un apunte a mano no deja rastro");
+  assert.equal(borra(s, manual, c.keyOfExpense(manual), c.lapidaPon, c.pushGemelos, undefined, undefined, [], null).gemelos, s.gemelos, "un apunte a mano no deja rastro");
 });
 t("runBankSync (el bloque REAL de App) guarda los vínculos de las preguntas manuales", () => {
   const m = mainSrc.match(/const vinculos=gemelosDeImportacion\(add, invState\.expenses\);\s*if\(vinculos\.length\)\{[\s\S]*?\n\s*\}/);
