@@ -1,5 +1,46 @@
 [
   {
+    "v": "4.26.305",
+    "d": "2026-12-19",
+    "t": {
+      "es": "Compras que cuentan una sola vez",
+      "en": "Purchases that count only once",
+      "ca": "Compres que compten una sola vegada"
+    },
+    "items": {
+      "es": [
+        "Si el aviso del móvil y el banco llaman distinto a la misma compra (por ejemplo «MERCADONA» y «Mercadona Avda. Diagonal»), ahora cuenta una sola vez.",
+        "Los avisos de pago de Trade Republic apuntan el gasto con el nombre de la tienda, también en catalán y sin añadidos como «pendiente de confirmación».",
+        "Las devoluciones ya no se apuntan como gasto, y los avisos de Google Wallet que solo confirman un pago ya no crean un gasto con ese nombre."
+      ],
+      "en": [
+        "If your phone notification and your bank name the same purchase differently (for example «MERCADONA» and «Mercadona Avda. Diagonal»), it now counts only once.",
+        "Trade Republic payment notifications record the expense with the shop name, also in Catalan and without extras like «pending confirmation».",
+        "Refunds are no longer recorded as expenses, and Google Wallet notifications that only confirm a payment no longer create an expense with that name."
+      ],
+      "ca": [
+        "Si l’avís del mòbil i el banc anomenen diferent la mateixa compra (per exemple «MERCADONA» i «Mercadona Avda. Diagonal»), ara compta una sola vegada.",
+        "Els avisos de pagament de Trade Republic apunten la despesa amb el nom de la botiga, també en català i sense afegitons com «pendent de confirmació».",
+        "Les devolucions ja no s’apunten com a despesa, i els avisos de Google Wallet que només confirmen un pagament ja no creen una despesa amb aquest nom."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Paga algo con la tarjeta de Trade Republic o con Google Wallet y espera al aviso del móvil. Ve a Gastos. BIEN: la compra sale una vez, con el nombre de la tienda. MAL: no sale, sale como «Trade Republic» o «Confirmación de pago», o sale dos veces.",
+        "Cuando el banco traiga esa misma compra, vuelve a Gastos. BIEN: sigue saliendo una sola vez y el total del mes no ha subido dos veces, aunque el banco escriba la tienda de otra forma. MAL: hay dos filas con el mismo importe y la misma tienda."
+      ],
+      "en": [
+        "Pay for something with your Trade Republic card or with Google Wallet and wait for the phone notification. Go to Spending. RIGHT: the purchase appears once, with the shop name. WRONG: it does not appear, it shows as «Trade Republic» or «Payment confirmation», or it appears twice.",
+        "When your bank brings that same purchase, go back to Spending. RIGHT: it still appears only once and the month total has not gone up twice, even if the bank writes the shop differently. WRONG: there are two rows with the same amount and the same shop."
+      ],
+      "ca": [
+        "Paga alguna cosa amb la targeta de Trade Republic o amb Google Wallet i espera l’avís del mòbil. Ves a Despeses. BÉ: la compra surt una vegada, amb el nom de la botiga. MALAMENT: no surt, surt com «Trade Republic» o «Confirmació de pagament», o surt dues vegades.",
+        "Quan el banc porti aquesta mateixa compra, torna a Despeses. BÉ: continua sortint una sola vegada i el total del mes no ha pujat dues vegades, encara que el banc escrigui la botiga d’una altra manera. MALAMENT: hi ha dues files amb el mateix import i la mateixa botiga."
+      ]
+    }
+  },
+  {
     "v": "4.26.304",
     "d": "2026-12-18",
     "t": {

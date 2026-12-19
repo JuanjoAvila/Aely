@@ -1,3 +1,11 @@
+## [4.26.305] — 2026-12-19 · Candidata de beta: aviso y banco del mismo comercio cuentan una vez, y avisos de Trade Republic bien leídos
+
+- **Aviso y banco con otro nombre (dup-305)**: `importObExpenses` (08, 2.ª pasada) casa la fila del banco con comercio real con UN aviso no-banco de la misma cuenta, importe al céntimo con signo, ≤2 días, no usado ni reclamado, si `comercioParecido` (nueva: sin tildes, mayúsculas ni S.A./S.L.; las palabras del corto son el principio del largo; 1.ª palabra ≥3 letras). Con 0 o ≥2 candidatos no casa. La fila del banco queda `possibleDup`+`possibleDupOf`: no cuenta y se puede separar como cualquier gemelo. Antes «MERCADONA» + «Mercadona Avda Diagonal» contaban dos veces; dos cafés iguales, un ingreso contra un gasto o dos cargos con un solo aviso siguen igual. Un aviso ya emparejado con su BOOK no hace par con otro cargo.
+- **Ingest de avisos (305-gastos, 305-tr, 305-ingest)**: en Wallet una cabecera («Confirmación de pago», «Preautorización», «Devolución»…) no es comercio ni gasto; «Pago confirmado»/«Compra autorizada» de TR ya no se tiran como petición del 3DS, y si confirman algo apuntado hace <2 h se saltan; las devoluciones/reembolsos no son gasto; el comercio pierde coletillas («pendiente de confirmación») y el importe pegado detrás; el «a» catalán («Has gastat … a Caprabo») da el comercio y no «Trade Republic». Desplegado ya en PROD (run 50407358366, `a4c3f5a03`) con OK del 19/12 00:05.
+- Registro beta: los 14 alcances que llegan a `importObExpenses` suman al final `comercioParecido`, detrás de lo de la 304; lista y mutante en «Integra dup-305».
+- Pendiente conocido: los importes enteros sin decimales del lector nativo (F3) no se tocan aquí, piden APK.
+- Sin APK nueva: `versionCode` sigue en la 70. Sin SQL.
+
 ## [4.26.304] — 2026-12-18 · Candidata de beta: cuenta a mano, aviso de la cuota del mes y cada acción sube una vez
 
 - **Cuenta sin conectar el banco (primer-dia, Codex)**: «Añadir cuenta manual» en Cartera (`AltaCuentaManual`, 07) da de alta un banco que no esté ya en `accounts` ni en `obAccounts`, con el saldo de hoy anclado vía `manualBalanceWrite`. La primera hace de gasto diario y recibos; una segunda no se lo quita. Rechaza importes con miles o más de dos decimales en vez de adivinar.
