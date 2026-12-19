@@ -560,8 +560,17 @@ export async function rellenaDeuda(page, d) {
   if (d.name != null) await h.locator('[data-debt-add="name"]').fill(d.name);
   for (const k of ["value", "monthly", "months", "day"]) {
     if (d[k] == null) continue;
-    await h.locator('[data-debt-add="' + k + '"]').click();
+    const celda = h.locator('[data-debt-add="' + k + '"]');
+    // Rellenar el nombre pliega el teclado y elegir la cifra lo despliega en 0,35 s, y mientras crece
+    // `.rp4-body` se desplaza solo: la celda de la cuota queda bajo el borde, pegada a la cifra de
+    // arriba, y con el runner cargado un toque cayó en la cifra (rojo beta 50506899686: «100» de la
+    // cuota sustituyó a los 1.000 y el saldo salió 100,00 €). Se teclea con la hoja ya quieta.
+    await expect.poll(() => h.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await celda.click();
+    await expect.poll(() => h.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await padTeclea(h, String(d[k]));
+    // Lo tecleado tiene que estar en SU celda: si un toque se va a otra, falla aquí y no en el saldo.
+    await expect(celda).toHaveText(new RegExp("^\\D*" + String(d[k]).replace(/\B(?=(\d{3})+(?!\d))/g, "\\.") + "\\D*$"));
   }
   await h.locator('[data-act="hoja-guardar"]').click();
 }
