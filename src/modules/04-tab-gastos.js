@@ -492,17 +492,6 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // `state` con la porción diferida: lo que se pinta de la lista sale siempre de UNA foto.
   const stateDef=Object.assign({},state,lapidasDef);
   const keyOfE=keyOfExpense;
-  // Borra en la nube y, con su acuse, lo saca de la cola. → promesa, para que Deshacer la espere.
-  const borradoEnVuelo=useRef({});
-  const subeBorrado=function(b){
-    const k=b.lapida+"|"+b.id;
-    if(borradoEnVuelo.current[k]) return borradoEnVuelo.current[k];
-    const p=borrarGastoNube(b,"gastos-borrar").then(function(ok){
-      delete borradoEnVuelo.current[k];
-      if(ok) set(function(s){ const l=borradosPendQuita(s.borradosPend,[b]); return l===s.borradosPend?s:Object.assign({},s,{borradosPend:l}); });
-    });
-    return borradoEnVuelo.current[k]=p;
-  };
   const delExpense=function(e){
     if(undoTimerRef.current) clearTimeout(undoTimerRef.current);
     const key=expenseDeletionKey(e), list=state.expenses||[], index=list.findIndex(function(x){ return x.id===e.id; });
@@ -532,7 +521,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       return next;
     });
     const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,porBorrar:porBorrar};
-    porBorrar.forEach(subeBorrado);
+    porBorrar.forEach(function(b){ subirBorrado(b,set); });
     undoDeleteRef.current=pending; setUndoDelete(pending);
     undoTimerRef.current=setTimeout(function(){
       if(undoDeleteRef.current!==pending) return;
@@ -560,7 +549,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     });
     if(pending.wasCloud){
       // El borrado que siga en vuelo (el primero o un reintento) acaba antes de volver a subirlo.
-      Promise.all(pending.porBorrar.map(function(b){ return borradoEnVuelo.current[b.lapida+"|"+b.id]; })).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
+      Promise.all(pending.porBorrar.map(function(b){ return borradoEnVuelo[b.lapida+"|"+b.id]; })).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
     }
   };
   /* Posible repetido OB↔noti (2026-09-07): «es el mismo» borra la fila OB; «son distintos»
@@ -1207,7 +1196,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(cuotaSinSubir(e)&&!cuotaEnVuelo[e.id]&&!expenseIsTombstoned(e,deleted)) subirCuota(e,set);
       if(e&&e.bancoPend&&!expenseIsTombstoned(e,deleted)) subeBanco(e);
     });
-    borradosPorSubir(s).forEach(subeBorrado);
+    borradosPorSubir(s).forEach(function(b){ subirBorrado(b,set); });
   };
   useEffect(function(){ reintentaPendientes(); },[]);
   // Lo que se editó sin conexión se sube al volver: ver `subeEdicionesDeGasto`.

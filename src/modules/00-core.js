@@ -3914,6 +3914,19 @@ function borradosPorSubir(s){
   const lapidas=new Set((s&&s.deleted)||[]);
   return ((s&&s.borradosPend)||[]).filter(function(b){ return b&&(b.owner||null)===(s._historyOwner||null)&&lapidas.has(b.lapida); });
 }
+/* Borra en la nube y, con su acuse, lo saca de la cola. → promesa, para que Deshacer la espere. Fuera del
+   componente, como `cuotaEnVuelo`: las pruebas recortan `delExpense`/`undoLastDelete` del monolito y un
+   cierre del componente se quedaba fuera del trozo (ReferenceError en cinco suites). */
+const borradoEnVuelo={};
+function subirBorrado(b, set){
+  const k=b.lapida+"|"+b.id;
+  if(borradoEnVuelo[k]) return borradoEnVuelo[k];
+  const p=borrarGastoNube(b,"gastos-borrar").then(function(ok){
+    delete borradoEnVuelo[k];
+    if(ok) set(function(s){ const l=borradosPendQuita(s.borradosPend,[b]); return l===s.borradosPend?s:Object.assign({},s,{borradosPend:l}); });
+  });
+  return borradoEnVuelo[k]=p;
+}
 
 /* UNA SUBIDA POR ACCIÓN (14/12/2026). Lo que sube un `set()` se sabe dentro de su updater, y React puede
    ejecutarlo dos veces: con el móvil cargado, la cuota y la meta salían dos veces hacia la nube. Se crea una

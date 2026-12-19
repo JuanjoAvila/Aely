@@ -4573,6 +4573,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -6670,6 +6678,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -9796,6 +9812,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -11893,6 +11917,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -14674,6 +14706,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -18630,6 +18670,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -20585,6 +20629,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -22667,6 +22719,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -25660,6 +25720,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -27849,6 +27953,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -31259,6 +31367,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -34082,6 +34234,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -36321,6 +36517,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -45023,6 +45263,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -49029,6 +49277,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -55724,6 +55980,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
       }
     ],
     "edge": [
@@ -60731,6 +61015,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -67716,6 +68044,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -72780,6 +73152,34 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
       }
     ],
     "edge": [
@@ -77268,6 +77668,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -77661,6 +78105,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "edge": [
@@ -92080,6 +92532,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -102724,6 +103220,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -113417,6 +113957,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -116835,6 +117379,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -118957,6 +119505,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -127502,6 +128094,50 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -134257,6 +134893,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -136804,6 +137484,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -138967,6 +139691,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -141125,6 +141893,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -143279,6 +144091,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -145220,6 +146076,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -147427,6 +148291,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -149713,6 +150621,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -151890,6 +152806,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -154155,6 +155115,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -158385,6 +159389,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -160911,6 +161959,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -168985,6 +170077,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "edge": [
@@ -181694,6 +182794,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true
@@ -194643,6 +195759,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -198655,6 +199815,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true
@@ -203780,6 +204952,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -213490,6 +214706,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -216383,6 +217643,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -219335,6 +220639,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -221993,6 +223341,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -224964,6 +226356,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -229863,6 +231299,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -247319,6 +248799,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -257769,6 +259293,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true

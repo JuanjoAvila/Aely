@@ -324,7 +324,8 @@ for(const [name,arg,patch,category] of [
   c.rows[0].source=ctx.expenseSourceForCloud({...e,ownTransferRejected:true});
   const before=plain(c.rows),accounts=plain(s.accounts);ctx.__ownTransferSb=c.sb;
   const result=await sourceWriter(name)(e,arg);
-  assert.equal(result,name==="setExpenseCat"?1:undefined);
+  // Desde el 14/12/2026 `setExpenseDeuda` también cuenta las filas: es el acuse de `cuotaPend`.
+  assert.equal(result,1);
   assert.equal(c.ops.length,1);assert.equal(c.rows[0].cat,category);
   assert.equal(!!ctx.expenseFromRow(c.rows[0]).ownTransferRejected,known);
   assert.deepEqual(c.ops[0].filters,[["user_id",owner],["id",e.id]],"filtro base, sin CAS source");
@@ -337,16 +338,16 @@ for(const [name,arg,patch] of [
   ["setExpenseDeuda",undefined,{debtId:"fixture-debt"}]
 ])await check(name+": UUID local divergente conserva retorno base sin ACK",async()=>{
   const s=fixture(),e={...s.expenses[0],...patch,id:uuid(9)},c=client(s),before=plain(c.rows);ctx.__ownTransferSb=c.sb;
-  assert.equal(await sourceWriter(name)(e,arg),name==="setExpenseCat"?0:undefined);
+  assert.equal(await sourceWriter(name)(e,arg),0);
   assert.deepEqual(c.rows,before);assert.equal(c.ops.length,1);
 });
 await check("setExpenseDeuda: sesión o SDK ausente y absorción denegada retornan sin escribir",async()=>{
   const s=fixture(),e={...s.expenses[0],debtId:"fixture-debt"},c=client(s,{ownerAt:()=>null});ctx.__ownTransferSb=c.sb;
-  assert.equal(await sourceWriter("setExpenseDeuda")(e),undefined);assert.equal(c.ops.length,0);
+  assert.equal(await sourceWriter("setExpenseDeuda")(e),0);assert.equal(c.ops.length,0);
   const active=client(s);ctx.__ownTransferSb=active.sb;ctx.__denySourceUpload=true;
-  try{assert.equal(await sourceWriter("setExpenseDeuda")(e),undefined);}finally{ctx.__denySourceUpload=false;}
+  try{assert.equal(await sourceWriter("setExpenseDeuda")(e),0);}finally{ctx.__denySourceUpload=false;}
   assert.equal(active.ops.length,0);ctx.__ownTransferSb=null;
-  assert.equal(await sourceWriter("setExpenseDeuda")(e),undefined);
+  assert.equal(await sourceWriter("setExpenseDeuda")(e),0);
 });
 await check("setExpenseDeuda: error explícito de UPDATE se propaga",async()=>{
   const s=fixture(),c=client(s,{writeError:true});ctx.__ownTransferSb=c.sb;
