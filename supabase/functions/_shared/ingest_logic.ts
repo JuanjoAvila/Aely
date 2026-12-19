@@ -83,6 +83,27 @@ export function norm(s: string): string {
 // «at» es el « en » de las notis en inglés («You spent 9,90 € at BAR STOP»): sin él el comercio
 // se escaneaba como frase y «BAR STOP» se tiraba por «stop» (28/11/2026).
 const TRAS_EN = /\b(?:en|at)\s+(.+)$/i;
+// En catalán la compra va «a» la tienda («Has gastat 6,40 € a Caprabo», i305-tr F5, 18/12/2026) y
+// sin esto el comercio salía «Trade Republic». Solo detrás de un verbo de compra y de un importe:
+// «a» suelto también abre el destinatario de un bizum («Has fet un Bizum de 5,00 € a Anna»).
+const TRAS_A_CA = /\b(?:has gastat|has pagat|vas gastar|vas pagar)\b[^€]*?\d\s*€\s+a\s+(.+)$/i;
+function trasComercio(s: string): RegExpMatchArray | null {
+  return s.match(TRAS_EN) || s.match(TRAS_A_CA);
+}
+function sinComercio(s: string): string {
+  if (TRAS_EN.test(s)) return s.replace(TRAS_EN, "en");
+  const m = s.match(TRAS_A_CA);
+  return m ? s.slice(0, s.length - m[1].length) : s;
+}
+// La coletilla de ESTADO que TR pega detrás del nombre (i305-tr F4): «… en Ikea pendiente de
+// confirmación» guardaba ese comercio entero, que no casa ni con el banco ni con su alias. Solo al
+// final y separada, para que «BAR PENDIENTE» siga siendo un bar.
+const COLETILLA_ESTADO = /[\s,;:(\-–]+(?:pendiente de confirmaci[oó]n|pendent de confirmaci[oó]|pending confirmation)\)?\.?$/iu;
+// El IMPORTE que TR pega detrás del nombre tampoco lo es (verificador i305, 18/12/2026):
+// «Confirmación de pago en MERCADONA 12,40 €» guardaba «MERCADONA 12,40 €», que no casa con el
+// «MERCADONA» de Wallet ni del banco y deja el pago repetido. Solo con la moneda pegada al número:
+// sin ella un código («BAR 1801086») o un «KM 12,5» son parte del nombre.
+const IMPORTE_COLA = /[\s,;:(\-–]+(?:€\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|eur(?:os?)?\b)|eur\s+\d[\d.,]*)\)?\.?$/iu;
 
 // Epoch SOLO si son todo dígitos. Antes `parseInt` leía «2026-12-03T10:00…» como 2026 ms (1970):
 // los Atajos de iPhone mandan fecha ISO (2026-12-06). Android manda epoch ms y no cambia.
@@ -388,6 +409,18 @@ function soloPorcentajes(texto: string): boolean {
   return !/\d/.test(t.replace(RE_PORCENTAJE, ""));
 }
 const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
+/* LA CABECERA NO ES UN COMERCIO (i305, 18/12/2026). En Wallet el comercio es el TÍTULO y el título
+   no se escanea (por «BAR STOP», arriba). Un aviso del canal de pagos titulado «Confirmación de
+   pago», «Pago pendiente», «Preautorización» o «Devolución» con importe en el texto entraba como
+   gasto con la cabecera de nombre: su pareja tuvo que borrarlos a mano, y el de confirmación
+   repetía el pago que Wallet ya había avisado con su comercio. Solo el título ENTERO, para que
+   «PAGO DE LA PLAZA» o «DEVOLUCIONES SL» sigan siendo tiendas. */
+const RE_CABECERA_WALLET = /^(?:(?:confirmacion|confirmacio) de (?:pago|pagament|compra)|(?:pago|pagament|compra) (?:confirmad[oa]|confirmat|pendiente|pendent|rechazad[oa]|denegad[oa]|rebutjat|autorizad[oa]|autoritzat)|payment (?:confirmed|confirmation|pending|declined|authori[sz]ed)|pending payment|(?:pre-?autori[sz](?:acion|acio|ation))|devolucion|devolucio|reembolso|reemborsament|refund|pago|payment|pagament)$/;
+export function cabeceraWallet(titulo: string): string | null {
+  const t = norm(limpiarTexto(titulo || "")).replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+  return RE_CABECERA_WALLET.test(t) ? t : null;
+}
+const RUIDO_PALABRA = new Set(["confirma", "autoriza", "aprueba"]);
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
      El 6/8 se arregló que el ruido de TR no se buscara en el nombre del comercio, porque «BAR STOP»
@@ -398,6 +431,11 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   // MyInvestor solo aporta la compra de su fondo; el resto de sus avisos no es gasto de nadie.
   if (fuente === "myinvestor") return fondoMI(texto, titulo) ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "myinvestor: no es compra de fondo" };
   const escaneable = fuente === "wallet" ? "" : titulo;
+  const cabecera = fuente === "wallet" ? cabeceraWallet(titulo) : null;
+  /* Con el comercio en el texto («Pago confirmado» / «Has pagado 9,90 € en LIDL») sí es el aviso de un
+     pago, como el «Pago confirmado: has gastado…» de TR (i305-ingest): cuenta, y `ingest` lo deja
+     fuera si solo confirma uno ya apuntado. */
+  if (cabecera && !trasComercio(limpiarTexto(texto))) return { tipo: "ignorado", motivo: "wallet: cabecera sin comercio" };
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
   if (fuente === "tr" && planEjecutadoTR(texto, titulo)) {
@@ -427,8 +465,11 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      falla es DÓNDE se mira. Lo que TR describe (intereses, dividendo, round-up, 3DS, orden
      ejecutada…) va SIEMPRE en la frase; el nombre del comercio es dato del datáfono, no
      descripción. Así que se mira la frase y se deja fuera lo que va detrás del « en ». */
-  const frase = norm(escaneable + " " + limpiarTexto(texto).replace(TRAS_EN, "en"));
-  const ruido = IGNORAR.find((k) => frase.includes(k));
+  const frase = norm(escaneable + " " + sinComercio(limpiarTexto(texto)));
+  /* «confirma», «autoriza» y «aprueba» son la PETICIÓN del 3DS («Confirma el pago…») y van como
+     palabra entera: como trozo de texto «Pago confirmado: has gastado…» o «Compra autorizada…»
+     picaban en ellas y un pago ya hecho se tiraba en silencio (i305-tr, 18/12/2026). */
+  const ruido = IGNORAR.find((k) => RUIDO_PALABRA.has(k) ? new RegExp("\\b" + k + "\\b").test(frase) : frase.includes(k));
   if (ruido) return { tipo: "ignorado", motivo: "ruido:" + ruido };
   const d =COMPRA_TARJETA.test(frase) ? frase : t;
   const esBizum  = d.includes("bizum");
@@ -445,8 +486,13 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      bizum se perdía un bizum con «entradas devueltas» o «acciones del club» en el concepto. Y solo
      en el TEXTO sin lo de tras « en »/« at », nunca en el título: TR pone ahí el comercio
      («ACCIONES SOLIDARIAS», «Refund Shop»). */
-  const negado = norm(limpiarTexto(texto).replace(TRAS_EN, "en")).match(RE_GASTO_NEGADO);
+  const sinTienda = norm(sinComercio(limpiarTexto(texto)));
+  const negado = sinTienda.match(RE_GASTO_NEGADO);
   if (negado) return { tipo: "ignorado", motivo: "gasto-negado:" + negado[1] };
+  /* Una DEVOLUCIÓN que abre la frase es dinero que vuelve (i305-tr F2, 18/12/2026): «Devolución de
+     12,50 € de Amazon» entraba como gasto de 12,50. Solo al principio: «devolución» suelta es
+     palabra de comercio («DEVOLUCIONES SL») y por eso no está en la lista de arriba. */
+  if (/^\W*(?:devolucion|devolucio|refund)\b/.test(sinTienda)) return { tipo: "ignorado", motivo: "gasto-negado:devolucion" };
   const promo = frase.match(RE_PROMO);
   if (promo) return { tipo: "ignorado", motivo: "promo:" + promo[1] };
   if (soloPorcentajes(texto)) return { tipo: "ignorado", motivo: "importe-porcentaje" };
@@ -465,13 +511,13 @@ export function extraerImporte(texto: string): number {
 }
 
 export function extraerComercio(texto: string, titulo: string): string {
-  const m = limpiarTexto(texto).match(TRAS_EN);
+  const m = trasComercio(limpiarTexto(texto));
   // `limpiarTexto` también en el título: es el otro sitio de donde sale el nombre del comercio,
   // y viene igual de sucio (es el mismo dato del datáfono).
   // El punto que cierra la frase de TR no es del nombre (#966, 09/12/2026): «Gastaste 8,20 € en
   // 1801086.» guardaba «1801086.», distinto del «1801086» de Wallet y de su alias por código. Una
   // abreviatura de una letra («S.A.») sí es del nombre y se queda.
-  const enFrase = m ? limpiarTexto(m[1]).replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
+  const enFrase = m ? limpiarTexto(m[1]).replace(COLETILLA_ESTADO, "").replace(IMPORTE_COLA, "").replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
   return (m ? enFrase : limpiarTexto(titulo)) || "Desconocido";
 }
 

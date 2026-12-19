@@ -471,6 +471,7 @@ const steps = [
   ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
   ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
   ["ingest-bar-numerico-966", ["node", "tests/ingest-bar-numerico-966.test.mjs"]],
+  ["ingest-no-es-gasto-305", ["node", "tests/ingest-no-es-gasto-305.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
   ["auth-captcha", ["node", "tests/auth-captcha.test.mjs"]],
@@ -526,6 +527,10 @@ const denoEnLista = [
   "supabase/functions/_shared/imports-fijos.test.ts",
   // Lector de euros del plan de TR (revisión de Grok 07/12): precio por acción, medio número, miles con espacio, «EUR 50».
   "supabase/functions/_shared/euros-plan.test.ts",
+  // «Pago confirmado» / «Compra autorizada» no son la petición del 3DS (i305-tr, 18/12).
+  "supabase/functions/_shared/ruido-palabra.test.ts",
+  // Devolución, coletilla «pendiente de confirmación» y el «a» catalán en los avisos de TR (i305-ingest, 18/12).
+  "supabase/functions/_shared/tr-coletillas-305.test.ts",
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",
