@@ -46,7 +46,7 @@ for (const platform of ["ios","android","web"]) {
   const ctx = env(platform);
   ctx.navigator.userAgent="iPhone";
   assert.equal(ctx.mcIsIOS(),true,"el navegador del iPhone también usa los ajustes visuales de iOS");
-  assert.equal(ctx.mcIsIOS("native"),platform==="ios","el navegador y el puente Android conservan sus rutas");
+  assert.equal(ctx.bio.nativeIOS(),platform==="ios","el navegador y el puente Android conservan sus rutas");
   assert.equal(ctx.natPlugin(),ctx.nat);
   assert.equal(ctx.bio.supported(),platform!=="web");
   if (ctx.nat) {
@@ -74,7 +74,7 @@ for (const platform of ["ios","android","web"]) {
   c.navigator.platform="MacIntel";
   c.navigator.maxTouchPoints=5;
   assert.ok(c.mcIsIOS());
-  assert.equal(c.mcIsIOS("native"),false,"Safari en iPad no es el puente nativo");
+  assert.equal(c.bio.nativeIOS(),false,"Safari en iPad no es el puente nativo");
   assert.equal(c.natPlugin(),null);
 }
 function inTarget(file, phase, target="App") {

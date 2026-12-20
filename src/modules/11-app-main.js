@@ -2128,7 +2128,8 @@ function App(){
     // En iOS Safari puede entregar la URL DESPUÉS de visible. Suscribir antes de leer
     // cubre también un toque en un aviso con la página ya en primer plano.
     let ready;
-    if(mcIsIOS("native")&&nat.addListener){
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    if(cap&&cap.getPlatform&&cap.getPlatform()==="ios"&&nat.addListener){
       try{ ready=Promise.resolve(nat.addListener("gotoReady",pull)); ready.catch(function(){}); }catch(e){}
     }
     pull();
@@ -3190,7 +3191,8 @@ function App(){
   // App Android: pide el permiso de notificaciones (Android 13+) una sola vez al arrancar.
   useEffect(function(){
     const nat=natPlugin();
-    if(nat && !mcIsIOS("native") && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    if(nat && !(cap&&cap.getPlatform&&cap.getPlatform()==="ios") && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
     // Aviso si el lector de gastos TR perdió el acceso a notificaciones (se pierde al
     // desinstalar/reinstalar y el gasto NO llega — bug Consum 2026-07-06). Arreglo en Ajustes.
     if(nat && nat.notifAccess){ try{ nat.notifAccess().then(function(r){ if(r&&r.granted===false) showToast(t("na_toast")); }).catch(function(){}); }catch(e){} }
@@ -3446,10 +3448,12 @@ function App(){
   const alertOwner=useRef(null);
   // La identidad y el dueño de la cartera pueden ser distintos al compartir datos.
   // Solo se compara la pareja en memoria. Al puente no se envía ninguno de los dos.
-  const alertDataOwner=uid&&mcIsIOS("native")&&!mcSandbox()?mcDataUidDe(uid):null;
+  const alertCap=typeof window!=="undefined"&&window.Capacitor;
+  const iosAlerts=alertCap&&alertCap.getPlatform&&alertCap.getPlatform()==="ios";
+  const alertDataOwner=uid&&iosAlerts&&!mcSandbox()?mcDataUidDe(uid):null;
   const alertAccount=alertDataOwner&&mcLocalEsDeDatos(state,uid,alertDataOwner)?uid+"|"+alertDataOwner:null;
   useEffect(function(){
-    if(!mcIsIOS("native")||mcSandbox()) return;
+    if(!iosAlerts||mcSandbox()) return;
     if((alertOwner.current&&alertOwner.current!==alertAccount)||(alertDataOwner&&!alertAccount)){
       const bridge=natPlugin();
       if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});

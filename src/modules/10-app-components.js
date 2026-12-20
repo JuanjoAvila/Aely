@@ -106,7 +106,7 @@ function useUpdates(){
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
   const [err,setErr]=useState(false);
-  const ios=mcIsIOS("native"), pending=useRef(false), auto=useRef(null);
+  const ios=bio.nativeIOS(), pending=useRef(false), auto=useRef(null);
   const tryUnlock=function(){
     // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
     // Face ID, solo la persona puede iniciar otra evaluación del dispositivo.
@@ -141,7 +141,7 @@ function LockScreen({onUnlock}){
 
 /* Panel de cuenta: login/registro con contraseña y toggle de huella. */
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
-  const ios=mcIsIOS("native");
+  const ios=bio.nativeIOS();
   const uid = session && session.user ? session.user.id : null;
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
@@ -2639,7 +2639,8 @@ function setIco(k, fallback){
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
 function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
-  const ios=mcIsIOS("native");
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
   const adminCached=function(id){
     if(!id) return false;

@@ -40,19 +40,16 @@ function tieneAcceso(ent, ahoraMs){
    iPad que se presenta como un Mac (`MacIntel` con pantalla táctil), el UA de iPhone/iPad y
    `-webkit-touch-callout`, que solo existe en iOS (el mismo criterio que usa shell.html). */
 var _mcIOS=null;
-function mcIsIOS(mode){
-  // Safari en iPad comparte el diseño, pero no los permisos ni los plugins de la app.
-  const nativeOnly=mode==="native";
-  if(!nativeOnly&&_mcIOS!=null) return _mcIOS;
+function mcIsIOS(){
+  if(_mcIOS!=null) return _mcIOS;
   var si=false;
   try{
-    si=!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios");
-    if(nativeOnly) return si;
     var n=navigator, ua=n.userAgent||"";
-    si=si||/iPad|iPhone|iPod/.test(ua)
+    si=!!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios")
+      || /iPad|iPhone|iPod/.test(ua)
       || (n.platform==="MacIntel" && n.maxTouchPoints>1)
       || !!(window.CSS&&CSS.supports&&CSS.supports("-webkit-touch-callout","none"));
-  }catch(e){ if(nativeOnly) return false; }
+  }catch(e){}
   _mcIOS=si;
   return si;
 }
@@ -457,7 +454,7 @@ function mcSesionRow(kind, ev){
 function mcSentryEvent(ev){
   if(!ev) return null;
   // Se reconstruye el sobre: una lista negra dejaba escapar breadcrumbs, contextos, URLs y vars.
-  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?(mcIsIOS("native")?"ios":"android"):"web"};
+  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"?"ios":"android"):"web"};
   if(/^[a-f0-9]{32}$/.test(ev.event_id||"")) out.event_id=ev.event_id;
   const types=["Error","TypeError","RangeError","ReferenceError","SyntaxError","URIError","EvalError"];
   const values=ev.exception&&ev.exception.values;
@@ -516,7 +513,7 @@ function mcInitSentry(){
     Sentry.init({
       dsn: CONFIG.SENTRY_DSN,
       release: "mi-cartera@"+CONFIG.APP_VERSION,
-      environment: (typeof _mcNative!=="undefined"&&_mcNative)?(mcIsIOS("native")?"ios":"android"):"web",
+      environment: (typeof _mcNative!=="undefined"&&_mcNative)?(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"?"ios":"android"):"web",
       tracesSampleRate: 0,
       sendDefaultPii: false,
       autoSessionTracking: false,
@@ -6766,20 +6763,24 @@ function natPlugin(){
   try{ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MiCartera) || null; }catch(e){ return null; }
 }
 const bio = {
+  nativeIOS(){
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    return !!(cap&&cap.getPlatform&&cap.getPlatform()==="ios");
+  },
   // La WebView delega en el sistema. La web sigue usando WebAuthn.
   supported(){ if(natPlugin()) return true; return !!(window.PublicKeyCredential && navigator.credentials && location.protocol==="https:"); },
   enabled(){ return !!store.get("bio_cred"); },
   async verifyNative(nat){
     const result=await nat.bioVerify();
     // En iOS una respuesta vacía o negativa tampoco acredita la identidad.
-    if(mcIsIOS("native")&&(!result||result.ok!==true)) throw new Error("lk_failed");
+    if(this.nativeIOS()&&(!result||result.ok!==true)) throw new Error("lk_failed");
   },
   async enable(uid, email){
     const nat=natPlugin();
     if(nat){
       const r=await nat.bioAvailable();
       // El mensaje es una clave de LANG: `errTxt` la enseña en el idioma de la app.
-      if(!r || !r.available) throw new Error(mcIsIOS("native")?"ios_bio_need":"au_bio_need");
+      if(!r || !r.available) throw new Error(this.nativeIOS()?"ios_bio_need":"au_bio_need");
       await this.verifyNative(nat);
       store.set("bio_cred", { native:true });
       return true;
@@ -6801,7 +6802,7 @@ const bio = {
     const c = store.get("bio_cred"); if(!c) return true;
     if(c.native){
       const nat=natPlugin();
-      if(!nat){ if(mcIsIOS("native")) throw new Error("lk_failed"); return true; }
+      if(!nat){ if(this.nativeIOS()) throw new Error("lk_failed"); return true; }
       await this.verifyNative(nat);
       return true;
     }
