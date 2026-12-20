@@ -281,6 +281,12 @@ for(const platform of ["ios","android","web"]){
 const haptics=read(ios+"AelyHapticsPlugin.swift");
 for(const token of ["supportsHaptics","stoppedHandler","resetHandler","didBecomeActiveNotification","#if DEBUG","let debug = false", "timings", "amplitudes"]) assert.ok(haptics.includes(token));
 assert.ok(swift.includes("registerPluginInstance(AelyHapticsPlugin())"));
+assert.deepEqual(Array.from(haptics.matchAll(/CAPPluginMethod\(name: "(\w+)"/g),m=>m[1]),["edge","fill","info"]);
+const activation=haptics.match(/selector: #selector\((\w+)\(_:\)\),\s+name: UIApplication\.didBecomeActiveNotification/);
+assert.ok(activation,"el selector de vuelta a primer plano debe aceptar una notificación");
+assert.ok(haptics.includes("func "+activation[1]+"(_ notification: Notification)"));
+inTarget("HapticPlan.swift","Sources","ReceiptTests");
+assert.ok(haptics.includes("HapticPlan.usage("));
 
 // El montaje puede preceder a la entrega de Safari, o la URL puede llegar con la app cerrada.
 for (const platform of ["ios","android","web"]) {
