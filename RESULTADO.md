@@ -24,3 +24,5 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 4. Rojo EXIT 1, cancelar anunciaba dos éxitos. PNG y JSON en hoja con ancla, ficheros temporales protegidos y cola. Sin URI persistente porque la app receptora decide el destino. Swift SIN COMPILAR.
    HECHO 9b00c7782, EXIT 0 para las dos cancelaciones, dos éxitos y controles Android/web.
 5. Core Haptics con control por capacidad, tiempos y amplitudes acotados, rampa y reinicio. usage solo diagnóstico, api es la versión mayor de iOS. SIN COMPILAR.
+   HECHO 9ac0f1b9c, EXIT 0 de contrato estático y pertenencia al target.
+6. Rojo EXIT 1 en confirmación tras visible. Señal retenida gotoReady antes del primer consumo. El evento no lleva el token. También cubre un toque tardío en un aviso. Sin persistir el token en disco. NO HACE FALTA cambiar bankVueltaAdmite, el puente web ni la apertura de Safari. XCTest de URL SIN COMPILAR.
