@@ -2034,7 +2034,8 @@ Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/b
 Con el bundle recién generado, ejecutar
     node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
 
-El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. MC_IOS_IPAD=1
-añade dos orientaciones. El CI de Apple comprueba el calendario y las URL con el esquema
-ReceiptTests. Ni WebKit de escritorio ni los dobles validan LocalAuthentication o la entrega
-del sistema.
+El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. Comprueba
+la guía del Atajo, las opciones de Android, el bloqueo y Compartir PNG y JSON. MC_IOS_IPAD=1
+añade dos orientaciones. El CI de Apple comprueba el calendario, los destinos y las ondas de
+vibración en ReceiptTests. El paso exige resultados de XCTest en el informe de Xcode.
+La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.

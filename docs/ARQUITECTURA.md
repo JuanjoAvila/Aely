@@ -1907,7 +1907,8 @@ Pantallas en `18-plan-deudas-metas.js`: barra fina (`RptBarra`), hoja de reparto
 
 ### Puente de Fuvy en iOS
 
-El contrato está en docs/ios/NATIVO.md. AppDelegate y MiCartera comparten un destino pendiente
-en memoria. La página lo consume al montar, al volver a visible y al recibir gotoReady.
+El contrato está en docs/ios/NATIVO.md. AppDelegate y MiCartera conservan en memoria un
+destino del banco y otro de notificación. La página consulta consumeGoto al montar, al
+volver a visible y al recibir gotoReady. Cada destino se consume una sola vez.
 La autorización del banco sigue condicionada por la marca local y el titular. Los recibos
 se programan localmente con texto sin saldo y se reconcilian por mes, id y fecha de disparo.

@@ -249,3 +249,11 @@ HECHO 62047ead4.
 ### Punto 8 · Datos del perfil
 
 En 62047ead4, el caso sintético de slimForCloud conserva nombre y apodo pero el manifiesto no declaraba Name. Rojo EXIT 1. Añadida la finalidad de funcionalidad, con vínculo a cuenta y sin seguimiento. EXIT 0 en ios-nativa y en la lectura independiente de los dos plist, traducciones, storyboard, esquema y 71 identificadores PBX con referencias resueltas. Trece categorías de datos y dos motivos de acceso. El archive y el informe de privacidad de Xcode siguen SIN PROBAR.
+
+HECHO 4338041e5.
+
+### Punto 3 · Pruebas de simulador
+
+En 4338041e5, testCivilDates compartía id entre dos recibos distintos de marzo. Al aplicar la clave mes e id a las fechas de la prueba con un cálculo civil independiente, se obtuvieron tres fechas en vez de las cuatro esperadas, EXIT 1. Se separan los dos recibos y se mantiene el duplicado de octubre. La comprobación de las cuatro fechas pasó con EXIT 0.
+
+Solo se ha editado el paso XCTest del job simulador. Se elige un iPad con versión compatible aunque no coincida la versión menor y se comprueba que [el resumen de Xcode](https://developer.apple.com/documentation/xcode-release-notes/xcode-16_3-release-notes) tenga casos y todos pasen. EXIT 1 y luego 0 en ios-nativa. Probadas entradas de simuladores sintéticas y resúmenes vacío, incompleto y completo. YAML y sintaxis del shell EXIT 0. Se identificaron once métodos XCTest. Swift SIN COMPILAR, job SIN PROBAR.

@@ -80,9 +80,11 @@ final class ReceiptTests: XCTestCase {
     }
 
     func testCivilDates() {
-        let rows = [row("2027-01", 1), row("2026-02", 31), row("2026-03", 1),
-                    row("2026-03", 30), row("2026-10", 26), row("2026-10", 26)]
+        // Marzo contiene dos recibos distintos. Solo se debe deduplicar el de octubre.
+        let rows = [row("2027-01", 1), row("2026-02", 31), row("2026-03", 1, "first"),
+                    row("2026-03", 30, "second"), row("2026-10", 26), row("2026-10", 26)]
         let plan = ReceiptPlan.make(rows, now: date(1, 1), calendar: calendar)
+        XCTAssertEqual(plan.map { $0.receipt.id }, ["first", "second", "r", "r"])
         XCTAssertEqual(plan.map(\.fire), [date(2, 28), date(3, 29), date(10, 25), date(12, 31)])
         // El cambio cae entre la víspera y el vencimiento.
         let shifts = [row("2026-03", 29), row("2026-10", 25)]

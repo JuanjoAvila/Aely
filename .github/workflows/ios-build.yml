@@ -141,15 +141,36 @@ jobs:
           # El error va antes de las 60 últimas líneas: sin el grep, el log del .ipa no lo enseñaba.
           tail -n 60 xcodebuild.log
 
-      - name: XCTest de las vísperas (simulador)
+      - name: XCTest de avisos, vuelta del banco y vibración (simulador)
         run: |
           set -euo pipefail
           SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
-          UDID=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && $1=="iPad"' | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | tail -n 1)
+          # La imagen puede no traer un iPad con la versión menor exacta del SDK.
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const {devices}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+            const version=([major,minor=0])=>Number(major)*1000+Number(minor);
+            const sdk=version(process.argv[1].split("."));
+            let best=0, udid;
+            for(const [key,list] of Object.entries(devices)){
+              const os=key.split(".iOS-")[1];
+              if(!os) continue;
+              const v=version(os.split("-")), ipad=list.find(d=>d.name.startsWith("iPad"));
+              if(ipad && v>=15000 && v<=sdk && v>best){ best=v; udid=ipad.udid; }
+            }
+            if(!udid) throw Error("Falta un simulador de iPad compatible");
+            console.log(udid);
+          ' "$SDK")
           test -n "$UDID"
+          RESULT="$RUNNER_TEMP/ReceiptTests.xcresult"
           xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests -configuration Debug \
             -destination "id=$UDID" -derivedDataPath ios/App/build/ReceiptTests \
+            -resultBundlePath "$RESULT" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          xcrun xcresulttool get test-results summary --path "$RESULT" | node -e '
+            const {totalTestCount,passedTests}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+            if(!(passedTests>0 && passedTests===totalTestCount)) throw Error("XCTest vacío o con casos sin pasar");
+            console.log("XCTest",passedTests);
+          '
 
       - name: Comprimir App.app
         run: |

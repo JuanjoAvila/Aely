@@ -51,7 +51,7 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
 ## Comportamiento nativo y límites
 
 - Los siete métodos de MiCartera se declaran en MiCarteraPlugin.swift. Para diferenciar la
-  app de Safari se usa mcNativeIOS(). mcIsIOS() también detecta navegadores en iPad.
+  app de Safari se usa mcIsIOS("native"). mcIsIOS() también detecta navegadores en iPad.
   La presencia del puente no implica acceso a APK, lector, widget ni gesto de Android.
 - El sistema admite Face ID, Touch ID o el código configurado. Compartir recibe PNG o JSON
   y elige el destino. El motor háptico se consulta por capacidad.
@@ -60,9 +60,11 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
   hasta llenar las plazas libres de las 64 del sistema. Con la app cerrada solo se ejecutan
   los avisos ya programados. Los cambios hechos en otro dispositivo requieren sincronizar
   esta copia. El registro guarda el mes, el id y la hora prevista, sin saldos ni nombres.
-- El delegado de la app deja el destino del aviso o del banco hasta consumeGoto.
+- El delegado conserva en memoria el último aviso y la última vuelta del banco por separado.
+  consumeGoto entrega uno cada vez y da prioridad al banco.
   gotoReady avisa de una llegada tardía, sin llevar datos bancarios en el evento.
 - El esquema ReceiptTests ejecuta las mismas fuentes puras que App, sin anfitrión.
+  Incluye el calendario, los destinos pendientes y las ondas de vibración.
   Ver docs/TESTING.md y el informe de integración para distinguir pruebas en Windows y Apple.
 - El origen local es capacitor://localhost. CapacitorHttp está disponible. Las versiones
   se instalan con un binario nuevo.
