@@ -1,14 +1,25 @@
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { readFileSync, unlinkSync } from "node:fs";
 import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "../e2e/fixtures.mjs";
 
 const java=readFileSync("android/app/src/main/java/com/micartera/app/MiCarteraPlugin.java","utf8");
 const android=Array.from(java.matchAll(/public void (\w+)\(PluginCall call\)/g),m=>m[1]);
 const ios=["bioAvailable","bioVerify","ensureNotifPerm","showNotification","consumeGoto","setAlertData","saveToDownloads"];
+// Repetir el mismo recorrido tras el empaquetado del publicador sin alterar el build local.
+let packed;
+if(process.env.MC_IOS_MINIFICADO==="1") test.beforeAll(async({},info)=>{
+  const file=info.outputPath("index.html");
+  execFileSync(process.execPath,["scripts/minify-html.mjs","--out",file]);
+  try{ packed=readFileSync(file,"utf8"); }finally{ unlinkSync(file); }
+  expect(packed).toContain("function _RcP(");
+});
 async function setup(page,platform,options={},state={}){
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/,route=>route.abort());
+  if(packed) await page.route(/^http:\/\/127\.0\.0\.1:\d+\/$/,route=>
+    route.fulfill({contentType:"text/html; charset=utf-8",body:packed,headers:{"x-local-packed":"1"}}));
   await seedLoggedInDashboard(page,{__seedOnce:true,settings:{lang:"es",autoPrices:false},...state});
   await page.addInitScript(({platform,methods,options})=>{
     const listeners=new Map();
@@ -54,7 +65,8 @@ async function setup(page,platform,options={},state={}){
     };
     window.Capacitor={getPlatform:()=>platform,isNativePlatform:()=>true,Plugins:{MiCartera:plugin}};
   },{platform,methods:platform==="ios"?ios:android,options});
-  await page.goto("/");
+  const response=await page.goto("/");
+  if(packed) expect(response.headers()["x-local-packed"]).toBe("1");
   return errors;
 }
 

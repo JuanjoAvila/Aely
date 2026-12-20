@@ -47,16 +47,32 @@ const esVendor = (code) => /^\s*\/\*\s*React(DOM)?\s*\*\//.test(code);
 function referenciasApp() {
   const define = { "React.createElement": RCE };
   const refs = [];
+  const libre = nombre => !new RegExp("(?<![\\w$])" + nombre + "(?![\\w$])").test(html);
+  // Mismo criterio que en React.createElement. Reducir llamadas repetidas del
+  // monolito sin capturar el método al arrancar (puede cambiar durante la sesión).
+  // Se conservan el receptor, los argumentos adicionales y las excepciones.
+  let banner = RCE_PUENTE + ";";
+  const puentes = {
+    "ReactDOM.createPortal": "_RcP",
+    "JSON.stringify": "_Js", "JSON.parse": "_Jp",
+    "Object.prototype.hasOwnProperty.call": "_has",
+  };
+  for (const [metodo, nombre] of Object.entries(puentes)) {
+    if (!libre(nombre)) continue;
+    const receptor = metodo.slice(0, metodo.lastIndexOf("."));
+    define[metodo] = nombre;
+    banner += "function " + nombre + "(){return " + metodo + ".apply(" + receptor + ",arguments)}";
+  }
   const nativas = {
     "Object.assign": "_a", "Object.keys": "_o", "Array.isArray": "_i", "Number.isFinite": "_f",
     "Math.round": "_r", "Math.abs": "_b", "Math.min": "_m", "Math.max": "_x", "Math.floor": "_t",
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {
-    if (new RegExp("(?<![\\w$])" + nombre + "(?![\\w$])").test(html)) continue;
+    if (!libre(nombre)) continue;
     define[metodo] = nombre;
     refs.push(nombre + "=" + metodo);
   }
-  return { define, banner: RCE_PUENTE + ";" + (refs.length ? "const " + refs.join(",") + ";" : "") };
+  return { define, banner: banner + (refs.length ? "const " + refs.join(",") + ";" : "") };
 }
 async function minifyJs(code) {
   const app = !esVendor(code) && code.includes("React.createElement(");

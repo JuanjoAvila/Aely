@@ -2038,6 +2038,8 @@ El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. C
 la guía del Atajo, las opciones de Android, el bloqueo y Compartir PNG y JSON. También abre
 una ficha desde un aviso de diciembre, la marca pagada y revisa que enero siga programado.
 La vuelta del banco se prueba al arrancar y tras volver a primer plano. MC_IOS_IPAD=1
-añade dos orientaciones del iPad. El CI de Apple comprueba el calendario, los destinos y las ondas de
+añade dos orientaciones del iPad. MC_IOS_CONTROL=1 incorpora Chromium. MC_IOS_MINIFICADO=1
+sirve en memoria una copia minificada con el empaquetador del publicador sin modificar el build.
+El CI de Apple comprueba el calendario, los destinos y las ondas de
 vibración en ReceiptTests. El paso exige resultados de XCTest en el informe de Xcode.
 La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.
