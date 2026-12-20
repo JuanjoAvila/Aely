@@ -82,10 +82,10 @@ final class LocalAlerts {
         let stamp = now.timeIntervalSince1970
         // Borrar el banner no borra el sello. Un aviso aún pendiente, rechazado o cancelado
         // antes de tiempo nunca cuenta como disparado.
-        var times = old.filter { !own.contains($0.key) && $0.value <= stamp && stamp - $0.value < 35 * 86400 }
-        if call.getBool("signedOut") == true { times.removeAll() }
+        var times = ReceiptPlan.elapsed(old, pending: Set(own), now: now,
+                                        allowed: granted && call.getBool("signedOut") != true)
         defaults.set(times, forKey: ledger)
-        if granted {
+        if granted && active {
             let unsent = rows.filter { times[$0.key] == nil }
             let plans = ReceiptPlan.make(unsent, now: now, calendar: calendar, reserved: requests.count - own.count)
             for plan in plans {

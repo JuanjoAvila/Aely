@@ -13,6 +13,17 @@ struct ReceiptPlan {
     let receipt: Receipt
     let fire: Date
 
+    // Sin permiso no se da por entregado un aviso solo porque haya vencido.
+    // Conservar un mes de sellos basta incluso cuando la persona quitó el banner.
+    static func elapsed(_ dates: [String: Double], pending: Set<String>, now: Date,
+                        allowed: Bool) -> [String: Double] {
+        guard allowed else { return [:] }
+        let stamp = now.timeIntervalSince1970
+        return dates.filter {
+            !pending.contains($0.key) && $0.value <= stamp && stamp - $0.value < 35 * 86400
+        }
+    }
+
     // Restar 24 horas cambia la hora de pared al entrar o salir del horario de verano.
     static func make(_ rows: [Receipt], now: Date, calendar: Calendar,
                      reserved: Int = 0) -> [ReceiptPlan] {

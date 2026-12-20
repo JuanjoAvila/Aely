@@ -217,3 +217,19 @@ for(const platform of ["ios","android","web"]){
   assert.equal(ctx.init.environment,platform);
   assert.equal(ctx.mcSentryEvent({}).environment,platform);
 }
+
+inTarget("PrivacyInfo.xcprivacy","Resources");
+const privacy=read(ios+"PrivacyInfo.xcprivacy");
+assert.ok(!plist.includes("ITSAppUsesNonExemptEncryption"));
+assert.match(privacy, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
+assert.doesNotMatch(privacy, /<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<true\/>/);
+for(const category of ["UserDefaults","FileTimestamp"]) assert.ok(privacy.includes("NSPrivacyAccessedAPICategory"+category));
+for(const reason of ["CA92.1","C617.1"]) assert.ok(privacy.includes("<string>"+reason+"</string>"));
+for(const kind of ["EmailAddress","UserID","DeviceID","PaymentInfo","OtherFinancialInfo","PurchaseHistory","CustomerSupport","OtherUserContent","ProductInteraction","PerformanceData","CrashData","OtherDiagnosticData"])
+  assert.ok(privacy.includes("<string>NSPrivacyCollectedDataType"+kind+"</string>"),kind);
+const alerts=read(ios+"LocalAlerts.swift");
+assert.doesNotMatch(alerts,/removeAllPendingNotificationRequests|getDeliveredNotifications/);
+assert.ok(alerts.includes('hasPrefix("fuvy.receipt.")'));
+assert.ok(alerts.includes("await previous?.value"));
+assert.ok(swift.includes("popover.sourceRect") && swift.includes("popover.sourceView"));
+console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
