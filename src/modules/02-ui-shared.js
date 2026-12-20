@@ -539,7 +539,7 @@ function monthReportPreview(blob, fname, title, showToast){
   const url=URL.createObjectURL(blob);
   const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
   const canShare=!!(file&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
-  askConfirm({title:title, img:url, ok:t("fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
+  askConfirm({title:title, img:url, ok:t(mcNativeIOS()?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
     .then(function(v){
       // La imagen ya se ha desmontado con la hoja: la URL sobra.
       setTimeout(function(){ URL.revokeObjectURL(url); },0);
@@ -564,18 +564,21 @@ function saveMonthReport(blob, fname, showToast){
     rd.onerror=function(){ say(errTxt()); };
     rd.onload=function(){
       // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
-      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+      const ios=mcNativeIOS();
+      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
-            title:t("rp_saved"), body:t("rp_saved_notif")});
+            title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
         })
-        .then(function(r){ say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved")); },
-          function(e){ say(errTxt(e)); });
+        .then(function(r){
+          if(ios){ if(r&&r.ok&&!r.cancelled) say(t("ios_shared")); return; }
+          say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
+        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t("rp_need_apk")); return; }
+  if(nat){ say(t(mcNativeIOS()?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
@@ -591,18 +594,21 @@ function mcDownloadJsonFile(text,fname,showToast){
     const rd=new FileReader();
     rd.onerror=function(){ say(errTxt()); };
     rd.onload=function(){
-      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+      const ios=mcNativeIOS();
+      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname,mime:"application/json",data:String(rd.result||""),
-            title:t("st_export_data_done"),body:fname});
+            title:ios?"Fuvy":t("st_export_data_done"),body:fname});
         })
-        .then(function(){ say(t("st_export_data_done")); },
-          function(e){ say(errTxt(e)); });
+        .then(function(r){
+          if(ios){ if(r&&r.ok&&!r.cancelled) say(t("ios_shared")); return; }
+          say(t("st_export_data_done"));
+        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t("rp_need_apk")); return; }
+  if(nat){ say(t(mcNativeIOS()?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);

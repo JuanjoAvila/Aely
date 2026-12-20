@@ -20,3 +20,5 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 2. LocalAuthentication con código alternativo y motivo localizado. Prueba de plist roja EXIT 1, verificación de fuentes y rechazo JS. Swift SIN COMPILAR.
    HECHO 9df8efe51, EXIT 0.
 3. Rojo JS en el permiso en frío, EXIT 1. Se conserva el calendario Android y su doble envío. En iOS solo se envía tras entrar, con mes y texto neutro por fila y anticipo del día 1. El sistema es el único emisor de vísperas. Las otras alertas se separan por prefijo. Cola hasta completar cada sustitución. Al salir se vacía. Registro de solicitudes aceptadas con fecha vencida y ya no pendientes, incluso si se borró el banner. iOS no acredita lectura ni entrega efectiva bajo concentración, revocación del permiso o cambios de reloj. El límite se repone al actualizar el calendario. XCTest puro y paso en simulador SIN COMPILAR.
+   HECHO e29c59a99, EXIT 0 en ios-nativa y 102 casos adicionales de recibos.
+4. Rojo EXIT 1, cancelar anunciaba dos éxitos. PNG y JSON en hoja con ancla, ficheros temporales protegidos y cola. Sin URI persistente porque la app receptora decide el destino. Swift SIN COMPILAR.
