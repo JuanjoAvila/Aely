@@ -232,4 +232,19 @@ assert.doesNotMatch(alerts,/removeAllPendingNotificationRequests|getDeliveredNot
 assert.ok(alerts.includes('hasPrefix("fuvy.receipt.")'));
 assert.ok(alerts.includes("await previous?.value"));
 assert.ok(swift.includes("popover.sourceRect") && swift.includes("popover.sourceView"));
+
+// No sellar el umbral durante la restauración de la sesión en iOS.
+for(const platform of ["ios","android","web"]){
+  const ctx=env(platform),flags=new Map();
+  const marker=main.indexOf('"_bn"+th');
+  const src=main.slice(main.lastIndexOf("  useEffect(function(){",marker),main.indexOf("\n  // Snapshot diario",marker));
+  Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,
+    localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},eur0:String,tf:k=>k,
+    dashboardBudgetStats:()=>({budget:100,against:80}),showToast(){}});
+  vm.runInContext(src,ctx);
+  assert.equal(flags.size===0,platform==="ios");
+  ctx.uid="test";
+  vm.runInContext(src,ctx);
+  assert.equal(ctx.calls.filter(([m])=>m==="showNotification").length,platform==="web"?0:1);
+}
 console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
