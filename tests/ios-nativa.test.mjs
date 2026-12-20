@@ -435,6 +435,16 @@ for(const platform of ["ios","android","web"]){
   assert.equal(ctx.mcSentryEvent({}).environment,platform);
 }
 
+// En la ficha sin puente de Trade Republic la ayuda depende de la plataforma.
+const trSource=slice(read("src/modules/06-sync-brokers.js"),"const cap=!bridge&&","// Vive dentro de la ficha de Trade Republic");
+for(const platform of ["ios","android","web","sin navegador"]){
+  const ctx=env(platform==="sin navegador"?"web":platform);
+  if(platform==="sin navegador") delete ctx.window;
+  Object.assign(ctx,{bridge:null,t:k=>k,React:{createElement:(_tag,_opts,text)=>text}});
+  const key=vm.runInContext(trSource+"body",ctx);
+  assert.equal(key,platform==="ios"?"ios_tr_unavailable":"tr_web_only");
+}
+
 // Novedades comparte el histórico con Android. Probar lo que genera el componente
 // en los tres idiomas, incluidos los textos históricos que no mencionan una APK.
 const newsSource=slice(components,"function rnT(","var RELEASE_NOTES_MAX=")+

@@ -2512,7 +2512,8 @@ function WhatsNew({onClose, showToast, set, state}){
   const card=function(cur){ return {padding:"12px 14px",borderRadius:14,border:"1px solid "+(cur?"var(--mint)":"var(--line)"),background:"var(--surface)",marginBottom:10}; };
   // El histórico y las pruebas de beta son comunes. Filtrar solo esta vista, antes
   // de contar versiones, para no dejar tarjetas sin viñetas ni un contador ficticio.
-  const cap=window.Capacitor, ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const visible=function(text){
     if(!ios) return true;
     if(/\b(?:android|apks?|widgets?|ota)\b|google (?:play|wallet)|canal beta|beta channel/i.test(text)) return false;
