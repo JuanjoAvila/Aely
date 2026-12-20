@@ -162,7 +162,7 @@ const keywords = [
 ];
 const allowed = ["super", "pan", "bares", "cine", "padel", "heladeria", "ia", "ocio", "gaming", "viajes",
   "transporte", "gasolina", "taxi", "parking", "multas", "zona_azul", "peajes", "coche", "agua", "luz", "gas",
-  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones",
+  "tasas", "recibos", "compras", "educacion", "salud", "pelu", "belleza", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones",
   "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo", "otros"];
 
 async function keywordOracle(compiled = code) {

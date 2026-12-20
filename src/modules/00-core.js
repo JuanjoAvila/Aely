@@ -590,6 +590,10 @@ const CATEGORIES = [
   { id:"salud",      name:"Salud",               color:"#6FD6C9", icon:"💊" },
   { id:"pelu",       name:"Peluquería",          color:"#D8A3C8", icon:"💇" },
   { id:"mascotas",   name:"Mascotas",            color:"#C4A574", icon:"🐾" },
+  /* BELLEZA (#1105, 20/12: «nueva categoría belleza… añade todas las que se me olviden»). Estética, uñas,
+     depilación, perfumería y cosmética de tienda. Solo altas (`categoriaNuevaDeAlta`) o a mano: lo
+     guardado como Peluquería o Compras no se mueve. Peluquería sigue aparte (pelo y barbería). */
+  { id:"belleza",    name:"Belleza",             color:"#E58FAE", icon:"💅" },
   { id:"hogar",      name:"Hogar",               color:"#B7C98A", icon:"🏠" },
   { id:"regalos",    name:"Regalos",             color:"#E89CB0", icon:"🎁" },
   { id:"joyeria",    name:"Joyería",             color:"#D4AF37", icon:"💍" },
@@ -659,6 +663,7 @@ const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
   compras:["electronica","libros","online","cosmetica","segunda_mano","grandes_almacenes"],
   mascotas:["veterinario","pienso","peluqueria_canina","guarderia_canina"],
+  belleza:["unas","estetica_facial","depilacion_laser","perfumeria","spa"],
   viajes:["alojamiento","vuelos","actividades","tren_larga","ferry_crucero","alquiler_coche"],
   deporte:["gimnasio","equipamiento","clases","inscripciones","esqui"],
   seguros:["seg_coche","seg_hogar","seg_salud","seg_vida","seg_decesos","seg_mascota"],
@@ -982,6 +987,11 @@ function categoriaNuevaDeAlta(c,cat){
     /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
   if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
     /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
+  if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
+  /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
+  if((cat==="pelu"||cat==="compras"||cat==="regalos"||cat==="salud"||cat==="otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) &&
+    /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
   /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
      una solo desde la que hoy se lleva ese gasto. Préstamos no es categoría: cuelga de Deudas. */
   if((cat==="recibos"||cat==="otros") &&
