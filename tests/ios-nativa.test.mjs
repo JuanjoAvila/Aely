@@ -139,3 +139,7 @@ for(const platform of ["ios","android","web"]){
   assert.deepEqual(messages,platform==="ios"?["ios_shared","ios_shared"]:["rp_saved","st_export_data_done"]);
   if(ctx.nat) assert.deepEqual(ctx.calls.filter(([m])=>m==="saveToDownloads").map(([,p])=>p.mime),["image/png","application/json"]);
 }
+
+const haptics=read(ios+"AelyHapticsPlugin.swift");
+for(const token of ["supportsHaptics","stoppedHandler","resetHandler","didBecomeActiveNotification","#if DEBUG","let debug = false", "timings", "amplitudes"]) assert.ok(haptics.includes(token));
+assert.ok(swift.includes("registerPluginInstance(AelyHapticsPlugin())"));

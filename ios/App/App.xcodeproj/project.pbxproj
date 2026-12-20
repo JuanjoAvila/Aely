@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ABCDEF000000000000000052 /* AelyHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */; };
 		ABCDEF000000000000000042 /* LocalAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000041 /* LocalAlerts.swift */; };
 		ABCDEF000000000000000032 /* ReceiptPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000031 /* ReceiptPlan.swift */; };
 		ABCDEF000000000000000022 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000021 /* InfoPlist.strings */; };
@@ -24,6 +25,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AelyHapticsPlugin.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000041 /* LocalAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAlerts.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000031 /* ReceiptPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptPlan.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000025 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -97,6 +99,7 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */,
 				ABCDEF000000000000000041 /* LocalAlerts.swift */,
 				ABCDEF000000000000000031 /* ReceiptPlan.swift */,
 				ABCDEF000000000000000021 /* InfoPlist.strings */,
@@ -254,6 +257,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				ABCDEF000000000000000052 /* AelyHapticsPlugin.swift in Sources */,
 				ABCDEF000000000000000042 /* LocalAlerts.swift in Sources */,
 				ABCDEF000000000000000032 /* ReceiptPlan.swift in Sources */,
 				ABCDEF000000000000000012 /* MiCarteraPlugin.swift in Sources */,
