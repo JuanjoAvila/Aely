@@ -474,13 +474,27 @@ for(const platform of ["ios","android","web"]){
 
 inTarget("PrivacyInfo.xcprivacy","Resources");
 const privacy=read(ios+"PrivacyInfo.xcprivacy");
+const profile=vm.runInNewContext(slice(core,"function perfilSinDatosBanco(","/* Para el push FRECUENTE")+
+  slice(core,"function slimForCloud(","/* ---------- Desbloqueo biométrico")+
+  'slimForCloud({settings:{profile:{fullName:"test",handle:"test",phone:"discard"}}}).settings.profile');
+assert.deepEqual(Object.keys(profile).sort(),["fullName","handle"]);
+assert.ok(core.includes("data:perfilSinDatosBanco(snapshot)"),"la copia diaria también conserva el nombre");
 assert.ok(!plist.includes("ITSAppUsesNonExemptEncryption"));
 assert.match(privacy, /<key>NSPrivacyTracking<\/key>\s*<false\/>/);
 assert.doesNotMatch(privacy, /<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<true\/>/);
-for(const category of ["UserDefaults","FileTimestamp"]) assert.ok(privacy.includes("NSPrivacyAccessedAPICategory"+category));
-for(const reason of ["CA92.1","C617.1"]) assert.ok(privacy.includes("<string>"+reason+"</string>"));
-for(const kind of ["EmailAddress","UserID","DeviceID","PaymentInfo","OtherFinancialInfo","PurchaseHistory","CustomerSupport","OtherUserContent","ProductInteraction","PerformanceData","CrashData","OtherDiagnosticData"])
-  assert.ok(privacy.includes("<string>NSPrivacyCollectedDataType"+kind+"</string>"),kind);
+const apiReasons={UserDefaults:"CA92.1",FileTimestamp:"C617.1"};
+for(const [category,reason] of Object.entries(apiReasons)){
+  const record=slice(privacy,"<string>NSPrivacyAccessedAPICategory"+category+"</string>","</dict>");
+  assert.ok(record.includes("<string>"+reason+"</string>"),category);
+}
+const linked=["Name","EmailAddress","UserID","DeviceID","PaymentInfo","OtherFinancialInfo","PurchaseHistory","CustomerSupport","OtherUserContent","ProductInteraction","PerformanceData","CrashData","OtherDiagnosticData"];
+for(const kind of linked){
+  const record=slice(privacy,"<string>NSPrivacyCollectedDataType"+kind+"</string>","</dict>");
+  assert.match(record,/<key>NSPrivacyCollectedDataTypeLinked<\/key>\s*<true\/>/);
+  assert.match(record,/<key>NSPrivacyCollectedDataTypeTracking<\/key>\s*<false\/>/);
+  assert.ok(record.includes("NSPrivacyCollectedDataTypePurpose"+(kind==="ProductInteraction"?"Analytics":"AppFunctionality")),kind);
+  assert.doesNotMatch(record,/ThirdPartyAdvertising|DeveloperAdvertising/);
+}
 const alerts=read(ios+"LocalAlerts.swift");
 assert.doesNotMatch(alerts,/removeAllPendingNotificationRequests|getDeliveredNotifications/);
 assert.ok(alerts.includes('hasPrefix("fuvy.receipt.")'));
