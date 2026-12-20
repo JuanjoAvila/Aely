@@ -2035,7 +2035,9 @@ Con el bundle recién generado, ejecutar
     node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
 
 El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. Comprueba
-la guía del Atajo, las opciones de Android, el bloqueo y Compartir PNG y JSON. MC_IOS_IPAD=1
-añade dos orientaciones. El CI de Apple comprueba el calendario, los destinos y las ondas de
+la guía del Atajo, las opciones de Android, el bloqueo y Compartir PNG y JSON. También abre
+una ficha desde un aviso de diciembre, la marca pagada y revisa que enero siga programado.
+La vuelta del banco se prueba al arrancar y tras volver a primer plano. MC_IOS_IPAD=1
+añade dos orientaciones del iPad. El CI de Apple comprueba el calendario, los destinos y las ondas de
 vibración en ReceiptTests. El paso exige resultados de XCTest en el informe de Xcode.
 La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.

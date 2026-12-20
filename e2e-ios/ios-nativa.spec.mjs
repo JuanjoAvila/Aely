@@ -1,17 +1,29 @@
 import { test, expect } from "@playwright/test";
 import { readFileSync } from "node:fs";
-import { seedLoggedInDashboard, dismissNews } from "../e2e/fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "../e2e/fixtures.mjs";
 
 const java=readFileSync("android/app/src/main/java/com/micartera/app/MiCarteraPlugin.java","utf8");
 const android=Array.from(java.matchAll(/public void (\w+)\(PluginCall call\)/g),m=>m[1]);
 const ios=["bioAvailable","bioVerify","ensureNotifPerm","showNotification","consumeGoto","setAlertData","saveToDownloads"];
-async function setup(page,platform,options={}){
+async function setup(page,platform,options={},state={}){
   const errors=[];
   page.on("pageerror",e=>errors.push(e.message));
   await page.route(/^https?:\/\/(?!127\.0\.0\.1:)/,route=>route.abort());
-  await seedLoggedInDashboard(page,{__seedOnce:true,settings:{lang:"es",autoPrices:false}});
+  await seedLoggedInDashboard(page,{__seedOnce:true,settings:{lang:"es",autoPrices:false},...state});
   await page.addInitScript(({platform,methods,options})=>{
-    const plugin={addListener:()=>({remove(){}}),removeAllListeners(){}};
+    const listeners=new Map();
+    const plugin={
+      addListener(name,fn){ listeners.set(name,fn); return Promise.resolve({remove(){listeners.delete(name);}}); },
+      removeAllListeners(){ listeners.clear(); }
+    };
+    // Como en el puente, el evento no transporta el destino. Solo consumeGoto lo entrega.
+    let pending=options.start||"";
+    window.nativeArrivals=[];
+    window.nativeReady=value=>{
+      pending=value;
+      listeners.get("gotoReady")?.({});
+    };
+    if(options.bank) localStorage.setItem("mc_bk_pend",JSON.stringify({u:"e2e-user",t:Date.now()}));
     const calls=window.nativeCalls=[];
     if(options.lock) localStorage.setItem("bio_cred",JSON.stringify({native:true}));
     if(options.pending){
@@ -20,6 +32,16 @@ async function setup(page,platform,options={}){
     }
     for(const name of methods) plugin[name]=async args=>{
       calls.push(name);
+      if(name==="consumeGoto"){
+        const target=pending;
+        pending="";
+        if(target) window.nativeArrivals.push(target);
+        return target?{goto:target}:{};
+      }
+      if(name==="setAlertData"){
+        window.calendarSent=JSON.parse(JSON.stringify(args));
+        return {fired:[]};
+      }
       if(name==="bioVerify"&&options.lock&&!window.allowUnlock) throw new Error("cancel");
       if(name==="saveToDownloads"){
         const files=window.nativeFiles||(window.nativeFiles=[]);
@@ -103,5 +125,70 @@ for(const platform of ["ios","android"]) test("Ajustes nativos · "+platform,asy
     for(const label of [/desbloqueo con huella/i,/Banco del widget/i,/Actualizaciones/i,/Acceso a notificaciones/i])
       await expect(row(label)).toHaveCount(1);
   }
+  expect(errors).toEqual([]);
+});
+
+test("iOS · tocar la víspera abre la ficha y pagar retira solo ese mes",async({page})=>{
+  test.info().annotations.push({type:"own-clock"});
+  await installFixtureClock(page,Date.parse("2026-12-30T10:15:00Z"));
+  const errors=await setup(page,"ios",{},{
+    fixed:[{id:"sample",name:"Fibra de prueba",amount:12.34,day:31,freq:"mes",account:"sabadell"}]
+  });
+  await expect(page.locator(".botnav")).toBeVisible({timeout:30000});
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+  const months=()=>page.evaluate(()=>window.calendarSent?.charges.filter(c=>c.id==="sample").map(c=>c.ym));
+  await expect.poll(months).toEqual(["2026-12","2027-01"]);
+  const row=await page.evaluate(()=>window.calendarSent.charges.find(c=>c.ym==="2026-12"));
+  expect(row.generic.body).toContain("Fibra de prueba");
+  expect(row.generic.body).not.toMatch(/saldo/i);
+  await page.evaluate(id=>{
+    document.dispatchEvent(new Event("visibilitychange"));
+    window.nativeReady("recibo|"+id);
+    document.dispatchEvent(new Event("visibilitychange"));
+  },row.id);
+  const sheet=page.locator('.v4-sheet[data-sheet="recibo"]');
+  await expect(sheet).toBeVisible({timeout:15000});
+  await expect(sheet).toContainText("Fibra de prueba");
+  await sheet.locator('[data-act="pagado"]').click();
+  await sheet.locator('[data-act="a-mano"]').click();
+  await expect(sheet).toHaveCount(0);
+  await expect.poll(months).toEqual(["2027-01"]);
+  expect(await page.evaluate(()=>window.nativeArrivals)).toEqual(["recibo|sample"]);
+  const calls=await page.evaluate(()=>window.nativeCalls);
+  expect(calls).not.toContain("ensureNotifPerm");
+  expect(calls).not.toContain("showNotification");
+  expect(errors).toEqual([]);
+});
+
+for(const cold of [true,false]) test("iOS · banco "+(cold?"en frío con ok":"con confirmación después de visible"),async({page})=>{
+  const token="x".repeat(43), target=cold?"bank|ok":"bank|error|confirm:"+token;
+  const errors=await setup(page,"ios",{bank:true,start:cold?target:""},{
+    __sessionDelayMs:cold?250:0,
+    __cloudRows:{bank_links:[{id:"test",aspsp_name:"Test",status:"active"}]},
+    __cloudFns:{
+      "bank-confirm":{data:{ok:true,aspsp_name:"Test"},error:null},
+      "bank-sync":{data:{ok:true,links:[{aspsp:"Test",ok:true,accounts:[{uid:"a",ok:true,balances:[{type:"ITAV",amount:"25.00"}]}]}]},error:null}
+    }
+  });
+  await expect(page.locator(".botnav")).toBeVisible({timeout:30000});
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  const invoked=name=>page.evaluate(n=>(window.__e2eInvokes||[]).filter(i=>i.name===n).map(i=>i.body),name);
+  if(!cold){
+    await expect.poll(()=>page.evaluate(()=>window.nativeCalls.includes("consumeGoto"))).toBe(true);
+    await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+    expect(await invoked("bank-confirm")).toEqual([]);
+    await page.evaluate(value=>window.nativeReady(value),target);
+    await expect.poll(()=>invoked("bank-confirm")).toEqual([{token}]);
+  }
+  await expect.poll(()=>invoked("bank-sync"),{timeout:15000}).toHaveLength(1);
+  await page.evaluate(()=>document.dispatchEvent(new Event("visibilitychange")));
+  const mark=await page.evaluate(()=>JSON.parse(localStorage.getItem("mc_bk_pend")));
+  if(cold) expect(mark?.ok).toBe(1);
+  else expect(mark).toBeNull();
+  expect(await page.evaluate(()=>window.nativeArrivals)).toEqual([target]);
+  expect(await invoked("bank-confirm")).toEqual(cold?[]:[{token}]);
+  expect(await invoked("bank-sync")).toHaveLength(1);
+  expect(page.url()).not.toContain(token);
   expect(errors).toEqual([]);
 });
