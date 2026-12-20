@@ -331,6 +331,7 @@ const steps = [
   ["ingest-classify", ["node", "tests/ingest-classify.test.mjs"]],
   ["ingest-identity", ["node", "tests/ingest-identity.test.mjs"]],
   ["ingest-handler", ["node", "tests/ingest-handler.test.mjs"]],
+  ["ios-nativa", ["node", "tests/ios-nativa.test.mjs"]],
   ["ingest-atajos-ios", ["node", "tests/ingest-atajos-ios.test.mjs"]],
   ["revo-golden", ["node", "tests/revo-golden.test.mjs"]],
   ["import-hoja", ["node", "tests/import-hoja.test.mjs"]],
