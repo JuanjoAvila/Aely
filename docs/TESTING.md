@@ -2028,3 +2028,13 @@ Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el relo
 Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.mjs` (Gastos → «Todo», ventana desde −Infinity, con una deuda que resta del presupuesto: no cae ni reserva) y `e2e/caidas-273.spec.mjs` (Apuntar con letra Pequeña y seis categorías a 393×727 sin bucle de filas, y el filtro «Todo» con una deuda archivada que restaba), registrado para 02, 04, 14, 17 y `shell.html`. Datos sintéticos.
 
 Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/bancos-caduca-aviso.spec.mjs` siembra Trade Republic con el permiso a 4 días y Sabadell a 40, y comprueba que Cartera avisa solo del primero con «Renovar» (tarjeta `.v4-bank-issues.soon`, umbral `BK_AVISO_CADUCA_DIAS`=7) y que Inicio no dice nada. `supabase/functions/bank-sync/demand-deadline.test.ts` (Deno) fija el reparto de los 60 s de la lectura a demanda entre las cuentas que quedan (`demandAccountDeadline`) y que `index.ts` ya no tiene el tope fijo de 15 s por cuenta.
+
+### Ajustes de iOS y controles Android
+
+Con el bundle recién generado, ejecutar
+    node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
+
+El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. MC_IOS_IPAD=1
+añade dos orientaciones. El CI de Apple comprueba el calendario y las URL con el esquema
+ReceiptTests. Ni WebKit de escritorio ni los dobles validan LocalAuthentication o la entrega
+del sistema.

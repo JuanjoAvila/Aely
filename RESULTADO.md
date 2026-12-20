@@ -26,3 +26,68 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 5. Core Haptics con control por capacidad, tiempos y amplitudes acotados, rampa y reinicio. usage solo diagnóstico, api es la versión mayor de iOS. SIN COMPILAR.
    HECHO 9ac0f1b9c, EXIT 0 de contrato estático y pertenencia al target.
 6. Rojo EXIT 1 en confirmación tras visible. Señal retenida gotoReady antes del primer consumo. El evento no lleva el token. También cubre un toque tardío en un aviso. Sin persistir el token en disco. NO HACE FALTA cambiar bankVueltaAdmite, el puente web ni la apertura de Safari. XCTest de URL SIN COMPILAR.
+   HECHO f64910dc7, EXIT 0. Se ejercitaron el efecto y los validadores reales en VM, sin banco.
+7. Rojo en las cuatro filas de eventos mal etiquetadas y Atajo ausente en WebKit, EXIT 1 en ambos casos. Android de control pasó. Ajustes, bloqueo, permisos, textos y actualización separados por plataforma. En iOS no se ofrece quitar el candado sin autenticarse, ni se abre si falta el puente. El historial común no se modifica, su vista excluye instrucciones de otras plataformas. NO HACE FALTA editar el transporte OTA.
+   HECHO en fuentes. EXIT 0 de ios-nativa y del e2e en seis combinaciones de WebKit. La primera pasada de test:relevant detectó dos fallos en auth-disposal y auth-disposal-fit. Se desacopló el cambio de titular del efecto de autenticación y se leyó getPlatform directamente en las cuatro escrituras de cloud. Al mutar el código mientras se editaba hubo un intento inválido de fit. Las dos repeticiones a fuente estable terminaron con EXIT 0.
+
+## Auditoría completa de detección nativa
+
+Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del módulo de src/modules. Se incluyen accesos directos, isNativePlatform y las decisiones condicionadas por _mcNative. La web sigue con sus rutas anteriores. Safari de iPad se distingue de la app mediante getPlatform.
+
+| Fuente y línea | Android | iOS nativo |
+|---|---|---|
+| shell.html 47 | Marca el arranque nativo | Misma marca |
+| 00 452, 511 | Sentry en android | ios tanto en init como en el evento saneado |
+| 00 2871 | bank-connect con plataforma app | Igual, vuelve por Safari |
+| 00 3108, 3122, 3173, 3193 | Eventos, sesión, sugerencia y beta en android | ios en los cuatro |
+| 00 4264 | Omite prueba HTTP del manifiesto local | Igual |
+| 00 6701–6702 | Busca MiCartera | Siete métodos y listeners de Capacitor |
+| 00 6706 | Ofrece biometría del sistema | Face ID, Touch ID o código |
+| 00 6709 | Comprueba disponibilidad y verifica al activar | Misma secuencia, sin activar al cancelar |
+| 00 6734 | Verifica para desbloquear | Rechazo conserva el candado, también si falta el plugin |
+| 02 405 | Consulta notifAccess | Ausente, sin lectura |
+| 02 417 | Reparación del lector TR | Sin estado de lector, no se muestra |
+| 02 541 | Vista previa sin Web Share | Igual, Compartir por UIKit |
+| 02 561 | PNG a Descargas, permiso y aviso | Hoja con ancla, sin pedir permiso |
+| 02 589 | JSON a Descargas, permiso y aviso | Igual que PNG |
+| 02 2390 | Coordina setEdgeBackEnabled | Ausente |
+| 06 14 | CapacitorHttp para conexión compatible | Igual si existe |
+| 06 304 | Aviso de reconexión de MyInvestor | Aviso local |
+| 06 743 | Notificación de aprobación TR | Sin puente TR, no se habilita esa conexión |
+| 10 80 | Instalador del botón de actualización | Sin botón |
+| 10 1902 | appInfo en revisión beta | Sin revisión ni appInfo |
+| 10 2727 | Buscar actualización manual | No se ofrece |
+| 10 2784 | Estado del permiso del lector | Ausente |
+| 10 2826 | Versión del APK | Solo versión integrada |
+| 10 3152 | Sin guía de Atajo | Guía con sesión y nube |
+| 10 3175 | Preferencias de lectura y permisos | Sin métodos, sección ausente |
+| 10 3243 | Elegir banco del widget | Oculto |
+| 10 3295 | Actualizaciones y ayuda del widget | Ocultas |
+| 10 3395 | Explica canal beta | Selector y explicación ocultos, se conserva el banco de pruebas |
+| 10 3499 | Ayuda del lector en Android | Sin lector, mcIsIOS ya lo excluye |
+| 11 685 | beginWidgetRead al sincronizar | Sin contrato de widget |
+| 11 1389 | Aviso de banco caído | Aviso local con destino |
+| 11 1536 | Sesión TR caducada | Sin conexión nativa TR |
+| 11 1550 | Sesión MI caducada | Aviso local con destino |
+| 11 1887 | consumeBankSyncPing | Ausente |
+| 11 1964 | bankNotif desde lector | Listener inerte, baja al desmontar |
+| 11 2067 | Destino de APK | Descarta destinos de actualización |
+| 11 2124 | consumeGoto al montar y al volver | También al recibir gotoReady |
+| 11 2167 | URL para cambiar el canal | No cambia canal ni instala |
+| 11 3180 | Permiso al montar y comprobación del lector | Sin petición en frío |
+| 11 3214 | setNotifPrefs | Ausente |
+| 11 3224 | setIngestUrl del lector | Ausente, enlace manual del Atajo |
+| 11 3262 | Versión de widget | Ausente |
+| 11 3317 | updateWidget | Ausente |
+| 11 3481 | Sella y avisa también la víspera | Programa con sesión, no duplica la víspera por JS |
+| 11 3579 | Empuja incluso bloqueado | Se omite el segundo envío |
+| 11 3618 | Umbral de presupuesto | Notificación local tras entrar |
+| 12 10, 15, 17 | Inicializa nativo y gesto Android | Nativo sin setEdgeBackEnabled |
+| 12 67 | HTTP nativo si está | Disponible, OTA desactivado |
+| 12 146 | Clave de OTA | Sin clave, sin OTA |
+| 12 318, 323 | Avisos y destino de actualización | Sin origen de aviso de actualización |
+| 12 377 | syncOtaState | Método ausente |
+| 12 526 | appInfo e installApk | Ambos ausentes |
+| 12 591 | Sin service worker en app | Igual |
+
+El cierre de sesión añade en 11 una limpieza del calendario iOS. Los listeners extra son los de JSExport.swift, no se simula la recepción de pagos. La clase nativa de actualización no se usa como detector de iOS.

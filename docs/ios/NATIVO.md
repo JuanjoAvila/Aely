@@ -6,16 +6,17 @@
   casa con `@capacitor/core` 6.2.1. Por eso los pasos de iOS usan
   `npx -y -p @capacitor/cli@6.2.1 cap …`. Android sigue con su CLI y no cambia.
 - `@capacitor/ios` 6.2.1, la misma versión que el core del lock. Plugins iOS: `@capacitor/app`
-  y `@capgo/capacitor-updater`. Los propios (MiCartera, TradeRepublic, AelyHaptics) son solo Java:
-  en iOS no existen.
-- `Info.plist`: nombre «Aely», solo vertical en iPhone y ningún permiso de uso. El AppIcon de
-  1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
+  y @capgo/capacitor-updater. FuvyViewController registra MiCartera y AelyHaptics al cargar
+  Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
+- Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
+  banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
+- El AppIcon de 1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
 - `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
     `Aely-<versión>-sin-firmar.ipa` (30 días). Corta si el binario no es arm64, si falta el iPad
     o si el bundle web no lleva sellada la versión de `VERSION`.
-  - `simulador`: compila para simulador, abre la app en un iPad simulado y sube dos capturas
+  - `simulador`: compila para simulador, ejecuta el esquema ReceiptTests, abre la app en un iPad simulado y sube dos capturas
     (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
   - `recorrido`: crea en el runner un target de pruebas de interfaz (`ios/UITests/`, que no está
     en el proyecto Xcode y por eso nunca entra en el .ipa), hace el alta sin cuenta, apunta un
@@ -47,27 +48,22 @@ Sign in with Apple y Apple Pay/Wallet.
 (99 USD al año), certificado de distribución, App ID `com.micartera.app` y perfil de
 aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFlight o App Store Connect.
 
-## Riesgos en JS (sin arreglar; en iOS `isNativePlatform()` es true)
-Los plugins propios se leen con `&&` y dan null en iOS. No rompen, pero esa función no estará:
-- MiCartera: `src/modules/00-core.js:5704`, `src/modules/12-boot.js:138`, `:310`, `:369`, `:516`
-  (OTA keyId, canal, avisos de APK).
-- TradeRepublic: `src/modules/06-sync-brokers.js:369`, `:474`. TR por APK no existe en iOS.
-- AelyHaptics: `src/modules/02-ui-shared.js:958`, `:975`, `src/modules/04-tab-gastos.js:3323`.
-Código que trata «nativo» como «Android»:
-- `src/modules/00-core.js:2418`, `:2467`, `:2487` mandan `platform:'android'`, y `:294` manda
-  Sentry `environment:"android"`.
-- `src/modules/00-core.js:2238`: vuelta del banco por `micartera://`. iOS no tiene registrado
-  ese esquema (`CFBundleURLTypes`), así que la vuelta no llegaría a la app.
-- `src/modules/12-boot.js:10`/`:15` (`_mcNative`), `:315` y `:498`: avisos de «actualiza el APK».
-- `src/modules/10-app-components.js:3221`, `src/modules/11-app-main.js:1926`: los textos del canal
-  beta dicen «app Android».
-- `src/modules/00-core.js:3524` y `06-sync-brokers.js:14`, `12-boot.js:59` (CapacitorHttp): existe en iOS.
-- `capacitor.config.json` solo fija `androidScheme`. En iOS el origen es `capacitor://localhost`:
-  hay que revisar CORS de Supabase y de los bancos.
-- OTA en iOS: sin el plugin MiCartera no hay `otaKeyId`, así que `mcOtaOpts` baja el zip de Pages
-  SIN comprobar firma (solo checksum del propio manifiesto). Y baja solo al arrancar: si el bundle
-  publicado es más nuevo que el del .ipa, sale «Nueva versión» y tocarla cambia la app al bundle
-  publicado, que puede no llevar los arreglos de iOS (visto el 4/12/2026: .ipa 4.26.274, Pages 4.26.279).
+## Comportamiento nativo y límites
+
+- Los siete métodos de MiCartera se declaran en MiCarteraPlugin.swift. Para diferenciar la
+  app de Safari se usa mcNativeIOS(). mcIsIOS() también detecta navegadores en iPad.
+  La presencia del puente no implica acceso a APK, lector, widget ni gesto de Android.
+- El sistema admite Face ID, Touch ID o el código configurado. Compartir recibe PNG o JSON
+  y elige el destino. El motor háptico se consulta por capacidad.
+- LocalAlerts sustituye los avisos de recibos en serie. El calendario se reconstruye al
+  actualizar la app abierta. Sin abrirla solo se ejecutan las solicitudes ya entregadas al
+  sistema. Los cambios hechos desde otro dispositivo requieren sincronizar esta copia.
+- El delegado de la app deja el destino del aviso o del banco hasta consumeGoto.
+  gotoReady avisa de una llegada tardía, sin llevar datos bancarios en el evento.
+- El esquema ReceiptTests ejecuta las mismas fuentes puras que App, sin anfitrión.
+  Ver docs/TESTING.md y el informe de integración para distinguir pruebas en Windows y Apple.
+- El origen local es capacitor://localhost. CapacitorHttp está disponible. Las versiones
+  se instalan con un binario nuevo.
 - La letra (`zoom` en body): el WebKit de iOS 18.5 no multiplica `dvh` por el zoom, al revés que
   Chromium y el WebKit de escritorio. Lo que compense el zoom dividiendo un `dvh` sale mal en iOS;
   la altura de `.app` ya va en % allí (`src/shell.html`, bloque `@supports (-webkit-touch-callout)`).

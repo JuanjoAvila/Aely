@@ -449,7 +449,7 @@ function mcSesionRow(kind, ev){
 function mcSentryEvent(ev){
   if(!ev) return null;
   // Se reconstruye el sobre: una lista negra dejaba escapar breadcrumbs, contextos, URLs y vars.
-  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?"android":"web"};
+  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?(mcNativeIOS()?"ios":"android"):"web"};
   if(/^[a-f0-9]{32}$/.test(ev.event_id||"")) out.event_id=ev.event_id;
   const types=["Error","TypeError","RangeError","ReferenceError","SyntaxError","URIError","EvalError"];
   const values=ev.exception&&ev.exception.values;
@@ -508,7 +508,7 @@ function mcInitSentry(){
     Sentry.init({
       dsn: CONFIG.SENTRY_DSN,
       release: "mi-cartera@"+CONFIG.APP_VERSION,
-      environment: (typeof _mcNative!=="undefined"&&_mcNative) ? "android" : "web",
+      environment: (typeof _mcNative!=="undefined"&&_mcNative)?(mcNativeIOS()?"ios":"android"):"web",
       tracesSampleRate: 0,
       sendDefaultPii: false,
       autoSessionTracking: false,
@@ -3109,7 +3109,7 @@ const cloud = (function(){
           message:safe.message.slice(0,500),
           detail:safe.detail?String(safe.detail).slice(0,2000):null,
           app_version:CONFIG.APP_VERSION,
-          platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+          platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
         });
       }catch(e){}
     },
@@ -3123,7 +3123,7 @@ const cloud = (function(){
       if(!rows.length) return true;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return false;
-      const plat=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web';
+      const plat=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web';
       const {error}=await sb.from('app_events').insert(rows.map(function(r){
         return {user_id:session.user.id, email:null, kind:r.kind, message:r.message, detail:r.detail, app_version:CONFIG.APP_VERSION, platform:plat};
       }));
@@ -3174,7 +3174,7 @@ const cloud = (function(){
         message:s.slice(0,500),
         detail:s.length>500?s.slice(0,2000):null,
         app_version:CONFIG.APP_VERSION,
-        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       });
       if(error) throw error;
     },
@@ -3194,7 +3194,7 @@ const cloud = (function(){
         message:String(p.summary||"").slice(0,500),
         detail:JSON.stringify(p).slice(0,2000),
         app_version:CONFIG.APP_VERSION,
-        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       });
       if(error) throw error;
     },
@@ -6759,7 +6759,7 @@ const bio = {
     if(nat){
       const r=await nat.bioAvailable();
       // El mensaje es una clave de LANG: `errTxt` la enseña en el idioma de la app.
-      if(!r || !r.available) throw new Error("au_bio_need");
+      if(!r || !r.available) throw new Error(mcNativeIOS()?"ios_bio_need":"au_bio_need");
       await nat.bioVerify();                       // pide la huella YA, como el create() de WebAuthn
       store.set("bio_cred", { native:true });
       return true;
@@ -6781,7 +6781,7 @@ const bio = {
     const c = store.get("bio_cred"); if(!c) return true;
     if(c.native){
       const nat=natPlugin();
-      if(!nat) return true;   // candado nativo pero sin plugin (no debería pasar): no dejar la app inaccesible
+      if(!nat){ if(mcNativeIOS()) throw new Error("lk_failed"); return true; }
       await nat.bioVerify();
       return true;
     }

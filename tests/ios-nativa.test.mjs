@@ -43,7 +43,12 @@ for (const platform of ["ios","android","web"]) {
     ctx.nat.bioVerify = async () => { throw Error("cancel"); };
     await assert.rejects(ctx.bio.unlock(), /cancel/);
     ctx.nat.bioAvailable = async () => ({available:false});
-    await assert.rejects(ctx.bio.enable(), /au_bio_need/);
+    await assert.rejects(ctx.bio.enable(), platform==="ios"?/ios_bio_need/:/au_bio_need/);
+    if(platform==="ios"){
+      delete ctx.window.Capacitor.Plugins.MiCartera;
+      await assert.rejects(ctx.bio.unlock(),/lk_failed/);
+      ctx.window.Capacitor.Plugins.MiCartera=ctx.nat;
+    }
     vm.runInContext(slice(main,"// APK alpha22: noti","// PUNTO 5 ·"),ctx);
     assert.equal(typeof ctx.listeners.bankNotif,"function");
     ctx.cleanup();
@@ -74,7 +79,10 @@ assert.match(plist, /<key>NSFaceIDUsageDescription<\/key>\s*<string>[^<]+/);
 inTarget("InfoPlist.strings","Resources");
 for (const lang of ["es","en","ca"]) {
   const name = lang+".lproj/InfoPlist.strings";
-  assert.ok(pbx.includes("path = "+name+";"));
+  const file=pbx.split("\n").find(l=>l.includes("path = "+name+";"))?.trim().split(" ")[0];
+  const variant=slice(pbx,"/* InfoPlist.strings */ = {\n\t\t\tisa = PBXVariantGroup;", "\n\t\t};");
+  assert.ok(file && variant.includes(file+" /* "+lang+" */,"));
+  assert.ok(slice(pbx,"knownRegions = (",");").includes("\n\t\t\t\t"+lang+","));
   assert.match(read(ios+name),/NSFaceIDUsageDescription.*Face ID/);
 }
 assert.equal(swift.match(/LAContext\(\)/g).length,2);
@@ -93,6 +101,11 @@ for (const platform of ["ios","android","web"]) {
     fixedPagadoFuera:()=>false,cobradoAdelantado:()=>false,accOf:()=>"",dayIn:e=>e.day,occAmountIn:()=>12,
     calendarDay:"",CURLANG:"ca",DISP:{},mcSandbox:()=>false,eur:String,t:k=>"ca."+k,tf:k=>"ca."+k
   });
+  const ref={current:null};
+  ctx.useRef=()=>ref;
+  const owner=slice(main,"const alertOwner=useRef","// Calendario de cargos del mes");
+  vm.runInContext("{"+owner+"}",ctx);
+  assert.equal(ctx.calls.filter(([m])=>m==="setAlertData").length,0);
   const calendar=slice(main,"const alertCalendar=useMemo","// Avisos de presupuesto");
   vm.runInContext(calendar,ctx);
   await new Promise(resolve=>setImmediate(resolve));
@@ -105,6 +118,8 @@ for (const platform of ["ios","android","web"]) {
     assert.ok(cal.charges.some(c=>c.ym==="2027-01"&&c.day===1));
     ctx.uid=null;
     ctx.calls.length=0;
+    vm.runInContext("{"+owner+"}",ctx);
+    assert.ok(ctx.calls.some(([m,c])=>m==="setAlertData"&&c.signedOut&&c.charges.length===0));
     vm.runInContext("{"+calendar+"}",ctx);
     assert.ok(!ctx.calls.some(([m,c])=>m==="setAlertData"&&c.charges.length));
   }
@@ -178,4 +193,27 @@ for (const platform of ["ios","android","web"]) {
   await settle();
   assert.equal(ctx.listeners.gotoReady,undefined);
 }
+inTarget("BankReturn.swift","Sources","ReceiptTests");
+assert.ok(read(ios+"AppDelegate.swift").includes("bankReturn(url)"));
 assert.match(plist, /CFBundleURLTypes[\s\S]+CFBundleURLSchemes[\s\S]+<string>micartera<\/string>/);
+
+for(const platform of ["ios","android","web"]){
+  const ctx=env(platform),rows=[];
+  Object.assign(ctx,{_mcNative:platform!=="web",CONFIG:{APP_VERSION:"test",SENTRY_DSN:"test"},
+    mcLogEvent:()=>({message:"test"}),mcLogText:String,mcSesionRow:()=>({}),mcBetaLog:()=>({}),
+    mcLogCode:()=>"",sb:{auth:{getSession:async()=>({data:{session:{user:{id:"test"}}}})},
+      from:()=>({insert:async row=>{rows.push(...[row].flat());return {};}})},
+    Sentry:{init:options=>{ctx.init=options;}}});
+  vm.runInContext("this.events={"+slice(core,"async logEvent(kind,","/* MÉTRICAS DE USO")+
+    slice(core,"async feedback(text)","// Panel del admin:") + "};",ctx);
+  await ctx.events.logEvent("error","test");
+  await ctx.events.logSesion("test",[{}]);
+  await ctx.events.feedback("test");
+  await ctx.events.betaReport({});
+  assert.deepEqual(rows.map(r=>r.platform),Array(4).fill(platform));
+  vm.runInContext(slice(core,"function mcSentryEvent(","var _mcSentryReady")+
+    slice(core,"var _mcSentryReady","/* ---------- Categorías"),ctx);
+  ctx.mcInitSentry();
+  assert.equal(ctx.init.environment,platform);
+  assert.equal(ctx.mcSentryEvent({}).environment,platform);
+}

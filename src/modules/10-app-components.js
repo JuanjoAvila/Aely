@@ -43,6 +43,7 @@ function useUpdates(){
   };
   const [otaReady,setOtaReady]=useState(readOta);
   useEffect(function(){
+    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     const h=function(){ setOtaReady(readOta()); };
     window.addEventListener("mc-ota-ready", h);
     if(window._mcRestoreOtaPending) window._mcRestoreOtaPending();
@@ -94,6 +95,7 @@ function useUpdates(){
     }).catch(function(e){ if(showToast) showToast(errTxt(e)); });
   };
   const otaDownloaded=!!(window._mcOtaReady&&window._mcOtaReady.id);
+  if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return {updateReady:false,otaReady:false,otaDownloaded:false,apkUpd:null};
   return { updateReady:updateReady, otaReady:otaReady, otaDownloaded:otaDownloaded, apkUpd:apkUpd, applyUpdate:applyUpdate, installApk:installApk };
 }
 
@@ -117,8 +119,8 @@ function LockScreen({onUnlock}){
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
     React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
-    React.createElement("button",{style:btn,onClick:tryUnlock},t("lk_unlockbtn")),
-    React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
+    React.createElement("button",{style:btn,onClick:tryUnlock},t(mcNativeIOS()?"ios_lk_unlockbtn":"lk_unlockbtn")),
+    !mcNativeIOS() && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
 }
 
@@ -172,8 +174,8 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!e.repeat) submit();
   };
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
-    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t("au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(mcNativeIOS()?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t(mcNativeIOS()?"ios_au_bio_en":"au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
   };
   const stop=function(e){ e.stopPropagation(); };
   const sendReset=function(){
@@ -209,7 +211,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
         React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"16px"}},(session.user.email||"")),
         bio.supported()
-          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t("au_bio_off"):t("au_bio_on"))
+          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t(mcNativeIOS()?"ios_au_bio_off":"au_bio_off"):t(mcNativeIOS()?"ios_au_bio_on":"au_bio_on"))
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
@@ -1645,7 +1647,7 @@ function useProdVersion(){
   const [prod,setProd]=useState(typeof _mcProdVerLast!=="undefined"&&_mcProdVerLast&&_mcProdVerLast.version||null);
   const [revision,setRevision]=useState(0);
   useEffect(function(){
-    if(!window._mcProdVersion) return;
+    if(!window._mcProdVersion||mcNativeIOS()) return;
     let vivo=true;
     const refresh=function(){
       if(document.visibilityState==="hidden") return;
@@ -2495,6 +2497,8 @@ function WhatsNew({onClose, showToast, set, state}){
   const shown=notes.slice(0, RELEASE_NOTES_MAX);
   const older=notes.length>RELEASE_NOTES_MAX ? notes.slice(RELEASE_NOTES_MAX) : [];
   const [showOlder,setShowOlder]=useState(false);
+  // El histórico es común. En la nativa no se ofrecen instrucciones para instalar otra app.
+  const visible=function(text){ return !mcNativeIOS()||!/\b(?:android|apk)\b|lector de (?:avisos|notificaci)|notification reader|permitir instalar/i.test(text); };
   const list=showOlder ? notes : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
     React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
@@ -2508,12 +2512,13 @@ function WhatsNew({onClose, showToast, set, state}){
          las novedades, no salía con el .8» (2026-07-26). Se casa por base, como ya hacía la
          checklist de beta (`betaChecklist`), y se enseña el número REAL que lleva puesto. */
       const open=openV===r.v, cur=r.v===mcVerBase(CONFIG.APP_VERSION);
+      if(!visible(rnT(r.t))) return null;
       return React.createElement("div",{key:r.v,style:card(cur)},
         React.createElement("button",{style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,width:"100%",background:"none",border:"none",color:"var(--text)",padding:0,cursor:"pointer",textAlign:"left"},onClick:function(){ setOpenV(open?null:r.v); }},
           React.createElement("span",{style:{fontWeight:800,fontSize:14}},"v"+(cur?CONFIG.APP_VERSION:r.v)+(cur?" · "+t("wn_current")+" ✓":"")),
           React.createElement("span",{style:{color:"var(--muted-2)",fontSize:11.5,flex:"0 0 auto"}},r.d+(open?" ▴":" ▾"))),
         React.createElement("div",{style:{fontWeight:700,fontSize:13,margin:"5px 0 "+(open?"7px":"0"),color:cur?"var(--mint)":"var(--muted)"}},rnT(r.t)),
-        open && rnItems(r).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
+        open && rnItems(r).filter(visible).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
       );
     }),
     older.length>0 && !showOlder && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:4},onClick:function(){ setShowOlder(true); }},
@@ -2620,8 +2625,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
   const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
-    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t("au_bio_en")); })
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(mcNativeIOS()?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t(mcNativeIOS()?"ios_au_bio_en":"au_bio_en")); })
       .catch(function(e){ showToast(errTxt(e)); });
   };
   const doSignOut=function(){
@@ -3075,7 +3080,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
     /* Y solo en iPhone/iPad: en el Chrome de Android también falta el puente y salía «Atajo de iPhone»
        a quien no tiene iPhone (08/12, app vacía). En la app de Android no sale porque hay plugin. */
-    !natPlugin() && mcIsIOS() && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
+    (mcNativeIOS()||(!natPlugin()&&mcIsIOS())) && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
       React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
         const urlP=cloud.getIngestToken().then(function(enNube){
           const tok=enNube||mcRandomToken();
@@ -3166,6 +3171,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         nat.setNotifPrefs && fila("trnotif","🔔",t("st_trnotif"),t("st_trnotif_hint"),function(){ setS({trNotifyConfirm:!on}); },sw(on))
       );
     })(),
+    !mcNativeIOS() &&
     natPlugin() && grp("widget","💳",t("st_widget_bank"),"widget banco bank cuenta tarjeta puedes gastar",null,
       React.createElement("select",{className:"af-in","aria-label":t("st_widget_bank"),value:widgetBankAccounts(state).some(function(a){ return a.ent===(state.settings||{}).widgetBank; })?(state.settings||{}).widgetBank:"",onChange:function(e){ setS({widgetBank:e.target.value}); }},
         [""].concat(Array.from(new Set(widgetBankAccounts(state).map(function(a){ return a.ent; })))).map(function(e){ return React.createElement("option",{key:e,value:e},e?entOf(e).label:t("st_widget_auto")); })
@@ -3218,6 +3224,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
     ),
+    !mcNativeIOS() &&
     natPlugin() && grp("updates","⬇️",t("st_updates"),"actualizar update version apk buscar widget",
       apkVer ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer}) : tf("st_ver_web",{v:CONFIG.APP_VERSION}),
       row("upd","⬇️",t("st_update"),
@@ -3240,7 +3247,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       // Huella y cerrar sesión volvieron aquí (2026-07-18): con el rediseño solo existían
       // dentro del AuthPanel, al que ya no se llegaba estando logueado.
       bio.supported()
-        ? row("biolock","◎",bioOn?t("au_bio_off"):t("au_bio_on"),null,toggleBio, sw(bioOn))
+        ? row("biolock","◎",bioOn?t(mcNativeIOS()?"ios_au_bio_off":"au_bio_off"):t(mcNativeIOS()?"ios_au_bio_on":"au_bio_on"),null,toggleBio, sw(bioOn))
         : React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}}, t("au_nobio")),
       row("helpai","✨",t("help_remote_setting"),null,function(){
         var enabled=!!(state.settings&&state.settings.helpAiOk);
@@ -3295,9 +3302,10 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{className:"set-card",style:{borderColor:"var(--blue)"}},
         React.createElement("div",{className:"sc-title"},"🧪 Pruebas"),
         (function(){
-          const beta=(typeof mcChannel==="function") && mcChannel()==="beta";
+          const canal=typeof mcOtaApagado!=="function"||!mcOtaApagado();
+          const beta=canal && (typeof mcChannel==="function") && mcChannel()==="beta";
           return React.createElement(React.Fragment,null,
-            row("chan", beta?"🚧":"📦", beta?"Canal: BETA (pruebas)":"Canal: estable", null, function(){
+            canal && row("chan", beta?"🚧":"📦", beta?"Canal: BETA (pruebas)":"Canal: estable", null, function(){
               askConfirm({
                 title: beta?"¿Volver al canal estable?":"¿Pasar este móvil al canal beta?",
                 sub: beta
@@ -3314,7 +3322,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
                 if(window._mcApplyChannelBundle) window._mcApplyChannelBundle({showToast:showToast});
               });
             }, sw(beta)),
-            React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
+            canal && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
               // El canal SOLO manda en la app Android: en el navegador la versión la sirve Pages
               // (= main = producción) y el OTA de Capgo ni existe. Decirlo aquí evita quedarse
               // esperando una beta que no puede llegar (confusión real del 2026-07-24).
@@ -3368,7 +3376,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         })()
       )
     ),
-    betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
+    !mcNativeIOS() && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
     hojaOpen && ReactDOM.createPortal(React.createElement(SheetImport,{state:state,set:set,showToast:showToast,goGastos:goGastos,onClose:function(){ setHojaOpen(false); }}), document.body),
     // Allow-list = bancos OB conectados (misma regla que antes desde Mis bancos).
     histOpen && ReactDOM.createPortal(React.createElement(BankHistoryImport,{
@@ -3395,7 +3403,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
       "Fuvy · "+(apkVer
         ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
-        : ("v"+CONFIG.APP_VERSION))+((typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
+        : ("v"+CONFIG.APP_VERSION))+((!mcNativeIOS()&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
   );
 
 }
