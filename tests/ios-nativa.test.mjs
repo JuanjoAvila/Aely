@@ -250,6 +250,10 @@ for (const platform of ["ios","android","web"]) {
   assert.equal(edited.length,1);
   assert.equal(edited[0].day,3);
   assert.match(edited[0].generic.body,/15[.,]85/);
+  vm.runInNewContext("DISP.oculto=true",c);
+  const hidden=rows()[0].generic.body;
+  assert.match(hidden,/••••/);
+  assert.doesNotMatch(hidden,/15[.,]85/);
   state.fixed=[];
   assert.equal(rows().length,0);
 }
@@ -492,6 +496,24 @@ for(const platform of ["ios","android","web"]){
       assert.equal(shown.length<items.length,platform==="ios",version+" "+lang+" lector o saldo de la víspera");
       if(version==="4.26.284"&&platform==="ios")assert.doesNotMatch(shown.join(" "),/reading notices|leer los avisos|llegir els avisos/i);
     }
+    // Probar también el histórico anterior a los textos traducidos. Abrir la
+    // tarjeta de una en una evita depender del límite de versiones visibles.
+    for(const note of notes){
+      ctx.RELEASE_NOTES=[note];
+      ctx.open=note.v;
+      const text=ctx.WhatsNew({}).filter(v=>typeof v==="string");
+      const bullets=text.filter(v=>v.startsWith("• ")).map(v=>v.slice(2));
+      if(platform!=="ios"){
+        assert.deepEqual(bullets,Array.from(ctx.rnItems(note,lang)),platform+" "+note.v+" "+lang);
+        continue;
+      }
+      const history=text.join("\n");
+      const label=note.v+" "+lang;
+      assert.doesNotMatch(history,/\b(Android|APKs?|OTA|widgets?)\b|Google (Play|Pay|Wallet)|permitir instalar|acceso a notificaciones|notification access|accés a notificacions/i,label);
+      assert.doesNotMatch(history,/carpeta Descargas|se descarga igualmente|canal de pruebas|avisos? de update|toca para actualizar|Buscar actualización|app se actualiza sola/i,label);
+      assert.doesNotMatch(history,/notificación de Trade Republic|Apuntar aquí mis gastos de TR|conectar Trade Republic|activar el apunte de Trade Republic/i,label);
+      if(text.includes("v"+note.v))assert.ok(bullets.length,"tarjeta vacía "+label);
+    }
   }
 }
 
@@ -588,18 +610,21 @@ for(const platform of ["ios","android","web"]){
       return ReactDOM.createPortal(React.createElement("pre",data),Object.prototype.hasOwnProperty.call(row,key),text);
     }
     function parseFile(text){ return JSON.parse(text); }
+    function shareReply(result){ return Promise.resolve(result); }
+    function shadow(Promise){ return Promise.resolve(7); }
     function local(JSON,ReactDOM,Object){
       return [JSON.stringify(1),JSON.parse("2"),ReactDOM.createPortal(),Object.prototype.hasOwnProperty.call({},"value")];
     }`;
-  const aliases=["_RcP","_Js","_Jp","_has"];
+  const aliases=["_RcP","_Js","_Jp","_has","_Pr"];
   const output=await make(app,transform)(app);
   const vendor=await make(app,transform)("/* ReactDOM */"+app);
   const taken=await make("let "+aliases.join(",")+";"+app,transform)(app);
   for(const name of aliases){
     assert.ok(output.includes("function "+name+"("),name+" en el monolito");
+    assert.ok(output.split(name+"(").length>=3,name+" se usa además de declararse");
     assert.ok(!vendor.includes(name)&&!taken.includes(name),"respeta proveedor y nombre ocupado "+name);
   }
-  const context=vm.createContext({React:{createElement:(_,row)=>row},ReactDOM:{},JSON:{}});
+  const context=vm.createContext({React:{createElement:(_,row)=>row},ReactDOM:{},JSON:{},Promise});
   vm.runInContext(output,context);
   // Instrumentación instalada después del arranque. Debe ver los argumentos completos.
   const calls=[];
@@ -615,6 +640,10 @@ for(const platform of ["ios","android","web"]){
   assert.deepEqual(calls,["stringify","parse","createPortal"]);
   assert.equal(context.preview(row,"other")[1],false);
   assert.throws(()=>context.parseFile("{"),SyntaxError);
+  const pending=Promise.resolve({cancelled:true});
+  assert.equal(context.shareReply(pending),pending,"preservar la promesa del puente");
+  assert.deepEqual(await context.shareReply({then:done=>done({ok:true})}),{ok:true});
+  assert.equal(context.shadow({resolve:n=>2*n}),14);
   const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
   assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
 }

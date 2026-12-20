@@ -277,3 +277,11 @@ HECHO 15b8060d4. El recorrido del bundle normal pasó 28/28 con EXIT 0, siete ca
 En 15b8060d4 la prueba de peso dio EXIT 1 con 628.196 B comprimidos y reserva de publicación. La nueva comprobación de empaquetado también dio EXIT 1. Se extiende la técnica de React.createElement en scripts/minify-html.mjs a los portales, la serialización y lectura JSON y la consulta de propiedades propias. Cada llamada conserva el método vigente, el receptor y los argumentos. Si el nombre está ocupado se deja intacto. Se mantiene la configuración de esbuild, sin renombrar identificadores ni modificar el límite o los proveedores. El calendario de Android sigue calculando avisos incluso sin filas devueltas por el puente.
 
 EXIT 0 en ios-nativa, presupuesto-rendimiento y updates. Con el mismo build y reserva se midieron 2.246.656 B minificados y 627.500 B gzip, 212 B de margen. Comprobados datos heredados, errores de parseo, instrumentación tardía y nombres locales. La repetición con MC_IOS_MINIFICADO=1 verificó que cada navegación recibió la copia minificada y terminó 28/28 con EXIT 0.
+
+HECHO 3936a2121.
+
+### Punto 7 · Todas las versiones de Novedades
+
+En 3936a2121, una comprobación de las 395 versiones abrió en iOS una viñeta de la 4.16.0 que prometía apuntar pagos por Google Pay. EXIT 1. También quedaban referencias a la carpeta Descargas, la lectura de TR, el canal de pruebas y la descarga de actualizaciones. El componente contrasta el original y la traducción sin cambiar las notas. En español, inglés y catalán quedan 359 versiones con 1.007 viñetas en la vista iOS. Android y web conservan todas las viñetas en el mismo orden por versión. Se comprobó también que el ojo de Plan oculta los importes del texto programado.
+
+El empaquetado comparte también Promise.resolve. La prueba roja dio EXIT 1. Se comprobó que la promesa nativa conserva su identidad y que sigue funcionando un objeto con método then. EXIT 0 en ios-nativa, novedades-idiomas, novedades-vinnetas, release-notes-max, tr-login-v2, updates, build, test:syntax, i18n-keys y presupuesto-rendimiento. Con la reserva sintética, 2.245.200 B minificados y 627.448 B gzip, 264 B bajo el límite. La batería de siete recorridos se repitió entera después de estos cambios. EXIT 0, 28/28 sobre el build y 28/28 sobre la copia minificada, en ambos casos con un solo worker.
