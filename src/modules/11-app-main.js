@@ -2128,7 +2128,7 @@ function App(){
     // En iOS Safari puede entregar la URL DESPUÉS de visible. Suscribir antes de leer
     // cubre también un toque en un aviso con la página ya en primer plano.
     let ready;
-    if(typeof mcNativeIOS==="function"&&mcNativeIOS()&&nat.addListener){
+    if(mcIsIOS("native")&&nat.addListener){
       try{ ready=Promise.resolve(nat.addListener("gotoReady",pull)); ready.catch(function(){}); }catch(e){}
     }
     pull();
@@ -3190,7 +3190,7 @@ function App(){
   // App Android: pide el permiso de notificaciones (Android 13+) una sola vez al arrancar.
   useEffect(function(){
     const nat=natPlugin();
-    if(nat && !mcNativeIOS() && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
+    if(nat && !mcIsIOS("native") && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
     // Aviso si el lector de gastos TR perdió el acceso a notificaciones (se pierde al
     // desinstalar/reinstalar y el gasto NO llega — bug Consum 2026-07-06). Arreglo en Ajustes.
     if(nat && nat.notifAccess){ try{ nat.notifAccess().then(function(r){ if(r&&r.granted===false) showToast(t("na_toast")); }).catch(function(){}); }catch(e){} }
@@ -3446,10 +3446,10 @@ function App(){
   const alertOwner=useRef(null);
   // La identidad y el dueño de la cartera pueden ser distintos al compartir datos.
   // Solo se compara la pareja en memoria. Al puente no se envía ninguno de los dos.
-  const alertDataOwner=uid&&mcNativeIOS()&&!mcSandbox()?mcDataUidDe(uid):null;
+  const alertDataOwner=uid&&mcIsIOS("native")&&!mcSandbox()?mcDataUidDe(uid):null;
   const alertAccount=alertDataOwner&&mcLocalEsDeDatos(state,uid,alertDataOwner)?uid+"|"+alertDataOwner:null;
   useEffect(function(){
-    if(!mcNativeIOS()||mcSandbox()) return;
+    if(!mcIsIOS("native")||mcSandbox()) return;
     if((alertOwner.current&&alertOwner.current!==alertAccount)||(alertDataOwner&&!alertAccount)){
       const bridge=natPlugin();
       if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
@@ -3463,7 +3463,8 @@ function App(){
     // calendario es del mes de MAÑANA, y con el del mes en curso el alquiler o la cuota del
     // día 1 no avisaban nunca (f860b). Ese día se manda el mes siguiente, sin nada cobrado aún.
     const sig=totals.today===new Date(totals.curYear,totals.curMonth,0).getDate();
-    const ios=typeof mcNativeIOS==="function"&&mcNativeIOS();
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    const ios=!!(cap&&cap.getPlatform&&cap.getPlatform()==="ios");
     const month=function(sig){
       const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
       const ym=cy+"-"+String(cm).padStart(2,"0");
@@ -3659,7 +3660,7 @@ function App(){
   useEffect(function(){
     if(state.onboarded===false||locked) return;
     // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
-    if(typeof mcNativeIOS==="function"&&mcNativeIOS()&&(!alertAccount||showAuth)) return;
+    if(typeof alertCalendar!=="undefined"&&alertCalendar.ios&&(!alertAccount||showAuth)) return;
     const bs=dashboardBudgetStats(state);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
@@ -3680,7 +3681,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof mcNativeIOS==="function"&&mcNativeIOS()&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){

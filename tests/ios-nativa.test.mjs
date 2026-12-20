@@ -35,7 +35,8 @@ function env(platform) {
     store:{get:k=>values.get(k), set:(k,v)=>values.set(k,v)}, navigator:{}, location:{protocol:"https:"},
     window:{ Capacitor:{ getPlatform:()=>platform, isNativePlatform:()=>platform!=="web",
       Plugins:platform==="web"?{}:{MiCartera:nat} } }, uid:"test", useEffect:fn=>{const off=fn();if(off)ctx.cleanup=off;} });
-  vm.runInContext(slice(core, "function natPlugin()", "/* UNA SOLA AUTORIZACIÓN") + "\nthis.bio=bio;",ctx);
+  vm.runInContext(slice(core,"var _mcIOS=null;","try{ if(mcIsIOS())")+
+    slice(core, "function natPlugin()", "/* UNA SOLA AUTORIZACIÓN") + "\nthis.bio=bio;",ctx);
   vm.runInContext(slice(core,"function mcLocalEsDeDatos(","/* Lo último que este móvil"),ctx);
   ctx.mcDataUidDe=u=>u;
   ctx.mcSandbox=()=>false;
@@ -43,6 +44,9 @@ function env(platform) {
 }
 for (const platform of ["ios","android","web"]) {
   const ctx = env(platform);
+  ctx.navigator.userAgent="iPhone";
+  assert.equal(ctx.mcIsIOS(),true,"el navegador del iPhone también usa los ajustes visuales de iOS");
+  assert.equal(ctx.mcIsIOS("native"),platform==="ios","el navegador y el puente Android conservan sus rutas");
   assert.equal(ctx.natPlugin(),ctx.nat);
   assert.equal(ctx.bio.supported(),platform!=="web");
   if (ctx.nat) {
@@ -63,6 +67,15 @@ for (const platform of ["ios","android","web"]) {
     await Promise.resolve();
     assert.equal(ctx.listeners.bankNotif, undefined);
   }
+}
+{
+  const c=env("web");
+  delete c.window.Capacitor;
+  c.navigator.platform="MacIntel";
+  c.navigator.maxTouchPoints=5;
+  assert.ok(c.mcIsIOS());
+  assert.equal(c.mcIsIOS("native"),false,"Safari en iPad no es el puente nativo");
+  assert.equal(c.natPlugin(),null);
 }
 function inTarget(file, phase, target="App") {
   const obj = id => slice(pbx, pbx.split("\n").find(l=>l.startsWith("\t\t"+id+" ") && l.includes(" = {")), "\n\t\t};");
@@ -397,6 +410,68 @@ for(const platform of ["ios","android","web"]){
   assert.equal(ctx.mcSentryEvent({}).environment,platform);
 }
 
+// Novedades comparte el histórico con Android. Probar lo que genera el componente
+// en los tres idiomas, incluidos los textos históricos que no mencionan una APK.
+const newsSource=slice(components,"function rnT(","var RELEASE_NOTES_MAX=")+
+  slice(components,"function WhatsNew(","/* Conversor de monedas:");
+const notes=JSON.parse(read("src/data/release-notes.json"));
+for(const platform of ["ios","android","web"]){
+  const ctx=env(platform);
+  Object.assign(ctx,{RELEASE_NOTES_MAX:20,CONFIG:{APP_VERSION:"test"},t:k=>k,tf:k=>k,
+    mcVerBase:v=>v,useBackClose(){},useEffect(){},
+    ReactDOM:{createPortal:v=>v},React:{createElement:(_tag,_opts,...children)=>children.flat(Infinity)}});
+  vm.runInContext(newsSource,ctx);
+  for(const [lang,alert] of [["es","La app puede leer los avisos"],["en","The app can read alerts"],["ca","L'app pot llegir els avisos"]]){
+    ctx.CURLANG=lang;
+    const mixed={v:"mixed",t:"Plan",items:[alert,"APK","Android","Widget","Google Play","Apple Pay","3 instalments","2 installments"]};
+    const actual=notes.find(n=>n.v==="4.26.287");
+    const only={v:"other",t:"Extras",items:["Widget"]};
+    ctx.RELEASE_NOTES=[mixed,only,actual,...notes.filter(r=>["4.26.284","4.26.206","4.26.232"].includes(r.v))];
+    ctx.useState=v=>[typeof v==="function"?v():v===null?ctx.open:v,()=>{}];
+    ctx.open=mixed.v;
+    const rendered=ctx.WhatsNew({}).filter(v=>typeof v==="string").join("\n");
+    for (const text of [alert,"APK","Android","Widget","Google Play","Extras"])
+      assert.equal(rendered.includes(text),platform!=="ios",platform+" "+lang+" "+text);
+    for (const text of ["Apple Pay","3 instalments","2 installments"])assert.ok(rendered.includes(text));
+    ctx.open=actual.v;
+    const lines=ctx.WhatsNew({}).filter(v=>typeof v==="string"&&v.startsWith("• "));
+    assert.ok(lines.length>0);
+    assert.equal(/acceso a notificaciones|notification access|accés a notificacions/i.test(lines.join("\n")),platform!=="ios");
+    for (const version of ["4.26.284","4.26.206","4.26.232"]){
+      ctx.open=version;
+      const note=notes.find(n=>n.v===version);
+      const items=ctx.rnItems(note,lang);
+      const shown=ctx.WhatsNew({}).filter(v=>typeof v==="string"&&v.startsWith("• "));
+      assert.equal(shown.length<items.length,platform==="ios",version+" "+lang+" lector o saldo de la víspera");
+      if(version==="4.26.284"&&platform==="ios")assert.doesNotMatch(shown.join(" "),/reading notices|leer los avisos|llegir els avisos/i);
+    }
+  }
+}
+
+for(const platform of ["ios","android","web"]){
+  const ctx=env(platform),events={},actions=[];
+  Object.assign(ctx.window,{addEventListener:(k,fn)=>{events[k]=fn;},_mcApkUpdate:{versionCode:99},
+    _mcOtaReady:{id:"old"},_mcNotifyUpdate:()=>actions.push("notify"),_mcCheckOtaUpdates:()=>actions.push("check"),
+    _mcApplyChannelBundle:()=>actions.push("apply")});
+  Object.assign(ctx,{useState:v=>[typeof v==="function"?v():v,()=>{}],setTimeout:fn=>fn(),setInterval:()=>0,
+    _mcNative:platform!=="web",location:{search:"?canal=beta"},URLSearchParams,history:{replaceState(){}},
+    mcSetChannel:v=>actions.push(v),showToast:()=>{}});
+  vm.runInContext(slice(read("src/modules/12-boot.js"),"function mcOtaApagado()","/* ---------- CANAL")+
+    slice(components,"function useUpdates()","/* Pantalla de bloqueo:")+
+    "this.updates=useUpdates();\n"+slice(main,"/* Activar el canal beta","// CAPA 2 — vuelta del banco"),ctx);
+  events["mc-sw-update"]?.();
+  if(platform==="ios"){
+    assert.equal(ctx.updates.apkUpd,null);
+    assert.ok(!ctx.updates.updateReady&&!ctx.updates.otaReady&&!ctx.updates.otaDownloaded);
+    assert.deepEqual(actions,[],"ninguna búsqueda, notificación ni cambio de canal en iOS");
+    assert.equal(events["mc-apk-update"],undefined);
+  }else{
+    assert.equal(ctx.updates.apkUpd.versionCode,99);
+    assert.equal(ctx.updates.otaReady,true);
+    assert.deepEqual(actions,["check","beta","apply","notify"]);
+  }
+}
+
 inTarget("PrivacyInfo.xcprivacy","Resources");
 const privacy=read(ios+"PrivacyInfo.xcprivacy");
 assert.ok(!plist.includes("ITSAppUsesNonExemptEncryption"));
@@ -426,7 +501,7 @@ for(const platform of ["ios","android","web"]){
   const ctx=env(platform),flags=new Map();
   const marker=main.indexOf('"_bn"+th');
   const src=main.slice(main.lastIndexOf("  useEffect(function(){",marker),main.indexOf("\n  // Snapshot diario",marker));
-  Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,useRef:()=>({current:null}),
+  Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,useRef:()=>({current:null}),alertCalendar:{ios:platform==="ios"},
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},eur0:String,tf:k=>k,
     dashboardBudgetStats:()=>({budget:100,against:80}),showToast(){}});
   vm.runInContext("{"+owner+src+"}",ctx);

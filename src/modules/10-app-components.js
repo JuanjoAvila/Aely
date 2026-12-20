@@ -26,15 +26,18 @@ function tabOrderOf(s){
      3) APK:        apk.json con versionCode mayor → evento "mc-apk-update" → instalador.
    Chequeos: al arrancar (tick 150ms), al volver a primer plano y cada 30 min. */
 function useUpdates(){
+  const disabled=typeof mcOtaApagado==="function"&&mcOtaApagado();
   // 1) SW web esperando
   const [updateReady,setUpdateReady]=useState(false);
   useEffect(function(){
+    if(disabled) return;
     const h=function(){ setUpdateReady(true); if(window._mcNotifyUpdate) window._mcNotifyUpdate(null); };
     window.addEventListener("mc-sw-update", h);
     return function(){ window.removeEventListener("mc-sw-update", h); };
   },[]);
   // 2) OTA: pill también mientras descarga (hay _otaPending más nuevo aunque el bundle no esté listo)
   const readOta=function(){
+    if(disabled) return false;
     if(window._mcOtaReady&&window._mcOtaReady.id) return true;
     try{
       var p=localStorage.getItem("_otaPending");
@@ -43,7 +46,7 @@ function useUpdates(){
   };
   const [otaReady,setOtaReady]=useState(readOta);
   useEffect(function(){
-    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
+    if(disabled) return;
     const h=function(){ setOtaReady(readOta()); };
     window.addEventListener("mc-ota-ready", h);
     if(window._mcRestoreOtaPending) window._mcRestoreOtaPending();
@@ -64,6 +67,7 @@ function useUpdates(){
   // 3) APK nativo
   const [apkUpd,setApkUpd]=useState(window._mcApkUpdate||null);
   useEffect(function(){
+    if(disabled) return;
     const h=function(){ setApkUpd(window._mcApkUpdate||null); };
     window.addEventListener("mc-apk-update", h);
     return function(){ window.removeEventListener("mc-apk-update", h); };
@@ -95,14 +99,14 @@ function useUpdates(){
     }).catch(function(e){ if(showToast) showToast(errTxt(e)); });
   };
   const otaDownloaded=!!(window._mcOtaReady&&window._mcOtaReady.id);
-  if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return {updateReady:false,otaReady:false,otaDownloaded:false,apkUpd:null};
+  if(disabled) return {updateReady:false,otaReady:false,otaDownloaded:false,apkUpd:null};
   return { updateReady:updateReady, otaReady:otaReady, otaDownloaded:otaDownloaded, apkUpd:apkUpd, applyUpdate:applyUpdate, installApk:installApk };
 }
 
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
   const [err,setErr]=useState(false);
-  const ios=mcNativeIOS(), pending=useRef(false), auto=useRef(null);
+  const ios=mcIsIOS("native"), pending=useRef(false), auto=useRef(null);
   const tryUnlock=function(){
     // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
     // Face ID, solo la persona puede iniciar otra evaluación del dispositivo.
@@ -137,6 +141,7 @@ function LockScreen({onUnlock}){
 
 /* Panel de cuenta: login/registro con contraseña y toggle de huella. */
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
+  const ios=mcIsIOS("native");
   const uid = session && session.user ? session.user.id : null;
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
@@ -185,8 +190,8 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     if(!e.repeat) submit();
   };
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(mcNativeIOS()?"ios_au_bio_dis":"au_bio_dis")); return; }
-    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t(mcNativeIOS()?"ios_au_bio_en":"au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(ios?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t(ios?"ios_au_bio_en":"au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
   };
   const stop=function(e){ e.stopPropagation(); };
   const sendReset=function(){
@@ -222,7 +227,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
         React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"16px"}},(session.user.email||"")),
         bio.supported()
-          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t(mcNativeIOS()?"ios_au_bio_off":"au_bio_off"):t(mcNativeIOS()?"ios_au_bio_on":"au_bio_on"))
+          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t(ios?"ios_au_bio_off":"au_bio_off"):t(ios?"ios_au_bio_on":"au_bio_on"))
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
@@ -1658,7 +1663,7 @@ function useProdVersion(){
   const [prod,setProd]=useState(typeof _mcProdVerLast!=="undefined"&&_mcProdVerLast&&_mcProdVerLast.version||null);
   const [revision,setRevision]=useState(0);
   useEffect(function(){
-    if(!window._mcProdVersion||mcNativeIOS()) return;
+    if(!window._mcProdVersion||(typeof mcOtaApagado==="function"&&mcOtaApagado())) return;
     let vivo=true;
     const refresh=function(){
       if(document.visibilityState==="hidden") return;
@@ -2505,12 +2510,31 @@ function WhatsNew({onClose, showToast, set, state}){
   // (La caja de sugerencias se mudó a Ajustes → «Enviar sugerencia» el 2026-07-18: aquí
   // quedaba enterrada bajo el historial de versiones. Este popup es solo el historial.)
   const card=function(cur){ return {padding:"12px 14px",borderRadius:14,border:"1px solid "+(cur?"var(--mint)":"var(--line)"),background:"var(--surface)",marginBottom:10}; };
-  const shown=notes.slice(0, RELEASE_NOTES_MAX);
-  const older=notes.length>RELEASE_NOTES_MAX ? notes.slice(RELEASE_NOTES_MAX) : [];
+  // El histórico y las pruebas de beta son comunes. Filtrar solo esta vista, antes
+  // de contar versiones, para no dejar tarjetas sin viñetas ni un contador ficticio.
+  const cap=window.Capacitor, ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  const visible=function(text){
+    if(!ios) return true;
+    if(/\b(?:android|apks?|widgets?|ota)\b|google (?:play|wallet)|canal beta|beta channel/i.test(text)) return false;
+    // "instalment" e "installment" son cuotas, no instrucciones de instalación.
+    if(/\binstal(?!l?ments?\b)/i.test(text)) return false;
+    if(/(?:lector de |leer (?:los )?|llegir (?:els )?)(?:avisos|notificaci)|(?:acceso|accés) a (?:les |las )?notificaci|notification (?:reader|access)|read(?:ing)? (?:your |the )?(?:alerts|notices|notifications)/i.test(text)) return false;
+    if(/avisos de trade republic|trade republic.*como notificaci|automáticas por notificaciones|notificaciones.*sincronizaciones bancarias/i.test(text)) return false;
+    return !/aviso de la víspera.*te queda|avisos de recibos que dicen si te llega/i.test(text);
+  };
+  const items=function(r){
+    const translated=rnItems(r);
+    if(!ios) return translated;
+    // Las viñetas traducidas tienen el mismo orden. Comprobar también la original
+    // evita que una paráfrasis vuelva a prometer el saldo futuro o el lector.
+    const original=rnItems(r,"es");
+    return translated.filter(function(text,j){ return visible(text)&&visible(original[j]); });
+  };
+  const available=ios?notes.filter(function(r){ return visible(rnT(r.t))&&visible(rnT(r.t,"es"))&&items(r).length; }):notes;
+  const shown=available.slice(0, RELEASE_NOTES_MAX);
+  const older=available.length>RELEASE_NOTES_MAX ? available.slice(RELEASE_NOTES_MAX) : [];
   const [showOlder,setShowOlder]=useState(false);
-  // El histórico es común. En la nativa no se ofrecen instrucciones para instalar otra app.
-  const visible=function(text){ return !mcNativeIOS()||!/\b(?:android|apk)\b|lector de (?:avisos|notificaci)|notification reader|permitir instalar/i.test(text); };
-  const list=showOlder ? notes : shown;
+  const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
     React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
     !notes.length && React.createElement(React.Fragment,null,
@@ -2523,13 +2547,12 @@ function WhatsNew({onClose, showToast, set, state}){
          las novedades, no salía con el .8» (2026-07-26). Se casa por base, como ya hacía la
          checklist de beta (`betaChecklist`), y se enseña el número REAL que lleva puesto. */
       const open=openV===r.v, cur=r.v===mcVerBase(CONFIG.APP_VERSION);
-      if(!visible(rnT(r.t))) return null;
       return React.createElement("div",{key:r.v,style:card(cur)},
         React.createElement("button",{style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",gap:8,width:"100%",background:"none",border:"none",color:"var(--text)",padding:0,cursor:"pointer",textAlign:"left"},onClick:function(){ setOpenV(open?null:r.v); }},
           React.createElement("span",{style:{fontWeight:800,fontSize:14}},"v"+(cur?CONFIG.APP_VERSION:r.v)+(cur?" · "+t("wn_current")+" ✓":"")),
           React.createElement("span",{style:{color:"var(--muted-2)",fontSize:11.5,flex:"0 0 auto"}},r.d+(open?" ▴":" ▾"))),
         React.createElement("div",{style:{fontWeight:700,fontSize:13,margin:"5px 0 "+(open?"7px":"0"),color:cur?"var(--mint)":"var(--muted)"}},rnT(r.t)),
-        open && rnItems(r).filter(visible).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
+        open && items(r).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
       );
     }),
     older.length>0 && !showOlder && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:4},onClick:function(){ setShowOlder(true); }},
@@ -2615,6 +2638,7 @@ function setIco(k, fallback){
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
 function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+  const ios=mcIsIOS("native");
   const adminCacheKey="_mcAdminProfile";
   const adminCached=function(id){
     if(!id) return false;
@@ -2636,8 +2660,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
   const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(mcNativeIOS()?"ios_au_bio_dis":"au_bio_dis")); return; }
-    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t(mcNativeIOS()?"ios_au_bio_en":"au_bio_en")); })
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(ios?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t(ios?"ios_au_bio_en":"au_bio_en")); })
       .catch(function(e){ showToast(errTxt(e)); });
   };
   const doSignOut=function(){
@@ -3091,7 +3115,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
     /* Y solo en iPhone/iPad: en el Chrome de Android también falta el puente y salía «Atajo de iPhone»
        a quien no tiene iPhone (08/12, app vacía). En la app de Android no sale porque hay plugin. */
-    (mcNativeIOS()||(!natPlugin()&&mcIsIOS())) && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
+    (ios||(!natPlugin()&&mcIsIOS())) && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
       React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
         const urlP=cloud.getIngestToken().then(function(enNube){
           const tok=enNube||mcRandomToken();
@@ -3182,7 +3206,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         nat.setNotifPrefs && fila("trnotif","🔔",t("st_trnotif"),t("st_trnotif_hint"),function(){ setS({trNotifyConfirm:!on}); },sw(on))
       );
     })(),
-    !mcNativeIOS() &&
+    !ios &&
     natPlugin() && grp("widget","💳",t("st_widget_bank"),"widget banco bank cuenta tarjeta puedes gastar",null,
       React.createElement("select",{className:"af-in","aria-label":t("st_widget_bank"),value:widgetBankAccounts(state).some(function(a){ return a.ent===(state.settings||{}).widgetBank; })?(state.settings||{}).widgetBank:"",onChange:function(e){ setS({widgetBank:e.target.value}); }},
         [""].concat(Array.from(new Set(widgetBankAccounts(state).map(function(a){ return a.ent; })))).map(function(e){ return React.createElement("option",{key:e,value:e},e?entOf(e).label:t("st_widget_auto")); })
@@ -3213,9 +3237,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
     ),
-    grp("userdata","📤",t(mcNativeIOS()?"ios_export":"st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
-      row("exportdata","📤",t(mcNativeIOS()?"ios_export":"st_export_data_row"),null,function(){
-        askConfirm({title:t(mcNativeIOS()?"ios_export":"st_export_data"),sub:t(mcNativeIOS()?"st_export_data_hint":"st_export_data_confirm"),ok:t(mcNativeIOS()?"rp_share":"st_export_data_ok"),cancel:t("au_close")})
+    grp("userdata","📤",t(ios?"ios_export":"st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t(ios?"ios_export":"st_export_data_row"),null,function(){
+        askConfirm({title:t(ios?"ios_export":"st_export_data"),sub:t(ios?"st_export_data_hint":"st_export_data_confirm"),ok:t(ios?"rp_share":"st_export_data_ok"),cancel:t("au_close")})
           .then(function(ok){
             if(!ok) return;
             try{
@@ -3235,7 +3259,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
     ),
-    !mcNativeIOS() &&
+    !ios &&
     natPlugin() && grp("updates","⬇️",t("st_updates"),"actualizar update version apk buscar widget",
       apkVer ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer}) : tf("st_ver_web",{v:CONFIG.APP_VERSION}),
       row("upd","⬇️",t("st_update"),
@@ -3258,7 +3282,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       // Huella y cerrar sesión volvieron aquí (2026-07-18): con el rediseño solo existían
       // dentro del AuthPanel, al que ya no se llegaba estando logueado.
       bio.supported()
-        ? row("biolock","◎",bioOn?t(mcNativeIOS()?"ios_au_bio_off":"au_bio_off"):t(mcNativeIOS()?"ios_au_bio_on":"au_bio_on"),null,toggleBio, sw(bioOn))
+        ? row("biolock","◎",bioOn?t(ios?"ios_au_bio_off":"au_bio_off"):t(ios?"ios_au_bio_on":"au_bio_on"),null,toggleBio, sw(bioOn))
         : React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}}, t("au_nobio")),
       row("helpai","✨",t("help_remote_setting"),null,function(){
         var enabled=!!(state.settings&&state.settings.helpAiOk);
@@ -3387,7 +3411,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         })()
       )
     ),
-    !mcNativeIOS() && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
+    !ios && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
     hojaOpen && ReactDOM.createPortal(React.createElement(SheetImport,{state:state,set:set,showToast:showToast,goGastos:goGastos,onClose:function(){ setHojaOpen(false); }}), document.body),
     // Allow-list = bancos OB conectados (misma regla que antes desde Mis bancos).
     histOpen && ReactDOM.createPortal(React.createElement(BankHistoryImport,{
@@ -3414,7 +3438,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
       "Fuvy · "+(apkVer
         ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
-        : ("v"+CONFIG.APP_VERSION))+((!mcNativeIOS()&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
+        : ("v"+CONFIG.APP_VERSION))+((!ios&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
   );
 
 }
