@@ -21,6 +21,37 @@ final class ReceiptTests: XCTestCase {
         XCTAssertNil(bankReturn(URL(string: "micartera://other?ok=1")!))
     }
 
+    func testHapticInput() {
+        let standard = HapticPlan.edge(duration: .nan, amplitude: nil)
+        XCTAssertEqual(standard.first?.ms, 8)
+        XCTAssertEqual(standard.first?.amplitude, 30)
+        let limited = HapticPlan.edge(duration: 500, amplitude: -5)
+        XCTAssertEqual(limited.first?.ms, 100)
+        XCTAssertEqual(limited.first?.amplitude, 1)
+        XCTAssertEqual(HapticPlan.usage("hardware"), "HARDWARE")
+        XCTAssertEqual(HapticPlan.usage("media"), "MEDIA")
+        XCTAssertEqual(HapticPlan.usage("unknown"), "UNKNOWN")
+        XCTAssertEqual(HapticPlan.usage("other"), "TOUCH")
+        XCTAssertEqual(HapticPlan.usage(nil), "TOUCH")
+    }
+
+    func testHapticWaveAndFallback() {
+        let wave = HapticPlan.fill(timings: [2, 10, 5], amplitudes: [4, -1, 300], duration: nil)
+        XCTAssertEqual(wave.map { $0.ms }, [2, 10, 5])
+        XCTAssertEqual(wave.map { $0.amplitude }, [4, 0, 255])
+        let limit = Array(repeating: 25, count: 120)
+        XCTAssertEqual(HapticPlan.fill(timings: limit, amplitudes: limit, duration: nil).count, 120)
+        for invalid in [limit + [1], [0], [201], Array(repeating: 26, count: 120)] {
+            XCTAssertTrue(HapticPlan.fill(timings: invalid, amplitudes: invalid, duration: nil).isEmpty)
+        }
+        XCTAssertTrue(HapticPlan.fill(timings: [1], amplitudes: [0], duration: .infinity).isEmpty)
+        let ramp = HapticPlan.fill(timings: [1], amplitudes: [], duration: 1500)
+        XCTAssertEqual(ramp.count, 60)
+        XCTAssertEqual(ramp.reduce(0) { $0 + $1.ms }, 1200)
+        XCTAssertEqual(ramp.first?.amplitude, 3)
+        XCTAssertEqual(ramp.last?.amplitude, 30)
+    }
+
     func testEve() {
         let rows = [row("2026-03", 31)]
         for hour in [8, 10, 12] {

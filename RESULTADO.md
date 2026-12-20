@@ -216,3 +216,11 @@ HECHO c3d8a24e8. auth-disposal y auth-disposal-fit también terminaron con EXIT 
 En c3d8a24e8, sin el plugin en iOS, el PNG y el JSON anunciaban éxito por la ruta web. Rojo EXIT 1. También se reconocía como fallo una [cancelación explícita de Cocoa](https://developer.apple.com/documentation/foundation/nsusercancellederror-swift.var). Se distingue del error de escritura o envío, se espera al cierre de la primera hoja y se devuelve uri nula porque el destino final no es una ruta de la app.
 
 EXIT 0 en build e ios-nativa. El recorrido de exportación en WebKit pasó 3/3 con un worker. Desde Ajustes se abrieron la vista previa y la confirmación, se decodificó un PNG y se leyó un JSON de esquema 1. Al simular la cancelación en ambas operaciones no apareció éxito ni error ni se pidió permiso. La cola, el ancla en iPad y la cancelación de la extensión siguen SIN PROBAR en UIKit.
+
+HECHO 3de414891.
+
+### Punto 5 · Reanudar la vibración
+
+Sobre 3de414891, ios-nativa EXIT 1. [NotificationCenter](https://developer.apple.com/documentation/foundation/notificationcenter/addobserver%28_%3Aselector%3Aname%3Aobject%3A%29?language=objc) exige un argumento en el selector. Al activarse la app el observador ya recibe la notificación y reinicia el motor. Se conserva el reinicio en [resetHandler](https://developer.apple.com/documentation/corehaptics/chhapticengine/resethandler-swift.property) y en el siguiente gesto. Un uso desconocido devuelve TOUCH como en Java. HapticPlan separa el cálculo para que XCTest compruebe los límites, los silencios, la rampa y los valores no finitos sin motor.
+
+EXIT 0 en ios-nativa y ux16-haptics. Swift y XCTest SIN COMPILAR. El reinicio y la intensidad física siguen SIN PROBAR.
