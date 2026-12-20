@@ -113,3 +113,29 @@ for (const platform of ["ios","android","web"]) {
 inTarget("ReceiptTests.swift","Sources","ReceiptTests");
 inTarget("ReceiptPlan.swift","Sources","ReceiptTests");
 assert.ok(read(".github/workflows/ios-build.yml").includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
+
+for(const platform of ["ios","android","web"]){
+  const ctx=env(platform), messages=[];
+  let downloads=0;
+  Object.assign(ctx,{Blob,URL,setTimeout,t:k=>k,errTxt:()=>"error",
+    document:{body:{appendChild(){}},createElement:()=>({click(){downloads++;},remove(){}})},
+    FileReader:class { readAsDataURL(){this.result="data:;base64,YQ==";this.onload();} }});
+  vm.runInContext(slice(ui,"function saveMonthReport(","/* ==="),ctx);
+  const run=async()=>{
+    ctx.saveMonthReport(new Blob(["a"]),"r.png",m=>messages.push(m));
+    ctx.mcDownloadJsonFile("{}","r.json",m=>messages.push(m));
+    await new Promise(resolve=>setImmediate(resolve));
+  };
+  if(platform==="ios"){
+    const save=ctx.nat.saveToDownloads;
+    ctx.nat.saveToDownloads=async()=>({ok:false,cancelled:true});
+    await run();
+    assert.deepEqual(messages,[],"cancelación");
+    ctx.nat.saveToDownloads=save;
+  }
+  await run();
+  assert.equal(downloads,platform==="web"?2:0);
+  assert.equal(ctx.calls.filter(([m])=>m==="ensureNotifPerm").length,platform==="android"?2:0);
+  assert.deepEqual(messages,platform==="ios"?["ios_shared","ios_shared"]:["rp_saved","st_export_data_done"]);
+  if(ctx.nat) assert.deepEqual(ctx.calls.filter(([m])=>m==="saveToDownloads").map(([,p])=>p.mime),["image/png","application/json"]);
+}

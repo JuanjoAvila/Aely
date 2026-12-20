@@ -3196,9 +3196,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
     ),
-    grp("userdata","📤",t("st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
-      row("exportdata","📤",t("st_export_data_row"),null,function(){
-        askConfirm({title:t("st_export_data"),sub:t("st_export_data_confirm"),ok:t("st_export_data_ok"),cancel:t("au_close")})
+    grp("userdata","📤",t(mcNativeIOS()?"ios_export":"st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t(mcNativeIOS()?"ios_export":"st_export_data_row"),null,function(){
+        askConfirm({title:t(mcNativeIOS()?"ios_export":"st_export_data"),sub:t(mcNativeIOS()?"st_export_data_hint":"st_export_data_confirm"),ok:t(mcNativeIOS()?"rp_share":"st_export_data_ok"),cancel:t("au_close")})
           .then(function(ok){
             if(!ok) return;
             try{

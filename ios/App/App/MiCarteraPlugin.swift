@@ -73,5 +73,63 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func saveToDownloads(_ call: CAPPluginCall) { call.unimplemented() }
+    private var exports: [CAPPluginCall] = []
+
+    @objc func saveToDownloads(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            self.exports.append(call)
+            if self.exports.count == 1 { self.presentExport() }
+        }
+    }
+
+    private func nextExport() {
+        exports.removeFirst()
+        if !exports.isEmpty { DispatchQueue.main.async { self.presentExport() } }
+    }
+
+    private func presentExport() {
+        guard let call = exports.first else { return }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        let raw = call.getString("data") ?? ""
+        let base64 = raw.hasPrefix("data:") ? String(raw.drop(while: { $0 != "," }).dropFirst()) : raw
+        let name = ((call.getString("name") ?? "Fuvy.bin") as NSString).lastPathComponent
+        guard let presenter = bridge?.viewController, presenter.view.window != nil,
+              presenter.presentedViewController == nil,
+              !["", "/", ".", ".."].contains(name),
+              let data = Data(base64Encoded: base64), !data.isEmpty else {
+            call.reject("ios_share_error")
+            nextExport()
+            return
+        }
+        let file = folder.appendingPathComponent(name)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: false)
+            try data.write(to: file, options: [.atomic, .completeFileProtection])
+        } catch {
+            try? FileManager.default.removeItem(at: folder)
+            call.reject("ios_share_error")
+            nextExport()
+            return
+        }
+        let sheet = UIActivityViewController(activityItems: [file], applicationActivities: nil)
+        if let popover = sheet.popoverPresentationController {
+            let bounds = presenter.view.bounds
+            popover.sourceView = presenter.view
+            popover.sourceRect = CGRect(x: bounds.midX, y: bounds.midY, width: 1, height: 1)
+            popover.permittedArrowDirections = []
+        }
+        sheet.completionWithItemsHandler = { [weak self, weak sheet] _, completed, _, error in
+            try? FileManager.default.removeItem(at: folder)
+            if error != nil { call.reject("ios_share_error") }
+            else if completed { call.resolve(["ok": true, "name": name, "inDownloads": false]) }
+            else { call.resolve(["ok": false, "cancelled": true]) }
+            // Esperar al cierre antes de presentar la segunda hoja, incluso con el mismo nombre.
+            DispatchQueue.main.async {
+                if let sheet = sheet, sheet.presentingViewController != nil {
+                    sheet.dismiss(animated: true) { self?.nextExport() }
+                } else { self?.nextExport() }
+            }
+        }
+        presenter.present(sheet, animated: true)
+    }
 }
