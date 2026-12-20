@@ -533,13 +533,14 @@ function shareMonthReport(state, tt, showToast, opt){
 }
 /* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
    lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
-   a descargar sin ver qué salía. Compartir solo aparece donde el navegador sabe compartir
-   ficheros de verdad: en la APK no hay Web Share y el botón no haría nada. */
+   a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
+   del sistema. En el navegador es una alternativa si admite compartir ficheros. */
 function monthReportPreview(blob, fname, title, showToast){
   const url=URL.createObjectURL(blob);
   const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
-  const canShare=!!(file&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
-  askConfirm({title:title, img:url, ok:t(mcNativeIOS()?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
+  const ios=mcNativeIOS();
+  const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
+  askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
     .then(function(v){
       // La imagen ya se ha desmontado con la hoja: la URL sobra.
       setTimeout(function(){ URL.revokeObjectURL(url); },0);
@@ -558,27 +559,26 @@ function monthReportPreview(blob, fname, title, showToast){
    finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
 function saveMonthReport(blob, fname, showToast){
   const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin();
+  const nat=natPlugin(), ios=mcNativeIOS();
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
-    rd.onerror=function(){ say(errTxt()); };
+    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
     rd.onload=function(){
       // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
-      const ios=mcNativeIOS();
       Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
             title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
         })
         .then(function(r){
-          if(ios){ if(r&&r.ok&&!r.cancelled) say(t("ios_shared")); return; }
+          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
           say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
         },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t(mcNativeIOS()?"ios_share_error":"rp_need_apk")); return; }
+  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
@@ -589,26 +589,25 @@ function saveMonthReport(blob, fname, showToast){
 function mcDownloadJsonFile(text,fname,showToast){
   const blob=new Blob([text],{type:"application/json;charset=utf-8"});
   const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin();
+  const nat=natPlugin(), ios=mcNativeIOS();
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
-    rd.onerror=function(){ say(errTxt()); };
+    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
     rd.onload=function(){
-      const ios=mcNativeIOS();
       Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname,mime:"application/json",data:String(rd.result||""),
             title:ios?"Fuvy":t("st_export_data_done"),body:fname});
         })
         .then(function(r){
-          if(ios){ if(r&&r.ok&&!r.cancelled) say(t("ios_shared")); return; }
+          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
           say(t("st_export_data_done"));
         },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t(mcNativeIOS()?"ios_share_error":"rp_need_apk")); return; }
+  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);

@@ -14,9 +14,16 @@ async function setup(page,platform,options={}){
     const plugin={addListener:()=>({remove(){}}),removeAllListeners(){}};
     const calls=window.nativeCalls=[];
     if(options.lock) localStorage.setItem("bio_cred",JSON.stringify({native:true}));
-    for(const name of methods) plugin[name]=async()=>{
+    for(const name of methods) plugin[name]=async args=>{
       calls.push(name);
       if(name==="bioVerify"&&options.lock&&!window.allowUnlock) throw new Error("cancel");
+      if(name==="saveToDownloads"){
+        const files=window.nativeFiles||(window.nativeFiles=[]);
+        const bytes=atob(args.data.split(",")[1]);
+        const format=args.mime==="application/json"?JSON.parse(bytes).schema:bytes.slice(1,4);
+        files.push({name:args.name,mime:args.mime,title:args.title,body:args.body,format});
+        return {ok:false,cancelled:true};
+      }
       return {available:true,ok:true,granted:true,fired:[],versionCode:65};
     };
     window.Capacitor={getPlatform:()=>platform,isNativePlatform:()=>true,Plugins:{MiCartera:plugin}};
@@ -39,6 +46,32 @@ test("iOS · cancelar mantiene la cartera cerrada y el permiso espera",async({pa
   await expect(page.locator(".botnav")).toBeVisible({timeout:30000});
   await expect.poll(()=>page.evaluate(()=>window.nativeCalls.includes("setAlertData"))).toBe(true);
   expect(await page.evaluate(()=>window.nativeCalls.includes("ensureNotifPerm"))).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test("iOS · Compartir entrega el PNG y el JSON sin avisar al cancelar",async({page})=>{
+  const errors=await setup(page,"ios");
+  await expect(page.locator(".botnav")).toBeVisible({timeout:30000});
+  await page.waitForFunction(()=>!document.getElementById("mc-load"));
+  await dismissNews(page);
+  await page.evaluate(()=>window.dispatchEvent(new CustomEvent("mc-open-settings")));
+  const share=page.locator(".askback").getByRole("button",{name:"Compartir",exact:true});
+  await page.locator(".set-row",{hasText:"Informe del mes"}).click();
+  await expect(page.locator(".ask-preview img.ask-img")).toBeVisible();
+  await share.click();
+  await expect.poll(()=>page.evaluate(()=>window.nativeFiles?.length)).toBe(1);
+  const data=page.locator(".set-sub").filter({hasText:"Genera un fichero JSON"});
+  await data.locator("button.set-row").first().click();
+  await data.locator("button.set-row").nth(1).click();
+  await expect(page.locator(".askback")).not.toContainText(/Descargas|Toca el aviso/i);
+  await share.click();
+  await expect.poll(()=>page.evaluate(()=>window.nativeFiles.length)).toBe(2);
+  const files=await page.evaluate(()=>window.nativeFiles);
+  expect(files[0]).toMatchObject({name:expect.stringMatching(/\.png$/),mime:"image/png",format:"PNG"});
+  expect(files[1]).toMatchObject({name:expect.stringMatching(/\.json$/),mime:"application/json",format:1});
+  for(const file of files) expect(file.title+" "+file.body).not.toMatch(/Descargas|guardado|toca el aviso/i);
+  expect(await page.evaluate(()=>window.nativeCalls)).not.toContain("ensureNotifPerm");
+  await expect(page.locator(".toast").filter({hasText:/Descargas|guardado|compartido|no se ha podido/i})).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
