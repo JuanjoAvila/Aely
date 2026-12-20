@@ -30,7 +30,7 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 7. Rojo en las cuatro filas de eventos mal etiquetadas y Atajo ausente en WebKit, EXIT 1 en ambos casos. Android de control pasó. Ajustes, bloqueo, permisos, textos y actualización separados por plataforma. En iOS no se ofrece quitar el candado sin autenticarse, ni se abre si falta el puente. El historial común no se modifica, su vista excluye instrucciones de otras plataformas. NO HACE FALTA editar el transporte OTA.
    HECHO 401b23377. EXIT 0 de ios-nativa y del e2e en seis combinaciones de WebKit. La primera pasada de test:relevant detectó dos fallos en auth-disposal y auth-disposal-fit. Se desacopló el cambio de titular del efecto de autenticación y se leyó getPlatform directamente en las cuatro escrituras de cloud. Al mutar el código mientras se editaba hubo un intento inválido de fit. Las dos repeticiones a fuente estable terminaron con EXIT 0.
 
-8. Manifiesto de App y comprobación de las dos categorías, doce tipos y ausencia de seguimiento. Se limita la retención del registro local y se descartan sus marcas al perder permiso. Validación con plistlib, XML de storyboard y esquema y 68 identificadores PBX sin referencias huérfanas, EXIT 0. Archive SIN PROBAR.
+8. HECHO 59fc2cdb5. Manifiesto de App y comprobación de las dos categorías, doce tipos y ausencia de seguimiento. Se limita la retención del registro local y se descartan sus marcas al perder permiso. Validación con plistlib, XML de storyboard y esquema y 68 identificadores PBX sin referencias huérfanas, EXIT 0. Archive SIN PROBAR.
 
 ## Auditoría completa de detección nativa
 
@@ -125,3 +125,53 @@ La oposición al diagnóstico se comprueba en el cliente. app_events guarda user
 La [regla 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) restringe la descarga, instalación o ejecución de código que añada o cambie funciones. La mera vinculación del pod no demuestra ese comportamiento. capacitor.config.json desactiva autoUpdate y deja las URL vacías, 12-boot.js corta restauración y chequeo en iOS y la UI bloquea el canal. El plugin conserva métodos invocables. Para distribución conviene retirarlo del artefacto iOS si no se usa o verificar también en Release que ninguna ruta, estado persistido o configuración remota active código descargado. No se garantiza la aceptación de Apple. No se ha cambiado el OTA.
 
 Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el cifrado del sistema](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) de las implementaciones incorporadas y pide [evaluar el producto final](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption). HTTPS del sistema, LocalAuthentication y la protección de ficheros por iOS no bastan para clasificar el paquete entero. Hay SHA-256 en JS para integridad y el pod incluye CryptoKit, CommonCrypto y código RSA sobre BigInt. Que el OTA no se ejecute no demuestra que esas implementaciones hayan desaparecido del binario. Revisar el archive con sus dependencias y territorios antes de contestar en App Store Connect. No se ha declarado exención ni se han usado cuentas de Apple.
+
+## Casos de rotura
+
+| Caso | Esperado | Observado |
+|---|---|---|
+| Arranque sin sesión o con bloqueo | Ninguna petición de avisos al montar | VM iOS sin ensureNotifPerm ni calendario sin sesión. Android sí pide al montar. Diálogo real SIN PROBAR. |
+| Permiso denegado y retirada del banner | No sellar lo denegado. No repetir lo disparado al quitarlo | Revisión de fuentes y XCTest testLedger añadido. SIN COMPILAR. Revocar descarta las marcas nativas por prudencia. |
+| Sin Face ID inscrito | Admite código si lo hay, con ningún método falla sin activar | VM simula no disponible y rechazo, EXIT 0. Código real SIN PROBAR. |
+| Cancelar la autenticación o perder el plugin | No abre la cartera | Rechazo comprobado en JS, EXIT 0. Sin atajo para desactivar antes de verificar en iOS. |
+| Día 1, día 31, 31 de febrero, cambio de año y ambos cambios de hora | Día civil anterior a las 10, inmediata si ya toca, fecha imposible descartada | VM comprueba salto diciembre/enero y ausencia de aviso anticipado a las 8. XCTest testEve y testCivilDates SIN COMPILAR. |
+| 71 recibos, duplicados y huecos ocupados | Primero los más cercanos, máximo 64 descontando otras solicitudes | XCTest testCapacity y testCivilDates SIN COMPILAR. |
+| Pagado, editado o eliminado, dos envíos y salida de sesión | Sustituir solo recibos. Vaciar al salir | JS comprueba el envío único y la salida, y los tests existentes cubren pagos. Cola y sustitución del sistema SIN PROBAR. |
+| Dos exportaciones seguidas y dos cancelaciones | PNG y JSON sin diálogo adicional, cancelar en silencio | Doble JS con las dos llamadas seguidas, EXIT 0 en las tres plataformas. Cola, ancla y archivos en dispositivo SIN PROBAR. |
+| Banco con app cerrada, visible antes de la URL y vuelta ajena | Entrega única y marca del mismo titular | VM con sesión diferida acepta ok, canjea confirm una vez y descarta sin marca. EXIT 0. URLComponents, apertura real y proxy SIN COMPILAR. |
+| Sin motor, reinicio y Release | Sin vibración ni excepción si no hay motor. Recuperar en el próximo gesto. debug falso | Contrato de fuentes EXIT 0. Sensación y ciclo de vida SIN PROBAR. |
+
+## Integrar e instalar · instrucciones sin ejecutar
+
+1. Partir de a77b46f05 y aplicar en orden 942a89d66, 9df8efe51, e29c59a99, 9b00c7782, 9ac0f1b9c, f64910dc7, 401b23377 y 59fc2cdb5, más las correcciones posteriores que consten al final. No instalar una revisión intermedia.
+2. En la integración, mantener el id com.micartera.app y el mínimo iOS 15. Declarar una entrada propia en scripts/beta-sources.json para el contrato web, detección, bio, seis productores de telemetría, exportaciones, diccionarios, TR, Ajustes, permisos, avisos y consumo de destinos. Conservar los alcances anteriores y añadir los lectores transitivos. El validador de scripts/beta-revisions.mjs solo admite src/, android/, supabase/ y scripts/. Antes de declarar la superficie nativa iOS hay que admitir ios/ con la misma validación de rutas, registrar Swift, plist, strings, storyboard, manifiesto y proyecto, y distinguir la entrega de binario iOS de una APK. Una beta web no entrega estas piezas. Actualizar los inventarios y sus pruebas de mutación en la integración. Sin editar esos registros aquí.
+3. Ejecutar npm ci, npm run build, npm run test:syntax, node tests/i18n-keys.test.mjs, node tests/ios-nativa.test.mjs y npm run test:relevant. Comprobar el alcance contra la base completa, pues --git local mira HEAD~1. Con Playwright libre, MC_IOS_IPAD=1 y node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1.
+4. En el Mac de integración, node scripts/build-www.mjs y npx -y -p @capacitor/cli@6.2.1 cap sync ios. Abrir ios/App/App.xcworkspace. Ejecutar xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests -destination "id=<UDID del simulador>" y los tres jobs de ios-build en la rama ios/** del equipo. Revisar log, capturas, manifiestos agregados, idiomas y que los métodos locales sigan tras sync. El CI de la base no valida estos commits.
+5. Con datos ficticios en simulador de iPhone e iPad, comprobar la hoja de Ajustes, el alta con y sin biometría, cancelar, código y nuevo intento, idioma de Face ID, primer aviso sin aviso previo de permiso, pago y borrado. Probar micartera://bank?ok=1 y la variante msg=confirm%3A con token de pruebas, en frío y caliente, con y sin marca válida, exclusivamente contra entorno simulado.
+6. Antes de instalar en iPad real revisar firma, perfil, privacidad y cifrado con el equipo. Conservar copia y binario anterior. Instalar la compilación autorizada encima con el mismo identificador. Comprobar ambas orientaciones, dos Compartir seguidos, cancelar y abrir PNG/JSON desde Archivos. Revisar ausencia de lector, widget y OTA. Probar avisos con app cerrada, banner abierto, toque a Plan, permiso revocado y restaurado, y cambios desde otro móvil tras sincronizar. Comprobar háptica en hardware con y sin motor tras bloquear, reabrir y en Release.
+7. Vuelta atrás. Con esta versión aún instalada, cerrar sesión para vaciar solicitudes y desactivar antes el bloqueo desde Tu cuenta tras verificar identidad. La base no entiende el candado nativo. Reinstalar la compilación anterior autorizada sobre la misma app sin borrar datos. En código, revertir en orden inverso los commits de integración y reconstruir con sync y el mismo id. Comprobar que no quedan avisos programados ni cambios de datos o de canal.
+
+### Alcances de beta a revisar
+
+Los cuatro procesos de beta-sources señalaron «dependencia sin vigilar mcNativeIOS» en vibracion-ajustador, limpieza-ajustes-perfil, ops-0410-panel-cola y beta-panel-veredictos. El análisis local con scopeDependencies identificó 23 entradas que llaman a mcNativeIOS directa o transitivamente. Añadir la función de 00-core.js al cierre donde corresponda y revisar mcOtaApagado en 12-boot.js. El selector histórico de widget-banco se comprobó con betaRevision, EXIT 0. El recorrido directo sin resolver archivos históricos señaló además un bloque ambiguo de inc-0810-inicio-grafica-significado en 03-tab-dash.js, que no se ha modificado. No equivale por sí solo a un fallo del catálogo publicado.
+
+Comprobación de la propuesta sin escribir el registro. En copias en memoria de los 23 descriptores se añadió al final de web el objeto {"file":"src/modules/00-core.js","function":"mcNativeIOS"}. Se comparó betaRevision antes y después de mutateLogic sobre esa función. Los 23 de 23 detectaron la mutación, EXIT 0. Es una comprobación acotada del cambio propuesto, no un verde de la suite ni una aprobación de versiones anteriores.
+
+beta-panel-veredictos, widget-banco, inc-2909-02-inicio-natural, inc-3009-nomina-anticipada, ops-0410-panel-cola, limpieza-ajustes-perfil, vibracion-ajustador, vibracion-ajustador-r2, recibos-cifra-cuadra, cartera-sin-lagazo, vibracion-r4, plan-recibos-t3, tr-login-v2, pro03-aviso-te-llega, diseno-235, remate-236, dinero-238, diseno-240, beta-243, beta-245, beta-247, beta-248, beta-267.
+
+## Verificación en Windows
+
+| Comando | Resultado |
+|---|---|
+| npm run build | EXIT 0, 21 módulos y 2821 claves por idioma |
+| npm run test:syntax | EXIT 0, 12 bloques |
+| node tests/i18n-keys.test.mjs | EXIT 0 |
+| node tests/ios-nativa.test.mjs | EXIT 0 |
+| WebKit, comando del paso 3 con MC_IOS_IPAD=1 | EXIT 0, 6/6, iPhone, iPad vertical y horizontal, un worker, iOS y Android simulados |
+| bank-confirm, logs-privacidad, ux16-haptics, relevant-tests, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin | Cada node tests/<nombre>.test.mjs terminó con EXIT 0 |
+| auth-disposal y auth-disposal-fit | EXIT 0 individual tras corregir los dos rojos originales |
+| npm run test:relevant | EXIT 1 en 5007,5 s. Plan completo por 00-core.js, MC_E2E_WORKERS=1. Cinco etapas rojas, desglosadas abajo. |
+
+La suite empezó antes de los últimos ajustes y no se volvió a ejecutar entera. Se corrigieron y repitieron individualmente auth-disposal, auth-disposal-fit y budget-notis-deps. En este último, la VM aislada fallaba al consultar la plataforma y una prueba adicional reprodujo que el primer umbral de presupuesto quedaba sellado antes de recuperar la sesión en iOS. Rojo EXIT 1 y verde EXIT 0. Se aplaza el efecto y se reevalúa al entrar. La última repetición de los tres, ios-nativa y los tres conjuntos de recibos terminó con EXIT 0 en cada comando.
+
+Quedan rojos beta-sources por el cierre de lectores detallado arriba y docs-frescura por código publicable sin subir VERSION ni modificar las notas y el historial de cambios. Son tareas de integración excluidas de esta rama. El propio runner omitió Deno por no estar instalado y no arrancó la tanda general de Chromium al haber fallos anteriores. Ambas SIN PROBAR. El WebKit específico se ejecutó por separado. No se modificaron pruebas heredadas ni se ejecutó el CI de Apple.
