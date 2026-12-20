@@ -41,6 +41,15 @@ final class ReceiptTests: XCTestCase {
                        [date(3, 28), date(10, 24)])
     }
 
+    func testLedger() {
+        let now = date(3, 30)
+        let t = now.timeIntervalSince1970
+        let dates = ["past": t - 10, "future": t + 10, "pending": t, "expired": t - 40 * 86400]
+        XCTAssertTrue(ReceiptPlan.elapsed(dates, pending: [], now: now, allowed: false).isEmpty)
+        let ledger = ReceiptPlan.elapsed(dates, pending: ["pending"], now: now, allowed: true)
+        XCTAssertEqual(ledger, ["past": t - 10])
+    }
+
     func testCapacity() {
         let rows = (0..<70).map { row("2026-06", 20, String($0)) } + [row("2026-06", 2)]
         let plan = ReceiptPlan.make(rows, now: date(6, 1, 8), calendar: calendar)

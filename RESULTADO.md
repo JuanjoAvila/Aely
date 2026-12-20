@@ -28,7 +28,9 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 6. Rojo EXIT 1 en confirmación tras visible. Señal retenida gotoReady antes del primer consumo. El evento no lleva el token. También cubre un toque tardío en un aviso. Sin persistir el token en disco. NO HACE FALTA cambiar bankVueltaAdmite, el puente web ni la apertura de Safari. XCTest de URL SIN COMPILAR.
    HECHO f64910dc7, EXIT 0. Se ejercitaron el efecto y los validadores reales en VM, sin banco.
 7. Rojo en las cuatro filas de eventos mal etiquetadas y Atajo ausente en WebKit, EXIT 1 en ambos casos. Android de control pasó. Ajustes, bloqueo, permisos, textos y actualización separados por plataforma. En iOS no se ofrece quitar el candado sin autenticarse, ni se abre si falta el puente. El historial común no se modifica, su vista excluye instrucciones de otras plataformas. NO HACE FALTA editar el transporte OTA.
-   HECHO en fuentes. EXIT 0 de ios-nativa y del e2e en seis combinaciones de WebKit. La primera pasada de test:relevant detectó dos fallos en auth-disposal y auth-disposal-fit. Se desacopló el cambio de titular del efecto de autenticación y se leyó getPlatform directamente en las cuatro escrituras de cloud. Al mutar el código mientras se editaba hubo un intento inválido de fit. Las dos repeticiones a fuente estable terminaron con EXIT 0.
+   HECHO 401b23377. EXIT 0 de ios-nativa y del e2e en seis combinaciones de WebKit. La primera pasada de test:relevant detectó dos fallos en auth-disposal y auth-disposal-fit. Se desacopló el cambio de titular del efecto de autenticación y se leyó getPlatform directamente en las cuatro escrituras de cloud. Al mutar el código mientras se editaba hubo un intento inválido de fit. Las dos repeticiones a fuente estable terminaron con EXIT 0.
+
+8. Manifiesto de App y comprobación de las dos categorías, doce tipos y ausencia de seguimiento. Se limita la retención del registro local y se descartan sus marcas al perder permiso. Validación con plistlib, XML de storyboard y esquema y 68 identificadores PBX sin referencias huérfanas, EXIT 0. Archive SIN PROBAR.
 
 ## Auditoría completa de detección nativa
 
@@ -91,3 +93,35 @@ Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del mód
 | 12 591 | Sin service worker en app | Igual |
 
 El cierre de sesión añade en 11 una limpieza del calendario iOS. Los listeners extra son los de JSExport.swift, no se simula la recepción de pagos. La clase nativa de actualización no se usa como detector de iOS.
+
+## Privacidad y distribución
+
+El manifiesto de App está en Resources. Los dos motivos proceden del [catálogo de motivos de Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacyaccessedapitypes/nsprivacyaccessedapitypereasons).
+
+| Categoría | Motivo | Uso identificado |
+|---|---|---|
+| UserDefaults | CA92.1 | LocalAlerts conserva id, mes y fecha para esta app en el dominio estándar, sin grupo compartido. Capgo también usa preferencias internas. |
+| FileTimestamp | C617.1 | CapgoUpdater.swift consulta atributos y contentModificationDateKey al limpiar ficheros de su propio contenedor. Se incluye por el código enlazado aunque el OTA esté apagado. El exportador solo escribe y elimina una copia temporal propia. |
+
+En las fuentes revisadas no se identifica motivo de acceso directo a capacidad libre de disco, teclados o tiempo desde el arranque por la app. Revisar el informe combinado del archive y los manifiestos de los pods resueltos en Mac. Los del SDK y su firma se comprueban por separado. El manifiesto de App no suple los de terceros.
+
+### Datos que pueden salir del dispositivo
+
+Clasificación según [definiciones de Apple](https://developer.apple.com/app-store/app-privacy-details/) y [formato del manifiesto](https://developer.apple.com/documentation/bundleresources/describing-data-use-in-privacy-manifests). Fuentes del producto en public/privacy.html, 00-core.js (cloud, mcLogEvent, logSesion, logUso, logPerf y feedback), 06-sync-brokers.js y 08-motor-bank.js. Se consideran vinculados porque pueden asociarse a una cuenta. Sin rastreo entre apps o sitios, publicidad ni dominios de rastreo.
+
+| Declaración | Motivo y finalidad |
+|---|---|
+| EmailAddress, UserID | Inicio de sesión, sincronización, recuperación y copias. El identificador de usuario también acompaña a app_events para análisis. |
+| DeviceID | Identificador reutilizado en la conexión opcional de MyInvestor, guardado en el enlace. Funcionalidad. |
+| PaymentInfo, OtherFinancialInfo, PurchaseHistory | IBAN, saldos, activos, ingresos, deuda, comercio y movimientos. Funcionalidad financiera y sincronización. |
+| OtherUserContent, CustomerSupport | Notas, preguntas de ayuda avanzada con consentimiento y sugerencias. Funcionalidad. |
+| ProductInteraction | Aperturas y pantallas de vocabulario cerrado. Análisis. |
+| CrashData, PerformanceData, OtherDiagnosticData | Fallos de renderizado, tiempos de sincronización, errores y estados de sesión saneados. Operación y análisis de fiabilidad. |
+
+La oposición al diagnóstico se comprueba en el cliente. app_events guarda user_id aunque email sea nulo. La política indica que la CSP bloquea Sentry. La clasificación de errores no depende de que Sentry esté activo. El CSV se procesa en el dispositivo y la biometría la resuelve el sistema. La app solo recibe el resultado. No hay lectura de notificaciones de otras apps en iOS. Antes de publicar, alinear la ficha y la política con el identificador de MyInvestor, la ayuda y los proveedores efectivamente habilitados.
+
+### Actualizaciones y cifrado
+
+La [regla 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) restringe la descarga, instalación o ejecución de código que añada o cambie funciones. La mera vinculación del pod no demuestra ese comportamiento. capacitor.config.json desactiva autoUpdate y deja las URL vacías, 12-boot.js corta restauración y chequeo en iOS y la UI bloquea el canal. El plugin conserva métodos invocables. Para distribución conviene retirarlo del artefacto iOS si no se usa o verificar también en Release que ninguna ruta, estado persistido o configuración remota active código descargado. No se garantiza la aceptación de Apple. No se ha cambiado el OTA.
+
+Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el cifrado del sistema](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) de las implementaciones incorporadas y pide [evaluar el producto final](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption). HTTPS del sistema, LocalAuthentication y la protección de ficheros por iOS no bastan para clasificar el paquete entero. Hay SHA-256 en JS para integridad y el pod incluye CryptoKit, CommonCrypto y código RSA sobre BigInt. Que el OTA no se ejecute no demuestra que esas implementaciones hayan desaparecido del binario. Revisar el archive con sus dependencias y territorios antes de contestar en App Store Connect. No se ha declarado exención ni se han usado cuentas de Apple.
