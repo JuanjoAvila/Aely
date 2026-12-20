@@ -14,6 +14,10 @@ async function setup(page,platform,options={}){
     const plugin={addListener:()=>({remove(){}}),removeAllListeners(){}};
     const calls=window.nativeCalls=[];
     if(options.lock) localStorage.setItem("bio_cred",JSON.stringify({native:true}));
+    if(options.pending){
+      localStorage.setItem("_mcChannel","beta");
+      localStorage.setItem("_otaPending","99.0.0");
+    }
     for(const name of methods) plugin[name]=async args=>{
       calls.push(name);
       if(name==="bioVerify"&&options.lock&&!window.allowUnlock) throw new Error("cancel");
@@ -76,7 +80,7 @@ test("iOS · Compartir entrega el PNG y el JSON sin avisar al cancelar",async({p
 });
 
 for(const platform of ["ios","android"]) test("Ajustes nativos · "+platform,async({page})=>{
-  const errors=await setup(page,platform);
+  const errors=await setup(page,platform,{pending:platform==="ios"});
   await expect(page.locator(".botnav")).toBeVisible({timeout:30000});
   await page.waitForFunction(()=>!document.getElementById("mc-load"));
   await dismissNews(page);
@@ -86,6 +90,10 @@ for(const platform of ["ios","android"]) test("Ajustes nativos · "+platform,asy
   await expect(row(/Compartir cartera/i)).toHaveCount(1);
   if(platform==="ios"){
     await expect(row(/Atajo de iPhone/i)).toBeVisible();
+    await row(/Atajo de iPhone/i).first().click();
+    await expect(page.locator('[data-ios="url"]')).toBeVisible();
+    await expect(page.getByText(/Pégala en el Atajo de iPhone/)).toBeVisible();
+    await expect(page.getByText(/canal beta|🚧 beta|permitir instalar|acceso a notificaciones/i)).toHaveCount(0);
     await row(/^.*Tu cuenta/i).first().click();
     await expect(row(/Face ID/)).toBeVisible();
     await expect(page.locator(".set-card").filter({hasText:/Android|APK|permitir instalar|lector de (avisos|notificaciones)/i})).toHaveCount(0);
