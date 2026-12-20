@@ -2105,7 +2105,12 @@ function App(){
     if(g.indexOf("recibo|")===0){
       const id=g.slice(7), pi=tabOrderOf(stateRef.current).indexOf("plan");
       if(id.indexOf("debt_")===0) setPlanGoto({id:"deudas",ts:Date.now(),debtId:id.slice(5)});
-      else setPlanGoto({id:"recibos",ts:Date.now(),reciboId:id||null});
+      else {
+        // La notificación de iOS trae el id de la ficha. Plan usa el de la fila de planChargesMonth.
+        const cap=typeof window!=="undefined"&&window.Capacitor;
+        const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+        setPlanGoto({id:"recibos",ts:Date.now(),reciboId:ios&&id?"fixed_"+id:id||null});
+      }
       if(pi>=0) setTab(pi);
       return;
     }

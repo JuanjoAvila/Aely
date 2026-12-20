@@ -265,3 +265,7 @@ En f2c9e9a11 el plan completo de npm run test:relevant dio EXIT 1 en 13.583,4 s.
 No se ejecutó el bloque automático de Playwright por los fallos anteriores. El runner indicó que Deno no está instalado. No se modificaron pruebas heredadas, registros ni límites.
 
 Con el detector visual restaurado, EXIT 0 en auth-disposal-fit, auth-disposal, ios-nativa, tr-login-v2, logs-privacidad, no-lock-icons, updates, budget-notis-deps, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin. Las tres últimas suman 102 comprobaciones. Se verificó que el ejecutable Git de Windows invocado directamente y su lanzador devuelven la misma versión, auxiliares y cuatro objetos de prueba idénticos. Para reducir tiempo de creación de procesos se dio preferencia al ejecutable directo en el PATH de estos comandos.
+
+### Punto 3 · Destino al tocar un aviso
+
+El calendario identifica la ficha por su id y Plan busca la fila que devuelve `planChargesMonth` con el prefijo `fixed_`. La prueba con el cálculo real y el listener dio EXIT 1 al recibir `r` en lugar de `fixed_r`. Se traduce el id al recibir el aviso en iOS. Android conserva el id original y las cuotas siguen abriendo Deudas. EXIT 0 en ios-nativa, recibos-vispera-cambio-de-mes, ronda-e2-nucleo, bank-confirm, bank-callback-msg y bank-callback-state. El recorrido WebKit añade la apertura de la ficha, el pago de diciembre manteniendo enero y las dos vueltas del banco. Su ejecución se detalla en la última comprobación.

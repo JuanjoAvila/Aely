@@ -372,6 +372,13 @@ for (const platform of ["ios","android","web"]) {
     pending=g; visible(); await settle();
   }
   assert.equal(actions.length,3,"sin marca");
+  const focuses=[];
+  Object.assign(ctx,{stateRef:{current:{}},tabOrderOf:()=>["plan"],setTab(){},setPlanGoto:g=>focuses.push(g)});
+  pending="recibo|r";
+  visible();
+  await settle();
+  assert.equal(focuses[0].reciboId,platform==="ios"?"fixed_r":"r","al tocar el aviso se selecciona el recibo");
+  assert.equal(focuses.length,1);
   ctx.cleanup();
   await settle();
   assert.equal(ctx.listeners.gotoReady,undefined);
@@ -404,7 +411,12 @@ for(const account of ["test","other",null]){
       await settle();
     }
     assert.deepEqual(tabs,[1,1]);
-    assert.deepEqual(routes.map(r=>[r.id,r.reciboId||r.debtId]),[["recibos","r"],["deudas","d"]]);
+    // PlanRecibos busca el id de su propia fila, no el del calendario nativo.
+    const book={fixed:[{id:"r",name:"Test",day:31,amount:12.34,freq:"mes",account:"a"}],
+      accounts:[],debts:[],expenses:[],bankTx:[],oneoffs:[],flows:[],deleted:[],obAccounts:[],settings:{}};
+    const pack=loadPureLogic(source).planChargesMonth(book,12,2026,30);
+    assert.equal(pack.pendingBills[0].id,"fixed_r");
+    assert.deepEqual(routes.map(r=>[r.id,r.reciboId||r.debtId]),[["recibos",pack.pendingBills[0].id],["deudas","d"]]);
   }
   ctx.cleanup();
 }
