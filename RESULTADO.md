@@ -143,7 +143,7 @@ Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el ci
 
 ## Integrar e instalar · instrucciones sin ejecutar
 
-1. Partir de a77b46f05 y aplicar en orden 942a89d66, 9df8efe51, e29c59a99, 9b00c7782, 9ac0f1b9c, f64910dc7, 401b23377 y 59fc2cdb5, más las correcciones posteriores que consten al final. No instalar una revisión intermedia.
+1. Partir de a77b46f05 y aplicar en orden 942a89d66, 9df8efe51, e29c59a99, 9b00c7782, 9ac0f1b9c, f64910dc7, 401b23377, 59fc2cdb5 y 0303c0749 (corrección del aviso de presupuesto). No instalar una revisión intermedia.
 2. En la integración, mantener el id com.micartera.app y el mínimo iOS 15. Declarar una entrada propia en scripts/beta-sources.json para el contrato web, detección, bio, seis productores de telemetría, exportaciones, diccionarios, TR, Ajustes, permisos, avisos y consumo de destinos. Conservar los alcances anteriores y añadir los lectores transitivos. El validador de scripts/beta-revisions.mjs solo admite src/, android/, supabase/ y scripts/. Antes de declarar la superficie nativa iOS hay que admitir ios/ con la misma validación de rutas, registrar Swift, plist, strings, storyboard, manifiesto y proyecto, y distinguir la entrega de binario iOS de una APK. Una beta web no entrega estas piezas. Actualizar los inventarios y sus pruebas de mutación en la integración. Sin editar esos registros aquí.
 3. Ejecutar npm ci, npm run build, npm run test:syntax, node tests/i18n-keys.test.mjs, node tests/ios-nativa.test.mjs y npm run test:relevant. Comprobar el alcance contra la base completa, pues --git local mira HEAD~1. Con Playwright libre, MC_IOS_IPAD=1 y node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1.
 4. En el Mac de integración, node scripts/build-www.mjs y npx -y -p @capacitor/cli@6.2.1 cap sync ios. Abrir ios/App/App.xcworkspace. Ejecutar xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests -destination "id=<UDID del simulador>" y los tres jobs de ios-build en la rama ios/** del equipo. Revisar log, capturas, manifiestos agregados, idiomas y que los métodos locales sigan tras sync. El CI de la base no valida estos commits.
@@ -167,7 +167,7 @@ beta-panel-veredictos, widget-banco, inc-2909-02-inicio-natural, inc-3009-nomina
 | npm run test:syntax | EXIT 0, 12 bloques |
 | node tests/i18n-keys.test.mjs | EXIT 0 |
 | node tests/ios-nativa.test.mjs | EXIT 0 |
-| WebKit, comando del paso 3 con MC_IOS_IPAD=1 | EXIT 0, 6/6, iPhone, iPad vertical y horizontal, un worker, iOS y Android simulados |
+| WebKit, comando del paso 3 con MC_IOS_IPAD=1 | Antes de 0303c0749, EXIT 0, 6/6, iPhone, iPad vertical y horizontal, un worker, iOS y Android simulados |
 | bank-confirm, logs-privacidad, ux16-haptics, relevant-tests, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin | Cada node tests/<nombre>.test.mjs terminó con EXIT 0 |
 | auth-disposal y auth-disposal-fit | EXIT 0 individual tras corregir los dos rojos originales |
 | npm run test:relevant | EXIT 1 en 5007,5 s. Plan completo por 00-core.js, MC_E2E_WORKERS=1. Cinco etapas rojas, desglosadas abajo. |
@@ -175,3 +175,12 @@ beta-panel-veredictos, widget-banco, inc-2909-02-inicio-natural, inc-3009-nomina
 La suite empezó antes de los últimos ajustes y no se volvió a ejecutar entera. Se corrigieron y repitieron individualmente auth-disposal, auth-disposal-fit y budget-notis-deps. En este último, la VM aislada fallaba al consultar la plataforma y una prueba adicional reprodujo que el primer umbral de presupuesto quedaba sellado antes de recuperar la sesión en iOS. Rojo EXIT 1 y verde EXIT 0. Se aplaza el efecto y se reevalúa al entrar. La última repetición de los tres, ios-nativa y los tres conjuntos de recibos terminó con EXIT 0 en cada comando.
 
 Quedan rojos beta-sources por el cierre de lectores detallado arriba y docs-frescura por código publicable sin subir VERSION ni modificar las notas y el historial de cambios. Son tareas de integración excluidas de esta rama. El propio runner omitió Deno por no estar instalado y no arrancó la tanda general de Chromium al haber fallos anteriores. Ambas SIN PROBAR. El WebKit específico se ejecutó por separado. No se modificaron pruebas heredadas ni se ejecutó el CI de Apple.
+
+### Cierre
+
+0303c0749 corrige la espera de sesión del aviso de presupuesto sin cambiar la vista de Ajustes. Se repitieron build, sintaxis, i18n y pruebas específicas con EXIT 0. La repetición de WebKit sobre ese último ajuste queda SIN PROBAR. Tras 15 minutos con otro Playwright y un reintento final sin hueco, el control de espera terminó en 12 sin lanzar el navegador. El 6/6 anterior sí ejecutó los dos puentes simulados en las tres vistas. Para reproducir desde PowerShell con el puerto libre y después del build:
+
+    $env:MC_IOS_IPAD="1"
+    node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
+
+El árbol de entrega contiene fuentes y pruebas. Los derivados de public se regeneran con npm run build. No se instaló, firmó, publicó ni subió nada. Los resultados del CI anterior corresponden a la base, no a esta rama.
