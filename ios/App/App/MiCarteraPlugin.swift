@@ -129,11 +129,21 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         }
         sheet.completionWithItemsHandler = { [weak self, weak sheet] _, completed, _, error in
             try? FileManager.default.removeItem(at: folder)
-            if error != nil { call.reject("ios_share_error") }
-            else if completed { call.resolve(["ok": true, "name": name, "inDownloads": false]) }
-            else { call.resolve(["ok": false, "cancelled": true]) }
+            // Una extensión puede comunicar la cancelación como NSError. La ruta temporal
+            // nunca es la dirección del destino elegido en Archivos u otra aplicación.
+            if let failure = error as NSError?,
+               !(failure.domain == NSCocoaErrorDomain && failure.code == NSUserCancelledError) {
+                call.reject("ios_share_error")
+            } else if completed && error == nil {
+                call.resolve(["ok": true, "name": name, "inDownloads": false, "uri": NSNull()])
+            } else {
+                call.resolve(["ok": false, "cancelled": true])
+            }
             // Esperar al cierre antes de presentar la segunda hoja, incluso con el mismo nombre.
             DispatchQueue.main.async {
+                if let sheet = sheet, sheet.isBeingDismissed,
+                   let transition = sheet.transitionCoordinator,
+                   transition.animate(alongsideTransition: nil, completion: { _ in self?.nextExport() }) { return }
                 if let sheet = sheet, sheet.presentingViewController != nil {
                     sheet.dismiss(animated: true) { self?.nextExport() }
                 } else { self?.nextExport() }

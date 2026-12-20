@@ -208,3 +208,11 @@ Pruebas locales de esta corrección con EXIT 0 en ios-nativa, budget-notis-deps,
 HECHO el seguimiento de avisos de 084a70ec0. Sobre ese commit, dos pulsaciones antes del temporizador de LockScreen produjeron tres peticiones de autenticación en la VM. Tras resolverlo, otra prueba roja detectó que bio aceptaba una respuesta negativa resuelta por un puente defectuoso. Ambas con EXIT 1. En iOS una pulsación anula el temporizador, se ignoran pulsaciones mientras se evalúa la anterior y se exige ok verdadero tanto al activar como al entrar. Android y WebAuthn mantienen sus criterios.
 
 EXIT 0 en ios-nativa, no-lock-icons, build y WebKit con un worker, 9/9. Las tres vistas dejaron la navegación desmontada tras cancelar, sin enviar calendario ni pedir permiso. Con un nuevo toque y confirmación volvió la navegación y se envió el calendario. Son dobles de Capacitor. LocalAuthentication SIN COMPILAR.
+
+HECHO c3d8a24e8. auth-disposal y auth-disposal-fit también terminaron con EXIT 0.
+
+### Punto 4 · Compartir
+
+En c3d8a24e8, sin el plugin en iOS, el PNG y el JSON anunciaban éxito por la ruta web. Rojo EXIT 1. También se reconocía como fallo una [cancelación explícita de Cocoa](https://developer.apple.com/documentation/foundation/nsusercancellederror-swift.var). Se distingue del error de escritura o envío, se espera al cierre de la primera hoja y se devuelve uri nula porque el destino final no es una ruta de la app.
+
+EXIT 0 en build e ios-nativa. El recorrido de exportación en WebKit pasó 3/3 con un worker. Desde Ajustes se abrieron la vista previa y la confirmación, se decodificó un PNG y se leyó un JSON de esquema 1. Al simular la cancelación en ambas operaciones no apareció éxito ni error ni se pidió permiso. La cola, el ancla en iPad y la cancelación de la extensión siguen SIN PROBAR en UIKit.

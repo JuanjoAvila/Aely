@@ -262,6 +262,13 @@ for(const platform of ["ios","android","web"]){
     ctx.nat.saveToDownloads=async()=>({ok:false,cancelled:true});
     await run();
     assert.deepEqual(messages,[],"cancelación");
+    ctx.nat.saveToDownloads=async()=>{throw new Error("failed");};
+    await run();
+    assert.deepEqual(messages.splice(0),["ios_share_error","ios_share_error"]);
+    delete ctx.window.Capacitor.Plugins.MiCartera;
+    await run();
+    assert.deepEqual(messages.splice(0),["ios_share_error","ios_share_error"],"no fingir Descargas en iOS si faltase el puente");
+    ctx.window.Capacitor.Plugins.MiCartera=ctx.nat;
     ctx.nat.saveToDownloads=save;
   }
   await run();
@@ -355,6 +362,8 @@ assert.match(delegate,/UNUserNotificationCenter\.current\(\)\.delegate = self/);
 assert.match(delegate,/willPresent[\s\S]+\[\.banner, \.sound, \.list\]/);
 assert.match(delegate,/didReceive response:[\s\S]+UNNotificationDefaultActionIdentifier[\s\S]+userInfo\["goto"\]/);
 assert.ok(swift.includes("popover.sourceRect") && swift.includes("popover.sourceView"));
+assert.ok(swift.includes("NSUserCancelledError")&&swift.includes("NSCocoaErrorDomain"),"cancelación explícita de una extensión");
+assert.ok(swift.includes('"uri": NSNull()'),"no hay dirección permanente al compartir");
 
 // No sellar el umbral durante la restauración de la sesión en iOS.
 for(const platform of ["ios","android","web"]){
