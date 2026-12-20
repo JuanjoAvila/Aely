@@ -1313,6 +1313,8 @@ npx playwright test --ui
 
 Abre una ventana donde ves el navegador y cada paso del test.
 
+El contrato del puente nativo se prueba con `node tests/ios-nativa.test.mjs` en Windows. Revisa también la pertenencia de las fuentes al target. La ejecución de Swift requiere Xcode.
+
 ## WebKit a tamaño de iPhone (`e2e-ios/`, 3/12/2026)
 
 Config aparte, `playwright.ios.config.mjs`: motor WebKit con `devices["iPhone 14"]`, siempre sin
