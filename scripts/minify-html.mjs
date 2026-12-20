@@ -53,7 +53,7 @@ function referenciasApp() {
   // Se conservan el receptor, los argumentos adicionales y las excepciones.
   let banner = RCE_PUENTE + ";";
   const puentes = {
-    "ReactDOM.createPortal": "_RcP",
+    "ReactDOM.createPortal": "_RcP", "Promise.resolve": "_Pr",
     "JSON.stringify": "_Js", "JSON.parse": "_Jp",
     "Object.prototype.hasOwnProperty.call": "_has",
   };

@@ -2514,26 +2514,25 @@ function WhatsNew({onClose, showToast, set, state}){
   // de contar versiones, para no dejar tarjetas sin viñetas ni un contador ficticio.
   const cap=typeof window!=="undefined"&&window.Capacitor;
   const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  // La fuente común incluye incluso versiones previas a la traducción. No prometer
+  // el lector, Descargas ni canales de actualización. En inglés una cuota es un instalment.
   const visible=function(text){
-    if(!ios) return true;
-    if(/\b(?:android|apks?|widgets?|ota)\b|google (?:play|wallet)|canal beta|beta channel/i.test(text)) return false;
-    // "instalment" e "installment" son cuotas, no instrucciones de instalación.
-    if(/\binstal(?!l?ments?\b)/i.test(text)) return false;
-    if(/(?:lector de |leer (?:los )?|llegir (?:els )?)(?:avisos|notificaci)|(?:acceso|accés) a (?:les |las )?notificaci|notification (?:reader|access)|read(?:ing)? (?:your |the )?(?:alerts|notices|notifications)/i.test(text)) return false;
-    if(/avisos de trade republic|trade republic.*como notificaci|automáticas por notificaciones|notificaciones.*sincronizaciones bancarias/i.test(text)) return false;
+    if(/\b(android|apks?|widgets?|ota)\b|google (play|pay|wallet)|canal (beta|de pruebas)|beta channel|(revisar la|versión|revisión) beta|\binstal(?!l?ments?\b)/i.test(text)) return false;
+    if(/(lector|leer|llegir|acceso|accés|read(ing)?) (\w+ ){0,2}(avisos|notifi|alerts|notices)|notification (reader|access)/i.test(text)) return false;
+    if(/avisos de (trade republic|gasto)|gasto.*en el aviso del móvil|automáticas por notifi|notifi.*(trade republic|sincronizaciones bancarias)|apunte de trade republic/i.test(text)) return false;
+    if(/(conectar|login de|sesión de|permiso de) trade republic|trade republic.*(sesión|conecta|notifi|vuelve solo)/i.test(text)) return false;
+    if(/carpeta descargas|se descarga igualmente|descargar mis datos|aviso de (update|actualización)|versión nueva|nueva versión|actualizaciones que avisan|app se actualiza sola/i.test(text)) return false;
     return !/aviso de la víspera.*te queda|avisos de recibos que dicen si te llega/i.test(text);
   };
   const items=function(r){
     const translated=rnItems(r);
     if(!ios) return translated;
-    // Las viñetas traducidas tienen el mismo orden. Comprobar también la original
-    // evita que una paráfrasis vuelva a prometer el saldo futuro o el lector.
-    const original=rnItems(r,"es");
-    return translated.filter(function(text,j){ return visible(text)&&visible(original[j]); });
+    // Mantener la misma decisión aunque la traducción sea una paráfrasis.
+    const es=rnItems(r,"es");
+    return translated.filter((text,j)=>visible(text)&&visible(es[j]));
   };
-  const available=ios?notes.filter(function(r){ return visible(rnT(r.t))&&visible(rnT(r.t,"es"))&&items(r).length; }):notes;
-  const shown=available.slice(0, RELEASE_NOTES_MAX);
-  const older=available.length>RELEASE_NOTES_MAX ? available.slice(RELEASE_NOTES_MAX) : [];
+  const available=ios?notes.filter(r=>visible(rnT(r.t))&&visible(rnT(r.t,"es"))&&items(r).length):notes;
+  const shown=available.slice(0,RELEASE_NOTES_MAX), older=available.slice(RELEASE_NOTES_MAX);
   const [showOlder,setShowOlder]=useState(false);
   const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
