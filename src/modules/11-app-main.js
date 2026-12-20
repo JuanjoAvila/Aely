@@ -2128,10 +2128,19 @@ function App(){
     const nat=natPlugin();
     if(!nat || !nat.consumeGoto) return;
     const pull=function(){ try{ nat.consumeGoto().then(function(r){ if(r&&r.goto) handleGoto(r.goto); }).catch(function(){}); }catch(e){} };
+    // En iOS Safari puede entregar la URL DESPUÉS de visible. Suscribir antes de leer
+    // cubre también un toque en un aviso con la página ya en primer plano.
+    let ready;
+    if(typeof mcNativeIOS==="function"&&mcNativeIOS()&&nat.addListener){
+      try{ ready=Promise.resolve(nat.addListener("gotoReady",pull)); ready.catch(function(){}); }catch(e){}
+    }
     pull();
     const onGoto=function(){ if(document.visibilityState==="visible") pull(); };
     document.addEventListener("visibilitychange", onGoto);
-    return function(){ document.removeEventListener("visibilitychange", onGoto); };
+    return function(){
+      document.removeEventListener("visibilitychange", onGoto);
+      if(ready) ready.then(h=>h&&h.remove&&h.remove()).catch(function(){});
+    };
   },[]);
 
   // Copia de seguridad diaria del estado completo en la nube (1×/día, tras asentarse el arranque).

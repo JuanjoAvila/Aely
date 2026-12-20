@@ -9,14 +9,22 @@ final class FuvyViewController: CAPBridgeViewController {
         if let delegate = UIApplication.shared.delegate as? AppDelegate {
             delegate.installAlerts()
         }
-        bridge?.registerPluginInstance(MiCarteraPlugin())
+        let plugin = MiCarteraPlugin()
+        bridge?.registerPluginInstance(plugin)
+        PendingGoto.plugin = plugin
         bridge?.registerPluginInstance(AelyHapticsPlugin())
     }
 }
 
 // El delegado puede recibir un destino antes de que exista la página. Todo en el hilo principal.
 enum PendingGoto {
-    static var value: String?
+    static weak var plugin: MiCarteraPlugin?
+    static var value: String? {
+        didSet {
+            // Solo la señal cruza el evento. El contenido tiene un único consumidor.
+            if value != nil { plugin?.notifyListeners("gotoReady", data: [:], retainUntilConsumed: true) }
+        }
+    }
 }
 
 @objc(MiCarteraPlugin)

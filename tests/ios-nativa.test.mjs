@@ -68,7 +68,7 @@ const swift = read(ios+"MiCarteraPlugin.swift");
 assert.deepEqual(Array.from(swift.matchAll(/CAPPluginMethod\(name: "(\w+)"/g),m=>m[1]),methods);
 for (const method of methods) assert.ok(swift.includes("@objc func "+method+"("));
 assert.match(read(ios+"Base.lproj/Main.storyboard"),/customClass="FuvyViewController" customModule="App"/);
-assert.ok(swift.includes("bridge?.registerPluginInstance(MiCarteraPlugin())"));
+assert.ok(swift.includes("let plugin = MiCarteraPlugin()") && swift.includes("bridge?.registerPluginInstance(plugin)"));
 
 assert.match(plist, /<key>NSFaceIDUsageDescription<\/key>\s*<string>[^<]+/);
 inTarget("InfoPlist.strings","Resources");
@@ -143,3 +143,39 @@ for(const platform of ["ios","android","web"]){
 const haptics=read(ios+"AelyHapticsPlugin.swift");
 for(const token of ["supportsHaptics","stoppedHandler","resetHandler","didBecomeActiveNotification","#if DEBUG","let debug = false", "timings", "amplitudes"]) assert.ok(haptics.includes(token));
 assert.ok(swift.includes("registerPluginInstance(AelyHapticsPlugin())"));
+
+// El montaje puede preceder a la entrega de Safari, o la URL puede llegar con la app cerrada.
+for (const platform of ["ios","android","web"]) {
+  const ctx=env(platform), values=new Map(), actions=[];
+  let visible, pending="bank|ok";
+  Object.assign(ctx,{
+    document:{visibilityState:"visible",addEventListener:(k,fn)=>{visible=fn;},removeEventListener(){visible=null;}},
+    localStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)},
+    cloud:{session:async()=>({user:{id:"test"}}),bankConfirm:async tok=>{actions.push(tok);return true;}},
+    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},t:k=>k
+  });
+  if(ctx.nat) ctx.nat.consumeGoto=async()=>{const result={goto:pending}; pending=null;return result;};
+  vm.runInContext(slice(core,"const BANK_VUELTA_KEY=","/* En la APK la vuelta")+
+    slice(core,"function bankConfirmToken(","function bankConnectOnce(")+
+    'bankVueltaAbre("test", Date.now());\n'+slice(main,"const conTitular=function(fn)","// Copia de seguridad diaria"),ctx);
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  await settle();
+  if(platform==="web"){assert.equal(visible,undefined);continue;}
+  assert.deepEqual(actions,["ok"]);
+  visible();
+  await settle();
+  const token="x".repeat(43);
+  pending="bank|error|confirm:"+token;
+  if(platform==="ios") ctx.listeners.gotoReady?.();
+  else {assert.equal(ctx.listeners.gotoReady,undefined);visible();}
+  await settle();
+  assert.deepEqual(actions,["ok",token,"ok"],platform+" vuelta tardía");
+  for(const g of ["bank|ok","bank|error|confirm:"+token]){
+    pending=g; visible(); await settle();
+  }
+  assert.equal(actions.length,3,"sin marca");
+  ctx.cleanup();
+  await settle();
+  assert.equal(ctx.listeners.gotoReady,undefined);
+}
+assert.match(plist, /CFBundleURLTypes[\s\S]+CFBundleURLSchemes[\s\S]+<string>micartera<\/string>/);

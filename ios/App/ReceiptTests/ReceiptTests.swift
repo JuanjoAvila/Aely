@@ -15,6 +15,12 @@ final class ReceiptTests: XCTestCase {
         Receipt(id: id, ym: ym, day: day, title: "", body: "")
     }
 
+    func testBankReturn() {
+        XCTAssertEqual(bankReturn(URL(string: "micartera://bank?ok=1")!), "bank|ok")
+        XCTAssertEqual(bankReturn(URL(string: "micartera://bank?msg=confirm%3Aabc")!), "bank|error|confirm:abc")
+        XCTAssertNil(bankReturn(URL(string: "micartera://other?ok=1")!))
+    }
+
     func testEve() {
         let rows = [row("2026-03", 31)]
         for hour in [8, 10, 12] {
