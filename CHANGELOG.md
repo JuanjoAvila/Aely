@@ -1,3 +1,11 @@
+## [4.26.309] — 2026-12-20 · Candidata de beta: categoría Belleza, más reglas de categoría y la hoja del presupuesto dice lo apartado
+
+- **Por qué**: peticiones del 20/12 («nueva categoría belleza… añade todas las que se me olviden», «y mascotas») y el «subí a 1.600 y sigue en 1.310» del presupuesto.
+- **Belleza (#1105)**: categoría `belleza` (💅) en `CATS`/KW/i18n; regla en `categorize` antes de las demás (estética, uñas, depilación, perfumería, Sephora/Douglas/Primor, spa) salvo que diga peluquería/barbería, que sigue en `pelu`. Solo altas o a mano: lo ya guardado no se mueve. «Clínica veterinaria» caía en Salud por «clinica»: ahora va a `mascotas`. Servidor (`_shared/ingest_logic.ts`, `categorize`) con la misma lista; **las Edge Functions no se despliegan aquí** (PROD pide su OK).
+- **Reglas (#1107)**: pizzería → bares; carnicería, pescadería, charcutería (y catalán) → super; «media markt» con espacio → compras. Tests `categoria-belleza` (unit y e2e).
+- **Presupuesto (#1109)**: no era un fallo de guardado: lo apartado del ciclo para metas/deudas (`reservaLog`) baja el límite a propósito y nada lo decía. `BudgetSheet` recibe `reserved` y lo explica; el detalle de Gastos del Plan pinta presupuesto, apartado y límite. e2e en `presupuesto-sin-ahorro`.
+- **Telemetría nativa del widget vacío (#1106)**: `WidgetDiag.java` manda por la cola de TR (`tr_keepalive`, mensajes `widget`/`widget_flags`) solo códigos cerrados del motivo por el que el nativo deja el widget en «—» (alcance, ventana, contrato, banderas), sin importes ni comercios; `SESION_KINDS` amplía su vocabulario. **Va en Java: no llega hasta la próxima APK** (`versionCode` sigue en la 70), por eso no sale en las notas.
+
 ## [4.26.308] — 2026-12-20 · Candidata de beta: el calendario no se traga el toque tras deslizar de mes
 
 - **Por qué**: la 4.26.307 no llegó a los móviles (beta.yml rojo por el calendario) y después entró código; docs-frescura exige VERSION nueva.
