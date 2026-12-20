@@ -269,3 +269,11 @@ Con el detector visual restaurado, EXIT 0 en auth-disposal-fit, auth-disposal, i
 ### Punto 3 · Destino al tocar un aviso
 
 El calendario identifica la ficha por su id y Plan busca la fila que devuelve `planChargesMonth` con el prefijo `fixed_`. La prueba con el cálculo real y el listener dio EXIT 1 al recibir `r` en lugar de `fixed_r`. Se traduce el id al recibir el aviso en iOS. Android conserva el id original y las cuotas siguen abriendo Deudas. EXIT 0 en ios-nativa, recibos-vispera-cambio-de-mes, ronda-e2-nucleo, bank-confirm, bank-callback-msg y bank-callback-state. El recorrido WebKit añade la apertura de la ficha, el pago de diciembre manteniendo enero y las dos vueltas del banco. Su ejecución se detalla en la última comprobación.
+
+HECHO 15b8060d4. El recorrido del bundle normal pasó 28/28 con EXIT 0, siete casos por cada uno de los tres tamaños de WebKit y Chromium de control. En los cuatro se abrió la ficha al recibir la señal después de visible, quedó enero al pagar diciembre y el banco se sincronizó una sola vez por vuelta con datos simulados.
+
+### Empaquetado de la parte web
+
+En 15b8060d4 la prueba de peso dio EXIT 1 con 628.196 B comprimidos y reserva de publicación. La nueva comprobación de empaquetado también dio EXIT 1. Se extiende la técnica de React.createElement en scripts/minify-html.mjs a los portales, la serialización y lectura JSON y la consulta de propiedades propias. Cada llamada conserva el método vigente, el receptor y los argumentos. Si el nombre está ocupado se deja intacto. Se mantiene la configuración de esbuild, sin renombrar identificadores ni modificar el límite o los proveedores. El calendario de Android sigue calculando avisos incluso sin filas devueltas por el puente.
+
+EXIT 0 en ios-nativa, presupuesto-rendimiento y updates. Con el mismo build y reserva se midieron 2.246.656 B minificados y 627.500 B gzip, 212 B de margen. Comprobados datos heredados, errores de parseo, instrumentación tardía y nombres locales. La repetición con MC_IOS_MINIFICADO=1 verificó que cada navegación recibió la copia minificada y terminó 28/28 con EXIT 0.

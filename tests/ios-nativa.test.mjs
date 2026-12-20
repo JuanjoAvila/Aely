@@ -575,4 +575,47 @@ for(const platform of ["ios","android","web"]){
   vm.runInContext("{"+owner+src+"}",ctx);
   assert.equal(ctx.calls.filter(([m])=>m==="showNotification").length,platform==="web"?0:1);
 }
+// El empaquetado compartido debe conservar el contenido del fichero y el destino
+// del portal. Ejercitar las funciones que usa el publicador, sin escribir en public/.
+{
+  const {transform}=await import("esbuild");
+  const min=read("scripts/minify-html.mjs");
+  const make=new Function("html","transform",slice(min,"const RCE =","async function minifyCss(")+"return minifyJs;");
+  const app=`
+    function preview(row,key){
+      const text=JSON.stringify(row,["value"],2);
+      const data=JSON.parse(text,(k,v)=>k==="value"?v+1:v);
+      return ReactDOM.createPortal(React.createElement("pre",data),Object.prototype.hasOwnProperty.call(row,key),text);
+    }
+    function parseFile(text){ return JSON.parse(text); }
+    function local(JSON,ReactDOM,Object){
+      return [JSON.stringify(1),JSON.parse("2"),ReactDOM.createPortal(),Object.prototype.hasOwnProperty.call({},"value")];
+    }`;
+  const aliases=["_RcP","_Js","_Jp","_has"];
+  const output=await make(app,transform)(app);
+  const vendor=await make(app,transform)("/* ReactDOM */"+app);
+  const taken=await make("let "+aliases.join(",")+";"+app,transform)(app);
+  for(const name of aliases){
+    assert.ok(output.includes("function "+name+"("),name+" en el monolito");
+    assert.ok(!vendor.includes(name)&&!taken.includes(name),"respeta proveedor y nombre ocupado "+name);
+  }
+  const context=vm.createContext({React:{createElement:(_,row)=>row},ReactDOM:{},JSON:{}});
+  vm.runInContext(output,context);
+  // Instrumentación instalada después del arranque. Debe ver los argumentos completos.
+  const calls=[];
+  for(const [obj,key] of [[context.JSON,"stringify"],[context.JSON,"parse"],[context.ReactDOM,"createPortal"]]){
+    obj[key]=function(...args){
+      assert.equal(this,obj);
+      calls.push(key);
+      return key==="createPortal"?args:JSON[key](...args);
+    };
+  }
+  const row=Object.assign(Object.create({other:1}),{value:3,ignored:true});
+  assert.deepEqual(context.preview(row,"value"),[{value:4},true,JSON.stringify({value:3},null,2)]);
+  assert.deepEqual(calls,["stringify","parse","createPortal"]);
+  assert.equal(context.preview(row,"other")[1],false);
+  assert.throws(()=>context.parseFile("{"),SyntaxError);
+  const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
+  assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
+}
 console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
