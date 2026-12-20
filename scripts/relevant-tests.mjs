@@ -1029,6 +1029,7 @@ const STEPS_SUPABASE = [
    apunte, igual que E2E_MAP con `e2e/`, y tests/relevant-tests.test.mjs falla si hay uno sin apuntar
    o una línea que ya no existe (03/12: un spec nuevo en e2e-ios/ no hacía saltar nada). */
 export const E2E_IOS = [
+  "e2e-ios/ios-nativa.spec.mjs",
   "e2e-ios/dos-moviles-webkit.spec.mjs",
   "e2e-ios/humo-iphone.spec.mjs",
   "e2e-ios/ipad-columna.spec.mjs",

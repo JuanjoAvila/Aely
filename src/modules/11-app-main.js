@@ -1759,10 +1759,6 @@ function App(){
       if(login&&prev||!s&&ev==="SIGNED_OUT") expenseRowMemoReset();
       if(login&&prev) set(estadoSinIngestToken);   // otra cuenta en el mismo móvil: sin el token de la anterior
       if(!s&&ev==="SIGNED_OUT"){
-        if(typeof mcNativeIOS==="function"&&mcNativeIOS()){
-          const bridge=natPlugin();
-          if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
-        }
         // El evento ya trae sesión nula: la partición pertenece a la sesión saliente.
         const owner=prev&&prev.user&&prev.user.id;
         const du=prev&&prev.user?(cloud.datosUid?cloud.datosUid(prev):prev.user.id):null;
@@ -2067,6 +2063,7 @@ function App(){
     }
     // APK ANTES que el genérico update|: "update|apk".indexOf("update|")===0 y nunca
     // llegaba al instalador (feedback 2026-07-17 — padre/pareja tocaban la noti y no pasaba).
+    if(g.indexOf("update|")===0&&typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     if(g==="update|apk"){
       const nat=natPlugin();
       const run=function(apk){
@@ -2177,6 +2174,7 @@ function App(){
     const c=p && p.get("canal");
     if(!c || typeof mcSetChannel!=="function") return;
     try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){}
+    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     const nativo=(typeof _mcNative!=="undefined") && _mcNative;
     if(c==="beta"){
       mcSetChannel("beta");
@@ -2375,6 +2373,7 @@ function App(){
      El evento va en un `setTimeout(0)` a posta: `setDrawerOpen(true)` todavía no ha montado
      Ajustes en este tick, y quien escucha `mc-open-beta-review` vive dentro. */
   useEffect(function(){
+    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     if(typeof betaDebeReabrirse!=="function" || !betaDebeReabrirse()) return;
     if(typeof betaMarcarReabierto==="function") betaMarcarReabierto();
     setDrawerOpen(true);
@@ -3442,6 +3441,17 @@ function App(){
       setWhatsNew(true);
     },420);
   },[state.onboarded,locked,showAuth,tourOpen]);
+  // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
+  // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
+  const alertOwner=useRef(null);
+  useEffect(function(){
+    if(!mcNativeIOS()||mcSandbox()) return;
+    if(alertOwner.current&&alertOwner.current!==uid){
+      const bridge=natPlugin();
+      if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
+    }
+    alertOwner.current=uid;
+  },[uid]);
   // Calendario de cargos del mes (fijos + cuotas) para el intercambio con el nativo: lo usan
   // el efecto de avisos de la víspera Y el push al AlertCheckWorker — misma lista en ambos.
   const alertCalendar=useMemo(function(){
@@ -3468,16 +3478,18 @@ function App(){
         const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
         if(d==null||!(amt>0)) return;
         if(sig&&adelantadoFijo(e,d,amt)) return;
-        const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
-        if(!ios) c.eve=eveOf(c,e.account); charges.push(c);
+        const c={id:String(e.id),name:e.name||(ios?t("ios_bill"):"Recibo"),amount:+amt.toFixed(2),day:d};
+        if(!ios) c.eve=eveOf(c,e.account);
+        charges.push(c);
       });
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d)||!(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
         if(cp.paid) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
-        const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
-        if(!ios) c.eve=eveOf(c,d.account); charges.push(c);
+        const c={id:"debt_"+d.id,name:d.name||(ios?t("ios_instalment"):"Cuota"),amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
+        if(!ios) c.eve=eveOf(c,d.account);
+        charges.push(c);
       });
       const fired=[];
       charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });

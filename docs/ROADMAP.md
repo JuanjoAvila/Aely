@@ -714,3 +714,9 @@ Muestra gasto del mes vs presupuesto + saldo de la cuenta diaria.
 4. Play Store: **siempre lo último**. Si se añade algo, va antes. Sideload/APK GitHub no esperan.
 
 Ver [CHANGELOG.md](../CHANGELOG.md) · [ARQUITECTURA.md](ARQUITECTURA.md) · [AMENAZAS.md](AMENAZAS.md) · [ADR](adr/) · [TESTING.md](TESTING.md) · [SENTRY.md](SENTRY.md) · [HOGAR.md](HOGAR.md) · [CATEGORIZE.md](CATEGORIZE.md) · [AGENTS.md](../AGENTS.md)
+
+### Integración iOS en pruebas
+
+En Ajustes, Tu cuenta da acceso al bloqueo del dispositivo. Atajo de iPhone se conserva y
+Exportar mis datos abre Compartir. Pendiente de validación Apple en iPhone y iPad.
+Véase docs/ios/NATIVO.md.

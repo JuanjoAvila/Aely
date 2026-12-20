@@ -935,7 +935,7 @@ function TRSync({state, set, totals}){
   };
   const inpStyle={marginTop:8};
   const body=!bridge
-    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("tr_web_only"))
+    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(mcNativeIOS()?"ios_tr_unavailable":"tr_web_only"))
     : React.createElement(React.Fragment,null,
         // (El párrafo tr_tos se fusionó en tr_hint el 2026-07-18: tres textos apilados en la
         //  tarjeta «quedaban raros» — feedback del rediseño de bancos.)

@@ -1904,3 +1904,10 @@ Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-und
 El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
 
 Pantallas en `18-plan-deudas-metas.js`: barra fina (`RptBarra`), hoja de reparto, filas y fichas de Deudas (escalera `deudasEscalera`, interruptor, datos) y de Metas (`metasResumen`, previsión de siempre con `goalEta`). Las aportaciones manuales a una meta suben `saved` sin fecha: no se asignan a ningún mes; solo cuentan lo que ya tiene fecha (reserva o gasto marcado).
+
+### Puente de Fuvy en iOS
+
+El contrato está en docs/ios/NATIVO.md. AppDelegate y MiCartera comparten un destino pendiente
+en memoria. La página lo consume al montar, al volver a visible y al recibir gotoReady.
+La autorización del banco sigue condicionada por la marca local y el titular. Los recibos
+se programan localmente con texto sin saldo y se reconcilian por mes, id y fecha de disparo.
