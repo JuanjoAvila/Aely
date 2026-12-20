@@ -1,8 +1,12 @@
+## [4.26.308] — 2026-12-20 · Candidata de beta: el calendario no se traga el toque tras deslizar de mes
+
+- **Por qué**: la 4.26.307 no llegó a los móviles (beta.yml rojo por el calendario) y después entró código; docs-frescura exige VERSION nueva.
+- **Calendario (rojo de beta 307, arreglado en la 308)**: `McCal` se tragaba cualquier click en los 350 ms tras deslizar de mes (`gest.last`), no solo el del propio gesto; un toque rápido a un día se perdía y en Viaje «Hasta» se quedaba en «Desde». Ahora un `pointerdown` nuevo pone `gest.last=0`. `edicion-moderna` toca el día a los 280 ms para que lo vigile siempre (antes caía dentro o fuera según la carga del runner).
+
 ## [4.26.307] — 2026-12-20 · Candidata de beta: Compartir cartera y el conversor salen del index (aire gzip)
 
 - **Por qué**: el index quedó a 627.963 B gzip (251 B sobre 613 KiB tras la 4.26.306); dos hojas de Ajustes de uso raro pesaban en cada arranque.
 - **Aire gzip (i307)**: «Compartir cartera» (`src/lazy/compartir-datos.js`) y el conversor de monedas (`src/lazy/conversor.js`) salen del index como el importador de hojas; `15-import-hoja.js` generaliza su cargador en `trozoCarga`/`PuertaTrozo` (mismo contrato: falla si el SW devuelve index.html, aviso `err_offline` y cierre a los 8 s). Sellado: 628.002 → 624.856 B gzip; topes a 2188 / 613 KiB (+3/+2). No se movieron ReservaRules/bolsasAplica: código sin llamadas, pero anclado en 14 tandas de `beta-sources.json` (moverlo cambiaba su huella). `security` mira también `src/lazy` en la guarda de `Math.random`. e2e `compartir-perezoso` (sin red con y sin copia en caché).
-- **Calendario (rojo de beta 307)**: `McCal` se tragaba cualquier click en los 350 ms tras deslizar de mes (`gest.last`), no solo el del propio gesto; un toque rápido a un día se perdía y en Viaje «Hasta» se quedaba en «Desde». Ahora un `pointerdown` nuevo pone `gest.last=0`. `edicion-moderna` toca el día a los 280 ms para que lo vigile siempre (antes caía dentro o fuera según la carga del runner).
 - **Presupuesto**: topes a 2188 / 613 KiB con aire +2/+3; `ReservaRules` no se movió porque está anclado por las huellas de `beta-sources.json`.
 
 ## [4.26.306] — 2026-12-19 · Candidata de beta: lo hecho sin red (cuota, cambio de banco, borrado) llega a la nube al volver

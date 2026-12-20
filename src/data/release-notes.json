@@ -1,5 +1,40 @@
 [
   {
+    "v": "4.26.308",
+    "d": "2026-12-20",
+    "t": {
+      "es": "El calendario ya no se salta un toque justo después de cambiar de mes",
+      "en": "The calendar no longer skips a tap right after changing month",
+      "ca": "El calendari ja no se salta un toc just després de canviar de mes"
+    },
+    "items": {
+      "es": [
+        "El calendario ya no se salta un toque a un día justo después de cambiar de mes.",
+        "Compartir cartera y el Conversor de monedas se abren igual que antes, también sin conexión."
+      ],
+      "en": [
+        "The calendar no longer skips a tap on a day right after changing month.",
+        "Share portfolio and the Currency converter open just like before, even offline."
+      ],
+      "ca": [
+        "El calendari ja no se salta un toc a un dia just després de canviar de mes.",
+        "Compartir cartera i el Conversor de monedes s’obren igual que abans, també sense connexió."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Abre un calendario (por ejemplo, en Viaje), cambia de mes deslizando y toca enseguida un día. BIEN: el día queda elegido a la primera. MAL: hay que tocar dos veces."
+      ],
+      "en": [
+        "Open a calendar (for example, in Trip), swipe to change month and tap a day right away. RIGHT: the day is picked first time. WRONG: you have to tap twice."
+      ],
+      "ca": [
+        "Obre un calendari (per exemple, a Viatge), canvia de mes lliscant i toca de seguida un dia. BÉ: el dia queda triat a la primera. MALAMENT: cal tocar dues vegades."
+      ]
+    }
+  },
+  {
     "v": "4.26.307",
     "d": "2026-12-20",
     "t": {
