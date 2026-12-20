@@ -90,9 +90,14 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
+    const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto:0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
-        r.presupuesto==null?null:rptKv(t("rpt_presupuesto"),rptC(r.presupuesto)),
+        /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
+           justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
+        apartado>0?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
+        apartado>0?rptKv(t("rpt_apartado"),"−"+rptC(apartado),"apartado"):null,
+        r.presupuesto==null?null:rptKv(apartado>0?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
         r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
   }
   if(vista==="aho"){

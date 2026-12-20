@@ -60,7 +60,7 @@ final class WidgetSnapshotArbiter {
         return true;
     }
 
-    private static boolean has(String list, String event) {
+    static boolean has(String list, String event) {
         return list != null && event != null && !event.isEmpty() && list.contains("|" + event + "|");
     }
 
