@@ -1,5 +1,40 @@
 [
   {
+    "v": "4.26.307",
+    "d": "2026-12-20",
+    "t": {
+      "es": "Compartir cartera y el conversor abren igual, y la app arranca más ligera",
+      "en": "Share portfolio and the currency converter open the same, and the app starts lighter",
+      "ca": "Compartir cartera i el conversor s’obren igual, i l’app arrenca més lleugera"
+    },
+    "items": {
+      "es": [
+        "Ajustes > Compartir cartera y el Conversor de monedas se abren igual que antes, también sin conexión.",
+        "La app arranca un poco más ligera."
+      ],
+      "en": [
+        "Settings > Share portfolio and the Currency converter open just like before, even offline.",
+        "The app starts a little lighter."
+      ],
+      "ca": [
+        "Ajustos > Compartir cartera i el Conversor de monedes s’obren igual que abans, també sense connexió.",
+        "L’app arrenca una mica més lleugera."
+      ]
+    },
+    "tandas": [],
+    "pruebas": {
+      "es": [
+        "Abre Ajustes > Compartir cartera y, aparte, el Conversor de monedas. Repite con el modo avión puesto. BIEN: las dos hojas se abren y funcionan igual. MAL: se queda cargando o sale un aviso de que no hay conexión."
+      ],
+      "en": [
+        "Open Settings > Share portfolio and, separately, the Currency converter. Repeat with airplane mode on. RIGHT: both sheets open and work the same. WRONG: it keeps loading or a no-connection notice appears."
+      ],
+      "ca": [
+        "Obre Ajustos > Compartir cartera i, a part, el Conversor de monedes. Repeteix-ho amb el mode avió posat. BÉ: els dos fulls s’obren i funcionen igual. MALAMENT: es queda carregant o surt un avís que no hi ha connexió."
+      ]
+    }
+  },
+  {
     "v": "4.26.306",
     "d": "2026-12-19",
     "t": {
