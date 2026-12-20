@@ -256,7 +256,32 @@ for (const platform of ["ios","android","web"]) {
 
 inTarget("ReceiptTests.swift","Sources","ReceiptTests");
 inTarget("ReceiptPlan.swift","Sources","ReceiptTests");
-assert.ok(read(".github/workflows/ios-build.yml").includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
+const workflow=read(".github/workflows/ios-build.yml");
+const ci=slice(workflow,"- name: XCTest","- name: Comprimir App.app");
+assert.ok(ci.includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
+const scheme=read("ios/App/App.xcodeproj/xcshareddata/xcschemes/ReceiptTests.xcscheme");
+const target=pbx.match(/(\w{24}) \/\* ReceiptTests \*\/ = \{\s+isa = PBXNativeTarget/)[1];
+assert.ok(scheme.includes('buildForTesting="YES"')&&scheme.includes('skipped="NO"'));
+assert.deepEqual(Array.from(scheme.matchAll(/BlueprintIdentifier="(\w+)"/g),m=>m[1]),[target,target]);
+// Verificar los dos fragmentos Node del paso de CI sin simular que corre Xcode.
+const scripts=Array.from(ci.matchAll(/node -e '([^']+)'/g),m=>m[1]);
+assert.equal(scripts.length,2,"elegir un runtime compatible y comprobar que XCTest ejecutó casos");
+function checkCi(script,input){
+  let output;
+  vm.runInNewContext(script,{require:k=>{assert.equal(k,"node:fs");return {readFileSync:()=>JSON.stringify(input)};},
+    process:{argv:["node","26.2"]},console:{log:v=>{output=v;}}});
+  return output;
+}
+const simulator=(v,name)=>({udid:v,name:name||"iPad (test)"});
+const devices={"sim.iOS-26-1":[simulator("old")],"sim.iOS-26-3":[simulator("newer")],
+  "sim.iOS-26-2":[simulator("phone","iPhone")],"sim.tvOS-26-2":[simulator("tv")]};
+assert.equal(checkCi(scripts[0],{devices}),"old");
+devices["sim.iOS-26-2"].push(simulator("same"));
+assert.equal(checkCi(scripts[0],{devices}),"same");
+assert.throws(()=>checkCi(scripts[0],{devices:{}}));
+for(const [totalTestCount,passedTests] of [[0,0],[2,1]])
+  assert.throws(()=>checkCi(scripts[1],{totalTestCount,passedTests}));
+checkCi(scripts[1],{totalTestCount:11,passedTests:11});
 
 for(const platform of ["ios","android","web"]){
   const ctx=env(platform), messages=[];
