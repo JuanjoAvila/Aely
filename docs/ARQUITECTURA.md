@@ -55,7 +55,7 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
   visible o al volver a primer plano. No hay suscripción Realtime ni migración de publicación.
   Lo prueba `e2e-ios/dos-correos.spec.mjs` (dos contextos WebKit, nube en memoria con CAS y una RLS
   de juguete por `user_id`; no toca la BD real).
-- **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js`,
+- **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js` la puerta, `src/lazy/compartir-datos.js` la hoja,
   `CompartirDatosSheet`; fila en 10-app-components.js:3220, montaje en :3362, solo con sesión y nube).
   Casos: sola (Invitar / Tengo un código), titular (miembros con Quitar + Invitar a otra persona),
   miembro (desde cuándo + Salir), sin la 0035 (aviso) y sin red (Reintentar). Usa las RPC de la 0035
@@ -915,6 +915,13 @@ se presentan como una respuesta de IA. Activación, coste y límites están en
 `15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
 `src/lazy/import-hoja.js` y se piden al tocar la fila de Ajustes. El SW lo precachea y el OTA y el APK lo
 llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fila se puede volver a tocar.
+
+La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
+«Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
+conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/conversor.js` → `public/conversor.js`).
+Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
+(`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
+no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
 
 ### Órdenes: `public/asistente.js`, fuera del bundle (#938, fase 1)
 
