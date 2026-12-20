@@ -13,7 +13,7 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 7. 00:452,511,3108,3122,3173,3193 rotulan Android. 10:3152,3243,3295 deciden por presencia del plugin.
 8. Resources de App no incluye PrivacyInfo.xcprivacy.
 
-## Registro local
+## Primera serie de commits hasta cec507874
 
 1. Puente y consumo único. Rojo ENOENT, EXIT 1. Contrato JS, baja de bankNotif sin evento, registro y target en tests/ios-nativa.test.mjs. Las implementaciones se incorporan en 2–4 y 6.
    HECHO 942a89d66, EXIT 0. NO HACE FALTA cambiar bankNotif ni la propagación de cancelación JS.
@@ -34,11 +34,12 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 
 ## Auditoría completa de detección nativa
 
-Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del módulo de src/modules. Se incluyen accesos directos, isNativePlatform y las decisiones condicionadas por _mcNative. La web sigue con sus rutas anteriores. Safari de iPad se distingue de la app mediante getPlatform.
+Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del módulo de src/modules. El cotejo con las fuentes cubre 39 líneas con natPlugin() incluida la definición, diez con isNativePlatform, cinco con Plugins.MiCartera y nueve con _mcNative. Se añaden los accesos directos a la vibración y getPlatform. La web sigue con sus rutas anteriores.
 
 | Fuente y línea | Android | iOS nativo |
 |---|---|---|
 | shell.html 47 | Marca el arranque nativo | Misma marca |
+| 00 48 | Diseño convencional | El diseño iOS incluye Safari. Para operaciones nativas se distingue el puente con getPlatform |
 | 00 452, 511 | Sentry en android | ios tanto en init como en el evento saneado |
 | 00 2871 | bank-connect con plataforma app | Igual, vuelve por Safari |
 | 00 3108, 3122, 3173, 3193 | Eventos, sesión, sugerencia y beta en android | ios en los cuatro |
@@ -52,7 +53,9 @@ Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del mód
 | 02 541 | Vista previa sin Web Share | Igual, Compartir por UIKit |
 | 02 561 | PNG a Descargas, permiso y aviso | Hoja con ancla, sin pedir permiso |
 | 02 589 | JSON a Descargas, permiso y aviso | Igual que PNG |
+| 02 1030, 1047 | Pulsos del anillo y envío a AelyHaptics | Mismos argumentos, Core Haptics solo si se admite |
 | 02 2390 | Coordina setEdgeBackEnabled | Ausente |
+| 04 3527 | Consulta info().debug para el diagnóstico de recibos | Verdadero solo con DEBUG |
 | 06 14 | CapacitorHttp para conexión compatible | Igual si existe |
 | 06 304 | Aviso de reconexión de MyInvestor | Aviso local |
 | 06 743 | Notificación de aprobación TR | Sin puente TR, no se habilita esa conexión |
@@ -84,7 +87,8 @@ Líneas en a77b46f05. Los números de dos cifras identifican el prefijo del mód
 | 11 3481 | Sella y avisa también la víspera | Programa con sesión, no duplica la víspera por JS |
 | 11 3579 | Empuja incluso bloqueado | Se omite el segundo envío |
 | 11 3618 | Umbral de presupuesto | Notificación local tras entrar |
-| 12 10, 15, 17 | Inicializa nativo y gesto Android | Nativo sin setEdgeBackEnabled |
+| 12 9–10, 15, 17 | Inicializa nativo y gesto Android | Nativo sin setEdgeBackEnabled |
+| 12 29 | El sistema de actualización sigue activo | mcOtaApagado devuelve true, sin cambios |
 | 12 67 | HTTP nativo si está | Disponible, OTA desactivado |
 | 12 146 | Clave de OTA | Sin clave, sin OTA |
 | 12 318, 323 | Avisos y destino de actualización | Sin origen de aviso de actualización |
@@ -123,7 +127,9 @@ La oposición al diagnóstico se comprueba en el cliente. app_events guarda user
 
 ### Actualizaciones y cifrado
 
-La [regla 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) restringe la descarga, instalación o ejecución de código que añada o cambie funciones. La mera vinculación del pod no demuestra ese comportamiento. capacitor.config.json desactiva autoUpdate y deja las URL vacías, 12-boot.js corta restauración y chequeo en iOS y la UI bloquea el canal. El plugin conserva métodos invocables. Para distribución conviene retirarlo del artefacto iOS si no se usa o verificar también en Release que ninguna ruta, estado persistido o configuración remota active código descargado. No se garantiza la aceptación de Apple. No se ha cambiado el OTA.
+La [regla 2.5.2](https://developer.apple.com/app-store/review/guidelines/#software-requirements) restringe la descarga, instalación o ejecución de código que añada o cambie funciones. La mera vinculación del pod no demuestra ese comportamiento. capacitor.config.json desactiva autoUpdate y deja vacías statsUrl, channelUrl y updateUrl. En iOS 12-boot.js corta restauración y chequeo y la interfaz bloquea el canal.
+
+CapgoCapacitorUpdater conserva métodos invocables. La [regla 2.5.19](https://developer.apple.com/app-store/review/guidelines/#software-requirements) también trata las funciones ocultas, inactivas o indocumentadas. Para distribución, la opción con menos riesgo es retirar del binario iOS el actualizador que no se usa. Si se conserva, revisar en Release las preferencias persistidas, la configuración, los métodos accesibles y el tráfico, y documentar el comportamiento ante App Review. No se garantiza la aceptación de Apple. El OTA y las dependencias se han dejado intactos.
 
 Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el cifrado del sistema](https://developer.apple.com/documentation/security/complying-with-encryption-export-regulations) de las implementaciones incorporadas y pide [evaluar el producto final](https://developer.apple.com/help/app-store-connect/reference/app-information/export-compliance-documentation-for-encryption). HTTPS del sistema, LocalAuthentication y la protección de ficheros por iOS no bastan para clasificar el paquete entero. Hay SHA-256 en JS para integridad y el pod incluye CryptoKit, CommonCrypto y código RSA sobre BigInt. Que el OTA no se ejecute no demuestra que esas implementaciones hayan desaparecido del binario. Revisar el archive con sus dependencias y territorios antes de contestar en App Store Connect. No se ha declarado exención ni se han usado cuentas de Apple.
 
@@ -144,7 +150,7 @@ Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el ci
 
 ## Integrar e instalar · instrucciones sin ejecutar
 
-1. Partir de a77b46f05 y aplicar en orden 942a89d66, 9df8efe51, e29c59a99, 9b00c7782, 9ac0f1b9c, f64910dc7, 401b23377, 59fc2cdb5 y 0303c0749 (corrección del aviso de presupuesto). No instalar una revisión intermedia.
+1. Partir de a77b46f05 y aplicar los commits de codex/ios-nativa en orden de ascendencia. La primera serie es 942a89d66, 9df8efe51, e29c59a99, 9b00c7782, 9ac0f1b9c, f64910dc7, 401b23377, 59fc2cdb5, 0303c0749 y cec507874. La revisión posterior es 084a70ec0, c3d8a24e8, 3de414891, d8da04fde, 61f32e5d4, 62047ead4, 4338041e5, 31742d6d3 y f2c9e9a11. No instalar una revisión intermedia.
 2. En la integración, mantener el id com.micartera.app y el mínimo iOS 15. Declarar una entrada propia en scripts/beta-sources.json para el contrato web, detección, bio, seis productores de telemetría, exportaciones, diccionarios, TR, Ajustes, permisos, avisos y consumo de destinos. Conservar los alcances anteriores y añadir los lectores transitivos. El validador de scripts/beta-revisions.mjs solo admite src/, android/, supabase/ y scripts/. Antes de declarar la superficie nativa iOS hay que admitir ios/ con la misma validación de rutas, registrar Swift, plist, strings, storyboard, manifiesto y proyecto, y distinguir la entrega de binario iOS de una APK. Una beta web no entrega estas piezas. Actualizar los inventarios y sus pruebas de mutación en la integración. Sin editar esos registros aquí.
 3. Ejecutar npm ci, npm run build, npm run test:syntax, node tests/i18n-keys.test.mjs, node tests/ios-nativa.test.mjs y npm run test:relevant. Comprobar el alcance contra la base completa, pues --git local mira HEAD~1. Con Playwright libre, MC_IOS_IPAD=1 y node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1.
 4. En el Mac de integración, node scripts/build-www.mjs y npx -y -p @capacitor/cli@6.2.1 cap sync ios. Abrir ios/App/App.xcworkspace. Ejecutar xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests -destination "id=<UDID del simulador>" y los tres jobs de ios-build en la rama ios/** del equipo. Revisar log, capturas, manifiestos agregados, idiomas y que los métodos locales sigan tras sync. El CI de la base no valida estos commits.
@@ -152,39 +158,18 @@ Se omite ITSAppUsesNonExemptEncryption según el encargo. [Apple distingue el ci
 6. Antes de instalar en iPad real revisar firma, perfil, privacidad y cifrado con el equipo. Conservar copia y binario anterior. Instalar la compilación autorizada encima con el mismo identificador. Comprobar ambas orientaciones, dos Compartir seguidos, cancelar y abrir PNG/JSON desde Archivos. Revisar ausencia de lector, widget y OTA. Probar avisos con app cerrada, banner abierto, toque a Plan, permiso revocado y restaurado, y cambios desde otro móvil tras sincronizar. Comprobar háptica en hardware con y sin motor tras bloquear, reabrir y en Release.
 7. Vuelta atrás. Con esta versión aún instalada, cerrar sesión para vaciar solicitudes y desactivar antes el bloqueo desde Tu cuenta tras verificar identidad. La base no entiende el candado nativo. Reinstalar la compilación anterior autorizada sobre la misma app sin borrar datos. En código, revertir en orden inverso los commits de integración y reconstruir con sync y el mismo id. Comprobar que no quedan avisos programados ni cambios de datos o de canal.
 
-### Alcances de beta a revisar
+### Declaración propuesta para beta, sin ejecutar
 
-Los cuatro procesos de beta-sources señalaron «dependencia sin vigilar mcNativeIOS» en vibracion-ajustador, limpieza-ajustes-perfil, ops-0410-panel-cola y beta-panel-veredictos. El análisis local con scopeDependencies identificó 23 entradas que llaman a mcNativeIOS directa o transitivamente. Añadir la función de 00-core.js al cierre donde corresponda y revisar mcOtaApagado en 12-boot.js. El selector histórico de widget-banco se comprobó con betaRevision, EXIT 0. El recorrido directo sin resolver archivos históricos señaló además un bloque ambiguo de inc-0810-inicio-grafica-significado en 03-tab-dash.js, que no se ha modificado. No equivale por sí solo a un fallo del catálogo publicado.
-
-Comprobación de la propuesta sin escribir el registro. En copias en memoria de los 23 descriptores se añadió al final de web el objeto {"file":"src/modules/00-core.js","function":"mcNativeIOS"}. Se comparó betaRevision antes y después de mutateLogic sobre esa función. Los 23 de 23 detectaron la mutación, EXIT 0. Es una comprobación acotada del cambio propuesto, no un verde de la suite ni una aprobación de versiones anteriores.
+- Parte web de la tanda. En 00-core.js incluir mcIsIOS, natPlugin, bio, mcSentryEvent, mcInitSentry y los miembros de cloud para logEvent, logSesion, feedback y betaReport. En 01-i18n.js registrar las entradas iOS de los tres idiomas. En 02-ui-shared.js abarcar monthReportPreview, saveMonthReport y mcDownloadJsonFile. En 06-sync-brokers.js incluir TRSync.
+- En 10-app-components.js incluir LockScreen, AuthPanel, SettingsPanel, useUpdates, useProdVersion y WhatsNew con sus dependencias. En 11-app-main.js incluir la suscripción a gotoReady, consumo, bloqueo del canal, permiso, limpieza de sesión, calendario y avisos de presupuesto. Verificar los lectores de mcOtaApagado sin cambiar el OTA.
+- Parte iOS del binario, una vez se admita en el catálogo. Declarar los delegados y puentes, ReceiptPlan, HapticPlan, LocalAlerts, BankReturn, Info.plist y las tres traducciones, PrivacyInfo.xcprivacy, Main.storyboard y project.pbxproj. Identificar la compilación probada de iPhone y iPad por separado de la entrega web y la APK.
+- En la primera ronda los cuatro procesos de beta-sources se pararon en dependencias sin vigilar de mcNativeIOS. Esa función ya no existe. No añadir el descriptor provisional que se probó en memoria en aquella ronda. En la nueva revisión se pudieron calcular las 23 revisiones siguientes sin cambiar scripts/beta-sources.json. Las doce que leen mcIsIOS detectaron su mutación. Esta comprobación específica no sustituye al inventario general.
 
 beta-panel-veredictos, widget-banco, inc-2909-02-inicio-natural, inc-3009-nomina-anticipada, ops-0410-panel-cola, limpieza-ajustes-perfil, vibracion-ajustador, vibracion-ajustador-r2, recibos-cifra-cuadra, cartera-sin-lagazo, vibracion-r4, plan-recibos-t3, tr-login-v2, pro03-aviso-te-llega, diseno-235, remate-236, dinero-238, diseno-240, beta-243, beta-245, beta-247, beta-248, beta-267.
 
-## Verificación en Windows
+## Resultados históricos de Windows
 
-| Comando | Resultado |
-|---|---|
-| npm run build | EXIT 0, 21 módulos y 2821 claves por idioma |
-| npm run test:syntax | EXIT 0, 12 bloques |
-| node tests/i18n-keys.test.mjs | EXIT 0 |
-| node tests/ios-nativa.test.mjs | EXIT 0 |
-| WebKit, comando del paso 3 con MC_IOS_IPAD=1 | Antes de 0303c0749, EXIT 0, 6/6, iPhone, iPad vertical y horizontal, un worker, iOS y Android simulados |
-| bank-confirm, logs-privacidad, ux16-haptics, relevant-tests, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin | Cada node tests/<nombre>.test.mjs terminó con EXIT 0 |
-| auth-disposal y auth-disposal-fit | EXIT 0 individual tras corregir los dos rojos originales |
-| npm run test:relevant | EXIT 1 en 5007,5 s. Plan completo por 00-core.js, MC_E2E_WORKERS=1. Cinco etapas rojas, desglosadas abajo. |
-
-La suite empezó antes de los últimos ajustes y no se volvió a ejecutar entera. Se corrigieron y repitieron individualmente auth-disposal, auth-disposal-fit y budget-notis-deps. En este último, la VM aislada fallaba al consultar la plataforma y una prueba adicional reprodujo que el primer umbral de presupuesto quedaba sellado antes de recuperar la sesión en iOS. Rojo EXIT 1 y verde EXIT 0. Se aplaza el efecto y se reevalúa al entrar. La última repetición de los tres, ios-nativa y los tres conjuntos de recibos terminó con EXIT 0 en cada comando.
-
-Quedan rojos beta-sources por el cierre de lectores detallado arriba y docs-frescura por código publicable sin subir VERSION ni modificar las notas y el historial de cambios. Son tareas de integración excluidas de esta rama. El propio runner omitió Deno por no estar instalado y no arrancó la tanda general de Chromium al haber fallos anteriores. Ambas SIN PROBAR. El WebKit específico se ejecutó por separado. No se modificaron pruebas heredadas ni se ejecutó el CI de Apple.
-
-### Cierre
-
-0303c0749 corrige la espera de sesión del aviso de presupuesto sin cambiar la vista de Ajustes. Se repitieron build, sintaxis, i18n y pruebas específicas con EXIT 0. La repetición de WebKit sobre ese último ajuste queda SIN PROBAR. Tras 15 minutos con otro Playwright y un reintento final sin hueco, el control de espera terminó en 12 sin lanzar el navegador. El 6/6 anterior sí ejecutó los dos puentes simulados en las tres vistas. Para reproducir desde PowerShell con el puerto libre y después del build:
-
-    $env:MC_IOS_IPAD="1"
-    node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
-
-El árbol de entrega contiene fuentes y pruebas. Los derivados de public se regeneran con npm run build. No se instaló, firmó, publicó ni subió nada. Los resultados del CI anterior corresponden a la base, no a esta rama.
+La ejecución de test:relevant de la primera serie terminó en EXIT 1 en 5007,5 s. Se corrigieron y repitieron individualmente auth-disposal, auth-disposal-fit y budget-notis-deps. Seguían pendientes beta-sources y docs-frescura. Deno no estaba instalado y el runner no inició Chromium. Tras 0303c0749 la primera serie no pudo repetir WebKit por concurrencia. Esa repetición se realizó en cec507874 antes de continuar.
 
 ## Revisión local sobre cec507874
 
@@ -265,3 +250,18 @@ HECHO 31742d6d3.
 En 31742d6d3 tr-login-v2 dio EXIT 1 en once casos al montar la tarjeta sin window. Se limita la consulta de plataforma a la ayuda sin puente y se admite la ausencia de navegador también en Novedades. EXIT 0 en tr-login-v2 e ios-nativa, incluidas las ayudas para las tres plataformas y el entorno sin ventana.
 
 También EXIT 0 en exportar-datos, ingest-atajos-ios, relevant-tests, release-notes-max, novedades-idiomas, novedades-vinnetas y widget-puente-ciclo. aislamiento-dos-usuarios devolvió EXIT 0 indicando que omitía la prueba porque Docker no estaba en marcha. Se considera SIN PROBAR.
+
+HECHO f2c9e9a11. Repetidos build, test:syntax, i18n-keys e ios-nativa con EXIT 0.
+
+### Punto 7 · Mantener la versión aprobada de la navegación
+
+En f2c9e9a11 el plan completo de npm run test:relevant dio EXIT 1 en 13.583,4 s. Se midieron 402 etapas. Fallaron cuatro apartados.
+
+- auth-disposal-fit detectó que el modo native de mcIsIOS cambiaba la identidad aprobada de la navegación. Se restaura íntegra la función visual de a77b46f05. El bloqueo usa bio.nativeIOS y las demás operaciones consultan la plataforma de Capacitor en su punto de entrada. Safari conserva los gestos y la ruta web.
+- En beta-sources pasó 1/4. Los procesos 2/4, 3/4 y 4/4 agotaron 2.400 s cada uno. El mensaje de dos segundos de paso-con-plazo es el caso sintético de su propia prueba, que pasó.
+- docs-frescura exige publicar una versión después de modificar seis módulos. VERSION, notas y CHANGELOG quedan reservados al equipo.
+- presupuesto-rendimiento dio 628.128 B gzip con la reserva del publicador, 416 B por encima del máximo de 627.712 B.
+
+No se ejecutó el bloque automático de Playwright por los fallos anteriores. El runner indicó que Deno no está instalado. No se modificaron pruebas heredadas, registros ni límites.
+
+Con el detector visual restaurado, EXIT 0 en auth-disposal-fit, auth-disposal, ios-nativa, tr-login-v2, logs-privacidad, no-lock-icons, updates, budget-notis-deps, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin. Las tres últimas suman 102 comprobaciones. Se verificó que el ejecutable Git de Windows invocado directamente y su lanzador devuelven la misma versión, auxiliares y cuatro objetos de prueba idénticos. Para reducir tiempo de creación de procesos se dio preferencia al ejecutable directo en el PATH de estos comandos.

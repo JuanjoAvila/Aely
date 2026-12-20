@@ -538,7 +538,8 @@ function shareMonthReport(state, tt, showToast, opt){
 function monthReportPreview(blob, fname, title, showToast){
   const url=URL.createObjectURL(blob);
   const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
-  const ios=mcIsIOS("native");
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
   askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
     .then(function(v){
@@ -559,7 +560,9 @@ function monthReportPreview(blob, fname, title, showToast){
    finge. En el navegador, la descarga de siempre, que ahí sí funciona. */
 function saveMonthReport(blob, fname, showToast){
   const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin(), ios=mcIsIOS("native");
+  const nat=natPlugin();
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
     rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
@@ -589,7 +592,9 @@ function saveMonthReport(blob, fname, showToast){
 function mcDownloadJsonFile(text,fname,showToast){
   const blob=new Blob([text],{type:"application/json;charset=utf-8"});
   const say=function(m){ if(showToast) showToast(m); };
-  const nat=natPlugin(), ios=mcIsIOS("native");
+  const nat=natPlugin();
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
     rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };

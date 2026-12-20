@@ -50,8 +50,8 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
 
 ## Comportamiento nativo y límites
 
-- Los siete métodos de MiCartera se declaran en MiCarteraPlugin.swift. Para diferenciar la
-  app de Safari se usa mcIsIOS("native"). mcIsIOS() también detecta navegadores en iPad.
+- Los siete métodos de MiCartera se declaran en MiCarteraPlugin.swift. Las funciones nativas
+  consultan Capacitor.getPlatform(). El detector visual mcIsIOS() incluye Safari en iPad.
   La presencia del puente no implica acceso a APK, lector, widget ni gesto de Android.
 - El sistema admite Face ID, Touch ID o el código configurado. Compartir recibe PNG o JSON
   y elige el destino. El motor háptico se consulta por capacidad.
