@@ -18,7 +18,25 @@ final class ReceiptTests: XCTestCase {
     func testBankReturn() {
         XCTAssertEqual(bankReturn(URL(string: "micartera://bank?ok=1")!), "bank|ok")
         XCTAssertEqual(bankReturn(URL(string: "micartera://bank?msg=confirm%3Aabc")!), "bank|error|confirm:abc")
+        XCTAssertEqual(bankReturn(URL(string: "micartera://bank?msg=")!), "bank|ok")
+        XCTAssertEqual(bankReturn(URL(string: "micartera://bank?msg=caducado")!), "bank|error|caducado")
         XCTAssertNil(bankReturn(URL(string: "micartera://other?ok=1")!))
+        XCTAssertNil(bankReturn(URL(string: "https://bank?ok=1")!))
+    }
+
+    func testColdLaunchDestinations() {
+        let confirm = "bank|error|confirm:" + String(repeating: "x", count: 43)
+        for pair in [[confirm, "recibo|r"], ["recibo|r", confirm]] {
+            var pending = PendingDestinations()
+            XCTAssertTrue(pending.isEmpty)
+            for target in pair { pending.put(target) }
+            pending.put("bank|ok")
+            XCTAssertEqual(pending.take(), confirm)
+            XCTAssertFalse(pending.isEmpty)
+            XCTAssertEqual(pending.take(), "recibo|r")
+            XCTAssertTrue(pending.isEmpty)
+            XCTAssertNil(pending.take())
+        }
     }
 
     func testHapticInput() {

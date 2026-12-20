@@ -288,7 +288,25 @@ assert.ok(haptics.includes("func "+activation[1]+"(_ notification: Notification)
 inTarget("HapticPlan.swift","Sources","ReceiptTests");
 assert.ok(haptics.includes("HapticPlan.usage("));
 
+// La página de retorno es la publicada en el árbol local, sin navegador ni conexión al banco.
+const bankBack=slice(read("public/back.html"),"<script>","</script>").slice("<script>".length);
+const synthetic="x".repeat(43);
+for(const [search,query] of [["?ok=1","?ok=1"],["?confirm="+synthetic,"?msg=confirm%3A"+synthetic],
+    ["?confirm=x","?msg=error"],["?msg=caducado","?msg=caducado"],["?msg=texto","?msg=error"]]){
+  let link,clean;
+  const location={pathname:"/back.html",search};
+  vm.runInNewContext(bankBack,{URLSearchParams,location,setTimeout:fn=>fn(),
+    history:{replaceState:(_a,_b,path)=>{clean=path;}},
+    document:{getElementById:()=>({setAttribute:(key,value)=>{if(key==="href")link=value;}})}});
+  assert.equal(link,"micartera://bank"+query);
+  assert.equal(location.href,link);
+  if(query.includes("confirm"))assert.equal(clean,"/back.html");
+}
+
 // El montaje puede preceder a la entrega de Safari, o la URL puede llegar con la app cerrada.
+const gotoEffect=slice(core,"const BANK_VUELTA_KEY=","/* En la APK la vuelta")+
+  slice(core,"function bankConfirmToken(","function bankConnectOnce(")+
+  'bankVueltaAbre("test", Date.now());\n'+slice(main,"const conTitular=function(fn)","// Copia de seguridad diaria");
 for (const platform of ["ios","android","web"]) {
   const ctx=env(platform), values=new Map(), actions=[];
   let visible, pending="bank|ok";
@@ -299,9 +317,7 @@ for (const platform of ["ios","android","web"]) {
     sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},t:k=>k
   });
   if(ctx.nat) ctx.nat.consumeGoto=async()=>{const result={goto:pending}; pending=null;return result;};
-  vm.runInContext(slice(core,"const BANK_VUELTA_KEY=","/* En la APK la vuelta")+
-    slice(core,"function bankConfirmToken(","function bankConnectOnce(")+
-    'bankVueltaAbre("test", Date.now());\n'+slice(main,"const conTitular=function(fn)","// Copia de seguridad diaria"),ctx);
+  vm.runInContext(gotoEffect,ctx);
   const settle=()=>new Promise(resolve=>setImmediate(resolve));
   await settle();
   if(platform==="web"){assert.equal(visible,undefined);continue;}
@@ -322,7 +338,41 @@ for (const platform of ["ios","android","web"]) {
   await settle();
   assert.equal(ctx.listeners.gotoReady,undefined);
 }
+for(const account of ["test","other",null]){
+  const ctx=env("ios"), values=new Map(), actions=[], tabs=[], routes=[];
+  let session, pending="bank|error|confirm:"+synthetic;
+  const settle=()=>new Promise(resolve=>setImmediate(resolve));
+  ctx.nat.consumeGoto=async()=>{const result=pending?{goto:pending}:{};pending=null;return result;};
+  Object.assign(ctx,{
+    localStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)},
+    cloud:{session:()=>new Promise(resolve=>{session=resolve;}),
+      bankConfirm:async tok=>{actions.push(tok);return true;}},
+    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},t:k=>k,
+    stateRef:{current:{}},tabOrderOf:()=>["cartera","plan"],setTab:i=>tabs.push(i),setPlanGoto:g=>routes.push(g)
+  });
+  vm.runInContext(gotoEffect,ctx);
+  ctx.events.visibilitychange();
+  ctx.listeners.gotoReady();
+  await settle();
+  assert.deepEqual(actions,[],"no canjear hasta conocer la cuenta");
+  session(account?{user:{id:account}}:null);
+  await settle();
+  assert.deepEqual(actions,account==="test"?[synthetic,"ok"]:[],"confirmación en frío una sola vez y con titular");
+  if(account==="test"){
+    for(const target of ["recibo|r","recibo|debt_d"]){
+      pending=target;
+      ctx.listeners.gotoReady();
+      ctx.events.visibilitychange();
+      await settle();
+    }
+    assert.deepEqual(tabs,[1,1]);
+    assert.deepEqual(routes.map(r=>[r.id,r.reciboId||r.debtId]),[["recibos","r"],["deudas","d"]]);
+  }
+  ctx.cleanup();
+}
 inTarget("BankReturn.swift","Sources","ReceiptTests");
+assert.ok(swift.includes("call.resolve([:])"),"consumeGoto sin destino devuelve un objeto vacío como en Java");
+assert.ok(swift.includes("PendingDestinations()")&&swift.includes('notifyListeners("gotoReady", data: [:], retainUntilConsumed: true)'));
 assert.ok(read(ios+"AppDelegate.swift").includes("bankReturn(url)"));
 assert.match(plist, /CFBundleURLTypes[\s\S]+CFBundleURLSchemes[\s\S]+<string>micartera<\/string>/);
 

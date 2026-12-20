@@ -19,11 +19,23 @@ final class FuvyViewController: CAPBridgeViewController {
 // El delegado puede recibir un destino antes de que exista la página. Todo en el hilo principal.
 enum PendingGoto {
     static weak var plugin: MiCarteraPlugin?
-    static var value: String? {
-        didSet {
-            // Solo la señal cruza el evento. El contenido tiene un único consumidor.
-            if value != nil { plugin?.notifyListeners("gotoReady", data: [:], retainUntilConsumed: true) }
-        }
+    private static var pending = PendingDestinations()
+
+    static func put(_ target: String) {
+        let wasEmpty = pending.isEmpty
+        pending.put(target)
+        if wasEmpty { signalIfNeeded() }
+    }
+
+    static func take() -> String? {
+        let target = pending.take()
+        signalIfNeeded()
+        return target
+    }
+
+    private static func signalIfNeeded() {
+        // Solo la señal cruza el evento. El contenido tiene un único consumidor.
+        if !pending.isEmpty { plugin?.notifyListeners("gotoReady", data: [:], retainUntilConsumed: true) }
     }
 }
 
@@ -69,10 +81,8 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
 
     @objc func consumeGoto(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            let target = PendingGoto.value
-            PendingGoto.value = nil
-            if let target = target { call.resolve(["goto": target]) }
-            else { call.resolve() }
+            if let target = PendingGoto.take() { call.resolve(["goto": target]) }
+            else { call.resolve([:]) }
         }
     }
 

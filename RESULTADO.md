@@ -224,3 +224,11 @@ HECHO 3de414891.
 Sobre 3de414891, ios-nativa EXIT 1. [NotificationCenter](https://developer.apple.com/documentation/foundation/notificationcenter/addobserver%28_%3Aselector%3Aname%3Aobject%3A%29?language=objc) exige un argumento en el selector. Al activarse la app el observador ya recibe la notificación y reinicia el motor. Se conserva el reinicio en [resetHandler](https://developer.apple.com/documentation/corehaptics/chhapticengine/resethandler-swift.property) y en el siguiente gesto. Un uso desconocido devuelve TOUCH como en Java. HapticPlan separa el cálculo para que XCTest compruebe los límites, los silencios, la rampa y los valores no finitos sin motor.
 
 EXIT 0 en ios-nativa y ux16-haptics. Swift y XCTest SIN COMPILAR. El reinicio y la intensidad física siguen SIN PROBAR.
+
+HECHO d8da04fde.
+
+### Punto 6 · Arranque en frío
+
+En d8da04fde, consumeGoto vacío resolvía sin objeto y un aviso podía sustituir la vuelta del banco antes del montaje. Rojo EXIT 1 en el contrato de respuesta. Se conserva en memoria el último destino de cada origen, se consume el banco primero y otra señal vacía avisa si queda un toque pendiente. Una segunda apertura de ok no borra una confirmación que espera al consumidor. La respuesta vacía es {} como en Java. NO HACE FALTA leer dos veces la URL. Esta app sin escenas devuelve true al iniciar y [UIKit llama a open una vez inicializada](https://developer.apple.com/documentation/uikit/uiapplicationdelegate/application%28_%3Aopen%3Aoptions%3A%29). Se mantiene el proxy de Capacitor.
+
+EXIT 0 en ios-nativa, bank-confirm, bank-callback-msg, bank-callback-state y ronda-e2-nucleo. La VM ejecutó el script de back.html para ok, confirmación y errores, y el consumidor real con la sesión retrasada. Solo el titular hizo un canje, incluso al coincidir vuelta a visible y evento. Los toques abrieron Recibos y Deudas en Plan una vez cada uno en la VM. Marca de salida y Android sin cambios. XCTest con los dos órdenes de llegada SIN COMPILAR. Safari y la entrega del sistema SIN PROBAR.

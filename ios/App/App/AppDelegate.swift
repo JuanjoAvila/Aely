@@ -26,7 +26,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
         DispatchQueue.main.async {
             if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
                let target = response.notification.request.content.userInfo["goto"] as? String {
-                PendingGoto.value = target
+                PendingGoto.put(target)
             }
             completionHandler()
         }
@@ -55,7 +55,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate, UNUserNotificationCenterD
     }
 
     func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        if let target = bankReturn(url) { PendingGoto.value = target }
+        if let target = bankReturn(url) { PendingGoto.put(target) }
         // El proxy de Capacitor también necesita recibir la URL.
         return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
     }
