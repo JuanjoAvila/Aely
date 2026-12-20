@@ -36,7 +36,7 @@ while ((match = scriptRe.exec(scanHtml)) !== null) {
 
 // Lo que va aparte del index (src/lazy) no tiene <script> que extraer: se compila el fichero tal cual.
 const lazyDir = path.join(root, "src", "lazy");
-for (const p of [...fs.readdirSync(lazyDir).filter((f) => f.endsWith(".js")).map((f) => path.join(lazyDir, f)), path.join(root, "public", "asistente.js"), path.join(root, "public", "import-hoja.js"), path.join(root, "public", "compartir-datos.js")]) {
+for (const p of [...fs.readdirSync(lazyDir).filter((f) => f.endsWith(".js")).map((f) => path.join(lazyDir, f)), path.join(root, "public", "asistente.js"), path.join(root, "public", "import-hoja.js"), path.join(root, "public", "compartir-datos.js"), path.join(root, "public", "conversor.js")]) {
   idx++;
   const rel = path.relative(root, p).replaceAll("\\", "/");
   try {

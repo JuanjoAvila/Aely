@@ -91,6 +91,10 @@ console.log(`  · public/import-hoja.js (${(importHoja.length / 1024).toFixed(0)
 const compartirDatos = fs.readFileSync(path.join(root, "src", "lazy", "compartir-datos.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "compartir-datos.js"), compartirDatos);
 console.log(`  · public/compartir-datos.js (${(compartirDatos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Conversor de monedas (i307): se pide al abrirlo desde Ajustes → Dinero (CurConverterPanel, 10-app-components). */
+const conversor = fs.readFileSync(path.join(root, "src", "lazy", "conversor.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "conversor.js"), conversor);
+console.log(`  · public/conversor.js (${(conversor.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

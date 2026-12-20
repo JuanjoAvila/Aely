@@ -3,13 +3,13 @@
 // red lenta o sin conexión) y a la vez descarga la versión fresca en segundo plano.
 // La versión nueva queda cacheada y se ve en el SIGUIENTE arranque — mismo comportamiento
 // de actualización que antes (sin recargas a media sesión), pero sin esperar a la red.
-const VERSION = "4.26.110-2026-10-09-2b8d5e3d";
+const VERSION = "4.26.306.9-2026-12-20-5727abb83";
 const CACHE = "micartera-" + VERSION;
 const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./release-notes.json",
   "./i18n/es.json", "./i18n/en.json", "./i18n/ca.json",
-  "./asistente.js", "./import-hoja.js", "./compartir-datos.js",
+  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js",
   "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./logos/sabadell.png", "./logos/revolut.png", "./logos/trade_republic.png",
   "./logos/myinvestor.png", "./logos/caixabank.png", "./logos/efectivo.svg",

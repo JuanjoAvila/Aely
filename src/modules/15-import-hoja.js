@@ -3,7 +3,7 @@
    14/12): eran 25 KiB que todos los móviles parseaban en cada arranque para algo que se usa una vez
    o ninguna. El service worker lo precachea y el paquete de la app lo lleva dentro: abre sin red.
    La carga y la puerta son comunes a todo lo que va en src/lazy con pantalla propia (también
-   «Compartir cartera», 19-compartir-datos, i307): un solo sitio con las trampas de abajo resueltas. */
+   «Compartir cartera» y el conversor de monedas, i307): un solo sitio con las trampas de abajo resueltas. */
 var _trozos={};
 function trozoCarga(src, nombre){
   if(!_trozos[src]) _trozos[src]=new Promise(function(ok,mal){
@@ -26,7 +26,7 @@ function PuertaTrozo({src, comp, p}){
   useEffect(function(){
     if(lista) return undefined;
     let vivo=true;
-    const falla=function(){ if(!vivo) return; vivo=false; p.showToast(t("err_offline")); p.onClose(); };
+    const falla=function(){ if(!vivo) return; vivo=false; if(p.showToast) p.showToast(t("err_offline")); p.onClose(); };
     // Una red colgada no avisa nunca: sin tope, tocar la fila no haría nada y no diría por qué.
     const tope=setTimeout(falla,8000);
     trozoCarga(src,comp).then(function(){ if(vivo) setLista(true); },falla).then(function(){ clearTimeout(tope); });
