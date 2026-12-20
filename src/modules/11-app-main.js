@@ -3444,14 +3444,18 @@ function App(){
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
   const alertOwner=useRef(null);
+  // La identidad y el dueño de la cartera pueden ser distintos al compartir datos.
+  // Solo se compara la pareja en memoria. Al puente no se envía ninguno de los dos.
+  const alertDataOwner=uid&&mcNativeIOS()&&!mcSandbox()?mcDataUidDe(uid):null;
+  const alertAccount=alertDataOwner&&mcLocalEsDeDatos(state,uid,alertDataOwner)?uid+"|"+alertDataOwner:null;
   useEffect(function(){
     if(!mcNativeIOS()||mcSandbox()) return;
-    if(alertOwner.current&&alertOwner.current!==uid){
+    if((alertOwner.current&&alertOwner.current!==alertAccount)||(alertDataOwner&&!alertAccount)){
       const bridge=natPlugin();
       if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
     }
-    alertOwner.current=uid;
-  },[uid]);
+    alertOwner.current=alertAccount;
+  },[alertAccount,alertDataOwner]);
   // Calendario de cargos del mes (fijos + cuotas) para el intercambio con el nativo: lo usan
   // el efecto de avisos de la víspera Y el push al AlertCheckWorker — misma lista en ambos.
   const alertCalendar=useMemo(function(){
@@ -3485,7 +3489,7 @@ function App(){
       (state.debts||[]).forEach(function(d){
         if(!debtActive(d)||!(d.monthly>0)) return;
         const cp=debtCuotaPartes(state,d,cy,cm,td);
-        if(cp.paid) return;
+        if(cp.paid||ios&&!(cp.falta>0)) return;
         if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
         const c={id:"debt_"+d.id,name:d.name||(ios?t("ios_instalment"):"Cuota"),amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
         if(!ios) c.eve=eveOf(c,d.account);
@@ -3494,6 +3498,8 @@ function App(){
       const fired=[];
       charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });
       if(ios) charges.forEach(function(c){
+        // dayIn conserva el tipo de la ficha. El puente Swift espera un entero en JSON.
+        c.day=Number(c.day);
         c.generic={title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",{name:c.name,x:eur(c.amount)})};
         c.ym=ym;
         c.sent=fired.indexOf(c.id)>=0;
@@ -3501,10 +3507,11 @@ function App(){
       return {ym:ym,charges:charges,fired:fired};
     };
     const cal=month(sig);
-    // El móvil puede no abrirse el último día. Reservamos también la víspera del día 1.
+    // Sin worker que refresque a fin de mes, se entrega también el calendario siguiente.
+    // Swift conserva por orden de fecha lo que cabe. Cada sello pertenece a su propio mes.
     if(ios){
       cal.ios=true;
-      if(!sig) cal.charges=cal.charges.concat(month(true).charges.filter(function(c){ return c.day===1; }));
+      if(!sig) cal.charges=cal.charges.concat(month(true).charges);
     }
     return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
@@ -3524,7 +3531,7 @@ function App(){
     const cm=totals.curMonth,cy=totals.curYear;
     const minAmt=Math.max(80, (totals.fijosMensual||0)*0.12);
     const cal=alertCalendarOf();
-    if(cal.ios&&!uid) return;
+    if(cal.ios&&!alertAccount) return;
     // El último día el calendario ya es del mes siguiente: los sellos de este mes van con su mes.
     const ym=cy+"-"+String(cm).padStart(2,"0");
     let cancelled=false;
@@ -3601,16 +3608,26 @@ function App(){
     // ANTES de avisar, sella lo que el NATIVO ya avisó. Este efecto corría en paralelo al
     // intercambio de sellos (asíncrono) y ganaba la carrera: el worker había avisado la víspera
     // con el importe exacto y al abrir la app salía una SEGUNDA noti redondeada (bug 2026-07-21).
-    if(nat.setAlertData){
+    const pushCalendar=function(){
+      if(!nat.setAlertData){ run(); return; }
       try{
         nat.setAlertData(cal).then(function(r){
+          // La respuesta de una cartera que ya se cerró no puede sellar la siguiente.
+          if(cal.ios&&cancelled) return;
           ((r&&r.fired)||[]).forEach(function(id){ try{ localStorage.setItem("_rc1_"+id+"_"+cal.ym,"1"); }catch(e){} });
           run();
         }).catch(run);
       }catch(e){ run(); }
-    } else run();
-    return function(){ cancelled=true; };
-  },[state.onboarded,locked,showAuth,alertCalendar,alertCalendar.ios&&uid]);
+    };
+    pushCalendar();
+    // Si dio permiso en Ajustes, al regresar puede que no cambie ni el día ni la cartera.
+    const resume=function(){ if(document.visibilityState==="visible") pushCalendar(); };
+    if(cal.ios) document.addEventListener("visibilitychange",resume);
+    return function(){
+      cancelled=true;
+      if(cal.ios) document.removeEventListener("visibilitychange",resume);
+    };
+  },[state.onboarded,locked,showAuth,alertCalendar,alertCalendar.ios&&alertAccount]);
 
   // Empuja el calendario de recibos del mes al NATIVO (APK ≥29): AlertCheckWorker avisa la
   // víspera aunque la app esté CERRADA. Intercambio de sellos para no avisar dos veces:
@@ -3642,7 +3659,7 @@ function App(){
   useEffect(function(){
     if(state.onboarded===false||locked) return;
     // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
-    if(typeof mcNativeIOS==="function"&&mcNativeIOS()&&(!uid||showAuth)) return;
+    if(typeof mcNativeIOS==="function"&&mcNativeIOS()&&(!alertAccount||showAuth)) return;
     const bs=dashboardBudgetStats(state);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
@@ -3663,7 +3680,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof mcNativeIOS==="function"&&mcNativeIOS()&&!showAuth&&uid,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
+  },[state.onboarded,locked,typeof mcNativeIOS==="function"&&mcNativeIOS()&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){

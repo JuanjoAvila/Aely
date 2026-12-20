@@ -56,5 +56,39 @@ final class ReceiptTests: XCTestCase {
         XCTAssertEqual(plan.count, 64)
         XCTAssertEqual(plan.first?.fire, date(6, 1))
         XCTAssertEqual(ReceiptPlan.make(rows, now: date(6, 1), calendar: calendar, reserved: 3).count, 61)
+        XCTAssertTrue(ReceiptPlan.make(rows, now: date(6, 1), calendar: calendar, reserved: 64).isEmpty)
+    }
+
+    func testReplace() {
+        let rows = [row("2026-03", 31), row("2026-04", 1), row("2026-04", 5, "new")]
+        let plans = ReceiptPlan.make(rows, now: date(3, 29), calendar: calendar)
+        let paid = row("2026-04", 6, "paid").key
+        let old = [rows[0].key: date(3, 30).timeIntervalSince1970,
+                   rows[1].key: date(4, 3).timeIntervalSince1970,
+                   paid: date(4, 5).timeIntervalSince1970]
+        let pending = Set(old.keys).union(["fuvy.instant.banks"])
+        XCTAssertEqual(ReceiptPlan.obsolete(pending, keeping: plans), [paid])
+        XCTAssertEqual(ReceiptPlan.obsolete(pending, keeping: []), Set(old.keys))
+        XCTAssertTrue(plans[0].unchanged(old, title: "", body: "", target: "recibo|r"))
+        XCTAssertFalse(plans[0].unchanged(old, title: "", body: "edited", target: "recibo|r"))
+        XCTAssertFalse(plans[1].unchanged(old, title: "", body: "", target: "recibo|r"))
+        XCTAssertFalse(plans[2].unchanged(old, title: "", body: "", target: "recibo|new"))
+    }
+
+    func testFiredOnlyInItsMonth() {
+        let march = row("2026-03", 31), april = row("2026-04", 1)
+        let rows = [march, march, april]
+        let old = [march.key: date(3, 30).timeIntervalSince1970, april.key: date(3, 31).timeIntervalSince1970]
+        let elapsed = ReceiptPlan.elapsed(old, pending: [], now: date(3, 30, 11), allowed: true)
+        XCTAssertEqual(ReceiptPlan.fired(rows, month: "2026-03", elapsed: elapsed), ["r"])
+        XCTAssertEqual(ReceiptPlan.fired(rows, month: "2026-04", elapsed: elapsed), [])
+        let waiting = ReceiptPlan.elapsed(old, pending: [march.key], now: date(3, 30, 11), allowed: true)
+        XCTAssertEqual(ReceiptPlan.fired(rows, month: "2026-03", elapsed: waiting), [])
+    }
+
+    func testLeapYearAndInvalidMonth() {
+        let leap = calendar.date(from: DateComponents(year: 2028, month: 2, day: 29, hour: 10))!
+        let rows = [row("2028-03", 1), row("2027-02", 29), row("2027--03", 1), row("2027-13", 1)]
+        XCTAssertEqual(ReceiptPlan.make(rows, now: date(1, 1), calendar: calendar).map(\.fire), [leap])
     }
 }

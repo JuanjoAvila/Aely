@@ -55,9 +55,11 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
   La presencia del puente no implica acceso a APK, lector, widget ni gesto de Android.
 - El sistema admite Face ID, Touch ID o el código configurado. Compartir recibe PNG o JSON
   y elige el destino. El motor háptico se consulta por capacidad.
-- LocalAlerts sustituye los avisos de recibos en serie. El calendario se reconstruye al
-  actualizar la app abierta. Sin abrirla solo se ejecutan las solicitudes ya entregadas al
-  sistema. Los cambios hechos desde otro dispositivo requieren sincronizar esta copia.
+- LocalAlerts actualiza en serie los avisos de recibos al cambiar la cartera y al volver
+  al primer plano. Se programan las próximas vísperas del mes en curso y del siguiente,
+  hasta llenar las plazas libres de las 64 del sistema. Con la app cerrada solo se ejecutan
+  los avisos ya programados. Los cambios hechos en otro dispositivo requieren sincronizar
+  esta copia. El registro guarda el mes, el id y la hora prevista, sin saldos ni nombres.
 - El delegado de la app deja el destino del aviso o del banco hasta consumeGoto.
   gotoReady avisa de una llegada tardía, sin llevar datos bancarios en el evento.
 - El esquema ReceiptTests ejecuta las mismas fuentes puras que App, sin anfitrión.
