@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		ABCDEF000000000000000042 /* LocalAlerts.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000041 /* LocalAlerts.swift */; };
+		ABCDEF000000000000000032 /* ReceiptPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000031 /* ReceiptPlan.swift */; };
 		ABCDEF000000000000000022 /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000021 /* InfoPlist.strings */; };
 		ABCDEF000000000000000012 /* MiCarteraPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000011 /* MiCarteraPlugin.swift */; };
 		2FAD9763203C412B000D30F8 /* config.xml in Resources */ = {isa = PBXBuildFile; fileRef = 2FAD9762203C412B000D30F8 /* config.xml */; };
@@ -17,9 +19,13 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */; };
+		CED000000000000000000001 /* ReceiptPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000031 /* ReceiptPlan.swift */; };
+		CED000000000000000000002 /* ReceiptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED000000000000000000003 /* ReceiptTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		ABCDEF000000000000000041 /* LocalAlerts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalAlerts.swift; sourceTree = "<group>"; };
+		ABCDEF000000000000000031 /* ReceiptPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReceiptPlan.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000025 /* ca */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ca; path = ca.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		ABCDEF000000000000000024 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		ABCDEF000000000000000023 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/InfoPlist.strings; sourceTree = "<group>"; };
@@ -36,6 +42,8 @@
 		AF277DCFFFF123FFC6DF26C7 /* Pods_App.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = Pods_App.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		AF51FD2D460BCFE21FA515B2 /* Pods-App.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.release.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.release.xcconfig"; sourceTree = "<group>"; };
 		FC68EB0AF532CFC21C3344DD /* Pods-App.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-App.debug.xcconfig"; path = "Pods/Target Support Files/Pods-App/Pods-App.debug.xcconfig"; sourceTree = "<group>"; };
+		CED000000000000000000003 /* ReceiptTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = ReceiptTests.swift; path = ReceiptTests/ReceiptTests.swift; sourceTree = "<group>"; };
+		CED000000000000000000004 /* ReceiptTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; path = ReceiptTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -45,6 +53,12 @@
 			files = (
 				A084ECDBA7D38E1E42DFC39D /* Pods_App.framework in Frameworks */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CED000000000000000000010 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -62,6 +76,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				CED000000000000000000003 /* ReceiptTests.swift */,
 				504EC3051FED79650016851F /* Products */,
 				7F8756D8B27F46E3366F6CEA /* Pods */,
 				27E2DDA53C4D2A4D1A88CE4A /* Frameworks */,
@@ -72,6 +87,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3041FED79650016851F /* App.app */,
+				CED000000000000000000004 /* ReceiptTests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -81,6 +97,8 @@
 			children = (
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
+				ABCDEF000000000000000041 /* LocalAlerts.swift */,
+				ABCDEF000000000000000031 /* ReceiptPlan.swift */,
 				ABCDEF000000000000000021 /* InfoPlist.strings */,
 				ABCDEF000000000000000011 /* MiCarteraPlugin.swift */,
 				504EC30B1FED79650016851F /* Main.storyboard */,
@@ -124,6 +142,20 @@
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
 		};
+		CED000000000000000000005 /* ReceiptTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CED000000000000000000007 /* Configurations */;
+			buildPhases = (
+				CED000000000000000000006 /* Sources */,
+				CED000000000000000000010 /* Frameworks */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = ReceiptTests;
+			productName = ReceiptTests;
+			productReference = CED000000000000000000004 /* ReceiptTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -158,6 +190,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				CED000000000000000000005 /* ReceiptTests */,
 			);
 		};
 /* End PBXProject section */
@@ -221,7 +254,18 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				ABCDEF000000000000000042 /* LocalAlerts.swift in Sources */,
+				ABCDEF000000000000000032 /* ReceiptPlan.swift in Sources */,
 				ABCDEF000000000000000012 /* MiCarteraPlugin.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CED000000000000000000006 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CED000000000000000000001 /* ReceiptPlan.swift in Sources */,
+				CED000000000000000000002 /* ReceiptTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -403,6 +447,32 @@
 			};
 			name = Release;
 		};
+		CED000000000000000000008 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.micartera.app.receipttests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		CED000000000000000000009 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 15.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.micartera.app.receipttests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -420,6 +490,15 @@
 			buildConfigurations = (
 				504EC3171FED79650016851F /* Debug */,
 				504EC3181FED79650016851F /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CED000000000000000000007 /* Configurations */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CED000000000000000000008 /* Debug */,
+				CED000000000000000000009 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

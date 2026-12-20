@@ -6747,6 +6747,9 @@ function b64ToBuf(b64){ const s=atob(b64); const a=new Uint8Array(s.length); for
 function natPlugin(){
   try{ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MiCartera) || null; }catch(e){ return null; }
 }
+function mcNativeIOS(){
+  try{ return !!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"); }catch(e){ return false; }
+}
 const bio = {
   // En la app Android la WebView NO expone WebAuthn → usa el plugin nativo (BiometricPrompt).
   supported(){ if(natPlugin()) return true; return !!(window.PublicKeyCredential && navigator.credentials && location.protocol==="https:"); },
