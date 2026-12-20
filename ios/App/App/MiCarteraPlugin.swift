@@ -10,6 +10,7 @@ final class FuvyViewController: CAPBridgeViewController {
             delegate.installAlerts()
         }
         bridge?.registerPluginInstance(MiCarteraPlugin())
+        bridge?.registerPluginInstance(AelyHapticsPlugin())
     }
 }
 
