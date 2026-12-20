@@ -257,3 +257,11 @@ HECHO 4338041e5.
 En 4338041e5, testCivilDates compartía id entre dos recibos distintos de marzo. Al aplicar la clave mes e id a las fechas de la prueba con un cálculo civil independiente, se obtuvieron tres fechas en vez de las cuatro esperadas, EXIT 1. Se separan los dos recibos y se mantiene el duplicado de octubre. La comprobación de las cuatro fechas pasó con EXIT 0.
 
 Solo se ha editado el paso XCTest del job simulador. Se elige un iPad con versión compatible aunque no coincida la versión menor y se comprueba que [el resumen de Xcode](https://developer.apple.com/documentation/xcode-release-notes/xcode-16_3-release-notes) tenga casos y todos pasen. EXIT 1 y luego 0 en ios-nativa. Probadas entradas de simuladores sintéticas y resúmenes vacío, incompleto y completo. YAML y sintaxis del shell EXIT 0. Se identificaron once métodos XCTest. Swift SIN COMPILAR, job SIN PROBAR.
+
+HECHO 31742d6d3.
+
+### Punto 7 · Control heredado de Trade Republic
+
+En 31742d6d3 tr-login-v2 dio EXIT 1 en once casos al montar la tarjeta sin window. Se limita la consulta de plataforma a la ayuda sin puente y se admite la ausencia de navegador también en Novedades. EXIT 0 en tr-login-v2 e ios-nativa, incluidas las ayudas para las tres plataformas y el entorno sin ventana.
+
+También EXIT 0 en exportar-datos, ingest-atajos-ios, relevant-tests, release-notes-max, novedades-idiomas, novedades-vinnetas y widget-puente-ciclo. aislamiento-dos-usuarios devolvió EXIT 0 indicando que omitía la prueba porque Docker no estaba en marcha. Se considera SIN PROBAR.

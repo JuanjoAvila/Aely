@@ -745,7 +745,6 @@ function trNotifyApproved(){
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
-  const cap=window.Capacitor, ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const [step,setStep]=useState("idle");      // idle | code | preview | done
   const [phone,setPhone]=useState(trPhoneSaved());
   const [pin,setPin]=useState("");
@@ -935,6 +934,8 @@ function TRSync({state, set, totals}){
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
+  const cap=!bridge&&typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const body=!bridge
     ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(ios?"ios_tr_unavailable":"tr_web_only"))
     : React.createElement(React.Fragment,null,
