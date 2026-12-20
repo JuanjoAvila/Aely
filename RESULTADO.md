@@ -184,3 +184,21 @@ Quedan rojos beta-sources por el cierre de lectores detallado arriba y docs-fres
     node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
 
 El árbol de entrega contiene fuentes y pruebas. Los derivados de public se regeneran con npm run build. No se instaló, firmó, publicó ni subió nada. Los resultados del CI anterior corresponden a la base, no a esta rama.
+
+## Revisión local sobre cec507874
+
+Se parte de los ocho puntos ya implementados y su corrección de presupuesto. En cec507874 se repitieron build, ios-nativa y las seis combinaciones de WebKit con un worker, EXIT 0. Swift y XCTest SIN COMPILAR en Windows.
+
+### Punto 3 · Calendario y titular
+
+En cec507874, 11-app-main.js solo adelantaba el día 1 del mes siguiente, confiaba en que el día viniera como número y no revisaba los permisos al volver de Ajustes. Comprobaba la sesión sin comparar el titular de la cartera. LocalAlerts retiraba todos los avisos propios en cada envío, incluidos los que no variaban.
+
+| Prueba | Esperado y observado |
+|---|---|
+| Cerrar el 30 de diciembre con un recibo del día 2 guardado como texto | Rojo EXIT 1. Ahora viajan ambos meses, incluido el 2 de enero como número y la cuota de enero. El día 31 ya se usa enero como mes principal. El calendario real también excluye un pago adelantado y refleja edición y borrado. EXIT 0. |
+| Sesión en recuperación, bloqueo, cartera ajena o compartida | Rojo EXIT 1 por envío ajeno y por dos umbrales de presupuesto sellados. Se usa la regla de titular de datos de la app. Sin envío al titular equivocado, sí al invitado autorizado. EXIT 0. |
+| Permiso concedido en Ajustes sin cambiar datos | Rojo EXIT 1. Al volver visible, iOS reenvía el calendario. Al ocultarse y al desmontar no queda un envío pendiente desde la página. EXIT 0. |
+| Sin permiso, sello del mes, respuesta tardía después de salir | El doble sin sellos no dispara la víspera en JS. Un sello válido se anota una vez en su mes. El efecto desmontado descarta la respuesta. EXIT 0. Permiso real SIN PROBAR. |
+| Sustitución y disparos | Se preservan las solicitudes intactas y se retiran solo las obsoletas de recibos. iOS [reemplaza las pendientes del mismo identificador](https://developer.apple.com/documentation/usernotifications/unnotificationrequest/identifier). Tras aceptar un alta se vuelve a consultar qué sigue pendiente antes de devolver fired. XCTest de sustitución, febrero bisiesto y deduplicación por mes SIN COMPILAR. |
+
+Pruebas locales de esta corrección con EXIT 0 en ios-nativa, budget-notis-deps, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin. Las tres últimas suman 102 casos.

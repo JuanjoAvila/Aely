@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
+import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const read = file => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const core = read("src/modules/00-core.js");
@@ -9,6 +10,8 @@ const ui = read("src/modules/02-ui-shared.js");
 const ios = "ios/App/App/";
 const pbx = read("ios/App/App.xcodeproj/project.pbxproj");
 const plist = read(ios + "Info.plist");
+const source = read("src/shell.html").replace("<!--MC_APP_SCRIPT-->", () =>
+  JSON.parse(read("src/build-order.json")).map(f=>read("src/modules/"+f)).join("\n"));
 function slice(src, start, end) {
   const i = src.indexOf(start), j = src.indexOf(end, i + start.length);
   assert.ok(i >= 0 && j > i, start);
@@ -18,7 +21,7 @@ const methods = ["bioAvailable","bioVerify","ensureNotifPerm","showNotification"
 const java = read("android/app/src/main/java/com/micartera/app/MiCarteraPlugin.java");
 const android = Array.from(java.matchAll(/public void (\w+)\(PluginCall call\)/g), m => m[1]);
 function env(platform) {
-  const calls = [], values = new Map(), listeners = {};
+  const calls = [], values = new Map(), listeners = {}, events={};
   const nat = Object.fromEntries((platform === "ios" ? methods : android).map(name =>
     [name, async options => { calls.push([name, options]); return { available:true, ok:true, fired:[] }; }]));
   nat.addListener = (name, fn) => {
@@ -26,11 +29,15 @@ function env(platform) {
     return {remove(){ delete listeners[name]; }};
   };
   nat.removeAllListeners = () => {};
-  const ctx = vm.createContext({ calls, listeners, nat:platform === "web" ? null : nat,
+  const ctx = vm.createContext({ calls, listeners, events, nat:platform === "web" ? null : nat,
+    document:{visibilityState:"visible",addEventListener:(k,fn)=>{events[k]=fn;},removeEventListener(k,fn){if(events[k]===fn)delete events[k];}},
     store:{get:k=>values.get(k), set:(k,v)=>values.set(k,v)}, navigator:{}, location:{protocol:"https:"},
     window:{ Capacitor:{ getPlatform:()=>platform, isNativePlatform:()=>platform!=="web",
-      Plugins:platform==="web"?{}:{MiCartera:nat} } }, uid:"test", useEffect:fn=>{ctx.cleanup=fn();} });
+      Plugins:platform==="web"?{}:{MiCartera:nat} } }, uid:"test", useEffect:fn=>{const off=fn();if(off)ctx.cleanup=off;} });
   vm.runInContext(slice(core, "function natPlugin()", "/* UNA SOLA AUTORIZACIÓN") + "\nthis.bio=bio;",ctx);
+  vm.runInContext(slice(core,"function mcLocalEsDeDatos(","/* Lo último que este móvil"),ctx);
+  ctx.mcDataUidDe=u=>u;
+  ctx.mcSandbox=()=>false;
   return ctx;
 }
 for (const platform of ["ios","android","web"]) {
@@ -88,6 +95,7 @@ for (const lang of ["es","en","ca"]) {
 assert.equal(swift.match(/LAContext\(\)/g).length,2);
 assert.equal(swift.match(/\.deviceOwnerAuthentication\b/g).length,2);
 
+const owner=slice(main,"const alertOwner=useRef","// Calendario de cargos del mes");
 for (const platform of ["ios","android","web"]) {
   const ctx=env(platform);
   vm.runInContext(slice(main,"// App Android: pide el permiso","// Telemetría solo-admin"),ctx);
@@ -103,11 +111,11 @@ for (const platform of ["ios","android","web"]) {
   });
   const ref={current:null};
   ctx.useRef=()=>ref;
-  const owner=slice(main,"const alertOwner=useRef","// Calendario de cargos del mes");
   vm.runInContext("{"+owner+"}",ctx);
   assert.equal(ctx.calls.filter(([m])=>m==="setAlertData").length,0);
   const calendar=slice(main,"const alertCalendar=useMemo","// Avisos de presupuesto");
-  vm.runInContext(calendar,ctx);
+  const render=()=>vm.runInContext("{"+owner+calendar+"}",ctx);
+  render();
   await new Promise(resolve=>setImmediate(resolve));
   const sets=ctx.calls.filter(([m])=>m==="setAlertData");
   assert.equal(sets.length,platform==="ios"?1:platform==="android"?2:0);
@@ -116,13 +124,87 @@ for (const platform of ["ios","android","web"]) {
     const cal=sets[0][1];
     assert.equal(cal.charges[0].generic.body,"ca.rc_body_tmrw");
     assert.ok(cal.charges.some(c=>c.ym==="2027-01"&&c.day===1));
+    ctx.document.visibilityState="hidden";
+    ctx.events.visibilitychange?.();
+    assert.equal(ctx.calls.filter(([m])=>m==="setAlertData").length,1);
+    ctx.document.visibilityState="visible";
+    ctx.events.visibilitychange?.();
+    assert.equal(ctx.calls.filter(([m])=>m==="setAlertData").length,2,"reintento al volver de conceder permiso en Ajustes");
+    const cleanup=ctx.cleanup;
+    cleanup();
+    assert.equal(ctx.events.visibilitychange,undefined);
+    ctx.calls.length=0;
+    for (const block of [{locked:true},{showAuth:true},{_historyOwner:"other"}]) {
+      ctx.locked=!!block.locked;
+      ctx.showAuth=!!block.showAuth;
+      ctx.state._historyOwner=block._historyOwner;
+      render();
+      assert.equal(ctx.calls.filter(([m,c])=>m==="setAlertData"&&c.charges.length).length,0,"aviso antes de entrar en la cartera correcta");
+    }
+    ctx.mcDataUidDe=()=>"other";
+    render();
+    assert.ok(ctx.calls.some(([m,c])=>m==="setAlertData"&&c.charges.length),"titular de datos compartidos");
+    ctx.cleanup();
+    const seals=[];
+    ctx.localStorage.setItem=k=>seals.push(k);
+    ctx.nat.setAlertData=async()=>({fired:[]});
+    render();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(seals,[],"sin permiso no hay sello ni reenvío desde JS");
+    ctx.cleanup();
+    ctx.nat.setAlertData=async()=>({fired:["a"]});
+    render();
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(seals,["_rc1_a_2026-12"],"solo el mes que devuelve el puente");
+    ctx.cleanup();
+    let done;
+    ctx.nat.setAlertData=()=>new Promise(resolve=>{done=resolve;});
+    render();
+    ctx.cleanup();
+    done({fired:["b"]});
+    await new Promise(resolve=>setImmediate(resolve));
+    assert.deepEqual(seals,["_rc1_a_2026-12"],"respuesta de una sesión anterior");
+    assert.ok(!ctx.calls.some(([m])=>m==="showNotification"));
+    ctx.nat.setAlertData=async options=>{ctx.calls.push(["setAlertData",options]);return {fired:[]};};
     ctx.uid=null;
     ctx.calls.length=0;
     vm.runInContext("{"+owner+"}",ctx);
     assert.ok(ctx.calls.some(([m,c])=>m==="setAlertData"&&c.signedOut&&c.charges.length===0));
-    vm.runInContext("{"+calendar+"}",ctx);
+    render();
     assert.ok(!ctx.calls.some(([m,c])=>m==="setAlertData"&&c.charges.length));
-  }
+  }else assert.equal(ctx.events.visibilitychange,undefined);
+}
+
+// Con los cálculos de recibos reales. Si el día 30 se cierra la app, el día 1
+// también tiene que saltar la víspera de lo que vence el 2 del siguiente mes.
+{
+  const c=loadPureLogic(source), now=new Date(2026,11,30,8).getTime();
+  c.Date=class extends Date { constructor(...a){super(...(a.length?a:[now]));} static now(){return now;} };
+  c.window.Capacitor=env("ios").window.Capacitor;
+  const marks=new Set(["_rc1_repeat_2026-12"]);
+  c.localStorage={getItem:k=>marks.has(k)?"1":null};
+  const calendar=vm.runInNewContext("(function(state,totals,calendarDay){"+
+    slice(main,"const alertCalendar=useMemo","const alertCalendarOf=")+"return alertCalendar;})",c);
+  const bill=(id,day,extra)=>({id,day,amount:12.34,freq:"mes",account:"a",name:"Test "+id,...extra});
+  const state={onboarded:true,fixed:[bill("repeat",31),bill("next","2"),bill("paid",1,{paidYm:2027*12+1})],
+    debts:[{id:"d",name:"Test",day:2,monthly:25,value:2400,account:"a"}],
+    accounts:[],expenses:[],bankTx:[],oneoffs:[],flows:[],deleted:[],obAccounts:[],settings:{}};
+  const rows=()=>calendar(state,{curYear:2026,curMonth:12,today:30},"2026-12-30").charges;
+  const charges=rows(), jan=id=>charges.find(r=>r.id===id&&r.ym==="2027-01");
+  assert.equal(jan("next")?.day,2,"día 2 y fecha numérica en el puente");
+  assert.equal(jan("debt_d")?.day,2,"cuota de enero");
+  assert.equal(jan("paid"),undefined);
+  assert.equal(jan("repeat")?.sent,false);
+  assert.equal(charges.find(r=>r.id==="repeat"&&r.ym==="2026-12")?.sent,true);
+  assert.ok(charges.every(r=>!r.eve&&r.generic?.title&&r.generic.body&&!/saldo|balance/i.test(r.generic.body)));
+  state.fixed=[bill("next",3,{amount:15.85})];
+  state.debts=[];
+  const edited=rows();
+  assert.equal(edited.length,1);
+  assert.equal(edited[0].day,3);
+  assert.match(edited[0].generic.body,/15[.,]85/);
+  state.fixed=[];
+  assert.equal(rows().length,0);
 }
 
 inTarget("ReceiptTests.swift","Sources","ReceiptTests");
@@ -231,6 +313,13 @@ const alerts=read(ios+"LocalAlerts.swift");
 assert.doesNotMatch(alerts,/removeAllPendingNotificationRequests|getDeliveredNotifications/);
 assert.ok(alerts.includes('hasPrefix("fuvy.receipt.")'));
 assert.ok(alerts.includes("await previous?.value"));
+assert.ok(alerts.includes("ReceiptPlan.obsolete(")&&alerts.includes("plan.unchanged("),"conservar los avisos intactos");
+assert.ok(alerts.includes("ReceiptPlan.fired("),"devolver solo los sellos vencidos, por mes");
+const delegate=read(ios+"AppDelegate.swift");
+assert.match(delegate,/didFinishLaunchingWithOptions[^{}]*\{\s*installAlerts\(\)/);
+assert.match(delegate,/UNUserNotificationCenter\.current\(\)\.delegate = self/);
+assert.match(delegate,/willPresent[\s\S]+\[\.banner, \.sound, \.list\]/);
+assert.match(delegate,/didReceive response:[\s\S]+UNNotificationDefaultActionIdentifier[\s\S]+userInfo\["goto"\]/);
 assert.ok(swift.includes("popover.sourceRect") && swift.includes("popover.sourceView"));
 
 // No sellar el umbral durante la restauración de la sesión en iOS.
@@ -238,13 +327,17 @@ for(const platform of ["ios","android","web"]){
   const ctx=env(platform),flags=new Map();
   const marker=main.indexOf('"_bn"+th');
   const src=main.slice(main.lastIndexOf("  useEffect(function(){",marker),main.indexOf("\n  // Snapshot diario",marker));
-  Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,
+  Object.assign(ctx,{state:{onboarded:true},locked:false,uid:null,showAuth:false,useRef:()=>({current:null}),
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},eur0:String,tf:k=>k,
     dashboardBudgetStats:()=>({budget:100,against:80}),showToast(){}});
-  vm.runInContext(src,ctx);
+  vm.runInContext("{"+owner+src+"}",ctx);
   assert.equal(flags.size===0,platform==="ios");
   ctx.uid="test";
-  vm.runInContext(src,ctx);
+  ctx.state._historyOwner="other";
+  vm.runInContext("{"+owner+src+"}",ctx);
+  if(platform==="ios") assert.equal(flags.size,0,"el presupuesto anterior no pertenece a la sesión nueva");
+  ctx.state._historyOwner="test";
+  vm.runInContext("{"+owner+src+"}",ctx);
   assert.equal(ctx.calls.filter(([m])=>m==="showNotification").length,platform==="web"?0:1);
 }
 console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
