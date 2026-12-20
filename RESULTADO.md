@@ -16,3 +16,5 @@ Base a77b46f05. Swift SIN COMPILAR en Windows. Ni publicación ni instalación.
 ## Registro local
 
 1. Puente y consumo único. Rojo ENOENT, EXIT 1. Contrato JS, baja de bankNotif sin evento, registro y target en tests/ios-nativa.test.mjs. Las implementaciones se incorporan en 2–4 y 6.
+   HECHO 942a89d66, EXIT 0. NO HACE FALTA cambiar bankNotif ni la propagación de cancelación JS.
+2. LocalAuthentication con código alternativo y motivo localizado. Prueba de plist roja EXIT 1, verificación de fuentes y rechazo JS. Swift SIN COMPILAR.

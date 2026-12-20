@@ -69,3 +69,13 @@ assert.deepEqual(Array.from(swift.matchAll(/CAPPluginMethod\(name: "(\w+)"/g),m=
 for (const method of methods) assert.ok(swift.includes("@objc func "+method+"("));
 assert.match(read(ios+"Base.lproj/Main.storyboard"),/customClass="FuvyViewController" customModule="App"/);
 assert.ok(swift.includes("bridge?.registerPluginInstance(MiCarteraPlugin())"));
+
+assert.match(plist, /<key>NSFaceIDUsageDescription<\/key>\s*<string>[^<]+/);
+inTarget("InfoPlist.strings","Resources");
+for (const lang of ["es","en","ca"]) {
+  const name = lang+".lproj/InfoPlist.strings";
+  assert.ok(pbx.includes("path = "+name+";"));
+  assert.match(read(ios+name),/NSFaceIDUsageDescription.*Face ID/);
+}
+assert.equal(swift.match(/LAContext\(\)/g).length,2);
+assert.equal(swift.match(/\.deviceOwnerAuthentication\b/g).length,2);
