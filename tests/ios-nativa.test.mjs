@@ -79,3 +79,37 @@ for (const lang of ["es","en","ca"]) {
 }
 assert.equal(swift.match(/LAContext\(\)/g).length,2);
 assert.equal(swift.match(/\.deviceOwnerAuthentication\b/g).length,2);
+
+for (const platform of ["ios","android","web"]) {
+  const ctx=env(platform);
+  vm.runInContext(slice(main,"// App Android: pide el permiso","// Telemetría solo-admin"),ctx);
+  assert.equal(ctx.calls.some(([m])=>m==="ensureNotifPerm"),platform==="android",platform+" permiso en frío");
+  const now=new Date(2026,11,15,8);
+  Object.assign(ctx,{
+    Date:class extends Date { constructor(...a){super(...(a.length?a:[now.getTime()]));} },
+    state:{onboarded:true,fixed:[{id:"a",day:16,name:"A"},{id:"b",day:1,name:"B"}]}, locked:false,showAuth:false,
+    totals:{curYear:2026,curMonth:12,today:15}, useMemo:fn=>fn(), receiptEveProducer:()=>()=>({body:"saldo"}),
+    localStorage:{getItem:()=>null,setItem(){}}, occursIn:()=>true,fixedSinCobroIn:()=>false,isPaidIn:()=>false,
+    fixedPagadoFuera:()=>false,cobradoAdelantado:()=>false,accOf:()=>"",dayIn:e=>e.day,occAmountIn:()=>12,
+    calendarDay:"",CURLANG:"ca",DISP:{},mcSandbox:()=>false,eur:String,t:k=>"ca."+k,tf:k=>"ca."+k
+  });
+  const calendar=slice(main,"const alertCalendar=useMemo","// Avisos de presupuesto");
+  vm.runInContext(calendar,ctx);
+  await new Promise(resolve=>setImmediate(resolve));
+  const sets=ctx.calls.filter(([m])=>m==="setAlertData");
+  assert.equal(sets.length,platform==="ios"?1:platform==="android"?2:0);
+  assert.equal(ctx.calls.some(([m])=>m==="showNotification"),platform==="android");
+  if(platform==="ios"){
+    const cal=sets[0][1];
+    assert.equal(cal.charges[0].generic.body,"ca.rc_body_tmrw");
+    assert.ok(cal.charges.some(c=>c.ym==="2027-01"&&c.day===1));
+    ctx.uid=null;
+    ctx.calls.length=0;
+    vm.runInContext("{"+calendar+"}",ctx);
+    assert.ok(!ctx.calls.some(([m,c])=>m==="setAlertData"&&c.charges.length));
+  }
+}
+
+inTarget("ReceiptTests.swift","Sources","ReceiptTests");
+inTarget("ReceiptPlan.swift","Sources","ReceiptTests");
+assert.ok(read(".github/workflows/ios-build.yml").includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));

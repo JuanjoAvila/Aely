@@ -1,0 +1,45 @@
+import XCTest
+
+final class ReceiptTests: XCTestCase {
+    private var calendar: Calendar {
+        var c = Calendar(identifier: .gregorian)
+        c.timeZone = TimeZone(identifier: "Europe/Madrid")!
+        return c
+    }
+
+    private func date(_ month: Int, _ day: Int, _ hour: Int = 10) -> Date {
+        calendar.date(from: DateComponents(year: 2026, month: month, day: day, hour: hour))!
+    }
+
+    private func row(_ ym: String, _ day: Int, _ id: String = "r") -> Receipt {
+        Receipt(id: id, ym: ym, day: day, title: "", body: "")
+    }
+
+    func testEve() {
+        let rows = [row("2026-03", 31)]
+        for hour in [8, 10, 12] {
+            let plan = ReceiptPlan.make(rows, now: date(3, 30, hour), calendar: calendar)
+            XCTAssertEqual(plan.first?.fire, date(3, 30, max(10, hour)))
+        }
+        XCTAssertTrue(ReceiptPlan.make(rows, now: date(3, 31, 8), calendar: calendar).isEmpty)
+    }
+
+    func testCivilDates() {
+        let rows = [row("2027-01", 1), row("2026-02", 31), row("2026-03", 1),
+                    row("2026-03", 30), row("2026-10", 26), row("2026-10", 26)]
+        let plan = ReceiptPlan.make(rows, now: date(1, 1), calendar: calendar)
+        XCTAssertEqual(plan.map(\.fire), [date(2, 28), date(3, 29), date(10, 25), date(12, 31)])
+        // El cambio cae entre la víspera y el vencimiento.
+        let shifts = [row("2026-03", 29), row("2026-10", 25)]
+        XCTAssertEqual(ReceiptPlan.make(shifts, now: date(1, 1), calendar: calendar).map(\.fire),
+                       [date(3, 28), date(10, 24)])
+    }
+
+    func testCapacity() {
+        let rows = (0..<70).map { row("2026-06", 20, String($0)) } + [row("2026-06", 2)]
+        let plan = ReceiptPlan.make(rows, now: date(6, 1, 8), calendar: calendar)
+        XCTAssertEqual(plan.count, 64)
+        XCTAssertEqual(plan.first?.fire, date(6, 1))
+        XCTAssertEqual(ReceiptPlan.make(rows, now: date(6, 1), calendar: calendar, reserved: 3).count, 61)
+    }
+}

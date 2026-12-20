@@ -1759,6 +1759,10 @@ function App(){
       if(login&&prev||!s&&ev==="SIGNED_OUT") expenseRowMemoReset();
       if(login&&prev) set(estadoSinIngestToken);   // otra cuenta en el mismo móvil: sin el token de la anterior
       if(!s&&ev==="SIGNED_OUT"){
+        if(typeof mcNativeIOS==="function"&&mcNativeIOS()){
+          const bridge=natPlugin();
+          if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
+        }
         // El evento ya trae sesión nula: la partición pertenece a la sesión saliente.
         const owner=prev&&prev.user&&prev.user.id;
         const du=prev&&prev.user?(cloud.datosUid?cloud.datosUid(prev):prev.user.id):null;
@@ -3178,7 +3182,7 @@ function App(){
   // App Android: pide el permiso de notificaciones (Android 13+) una sola vez al arrancar.
   useEffect(function(){
     const nat=natPlugin();
-    if(nat && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
+    if(nat && !mcNativeIOS() && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
     // Aviso si el lector de gastos TR perdió el acceso a notificaciones (se pierde al
     // desinstalar/reinstalar y el gasto NO llega — bug Consum 2026-07-06). Arreglo en Ajustes.
     if(nat && nat.notifAccess){ try{ nat.notifAccess().then(function(r){ if(r&&r.granted===false) showToast(t("na_toast")); }).catch(function(){}); }catch(e){} }
@@ -3436,37 +3440,52 @@ function App(){
     // calendario es del mes de MAÑANA, y con el del mes en curso el alquiler o la cuota del
     // día 1 no avisaban nunca (f860b). Ese día se manda el mes siguiente, sin nada cobrado aún.
     const sig=totals.today===new Date(totals.curYear,totals.curMonth,0).getDate();
-    const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
-    const ym=cy+"-"+String(cm).padStart(2,"0");
-    const charges=[];
-    const eveMes=receiptEveProducer(state,totals);
-    // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
-    // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
-    const adelantadoFijo=function(e,d,amt){
-      return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+    const ios=typeof mcNativeIOS==="function"&&mcNativeIOS();
+    const month=function(sig){
+      const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
+      const ym=cy+"-"+String(cm).padStart(2,"0");
+      const charges=[];
+      const eveMes=ios?null:receiptEveProducer(state,totals);
+      // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
+      // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
+      const adelantadoFijo=function(e,d,amt){
+        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+      };
+      const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
+      (state.fixed||[]).forEach(function(e){
+        // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
+        if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
+        if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
+        const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
+        if(d==null||!(amt>0)) return;
+        if(sig&&adelantadoFijo(e,d,amt)) return;
+        const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
+        if(!ios) c.eve=eveOf(c,e.account); charges.push(c);
+      });
+      (state.debts||[]).forEach(function(d){
+        if(!debtActive(d)||!(d.monthly>0)) return;
+        const cp=debtCuotaPartes(state,d,cy,cm,td);
+        if(cp.paid) return;
+        if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
+        const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
+        if(!ios) c.eve=eveOf(c,d.account); charges.push(c);
+      });
+      const fired=[];
+      charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });
+      if(ios) charges.forEach(function(c){
+        c.generic={title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",{name:c.name,x:eur(c.amount)})};
+        c.ym=ym;
+        c.sent=fired.indexOf(c.id)>=0;
+      });
+      return {ym:ym,charges:charges,fired:fired};
     };
-    const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
-    (state.fixed||[]).forEach(function(e){
-      // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
-      if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
-      if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
-      const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
-      if(d==null||!(amt>0)) return;
-      if(sig&&adelantadoFijo(e,d,amt)) return;
-      const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
-      c.eve=eveOf(c,e.account); charges.push(c);
-    });
-    (state.debts||[]).forEach(function(d){
-      if(!debtActive(d)||!(d.monthly>0)) return;
-      const cp=debtCuotaPartes(state,d,cy,cm,td);
-      if(cp.paid) return;
-      if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
-      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
-      c.eve=eveOf(c,d.account); charges.push(c);
-    });
-    const fired=[];
-    charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });
-    return {ym:ym,charges:charges,fired:fired};
+    const cal=month(sig);
+    // El móvil puede no abrirse el último día. Reservamos también la víspera del día 1.
+    if(ios){
+      cal.ios=true;
+      if(!sig) cal.charges=cal.charges.concat(month(true).charges.filter(function(c){ return c.day===1; }));
+    }
+    return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
      state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
@@ -3484,6 +3503,7 @@ function App(){
     const cm=totals.curMonth,cy=totals.curYear;
     const minAmt=Math.max(80, (totals.fijosMensual||0)*0.12);
     const cal=alertCalendarOf();
+    if(cal.ios&&!uid) return;
     // El último día el calendario ya es del mes siguiente: los sellos de este mes van con su mes.
     const ym=cy+"-"+String(cm).padStart(2,"0");
     let cancelled=false;
@@ -3493,6 +3513,8 @@ function App(){
     };
     // Tocar el aviso abre ESE recibo o ESA cuota en Plan (f860b: abría Inicio y había que buscarlo).
     const notify=function(key,title,body,id){
+      // A las 08:00 aún no hay sello. La víspera en iOS es exclusivamente del sistema.
+      if(cal.ios&&key.indexOf("_rc1_")===0) return;
       try{ if(localStorage.getItem(key)==="1") return; localStorage.setItem(key,"1"); }catch(err){}
       try{ nat.showNotification({title:title,body:body,gotoTarget:"recibo|"+id}).catch(function(){}); }catch(err){}
     };
@@ -3567,7 +3589,7 @@ function App(){
       }catch(e){ run(); }
     } else run();
     return function(){ cancelled=true; };
-  },[state.onboarded,locked,showAuth,alertCalendar]);
+  },[state.onboarded,locked,showAuth,alertCalendar,alertCalendar.ios&&uid]);
 
   // Empuja el calendario de recibos del mes al NATIVO (APK ≥29): AlertCheckWorker avisa la
   // víspera aunque la app esté CERRADA. Intercambio de sellos para no avisar dos veces:
@@ -3577,7 +3599,7 @@ function App(){
   useEffect(function(){
     if(mcSandbox()) return;
     const nat=natPlugin();
-    if(!nat||!nat.setAlertData) return;
+    if(!nat||!nat.setAlertData||alertCalendar.ios) return;
     const cal=alertCalendarOf();
     try{
       nat.setAlertData(cal).then(function(r){
@@ -3616,7 +3638,7 @@ function App(){
       const msg=function(){ return tf("bn_"+th,{x:eur0(spent),b:eur0(bud),p:Math.round(pct)}); };
       showToast(msg);
       const nat=natPlugin();
-      if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
+      if(nat&&nat.showNotification&&(!mcNativeIOS()||(uid&&!showAuth))){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
   },[state.onboarded,locked,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.

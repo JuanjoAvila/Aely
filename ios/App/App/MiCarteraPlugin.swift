@@ -5,6 +5,10 @@ import UIKit
 final class FuvyViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        // Capacitor puede instalar su propio router después de didFinishLaunching.
+        if let delegate = UIApplication.shared.delegate as? AppDelegate {
+            delegate.installAlerts()
+        }
         bridge?.registerPluginInstance(MiCarteraPlugin())
     }
 }
@@ -42,9 +46,17 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func ensureNotifPerm(_ call: CAPPluginCall) { call.unimplemented() }
+    @objc func ensureNotifPerm(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            LocalAlerts.shared.enqueue { await $0.permission(call) }
+        }
+    }
 
-    @objc func showNotification(_ call: CAPPluginCall) { call.unimplemented() }
+    @objc func showNotification(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            LocalAlerts.shared.enqueue { await $0.show(call) }
+        }
+    }
 
     @objc func consumeGoto(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
@@ -55,7 +67,11 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    @objc func setAlertData(_ call: CAPPluginCall) { call.unimplemented() }
+    @objc func setAlertData(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            LocalAlerts.shared.enqueue { await $0.replace(call) }
+        }
+    }
 
     @objc func saveToDownloads(_ call: CAPPluginCall) { call.unimplemented() }
 }
