@@ -1,4 +1,5 @@
 import Capacitor
+import LocalAuthentication
 import UIKit
 
 final class FuvyViewController: CAPBridgeViewController {
@@ -27,9 +28,19 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         CAPPluginMethod(name: "saveToDownloads", returnType: CAPPluginReturnPromise)
     ]
 
-    @objc func bioAvailable(_ call: CAPPluginCall) { call.unimplemented() }
+    @objc func bioAvailable(_ call: CAPPluginCall) {
+        let context = LAContext()
+        call.resolve(["available": context.canEvaluatePolicy(.deviceOwnerAuthentication, error: nil)])
+    }
 
-    @objc func bioVerify(_ call: CAPPluginCall) { call.unimplemented() }
+    @objc func bioVerify(_ call: CAPPluginCall) {
+        let context = LAContext()
+        let reason = Bundle.main.object(forInfoDictionaryKey: "FuvyUnlock") as? String ?? "Fuvy"
+        context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: reason) { success, error in
+            if success { call.resolve(["ok": true]) }
+            else { call.reject(error?.localizedDescription ?? reason) }
+        }
+    }
 
     @objc func ensureNotifPerm(_ call: CAPPluginCall) { call.unimplemented() }
 
