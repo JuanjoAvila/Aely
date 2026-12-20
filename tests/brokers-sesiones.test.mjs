@@ -114,6 +114,10 @@ await caso("app_events: solo vocabulario cerrado y hora real",()=>{
   assert.deepEqual(JSON.parse(ok.detail),{schema:1,outcome:"expired",at:"2026-12-01T12:00:00.000Z",http:401});
   assert.equal(sesionRow("tr_keepalive",{message:"tr_refresh",outcome:"tr_refresh=abc",http:401,t:NOW}),null);
   assert.equal(sesionRow("tr_keepalive",{message:"cookie",outcome:"ok",t:NOW}),null);
+  // #1106: el motivo del widget viaja con código cerrado; un alcance o un importe no pasa.
+  assert.ok(sesionRow("tr_keepalive",{message:"widget",outcome:"scope5",t:NOW}));
+  assert.ok(sesionRow("tr_keepalive",{message:"widget_flags",outcome:"n0u1j0m0",t:NOW}));
+  assert.equal(sesionRow("tr_keepalive",{message:"widget",outcome:"[2,1600]",t:NOW}),null);
   assert.equal(sesionRow("otro",{message:"tr_refresh",outcome:"ok",t:NOW}),null);
   assert.equal(sesionRow("tr_keepalive",{message:"tr_refresh",outcome:"ok",t:12}),null,"hora absurda fuera");
   assert.equal(JSON.parse(sesionRow("tr_keepalive",{message:"tr_refresh",outcome:"net",http:-1,t:NOW}).detail).http,null);
