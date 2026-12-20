@@ -16385,7 +16385,9 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
   const r0=rango&&rango.desde||"", r1=rango&&rango.hasta||"";
   // Deslizar: el dedo manda solo si el gesto sale horizontal; vertical, es scroll de la página.
   const gestos={
-    onPointerDown:function(e){ if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
+    // Un dedo que vuelve a bajar es un gesto nuevo: su click es un toque de verdad. Sin esto, tocar un día en los
+    // 350 ms tras deslizar se tragaba y el día no se elegía (rojo de beta 307, «Hasta» se quedaba en «Desde», 20/12).
+    onPointerDown:function(e){ gest.last=0; if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
     onPointerMove:function(e){
       const g=gest.current; if(!g||g.id!==e.pointerId||g.h) return;
       const mx=e.clientX-g.x, my=e.clientY-g.y;

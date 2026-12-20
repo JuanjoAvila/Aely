@@ -111,7 +111,10 @@ test("Viaje › crear: fechas con el calendario de la app, nunca el nativo", asy
   await expect(f.getByTestId("mc-cal-sale")).toHaveCount(0); // el de «Desde» acaba de plegarse: si no, el de «Hasta» aún se mueve bajo el dedo
   await desliza(page, f.getByTestId("mc-cal").locator(".mc-cal-grid").last(), -200);
   await expect(f.getByTestId("mc-cal").locator(".mc-cal-title")).toContainText(/octubre/i);
-  await f.getByTestId("mc-cal").getByRole("button", { name: "2", exact: true }).click();
+  // Toque RÁPIDO tras deslizar (dentro de los 350 ms con que se traga el click del propio gesto): con el click de
+  // Playwright caía unas veces dentro y otras fuera, y el día se perdía solo a veces (rojo de beta 307, 20/12).
+  await page.waitForTimeout(280); // lo que dura la entrada del mes (.26 s): antes, el botón aún se mueve
+  { const d2 = await f.getByTestId("mc-cal").getByRole("button", { name: "2", exact: true }).boundingBox(); await page.mouse.click(d2.x + d2.width / 2, d2.y + d2.height / 2); }
   await expect(f.locator('[data-vj="hasta"]')).toHaveAttribute("data-value", "2026-10-02");
   await expect(f.getByTestId("mc-cal")).toHaveCount(0);
   await f.locator('[data-vj="con"]').fill("Ana, Leo");
