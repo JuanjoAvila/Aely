@@ -102,8 +102,19 @@ function useUpdates(){
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
   const [err,setErr]=useState(false);
-  const tryUnlock=function(){ setErr(false); bio.unlock().then(onUnlock).catch(function(){ setErr(true); }); };
-  useEffect(function(){ const t=setTimeout(tryUnlock,350); return function(){ clearTimeout(t); }; },[]);
+  const ios=mcNativeIOS(), pending=useRef(false), auto=useRef(null);
+  const tryUnlock=function(){
+    // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
+    // Face ID, solo la persona puede iniciar otra evaluación del dispositivo.
+    if(ios){
+      clearTimeout(auto.current);
+      if(pending.current) return;
+      pending.current=true;
+    }
+    setErr(false);
+    bio.unlock().then(onUnlock).catch(function(){ pending.current=false; setErr(true); });
+  };
+  useEffect(function(){ auto.current=setTimeout(tryUnlock,350); return function(){ clearTimeout(auto.current); }; },[]);
   const wrap={position:"fixed",inset:0,background:"var(--bg)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:100,color:"var(--text)",gap:"16px",padding:"24px",textAlign:"center"};
   const btn={padding:"14px 22px",borderRadius:"14px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",cursor:"pointer"};
   const escape=function(){
@@ -119,8 +130,8 @@ function LockScreen({onUnlock}){
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
     React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
-    React.createElement("button",{style:btn,onClick:tryUnlock},t(mcNativeIOS()?"ios_lk_unlockbtn":"lk_unlockbtn")),
-    !mcNativeIOS() && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
+    React.createElement("button",{style:btn,onClick:tryUnlock},t(ios?"ios_lk_unlockbtn":"lk_unlockbtn")),
+    !ios && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
 }
 

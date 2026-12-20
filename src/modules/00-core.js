@@ -6758,7 +6758,7 @@ function slimForCloud(s){
    No verifica en servidor (suficiente para uso personal); es una capa de UX tipo app de banco. */
 function bufToB64(buf){ const b=new Uint8Array(buf); let s=""; for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
 function b64ToBuf(b64){ const s=atob(b64); const a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a.buffer; }
-/* Plugin nativo de la app Android (biometría, widget, notificaciones). null en web pura. */
+/* Cada plataforma registra solo los métodos que ofrece. null en la web. */
 function natPlugin(){
   try{ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MiCartera) || null; }catch(e){ return null; }
 }
@@ -6766,16 +6766,21 @@ function mcNativeIOS(){
   try{ return !!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"); }catch(e){ return false; }
 }
 const bio = {
-  // En la app Android la WebView NO expone WebAuthn → usa el plugin nativo (BiometricPrompt).
+  // La WebView delega en el sistema. La web sigue usando WebAuthn.
   supported(){ if(natPlugin()) return true; return !!(window.PublicKeyCredential && navigator.credentials && location.protocol==="https:"); },
   enabled(){ return !!store.get("bio_cred"); },
+  async verifyNative(nat){
+    const result=await nat.bioVerify();
+    // En iOS una respuesta vacía o negativa tampoco acredita la identidad.
+    if(mcNativeIOS()&&(!result||result.ok!==true)) throw new Error("lk_failed");
+  },
   async enable(uid, email){
     const nat=natPlugin();
     if(nat){
       const r=await nat.bioAvailable();
       // El mensaje es una clave de LANG: `errTxt` la enseña en el idioma de la app.
       if(!r || !r.available) throw new Error(mcNativeIOS()?"ios_bio_need":"au_bio_need");
-      await nat.bioVerify();                       // pide la huella YA, como el create() de WebAuthn
+      await this.verifyNative(nat);
       store.set("bio_cred", { native:true });
       return true;
     }
@@ -6797,7 +6802,7 @@ const bio = {
     if(c.native){
       const nat=natPlugin();
       if(!nat){ if(mcNativeIOS()) throw new Error("lk_failed"); return true; }
-      await nat.bioVerify();
+      await this.verifyNative(nat);
       return true;
     }
     await navigator.credentials.get({ publicKey:{

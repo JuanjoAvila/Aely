@@ -202,3 +202,9 @@ En cec507874, 11-app-main.js solo adelantaba el día 1 del mes siguiente, confia
 | Sustitución y disparos | Se preservan las solicitudes intactas y se retiran solo las obsoletas de recibos. iOS [reemplaza las pendientes del mismo identificador](https://developer.apple.com/documentation/usernotifications/unnotificationrequest/identifier). Tras aceptar un alta se vuelve a consultar qué sigue pendiente antes de devolver fired. XCTest de sustitución, febrero bisiesto y deduplicación por mes SIN COMPILAR. |
 
 Pruebas locales de esta corrección con EXIT 0 en ios-nativa, budget-notis-deps, recibos-vispera-cambio-de-mes, pro03-receipt-eve-forecast y fixed-ispaidin. Las tres últimas suman 102 casos.
+
+### Punto 2 · Cancelación de la autenticación
+
+HECHO el seguimiento de avisos de 084a70ec0. Sobre ese commit, dos pulsaciones antes del temporizador de LockScreen produjeron tres peticiones de autenticación en la VM. Tras resolverlo, otra prueba roja detectó que bio aceptaba una respuesta negativa resuelta por un puente defectuoso. Ambas con EXIT 1. En iOS una pulsación anula el temporizador, se ignoran pulsaciones mientras se evalúa la anterior y se exige ok verdadero tanto al activar como al entrar. Android y WebAuthn mantienen sus criterios.
+
+EXIT 0 en ios-nativa, no-lock-icons, build y WebKit con un worker, 9/9. Las tres vistas dejaron la navegación desmontada tras cancelar, sin enviar calendario ni pedir permiso. Con un nuevo toque y confirmación volvió la navegación y se envió el calendario. Son dobles de Capacitor. LocalAuthentication SIN COMPILAR.

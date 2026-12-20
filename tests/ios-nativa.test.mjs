@@ -7,6 +7,7 @@ const read = file => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
 const core = read("src/modules/00-core.js");
 const main = read("src/modules/11-app-main.js");
 const ui = read("src/modules/02-ui-shared.js");
+const components = read("src/modules/10-app-components.js");
 const ios = "ios/App/App/";
 const pbx = read("ios/App/App.xcodeproj/project.pbxproj");
 const plist = read(ios + "Info.plist");
@@ -94,6 +95,39 @@ for (const lang of ["es","en","ca"]) {
 }
 assert.equal(swift.match(/LAContext\(\)/g).length,2);
 assert.equal(swift.match(/\.deviceOwnerAuthentication\b/g).length,2);
+
+// Si se toca Desbloquear antes del intento automático, cancelar ha de dejar
+// el candado puesto hasta un nuevo toque, incluso con dos pulsaciones seguidas.
+{
+  const c=env("ios"), timers=new Set(), buttons=[];
+  let attempts=0, unlocked=0;
+  await c.bio.enable();
+  c.nat.bioVerify=async()=>{attempts++;throw new Error("cancel");};
+  Object.assign(c,{t:k=>k,useState:v=>[v,()=>{}],useRef:v=>({current:v}),
+    setTimeout:fn=>{timers.add(fn);return fn;},clearTimeout:fn=>timers.delete(fn),
+    React:{createElement:(tag,props)=>{if(tag==="button")buttons.push(props.onClick);}}});
+  vm.runInContext(slice(components,"function LockScreen(","/* Panel de cuenta:"),c);
+  c.LockScreen({onUnlock:()=>unlocked++});
+  assert.equal(buttons.length,1,"sin salida que quite el bloqueo");
+  buttons[0]();
+  buttons[0]();
+  await new Promise(resolve=>setImmediate(resolve));
+  for(const fire of [...timers]) fire();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(attempts,1,"un diálogo por intento");
+  assert.equal(unlocked,0);
+  c.nat.bioVerify=async()=>({ok:false});
+  await assert.rejects(c.bio.unlock(),/lk_failed/);
+  c.bio.disable();
+  await assert.rejects(c.bio.enable(),/lk_failed/);
+  assert.equal(c.bio.enabled(),false);
+  c.nat.bioVerify=async()=>({ok:true});
+  await c.bio.enable();
+  buttons[0]();
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(unlocked,1);
+  c.cleanup();
+}
 
 const owner=slice(main,"const alertOwner=useRef","// Calendario de cargos del mes");
 for (const platform of ["ios","android","web"]) {
