@@ -87,6 +87,10 @@ console.log(`  · public/asistente.js (${(asistente.length / 1024).toFixed(0)} K
 const importHoja = fs.readFileSync(path.join(root, "src", "lazy", "import-hoja.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "import-hoja.js"), importHoja);
 console.log(`  · public/import-hoja.js (${(importHoja.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Compartir cartera» (i307): se pide al abrir la hoja desde Ajustes (19-compartir-datos.js). */
+const compartirDatos = fs.readFileSync(path.join(root, "src", "lazy", "compartir-datos.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "compartir-datos.js"), compartirDatos);
+console.log(`  · public/compartir-datos.js (${(compartirDatos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

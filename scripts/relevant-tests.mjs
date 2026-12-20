@@ -639,7 +639,8 @@ export const E2E_MAP = [
   // SEG-10 (ronda F): Hogar con y sin la 0028, regenerar el código y quitar a un miembro.
   { file: "src/modules/13-hogar.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Hoja «Compartir cartera» de Ajustes (P4): la monta el cajón de Ajustes; su e2e de WebKit va en E2E_IOS.
-  { file: "src/modules/19-compartir-datos.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
+  // Desde i307 la hoja va aparte (src/lazy): `compartir-perezoso` la abre con y sin red.
+  ...["src/modules/19-compartir-datos.js", "src/lazy/compartir-datos.js", "src/modules/15-import-hoja.js", "public/sw.js"].map((file) => ({ file, specs: ["e2e/diseno-240-plan-ajustes.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
