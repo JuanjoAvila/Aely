@@ -111,6 +111,7 @@ Clasificación según [definiciones de Apple](https://developer.apple.com/app-st
 
 | Declaración | Motivo y finalidad |
 |---|---|
+| Name | Perfil opcional, datos sincronizados y copia diaria. ProfilePanel de 14-v4-screens.js recoge el nombre. En 00-core.js perfilSinDatosBanco conserva fullName y handle en slimForCloud y backupState. El apodo está cubierto por UserID. [Tipos de datos de Apple](https://developer.apple.com/documentation/bundleresources/app-privacy-configuration/nsprivacycollecteddatatypes/nsprivacycollecteddatatype). |
 | EmailAddress, UserID | Inicio de sesión, sincronización, recuperación y copias. El identificador de usuario también acompaña a app_events para análisis. |
 | DeviceID | Identificador reutilizado en la conexión opcional de MyInvestor, guardado en el enlace. Funcionalidad. |
 | PaymentInfo, OtherFinancialInfo, PurchaseHistory | IBAN, saldos, activos, ingresos, deuda, comercio y movimientos. Funcionalidad financiera y sincronización. |
@@ -118,7 +119,7 @@ Clasificación según [definiciones de Apple](https://developer.apple.com/app-st
 | ProductInteraction | Aperturas y pantallas de vocabulario cerrado. Análisis. |
 | CrashData, PerformanceData, OtherDiagnosticData | Fallos de renderizado, tiempos de sincronización, errores y estados de sesión saneados. Operación y análisis de fiabilidad. |
 
-La oposición al diagnóstico se comprueba en el cliente. app_events guarda user_id aunque email sea nulo. La política indica que la CSP bloquea Sentry. La clasificación de errores no depende de que Sentry esté activo. El CSV se procesa en el dispositivo y la biometría la resuelve el sistema. La app solo recibe el resultado. No hay lectura de notificaciones de otras apps en iOS. Antes de publicar, alinear la ficha y la política con el identificador de MyInvestor, la ayuda y los proveedores efectivamente habilitados.
+La oposición al diagnóstico se comprueba en el cliente. app_events guarda user_id aunque email sea nulo. La política indica que la CSP bloquea Sentry. La clasificación de errores no depende de que Sentry esté activo. El CSV se procesa en el dispositivo y la biometría la resuelve el sistema. La app solo recibe el resultado. No hay lectura de notificaciones de otras apps en iOS. Antes de publicar, alinear la ficha y la política con el nombre opcional del perfil, el identificador de MyInvestor, la ayuda y los proveedores efectivamente habilitados.
 
 ### Actualizaciones y cifrado
 
@@ -242,3 +243,9 @@ En 61f32e5d4 el componente Novedades aún ofrecía leer avisos y ver el widget. 
 Se separan el diseño y las capacidades nativas en el detector existente mcIsIOS. Rojo EXIT 1 con un navegador que se identifica como iPhone. El modo native solo consulta Capacitor, sin heredar la caché visual. Las unidades independientes de calendario, historial y TR leen la plataforma del puente directamente. El presupuesto usa la plataforma de su calendario. Desaparece la función global mcNativeIOS de la primera ronda. Sin excepciones en los validadores ni escrituras en el catálogo, betaRevision pudo leer las 23 entradas indicadas arriba. Las 12 que dependen ahora de mcIsIOS detectaron la mutación de la propia función, EXIT 0.
 
 EXIT 0 en ios-nativa, updates, logs-privacidad, no-lock-icons, budget-notis-deps y las 102 comprobaciones adicionales de recibos. Durante la corrección pasaron novedades-idiomas, novedades-vinnetas y el recorrido de Ajustes 6/6 con guía abierta y canal pendiente simulado. El primer build tras unificar el detector falló leyendo un objeto histórico local. Se comprobó su existencia con git cat-file y git show y se repitió el mismo build con EXIT 0.
+
+HECHO 62047ead4.
+
+### Punto 8 · Datos del perfil
+
+En 62047ead4, el caso sintético de slimForCloud conserva nombre y apodo pero el manifiesto no declaraba Name. Rojo EXIT 1. Añadida la finalidad de funcionalidad, con vínculo a cuenta y sin seguimiento. EXIT 0 en ios-nativa y en la lectura independiente de los dos plist, traducciones, storyboard, esquema y 71 identificadores PBX con referencias resueltas. Trece categorías de datos y dos motivos de acceso. El archive y el informe de privacidad de Xcode siguen SIN PROBAR.
