@@ -3980,6 +3980,8 @@
   html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd),
   html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-fold>.pr6-fold-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;}
   html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>:is(.pr6-sec-h,.pr6-fold,.pr6-more,.pr6-empty){grid-column:1/-1;}
+  /* En rejilla, el margen de -8px del pliegue lo ESTIRA esos 8px y plegado asomaba la fila siguiente. */
+  html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-fold{align-self:start;}
   html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-more{justify-self:center;}
   html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;}
   html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list>:nth-child(2){border-top:0;}
@@ -3995,6 +3997,8 @@
     height:calc(100dvh / var(--zoom,1) - var(--safe-top) - 18px);margin-bottom:calc(-108px - var(--safe-bottom));}
   /* iOS no multiplica 100dvh por el zoom de la letra (ver `.app`): ahí no se divide. */
   @supports (-webkit-touch-callout:none){html.mc-ancho .gx-root>.gx-izq{height:calc(100dvh - var(--safe-top) - 18px);}}
+  html.mc-ancho .gx-root.gx-sin-gastos{display:block;}
+  html.mc-ancho .gx-sin-gastos>.gx-izq{display:contents;}
   html.mc-ancho .gx-izq>.gx-head{position:relative;flex:none;margin:0;padding-left:0;padding-right:0;}
   html.mc-ancho .gx-izq>.gx-head::before{content:none;}
   html.mc-ancho .gx-izq .gx-meses{padding-left:0;padding-right:0;}

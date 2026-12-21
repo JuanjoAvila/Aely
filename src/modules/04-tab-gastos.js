@@ -2246,7 +2246,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   /* Las tres secciones viven montadas y solo se enseña una, escondidas como los segmentos de Plan
      (`content-visibility:hidden`, ver el porqué largo en PlanTab): volver a Movimientos no vuelve a
      montar cientos de filas, y el tirón mueve la capa activa como allí. */
-  const seVe=function(id){ return seccVista===id||ancho&&id==="movs"; };
+  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
+  const vacia=!(state.expenses||[]).length;
+  // En tableta y sin un gasto no hay dos zonas: solo el aviso, sin una lista de categorías a cero al lado.
+  const seVe=function(id){ return ancho&&(id==="movs"||vacia)?id==="movs":seccVista===id; };
   const capa=function(id,hijo){
     return React.createElement("div",{key:id,className:"gx-secc","data-gx-secc":id,ref:function(el){ seccElRef.current[id]=el; },
       role:"tabpanel","aria-label":t(GX_SECC_TXT[id]),style:seVe(id)?null:GX_OCULTO,"aria-hidden":!seVe(id)}, hijo);
@@ -2286,9 +2289,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      al empezar un ciclo hay tres gastos, no hay scroll y no habría forma de ir a un ciclo pasado
      (ver `.gx-root.gx-ciclos-al-bajar` en shell.html). */
   const ciclosAlBajar=!!(cabVista.ciclos && !cabVista.fijos);
-  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
-  const vacia=!(state.expenses||[]).length;
-  return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
+  return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":"")+(vacia?" gx-sin-gastos":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
     // La columna de la izquierda en tableta; en el móvil el envoltorio no pinta caja (`display:contents`).
     React.createElement("div",{className:"gx-izq"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,

@@ -759,6 +759,7 @@ function reponerBases(accounts, cuentas){
 }
 function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setManageOpen, manageEdit, setManageEdit, showToast, onGoDebts, activo, onEditDebtDay, foco, clearFoco, tabs, onAbrirReparto}){
   const [revOpen,setRevOpen]=useState(false);
+  const ancho=useAncho();
   const [dueOpen,setDueOpen]=useState(false);
   const [paidOpen,setPaidOpen]=useState(false);
   const [entOpen,setEntOpen]=useState(false), [inOpen,setInOpen]=useState(false), [trOpen,setTrOpen]=useState(false);
@@ -1271,7 +1272,8 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       sig
         ? (sigN===0
           ? React.createElement("div",{className:"pr6-empty"}, tf("pr6_nada_sig",{month:monthLong(sigM-1)}))
-          : pr6Tres(sigPack.pendingBills,dueRow,dueOpen,setDueOpen,"pr6-due-more"))
+          // En tableta van de dos en dos: con tres quedaba un hueco en medio de la lista al desplegarla.
+          : pr6Tres(sigPack.pendingBills,dueRow,dueOpen,setDueOpen,"pr6-due-more",null,ancho?4:3))
         : (v.due.length===0
           ? React.createElement("div",{className:"pr6-empty"}, t("pr6_nada"))
           : pr6Tres(v.due,dueRow,dueOpen,setDueOpen,"pr6-due-more"))),
@@ -1506,10 +1508,11 @@ function pr6Chev(){
    «Ver menos» la desplazaba sola, a destiempo, y le incomodaba, 12/11); al plegar una lista LARGA con su
    título ya fuera por arriba, la vista sube con el pliegue (`pr6VerMenosSube`, petición suya del 13/11).
    `more` añade atributos al botón (los e2e lo buscan). */
-function pr6Tres(items,render,open,setOpen,id,more){
-  const rest=items.slice(3);
+function pr6Tres(items,render,open,setOpen,id,more,n){
+  n=n||3;
+  const rest=items.slice(n);
   return React.createElement(React.Fragment,null,
-    items.slice(0,3).map(render),
+    items.slice(0,n).map(render),
     rest.length>0&&React.createElement("div",{className:"pr6-fold pr6-fold-l"+(open?" open":""),id:id},
       // Las filas plegadas siguen en el DOM (se despliegan con transición), pero fuera del foco.
       React.createElement("div",Object.assign({className:"pr6-fold-in"},open?null:{"aria-hidden":"true",inert:""}), rest.map(render))),
