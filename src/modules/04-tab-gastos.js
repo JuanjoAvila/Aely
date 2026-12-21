@@ -1996,7 +1996,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // su caja no cambia de alto al encogerse, solo se suma lo que sobresale la fila de meses.
     const pad=parseFloat(getComputedStyle(h).paddingTop)||0;
     // En tableta la cabecera va en la otra columna: la raya es el borde de arriba.
-    const raya=anchoRef.current?pad:pad+head.offsetHeight+GX_MESES_SOBRE;
+    const raya=anchoRef.current?pad+10:pad+head.offsetHeight+GX_MESES_SOBRE;
     /* La distancia en px del BODY, que es en lo que va `scrollTop`: con la letra «Normal» (o
        «Grande»…) el body lleva `zoom` y `getBoundingClientRect` mide en px de pantalla. Sin
        dividir, el salto se quedaba corto un 8 % y el afinado convergía unos px por ENCIMA del día

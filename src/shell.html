@@ -3991,10 +3991,10 @@
      abajo (margen negativo = el relleno del pie) para que la lista pase por detrás de la barra. */
   html.mc-ancho .gx-root{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:28px;align-items:start;}
   html.mc-ancho .gx-root>*{grid-column:2;min-width:0;}
-  html.mc-ancho .gx-root>.gx-izq{display:flex;flex-direction:column;grid-column:1;position:sticky;top:0;
-    height:calc(100dvh / var(--zoom,1) - var(--safe-top) - 10px);margin-bottom:calc(-108px - var(--safe-bottom));}
+  html.mc-ancho .gx-root>.gx-izq{display:flex;flex-direction:column;grid-column:1;position:sticky;top:8px;
+    height:calc(100dvh / var(--zoom,1) - var(--safe-top) - 18px);margin-bottom:calc(-108px - var(--safe-bottom));}
   /* iOS no multiplica 100dvh por el zoom de la letra (ver `.app`): ahí no se divide. */
-  @supports (-webkit-touch-callout:none){html.mc-ancho .gx-root>.gx-izq{height:calc(100dvh - var(--safe-top) - 10px);}}
+  @supports (-webkit-touch-callout:none){html.mc-ancho .gx-root>.gx-izq{height:calc(100dvh - var(--safe-top) - 18px);}}
   html.mc-ancho .gx-izq>.gx-head{position:relative;flex:none;margin:0;padding-left:0;padding-right:0;}
   html.mc-ancho .gx-izq>.gx-head::before{content:none;}
   html.mc-ancho .gx-izq .gx-meses{padding-left:0;padding-right:0;}
