@@ -64,7 +64,7 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
   consumeGoto entrega uno cada vez y da prioridad al banco.
   gotoReady avisa de una llegada tardía, sin llevar datos bancarios en el evento.
 - El esquema ReceiptTests ejecuta las mismas fuentes puras que App, sin anfitrión.
-  Incluye el calendario, los destinos pendientes y las ondas de vibración.
+  Incluye el calendario, los destinos pendientes, la cola de exportaciones y las ondas de vibración.
   Ver docs/TESTING.md y el informe de integración para distinguir pruebas en Windows y Apple.
 - El origen local es capacitor://localhost. CapacitorHttp está disponible. Las versiones
   se instalan con un binario nuevo.

@@ -24,6 +24,57 @@ final class ReceiptTests: XCTestCase {
         XCTAssertNil(bankReturn(URL(string: "https://bank?ok=1")!))
     }
 
+    // Mismo recorrido que el plugin: cada hoja devuelve su aviso de cierre y el test lo repite.
+    private final class ExportDesk {
+        private var queue = ExportQueue<String>()
+        private(set) var closes: [() -> Void] = []
+        private(set) var presented: [String] = []
+        private(set) var ended: [String] = []
+
+        func save(_ item: String) { if queue.add(item) { present() } }
+
+        private func present() {
+            guard let item = queue.first else { return }
+            let closing = SingleClose()
+            presented.append(item)
+            closes.append {
+                guard closing.begin() else { return }
+                self.ended.append(item)
+                if self.queue.advance() { self.present() }
+            }
+        }
+    }
+
+    func testExportClosedTwiceEndsOnce() {
+        let desk = ExportDesk()
+        desk.save("a")
+        desk.closes[0]()
+        desk.closes[0]()
+        XCTAssertEqual(desk.ended, ["a"])
+        desk.save("b")
+        XCTAssertEqual(desk.presented, ["a", "b"])
+    }
+
+    func testSecondExportSurvivesDoubleClose() {
+        let desk = ExportDesk()
+        desk.save("a")
+        desk.save("b")
+        XCTAssertEqual(desk.presented, ["a"])
+        desk.closes[0]()
+        desk.closes[0]()
+        XCTAssertEqual(desk.presented, ["a", "b"])
+        XCTAssertEqual(desk.ended, ["a"])
+        desk.closes[1]()
+        XCTAssertEqual(desk.ended, ["a", "b"])
+    }
+
+    func testAdvanceEmptyExportQueue() {
+        var queue = ExportQueue<String>()
+        XCTAssertFalse(queue.advance())
+        XCTAssertNil(queue.first)
+        XCTAssertTrue(queue.add("a"))
+    }
+
     func testColdLaunchDestinations() {
         let confirm = "bank|error|confirm:" + String(repeating: "x", count: 43)
         for pair in [[confirm, "recibo|r"], ["recibo|r", confirm]] {

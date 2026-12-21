@@ -92,18 +92,16 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
-    private var exports: [CAPPluginCall] = []
+    private var exports = ExportQueue<CAPPluginCall>()
 
     @objc func saveToDownloads(_ call: CAPPluginCall) {
         DispatchQueue.main.async {
-            self.exports.append(call)
-            if self.exports.count == 1 { self.presentExport() }
+            if self.exports.add(call) { self.presentExport() }
         }
     }
 
     private func nextExport() {
-        exports.removeFirst()
-        if !exports.isEmpty { DispatchQueue.main.async { self.presentExport() } }
+        if exports.advance() { DispatchQueue.main.async { self.presentExport() } }
     }
 
     private func presentExport() {
@@ -137,7 +135,10 @@ public final class MiCarteraPlugin: CAPPlugin, CAPBridgedPlugin {
             popover.sourceRect = CGRect(x: bounds.midX, y: bounds.midY, width: 1, height: 1)
             popover.permittedArrowDirections = []
         }
+        let closing = SingleClose()
         sheet.completionWithItemsHandler = { [weak self, weak sheet] _, completed, _, error in
+            // Una respuesta y un avance por hoja: un segundo aviso se comería la siguiente.
+            guard closing.begin() else { return }
             try? FileManager.default.removeItem(at: folder)
             // Una extensión puede comunicar la cancelación como NSError. La ruta temporal
             // nunca es la dirección del destino elegido en Archivos u otra aplicación.

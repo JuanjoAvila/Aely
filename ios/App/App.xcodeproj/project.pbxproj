@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		ABCDEF000000000000000072 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */; };
+		ABCDEF000000000000000092 /* ExportQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000091 /* ExportQueue.swift */; };
 		ABCDEF000000000000000082 /* HapticPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000081 /* HapticPlan.swift */; };
 		ABCDEF000000000000000062 /* BankReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000061 /* BankReturn.swift */; };
 		ABCDEF000000000000000052 /* AelyHapticsPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */; };
@@ -26,11 +27,13 @@
 		CED000000000000000000001 /* ReceiptPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000031 /* ReceiptPlan.swift */; };
 		CED000000000000000000002 /* ReceiptTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CED000000000000000000003 /* ReceiptTests.swift */; };
 		CED000000000000000000011 /* BankReturn.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000061 /* BankReturn.swift */; };
+		CED000000000000000000013 /* ExportQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000091 /* ExportQueue.swift */; };
 		CED000000000000000000012 /* HapticPlan.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABCDEF000000000000000081 /* HapticPlan.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		ABCDEF000000000000000091 /* ExportQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExportQueue.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000081 /* HapticPlan.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticPlan.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000061 /* BankReturn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BankReturn.swift; sourceTree = "<group>"; };
 		ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AelyHapticsPlugin.swift; sourceTree = "<group>"; };
@@ -108,6 +111,7 @@
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				ABCDEF000000000000000071 /* PrivacyInfo.xcprivacy */,
+				ABCDEF000000000000000091 /* ExportQueue.swift */,
 				ABCDEF000000000000000081 /* HapticPlan.swift */,
 				ABCDEF000000000000000061 /* BankReturn.swift */,
 				ABCDEF000000000000000051 /* AelyHapticsPlugin.swift */,
@@ -269,6 +273,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
+				ABCDEF000000000000000092 /* ExportQueue.swift in Sources */,
 				ABCDEF000000000000000082 /* HapticPlan.swift in Sources */,
 				ABCDEF000000000000000062 /* BankReturn.swift in Sources */,
 				ABCDEF000000000000000052 /* AelyHapticsPlugin.swift in Sources */,
@@ -286,6 +291,7 @@
 				CED000000000000000000002 /* ReceiptTests.swift in Sources */,
 				CED000000000000000000011 /* BankReturn.swift in Sources */,
 				CED000000000000000000012 /* HapticPlan.swift in Sources */,
+				CED000000000000000000013 /* ExportQueue.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

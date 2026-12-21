@@ -260,6 +260,12 @@ for (const platform of ["ios","android","web"]) {
 
 inTarget("ReceiptTests.swift","Sources","ReceiptTests");
 inTarget("ReceiptPlan.swift","Sources","ReceiptTests");
+// La cola la prueba XCTest; aquí, que el plugin la use y que el cierre repetido corte lo primero:
+// si responde o avanza antes de la guarda, la segunda exportación se pierde sin contestar.
+inTarget("ExportQueue.swift","Sources","ReceiptTests");
+assert.match(swift,/var exports = ExportQueue<CAPPluginCall>\(\)/);
+assert.match(swift,/let closing = SingleClose\(\)\n\s+sheet\.completionWithItemsHandler = [^\n]+ in\n(?:\s+\/\/[^\n]*\n)*\s+guard closing\.begin\(\) else \{ return \}\n/);
+assert.match(read(ios+"ExportQueue.swift"),/guard !items\.isEmpty else \{ return false \}\n\s+items\.removeFirst\(\)/);
 const workflow=read(".github/workflows/ios-build.yml");
 const ci=slice(workflow,"- name: XCTest","- name: Comprimir App.app");
 assert.ok(ci.includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
