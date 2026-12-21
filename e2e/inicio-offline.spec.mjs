@@ -173,7 +173,7 @@ test.describe("ronda cacheada del panel de beta",()=>{
     });
     await seedLoggedInDashboard(page,{__seedOnce:true,__seenVersion:base,expenses:[{id:"e1",date:"2026-09-14",amount:12.5,merchant:"Cafe",category:"bares",source:"manual"}]});
     await page.addInitScript(()=>{localStorage.setItem("_mcChannel","beta");localStorage.setItem("_seenVersion","9.9.1");});
-    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:html.replace('APP_VERSION: "dev"','APP_VERSION: "'+compilation+'"').replace(/var _rnSha="[0-9a-f]{64}";/,'var _rnSha="'+sha+'";')}));
+    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:html.replace(/APP_VERSION:\s*"[^"]*"/,'APP_VERSION: "'+compilation+'"').replace(/var _rnSha="[0-9a-f]{64}";/,'var _rnSha="'+sha+'";')}));
     await page.route("**/release-notes.json*",route=>{if(offline){aborts++;return route.abort();}return route.fulfill({contentType:"application/json",body:json});});
     await page.goto("/");await page.waitForFunction(()=>!document.getElementById("mc-load"));
     await page.waitForFunction(()=>RELEASE_NOTES.length===1);
