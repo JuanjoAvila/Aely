@@ -16,6 +16,7 @@ VERSION, package/lock y documentación describen4.26.112 del canal beta. Build g
 ## Los 6 pasos
 
 1. **Trabaja en `beta`** (`git push origin refs/heads/beta:refs/heads/beta` — hay tag `beta`).
+   Al subir `VERSION`, añade la versión al principio de `cabeza` y de `shown` en el test beta200 de `e2e/revisar-beta.spec.mjs`: si falta, beta.yml sale rojo (run 50719345511, 4.26.309).
 2. **Él prueba en el móvil** y aprueba en Ajustes → Revisar esta beta.
 3. **Promote:** `gh workflow run promote-beta.yml -f confirmar=SUBIR`  
    Desde el móvil: botón «Pasar a producción» del panel Revisar esta beta (abre el workflow).
