@@ -96,6 +96,7 @@ jobs:
           zip -qry "$IPA" Payload
           unzip -l "$IPA" | grep -E 'Payload/App\.app/(App|Info\.plist|public/index\.html)$'
           echo "IPA: $IPA · $(stat -f %z "$IPA") bytes ($(du -h "$IPA" | cut -f1))"
+          bash ios/Prueba120/comprobar-ipa.sh "$IPA" normal
           echo "IPA=$IPA" >> "$GITHUB_ENV"
 
       # 30 días y no 7: la firma gratuita caduca cada semana y se renueva con este mismo fichero.
@@ -104,6 +105,46 @@ jobs:
           name: aely-ios-ipa
           path: ${{ env.IPA }}
           retention-days: 30
+          if-no-files-found: error
+
+      # El .ipa para medir 60 y 120 Hz usa una preferencia privada de WebKit: no se publica y solo
+      # sale de su rama. Va DESPUÉS de subir el normal para que un fallo aquí no lo deje sin salir.
+      - name: xcodebuild de PRUEBA 120 Hz (iphoneos, Release, sin firma)
+        if: github.ref == 'refs/heads/ios/prueba-120'
+        run: |
+          set -o pipefail
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/App/build/DerivedData \
+            MARKETING_VERSION="$(cat VERSION)" FUVY_CONDICIONES=FUVY_PRUEBA \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild-prueba.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild-prueba.log | head -n 40; exit 1; }
+          tail -n 20 xcodebuild-prueba.log
+
+      - name: Empaquetar el .ipa de PRUEBA y comprobarlo
+        if: github.ref == 'refs/heads/ios/prueba-120'
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Release-iphoneos/App.app
+          [ "$(lipo -archs "$APP/App")" = "arm64" ]
+          rm -rf Payload
+          mkdir Payload
+          ditto "$APP" Payload/App.app
+          # Sobre la copia: el proyecto de Xcode no conoce este Settings.bundle.
+          ditto ios/Prueba120/Settings.bundle Payload/App.app/Settings.bundle
+          plutil -lint Payload/App.app/Settings.bundle/Root.plist Payload/App.app/Settings.bundle/*.lproj/Root.strings
+          plutil -convert binary1 Payload/App.app/Settings.bundle/*.lproj/Root.strings
+          IPA="Fuvy-PRUEBA-120-$(cat VERSION)-sin-firmar.ipa"
+          zip -qry "$IPA" Payload
+          bash ios/Prueba120/comprobar-ipa.sh "$IPA" prueba
+          echo "IPA_PRUEBA=$IPA" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: github.ref == 'refs/heads/ios/prueba-120'
+        with:
+          name: fuvy-prueba-120-ipa
+          path: ${{ env.IPA_PRUEBA }}
+          retention-days: 7
           if-no-files-found: error
 
   simulador:

@@ -653,4 +653,30 @@ for(const platform of ["ios","android","web"]){
   const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
   assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
 }
+// La prueba de 120 Hz usa una preferencia privada de WebKit: con ella dentro, Apple rechaza la app.
+// Todo lo suyo va tras FUVY_PRUEBA y la condición solo la pone su rama en la línea de xcodebuild.
+{
+  const rastro=/FUVY_PRUEBA|Prueba120|fuvyPrueba|prueba120|Near60FPS|forFeature|_features/;
+  const sinPrueba=src=>src.replace(/^[ \t]*#if FUVY_PRUEBA\n(?:(?![ \t]*#(?:if|else|elseif|endif)).*\n)*?[ \t]*#endif\n/gm,"");
+  for(const f of readdirSync(ios).filter(f=>f.endsWith(".swift"))){
+    // En los comentarios se puede nombrar; lo que compila, no.
+    const resto=sinPrueba(read(ios+f)).split("\n").filter(l=>!/^\s*\/\//.test(l)).join("\n");
+    assert.doesNotMatch(resto,rastro,f+" lleva código de la prueba en la app normal");
+    if(f==="Prueba120.swift") assert.equal(resto.trim(),"","Prueba120.swift no compila nada sin la condición");
+  }
+  const proyecto=pbx.split("\n").filter(l=>!/\/\* Prueba120\.swift( in Sources)? \*\//.test(l)).join("\n");
+  for(const [nombre,texto] of [["proyecto",proyecto],["Podfile",read("ios/App/Podfile")],["esquema",scheme],
+    ["Info.plist",plist],["target de capturas",read("ios/UITests/anadir-target.rb")]])
+    assert.doesNotMatch(texto,rastro,nombre+" activa la prueba");
+  assert.doesNotMatch(pbx,/Settings\.bundle|FUVY_CONDICIONES\s*=/);
+  assert.equal(pbx.match(/FUVY_CONDICIONES/g).length,1);
+  const pasos=workflow.split(/\n(?=      - )/);
+  const activan=pasos.filter(p=>/FUVY_CONDICIONES|FUVY_PRUEBA/.test(p));
+  assert.equal(activan.length,1,"un solo paso compila la prueba");
+  for(const p of pasos.filter(p=>/FUVY_|fuvy-prueba|Settings\.bundle|PRUEBA-120/.test(p)))
+    assert.match(p,/\n        if: github\.ref == 'refs\/heads\/ios\/prueba-120'\n/,"la prueba solo sale de su rama");
+  // Se mira el .ipa normal antes de subirlo.
+  const revisa=workflow.indexOf('comprobar-ipa.sh "$IPA" normal'), sube=workflow.indexOf("name: aely-ios-ipa");
+  assert.ok(revisa>0 && revisa<sube && sube<workflow.indexOf("FUVY_CONDICIONES"));
+}
 console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
