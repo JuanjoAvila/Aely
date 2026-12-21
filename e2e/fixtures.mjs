@@ -513,7 +513,12 @@ export async function dismissNews(page) {
       localStorage.getItem("_seenVersion") === version && !document.querySelector(".wn-panel");
   }).catch(() => false);
   if (alreadySeen) return;
-  const btn = page.getByRole("button", { name: /Entendido|Got it|D'acord/i });
+  // La etiqueta sale de la clave real (`wn_close`): un literal por idioma se quedó corto en
+  // catalán, donde el botón siempre dijo «Entesos!» y el regex buscaba «D'acord» (i310b, 21/12).
+  const label = await page.evaluate(() => (typeof t === "function" ? t("wn_close") : "")).catch(() => "");
+  const btn = label
+    ? page.locator(".wn-panel").getByRole("button", { name: label, exact: true })
+    : page.getByRole("button", { name: /Entendido|Got it|Entesos/i });
   try {
     await btn.first().waitFor({ state: "visible", timeout: 4_000 });
   } catch (_) {
