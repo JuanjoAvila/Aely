@@ -3982,6 +3982,8 @@
   html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-more{justify-self:center;}
   html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;}
   html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list>:nth-child(2){border-top:0;}
+  /* Modo sencillo: una sola lista, así que se queda en una columna centrada. */
+  html.mc-ancho .v4-plan:has(>.v4-plan-cover-simple){max-width:640px;margin:0 auto;}
   /* Cartera: cuentas a la izquierda; bienes e inversiones, una debajo de otra, a la derecha. */
   html.mc-ancho .v4-cartera-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:28px;align-items:start;}
   html.mc-ancho .v4-cartera-cols>*{display:block;grid-column:2;min-width:0;}
