@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, gastosEstado, gastosPeriodo, gastosBajaAlDia } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosTocaMes, gastosRoot, gastosCifra, gastosEstado, gastosPeriodo, gastosBajaAlDia } from "./fixtures.mjs";
 
 /* LA FILA DE MESES / CICLOS LLEVA AL MES TOCADO (rechazo de la beta 4.26.173, 25/10/2026).
    Sus dos frases: en Meses, «si estás en octubre (y tocas el anterior), te lleva al día 1 y sigue
@@ -81,7 +81,7 @@ for (const textSize of [undefined, "small", "big"]) test(`Meses: tocar el mes an
   await bajaUnPoco(page);
   await expect(fila(page).locator(".gx-mes.on")).toHaveAttribute("data-ym", "2026-09");
 
-  await fila(page).locator('.gx-mes[data-ym="2026-08"]').click();
+  await gastosTocaMes(fila(page).locator('.gx-mes[data-ym="2026-08"]'));
   expect(await primerDiaVisible(page), "el 31 de agosto, no el 1 de septiembre").toBe("20260831");
   await expect(fila(page)).toHaveAttribute("aria-hidden", "false");
   await expect(fila(page).locator(".gx-mes.on")).toHaveAttribute("data-ym", "2026-08");
@@ -89,13 +89,13 @@ for (const textSize of [undefined, "small", "big"]) test(`Meses: tocar el mes an
 
   // Lejos, y desde la mitad de un mes: igual.
   await gastosBajaAlDia(page, "2026-08-29");
-  await fila(page).locator('.gx-mes[data-ym="2026-06"]').click();
+  await gastosTocaMes(fila(page).locator('.gx-mes[data-ym="2026-06"]'));
   expect(await primerDiaVisible(page)).toBe("20260630");
   await expect(fila(page).locator(".gx-mes.on")).toHaveAttribute("data-ym", "2026-06");
   await expect(gastosEstado(page)).toContainText("junio · cerrado");
 
   // Y hacia arriba, al mes de antes.
-  await fila(page).locator('.gx-mes[data-ym="2026-07"]').click();
+  await gastosTocaMes(fila(page).locator('.gx-mes[data-ym="2026-07"]'));
   expect(await primerDiaVisible(page)).toBe("20260731");
   await expect(fila(page).locator(".gx-mes.on")).toHaveAttribute("data-ym", "2026-07");
 });
@@ -106,14 +106,14 @@ for (const textSize of [undefined, "small"]) test(`Mi ciclo: tocar un ciclo pasa
   await bajaUnPoco(page);
   await expect(fila(page).locator(".gx-mes.on")).toHaveText("octubre");
 
-  await fila(page).locator(".gx-mes", { hasText: "septiembre" }).click();
+  await gastosTocaMes(fila(page).locator(".gx-mes", { hasText: "septiembre" }));
   // El ciclo del 24/8 al 23/9: su primer día en la lista es el 23 de septiembre.
   expect(await primerDiaVisible(page)).toBe("20260923");
   await expect(fila(page)).toHaveAttribute("aria-hidden", "false");
   await expect(fila(page).locator(".gx-mes.on")).toHaveText("septiembre");
   await expect(gastosEstado(page)).toHaveText("24 ago – 23 sep");
 
-  await fila(page).locator(".gx-mes", { hasText: "agosto" }).click();
+  await gastosTocaMes(fila(page).locator(".gx-mes", { hasText: "agosto" }));
   expect(await primerDiaVisible(page)).toBe("20260823");
   await expect(fila(page)).toHaveAttribute("aria-hidden", "false");
   await expect(fila(page).locator(".gx-mes.on")).toHaveText("agosto");

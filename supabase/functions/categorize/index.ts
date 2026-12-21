@@ -20,7 +20,7 @@ import { cuentaVeterana, cupoGlobal } from "../_shared/cupos.ts";
 const ALLOWED = [
   "super", "pan", "bares", "cine", "padel", "heladeria", "ia", "ocio", "gaming", "viajes",
   "transporte", "gasolina", "taxi", "parking", "multas", "zona_azul", "peajes", "coche", "agua", "luz", "gas", "tasas", "recibos", "compras", "educacion",
-  "salud", "pelu", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones",
+  "salud", "pelu", "belleza", "mascotas", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte", "comisiones",
   "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo", "otros",
 ] as const;
 
@@ -42,7 +42,7 @@ const HINTS =
   "tasas=impuestos y tasas, no multas explícitas; " +
   "recibos=facturas periódicas que no son teléfono, vivienda ni seguro (alarma, otras); " +
   "compras=ropa y tiendas; educacion=cursos y colegios; salud=farmacia, médico, seguro médico; " +
-  "pelu=peluquería y estética; mascotas=veterinario y pienso; hogar=IKEA, bricolaje; " +
+  "pelu=peluquería y barbería; belleza=estética, uñas, depilación, perfumería y cosmética; mascotas=veterinario y pienso; hogar=IKEA, bricolaje; " +
   "regalos=flores y regalos; joyeria=joyas; ropa=ropa y calzado; seguros=aseguradoras y pólizas no médicas; deporte=gimnasio y deporte; comisiones=comisiones y cuotas del banco; vivienda=alquiler del piso, hipoteca, comunidad de vecinos, trastero; telefonia=móvil, fibra e internet, teléfono fijo; suscripciones=streaming, música, nube y apps de pago mensual (Netflix, Spotify, YouTube Premium, Real-Debrid, iCloud); juego=lotería, ONCE, apuestas, casino y bingo; tabaco=estanco y vapeo; hijos=guardería, comedor escolar, extraescolares, juguetes, bebé, canguro; donaciones=ONG, parroquia y micromecenazgo; autonomo=cuota de autónomos, gestoría del autónomo, coworking, colegio profesional; otros=solo si no encaja ninguna. " +
   /* PASARELAS DE PAGO (rechazo suyo del 12/9: «Mangopay» → Compras). Las palabras clave YA lo
      dejan en `otros` —«mango» está en KW_PALABRA y no casa dentro de MANGOpay—, pero entonces

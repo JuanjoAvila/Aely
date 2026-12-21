@@ -1,0 +1,60 @@
+/* Nube simulada a nivel de RED (no del SDK): alta, entrada, salida y las tablas que escribe la app, en memoria.
+ * Sirve para recorrer el primer día de una persona nueva con el bundle y el SDK de verdad; el doble de
+ * `seedLoggedInDashboard` arranca ya con la sesión puesta y nunca pasa por el alta ni por el cierre. */
+const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*", "access-control-expose-headers": "*" };
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString("base64url");
+const CLAVES = { app_state: ["user_id"], expenses: ["user_id", "source", "id"], state_backups: ["user_id", "day"], ingest_tokens: ["user_id"] };
+
+export async function nubeFalsa(context, otra) {
+  // `otra`: la nube de otro contexto, para abrir la misma cuenta en un segundo móvil.
+  const nube = otra || { usuarios: new Map(), tablas: {}, rpc: [], fuera: [] };
+  const usuario = (u) => ({ id: u.id, aud: "authenticated", role: "authenticated", email: u.email, email_confirmed_at: "2026-09-26T10:00:00Z",
+    app_metadata: { provider: "email" }, user_metadata: {}, identities: [], created_at: "2026-09-26T10:00:00Z", updated_at: "2026-09-26T10:00:00Z" });
+  const sesion = (u) => { const exp = Math.floor(Date.now() / 1000) + 864000;
+    return { access_token: b64({ alg: "HS256", typ: "JWT" }) + "." + b64({ sub: u.id, exp, role: "authenticated", email: u.email }) + ".x",
+      token_type: "bearer", expires_in: 864000, expires_at: exp, refresh_token: "r-" + u.id, user: usuario(u) }; };
+  const deCabecera = (req) => { try { const p = JSON.parse(Buffer.from(req.headers().authorization.split(" ")[1].split(".")[1], "base64url").toString());
+    return [...nube.usuarios.values()].find((u) => u.id === p.sub); } catch (e) { return null; } };
+  await context.route("**/*", async (route) => {
+    const req = route.request(), url = new URL(req.url());
+    if (url.hostname === "127.0.0.1") return route.continue();
+    const json = (status, body, extra) => route.fulfill({ status, headers: Object.assign({ "content-type": "application/json" }, CORS, extra), body: body == null ? "" : JSON.stringify(body) });
+    if (!/\.supabase\.co$/.test(url.hostname)) { nube.fuera.push(req.url()); return route.abort(); }
+    if (req.method() === "OPTIONS") return json(200, {});
+    const cuerpo = () => { try { return req.postDataJSON(); } catch (e) { return null; } };
+    const camino = url.pathname;
+    if (camino.startsWith("/auth/v1/")) {
+      const que = camino.slice(9);
+      if (que === "signup") { const c = cuerpo(); const u = { id: "00000000-0000-4000-8000-" + String(nube.usuarios.size + 1).padStart(12, "0"), email: c.email, clave: c.password };
+        nube.usuarios.set(c.email, u); return json(200, nube.confirmar ? usuario(u) : sesion(u)); }
+      if (que === "token") { const c = cuerpo() || {};
+        const u = url.searchParams.get("grant_type") === "password" ? nube.usuarios.get(c.email) : [...nube.usuarios.values()].find((x) => "r-" + x.id === c.refresh_token);
+        if (!u || (c.password && c.password !== u.clave)) return json(400, { code: 400, error_code: "invalid_credentials", msg: "Invalid login credentials" });
+        return json(200, sesion(u)); }
+      if (que === "user") { const u = deCabecera(req); return u ? json(200, usuario(u)) : json(401, {}); }
+      return json(que === "logout" ? 204 : 200, que === "logout" ? null : {});
+    }
+    if (camino.startsWith("/rest/v1/rpc/")) { const f = camino.slice(13), yo = deCabecera(req); nube.rpc.push(f);
+      return json(200, f === "datos_mi_dueno" && yo ? yo.id : null); } // sin dueño sabido la app no sube nada
+    if (camino.startsWith("/rest/v1/")) {
+      const tabla = camino.slice(9), yo = deCabecera(req), filas = nube.tablas[tabla] || (nube.tablas[tabla] = []);
+      const pasa = (f) => [...url.searchParams].every(([k, v]) => { const m = /^(eq|gte|lt|in|neq)\.(.*)$/.exec(v); if (!m || /^(select|order|limit|on_conflict)$/.test(k)) return true;
+        const x = String(f[k]); return m[1] === "eq" ? x === m[2] : m[1] === "neq" ? x !== m[2] : m[1] === "gte" ? x >= m[2] : m[1] === "lt" ? x < m[2] : m[2].slice(1, -1).split(",").map((s) => s.replace(/^"|"$/g, "")).includes(x); });
+      // Como la RLS: sin sesión no hay filas, y cada cual ve solo las suyas.
+      const mias = () => filas.filter((f) => yo && (!f.user_id || f.user_id === yo.id) && pasa(f));
+      const uno = /vnd\.pgrst\.object/.test(req.headers().accept || "");
+      const da = (r, st) => uno ? (r.length ? json(st || 200, r[0]) : json(406, { code: "PGRST116", details: "The result contains 0 rows", message: "0 rows" })) : json(st || 200, r, { "content-range": "0-" + Math.max(0, r.length - 1) + "/" + r.length });
+      if (req.method() === "GET") return da(mias());
+      if (req.method() === "DELETE") { const r = mias(); nube.tablas[tabla] = filas.filter((f) => !r.includes(f)); return da(r); }
+      if (req.method() === "PATCH") { const r = mias(); r.forEach((f) => Object.assign(f, cuerpo())); return da(r); }
+      const nuevas = [].concat(cuerpo() || []), claves = (url.searchParams.get("on_conflict") || "").split(",").filter(Boolean), ks = claves.length ? claves : (CLAVES[tabla] || ["id"]);
+      const r = [];
+      for (const n of nuevas) { const ya = filas.find((f) => ks.every((k) => n[k] != null && String(f[k]) === String(n[k])));
+        if (ya) { if (/merge-duplicates/.test(req.headers().prefer || "")) { Object.assign(ya, n); r.push(ya); } else if (!/ignore-duplicates/.test(req.headers().prefer || "")) return json(409, { code: "23505", message: "duplicate key" }); }
+        else { const f = Object.assign({ created_at: new Date().toISOString() }, n); filas.push(f); r.push(f); } }
+      return da(r, 201);
+    }
+    return json(200, {});
+  });
+  return nube;
+}

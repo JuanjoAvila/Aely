@@ -27,7 +27,7 @@ export async function sync(reply,{acks=true,balanceError=null,ageDays=5,rows=nul
 }
 export const old={ent:"caixabank",id:"old",date:day(-2),amount:7,merchant:"Antes",status:"BOOK",extra:"conservar"};
 export function updater(source,links,overrides={},logic=ctx,commit=false){
-  const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),end=source.indexOf("      // sube las importadas",start);
+  const start=source.indexOf("      set(function(prev){",source.indexOf("obAckPend.current=")),viejo=source.indexOf("      // sube las importadas",start),end=viejo>=0?viejo:source.indexOf("      // INC-2909-03:",start);
   assert.ok(start>=0&&end>start);
   const names=["flattenBankTx","importObExpenses","trMonthlyImportPlan","applyInvestBuy","cuotasDeDeudaPorMarcar","gemelosDeImportacion","pushGemelos","reconcileGemelosAutomaticos","enrichNotesFromBankTx","tagObAccountsFromBankTx","reconcileFixedPaymentProofs","marcarCargosEnlazados","reconcileEarlyIncomeAnchors","applyBankBalances","bankIssuesOf","bankIssuesTrasLeer","bankSelloSolo","obDupesTrasImportar"];
   const proof=[];
@@ -44,7 +44,7 @@ export function updater(source,links,overrides={},logic=ctx,commit=false){
   }
   const args=names.map(name=>name==="reconcileFixedPaymentProofs"?(s,...a)=>{proof.push(s.bankTx);return logic[name](s,...a);}:logic[name]);
   // `solo` es null: el arnés reproduce la lectura de TODOS los bancos (la de uno solo, 278, tiene su test).
-  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[],obMarcados=[],obRecat=[];"+source.slice(start,end))(
+  new Function("set","links","dbLinks","DEUDA_CAT","Date","at","solo",...names,"let obAdded=[],obMarcados=[],obRecat=[];const pend={altas:{},recibos:{},recat:{}};"+source.slice(start,end))(
     set,links,[{aspsp_name:"CaixaBank",status:"active"}],vm.runInContext("DEUDA_CAT",logic),FakeDate,FakeDate.now(),null,...args
   );
   return {state,proof};

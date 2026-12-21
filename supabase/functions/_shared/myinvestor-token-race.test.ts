@@ -161,6 +161,8 @@ async function run(
       refresh_token: encode(r),
     }),
     isEncrypted: (x: string) => x.startsWith("enc:"),
+    miConClaveVieja: async () => false,
+    recifrarPendientes: async () => null,
     timingSafeEqual: (a: string, b: string) => a === b,
     rateLimit: async () => ({ ok: true, checked: true }),
     fetch: async (url: string, init: any) => {

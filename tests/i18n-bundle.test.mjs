@@ -28,6 +28,7 @@ execFileSync(process.execPath, [path.join(root, "scripts", "build-app.mjs")], {
 const html = fs.readFileSync(path.join(root, "public", "index.html"), "utf8");
 const en = JSON.parse(fs.readFileSync(path.join(root, "public", "i18n", "en.json"), "utf8"));
 const ca = JSON.parse(fs.readFileSync(path.join(root, "public", "i18n", "ca.json"), "utf8"));
+const es = JSON.parse(fs.readFileSync(path.join(root, "public", "i18n", "es.json"), "utf8"));
 const srcLang = loadLangFromSource(fs.readFileSync(path.join(root, "src", "modules", "01-i18n.js"), "utf8"));
 
 t("el index no arrastra Object.assign(LANG.en|ca)", () => {
@@ -48,6 +49,19 @@ t("public/i18n/en.json y ca.json tienen las mismas claves que la fuente", () => 
   assert.ok(srcEn.length > 1000, "diccionario demasiado corto: " + srcEn.length);
 });
 
+// recorte-lang (12/12): es también sale; en el index solo las claves de la pantalla de error.
+t("el index no arrastra el diccionario grande en castellano", () => {
+  assert.equal(/Object\.assign\(LANG\.es,/.test(html), false);
+  assert.equal(html.includes(srcLang.es.tour_1), false);
+  assert.match(html, /var LANG_ES_PARCIAL=true;/);
+  assert.ok(html.includes(JSON.stringify(srcLang.es.eb_title).slice(1, -1)), "falta eb_title de arranque");
+});
+
+t("public/i18n/es.json tiene las mismas claves y textos que la fuente", () => {
+  assert.deepEqual(es, JSON.parse(JSON.stringify(srcLang.es)));
+  assert.ok(Object.keys(es).length > 1000);
+});
+
 t("ensureLangPack y peekSavedLang viven en el bundle", () => {
   assert.match(html, /function ensureLangPack\(/);
   assert.match(html, /function peekSavedLang\(/);
@@ -55,6 +69,7 @@ t("ensureLangPack y peekSavedLang viven en el bundle", () => {
 
 t("sw.js precachea los JSON de idioma", () => {
   const sw = fs.readFileSync(path.join(root, "public", "sw.js"), "utf8");
+  assert.match(sw, /i18n\/es\.json/);
   assert.match(sw, /i18n\/en\.json/);
   assert.match(sw, /i18n\/ca\.json/);
 });

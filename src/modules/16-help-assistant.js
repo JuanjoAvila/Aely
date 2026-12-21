@@ -10,7 +10,7 @@ const HELP_TOPICS=[
   {id:"receipts",title:"help_receipts",body:"help_receipts_body",cue:"help_cue_receipts",actions:["receipts","banks"]}
 ];
 const HELP_ACTION_LABELS={cash:"help_open_cash",accounts:"help_open_accounts",goals:"help_open_goals",debts:"help_open_debts",banks:"help_open_banks",expenses:"help_open_expenses",history:"help_open_history",receipts:"help_open_receipts",settings:"settings"};
-const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
+const HELP_CUES=["help_cue_cash","help_cue_cash_add","help_cue_goals","help_cue_goals_simple","help_cue_debts","help_cue_banks","help_cue_history","help_cue_categories","help_cue_receipts","help_cue_budget_left","help_cue_budget_none","help_cue_budget_over","help_cue_budget_unknown","help_cue_next_bills","help_cue_next_bills_one","help_cue_next_bills_amount","help_cue_next_bills_none","help_cue_next_bills_unknown","help_cue_end_ok","help_cue_end_warn","help_cue_end_unknown","help_cue_clarify","help_cue_balance","help_cue_balance_miss","help_cue_balance_many"];
 const HELP_INTENTS=["budget_left","next_bills","end_of_month","account_balance"];
 /* Ents reales del catálogo (misma clave que state.accounts[].ent). */
 const HELP_BANKS=["sabadell","caixabank","revolut","trade_republic","myinvestor","efectivo","other"];
@@ -86,7 +86,7 @@ function helpLocalIntent(question){
   if(/\b(me queda|em queda)\b/.test(q) && /\b(mes|month|presupuesto|budget)\b/.test(q)
     && !/\b(cuota|recibo|rebut|deuda|deute|bill|debt)\b/.test(q))
     return "budget_left";
-  if(/\b(que recibos|quin(s)? rebut|what bills|recibos.*falt|rebuts.*falt|proximos cargos|propers carrecs)\b/.test(q)
+  if(/\b(que recibos|quins? rebuts?|what bills|recibos.*falt|rebuts.*falt|proximos cargos|propers carrecs)\b/.test(q)
     || /\b(recibo|rebut|bill)\b/.test(q) && /\b(falt|pend|queda|next)\b/.test(q))
     return "next_bills";
   if(/\b(llego|arribo|fin de mes|fi de mes|end of (the )?month|llegare)\b/.test(q))
@@ -99,16 +99,17 @@ function helpLocalIntent(question){
    cobrados del mes (misma regla que totals.pendingThisMonth), no nº de bancos. */
 function helpSnap(state, totals){
   state=state||{}; totals=totals||{};
-  var budAmt=0, spent=0, rem=0;
+  // Si el resumen falla, lo que queda no se sabe: NaN, no «te quedan 0 €».
+  var budAmt=0, spent=NaN, rem=NaN;
   try{
     if(typeof dashboardBudgetStats==="function"){
       var bud=dashboardBudgetStats(state);
       budAmt=bud.budget!=null?bud.budget:(state.budget||0);
-      spent=Math.max(0, bud.against||0);
+      spent=Math.max(0, bud.against==null?0:Number(bud.against));
       rem=bud.remaining!=null?bud.remaining:(budAmt-spent);
     }else{
       budAmt=Number(state.budget)||0;
-      spent=Number(totals.spent)||0;
+      spent=totals.spent==null?0:Number(totals.spent);
       rem=totals.remaining!=null?Number(totals.remaining):(budAmt-spent);
     }
   }catch(e){ budAmt=Number(state.budget)||0; }
@@ -121,12 +122,13 @@ function helpSnap(state, totals){
       var pending=pendingBillsSummary(state,cm,cy,today);
       pendN=pending.count; pendTot=pending.total;
     }else if(totals.pendingThisMonth!=null){
-      pendTot=Number(totals.pendingThisMonth)||0;
-      pendN=pendTot>0?1:0;
+      pendTot=Number(totals.pendingThisMonth);
+      pendN=pendTot>0?1:pendTot<=0?0:null;
     }
   }catch(e2){
-    pendTot=Number(totals.pendingThisMonth)||0;
-    pendN=pendTot>0?1:0;
+    // Sin resumen ni total no se sabe si queda algo: `null`, no «cero recibos».
+    pendTot=totals.pendingThisMonth==null?null:Number(totals.pendingThisMonth);
+    pendN=pendTot==null?null:pendTot>0?1:pendTot<=0?0:null;
   }
   var bals={}, balsCount={};
   try{
@@ -194,15 +196,19 @@ function helpCueForTopic(topicId, value){
 function helpAnswerFromSnap(intent, snap, bank){
   snap=snap||{};
   if(intent==="budget_left"){
-    var bud=Number(snap.budget)||0;
-    var rem=snap.remaining!=null?Number(snap.remaining):(bud-(Number(snap.spent)||0));
-    if(!(bud>0)) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    var bud=snap.budget==null?0:Number(snap.budget);
+    var rem=snap.remaining!=null?Number(snap.remaining):(bud-(snap.spent==null?0:Number(snap.spent)));
+    if(bud<=0) return {cue:"help_cue_budget_none",action:"expenses",vars:null};
+    // Decía «Te quedan NaN €» (auditoría, 13/12/2026).
+    if(!isFinite(bud)||!isFinite(rem)) return {cue:"help_cue_budget_unknown",action:"expenses",vars:{x:"—"}};
     if(rem< -0.005) return {cue:"help_cue_budget_over",action:"expenses",vars:{x:Math.abs(rem),money:true}};
     return {cue:"help_cue_budget_left",action:"expenses",vars:{x:Math.max(0,rem),b:bud,money:true}};
   }
   if(intent==="next_bills"){
     var n=snap.pendingCount==null?null:(Number(snap.pendingCount)||0);
-    var tot=Number(snap.pendingTotal)||0;
+    var tot=snap.pendingTotal==null?NaN:Number(snap.pendingTotal);
+    // Un total que no es un número no son cero euros: decía «2 recibos por 0 €» (revisión de s22, 13/12/2026).
+    if(!isFinite(tot)&&n!==0) return {cue:"help_cue_next_bills_unknown",action:"receipts",vars:{n:n==null?"—":n,x:"—"}};
     if(!(tot>0)&&!(n>0)) return {cue:"help_cue_next_bills_none",action:"receipts",vars:null};
     if(!(n>0)) return {cue:"help_cue_next_bills_amount",action:"receipts",vars:{x:tot,moneyX:true}};
     if(n===1) return {cue:"help_cue_next_bills_one",action:"receipts",vars:{n:1,x:tot,moneyX:true}};
@@ -213,7 +219,7 @@ function helpAnswerFromSnap(intent, snap, bank){
     var bankName=snap.mainBank||"";
     if(proj==null||!isFinite(Number(proj))) return {cue:"help_cue_end_unknown",action:"receipts",vars:null};
     var ok=Number(proj)>=0;
-    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true}};
+    return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true,aprox:true}};
   }
   if(intent==="account_balance"){
     var bals=snap.balances||{};
@@ -233,9 +239,11 @@ function helpFormatVars(vars){
   if(!vars) return null;
   var out={};
   Object.keys(vars).forEach(function(k){
-    if(k==="money"||k==="moneyX") return;
+    if(k==="money"||k==="moneyX"||k==="aprox") return;
     var v=vars[k];
-    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=typeof eur0==="function"?eur0(v):String(v);
+    // El mismo formato que Inicio: decía «290 €» con 289,80 € a la vista detrás de la hoja. Solo se
+    // redondea cómo acabará el mes, que es una previsión y así lo dice la frase («unos…»).
+    if((vars.money&&(k==="x"||k==="b"))||(vars.moneyX&&k==="x")) out[k]=vars.aprox?eur0(v):cycleMoney(v);
     else out[k]=String(v);
   });
   return out;
@@ -254,10 +262,27 @@ function helpStepLines(topicId){
   return String(t(item.body)||"").replace(/[\\/]n/g,"\n").split(/\n+/).map(function(x){ return x.trim(); }).filter(Boolean).slice(0,3);
 }
 
+/* ÓRDENES (#938): el intérprete y su ejecutor van en public/asistente.js, fuera del bundle, y se
+   piden al preguntar (precacheado: vale sin conexión). Si no llega a tiempo, contesta la ayuda.
+   App deja aquí el estado vivo y `set`; Gastos, `setCat` y la tarjeta de traspaso. */
+var MC_ASIST={};
+function asistPide(text, ui){
+  if(!MC_ASIST.carga) MC_ASIST.carga=new Promise(function(ok){
+    var s=document.createElement("script");
+    s.onload=ok;
+    s.onerror=function(){ MC_ASIST.carga=null; s.remove(); ok(); };
+    s.src="asistente.js";
+    document.head.appendChild(s);
+  });
+  return Promise.race([MC_ASIST.carga,new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
+    return !!(MC_ASIST.api&&ui.vivo()&&MC_ASIST.api.responde(text,ui));
+  }).catch(function(){ return false; });
+}
+
 function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hiddenTabs,hasCash,snap,helpAiOk,helpAiAsked}){
   const [question,setQuestion]=useState("");
   const [asked,setAsked]=useState("");
-  const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low} */
+  const [answer,setAnswer]=useState(null); /* {phrase, action, topicIds, stepsId, low, extra} */
   const [busy,setBusy]=useState(false);
   const [stepsOpen,setStepsOpen]=useState(false);
   const [consentOpen,setConsentOpen]=useState(false);
@@ -279,6 +304,8 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     var first=root.querySelector('[data-act="back"]');
     if(first) first.focus({preventScroll:true});
     var keys=function(e){
+      // Con una tarjeta encima, Escape y Tab son suyos: cerraba también esta hoja.
+      if(document.documentElement.classList.contains("ask-open")) return;
       if(e.key==="Escape"){ e.preventDefault(); requestClose(); return; }
       if(e.key!=="Tab") return;
       if(!mcTabTrap(e,root)) e.preventDefault();
@@ -310,6 +337,9 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
       window.removeEventListener("resize",sync);
     };
   },[]);
+
+  // Cerrada la hoja, una respuesta que llega tarde no puede abrir ninguna tarjeta.
+  useEffect(function(){ return function(){ requestRef.current++; }; },[]);
 
   const paintLocal=function(text){
     if(helpLooksSecret(text)){
@@ -344,8 +374,15 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
     if(e) e.preventDefault();
     var text=question.trim(); if(!text) return;
     if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
-    requestRef.current++; setBusy(false); setAsked(text); setStepsOpen(false); setRemoteTried(false); setRemoteNotice(null);
-    paintLocal(text);
+    var id=++requestRef.current, vivo=function(){ return id===requestRef.current; };
+    setBusy(false); setAsked(text); setStepsOpen(false); setRemoteTried(false); setRemoteNotice(null);
+    if(helpLooksSecret(text)){ paintLocal(text); return; }
+    setBusy(true);
+    asistPide(text,{vivo:vivo,pinta:function(a){ if(vivo()) setAnswer(a); }}).then(function(suya){
+      if(!vivo()) return;
+      setBusy(false);
+      if(!suya) paintLocal(text);
+    });
     // OpenAI es opcional: solo con consentimiento, sesión y una duda local poco clara.
   };
   const askOnline=async function(forceOk){
@@ -415,6 +452,7 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
         answer && React.createElement("div",{className:"aely-help-answer",role:"status","aria-live":"polite"},
           answer.low && React.createElement("div",{className:"hint"}, t("help_maybe")),
           React.createElement("p",{className:"aely-help-phrase"}, answer.phrase),
+          answer.extra||null,
           ctaId && React.createElement("button",{type:"button",className:"btn btn-ghost aely-help-cta","data-testid":"help-cta",onClick:function(){ runAction(ctaId); }},
             t(ctaLabel)),
           answer.stepsId && React.createElement("button",{type:"button",className:"v4-link-mini",style:{marginTop:8},onClick:function(){ setStepsOpen(function(v){ return !v; }); }},

@@ -168,12 +168,13 @@ console.log("security");
 /* ---- 2. Nada de Math.random() para generar credenciales ---- */
 {
   let hits = [];
-  for (const f of fs.readdirSync(path.join(root, "src", "modules"))) {
+  // También src/lazy: lo que sale del index a un trozo aparte (i307) no debe salir de esta guarda.
+  for (const f of ["modules", "lazy"].flatMap((d) => fs.readdirSync(path.join(root, "src", d)).map((n) => d + "/" + n))) {
     if (!f.endsWith(".js")) continue;
     // Se vacían los comentarios ANTES de mirar (conservando los saltos de línea para no perder la
     // numeración). Este repo documenta el porqué de cada decisión en prosa larga, así que un
     // comentario que explique justo esta regla se delataría a sí mismo.
-    const src = read(path.join("src", "modules", f))
+    const src = read(path.join("src", f))
       .replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, " "))
       .replace(/(^|[^:'"])\/\/.*$/gm, "$1");
     src.split("\n").forEach((line, i) => {

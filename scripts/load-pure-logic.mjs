@@ -17,7 +17,18 @@ export function extractPureLogicSource(html) {
   let src = m[0].replace(/^<script>\s*/i, "").replace(/<\/script>\s*$/i, "");
   const cut = src.search(/\nclass ErrorBoundary\b/);
   if (cut < 0) throw new Error("No se encontró class ErrorBoundary — revisar el punto de corte");
-  return src.slice(0, cut);
+  src = src.slice(0, cut);
+  /* recorte-lang (12/12): el build saca LANG.es a public/i18n/es.json y en el navegador llega por
+     fetch antes de montar. Aquí no hay arranque, así que se mezcla igual que lo haría
+     ensureLangPack: los tests ven los mismos textos que la app ya cargada. */
+  if (src.includes("var LANG_ES_PARCIAL=true;")) {
+    const es = fs.readFileSync(path.join(root, "public", "i18n", "es.json"), "utf8");
+    src += "\n;Object.assign(LANG.es," + es + ");LANG_ES_PARCIAL=false;\n";
+  }
+  // recorte-303: el importador de hojas llega en el navegador con hojaCarga(); aquí va detrás. Solo si
+  // el bundle trae esa puerta: las pruebas que cargan uno antiguo (git show) ya lo llevan dentro.
+  if (src.includes("function hojaCarga(")) src += "\n;" + fs.readFileSync(path.join(root, "public", "import-hoja.js"), "utf8");
+  return src;
 }
 
 export function createLogicSandbox(extra = {}) {
@@ -63,7 +74,7 @@ export function createLogicSandbox(extra = {}) {
     isNaN,
     encodeURIComponent,
     decodeURIComponent,
-    // El importador de PDF (15-import-hoja.js) usa estas cuatro APIs de navegador para descomprimir
+    // El importador de PDF (src/lazy/import-hoja.js) usa estas cuatro APIs de navegador para descomprimir
     // streams FlateDecode sin ninguna librería — Node las trae de serie desde hace tiempo, así que
     // se reenvían tal cual y el .pdf de verdad se puede probar aquí (no solo en e2e, como el .xlsx/
     // .docx, que si necesitan `DOMParser` y ESO Node no lo tiene).

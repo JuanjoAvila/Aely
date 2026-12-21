@@ -16,6 +16,20 @@ const plano=x=>JSON.parse(JSON.stringify(x));
 let n=0;
 function caso(nombre,fn){ fn(); n++; console.log("PASS "+nombre); }
 
+// El ayudante va detrás del corte de `loadPureLogic`: se carga aparte, con los formateadores de verdad.
+vm.runInContext(source("src/modules/16-help-assistant.js"),c);
+caso("«Pregúntame» dice los céntimos como Inicio y solo redondea la previsión de fin de mes",()=>{
+  const dice=(lang,intent,snap,bank)=>en(lang,"helpFormatVars(helpAnswerFromSnap("+JSON.stringify(intent)+","+JSON.stringify(snap)+","+JSON.stringify(bank||null)+").vars)");
+  for(const [lang,x] of [["es","289,80 €"],["en","289.80 €"],["ca","289,80 €"]]){
+    const queda=dice(lang,"budget_left",{budget:600,remaining:289.8});
+    assert.equal(queda.x,x,lang); assert.equal(queda.b,"600 €",lang);
+    assert.equal(dice(lang,"budget_left",{budget:600,remaining:-289.8}).x,x,lang);
+    assert.equal(dice(lang,"next_bills",{pendingCount:2,pendingTotal:289.8}).x,x,lang);
+    assert.equal(dice(lang,"account_balance",{balances:{sabadell:289.8},balanceCounts:{sabadell:1}},"sabadell").x,x,lang);
+    assert.equal(dice(lang,"end_of_month",{mainProjected:289.8,mainBank:"Sabadell"}).x,"290 €",lang);
+  }
+});
+
 caso("español y catalán: el formato de siempre, carácter a carácter",()=>{
   for(const lang of ["es","ca"]){
     assert.equal(en(lang,"eur(1234.56)"),"1.234,56 €",lang);

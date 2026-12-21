@@ -140,7 +140,8 @@ function syncHarness(pull,native=null,options={}){
 }
 test("FIN07: fallo intermedio no mezcla, no backfill, no ACK de FIN05 ni lápidas nuevas",async()=>{
   const c=client(rows(2501),{response(n){if(n===3)return {error:new Error("offline"),data:null};}});
-  const h=syncHarness(()=>c.pull()),before=h.stateRef.current;
+  // Ya marcado con quien entra (`_entra`): sin eso la primera lectura lo marca, y aquí se mira que no toque nada.
+  const h=syncHarness(()=>c.pull()),before=Object.assign(h.stateRef.current,{_entra:"synthetic-user"});
   await assert.rejects(h.sync(),/offline/);
   assert.equal(h.stateRef.current,before);assert.equal(h.sets,0);assert.equal(h.uploads,0);
   assert.equal(h.wC.current,"|anterior|");assert.equal(h.wR.current,false);

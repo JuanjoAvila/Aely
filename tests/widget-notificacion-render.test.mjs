@@ -166,12 +166,20 @@ ${legacyReadWrite}
     int optInt(int i,int d){return i<data.size()&&data.get(i)instanceof Number?((Number)data.get(i)).intValue():d;}
     long optLong(int i,long d){return i<data.size()&&data.get(i)instanceof Number?((Number)data.get(i)).longValue():d;}
     String optString(int i,String d){return i<data.size()?String.valueOf(data.get(i)):d;}
+    Object get(int i){return data.get(i);}
     JSONArray optJSONArray(int i){return i<data.size()&&data.get(i)instanceof JSONArray?(JSONArray)data.get(i):null;}
     JSONObject optJSONObject(int i){return i<data.size()&&data.get(i)instanceof JSONObject?(JSONObject)data.get(i):null;}
     void put(JSONObject value){data.add(value);}
     void remove(int i){data.remove(i);}
     public String toString(){String key="array"+encoded.size();encoded.put(key,this);return key;}
   }
+  // #1106: la telemetría del widget escribe en la cola del keepalive de TR. Aquí solo hace falta
+  // que compile: el arnés mide la cifra del widget, no lo que se sube a app_events.
+  static class TrKeepalive {
+    static final Object LOCK=new Object(); static final String P_LOG="kaLog";
+    static String appendLog(String log,long t,String kind,String outcome,int http){return log;}
+  }
+  static class TrKeepaliveWorker { static final String PREFS="tr_bridge"; }
   static class Notif {
     static int idFor(String s){return s.hashCode();}
     static void show(Context c,String title,String body,int id,String... extra){}
@@ -463,7 +471,7 @@ ${transport}
     persistedCycle.prefs.edit().putString("periodKind","ciclo").putString("magnitude","neto")
       .putString("scope",${JSON.stringify(snapshots[1].scope)}).putFloat("spent",${snapshots[1].spent}f).commit();
     render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO"),"cabecera exacta de foto ciclo persistida APK52");
+    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO"),"cabecera exacta de foto ciclo persistida APK52");
     persistedCycle.handleResponse(notification(month,false).toString(),MiCarteraWidget.beginIngest(persistedCycle),"raw"); render(persistedCycle);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"pago cerrado legacy sobre foto ciclo persistida conserva cifra neta");
     ok(!MiCarteraWidget.last.text.get(R.id.w_sub).equals("Abre la app para actualizar"),"pago conocido no deja aviso bloqueado");
@@ -476,7 +484,7 @@ ${transport}
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("—"),"abrir sin cobertura del evento incierto no inventa ACK");
     legacyApp(persistedCycle,cycle,${snapshots[1].spent+5},100,45.0,135.0,185.0,"trade_republic","Cuenta",
       "|old|payment|uncertain-cycle|","",2,"ciclo","neto","es",${JSON.stringify(snapshots[1].scope)}); render(persistedCycle);
-    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO")&&MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"cobertura real recupera cifra y cabecera ciclo");
+    ok(MiCarteraWidget.last.text.get(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO")&&MiCarteraWidget.last.text.get(R.id.w_amount).equals("${Math.round(snapshots[1].spent+5)} €"),"cobertura real recupera cifra y cabecera ciclo");
     System.out.println("PASS suplemento móvil: foto ciclo APK52 persistida, legacy cerrado, incertidumbre y recuperación sólo con cobertura exacta");
     Listener c=production52(month); render(c);
     ok(MiCarteraWidget.last.text.get(R.id.w_amount).equals("50 €"),"foto APK52 inicial");
@@ -564,7 +572,7 @@ ${transport}
 }`);
 const jdk=process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin'):'C:/Program Files/Android/Android Studio/jbr/bin';
 const probe=process.argv.find(a=>a.startsWith('--probe='));
-for(const [name,args] of [['javac',['-encoding','UTF-8','-d',dir,path.join(native,'WidgetSnapshotArbiter.java'),path.join(native,'WidgetPeriod.java'),path.join(dir,'WidgetNotificationTest.java'),path.join(dir,'LegacyWidgetSnapshotArbiter.java')]],['java',['-cp',dir,'com.micartera.app.WidgetNotificationTest',...(probe?[probe.slice(8)]:[])]]]) {
+for(const [name,args] of [['javac',['-encoding','UTF-8','-d',dir,path.join(native,'WidgetSnapshotArbiter.java'),path.join(native,'WidgetPeriod.java'),path.join(native,'WidgetDiag.java'),path.join(dir,'WidgetNotificationTest.java'),path.join(dir,'LegacyWidgetSnapshotArbiter.java')]],['java',['-cp',dir,'com.micartera.app.WidgetNotificationTest',...(probe?[probe.slice(8)]:[])]]]) {
  const executable=path.join(jdk,name+(process.platform==='win32'?'.exe':''));
  const r=spawnSync(fs.existsSync(executable)?executable:name,args,{encoding:'utf8',cwd:root});
  assert.equal(r.status,0,String(r.error||r.stderr||r.stdout)); process.stdout.write(r.stdout);

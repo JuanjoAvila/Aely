@@ -12,9 +12,9 @@ export const CATEGORIAS: Record<string, string[]> = {
   pan:        ["panaderia","pasteleria","pastisseria","fleca","forn de pa","forn ","obrador","croissant","boulangerie","bakery","granier","santagloria","santa gloria","panificadora","brioche","horno de pan","horno artesano","panaria","el forn","viena ","entpan","panetteria"],
   cine:       ["cinema","cine","cinesa","yelmo","kinepolis","odeon","mk2","renoir","multicines","entradas.com","atrapalo","ticketmaster","imax","cinemes","filmotech"],
   heladeria:  ["heladeria","gelateria","ice cream","llaollao","llao llao","ocool","frosti","haagen","ben & jerry","ben and jerry","grom ","amorino"],
-  bares:      ["restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","100 montaditos","comida a domicilio","lizarran","bocatta"],
+  bares:      ["pizzeria","pizzería","restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","100 montaditos","comida a domicilio","lizarran","bocatta"],
   padel:      ["padel","pádel","playtomic","paddle","club de padel","club padel","pista padel","padel pro","world padel","premier padel","indoor padel"],
-  super:      ["mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market","bonarea","bon area","coviran","covirán","masymas","hiperdino","ametller origen","plusfresc","cash fresh","leclerc","sorli"],
+  super:      ["carniceria","carnicería","pescaderia","pescadería","charcuteria","carnisseria","peixateria","mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market","bonarea","bon area","coviran","covirán","masymas","hiperdino","ametller origen","plusfresc","cash fresh","leclerc","sorli"],
   viajes:     ["booking","airbnb","hotel","hostal","hostel","apartament turistic","apartamento turistico","vueling","iberia","ryanair","easyjet","vuelos","vuelo ","aeropuerto","airport","expedia","trivago","kayak","edreams","rumbo","logitravel","civitatis","getyourguide","marriott","hilton","ibis ","nh hotel","melia","barcelo","ac hotel","travelodge","camping","ferry","balearia","crucero","cruise","turismo"],
   transporte: ["transport","renfe","fgc","tmb","metro","autobus","bus ","taxi","cabify","uber","gasolina","repsol","cepsa","shell","bp ","galp","autopista","peaje","tram","bicing","blablacar","flixbus","moove","bolt","ouigo","iryo","avlo","rodalies","emt ","alsa","avanza","ok mobility","sixt","hertz","europcar","ballenoil","carburante","gasoleo","diesel","recarga electr","free now","freenow","waylet","petronor","meroil","esclatoil","cooltra","zity","free2move","yego"],
   parking:    ["parking","parquimetro","parkimetro","parquímetro","aparcament","aparcamiento","saba","b:sm","bsm","empark","interparking","apk2","apk80","onepark","elparking","easypark","telpark","zona azul","zona verde","area verde","àrea verda","grua municipal","indigo parking"],
@@ -33,7 +33,7 @@ export const CATEGORIAS: Record<string, string[]> = {
   ocio:       ["spotify","netflix","hbo","disney","playstation","xbox","nintendo","fnac","museo","teatro","concierto","decathlon","gym","gimnasio","sport","bolera","google one","google play","icloud","apple.com","youtube premium","prime video","amazon prime","twitch","crunchyroll","dazn","filmin","movistar plus","audible","deezer","tidal","dropbox","notion","canva","duolingo","atraccion","atracción","parque tematico","zoologic","zoológico","aquarium","aquari","escape room","ocio","basic fit","synergym","crossfit","portaventura","tibidabo","skyshowtime","vivagym","viva gym","altafit","anytime fitness","holmes place","go fit","gofit","dreamfit"],
   // Recibos DESPUÉS de ocio: «movistar plus» es streaming; el teléfono Movistar, no.
   recibos:    ["vodafone","yoigo","masmovil","mas movil","pepephone","jazztel","finetwork","simyo","lowi","parlem","digi espa","digi mobil","digi mov","movistar","orange es","orange espana","orange spain","orange fibra","orange movil","o2 es","o2 espa","telefonia","telefonica","fibra optica","factura movil","recibo movil","mapfre","allianz","axa ","axa.","pelayo","zurich","genesis seguro","direct seguros","mutua madrilena","linea directa","reale seguro","helvetia","alquiler","comunidad de prop","administracion de finca","adm fincas","cuota comunidad","prosegur","securitas direct","avatel","adamo","euskaltel","telecable","catalana occidente"],
-  compras:    ["zara","mango","primark","stradivarius","bershka","pull &","el corte","amazon","amzn","aliexpress","pccomponentes","mediamarkt","worten","nike","adidas","foot locker","alehop","tiger","flying tiger","normal ","tedi","action","muy mucho","sostrene","kiabi","lefties","springfield","cortefiel","jd sports","sprinter","shein","temu","massimo","oysho","calzedonia","intimissimi","clas ohlson","veritas","douglas perfum","cofidis","papeleria","papelería","copisteria","libreria","druni","primor","sephora","perfumeria","uniqlo","h&m","bimba y lola"],
+  compras:    ["media markt","zara","mango","primark","stradivarius","bershka","pull &","el corte","amazon","amzn","aliexpress","pccomponentes","mediamarkt","worten","nike","adidas","foot locker","alehop","tiger","flying tiger","normal ","tedi","action","muy mucho","sostrene","kiabi","lefties","springfield","cortefiel","jd sports","sprinter","shein","temu","massimo","oysho","calzedonia","intimissimi","clas ohlson","veritas","douglas perfum","cofidis","papeleria","papelería","copisteria","libreria","druni","primor","sephora","perfumeria","uniqlo","h&m","bimba y lola"],
   salud:      ["farmacia","fcia","clinica","medico","dentista","hospital","optica","fisio","masaje","sanitas","adeslas","asisa","dkv","mutua","quiron","vitaldent","promofarma","dosfarma","laboratorio","analisis","urgencias"],
   pelu:       ["peluqueria","perruqueria","barberia","barber","estilis","hair","salon de belleza","nails","manicura","pedicura","lash","cejas","estetica","belleza","depilacion"],
   mascotas:   ["zooplus","kivet","tiendanimal","miscota","animalis","kiwoko","pienso","veterinario","veterinari","clinica veterinaria","peluqueria canina","royal canin","purina","mascota"],
@@ -83,6 +83,27 @@ export function norm(s: string): string {
 // «at» es el « en » de las notis en inglés («You spent 9,90 € at BAR STOP»): sin él el comercio
 // se escaneaba como frase y «BAR STOP» se tiraba por «stop» (28/11/2026).
 const TRAS_EN = /\b(?:en|at)\s+(.+)$/i;
+// En catalán la compra va «a» la tienda («Has gastat 6,40 € a Caprabo», i305-tr F5, 18/12/2026) y
+// sin esto el comercio salía «Trade Republic». Solo detrás de un verbo de compra y de un importe:
+// «a» suelto también abre el destinatario de un bizum («Has fet un Bizum de 5,00 € a Anna»).
+const TRAS_A_CA = /\b(?:has gastat|has pagat|vas gastar|vas pagar)\b[^€]*?\d\s*€\s+a\s+(.+)$/i;
+function trasComercio(s: string): RegExpMatchArray | null {
+  return s.match(TRAS_EN) || s.match(TRAS_A_CA);
+}
+function sinComercio(s: string): string {
+  if (TRAS_EN.test(s)) return s.replace(TRAS_EN, "en");
+  const m = s.match(TRAS_A_CA);
+  return m ? s.slice(0, s.length - m[1].length) : s;
+}
+// La coletilla de ESTADO que TR pega detrás del nombre (i305-tr F4): «… en Ikea pendiente de
+// confirmación» guardaba ese comercio entero, que no casa ni con el banco ni con su alias. Solo al
+// final y separada, para que «BAR PENDIENTE» siga siendo un bar.
+const COLETILLA_ESTADO = /[\s,;:(\-–]+(?:pendiente de confirmaci[oó]n|pendent de confirmaci[oó]|pending confirmation)\)?\.?$/iu;
+// El IMPORTE que TR pega detrás del nombre tampoco lo es (verificador i305, 18/12/2026):
+// «Confirmación de pago en MERCADONA 12,40 €» guardaba «MERCADONA 12,40 €», que no casa con el
+// «MERCADONA» de Wallet ni del banco y deja el pago repetido. Solo con la moneda pegada al número:
+// sin ella un código («BAR 1801086») o un «KM 12,5» son parte del nombre.
+const IMPORTE_COLA = /[\s,;:(\-–]+(?:€\s*\d[\d.,]*|\d[\d.,]*\s*(?:€|eur(?:os?)?\b)|eur\s+\d[\d.,]*)\)?\.?$/iu;
 
 // Epoch SOLO si son todo dígitos. Antes `parseInt` leía «2026-12-03T10:00…» como 2026 ms (1970):
 // los Atajos de iPhone mandan fecha ISO (2026-12-06). Android manda epoch ms y no cambia.
@@ -91,7 +112,10 @@ export function parseFecha(t: string): string {
   const s = String(t ?? "").trim();
   const n = /^\d+$/.test(s) ? parseInt(s, 10) : NaN;
   const d = !isNaN(n) && n > 0 ? new Date(n) : new Date(s);
-  return isNaN(d.getTime()) ? new Date().toISOString() : d.toISOString();
+  // Fuera de 2000-2100 no es la hora de un aviso (segundos por milisegundos, o un año que Postgres
+  // no admite y tumbaba el INSERT): vale lo mismo que una fecha ilegible.
+  const anyo = d.getUTCFullYear();
+  return anyo >= 2000 && anyo <= 2100 ? d.toISOString() : new Date().toISOString();
 }
 
 /**
@@ -151,6 +175,11 @@ function categoriaNuevaDeAlta(c: string, cat: string): string | null {
     /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
   if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
     /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
+  if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
+  /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
+  if((cat==="pelu"||cat==="compras"||cat==="regalos"||cat==="salud"||cat==="otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) &&
+    /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
   /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
      una solo desde la que hoy se lleva ese gasto. Préstamos no es categoría: cuelga de Deudas. */
   if((cat==="recibos"||cat==="otros") &&
@@ -385,6 +414,18 @@ function soloPorcentajes(texto: string): boolean {
   return !/\d/.test(t.replace(RE_PORCENTAJE, ""));
 }
 const RE_GASTO_NEGADO = /\b(rechazad[oa]s?|denegad[oa]s?|insuficientes?|declined|devuelt[oa]s?|devolvemos|te hemos devuelto|reembolsos?|reembolsad[oa]s?|refund(?:ed|s)?|acciones|shares|in total|resumen)\b/;
+/* LA CABECERA NO ES UN COMERCIO (i305, 18/12/2026). En Wallet el comercio es el TÍTULO y el título
+   no se escanea (por «BAR STOP», arriba). Un aviso del canal de pagos titulado «Confirmación de
+   pago», «Pago pendiente», «Preautorización» o «Devolución» con importe en el texto entraba como
+   gasto con la cabecera de nombre: su pareja tuvo que borrarlos a mano, y el de confirmación
+   repetía el pago que Wallet ya había avisado con su comercio. Solo el título ENTERO, para que
+   «PAGO DE LA PLAZA» o «DEVOLUCIONES SL» sigan siendo tiendas. */
+const RE_CABECERA_WALLET = /^(?:(?:confirmacion|confirmacio) de (?:pago|pagament|compra)|(?:pago|pagament|compra) (?:confirmad[oa]|confirmat|pendiente|pendent|rechazad[oa]|denegad[oa]|rebutjat|autorizad[oa]|autoritzat)|payment (?:confirmed|confirmation|pending|declined|authori[sz]ed)|pending payment|(?:pre-?autori[sz](?:acion|acio|ation))|devolucion|devolucio|reembolso|reemborsament|refund|pago|payment|pagament)$/;
+export function cabeceraWallet(titulo: string): string | null {
+  const t = norm(limpiarTexto(titulo || "")).replace(/[^\p{L}\p{N}\s-]/gu, " ").replace(/\s+/g, " ").trim();
+  return RE_CABECERA_WALLET.test(t) ? t : null;
+}
+const RUIDO_PALABRA = new Set(["confirma", "autoriza", "aprueba"]);
 export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuente = "tr"): { tipo: Tipo; motivo: string | null } {
   /* EN WALLET EL TÍTULO NO SE ESCANEA (2026-08-06).
      El 6/8 se arregló que el ruido de TR no se buscara en el nombre del comercio, porque «BAR STOP»
@@ -395,6 +436,11 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
   // MyInvestor solo aporta la compra de su fondo; el resto de sus avisos no es gasto de nadie.
   if (fuente === "myinvestor") return fondoMI(texto, titulo) ? { tipo: "inversion", motivo: null } : { tipo: "ignorado", motivo: "myinvestor: no es compra de fondo" };
   const escaneable = fuente === "wallet" ? "" : titulo;
+  const cabecera = fuente === "wallet" ? cabeceraWallet(titulo) : null;
+  /* Con el comercio en el texto («Pago confirmado» / «Has pagado 9,90 € en LIDL») sí es el aviso de un
+     pago, como el «Pago confirmado: has gastado…» de TR (i305-ingest): cuenta, y `ingest` lo deja
+     fuera si solo confirma uno ya apuntado. */
+  if (cabecera && !trasComercio(limpiarTexto(texto))) return { tipo: "ignorado", motivo: "wallet: cabecera sin comercio" };
   // Antes que el ruido: «saveback», «redondeo» e «invertido» están en esa lista. Solo de TR.
   if (fuente === "tr" && recompensaTR(texto, titulo)) return { tipo: "inversion", motivo: null };
   if (fuente === "tr" && planEjecutadoTR(texto, titulo)) {
@@ -424,8 +470,11 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      falla es DÓNDE se mira. Lo que TR describe (intereses, dividendo, round-up, 3DS, orden
      ejecutada…) va SIEMPRE en la frase; el nombre del comercio es dato del datáfono, no
      descripción. Así que se mira la frase y se deja fuera lo que va detrás del « en ». */
-  const frase = norm(escaneable + " " + limpiarTexto(texto).replace(TRAS_EN, "en"));
-  const ruido = IGNORAR.find((k) => frase.includes(k));
+  const frase = norm(escaneable + " " + sinComercio(limpiarTexto(texto)));
+  /* «confirma», «autoriza» y «aprueba» son la PETICIÓN del 3DS («Confirma el pago…») y van como
+     palabra entera: como trozo de texto «Pago confirmado: has gastado…» o «Compra autorizada…»
+     picaban en ellas y un pago ya hecho se tiraba en silencio (i305-tr, 18/12/2026). */
+  const ruido = IGNORAR.find((k) => RUIDO_PALABRA.has(k) ? new RegExp("\\b" + k + "\\b").test(frase) : frase.includes(k));
   if (ruido) return { tipo: "ignorado", motivo: "ruido:" + ruido };
   const d =COMPRA_TARJETA.test(frase) ? frase : t;
   const esBizum  = d.includes("bizum");
@@ -442,8 +491,13 @@ export function clasificarConMotivo(texto: string, titulo: string, fuente: Fuent
      bizum se perdía un bizum con «entradas devueltas» o «acciones del club» en el concepto. Y solo
      en el TEXTO sin lo de tras « en »/« at », nunca en el título: TR pone ahí el comercio
      («ACCIONES SOLIDARIAS», «Refund Shop»). */
-  const negado = norm(limpiarTexto(texto).replace(TRAS_EN, "en")).match(RE_GASTO_NEGADO);
+  const sinTienda = norm(sinComercio(limpiarTexto(texto)));
+  const negado = sinTienda.match(RE_GASTO_NEGADO);
   if (negado) return { tipo: "ignorado", motivo: "gasto-negado:" + negado[1] };
+  /* Una DEVOLUCIÓN que abre la frase es dinero que vuelve (i305-tr F2, 18/12/2026): «Devolución de
+     12,50 € de Amazon» entraba como gasto de 12,50. Solo al principio: «devolución» suelta es
+     palabra de comercio («DEVOLUCIONES SL») y por eso no está en la lista de arriba. */
+  if (/^\W*(?:devolucion|devolucio|refund)\b/.test(sinTienda)) return { tipo: "ignorado", motivo: "gasto-negado:devolucion" };
   const promo = frase.match(RE_PROMO);
   if (promo) return { tipo: "ignorado", motivo: "promo:" + promo[1] };
   if (soloPorcentajes(texto)) return { tipo: "ignorado", motivo: "importe-porcentaje" };
@@ -462,13 +516,13 @@ export function extraerImporte(texto: string): number {
 }
 
 export function extraerComercio(texto: string, titulo: string): string {
-  const m = limpiarTexto(texto).match(TRAS_EN);
+  const m = trasComercio(limpiarTexto(texto));
   // `limpiarTexto` también en el título: es el otro sitio de donde sale el nombre del comercio,
   // y viene igual de sucio (es el mismo dato del datáfono).
   // El punto que cierra la frase de TR no es del nombre (#966, 09/12/2026): «Gastaste 8,20 € en
   // 1801086.» guardaba «1801086.», distinto del «1801086» de Wallet y de su alias por código. Una
   // abreviatura de una letra («S.A.») sí es del nombre y se queda.
-  const enFrase = m ? limpiarTexto(m[1]).replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
+  const enFrase = m ? limpiarTexto(m[1]).replace(COLETILLA_ESTADO, "").replace(IMPORTE_COLA, "").replace(/(?<!(?:^|[\s.])\p{L})\.$/u, "").trim() : "";
   return (m ? enFrase : limpiarTexto(titulo)) || "Desconocido";
 }
 

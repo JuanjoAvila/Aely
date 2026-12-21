@@ -499,6 +499,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const pair=gemeloAutomaticoDe(state,e);
     const paired=pair&&list.find(function(x){ return x.autoGemelo===e.id&&keyOfE(x)===pair.banco; });
     const pairedIndex=paired?list.indexOf(paired):-1;
+    const porBorrar=wasCloud?[e].concat(paired?[paired]:[]).map(function(row){ return borradoPendiente(state,row); }):[];
     // La lápida entra junto con la retirada local: si la nube refresca durante los cinco segundos,
     // no puede resucitar la fila por detrás del toast. La escritura remota sí se encadena para que
     // Deshacer vuelva a subir el MISMO id después de que termine cualquier delete aún en vuelo.
@@ -516,10 +517,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Un apunte del banco borrado A MANO deja rastro «sin aviso» (12/10/2026): así el importador
       // no confunde su lápida con un «es el mismo» antiguo y no da por reclamado ningún aviso.
       if(e.source==="ob"||e.source==="ob-hist") next.gemelos=pushGemelos(next.gemelos,[bankDeletionLink(e)]);
+      if(porBorrar.length) next.borradosPend=borradosPendPon(s.borradosPend,porBorrar);
       return next;
     });
-    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,
-      cloudDelete:wasCloud?Promise.all([e].concat(paired?[paired]:[]).map(function(row){ return borrarGastoNube(row,"gastos-borrar"); })):Promise.resolve()};
+    const pending={expense:e,key:key,index:index<0?list.length:index,wasCloud:wasCloud,paired:paired,pairedIndex:pairedIndex,porBorrar:porBorrar};
+    porBorrar.forEach(function(b){ subirBorrado(b,set); });
     undoDeleteRef.current=pending; setUndoDelete(pending);
     undoTimerRef.current=setTimeout(function(){
       if(undoDeleteRef.current!==pending) return;
@@ -542,10 +544,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       }
       const next=Object.assign({},s,{expenses:expenses},lapidaLevanta(s,pending.key));
       if(pending.paired) Object.assign(next,lapidaLevanta(next,expenseDeletionKey(pending.paired)));
+      if(s.borradosPend) next.borradosPend=borradosPendQuita(s.borradosPend,pending.porBorrar);
       return next;
     });
     if(pending.wasCloud){
-      Promise.resolve(pending.cloudDelete).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
+      // El borrado que siga en vuelo (el primero o un reintento) acaba antes de volver a subirlo.
+      Promise.all(pending.porBorrar.map(function(b){ return borradoEnVuelo[b.lapida+"|"+b.id]; })).then(function(){ return Promise.all([pending.expense].concat(pending.paired?[pending.paired]:[]).map(function(row){ return subirGasto(row,"gastos-deshacer"); })); });
     }
   };
   /* Posible repetido OB↔noti (2026-09-07): «es el mismo» borra la fila OB; «son distintos»
@@ -571,11 +575,10 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   };
   const separarGemelo=function(e,unir){
     if(sourceActionBusy(e.id))return;
+    const sube=unaSubida(function(l){ if(cloud.enabled()) l.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); });
     set(function(s){
       const next=unir?unirGemeloAutomatico(s,e.id):separarGemeloAutomatico(s,e.id);
-      if(next===s) return s;
-      const repairs=gemelosCambiosNube(next,s.expenses);
-      if(cloud.enabled()) setTimeout(function(){ repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); }); },0);
+      sube(next===s?null:gemelosCambiosNube(next,s.expenses));
       return next;
     });
     showToast(t(unir?"g_auto_paired":"g_auto_separated"));
@@ -885,6 +888,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const cc=CATEGORIES.concat([INGRESO_CAT,INVERSION_CAT,TRASPASO_CAT,APORTE_HOGAR_CAT]).find(function(x){ return x.id===newCat; });
     if(showToast) showToast(tf("v4_moved_cat",{cat:(cc?cc.icon+" ":"")+catName(newCat)}));
   };
+  // Las órdenes de «Pregúntame» (#938) recategorizan por aquí, no con una copia.
+  useEffect(function(){ MC_ASIST.setCat=setCat; MC_ASIST.traspaso=recognizeOwnTransfer; return function(){ MC_ASIST.setCat=null; }; });
   // La pareja reconocida al leer no toca ninguna fila: decir que no es solo apuntar el veto, que viaja entre móviles.
   const noEsTraspaso=function(ex){
     set(function(s){ return Object.assign({},s,traspasoPropioNoPon(s,ex,Date.now())); });
@@ -897,9 +902,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      Así también valen, sin migración, las que él marcó antes de que existiera la marca. */
   const setCuota=function(ex,debtId){
     const confirma=ex.category==="deudas"&&ex.debtId===debtId&&!ex.debtManual;
-    let subir=null;
-    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); if(!r) return s; subir=r.e; return r.state; });
-    if(subir && cloud.enabled()) cloud.setExpenseDeuda(subir).catch(function(){});
+    // La subida, dentro del updater: leída después, con el móvil cargado aún no se sabe qué fila es (14/12/2026).
+    const sube=unaSubida(function(e){ subirCuota(e,set); });
+    set(function(s){ const r=marcarCuotaAMano(s, ex.id, debtId); sube(r&&r.e); return r?r.state:s; });
     const d=confirma&&(state.debts||[]).find(function(x){ return x.id===debtId; });
     if(showToast) showToast(confirma?tf("v4_cuota_confirmada",{name:(d&&String(d.name||"").trim())||catName("deudas")}):tf("v4_moved_cat",{cat:DEUDA_CAT.icon+" "+catName("deudas")}));
   };
@@ -921,12 +926,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const setMeta=function(ex,goalId){
     if(sourceActionBusy(ex.id))return;
     const subirMeta=function(){
-      let subir=null;
-      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); if(!r) return s; subir=r.e; return r.state; });
-      if(!subir) return;
-      const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
-      if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
-      subeMeta(subir);
+      const hecho=unaSubida(function(e){
+        const g=goalId&&(state.goals||[]).find(function(x){ return x.id===goalId; });
+        if(showToast) showToast(goalId?tf("f_meta_ok",{name:(g&&g.name)||""}):t("f_meta_off"));
+        subeMeta(e);
+      });
+      set(function(s){ const r=marcarAportacionMeta(s, ex.id, goalId); hecho(r&&r.e); return r?r.state:s; });
     };
     if(goalId==null){ subirMeta(); return; }
     const g=(state.goals||[]).find(function(x){ return x.id===goalId; });
@@ -1055,7 +1060,26 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   // vienen con su banco real y cambiárselo sería mentirse.
   const setBank=function(ex,b){
     if(ex && ex.source && ex.source!=="manual") return;
-    return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{ent:b||undefined}):e; })}); });
+    return cambiaBanco(ex,b||"");
+  };
+  /* Sigue esperando el acuse para aplicarlo («Sin confirmar» y Actualizar, como el resto de
+     escrituras con acuse), pero sin red la intención ya no se tira: queda en `bancoPend` de la fila
+     y se reintenta al volver la conexión o al reabrir, como la meta (14/12/2026). Solo se apunta si
+     la fila no ha cambiado mientras tanto: otra intención por medio manda sobre esta. */
+  const cambiaBanco=function(ex,b){
+    if(sourceActionBusy(ex.id)) return Promise.resolve(false);
+    const antes=expenseSourceActionSnapshot(withdrawalState.current,ex.id);
+    return runSourceAction(ex,function(){return cloud.setExpenseBank(ex,b);},function(s){ return Object.assign({},s,{expenses:s.expenses.map(function(e){
+      if(e.id!==ex.id) return e;
+      const y=Object.assign({},e,{ent:b||undefined}); delete y.bancoPend; return y;
+    })}); }).then(function(ok){
+      if(ok||!antes||!cloud.enabled()||mcSandbox()) return ok;
+      set(function(s){
+        if(expenseSourceActionSnapshot(s,ex.id)!==antes) return s;
+        return Object.assign({},s,{expenses:s.expenses.map(function(e){ return e.id===ex.id?Object.assign({},e,{bancoPend:{ent:b}}):e; })});
+      });
+      return ok;
+    });
   };
   // Guarda el CONCEPTO escrito a mano (2026-07-24). `noteEdited` blinda el texto: el siguiente
   // sync del banco rellena conceptos vacíos, pero nunca pisa lo que ha escrito el usuario.
@@ -1099,14 +1123,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      (ver `renameAvisoVisible`). Se mira antes de escribir: `set()` sella el estado aunque el
      updater no cambie nada, y eso reescribiría el histórico por una marca que ya está. */
   const renameAvisoTimers=useRef({}), renameAckVisto=useRef({});
+  /* Sin dueño todavía (`!owner`) la cartera es de quien entra: la primera lectura de la nube la sella con
+     Gastos ya montado y sus gastos no cambian, así que nadie volvía a programar nada. El ⏳ no salía, y un
+     ACK en vuelo se tiraba (CI de la 4.26.302, 13/12/2026). La fila se sigue casando por id, día, importe y hora. */
   const programaAvisoLento=function(e,pending,owner){
     const k=e.id+"|"+pending.at;
     if(pending.slow||renameAvisoTimers.current[k])return;
     renameAvisoTimers.current[k]=setTimeout(function(){
       delete renameAvisoTimers.current[k];
       const fresh=renameState.current;
-      const sigue=fresh._historyOwner===owner&&(fresh.expenses||[]).some(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.slow;});
-      if(sigue)set(function(s){return s._historyOwner===owner?expenseRenameSlow(s,e,pending):s;});
+      const sigue=(!owner||fresh._historyOwner===owner)&&(fresh.expenses||[]).some(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.slow;});
+      if(sigue)set(function(s){return !owner||s._historyOwner===owner?expenseRenameSlow(s,e,pending):s;});
     },typeof navigator!=="undefined"&&navigator.onLine===false?0:Math.max(0,RENAME_AVISO_MS-(Date.now()-pending.at))); // sin red: ya se sabe
   };
   const retryRenames=function(volvioRed){
@@ -1117,7 +1144,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       if(pending&&!pending.quarantined&&!expenseIsTombstoned(e,deleted))programaAvisoLento(e,pending,owner);
       if(!pending||pending.quarantined||expenseIsTombstoned(e,deleted)||editCola.current.pend.some(function(p){return p.rename&&p.id===e.id&&p.rename.at===pending.at;}))return;
       const job={id:e.id,rename:pending,current:function(){
-        const fresh=renameState.current;if(fresh._historyOwner!==owner)return null;
+        const fresh=renameState.current;if(owner&&fresh._historyOwner!==owner)return null;
         const x=(fresh.expenses||[]).find(function(x){return x.id===e.id&&x.date===e.date&&x.amount===e.amount&&x.renamePending&&!x.renamePending.quarantined&&x.renamePending.at===pending.at&&!expenseIsTombstoned(x,expenseDeletedSet(fresh));});
         /* El ACK anterior aún no ha llegado al estado (React lo pinta después), pero la nube ya
            tiene ese nombre: sin esto la intención siguiente salía con el nombre viejo, la nube
@@ -1125,17 +1152,17 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const ya=x&&renameAckVisto.current[x.id];
         if(ya&&x.merchant===ya.merchant)delete renameAckVisto.current[x.id];
         return ya&&x.merchant===ya.from?Object.assign({},x,{merchant:ya.merchant}):x;
-      },ack:function(orig,ack){renameAckVisto.current[orig.id]={from:orig.merchant,merchant:ack.comercio};set(function(fresh){return fresh._historyOwner===owner?expenseRenameAck(fresh,orig,pending,ack):fresh;});},fail:function(orig,failures,quarantined,red){
-        const fresh=renameState.current,active=fresh._historyOwner===owner&&(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.date===orig.date&&x.amount===orig.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.quarantined;});
+      },ack:function(orig,ack){renameAckVisto.current[orig.id]={from:orig.merchant,merchant:ack.comercio};set(function(fresh){return !owner||fresh._historyOwner===owner?expenseRenameAck(fresh,orig,pending,ack):fresh;});},fail:function(orig,failures,quarantined,red){
+        const fresh=renameState.current,active=(!owner||fresh._historyOwner===owner)&&(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.date===orig.date&&x.amount===orig.amount&&x.renamePending&&x.renamePending.at===pending.at&&!x.renamePending.quarantined;});
         if(!active)return;
         if(!quarantined)renameEspera(job,red);
         // Sin red no cuenta como fallo; solo adelanta el aviso, que entonces dice la verdad.
         if(red){
           const yaLento=(fresh.expenses||[]).some(function(x){return x.id===orig.id&&x.renamePending&&x.renamePending.at===pending.at&&x.renamePending.slow;});
-          if(!yaLento)set(function(s){return s._historyOwner===owner?expenseRenameSlow(s,orig,pending):s;});
+          if(!yaLento)set(function(s){return !owner||s._historyOwner===owner?expenseRenameSlow(s,orig,pending):s;});
           return;
         }
-        set(function(s){return s._historyOwner===owner?expenseRenameFailure(s,orig,pending,failures):s;});
+        set(function(s){return !owner||s._historyOwner===owner?expenseRenameFailure(s,orig,pending,failures):s;});
         if(quarantined)showToast(t("g_rename_paused"));
       }};
       editCola.current.pend.push(job);
@@ -1149,18 +1176,22 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      protegía la fila para siempre: este móvil no la contaba como gasto y el otro y el widget sí, y
      una retirada hecha en el otro móvil no llegaba nunca (revisión del 25/10/2026). Solo escribe en
      la tabla `expenses`: no despierta ningún sync de bancos (AGENTS §7). */
-  const reintentaMetas=function(){
+  // Lo mismo con la cuota y el banco puestos a mano y con los borrados: sin red se perdían (14/12/2026).
+  const reintentaPendientes=function(){
     if(!cloud.enabled()||mcSandbox()||mcSandboxTransition())return;
     const s=renameState.current, deleted=expenseDeletedSet(s);
     (s.expenses||[]).forEach(function(e){
       if(e&&e.metaPend&&!expenseIsTombstoned(e,deleted)&&!metaEnVuelo.current[keyOfExpense(e)+"|"+(e.goalId||"")]) subeMeta(e);
+      if(cuotaSinSubir(e)&&!cuotaEnVuelo[e.id]&&!expenseIsTombstoned(e,deleted)) subirCuota(e,set);
+      if(e&&e.bancoPend&&!expenseIsTombstoned(e,deleted)) cambiaBanco(e,e.bancoPend.ent||"");
     });
+    borradosPorSubir(s).forEach(function(b){ subirBorrado(b,set); });
   };
-  useEffect(function(){ reintentaMetas(); },[]);
+  useEffect(function(){ reintentaPendientes(); },[]);
   // Lo que se editó sin conexión se sube al volver: ver `subeEdicionesDeGasto`.
   useEffect(function(){
-    const alVolver=function(){retryRenames(true);reintentaMetas();};
-    const alVerse=function(){ if(document.visibilityState==="visible"){retryRenames(true);reintentaMetas();} };
+    const alVolver=function(){retryRenames(true);reintentaPendientes();};
+    const alVerse=function(){ if(document.visibilityState==="visible"){retryRenames(true);reintentaPendientes();} };
     retryRenames();
     window.addEventListener("online",alVolver);
     document.addEventListener("visibilitychange",alVerse);
@@ -1603,14 +1634,16 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const subARecibos=function(sp, amtTxt){
     const useAmt=parseFloat(String(amtTxt).replace(",","."))||sp.amount;
     const acc=(state.accounts||[]).find(function(a){ return accRole(a)==="fijos"; })||(state.accounts||[]).find(function(a){ return accRole(a)==="ambos"; });
+    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.
+    const ent=(acc&&acc.ent)||((state.accounts||[]).length?"sabadell":"sin_banco");
     // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.
     // Con su periodo: un anual apuntado «al mes» contaría doce veces lo que se paga (237).
     const f0=parseDate(sp.ult[0].e.date), freq=sp.per==="semana"?"semana":sp.per==="anio"?"anual":"mes";
-    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:(acc&&acc.ent)||"sabadell" });
+    const it=conMesDeAlta({ id:uid(), name:sp.name, amount:useAmt, freq:freq, account:ent });
     if(freq==="anual") it.months=[f0.getMonth()+1];
     const dd=f0.getDate(); if(freq!=="semana"&&dd>=1&&dd<=31) it.day=dd;
     set(function(s){ return Object.assign({},s,{fixed:(s.fixed||[]).concat([it])}); });
-    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf((acc&&acc.ent)||"sabadell").label}));
+    showToast(tf("gv5_sub_recibos_ok",{n:sp.name,b:entOf(ent).label}));
   };
   const subBaja=function(sp){
     return askConfirm({title:tf("gv5_sub_baja_q",{n:sp.name}), sub:t("gv5_sub_baja_sub"), ok:t("gv5_sub_baja_si")}).then(function(ok){
@@ -3222,12 +3255,16 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, co
      se ve hay más de uno (`conBanco`); y si no queda nada que decir, la línea ni se pinta. */
   const banco=conBanco&&bk?(entOf(bk).label||entOf(bk).mono):"";
   const meta=[banco,skipTxt].filter(Boolean);
+  // Apuntar guarda la categoría como comercio si se dejó el concepto vacío.
+  // Se compara lo visible (incluido el alias), sin cambiar el gasto ni su búsqueda.
+  const categoria=l||catName(e.category);
+  const subCat=shownName===categoria?"":categoria;
   const importe=(isIncome?"+":"")+eur(Math.abs(e.amount));
   /* Sin asa (DIS-14): en un día con más de un movimiento la fila ENTERA se mantiene pulsada para
      ordenarla (`gxReorden`, que la reconoce por `data-reorden`). Como el gesto no se ve, lo dice
      el nombre accesible, y solo donde es verdad. */
   return React.createElement("button",{type:"button","data-expense-id":e.id,"data-reorden":reordenable?"1":null,
-      "aria-label":reordenable?[shownName||"—",l||catName(e.category),importe,t("g_mov_reorden")].join(" · "):null,
+      "aria-label":reordenable?[shownName||"—",subCat,importe,t("g_mov_reorden")].filter(Boolean).join(" · "):null,
       className:"v4-mov"+(skip?" v4-mov-skip":""),
       onClick:function(){ onOpen(e); },style:skip?{opacity:.72}:null},
     /* La MISMA fila que «Últimos movimientos» de Inicio (237, P2-5): el color de la categoría solo
@@ -3241,8 +3278,8 @@ const MovRow=React.memo(function MovRow({e, alias, l, onOpen, bucket, recibo, co
       React.createElement("div",{className:"nm-title"}, shownName||"—",
         pendingName&&renameAvisoVisible(e.renamePending)?React.createElement("span",{"data-testid":"mov-rename-pending",role:"img",title:t("g_rename_pending"),"aria-label":t("g_rename_pending"),style:{marginLeft:6,opacity:.7}},"⏳"):null),
       note && React.createElement("div",{className:"nm-note"}, note),
-      React.createElement("div",{className:"nm-sub"},
-        React.createElement("span",{className:"nm-cat"}, l||catName(e.category)),
+      (subCat||meta.length>0)&&React.createElement("div",{className:"nm-sub"},
+        subCat&&React.createElement("span",{className:"nm-cat"}, subCat),
         meta.length?React.createElement("span",{className:"meta"},
           banco?React.createElement("span",null,banco):null,
           banco&&skipTxt?React.createElement("span",{className:"sep"},"·"):null,
@@ -3319,7 +3356,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   };
   const lab=function(k){ return React.createElement("div",{className:"gx-fil-lab"},t(k)); };
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:onClose},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-gastos-filter-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); },style:{maxHeight:"88vh"}}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"gx-fil-top"},
@@ -3392,7 +3429,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
             )
           )
         ),
-        React.createElement("button",{type:"button",className:"btn btn-primary btn-block gx-fil-ver",onClick:onClose},
+        React.createElement("button",{type:"button",className:"btn btn-primary btn-block gx-fil-ver",onClick:swipe.close},
           tf("gv5_fil_ver",{x:tf(nVer===1?"gv5_fil_n1":"gv5_fil_n",{n:nVer.toLocaleString(loc())})})),
         /* Aquí acaba «Actualizar gastos» (decisión del dueño, 20/10/2026): la nube se lee sola al
            abrir y al volver a la app, así que el botón ya no hacía nada que no pasara solo. Lo que
@@ -3828,7 +3865,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
-function BudgetSheet({open, budget, onClose, onSave}){
+function BudgetSheet({open, budget, reserved, onClose, onSave}){
   const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
@@ -3853,6 +3890,10 @@ function BudgetSheet({open, budget, onClose, onSave}){
           React.createElement("div",{className:"serif num"}, eur0(b)),
           React.createElement("button",{type:"button","aria-label":"+",onClick:function(){ setB(function(x){ return x+50; }); }},"+")
         ),
+        /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
+           1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
+        reserved>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
+          tf("v4_budget_sheet_res",{r:eur0(reserved),x:eur0(Math.max(0,b-reserved))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

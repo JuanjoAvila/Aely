@@ -40,6 +40,11 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
   (00-core.js:1770) decide si lo local es de X y, si no, `mcApartarLocal` (00-core.js:1776) lo guarda
   entero en `micartera_v3_apartado` y la base queda marcada `_sinBase` hasta adoptar la fila de X.
   Detalle y límites en CARTERA-COMPARTIDA.md §10.
+- **Otra cuenta en el mismo móvil (4.26.302).** La misma puerta corre al entrar, antes de leer la nube
+  (`mcApartarSiAjeno`): lo de la cuenta anterior se aparta y vuelve con ella, con la última base vista
+  (`_baseSalida`) para subir lo que quedó pendiente. Las marcas de bróker van por cuenta en
+  `mc_brk_cuentas` y `brkPuente` (06) niega la sesión nativa a quien no es su dueño. El móvil guarda una
+  sola sesión por bróker. Borrar la cuenta borra su copia (`mcOlvidaCuenta`).
 - **Qué se desempaqueta con qué uid.** La fila de X trae las colas de absorción y las bases de
   Metas/Plan a nombre de X, así que `syncFromCloud` y `commitCloudRead` usan `du` para `ob*`,
   `goalSyncPull` y `planSyncPull` (11-app-main.js:961, 1002, 1003). Con `u` la invitada no adoptaba la
@@ -50,7 +55,7 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
   visible o al volver a primer plano. No hay suscripción Realtime ni migración de publicación.
   Lo prueba `e2e-ios/dos-correos.spec.mjs` (dos contextos WebKit, nube en memoria con CAS y una RLS
   de juguete por `user_id`; no toca la BD real).
-- **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js`,
+- **Hoja Ajustes › Cuenta › Compartir cartera** (`src/modules/19-compartir-datos.js` la puerta, `src/lazy/compartir-datos.js` la hoja,
   `CompartirDatosSheet`; fila en 10-app-components.js:3220, montaje en :3362, solo con sesión y nube).
   Casos: sola (Invitar / Tengo un código), titular (miembros con Quitar + Invitar a otra persona),
   miembro (desde cuándo + Salir), sin la 0035 (aviso) y sin red (Reintentar). Usa las RPC de la 0035
@@ -904,6 +909,38 @@ La consulta requiere consentimiento informado y revocable. Usa Responses, Struct
 `OPENAI_API_KEY`, devuelve 503 controlado y la ayuda local continúa. 404, 429, 503 y timeout nunca
 se presentan como una respuesta de IA. Activación, coste y límites están en
 [`briefs/asistente-hibrido-2026-09-16.md`](briefs/asistente-hibrido-2026-09-16.md).
+
+### Importar una hoja: `public/import-hoja.js`, fuera del bundle (recorte-303)
+
+`15-import-hoja.js` solo tiene la puerta (`SheetImport`, `hojaCarga`). El lector y sus pantallas están en
+`src/lazy/import-hoja.js` y se piden al tocar la fila de Ajustes. El SW lo precachea y el OTA y el APK lo
+llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fila se puede volver a tocar.
+
+La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
+«Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
+conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/conversor.js` → `public/conversor.js`).
+Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
+(`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
+no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
+
+### Órdenes: `public/asistente.js`, fuera del bundle (#938, fase 1)
+
+«El cargo de 25 es la piscina» o «pon el cargo de 60 en ropa», sin modelo ni red. Son dos ficheros de
+`src/lazy/` que `build-app` une en `public/asistente.js`: el intérprete (`asistente.js`), que solo lee,
+y el ejecutor (`asistente-ejecutor.js`). Van aparte porque el index no tiene margen en su presupuesto.
+Se piden con la primera pregunta y el SW los precachea, así que valen sin conexión; si no llegan en
+1,5 s contesta la ayuda de siempre.
+
+- `16-help-assistant.js` declara `MC_ASIST` y pregunta primero al intérprete; si la frase no es una
+  orden sigue el camino de arriba. `11-app-main.js` le deja el estado vivo y `set`; `04-tab-gastos.js`,
+  `setCat` y la tarjeta de traspaso. El ejecutor llama a las funciones que ya usa cada ficha
+  (`linkFixedPayment`, `marcarCuotaAMano`, `setCat`…): no hay otra regla de dinero que mantener.
+- Nada se escribe sin el «Sí» de `askConfirm`, que enumera lo que cambia. Entre la tarjeta y el «Sí»
+  puede entrar el banco o el otro móvil: `vigente` se repite justo antes de escribir y, si algo de lo
+  enseñado (o la categoría del cargo) ya es distinto, no se toca nada y se dice.
+- Una palabra sin entender, una negación o dos órdenes juntas frenan la orden. Varios cargos posibles
+  se ofrecen para elegir; nunca se adivina.
+- La frase no sale del móvil, tampoco para avisar de lo que no se entendió.
 
 ## Lectura bancaria (4.25.4)
 
@@ -1867,3 +1904,11 @@ Guardianes dirigidos: `tests/lo-descuento-undo.test.mjs` y `e2e/lo-descuento-und
 El interruptor por deuda `restarPres` (apagado = campo ausente) significa «mi presupuesto ya incluye esta cuota»: `reservaDeudasPeriodo` calcula por deuda y periodo lo que baja el límite de Gastos, sin tocar `reservaLog`. `monthBudgetStats` lo suma a lo reservado y saca del gastado el cargo de cuota aún sin enlazar (`cuotasDeDeudaPorMarcar`), para que no reste dos veces; sin ningún interruptor el resultado es el de antes. El widget lo espeja en `supabase/functions/_shared/presupuesto.ts` (`reservadoDeudas`); `tests/presupuesto-deudas-servidor.test.mjs` exige la misma cifra en cliente y servidor. Lo que el espejo no conoce: recibos en pausa o prueba ya pagados, y el cargo de cuota sin enlazar (llega al servidor ya con su marca o cuenta como gasto hasta que la app lo enlaza).
 
 Pantallas en `18-plan-deudas-metas.js`: barra fina (`RptBarra`), hoja de reparto, filas y fichas de Deudas (escalera `deudasEscalera`, interruptor, datos) y de Metas (`metasResumen`, previsión de siempre con `goalEta`). Las aportaciones manuales a una meta suben `saved` sin fecha: no se asignan a ningún mes; solo cuentan lo que ya tiene fecha (reserva o gasto marcado).
+
+### Puente de Fuvy en iOS
+
+El contrato está en docs/ios/NATIVO.md. AppDelegate y MiCartera conservan en memoria un
+destino del banco y otro de notificación. La página consulta consumeGoto al montar, al
+volver a visible y al recibir gotoReady. Cada destino se consume una sola vez.
+La autorización del banco sigue condicionada por la marca local y el titular. Los recibos
+se programan localmente con texto sin saldo y se reconcilian por mes, id y fecha de disparo.

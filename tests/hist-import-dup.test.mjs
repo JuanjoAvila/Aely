@@ -27,56 +27,19 @@ console.log("hist-import-dup");
 
 const cand = (o) => Object.assign({ id: null, date: "2026-07-01", amount: 30, merchant: "SEGURO COCHE", note: "", card: false, ent: "revolut", kind: "out" }, o);
 
-t("la misma factura repetida 3 meses: solo la más reciente (índice 0) queda sin marcar duplicado", () => {
-  const cands = [
-    cand({ date: "2026-07-28", merchant: "SEGURO COCHE" }),
-    cand({ date: "2026-06-28", merchant: "SEGURO COCHE" }),
-    cand({ date: "2026-05-28", merchant: "Seguro Coche" }),   // mismo comercio, mayúsculas distintas
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(dup[0], undefined, "la primera ocurrencia (más reciente, cands ya viene ordenado desc) no es duplicado");
-  assert.equal(dup[1], true);
-  assert.equal(dup[2], true);
+// La clave de «misma factura» (`histReciboDupKey`) es la que usa `histFijosFromSelection` para
+// crear un solo Fijo por recibo; el descarte dentro del lote que la estrenó se borró el 12/12.
+const k = (o) => ctx.histReciboDupKey(cand(o));
+t("la misma factura repetida 3 meses comparte clave, aunque cambien fecha y mayúsculas", () => {
+  assert.equal(k({ date: "2026-07-28", merchant: "SEGURO COCHE" }), k({ date: "2026-05-28", merchant: "Seguro Coche" }));
 });
 
-t("importes distintos no son la misma factura (no se dedupean)", () => {
-  const cands = [
-    cand({ date: "2026-07-28", amount: 30 }),
-    cand({ date: "2026-06-28", amount: 45 }),
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(dup[0], undefined);
-  assert.equal(dup[1], undefined);
+t("importes distintos no son la misma factura", () => {
+  assert.notEqual(k({ amount: 30 }), k({ amount: 45 }));
 });
 
-t("distinto banco (ent) no se dedupea aunque coincidan nombre e importe", () => {
-  const cands = [
-    cand({ date: "2026-07-28", ent: "revolut" }),
-    cand({ date: "2026-06-28", ent: "caixabank" }),
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(dup[0], undefined);
-  assert.equal(dup[1], undefined);
-});
-
-t("las compras con tarjeta (kind:out, card:true) no entran en el dedupe de recibo", () => {
-  const cands = [
-    cand({ date: "2026-07-28", card: true, merchant: "Mercadona" }),
-    cand({ date: "2026-06-28", card: true, merchant: "Mercadona" }),
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(dup[0], undefined);
-  assert.equal(dup[1], undefined);
-});
-
-t("los ingresos (kind:in) no entran en el dedupe de recibo", () => {
-  const cands = [
-    cand({ date: "2026-07-28", kind: "in", merchant: "NOMINA" }),
-    cand({ date: "2026-06-28", kind: "in", merchant: "NOMINA" }),
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(dup[0], undefined);
-  assert.equal(dup[1], undefined);
+t("distinto banco (ent) no es la misma factura aunque coincidan nombre e importe", () => {
+  assert.notEqual(k({ ent: "revolut" }), k({ ent: "caixabank" }));
 });
 
 /**

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosRoot, gastosCifra, gastosEstado, gastosSeccion, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosTocaMes, gastosRoot, gastosCifra, gastosEstado, gastosSeccion, gastosAbreFiltros, gastosCierraFiltros } from "./fixtures.mjs";
 
 /* GASTOS v5 · TANDA 6 (25/10/2026, cuatro reportes suyos desde el móvil). Render puro: cada prueba
    abre la pantalla de verdad y mira el DOM.
@@ -113,7 +113,7 @@ test("Mi ciclo tiene su fila de ciclos, marcada; cambiar de ciclo cambia lista, 
   await expect(fila(page).locator(".gx-mes")).toHaveText(["agosto", "septiembre", "octubre"]);
   await expect(fila(page).locator('.gx-mes[aria-pressed="true"]')).toHaveText("octubre");
 
-  await fila(page).locator(".gx-mes", { hasText: "septiembre" }).click();
+  await gastosTocaMes(fila(page).locator(".gx-mes", { hasText: "septiembre" }));
   await expect(fila(page).locator('.gx-mes[aria-pressed="true"]')).toHaveText("septiembre");
   // 30 × 10 − 25 de la devolución; la nómina que abre el ciclo no suma. Sin límite: es pasado.
   await expect(gastosCifra(page)).toHaveText("275,00 €");
@@ -137,12 +137,12 @@ test("Mi ciclo tiene su fila de ciclos, marcada; cambiar de ciclo cambia lista, 
 
   // Vuelta al ciclo en curso: todo como al entrar.
   await bajaUnPoco(page);
-  await fila(page).locator(".gx-mes", { hasText: "octubre" }).click();
+  await gastosTocaMes(fila(page).locator(".gx-mes", { hasText: "octubre" }));
   await expect(gastosCifra(page)).toHaveText("63,00 €");
   await expect(gastosEstado(page)).toHaveText("24 sep – 23 oct · 937 € por debajo");
   // Elegir periodo en Filtros (o Restablecer) vuelve al ciclo en curso.
   await bajaUnPoco(page);
-  await fila(page).locator(".gx-mes", { hasText: "agosto" }).click();
+  await gastosTocaMes(fila(page).locator(".gx-mes", { hasText: "agosto" }));
   await expect(gastosCifra(page)).toHaveText("70,00 €");
   // Debajo de la cifra, siempre el rango del ciclo elegido (decisión suya: «mes + fechas»).
   await expect(gastosEstado(page)).toHaveText("24 jul – 23 ago");

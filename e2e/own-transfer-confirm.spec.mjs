@@ -1,6 +1,8 @@
 import {test,expect} from '@playwright/test';
 import {seedLoggedInDashboard,dismissNews,FIXTURE_NOW,installFixtureClock,gastosAbreGasto} from './fixtures.mjs';
-
+// En modo parallel (CI de beta <15 min, 12/12/2026): cada test monta su propio estado y en modo
+// normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
+test.describe.configure({mode:"parallel"});
 const owner='e2e-user';
 const out={id:'550e8400-e29b-41d4-a716-446655440001',date:new Date(FIXTURE_NOW).toISOString(),merchant:'Envío sintético a otra cuenta',amount:80,category:'otros',source:'ob',ent:'caixabank',obAcc:'fixture-a',extId:'fixture-out'};
 const incoming={...out,id:'550e8400-e29b-41d4-a716-446655440002',merchant:'Entrada sintética en cuenta propia',amount:-80,category:'traspaso',ent:'revolut',obAcc:'fixture-b',extId:'fixture-in'};
@@ -266,8 +268,11 @@ for(const lang of ['es','en','ca'])test(`aviso del cambio de banco ocupa una lí
   await startSourceCaller(page,'setBank',manualA.id,'revolut');await waitSourceCaller(page,manualA.id);
   await expect(sheet.getByTestId('exp-source-refresh')).toBeVisible();
   await expectSingleLineFailure(page,sheet.getByTestId('exp-source-save-status'),lang);
+  // Sin acuse, #305 apunta la intención en `bancoPend` para reintentarla; se guarda un instante
+  // después del aviso, así que comparar sin esperarla dependía de la máquina (CI rojo en en/ca, 19/12).
+  await expect.poll(async()=>((await saved(page)).expenses.find(e=>e.id===manualA.id)||{}).bancoPend).toEqual({ent:'revolut'});
   const after=await saved(page);
-  expect(after.expenses).toEqual(before.expenses);expect(after.expenses.find(e=>e.id===manualA.id).ent).toBe('caixabank');
+  expect(after.expenses).toEqual(before.expenses.map(e=>e.id===manualA.id?{...e,bancoPend:{ent:'revolut'}}:e));expect(after.expenses.find(e=>e.id===manualA.id).ent).toBe('caixabank');
   expect(after.remote).toEqual(before.remote);expect(after.writes).toHaveLength(1);
   for(const key of ['accounts','fixed','debts','positions','oneoffs','flows'])expect(after.state[key]).toEqual(before.state[key]);
   if(lang==='es')await page.screenshot({path:test.info().outputPath('bank-save-recovery.png'),animations:'disabled'});

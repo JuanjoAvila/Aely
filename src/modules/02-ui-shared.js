@@ -472,7 +472,7 @@ function shareMonthReport(state, tt, showToast, opt){
       : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
     const mes=String(mesRaw).replace(/\s+$/,"");
     const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Aely", 72, 70);
+    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Fuvy", 72, 70);
     g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
     // tarjeta: gastado este mes + barra de presupuesto
     g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
@@ -525,26 +525,28 @@ function shareMonthReport(state, tt, showToast, opt){
     g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
     cv.toBlob(function(b){
       if(!b){ if(showToast) showToast(errTxt()); return; }
-      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely.
-      const fname="aely-informe-"+ymFile+".png";
+      // Con el nombre de la app de hoy: «mi-cartera-…» era el de antes de llamarse Aely (y Aely, el de antes de Fuvy).
+      const fname="fuvy-informe-"+ymFile+".png";
       monthReportPreview(b, fname, mes.charAt(0).toUpperCase()+mes.slice(1), showToast);
     },"image/png");
   }catch(e){ if(showToast) showToast(errTxt(e)); }
 }
 /* Primero se ENSEÑA y luego se guarda (19/11/2026: «no guarda nada; que lo enseñe primero, que
    lo guarde después y que al tocar el archivo se abra»). Antes se lanzaba directo a compartir o
-   a descargar sin ver qué salía. Compartir solo aparece donde el navegador sabe compartir
-   ficheros de verdad: en la APK no hay Web Share y el botón no haría nada. */
+   a descargar sin ver qué salía. En iOS Compartir es la acción principal y abre la hoja
+   del sistema. En el navegador es una alternativa si admite compartir ficheros. */
 function monthReportPreview(blob, fname, title, showToast){
   const url=URL.createObjectURL(blob);
   const file=typeof File==="function"?new File([blob], fname, {type:"image/png"}):null;
-  const canShare=!!(file&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
-  askConfirm({title:title, img:url, ok:t("fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  const canShare=!!(file&&!ios&&!natPlugin()&&navigator.canShare&&navigator.canShare({files:[file]}));
+  askConfirm({title:title, img:url, ok:t(ios?"rp_share":"fj_save"), cancel:t("au_close"), alt:canShare?t("rp_share"):null})
     .then(function(v){
       // La imagen ya se ha desmontado con la hoja: la URL sobra.
       setTimeout(function(){ URL.revokeObjectURL(url); },0);
       if(v===true) saveMonthReport(blob, fname, showToast);
-      else if(v==="alt") navigator.share({files:[file], title:"Aely"}).catch(function(err){
+      else if(v==="alt") navigator.share({files:[file], title:"Fuvy"}).catch(function(err){
         // Cancelar el menú de compartir no es un error; que falle de verdad, sí: se guarda.
         if(err&&err.name==="AbortError") return;
         saveMonthReport(blob, fname, showToast);
@@ -559,23 +561,27 @@ function monthReportPreview(blob, fname, title, showToast){
 function saveMonthReport(blob, fname, showToast){
   const say=function(m){ if(showToast) showToast(m); };
   const nat=natPlugin();
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
-    rd.onerror=function(){ say(errTxt()); };
+    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
     rd.onload=function(){
       // Sin permiso de notificaciones (Android 13+) se guarda igual; solo falta el aviso.
-      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname, mime:"image/png", data:String(rd.result||""),
-            title:t("rp_saved"), body:t("rp_saved_notif")});
+            title:ios?"Fuvy":t("rp_saved"), body:ios?fname:t("rp_saved_notif")});
         })
-        .then(function(r){ say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved")); },
-          function(e){ say(errTxt(e)); });
+        .then(function(r){
+          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
+          say(r&&r.inDownloads===false?t("rp_saved_app"):t("rp_saved"));
+        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t("rp_need_apk")); return; }
+  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
@@ -587,22 +593,26 @@ function mcDownloadJsonFile(text,fname,showToast){
   const blob=new Blob([text],{type:"application/json;charset=utf-8"});
   const say=function(m){ if(showToast) showToast(m); };
   const nat=natPlugin();
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   if(nat&&typeof nat.saveToDownloads==="function"){
     const rd=new FileReader();
-    rd.onerror=function(){ say(errTxt()); };
+    rd.onerror=function(){ say(ios?t("ios_share_error"):errTxt()); };
     rd.onload=function(){
-      Promise.resolve(typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
+      Promise.resolve(!ios&&typeof nat.ensureNotifPerm==="function"?nat.ensureNotifPerm():null).catch(function(){})
         .then(function(){
           return nat.saveToDownloads({name:fname,mime:"application/json",data:String(rd.result||""),
-            title:t("st_export_data_done"),body:fname});
+            title:ios?"Fuvy":t("st_export_data_done"),body:fname});
         })
-        .then(function(){ say(t("st_export_data_done")); },
-          function(e){ say(errTxt(e)); });
+        .then(function(r){
+          if(ios){ if(!(r&&r.cancelled)) say(t(r&&r.ok?"ios_shared":"ios_share_error")); return; }
+          say(t("st_export_data_done"));
+        },function(e){ say(ios?t("ios_share_error"):errTxt(e)); });
     };
     rd.readAsDataURL(blob);
     return;
   }
-  if(nat){ say(t("rp_need_apk")); return; }
+  if(ios||nat){ say(t(ios?"ios_share_error":"rp_need_apk")); return; }
   const u=URL.createObjectURL(blob), a=document.createElement("a");
   a.href=u; a.download=fname; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(function(){ URL.revokeObjectURL(u); },1000);
@@ -1373,16 +1383,17 @@ function avatarIniciales(nombre, email){
   let base=String(nombre||"").trim();
   if(!base){ const em=String(email||""); base=(em.indexOf("@")>0?em.split("@")[0]:em).replace(/[._-]+/g," ").trim(); }
   const partes=base.split(/\s+/).filter(Boolean);
-  if(!partes.length) return "A";
+  if(!partes.length) return "F";
   return (partes[0].charAt(0)+(partes.length>1?partes[1].charAt(0):"")).toUpperCase();
 }
 
-/* Sin una sola cuenta, inversión, bien, deuda ni movimiento, «0,00 €» en grande no es una cifra:
+/* Sin una sola cuenta, inversión, bien ni deuda, «0,00 €» en grande no es una cifra:
    es una pantalla vacía que parece un saldo (auditoría de diseño 15/11/2026). Inicio y Cartera
-   cambian la cifra por la salida: añadir la primera cuenta. */
+   cambian la cifra por la salida: añadir la primera cuenta. Los gastos no cuentan: apuntar el primero
+   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). */
 function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
-  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts")&&vacio("expenses");
+  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
 }
 function PrimeraCuentaHero(){
   return React.createElement("div",{className:"v4-first-acc","data-testid":"hero-first-acc"},
@@ -1643,7 +1654,7 @@ function netWorthPointOk(d, v, today){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d||"")||typeof v!=="number"||!Number.isFinite(v)||d>today) return false;
   const ms=Date.parse(d+"T12:00:00Z");
   const utc=netWorthPointOk.utc||(netWorthPointOk.utc=new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}));
-  return Number.isFinite(ms)&&utc.format(ms)===d;
+  return Number.isFinite(ms)&&mcIsoDe(utc,ms)===d;
 }
 /* EL CIERRE DE HOY NO MUEVE LA SERIE (20/10/2026). «Tus cuentas» guarda el saldo de hoy cada vez
    que cambia (`recordAccountBalances`); con un gasto nuevo eso reescribía `accountBalanceHistory`
@@ -1758,8 +1769,8 @@ function netWorthSeries(state, options){
       m={date:e.date,merchant:e.merchant,ms:ms,day:"",civil:0,atm:false,off:null};
       if(Number.isFinite(ms)){
         if(!/^\d{4}-\d{2}-\d{2}(?:T.*(?:Z|[+-]\d{2}:?\d{2}))?$/i.test(raw)) m.off=new Date(ms).getTimezoneOffset();
-        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[fmt.format(hour*3600000),fmt.format(hour*3600000+3599999)]);
-        m.day=bounds[0]===bounds[1]?bounds[0]:fmt.format(ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
+        const hour=Math.floor(ms/3600000),bounds=hours[hour]||(hours[hour]=[mcIsoDe(fmt,hour*3600000),mcIsoDe(fmt,hour*3600000+3599999)]);
+        m.day=bounds[0]===bounds[1]?bounds[0]:mcIsoDe(fmt,ms);m.civil=Date.parse(m.day)/864e5;m.atm=isAtmWithdrawal(e.merchant);
       }
       memo.set(e,m);
     }
@@ -2020,7 +2031,7 @@ function netWorthSeries(state, options){
   const invBridge=bridges.find(function(b){ return b.kind==="investment"; });
   let invIndex=investments.length-1;
   for(let ms=Date.parse(today+"T12:00:00Z"),from=Date.parse(start+"T12:00:00Z");ms>=from;ms-=864e5){
-    const day=utcFmt.format(ms);
+    const day=mcIsoDe(utcFmt,ms);
     while(invIndex>=0&&investments[invIndex].day>day)invIndex--;
     // Antes de la primera foto vale la primera foto menos lo aportado entre medias: así una
     // aportación al bróker de agosto no sale como pérdida, aunque la foto más antigua sea de
@@ -2517,9 +2528,13 @@ function mcCalentarCapa(el){
    (traza con pila: el `mcEnsayar` de las hojas de Recibos, no el montaje de Cartera). Con un dedo
    puesto o un scroll de hace nada, el ensayo se aplaza hasta que la pantalla esté quieta; y si al
    volver hay una hoja abierta, también (sería ensayar la que ya se está viendo). */
-let _mcDedos=0, _mcGestoMs=-1e9;
+/* NI EN LA ENTRADA (13/12/2026). Con el splash recién quitado sube el contador del patrimonio y se dibuja la
+   gráfica: un ensayo ahí congelaba la entrada 250 ms a ×6. Se espera a que termine (`mcEntradaResta`). */
+let _mcDedos=0, _mcGestoMs=-1e9, _mcEntradaMs=-1e9;
+function mcEntradaResta(){ return Math.max(0,_mcEntradaMs+1500-performance.now()); }
 (function(){
   try{
+    window.addEventListener("mc-splash-gone",function(){ _mcEntradaMs=performance.now(); },{once:true});
     const o={capture:true,passive:true};
     const marca=function(e){ _mcDedos=e&&e.touches?e.touches.length:0; _mcGestoMs=performance.now(); };
     window.addEventListener("touchstart",marca,o);
@@ -2555,7 +2570,8 @@ function mcEnsayarEnHueco(hacer, espera){
   let vivo=true, tm=0, esperas=0;
   const sigue=function(dl){
     if(!vivo) return;
-    const h=document.documentElement.classList;
+    const h=document.documentElement.classList, resta=mcEntradaResta();
+    if(resta>0){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },resta); return; }
     if(h.contains("sheet-open")||h.contains("bills-open")){ tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },2000); return; }
     if(dl&&!dl.didTimeout&&typeof dl.timeRemaining==="function"&&dl.timeRemaining()<8&&esperas<10){
       esperas++; tm=setTimeout(function(){ mcScheduleIdle(sigue,1500); },150); return;
@@ -2757,10 +2773,31 @@ function useSheetSwipe(open, onClose, opts){
       back.style.setProperty("--veil-ease",ease);
       back.classList.add("v4-sheet-out");
     }
-    closeTimer.current=setTimeout(function(){
+    const acaba=function(){
+      clearTimeout(closeTimer.current);
       closeTimer.current=null;
       closing.current=false;
       finish();
+    };
+    /* A los `ms` del reloj de JS la bajada puede no haber acabado: con el hilo cargado la transición arranca
+       más tarde que el `setTimeout`, y la hoja se quitaba con el velo aún al 23 % (rojo de
+       `plan-velo-fundido`, 13/12/2026). Si queda algo en marcha se espera a que acabe y a que se pinte
+       (`finished` avisa antes de pintar el último fotograma: de ahí los dos rAF). Con tope: `finish`
+       puede ser un Guardar, y con la app en segundo plano no hay fotogramas. El ::before solo sale
+       pidiendo el subárbol. */
+    closeTimer.current=setTimeout(function(){
+      const host=back||el;
+      const quedan=host.getAnimations?host.getAnimations({subtree:true}).filter(function(a){
+        const de=a.effect&&a.effect.target;
+        return (de===el&&a.transitionProperty==="transform")||(de===back&&a.transitionProperty==="opacity");
+      }):[];
+      if(!quedan.length){ acaba(); return; }
+      const tope=closeTimer.current=setTimeout(acaba,600);
+      // Desmontada o reabierta mientras tanto: el tope ya no es el suyo y no cierra nada.
+      const pintado=function(){ if(closeTimer.current===tope) acaba(); };
+      Promise.allSettled(quedan.map(function(a){ return a.finished; })).then(function(){
+        requestAnimationFrame(function(){ requestAnimationFrame(pintado); });
+      });
     },ms);
   };
   const closeAnimated=function(done){ runClose(done,false); };
@@ -2950,7 +2987,9 @@ function McCal({value, onPick, soloMes, rango, min, testid}){
   const r0=rango&&rango.desde||"", r1=rango&&rango.hasta||"";
   // Deslizar: el dedo manda solo si el gesto sale horizontal; vertical, es scroll de la página.
   const gestos={
-    onPointerDown:function(e){ if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
+    // Un dedo que vuelve a bajar es un gesto nuevo: su click es un toque de verdad. Sin esto, tocar un día en los
+    // 350 ms tras deslizar se tragaba y el día no se elegía (rojo de beta 307, «Hasta» se quedaba en «Desde», 20/12).
+    onPointerDown:function(e){ gest.last=0; if(e.button!=null&&e.button!==0) return; gest.current={x:e.clientX,y:e.clientY,id:e.pointerId,h:false}; },
     onPointerMove:function(e){
       const g=gest.current; if(!g||g.id!==e.pointerId||g.h) return;
       const mx=e.clientX-g.x, my=e.clientY-g.y;
@@ -3684,8 +3723,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
     return React.createElement("div",{className:"v4-ficha-kbfold"+(cls?" "+cls:""),"aria-hidden":kb?"true":null,inert:kb?"":undefined},
       React.createElement("div",{className:"v4-ficha-kbfold-in"},hijo));
   };
-  // Con las categorías delante, el pago queda pegado al numérico y se va con él (`abajo`, shell.html).
-  const metaBlock=React.createElement(React.Fragment,{key:"meta"},pliega(catsFirst?"abajo":null,payRow),afterMeta||null);
+  // El pago se pliega con el numérico, al ritmo con que sube la hoja (`abajo`, shell.html).
+  const metaBlock=React.createElement(React.Fragment,{key:"meta"},pliega("abajo",payRow),afterMeta||null);
   // Apuntar y la ficha, la misma cabecera: «CATEGORÍA … Todas ›» (antes Apuntar llevaba una baldosa «Más»).
   const todasBtn=function(cls,hijos){
     return React.createElement("button",{type:"button",className:cls,"data-testid":(testPrefix||"expense")+"-cat-more",onClick:onAllCategories},hijos);
@@ -3728,7 +3767,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
           React.createElement("button",{type:"button",className:"v4-seg-btn"+(!isIn?" on":""),onClick:function(){ if(isIn) mcTickHaptic(); onKind("gasto"); }},t("v4_gasto")),
           React.createElement("button",{type:"button",className:"v4-seg-btn"+(isIn?" on":""),onClick:function(){ if(!isIn) mcTickHaptic(); onKind("ingreso"); }},t("v4_ingreso"))),
         // La fecha se cambia aquí: la píldora 📅 repetía lo mismo con otras mayúsculas (DIS-03/04).
-        React.createElement("button",{type:"button",className:"v4-ficha-date","data-testid":(testPrefix||"expense")+"-date",onClick:onDate},dateLabel))),
+        // La mayúscula va en el texto: `capitalize` subía cada palabra y en catalán salía «Dv., 18 De Set.».
+        React.createElement("button",{type:"button",className:"v4-ficha-date","data-testid":(testPrefix||"expense")+"-date",onClick:onDate},pr6Cap(dateLabel)))),
       React.createElement("div",{className:"v4-ficha-amount-row"},
         React.createElement("button",{type:"button",className:"v4-ficha-amount v4-apuntar-amt serif num"+(amountEmpty?" empty":""),
           "aria-label":t("f_amount_aria"),"aria-expanded":plegado&&!locked?!!numpadOpen:null,onClick:locked?onLocked:(onAmount||undefined)},amount),

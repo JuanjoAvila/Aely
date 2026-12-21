@@ -1073,7 +1073,7 @@ function brkApiSnapshot(res){
    clave + semilla TOTP cifradas en el Keystore para volver a entrar solo. Aquí solo llega la cartera
    en bruto (`update` + `info` de DEGIRO) y se convierte en lo mismo que sale de un fichero, así la
    tarjeta, la vista previa y `brkApiAuto` son las de IBKR/Kraken. Nada pasa por el servidor. */
-function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?p:null; }catch(e){ return null; } }
+function dgBridge(){ try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.Degiro; return p&&typeof p.sync==="function"?(typeof brkPuente==="function"?brkPuente("dg",p):p):null; }catch(e){ return null; } }
 var DG_CODE={ totp:"dg_totp", inapp:"dg_inapp", rejected:"dg_rejected", captcha:"dg_captcha", waf:"rate", bad_input:"dg_input", expired:"expired", no_creds:"expired" };
 function dgCode(o){ return DG_CODE[o]||"dg_net"; }
 /** Estado del móvil → una fila como las de `broker_links`, para que `brkApiEstado` diga lo mismo:

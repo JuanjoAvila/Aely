@@ -19,6 +19,7 @@ test("alta sin sesión: la hoja pide revisar el correo y no manda captcha", asyn
   await page.getByRole("button", { name: /Crear cuenta nueva|Create a new account|Crea un compte nou/ }).click();
   await page.locator('input[type="email"]').fill("alta@example.invalid");
   await page.locator('input[type="password"]').fill("una-clave-de-prueba-larga");
+  await page.getByTestId("auth-accept").locator('input[type="checkbox"]').check(); // obligatoria desde 12/12
   await page.getByRole("button", { name: /^(Crear cuenta|Create account|Crea un compte)$/ }).click();
   const hoja = page.getByTestId("auth-mail");
   await expect(hoja).toBeVisible({ timeout: 10_000 });

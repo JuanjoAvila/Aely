@@ -175,7 +175,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const stale=!!a.balanceStale||(!!a._obKey&&!!a.stale)||staleAge>48*60*60*1000;
   const staleDay=stale&&balanceDate?new Date(balanceDate).toLocaleDateString(loc(),staleAge>6*24*60*60*1000?{day:"numeric",month:"short"}:{weekday:"long"}):"";
   return ReactDOM.createPortal(
-    React.createElement("div",{className:"v4-sheet-back",onClick:cerrar},
+    React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); },style:{maxHeight:"calc(88dvh / var(--zoom,1))"}}, swipe.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
         React.createElement("div",{className:"v4-account-head"},
@@ -366,6 +366,161 @@ function mcTrozos(partes, cls){
       return React.createElement(React.Fragment,{key:i}, i>0?" ":null,
         React.createElement("span",{className:String(p).length<=22?"mc-pt":null}, p+(i<ps.length-1?" ·":"")));
     }));
+}
+// Los recibos se asignan por entidad. Nunca se elige una por defecto ni se da
+// de alta otra base para el mismo banco (tampoco si acaba de llegar por sync).
+function entidadParaRecibos(k){
+  return Object.prototype.hasOwnProperty.call(ENT,k)&&!["efectivo","familia","degiro","ibkr","kraken"].includes(k);
+}
+function bancosParaAlta(s){
+  const usadas=(s.accounts||[]).concat(s.obAccounts||[]);
+  return Object.keys(ENT).filter(function(k){
+    return entidadParaRecibos(k)&&!saldoLoMandaPuenteNativo(s,k)&&
+      !usadas.some(function(a){ return a.ent===k; });
+  });
+}
+function AltaCuentaManual({state,set,onClose}){
+  const [ent,setEnt]=useState(""), [raw,setRaw]=useState(""), [nombre,setNombre]=useState("");
+  const closer=useRef(null), guardando=useRef(false);
+  const bancos=bancosParaAlta(state).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
+  const falta=!!ent&&bancos.indexOf(ent)<0;
+  const txt=raw.trim(), saldo=Number(txt.replace(",","."));
+  const valido=/^-?(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(txt)&&Number.isSafeInteger(Math.round(saldo*100));
+  const listo=!!ent&&!falta&&valido;
+  const guardar=function(e){
+    e.preventDefault();
+    if(!listo||guardando.current) return;
+    guardando.current=true;
+    const id=uid();
+    set(function(s){
+      if(s._historyOwner!==state._historyOwner||bancosParaAlta(s).indexOf(ent)<0) return s;
+      // La primera sirve para el día a día y los recibos. Una segunda no le
+      // quita el gasto diario. Un gasto anterior ya está en el saldo de hoy.
+      const diaria=!(s.accounts||[]).some(accDaily);
+      const a={id:id,ent:ent,name:nombre.trim()||ENT[ent].label,role:diaria?"ambos":"fijos",spendFrom:diaria,value:0};
+      // La lectura ya ancla el saldo. En la primera sesión, impedir que la
+      // migración de v3.50 lo vuelva a ajustar al abrir. No marcar buildEmpty:
+      // también se usa como plantilla al leer carteras antiguas de la nube.
+      const alta=Object.assign({},s,{accounts:(s.accounts||[]).concat([a]),_dynBalAnchored:true});
+      return manualBalanceWrite(alta,[{id:id,typed:saldo,expected:manualBalanceTarget(a)}]);
+    });
+    closer.current();
+  };
+  return React.createElement(PlanEditSheet,{title:t("ac_add_manual"),onClose:onClose,closer:closer},
+    React.createElement("form",{className:"add-form","data-testid":"manual-account",onSubmit:guardar},
+      React.createElement("div",{className:"hint"},t("ac_manual_help")),
+      React.createElement("label",null,t("ap_bank"),
+        React.createElement("select",{className:"af-in",value:falta?"":ent,onChange:function(e){ setEnt(e.target.value); }},
+          React.createElement("option",{value:"",disabled:true},t("ac_choose_bank")),
+          bancos.map(function(k){ return React.createElement("option",{key:k,value:k},ENT[k].label); }))),
+      falta&&React.createElement("div",{role:"alert"},t("plan_edit_changed")),
+      React.createElement("label",null,t("ac_manual_name"),
+        React.createElement("input",{className:"af-in",maxLength:60,autoComplete:"off",value:nombre,onChange:function(e){ setNombre(e.target.value); }})),
+      React.createElement("label",null,t("ac_manual_amount"),
+        React.createElement("input",{className:"af-in",inputMode:"decimal",autoComplete:"off",value:raw,
+          "aria-invalid":!!txt&&!valido,onChange:function(e){ setRaw(e.target.value); }})),
+      !!txt&&!valido&&React.createElement("div",{role:"alert"},t("ac_manual_bad")),
+      React.createElement("button",{type:"submit",className:"btn btn-primary btn-block","data-act":"manual-save",disabled:!listo},t("save")),
+      React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"manual-cancel",onClick:function(){ closer.current(); }},t("gl_cancel"))));
+}
+// El recibo apunta a una entidad, no a un IBAN. Con dos cuentas (incluso
+// del mismo banco) no sabemos cuál quería. El efectivo nunca domicilia.
+function propuestaRecibos(s){
+  const fijos=s.fixed||[];
+  if(!fijos.some(function(f){ return f.account==="sin_banco"; })) return null;
+  const cuentas=(s.accounts||[]).filter(function(a){ return !isEfectivoEnt(a); });
+  const extras=s.obAccounts||[];
+  if(cuentas.length+extras.length!==1) return null;
+  const a=cuentas[0]||extras[0], ob=!!extras.length;
+  if(!entidadParaRecibos(a.ent)||accInversion(a)) return null;
+  const diaria=!ob&&accRole(a)==="diario";
+  if(ob?(!a.key||a.stale||toEurAmt(a.value,a.cur||"EUR",s)==null):(!a.id||(!accFixed(a)&&!diaria))) return null;
+  if(diaria&&s.accounts.some(function(b){ return b!==a&&(b.id===a.id||accDaily(b)); })) return null;
+  const vistos=new Set(), repetidos=new Set();
+  fijos.forEach(function(f){ if(vistos.has(f.id)) repetidos.add(f.id); vistos.add(f.id); });
+  const recibos=fijos.filter(function(f){
+    return f.account==="sin_banco"&&f.id&&f.name&&!repetidos.has(f.id)&&!planSyncConflict(s,"fixed",f.id);
+  });
+  if(!recibos.length) return null;
+  const banco=entOf(a.ent).label, nombre=ob?((s.obLabels||{})[a.key]||niceObName(a)):a.name;
+  // La persona confirma una foto del recibo, también de los plazos y del
+  // importe excepcional. Otro dispositivo puede cambiarlos mientras la lee.
+  return {owner:s._historyOwner,ob:ob,diaria:diaria,id:ob?a.key:a.id,ent:a.ent,label:nombre&&nombre!==banco?nombre+" · "+banco:banco,
+    mes:ymNow(),recibos:goalSyncCopy(recibos)};
+}
+function pasarRecibos(s,foto,elegidos,id){
+  // Volver a comprobar dentro del updater: otro móvil puede editar el importe,
+  // borrar la cuenta o traer otra mientras se está leyendo la confirmación.
+  if(!elegidos.length||!goalSyncEqual(foto,propuestaRecibos(s))) return s;
+  if(!elegidos.every(function(f){ return foto.recibos.indexOf(f)>=0; })) return s;
+  let base=foto.ob?promoteObAccount(s,null,foto.id,"fijos",id):s;
+  if(foto.ob&&base===s) return s;
+  if(foto.diaria){
+    // Añadir recibos conserva el uso diario. Calcular con el saldo vigente
+    // al confirmar, incluso si se apuntó un gasto mientras estaba abierta.
+    const t=insumosSaldoGasto(s);
+    base=applyAccountRole(s,{...t,roundupThisMonth:t.roundup,monthlyInvestThisMonth:t.monthlyInvest},foto.id,"ambos");
+  }
+  const hoy=madridYmdParts(Date.now());
+  const editado=elegidos.reduce(function(st,f){
+    return fixedEditarRecibo(st,f.id,{account:foto.ent},"desde",hoy.y,hoy.m,hoy.d);
+  },base);
+  // El saldo que acaba de introducir o traer el banco YA es el de hoy.
+  // La primera promoción de una vinculada también deja su base anclada.
+  return Object.assign({},conSaldoMostrado(base,editado),{_dynBalAnchored:true});
+}
+function RecibosSinBanco({state,set}){
+  const [foto,setFoto]=useState(null), [omitidos,setOmitidos]=useState([]);
+  const closer=useRef(null), enviado=useRef(false);
+  const actual=propuestaRecibos(state);
+  if(!actual&&!foto) return null;
+  const abrir=function(){
+    enviado.current=false;
+    setOmitidos([]);
+    setFoto(actual);
+  };
+  const cambio=foto&&!goalSyncEqual(foto,actual);
+  const elegidos=foto?foto.recibos.filter(function(f){ return omitidos.indexOf(f.id)<0; }):[];
+  const confirmar=function(){
+    if(enviado.current||cambio||!elegidos.length) return;
+    enviado.current=true;
+    const id=foto.ob?uid():null;
+    set(function(s){ return pasarRecibos(s,foto,elegidos,id); });
+    closer.current();
+  };
+  return React.createElement(React.Fragment,null,
+    actual&&React.createElement("div",{className:"v4-card","data-testid":"bills-unassigned",style:{marginTop:12,overflowWrap:"anywhere"}},
+      React.createElement("div",null,tf("ac_bills_to",{bank:actual.label})),
+      React.createElement("button",{type:"button",className:"v4-link-mini",onClick:abrir},t("ac_bills_review"))),
+    foto&&React.createElement(PlanEditSheet,{title:t("ac_bills_review"),closer:closer,onClose:function(){ setFoto(null); }},
+      React.createElement("div",{className:"add-form","data-testid":"bills-to-account",style:{overflowWrap:"anywhere"}},
+        cambio&&!enviado.current?React.createElement("div",{role:"alert"},t("plan_edit_changed")):
+        React.createElement(React.Fragment,null,
+          React.createElement("strong",null,t("sv_sin_banco")+" → "+foto.label),
+          React.createElement("div",{className:"hint"},t("ac_bills_info"),foto.ob||foto.diaria?" "+t("ac_bills_role"):""),
+          foto.recibos.map(function(f){
+            const on=omitidos.indexOf(f.id)<0;
+            // Enseñar el cargo desde el mes actual. Un anual puede tener
+            // plazos distintos. Respetar «Solo este mes», pausas y pruebas.
+            let fecha="", cargo=f.bankAmount||f.amount;
+            for(let i=foto.mes;i<foto.mes+12;i++){
+              const m=i%12+1, y=Math.floor(i/12);
+              if(!occursIn(f,m,y)||fixedSinCobroIn(f,y,m)) continue;
+              const dia=dayIn(f,m,y);
+              fecha=(dia?tf("pr6_dia",{d:dia})+" · ":"")+monthShort(m-1)+" "+y;
+              cargo=fixedBancoIn(f,m,y);
+              break;
+            }
+            return React.createElement("label",{key:f.id,style:{display:"flex",alignItems:"center",gap:12,minHeight:44,fontSize:15,color:"var(--text)"}},
+              React.createElement("input",{type:"checkbox",checked:on,style:{width:20,height:20,accentColor:"var(--mint)"},onChange:function(){
+                setOmitidos(function(o){ return on?o.concat([f.id]):o.filter(function(id){ return id!==f.id; }); });
+              }}),
+              React.createElement("span",{style:{flex:1,minWidth:0}},f.name,fecha?" · "+fecha:""),
+              React.createElement("span",{className:"num"},f.variable?"≈ ":"",eur(cargo)));
+          }),
+          React.createElement("button",{type:"button",className:"btn btn-primary btn-block","data-act":"bills-apply",disabled:!elegidos.length,onClick:confirmar},
+            tf("ac_bills_apply",{bank:foto.label}))),
+        React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-act":"bills-cancel",onClick:function(){ closer.current(); }},t("gl_cancel")))));
 }
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
@@ -562,7 +717,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
     const parseAmt=function(raw){ return Math.abs(parseFloat(String(raw==null?"":raw).replace(/\s/g,"").replace(",","."))||0); };
-    const doSaqueCajero=function(){
+    const doSaqueCajero=function(id){
       const banks=(state.accounts||[]).filter(function(a){ return a.ent && !isEfectivoEnt(a); });
       if(!banks.length){ toast("⚠ "+t("ef_need_bank")); return; }
       const bankChips=banks.map(function(a){ return { v:a.ent, label:entOf(a.ent).label }; });
@@ -576,19 +731,19 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
               if(raw==null) return;
               const amt=parseAmt(raw);
               if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
-              set(function(s){ return applySaqueCajero(s, ent, amt); });
+              set(function(s){ return applySaqueCajero(s, ent, amt, id); });
               toast(t("ef_cajero_done"));
             });
         });
     };
-    const doEntradaEfectivo=function(){
+    const doEntradaEfectivo=function(id){
       askText({ title:t("ef_in_title"), sub:t("ef_in_sub"), ph:"20", ok:t("ef_in_ok"),
         chips:[{v:10,label:"10 €"},{v:20,label:"20 €"},{v:50,label:"50 €"}] })
         .then(function(raw){
           if(raw==null) return;
           const amt=parseAmt(raw);
           if(!(amt>0)){ toast("⚠ "+t("g_invalid")); return; }
-          set(function(s){ return applyEntradaEfectivo(s, amt); });
+          set(function(s){ return applyEntradaEfectivo(s, amt, id); });
           toast(t("ef_in_done"));
         });
     };
@@ -674,7 +829,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
         saldoMostrado:function(a){ return a&&a._obKey?a.value:shownAcc(a); },
         sincronizada:function(a){ return !!(a&&a._obKey)||isSynced(a); },
         onBankSync:onBankSync, onReconnectBank:onReconnectBank, bankBusy:bankBusy,
-        onCajero:doSaqueCajero, onEntrada:doEntradaEfectivo
+        onCajero:function(){ doSaqueCajero(sheetCuenta.id); }, onEntrada:function(){ doEntradaEfectivo(sheetCuenta.id); }
       }),
       parte!=="cuentas" && (state.assets||[]).length>0 && React.createElement(React.Fragment,null,
         // El título solo cuando van juntos: en Cartera lo pone la cabecera del bloque (`titulo`), y repetirlo

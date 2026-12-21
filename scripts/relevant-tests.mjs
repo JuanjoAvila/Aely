@@ -25,6 +25,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UNIT_SHARDS } from "./unit-shards.mjs";
+import { E2E_PERF_SHARDS } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -45,6 +46,8 @@ export const CORE = [
   // Deciden qué unitarios corre cada trozo y si el promote/deploy se salta la suite: un fallo aquí
   // es un verde a medias, así que tocarlos pide la suite entera (y deja el plan «completo»).
   "scripts/unit-shards.mjs", "scripts/e2e-shards.mjs", "scripts/suite-verificada.mjs",
+  // El plazo de cada paso: si se rompe, un test colgado vuelve a dejar la suite muda sin decir cuál.
+  "scripts/paso-con-plazo.mjs",
   // Reparar el guardián de revisión tras un CI fallido no puede publicar la unión
   // pendiente sólo con Node y saltarse sus pantallas (publicador109, 8/10/2026).
   "tests/beta-veredictos.test.mjs",
@@ -73,9 +76,16 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
+  // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
+  // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.
+  ...["00-core", "04-tab-gastos", "08-motor-bank", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/subida-ob.spec.mjs", "e2e/sin-red-al-volver.spec.mjs"] })),
   // Alta con antiabuso (#826 fila 14): la hoja «revisa tu correo» (10 la pinta, 01 sus textos) y que
   // el captcha apagado (00) no mande token ni cargue Turnstile.
   ...["00-core", "01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-revisa-correo.spec.mjs"] })),
+  // Casilla de términos y privacidad del alta (lista de salida fila 5): sin marcar no se crea cuenta
+  // y los dos textos se abren dentro de la app (10 la pinta, 01 sus textos).
+  ...["01-i18n", "10-app-components"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/alta-terminos.spec.mjs"] })),
   // Lo que promete la política de privacidad (#826 filas 15 y 19): el interruptor de telemetría
   // (00 lo lee, 10 lo pinta en Ajustes, 01 sus textos) y que nada viaje a `categorize` sin permiso.
   ...["00-core", "01-i18n", "10-app-components", "04-tab-gastos"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/privacidad-consentimiento.spec.mjs"] })),
@@ -168,6 +178,10 @@ export const E2E_MAP = [
   { file: "src/modules/10-app-components.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/broker-api.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/broker-api.spec.mjs"] },
+  // El 429 en las fichas de bróker (s24, 13/12): la ficha en 06, `errTxt` y `cloud.*` en 00, el
+  // resumen de «Actualizar inversiones» en 11, la ficha que las monta en 10 y los textos en 01.
+  ...["00-core", "01-i18n", "06-sync-brokers", "10-app-components", "11-app-main"]
+    .map(function(m){ return { file: "src/modules/" + m + ".js", specs: ["e2e/broker-429.spec.mjs"] }; }),
   // Aviso de datos viejos de inversión (29/11): la fecha sale de `invDatosAtMs` (00) y la pintan
   // Metas (18, con el cálculo en 09) y Cartera (06). Los casos viven en metas-basico y cartera-inversiones.
   { file: "src/modules/00-core.js", specs: ["e2e/metas-basico.spec.mjs", "e2e/cartera-inversiones.spec.mjs"] },
@@ -341,6 +355,14 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-velo-fundido.spec.mjs"] },
+  // Filtros, Aportar, aviso de sincronizar, Conectar bróker y ficha de cuenta: tocar fuera baja la hoja, no la quita.
+  { file: "src/shell.html", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/06-sync-brokers.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/hojas-cierre-fondo.spec.mjs"] },
   // Un compartido enseña tu parte en «Tus recibos» y arriba de Editar, también con el mes pagado entero
   // antes de compartirlo congelado en `soloMes` (feedback 2026-11-28).
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-dividido.spec.mjs"] },
@@ -617,7 +639,10 @@ export const E2E_MAP = [
   // SEG-10 (ronda F): Hogar con y sin la 0028, regenerar el código y quitar a un miembro.
   { file: "src/modules/13-hogar.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Hoja «Compartir cartera» de Ajustes (P4): la monta el cajón de Ajustes; su e2e de WebKit va en E2E_IOS.
-  { file: "src/modules/19-compartir-datos.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
+  // Desde i307 la hoja va aparte (src/lazy): `compartir-perezoso` la abre con y sin red.
+  ...["src/modules/19-compartir-datos.js", "src/lazy/compartir-datos.js", "src/modules/15-import-hoja.js", "public/sw.js"].map((file) => ({ file, specs: ["e2e/diseno-240-plan-ajustes.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
+  // Conversor de monedas (i307): también va aparte; `compartir-perezoso` lo abre sin red y `divisas-sin-cambio` hace cuentas.
+  { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -658,8 +683,17 @@ export const E2E_MAP = [
   { file: "src/modules/11-app-main.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/gastos-inversion-gris.spec.mjs"] },
   {file:"src/modules/16-help-assistant.js",specs:["e2e/help-assistant.spec.mjs","e2e/help-preguntar-borde.spec.mjs"]},
+  // Fecha de Apuntar y de las copias con una sola mayúscula, y «Pregúntame» con la cifra de Inicio: se mira lo pintado.
+  ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/10-app-components.js", "src/modules/14-v4-screens.js",
+    "src/modules/16-help-assistant.js", "src/shell.html"].map(function (file) { return { file, specs: ["e2e/fecha-y-cifra-pintadas.spec.mjs"] }; }),
+  // Órdenes en «Pregúntame» (#938): intérprete y ejecutor diferidos, y lo que la app les deja (hoja, `set`,
+  // `setCat`, la tarjeta de askConfirm y quién tapa a quién en el shell).
+  ...["src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js", "src/modules/16-help-assistant.js", "src/modules/11-app-main.js",
+    "src/modules/04-tab-gastos.js", "src/modules/05-dialogs-inv.js", "src/modules/08-motor-bank.js", "src/modules/01-i18n.js", "src/shell.html"]
+    .map(function (file) { return { file, specs: ["e2e/asistente-ordenes.spec.mjs", "e2e/help-assistant.spec.mjs"] }; }),
   // App vacía (08/12/2026): el vacío de Inicio, Gastos, Plan, Cartera y Apuntar, y que con datos no cambia nada.
   ...["02-ui-shared", "03-tab-dash", "04-tab-gastos", "14-v4-screens", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/app-vacia.spec.mjs"] })),
+  ...["02-ui-shared", "03-tab-dash", "10-app-components", "11-app-main", "14-v4-screens"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/primer-dia.spec.mjs"] })),
   // Menores de diseño de Inicio (235): «?» y enlaces de 44 px, movimientos planos, fila de metas,
   // iniciales únicas (Inicio, Perfil, Ajustes), letra de «Pregúntame» y la primera cuenta en vacío.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
@@ -865,7 +899,7 @@ export const E2E_MAP = [
     "e2e/plan-scroll-lento.spec.mjs",
     "e2e/cartera-parte-mia.spec.mjs",
   ] },
-  { file: "src/modules/15-import-hoja.js", specs: ["e2e/import-hoja.spec.mjs", "e2e/import-docx-pdf.spec.mjs"] },
+  ...["src/modules/15-import-hoja.js", "src/lazy/import-hoja.js"].map((file) => ({ file, specs: ["e2e/import-hoja.spec.mjs", "e2e/import-docx-pdf.spec.mjs"] })),
   // Sesión de bróker caducada (29/11): estado en 06, la píldora en 02, dónde va en 14 y 07, quién
   // la enciende en 11, la ficha a la que lleva en 10, los textos en 01 y el estilo en el shell.
   ...["01-i18n", "02-ui-shared", "06-sync-brokers", "07-tab-patri-fijos", "10-app-components", "11-app-main", "14-v4-screens"]
@@ -876,9 +910,14 @@ export const E2E_MAP = [
 /** Specs que no son de una pantalla: persistencia, swipes, frames. Si se toca CUALQUIER
  *  módulo de src (no el núcleo: ese ya dispara todo), van con el recorte. */
 export const CROSSCUTTING = [
+  // Otra cuenta en el mismo móvil (13/12): el dinero de una no se ve ni sube en la otra, venga de donde venga el cambio.
+  "e2e/otra-cuenta.spec.mjs",
   /* Reposo tras cargar (14/11): dos filas de saldo con la misma clave dejaban la app renderizando
      sin parar. Un bucle así puede nacer en cualquier módulo, no en una pantalla. */
   "e2e/saldos-sin-bucle.spec.mjs",
+  /* Diccionarios fuera del index (recorte-lang 12/12): si es.json no llega sin red, TODA la app
+     sale en claves crudas. Lo rompe el SW, el arranque o cualquier t() al cargar un módulo. */
+  "e2e/arranque-offline-idiomas.spec.mjs",
   "e2e/tr-monthly-invest-confirm.spec.mjs",
   "e2e/inicio-mes-futuro.spec.mjs",
   "e2e/backclose-handover.spec.mjs", "e2e/botnav-indicador.spec.mjs",
@@ -889,6 +928,7 @@ export const CROSSCUTTING = [
   "e2e/movilidad-categorias.spec.mjs",
   "e2e/categoria-coche.spec.mjs",
   "e2e/categorias-794.spec.mjs",
+  "e2e/categoria-belleza.spec.mjs",
   "e2e/subcategorias-817.spec.mjs",
   "e2e/f860d-catalogo.spec.mjs",
   "e2e/divisas-sin-cambio.spec.mjs",
@@ -971,13 +1011,17 @@ const STEPS_SUPABASE = [
   "sec02-edge-limits-replay",
   "prod117-edge-compat",
   "help-assistant", "guard-privacy", "edge-sintaxis", "presupuesto-servidor", "cuotas-deudas", "meta-aportacion", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo",
-  "month-window", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
+  "month-window", "fecha-icu72", "wallet-notis", "ingest-classify", "ingest-identity", "ingest-handler", "ingest-atajos-ios", "ingest-native-slots", "ingest-native-phase1", "divisa-original", "presupuesto-rendimiento",
   "grants-migraciones", "rls-cobertura", "aislamiento-dos-usuarios", "entrada-edge", "h2-account-phases", "h2-account-identity", "bank-sync-paging", "bank-freno", "bank-rate-contracts", "bank-callback-state", "bank-confirm", "bank-rate-client", "bank-download-incomplete", "bank-sync-progreso", "bank-sync-acuse", "bank-reconnect", "bank-revoke-callback-race", "tr-open-banking", "myinvestor-sync-outcomes", "myinvestor-keepalive",
   "categorize-limitador", "categorize-handler",
   // Plazos de retención: migración 0034 + docs/RETENCION.md + privacy (2/12/2026).
   "retencion",
+  // Borrar cuenta se lleva toda tabla con user_id (cascada + Edge), fila 17 de salida (12/12).
+  "cascada-borrado",
   // Cruza los códigos cerrados de las Edge de brókers con los textos de la app (19/11).
   "broker-api",
+  // Aislamiento RLS estático de supabase/migrations (vender, 12/12).
+  "rls-aislamiento",
 ];
 
 /* Specs de WebKit a tamaño de iPhone (`e2e-ios/`, playwright.ios.config.mjs). Hoy NO los corre la CI:
@@ -985,6 +1029,7 @@ const STEPS_SUPABASE = [
    apunte, igual que E2E_MAP con `e2e/`, y tests/relevant-tests.test.mjs falla si hay uno sin apuntar
    o una línea que ya no existe (03/12: un spec nuevo en e2e-ios/ no hacía saltar nada). */
 export const E2E_IOS = [
+  "e2e-ios/ios-nativa.spec.mjs",
   "e2e-ios/dos-moviles-webkit.spec.mjs",
   "e2e-ios/humo-iphone.spec.mjs",
   "e2e-ios/ipad-columna.spec.mjs",
@@ -1145,7 +1190,9 @@ export function planFromFiles(files) {
 /* 8 → 7 (3/12/2026): Actions deja 20 jobs a la vez en la cuenta. Con beta + 3 unit + 8 beta-sources +
    8 e2e + rendimiento eran 21 y uno esperaba a que acabase otro (run 46990970310: el e2e 8/8 salió a
    los 7 min y fue el más tardío). Con 4 workers por máquina (argsWorkersE2E) 7 trozos bastan. */
-export const E2E_SHARDS = 7;
+/* 7 → 6 (12/12/2026): esa máquina la usa el segundo trozo de rendimiento (E2E_PERF_SHARDS), que era
+   el suelo de la CI. Siguen siendo 19 a la vez, con uno de margen. */
+export const E2E_SHARDS = 6;
 // 4 → 8 (1/12/2026): con 4, el trozo más lento de un plan completo llegaba a 36 min (run 45759256790)
 // y era el cuello de toda la CI de beta. Los unitarios van en UNIT_SHARDS trozos (scripts/unit-shards.mjs).
 export const BETA_SOURCES_SHARDS = 8;
@@ -1165,7 +1212,9 @@ export function ciJobs(plan, specsEnDisco) {
     const count = plan.e2e === "all" || !plan.e2e ? specsEnDisco : plan.e2e.length;
     const n = Math.min(E2E_SHARDS, Math.max(1, Math.ceil(count / 12)));
     for (let i = 1; i <= n; i++) e2e.push({ part: "e2e", shard: i + "/" + n });
-    e2e.push({ part: "e2e-perf", shard: "" });
+    // Un plan acotado trae como mucho un par de specs de rendimiento: una máquina basta.
+    if (plan.e2e === "all" || !plan.e2e) for (let i = 1; i <= E2E_PERF_SHARDS; i++) e2e.push({ part: "e2e-perf", shard: i + "/" + E2E_PERF_SHARDS });
+    else e2e.push({ part: "e2e-perf", shard: "" });
   }
   const bs = betaSources ? Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_SHARDS) : [];
   const unitShards = unit ? Array.from({ length: UNIT_SHARDS }, (_, i) => (i + 1) + "/" + UNIT_SHARDS) : [];
@@ -1178,6 +1227,34 @@ export function filesFromGit(before, sha) {
   const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
   if (r.status !== 0) return null;
   return r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+}
+
+/**
+ * CON QUÉ SE COMPARA EL PUSH: el último run de beta.yml en verde que sea ancestro de `sha`. Antes era
+ * `event.before` (el push anterior), y si ese push había salido rojo el siguiente se saltaba sus e2e,
+ * salía verde y publicaba con el rojo tapado (13/12/2026, runs 49108004142 → 49109899805). Ante
+ * cualquier duda (API, permisos, un commit que no está en el clon) no hay base y corre la suite entera.
+ * @returns {Promise<{base: string|null, motivo: string}>}
+ */
+export async function baseVerde({ sha, before, repo, token, api = "https://api.github.com" }) {
+  try {
+    const r = await fetch(api + "/repos/" + repo + "/actions/workflows/beta.yml/runs?branch=beta&status=success&per_page=50", {
+      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+      signal: AbortSignal.timeout(30000),
+    });
+    if (!r.ok) throw new Error("API de Actions HTTP " + r.status);
+    for (const run of (await r.json()).workflow_runs) {
+      if (run.conclusion !== "success" || run.head_branch !== "beta") continue;
+      const g = spawnSync("git", ["merge-base", "--is-ancestor", run.head_sha, sha], { cwd: root, encoding: "utf8" });
+      if (g.status === 1) continue; // beta se reescribió: ese verde no está en esta historia
+      if (g.status !== 0) throw new Error("git no puede comparar con " + run.head_sha);
+      return { base: run.head_sha, motivo: "último verde de beta, run " + run.id +
+        (run.head_sha === before ? " (el push anterior)" : " (el push anterior, " + (before || "").slice(0, 9) + ", no tiene run verde)") };
+    }
+    return { base: null, motivo: "ningún run verde de beta es ancestro" };
+  } catch (e) {
+    return { base: null, motivo: String(e && e.message || e) };
+  }
 }
 
 function parseArgv(argv) {
@@ -1209,6 +1286,7 @@ const invoked = process.argv[1] ? path.resolve(process.argv[1]) : "";
 if (self.toLowerCase() === invoked.toLowerCase()) {
   const opt = parseArgv(process.argv.slice(2));
   let files = opt.files;
+  let sinDiff = "no hay diff (rama nueva o git falló): suite entera";
   if (opt.ci) {
     const event = process.env.GITHUB_EVENT_NAME || "";
     const before = process.env.GITHUB_EVENT_BEFORE || "";
@@ -1216,14 +1294,17 @@ if (self.toLowerCase() === invoked.toLowerCase()) {
     if (event !== "push") {
       files = null;
     } else {
-      files = filesFromGit(before, sha);
+      const b = await baseVerde({ sha, before, repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, api: process.env.GITHUB_API_URL });
+      if (b.base) console.log("base: " + b.base.slice(0, 9) + " · " + b.motivo);
+      else sinDiff = "sin base verde (" + b.motivo.replace(/\s+/g, " ") + "): suite entera";
+      files = filesFromGit(b.base, sha);
     }
   } else if (opt.git && !files.length) {
     files = filesFromGit("HEAD~1");
   }
   const plan = files ? planFromFiles(files) : full(opt.ci && (process.env.GITHUB_EVENT_NAME || "") !== "push"
     ? "workflow_dispatch / no es un push: suite entera"
-    : "no hay diff (rama nueva o git falló): suite entera");
+    : sinDiff);
   printPlan(plan);
   const outPath = path.join(root, opt.write);
   fs.writeFileSync(outPath, JSON.stringify(plan, null, 2));

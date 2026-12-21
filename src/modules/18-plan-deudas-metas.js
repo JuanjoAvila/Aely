@@ -90,9 +90,14 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
+    const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto:0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
-        r.presupuesto==null?null:rptKv(t("rpt_presupuesto"),rptC(r.presupuesto)),
+        /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
+           justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
+        apartado>0?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
+        apartado>0?rptKv(t("rpt_apartado"),"−"+rptC(apartado),"apartado"):null,
+        r.presupuesto==null?null:rptKv(apartado>0?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
         r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
   }
   if(vista==="aho"){
@@ -346,6 +351,8 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
   const fila=function(d,tipo){
     const day=cleanDay(dayOf(d)), li=debtLeftInfo(d), fin=finDe(d.id), x=porId[d.id];
     const desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
+    // Una financiación que aún no ha empezado se cobra por primera vez en el mes de su ancla: con el de hoy salía «01 DIC» y la cuota era en enero (13/12/2026).
+    const mesFila=d.months!=null&&typeof d.asOf==="number"&&d.asOf>ymNow()?d.asOf%12:hoy.m-1;
     let sub, subCls="", subTest, l, amCls=tipo==="hecha"?"q":"";
     if(day==null&&tipo!=="otra"&&tipo!=="cero"){ sub=t("rpt_d_falta_dia"); subCls="go"; }
     else if(tipo==="pend"&&x&&x.parcial){ sub=pr6ParcialPartes(x.parcial).join(" · "); subTest="debt-parcial"; }
@@ -353,7 +360,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     else if(tipo==="cero") sub=t(d.settledAt?"db_settled":"db_est_zero");
     else sub=tipo==="hecha"?(day?tf("rpt_d_dia_acaba",{d:day,m:fin!=null?rptMes(fin):"—"}):rptFinTexto(fin,li&&li.n)):(fin!=null?rptFinTexto(fin,li&&li.n):(li?tf("db_left_count",{n:li.n,tot:li.tot}):""));
     if(tipo==="hecha") l=React.createElement("div",{style:{display:"grid",placeItems:"center",color:"var(--mint-ink,var(--mint))"}},rptIcon("check",22));
-    else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(hoy.m-1).toLowerCase());
+    else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(mesFila).toLowerCase());
     const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial?x.faltaC:x.c;
     return React.createElement(RptFila,{key:d.id,nombre:d.name,punto:React.createElement(PlanConflictDot,{record:planSyncConflict(state,"debts",d.id)}),l:l,sub:sub,subCls:subCls,subTest:subTest,am:rptC(importe),amCls:amCls,onClick:function(){ h.abrir(d); },attrs:{"data-debt-id":d.id,"data-act":"debt-open"}});
   };

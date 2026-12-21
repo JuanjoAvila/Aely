@@ -482,3 +482,28 @@ Deno.test("candidato con el interruptor apagado: no afirma cortar esas 30 fetche
   ]);
   assertEquals(hits.length, 30);
 });
+
+// s18 (13/12, AMENAZAS fila 8)
+const crudo = (body?: string) => new Request("https://example.test/prices", {
+  method: "POST", headers: { "Authorization": "Bearer fake" }, ...(body === undefined ? {} : { body }),
+});
+
+Deno.test("s18: cuerpo raro → 400 sin gastar fetch", async () => {
+  for (const b of ["{", "null", "[]", "5", '"x"', '{"symbols":"NVDA"}', '{"symbols":{}}']) {
+    const hits: Hit[] = [];
+    assertEquals((await handlePrices(crudo(b), candidateDeps(hits))).status, 400);
+    assertEquals(hits.length, 0);
+  }
+});
+
+Deno.test("s18: un símbolo que no es texto se ignora, no tumba la función", async () => {
+  const res = await handlePrices(crudo('{"symbols":[{"toString":1},null,"NVDA"]}'), candidateDeps([]));
+  assertEquals(res.status, 200);
+  assertEquals(Object.keys((await res.json()).prices).join(), "NVDA");
+});
+
+Deno.test("s18: sin cuerpo o sin symbols siguen valiendo los de siempre", async () => {
+  for (const b of [undefined, "", "{}", '{"symbols":null}', '{"symbols":[]}']) {
+    assertEquals((await handlePrices(crudo(b), candidateDeps([]))).status, 200);
+  }
+});

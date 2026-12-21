@@ -1,0 +1,349 @@
+name: iOS build (.ipa sin firmar y simulador de iPad)
+
+# Saca la app nativa SIN firmar: un .ipa para dispositivo real y capturas en un simulador de
+# iPad. No firma, no publica y no usa ningún secret (repo público): el .ipa lo firma el dueño
+# en su PC con su Apple ID gratuito. Escucha únicamente ramas `ios/**`: main y beta no lo disparan.
+on:
+  push:
+    branches: ['ios/**']
+    paths:
+      - 'ios/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/ios-build.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ipa:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      # Historia completa: `build-app` lee fuentes históricas de beta por su commit
+      # (`scripts/beta-revisions.mjs`); con el clon superficial el build muere antes de llegar a Xcode.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      # La CLI del repo es la 8 (plantilla SPM de Capacitor 8); el core y @capacitor/ios son 6,
+      # así que el paso de iOS usa la CLI 6. Aquí sí corre `pod install`.
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      # Sin firma a propósito: quien instala la firma con su propio Apple ID, y eso no puede
+      # vivir en un repo público. La versión visible en Ajustes del iPad sale de VERSION.
+      - name: xcodebuild (iphoneos, Release, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath ios/App/build/DerivedData \
+            MARKETING_VERSION="$(cat VERSION)" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          # El error va antes de las 60 últimas líneas: sin el grep, el log del .ipa no lo enseñaba.
+          tail -n 60 xcodebuild.log
+
+      # Cada comprobación corta el job: un .ipa de otra arquitectura no se instala, uno solo de
+      # iPhone se ve ampliado en el iPad, y un bundle con APP_VERSION "dev" deja la app sin
+      # actualizaciones para siempre (incidente 2026-07-25).
+      - name: Empaquetar el .ipa y comprobarlo
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Release-iphoneos/App.app
+          VERSION=$(cat VERSION)
+          test -d "$APP"
+          ARCH=$(lipo -archs "$APP/App")
+          echo "Arquitectura del binario: $ARCH"
+          [ "$ARCH" = "arm64" ]
+          FAMILIAS=$(plutil -extract UIDeviceFamily json -o - "$APP/Info.plist")
+          echo "Familias (1 = iPhone, 2 = iPad): $FAMILIAS"
+          [ "$FAMILIAS" = "[1,2]" ]
+          NATIVA=$(plutil -extract CFBundleShortVersionString raw -o - "$APP/Info.plist")
+          echo "Versión nativa: $NATIVA · identificador: $(plutil -extract CFBundleIdentifier raw -o - "$APP/Info.plist")"
+          [ "$NATIVA" = "$VERSION" ]
+          SELLO=$(grep -m 1 -o 'APP_VERSION: "[^"]*"' "$APP/public/index.html" | sort -u)
+          echo "Bundle web: $SELLO"
+          [ "$SELLO" = "APP_VERSION: \"$VERSION\"" ]
+          echo "Firma: $(codesign -dv "$APP" 2>&1 | head -n 1 || true)"
+          echo "Frameworks: $(ls "$APP/Frameworks" | tr '\n' ' ')"
+          IPA="Aely-$VERSION-sin-firmar.ipa"
+          mkdir Payload
+          ditto "$APP" Payload/App.app
+          zip -qry "$IPA" Payload
+          unzip -l "$IPA" | grep -E 'Payload/App\.app/(App|Info\.plist|public/index\.html)$'
+          echo "IPA: $IPA · $(stat -f %z "$IPA") bytes ($(du -h "$IPA" | cut -f1))"
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      # 30 días y no 7: la firma gratuita caduca cada semana y se renueva con este mismo fichero.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aely-ios-ipa
+          path: ${{ env.IPA }}
+          retention-days: 30
+          if-no-files-found: error
+
+  simulador:
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      - name: xcodebuild (iphonesimulator, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/App/build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          # El error va antes de las 60 últimas líneas: sin el grep, el log del .ipa no lo enseñaba.
+          tail -n 60 xcodebuild.log
+
+      - name: XCTest de avisos, vuelta del banco y vibración (simulador)
+        run: |
+          set -euo pipefail
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          # La imagen puede no traer un iPad con la versión menor exacta del SDK.
+          UDID=$(xcrun simctl list devices available -j | node -e '
+            const {devices}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+            const version=([major,minor=0])=>Number(major)*1000+Number(minor);
+            const sdk=version(process.argv[1].split("."));
+            let best=0, udid;
+            for(const [key,list] of Object.entries(devices)){
+              const os=key.split(".iOS-")[1];
+              if(!os) continue;
+              const v=version(os.split("-")), ipad=list.find(d=>d.name.startsWith("iPad"));
+              if(ipad && v>=15000 && v<=sdk && v>best){ best=v; udid=ipad.udid; }
+            }
+            if(!udid) throw Error("Falta un simulador de iPad compatible");
+            console.log(udid);
+          ' "$SDK")
+          test -n "$UDID"
+          RESULT="$RUNNER_TEMP/ReceiptTests.xcresult"
+          xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests -configuration Debug \
+            -destination "id=$UDID" -derivedDataPath ios/App/build/ReceiptTests \
+            -resultBundlePath "$RESULT" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+          xcrun xcresulttool get test-results summary --path "$RESULT" | node -e '
+            const {totalTestCount,passedTests}=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+            if(!(passedTests>0 && passedTests===totalTestCount)) throw Error("XCTest vacío o con casos sin pasar");
+            console.log("XCTest",passedTests);
+          '
+
+      - name: Comprimir App.app
+        run: |
+          APP=ios/App/build/DerivedData/Build/Products/Debug-iphonesimulator/App.app
+          test -d "$APP"
+          ditto -c -k --keepParent "$APP" Aely-simulador.zip
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aely-ios-simulador
+          path: Aely-simulador.zip
+          retention-days: 7
+          if-no-files-found: error
+
+      # Nadie del equipo tiene un Mac: estas capturas son la única forma de ver la nativa a
+      # tamaño iPad antes de que el dueño la instale.
+      - name: Simulador de iPad (instalar, abrir y capturar)
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Debug-iphonesimulator/App.app
+          # Los iPad del iOS con el que se ha compilado: la imagen trae varios iOS y uno más
+          # nuevo que el Xcode en uso puede no arrancar.
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          IPADS=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && /^ +iPad/')
+          [ -n "$IPADS" ] || IPADS=$(xcrun simctl list devices available | grep -E '^ +iPad')
+          echo "iOS $SDK"
+          echo "$IPADS"
+          # El iPad «a secas» es el tamaño más corriente; si la imagen no lo trae, vale cualquiera.
+          LINEA=$(echo "$IPADS" | grep -E '^ +iPad \(' | tail -n 1 || true)
+          [ -n "$LINEA" ] || LINEA=$(echo "$IPADS" | tail -n 1)
+          echo "Simulador elegido:$LINEA"
+          UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          xcrun simctl bootstatus "$UDID" -b
+          mkdir capturas
+          abrir_y_capturar() {
+            xcrun simctl install "$UDID" "$1"
+            PID=$(xcrun simctl launch "$UDID" com.micartera.app | awk '{print $NF}')
+            sleep 40
+            xcrun simctl io "$UDID" screenshot "$2"
+            # Si la app murió al arrancar, la captura es del escritorio del iPad y parecería buena.
+            ps -p "$PID" > /dev/null
+            xcrun simctl terminate "$UDID" com.micartera.app
+          }
+          abrir_y_capturar "$APP" capturas/ipad-vertical.png
+          # `simctl` no sabe girar el simulador. Una copia que solo admite horizontal obliga a la
+          # app a pintarse tumbada; la captura sale del panel, que siempre es vertical, y se endereza.
+          ditto "$APP" App-horizontal.app
+          for CLAVE in UISupportedInterfaceOrientations 'UISupportedInterfaceOrientations~ipad'; do
+            /usr/libexec/PlistBuddy -c "Delete :$CLAVE" -c "Add :$CLAVE array" \
+              -c "Add :$CLAVE:0 string UIInterfaceOrientationLandscapeRight" App-horizontal.app/Info.plist
+          done
+          abrir_y_capturar App-horizontal.app capturas/ipad-horizontal.png
+          ANCHO=$(sips -g pixelWidth capturas/ipad-horizontal.png | awk '/pixelWidth/ {print $2}')
+          ALTO=$(sips -g pixelHeight capturas/ipad-horizontal.png | awk '/pixelHeight/ {print $2}')
+          if [ "$ANCHO" -lt "$ALTO" ]; then sips -r 270 capturas/ipad-horizontal.png > /dev/null; fi
+          sips -g pixelWidth -g pixelHeight capturas/*.png
+
+      # También si el paso anterior falla: la captura de una app que no arranca es la pista.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: aely-ios-capturas-ipad
+          path: capturas/
+          retention-days: 7
+          if-no-files-found: warn
+
+  # Recorrido con datos: alta sin cuenta, las cuatro pestañas y Ajustes, en vertical y tumbado.
+  # Job aparte a propósito: si falla, el .ipa sale igual, y el target de pruebas solo existe en
+  # este runner (lo crea `anadir-target.rb`), así que no puede colarse en el .ipa.
+  recorrido:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      # La sonda del velo del perfil solo va en ESTE job (el .ipa sale del job «ipa», sin ella):
+      # publica su estado dentro de la WebView para que el recorrido lo vuelque en las MEDIDA.
+      - name: Pegar la sonda de capas (solo el recorrido)
+        run: |
+          F=ios/App/App/public/index.html
+          python3 - "$F" ios/UITests/sonda-capas.js <<'PY'
+          import sys
+          f, sonda = sys.argv[1], open(sys.argv[2], encoding="utf-8").read()
+          html = open(f, encoding="utf-8").read()
+          assert html.count("</body>") == 1, "index.html sin un </body> unico"
+          open(f, "w", encoding="utf-8").write(html.replace("</body>", "<script>" + sonda + "</script></body>"))
+          PY
+          grep -c "SONDA" "$F"
+
+      - name: Añadir el target de pruebas de interfaz (solo en este runner)
+        run: |
+          ruby -e 'require "xcodeproj"' 2>/dev/null || gem install --user-install xcodeproj
+          ruby ios/UITests/anadir-target.rb
+
+      # El iPad del dueño y el iPhone de su madre: lo que falle en uno puede ser de la nativa en
+      # general, no del iPad. Los dos corren aunque falle el primero.
+      - name: Recorrer la app en un iPad y un iPhone simulados
+        run: |
+          set -uo pipefail
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          xcodebuild -version
+          FALLO=0
+          for MODELO in iPad iPhone; do
+            LISTA=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" -v m="$MODELO" '/^-- /{dentro=($0==rt)} dentro && $1==m')
+            [ -n "$LISTA" ] || LISTA=$(xcrun simctl list devices available | grep -E "^ +$MODELO")
+            # El modelo «a secas» (iPad (…), iPhone 16) es el más corriente; si no, vale cualquiera.
+            LINEA=$(echo "$LISTA" | grep -E "^ +$MODELO( \(| [0-9]+ \()" | tail -n 1 || true)
+            [ -n "$LINEA" ] || LINEA=$(echo "$LISTA" | tail -n 1)
+            echo "iOS $SDK · simulador:$LINEA"
+            UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+            xcrun simctl bootstatus "$UDID" -b
+            xcodebuild test -workspace ios/App/App.xcworkspace -scheme AelyCapturas -configuration Debug \
+              -destination "id=$UDID" -derivedDataPath ios/App/build/DerivedData \
+              -resultBundlePath "recorrido-$MODELO.xcresult" \
+              CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+              > "recorrido-$MODELO.log" 2>&1 || FALLO=1
+            tail -n 60 "recorrido-$MODELO.log"
+            echo "--- medidas $MODELO"
+            grep -E 'MEDIDA|error:|XCTAssert|failed' "recorrido-$MODELO.log" | grep -v '^Test Case.*passed' | head -n 80 || true
+            xcrun simctl shutdown "$UDID" || true
+          done
+          exit $FALLO
+
+      # También si el recorrido falla a medias: lo que llegó a capturar es la pista.
+      - name: Sacar las capturas del resultado
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          mkdir capturas adjuntos
+          for R in recorrido-*.xcresult; do
+            test -d "$R" || continue
+            xcrun xcresulttool export attachments --path "$R" --output-path "adjuntos/$R"
+          done
+          python3 - <<'PY'
+          import json, os, re, shutil
+          for r in sorted(os.listdir("adjuntos")):
+              for prueba in json.load(open(os.path.join("adjuntos", r, "manifest.json"))):
+                  for a in prueba.get("attachments", []):
+                      # Solo las capturas con nombre: lo que XCTest adjunta solo al fallar (vídeo,
+                      # árbol de la interfaz) se queda en el .xcresult.
+                      if not re.match(r"(ipad|iphone)-", a["suggestedHumanReadableName"]): continue
+                      nombre = re.sub(r"_\d+_[0-9A-F-]{36}", "", a["suggestedHumanReadableName"])
+                      shutil.copy(os.path.join("adjuntos", r, a["exportedFileName"]), os.path.join("capturas", nombre))
+          PY
+          for f in capturas/ipad-horizontal-*.png; do
+            [ -e "$f" ] || continue
+            ANCHO=$(sips -g pixelWidth "$f" | awk '/pixelWidth/ {print $2}')
+            ALTO=$(sips -g pixelHeight "$f" | awk '/pixelHeight/ {print $2}')
+            if [ "$ANCHO" -lt "$ALTO" ]; then sips -r 270 "$f" > /dev/null; fi
+          done
+          ls -l capturas
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: aely-ios-capturas-recorrido
+          path: capturas/
+          retention-days: 7
+          if-no-files-found: warn

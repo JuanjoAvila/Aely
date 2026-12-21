@@ -265,6 +265,13 @@ public class Fx {
     public static class layout {public static final int widget_micartera=0;}
     public static class id {public static final int w_title=1,w_amount=2,w_afford=3,w_sub=4,w_bar=5,w_foot=6,w_root=7,w_bar_over=8;}
   }
+  // #1106: la telemetría del widget escribe en la cola del keepalive de TR. Aquí solo hace falta
+  // que compile: el arnés mide la cifra del widget, no lo que se sube a app_events.
+  public static class TrKeepalive {
+    public static final Object LOCK=new Object(); public static final String P_LOG="kaLog";
+    public static String appendLog(String log,long t,String kind,String outcome,int http){return log;}
+  }
+  public static class TrKeepaliveWorker { public static final String PREFS="tr_bridge"; }
   public static class Notif {
     public static int idFor(String s){return s.hashCode();}
     public static void show(Context c,String title,String body,int id,String... extra){}
@@ -329,6 +336,7 @@ public class Fx {
     public int optInt(int i,int d){return i<data.size()&&data.get(i) instanceof Number?((Number)data.get(i)).intValue():d;}
     public long optLong(int i,long d){return i<data.size()&&data.get(i) instanceof Number?((Number)data.get(i)).longValue():d;}
     public String optString(int i,String d){return i<data.size()&&data.get(i)!=null?String.valueOf(data.get(i)):d;}
+    public Object get(int i){return data.get(i);}
     public JSONArray optJSONArray(int i){return i<data.size()&&data.get(i) instanceof JSONArray?(JSONArray)data.get(i):null;}
   }
   public static class JSObject extends JSONObject {
@@ -407,7 +415,7 @@ public class Driver {
     Apk a=apk(54); abrir(a,"nueva",54,0,true);
     ok(a.prefs().getLong("periodStart",0)==ciclo,"APK 54 guarda el inicio REAL del ciclo, no el día 1: "+a.prefs().getLong("periodStart",0)+" frente a "+ciclo);
     ok(cifra(a).equals(neto(0))&&!pie(a).equals(AVISO),"APK 54 escribe la cifra de Mi ciclo: "+cifra(a));
-    ok(a.text(R.id.w_title).equals("AELY · MI CICLO · GASTO NETO"),"cabecera de ciclo");
+    ok(a.text(R.id.w_title).equals("FUVY · MI CICLO · GASTO NETO"),"cabecera de ciclo");
     Apk m=apk(54); m.updateWidget(Fx.bridge(fotos.optString("nueva/54/mes",null).replace("@GEN@","x").replace("@CUT@","0")));
     ok(m.prefs().getLong("periodStart",0)==mes&&m.text(R.id.w_title).contains("ESTE MES"),"el mes natural sigue guardando el día 1");
     System.out.println("PASS contrato APK 54: payload web → JSON del puente → plugin → widget escribe ciclo y mes");
@@ -507,7 +515,7 @@ public class Driver {
         empujar(a,"alternar"+(cafe?"Cafe":"")+"/"+paso,mark);
         boolean c=paso.equals("ciclo");
         String esperado=c?(cafe?"1.824 €":"1.822 €"):(cafe?"1.438 €":"1.436 €");
-        ok(a.text(R.id.w_title).equals(c?"AELY · MI CICLO · GASTO NETO":"AELY · ESTE MES · GASTO")&&cifra(a).equals(esperado)&&!pie(a).equals(AVISO),
+        ok(a.text(R.id.w_title).equals(c?"FUVY · MI CICLO · GASTO NETO":"FUVY · ESTE MES · GASTO")&&cifra(a).equals(esperado)&&!pie(a).equals(AVISO),
           "APK 62 + web 186, alternar a "+paso+" "+donde+": "+a.text(R.id.w_title)+" | "+cifra(a)+" | "+pie(a));
       }
     }
@@ -543,6 +551,10 @@ try {
     escribir('v'+code+'/Harness.java',arnes(code));
     for(const pure of ['WidgetSnapshotArbiter.java','WidgetPeriod.java'])
       escribir('v'+code+'/'+pure,show(REFS[code],nativeDir+pure).replace('package com.micartera.app;','package v'+code+';'));
+    // La telemetría del widget (WidgetDiag) nació después de las APK 52/53: solo la compila
+    // quien la tiene, si no el arnés del árbol actual no compila (i309c-test, 21/12).
+    if(!REFS[code]&&fs.existsSync(path.join(root,nativeDir+'WidgetDiag.java')))
+      escribir('v'+code+'/WidgetDiag.java',show(null,nativeDir+'WidgetDiag.java').replace('package com.micartera.app;','package v'+code+';'));
   }
   fs.writeFileSync(path.join(dir,'datos.json'),JSON.stringify(datos));
   const jdk=process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin'):'C:/Program Files/Android/Android Studio/jbr/bin';

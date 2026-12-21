@@ -26,15 +26,18 @@ function tabOrderOf(s){
      3) APK:        apk.json con versionCode mayor → evento "mc-apk-update" → instalador.
    Chequeos: al arrancar (tick 150ms), al volver a primer plano y cada 30 min. */
 function useUpdates(){
+  const disabled=typeof mcOtaApagado==="function"&&mcOtaApagado();
   // 1) SW web esperando
   const [updateReady,setUpdateReady]=useState(false);
   useEffect(function(){
+    if(disabled) return;
     const h=function(){ setUpdateReady(true); if(window._mcNotifyUpdate) window._mcNotifyUpdate(null); };
     window.addEventListener("mc-sw-update", h);
     return function(){ window.removeEventListener("mc-sw-update", h); };
   },[]);
   // 2) OTA: pill también mientras descarga (hay _otaPending más nuevo aunque el bundle no esté listo)
   const readOta=function(){
+    if(disabled) return false;
     if(window._mcOtaReady&&window._mcOtaReady.id) return true;
     try{
       var p=localStorage.getItem("_otaPending");
@@ -43,6 +46,7 @@ function useUpdates(){
   };
   const [otaReady,setOtaReady]=useState(readOta);
   useEffect(function(){
+    if(disabled) return;
     const h=function(){ setOtaReady(readOta()); };
     window.addEventListener("mc-ota-ready", h);
     if(window._mcRestoreOtaPending) window._mcRestoreOtaPending();
@@ -63,6 +67,7 @@ function useUpdates(){
   // 3) APK nativo
   const [apkUpd,setApkUpd]=useState(window._mcApkUpdate||null);
   useEffect(function(){
+    if(disabled) return;
     const h=function(){ setApkUpd(window._mcApkUpdate||null); };
     window.addEventListener("mc-apk-update", h);
     return function(){ window.removeEventListener("mc-apk-update", h); };
@@ -94,14 +99,26 @@ function useUpdates(){
     }).catch(function(e){ if(showToast) showToast(errTxt(e)); });
   };
   const otaDownloaded=!!(window._mcOtaReady&&window._mcOtaReady.id);
+  if(disabled) return {updateReady:false,otaReady:false,otaDownloaded:false,apkUpd:null};
   return { updateReady:updateReady, otaReady:otaReady, otaDownloaded:otaDownloaded, apkUpd:apkUpd, applyUpdate:applyUpdate, installApk:installApk };
 }
 
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
   const [err,setErr]=useState(false);
-  const tryUnlock=function(){ setErr(false); bio.unlock().then(onUnlock).catch(function(){ setErr(true); }); };
-  useEffect(function(){ const t=setTimeout(tryUnlock,350); return function(){ clearTimeout(t); }; },[]);
+  const ios=bio.nativeIOS(), pending=useRef(false), auto=useRef(null);
+  const tryUnlock=function(){
+    // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
+    // Face ID, solo la persona puede iniciar otra evaluación del dispositivo.
+    if(ios){
+      clearTimeout(auto.current);
+      if(pending.current) return;
+      pending.current=true;
+    }
+    setErr(false);
+    bio.unlock().then(onUnlock).catch(function(){ pending.current=false; setErr(true); });
+  };
+  useEffect(function(){ auto.current=setTimeout(tryUnlock,350); return function(){ clearTimeout(auto.current); }; },[]);
   const wrap={position:"fixed",inset:0,background:"var(--bg)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:100,color:"var(--text)",gap:"16px",padding:"24px",textAlign:"center"};
   const btn={padding:"14px 22px",borderRadius:"14px",border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:700,fontSize:"15px",cursor:"pointer"};
   const escape=function(){
@@ -115,15 +132,16 @@ function LockScreen({onUnlock}){
   const link={background:"none",border:"none",color:"var(--muted)",cursor:"pointer",fontSize:"14px",fontWeight:600,minHeight:44,padding:"10px 16px",marginTop:"4px",fontFamily:"inherit"};
   return React.createElement("div",{style:wrap},
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
-    React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Aely"),
+    React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
     React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
-    React.createElement("button",{style:btn,onClick:tryUnlock},t("lk_unlockbtn")),
-    React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
+    React.createElement("button",{style:btn,onClick:tryUnlock},t(ios?"ios_lk_unlockbtn":"lk_unlockbtn")),
+    !ios && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
 }
 
 /* Panel de cuenta: login/registro con contraseña y toggle de huella. */
 function AuthPanel({session, onClose, showToast, recovery, startMode}){
+  const ios=bio.nativeIOS();
   const uid = session && session.user ? session.user.id : null;
   // startMode: "up" abre directo en "Crear cuenta" (onboarding → registro sin pasar por login;
   // feedback pareja 2026-07-10, punto 5). Por defecto "in" (iniciar sesión), como siempre.
@@ -131,7 +149,12 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const [email,setEmail]=useState((session&&session.user&&session.user.email)||"");
   const [pass,setPass]=useState("");
   const [busy,setBusy]=useState(false);
+  const enviando=useRef(false);
   const [bioOn,setBioOn]=useState(bio.enabled());
+  /* Alta: casilla de términos y privacidad SIN marcar de serie (consentimiento activo; una casilla
+     premarcada no vale como aceptación). `legal` abre el texto dentro de la app, encima de la hoja. */
+  const [accept,setAccept]=useState(false);
+  const [legal,setLegal]=useState(null);
   // zIndex ALTO: debe quedar por encima del onboarding (z90) para que "Ya tengo cuenta" sea visible.
   const overlay={position:"fixed",inset:0,background:"rgba(0,0,0,.6)",display:"flex",alignItems:"center",justifyContent:"center",zIndex:120,padding:"20px"};
   // Colores del tema y no fijos: con el tema Claro el panel salía oscuro sobre la app clara.
@@ -145,7 +168,11 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
   const linkSoft=Object.assign({},link,{color:"var(--muted)",fontWeight:600});
   const title={fontWeight:560,fontSize:"21px",letterSpacing:"-.3px",marginBottom:"14px"};
   const submit=function(){
+    // Intro y el botón pueden llegar antes de que React pinte el disabled.
+    if(enviando.current||busy) return;
     if(!email||!pass){ showToast(t("au_need")); return; }
+    if(mode==="up"&&!accept){ showToast(t("au_accept_need")); return; }
+    enviando.current=true;
     setBusy(true);
     const p = mode==="in" ? cloud.signInPassword(email.trim(),pass) : cloud.signUpPassword(email.trim(),pass);
     p.then(function(data){
@@ -155,11 +182,16 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
       if(mode==="up"&&!(data&&data.session)){ setPass(""); setMode("mail"); return; }
       showToast(mode==="in"?t("au_signedin"):t("au_created")); onClose(); })
      .catch(function(e){ showToast(errTxt(e)); })
-     .then(function(){ setBusy(false); });
+     .finally(function(){ enviando.current=false; setBusy(false); });
+  };
+  const intro=function(e){
+    if(e.key!=="Enter"||e.isComposing||(e.nativeEvent&&e.nativeEvent.isComposing)||e.keyCode===229) return;
+    e.preventDefault();
+    if(!e.repeat) submit();
   };
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
-    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t("au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(ios?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, (session&&session.user&&session.user.email)).then(function(){ setBioOn(true); showToast(t(ios?"ios_au_bio_en":"au_bio_en")); }).catch(function(e){ showToast(errTxt(e)); });
   };
   const stop=function(e){ e.stopPropagation(); };
   const sendReset=function(){
@@ -195,7 +227,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
         React.createElement("div",{className:"serif",style:Object.assign({},title,{marginBottom:0})},t("au_account")),
         React.createElement("div",{style:{color:"var(--muted)",fontSize:"13px",marginBottom:"16px"}},(session.user.email||"")),
         bio.supported()
-          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t("au_bio_off"):t("au_bio_on"))
+          ? React.createElement("button",{style:Object.assign({},btn,{background:bioOn?"var(--surface-2)":"var(--mint)",color:bioOn?"var(--text)":"var(--on-mint)"}),onClick:toggleBio}, bioOn?t(ios?"ios_au_bio_off":"au_bio_off"):t(ios?"ios_au_bio_on":"au_bio_on"))
           : React.createElement("div",{style:{color:"var(--tan)",fontSize:"12px",margin:"6px 0"}},t("au_nobio")),
         React.createElement("button",{style:Object.assign({},btn,{background:"var(--coral-dim)",color:"var(--text)"}),onClick:function(){ cloud.signOut().then(function(){ showToast(t("au_signedout")); onClose(); }); }},t("au_signout")),
         React.createElement("button",{style:linkSoft,onClick:onClose},t("au_close"))
@@ -228,8 +260,15 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
     React.createElement("div",{style:card,onClick:stop},
       React.createElement("div",{className:"serif","data-testid":"auth-title",style:title}, mode==="in"?t("au_signin"):t("au_signup")),
       React.createElement("input",{style:inp,type:"email",placeholder:t("au_email"),value:email,autoComplete:"username",onChange:function(e){ setEmail(e.target.value); }}),
-      React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",onChange:function(e){ setPass(e.target.value); }}),
-      React.createElement("button",{style:btn,disabled:busy,onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
+      React.createElement("input",{style:inp,type:"password",placeholder:t("au_pass"),value:pass,autoComplete:mode==="in"?"current-password":"new-password",enterKeyHint:"go",onKeyDown:intro,onChange:function(e){ setPass(e.target.value); }}),
+      mode==="up" && React.createElement("label",{"data-testid":"auth-accept",style:{display:"flex",alignItems:"flex-start",gap:"10px",margin:"8px 0 2px",fontSize:"13px",lineHeight:1.45,color:"var(--muted)",cursor:"pointer"}},
+        React.createElement("input",{type:"checkbox",checked:accept,onChange:function(e){ setAccept(e.target.checked); },style:{width:20,height:20,flex:"0 0 auto",margin:"1px 0 0",accentColor:"var(--mint)"}}),
+        React.createElement("span",null, t("au_accept_a"),
+          React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("tm"); }}, t("au_accept_terms")),
+          t("au_accept_b"),
+          React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("pv"); }}, t("au_accept_priv")))),
+      React.createElement("button",{style:Object.assign({},btn,mode==="up"&&!accept?{opacity:.5}:null),disabled:busy||(mode==="up"&&!accept),onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
+      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,onClose:function(){ setLegal(null); }}), document.body),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
       React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
       React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
@@ -246,10 +285,10 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
    destino: Gasto (variable) · Recibo (fijo mensual) · Ingreso. Tarjeta→Gasto, no-tarjeta→Recibo,
    crédito→Ingreso (pre-marcados). TR no aplica (no está en OB). Feedback 2026-07-18. */
 function SyncReportSheet({items,onClose}){
-  useBackClose(true,onClose);
+  const swipe=useSheetSwipe(true,onClose); useBackClose(true,swipe.close);
   const rows=listaAvisosSync(items);
-  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:onClose},
-    React.createElement("div",{className:"v4-sheet sync-report",onClick:function(e){ e.stopPropagation(); }},
+  return React.createElement("div",{className:"v4-sheet-back sync-report-back",onClick:swipe.close},
+    React.createElement("div",Object.assign({className:"v4-sheet sync-report",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }},swipe.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"serif",style:{fontSize:22,marginBottom:12}},t("sync_result_title")),
       React.createElement("div",{className:"v4-sheet-body"},rows.map(function(msg,i){
@@ -259,7 +298,7 @@ function SyncReportSheet({items,onClose}){
           React.createElement("span",null,msg.replace(/^[⚠✕✗✓]\s*/,""))
         );
       })),
-      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:onClose},t("sync_result_close"))
+      React.createElement("button",{type:"button",className:"btn btn-primary",style:{width:"100%",marginTop:8},onClick:swipe.close},t("sync_result_close"))
     )
   );
 }
@@ -1379,6 +1418,19 @@ function betaEstadoPrueba(g, prodApk, version, prodVersion){
   return estado;
 }
 function betaPruebaPendiente(g, prodApk, version, prodVersion){ return Object.keys(betaEstadoPrueba(g,prodApk,version,prodVersion)).length>0; }
+/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9). Subir a `main` exigía una cadena de
+   avisos (aely-ios → aely → él) para algo que es UN clic suyo. Las betas pendientes son las notas
+   > producción y ≤ la que corre en este móvil: `beta.yml` solo publica el bundle si su CI pasó
+   entera, así que lo que ha llegado aquí ya está en verde. Sin las dos puntas numéricas no se
+   lista nada: inventarse una cola sin saber qué hay en producción es peor que callar. */
+var PROMOTE_URL="https://github.com/JuanjoAvila/Aely/actions/workflows/promote-beta.yml";
+function betaPendientesProd(version, prodVersion){
+  var base=mcVerBase(version), prod=mcVerBase(prodVersion);
+  if(!/^\d+\.\d+\.\d+$/.test(base)||!/^\d+\.\d+\.\d+$/.test(prod)) return [];
+  if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return [];
+  return RELEASE_NOTES.filter(function(n){ return n&&n.v&&mcIsNewer(n.v,prod)&&!mcIsNewer(n.v,base); })
+    .map(function(n){ return { v:n.v, t:rnT(n.t,"es")||"" }; });
+}
 function betaChecklist(version, prodVersion, prodApk){
   var base=mcVerBase(version);
   if(typeof RELEASE_NOTES==="undefined"||!RELEASE_NOTES.length) return { v:base, t:"", items:[], tandas:[] };
@@ -1411,7 +1463,8 @@ function betaChecklist(version, prodVersion, prodApk){
       || RELEASE_NOTES[0];
     // Sin red también conserva las tandas modernas anteriores: perder producción no
     // puede quitar A al añadir B ni cambiar su decisión. El legado mantiene su fallback.
-    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo; })
+    // Las automáticas (`auto`, sin alcance) cuentan igual: sin red no se le esconde lo que probar.
+    round=RELEASE_NOTES.filter(function(n){ return n&&n.tandas&&n.tandas.some(function(g){ return !!g.codigo||!!g.auto; })
       && (!/^\d+\.\d+\.\d+$/.test(base)||!mcIsNewer(n.v,base)); });
     // La ronda moderna no sustituye los puntos propios de una versión sin tandas.
     if(one&&round.indexOf(one)<0)round.unshift(one);
@@ -1610,7 +1663,7 @@ function useProdVersion(){
   const [prod,setProd]=useState(typeof _mcProdVerLast!=="undefined"&&_mcProdVerLast&&_mcProdVerLast.version||null);
   const [revision,setRevision]=useState(0);
   useEffect(function(){
-    if(!window._mcProdVersion) return;
+    if(!window._mcProdVersion||(typeof mcOtaApagado==="function"&&mcOtaApagado())) return;
     let vivo=true;
     const refresh=function(){
       if(document.visibilityState==="hidden") return;
@@ -1714,6 +1767,7 @@ function BetaReviewPanel({onClose, showToast}){
     : (!pack.tandas.length && !mcIsNewer(mcVerBase(CONFIG.APP_VERSION), prod) ? prod : false);
   // La clave por compilación conserva el formato antiguo; la herencia se decide por huella.
   // Repetir un texto en otra tanda no debe apropiarse de su marca o de su comentario.
+  const pendientesProd=notesReady&&!proofMissing?betaPendientesProd(CONFIG.APP_VERSION, prod):[];
   const storeKey="_betaReview_"+CONFIG.APP_VERSION;
   const okKey="_betaReviewOk";
   const notaKey="_betaReviewNotas";   // Formato antiguo para rescate compatible, no identifica la tanda.
@@ -1944,6 +1998,18 @@ function BetaReviewPanel({onClose, showToast}){
       React.createElement("b",null,"✅ Ya está en producción"),
       React.createElement("div",{style:{color:"var(--muted)",marginTop:4}},
         "La v"+yaEnProd+" es la que tienen ahora tu padre y tu pareja. Esta beta ya pasó por aquí.")),
+    // UN botón para todas: el promote sin `tandas` sube `beta` entera, que ya lleva todas las
+    // pendientes. Es un enlace al workflow y no una llamada: lanzarlo desde aquí pediría un token
+    // de escritura en el cliente de un repo público (ver la cabecera de promote-beta.yml). GitHub
+    // pide escribir SUBIR al lanzarlo, que es la confirmación que ya existía.
+    !yaEnProd && pendientesProd.length>0 && React.createElement("div",{"data-testid":"beta-promote",style:{fontSize:13,lineHeight:1.55,marginBottom:14,padding:"12px 14px",borderRadius:14,
+      background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--line-soft)"}},
+      React.createElement("b",null,"🚀 Pendiente de pasar a producción"),
+      React.createElement("div",{style:{color:"var(--muted)",marginTop:4,marginBottom:10}},
+        pendientesProd.map(function(n){ return React.createElement("div",{key:n.v},"v"+n.v+(n.t?" · "+n.t:"")); })),
+      React.createElement("a",{className:"btn btn-primary",href:PROMOTE_URL,target:"_blank",rel:"noopener noreferrer",
+        style:{display:"block",textAlign:"center",textDecoration:"none"}},
+        pendientesProd.length===1?"Pasar a producción":"Pasar las "+pendientesProd.length+" a producción")),
     (heredados.current>0||heredadas.current.nKo>0) && !yaEnProd && React.createElement("div",{style:{fontSize:12,lineHeight:1.5,marginBottom:14,padding:"9px 12px",borderRadius:12,
       background:"var(--surface-2)",color:"var(--muted)",border:"1px solid var(--line-soft)"}},
       heredados.current>0 && React.createElement("div",null,
@@ -2146,10 +2212,16 @@ function ActivityPanel({events, onReload, onClose}){
 /* Privacidad DENTRO de la app (2026-07-17): antes era window.open("privacy.html","_blank"), que en
    el móvil abría una ventana sin safe-area (el título quedaba bajo el notch, «muy arriba») y de la
    que «costaba tirar para atrás». Ahora es un panel con cabecera, gesto atrás y el mismo diseño que
-   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas. */
-function PrivacyPanel({onClose}){
+   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas.
+   `k` elige el texto: "pv" privacidad, "tm" términos de uso (12/12, fila 5 de la lista de salida: el
+   alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
+function PrivacyPanel({onClose, k, z}){
   useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const wrap={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
+  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
+  const L=k==="tm"
+    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
+    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
+  const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
   const inner={maxWidth:560,margin:"0 auto"};
   const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
   const h2={fontSize:14.5,fontWeight:800,color:"var(--mint)",margin:"16px 0 8px",letterSpacing:.2};
@@ -2163,12 +2235,12 @@ function PrivacyPanel({onClose}){
     );
   };
   return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:onClose,title:"🛡️ "+t("pv_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, t("pv_updated")),
-    sec(t("pv_s1_h"), t("pv_s1")),
-    sec(t("pv_s2_h"), t("pv_s2")),
-    sec(t("pv_s3_h"), t("pv_s3")),
-    sec(t("pv_s4_h"), t("pv_s4"))
+    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
+    sec(L[3], L[4]),
+    sec(L[5], L[6]),
+    sec(L[7], L[8]),
+    sec(L[9], L[10])
   ));
 }
 
@@ -2254,7 +2326,7 @@ function AutoBackupsPanel({state, showToast, uid, onClose}){
     days!==null && days.length===0 && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,padding:"18px 2px"}}, t("bk_auto_none")),
     days!==null && days.map(function(d){
       return React.createElement("div",{key:d,style:dayRow},
-        React.createElement("div",{style:{fontWeight:700,fontSize:14,textTransform:"capitalize"}}, fmtDay(d)),
+        React.createElement("div",{style:{fontWeight:700,fontSize:14}}, pr6Cap(fmtDay(d))),
         React.createElement("button",{className:"btn btn-ghost",disabled:!!busy,onClick:function(){ inspect(d); }}, busy===d?"…":t("bk_view"))
       );
     })
@@ -2266,7 +2338,7 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
   const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
   const stateFields=useMemo(function(){
     // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","_stateSync","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
+    return backupChangedFields(snapshot,current,["_planSync","_stateSync","_baseSalida","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
   },[snapshot,current]);
   const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
   const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
@@ -2438,10 +2510,31 @@ function WhatsNew({onClose, showToast, set, state}){
   // (La caja de sugerencias se mudó a Ajustes → «Enviar sugerencia» el 2026-07-18: aquí
   // quedaba enterrada bajo el historial de versiones. Este popup es solo el historial.)
   const card=function(cur){ return {padding:"12px 14px",borderRadius:14,border:"1px solid "+(cur?"var(--mint)":"var(--line)"),background:"var(--surface)",marginBottom:10}; };
-  const shown=notes.slice(0, RELEASE_NOTES_MAX);
-  const older=notes.length>RELEASE_NOTES_MAX ? notes.slice(RELEASE_NOTES_MAX) : [];
+  // El histórico y las pruebas de beta son comunes. Filtrar solo esta vista, antes
+  // de contar versiones, para no dejar tarjetas sin viñetas ni un contador ficticio.
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+  // La fuente común incluye incluso versiones previas a la traducción. No prometer
+  // el lector, Descargas ni canales de actualización. En inglés una cuota es un instalment.
+  const visible=function(text){
+    if(/\b(android|apks?|widgets?|ota)\b|google (play|pay|wallet)|canal (beta|de pruebas)|beta channel|(revisar la|versión|revisión) beta|\binstal(?!l?ments?\b)/i.test(text)) return false;
+    if(/(lector|leer|llegir|acceso|accés|read(ing)?) (\w+ ){0,2}(avisos|notifi|alerts|notices)|notification (reader|access)/i.test(text)) return false;
+    if(/avisos de (trade republic|gasto)|gasto.*en el aviso del móvil|automáticas por notifi|notifi.*(trade republic|sincronizaciones bancarias)|apunte de trade republic/i.test(text)) return false;
+    if(/(conectar|login de|sesión de|permiso de) trade republic|trade republic.*(sesión|conecta|notifi|vuelve solo)/i.test(text)) return false;
+    if(/carpeta descargas|se descarga igualmente|descargar mis datos|aviso de (update|actualización)|versión nueva|nueva versión|actualizaciones que avisan|app se actualiza sola/i.test(text)) return false;
+    return !/aviso de la víspera.*te queda|avisos de recibos que dicen si te llega/i.test(text);
+  };
+  const items=function(r){
+    const translated=rnItems(r);
+    if(!ios) return translated;
+    // Mantener la misma decisión aunque la traducción sea una paráfrasis.
+    const es=rnItems(r,"es");
+    return translated.filter((text,j)=>visible(text)&&visible(es[j]));
+  };
+  const available=ios?notes.filter(r=>visible(rnT(r.t))&&visible(rnT(r.t,"es"))&&items(r).length):notes;
+  const shown=available.slice(0,RELEASE_NOTES_MAX), older=available.slice(RELEASE_NOTES_MAX);
   const [showOlder,setShowOlder]=useState(false);
-  const list=showOlder ? notes : shown;
+  const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
     React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
     !notes.length && React.createElement(React.Fragment,null,
@@ -2459,7 +2552,7 @@ function WhatsNew({onClose, showToast, set, state}){
           React.createElement("span",{style:{fontWeight:800,fontSize:14}},"v"+(cur?CONFIG.APP_VERSION:r.v)+(cur?" · "+t("wn_current")+" ✓":"")),
           React.createElement("span",{style:{color:"var(--muted-2)",fontSize:11.5,flex:"0 0 auto"}},r.d+(open?" ▴":" ▾"))),
         React.createElement("div",{style:{fontWeight:700,fontSize:13,margin:"5px 0 "+(open?"7px":"0"),color:cur?"var(--mint)":"var(--muted)"}},rnT(r.t)),
-        open && rnItems(r).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
+        open && items(r).map(function(it,j){ return React.createElement("div",{key:j,style:{fontSize:12.5,lineHeight:1.55,color:"var(--text)",margin:"0 0 7px",paddingLeft:14,textIndent:-14}},"• "+it); })
       );
     }),
     older.length>0 && !showOlder && React.createElement("button",{type:"button",className:"btn btn-ghost btn-block",style:{marginTop:4},onClick:function(){ setShowOlder(true); }},
@@ -2468,83 +2561,9 @@ function WhatsNew({onClose, showToast, set, state}){
   )), document.body);
 }
 
-/* Conversor de monedas: pantalla propia (mismo patrón que ActivityPanel/PrivacyPanel), NO un
-   acordeón dentro de Ajustes → Dinero. Con 16 monedas la lista de chips (×2, origen y destino)
-   hacía Ajustes interminable en el móvil — feedback 2026-08-05: «ponlo en una pantalla nueva,
-   hay un montón de divisas». El buscador filtra por código o nombre (p.ej. «lira», «try», «corona»)
-   y afecta a las DOS listas de chips a la vez, porque comparten el mismo catálogo. No inventa
-   tipos: usa los `fxRates` que ya trae Ajustes → Dinero y redondea solo al mostrar el resultado. */
-function CurConverterPanel({state, onClose, refreshFx}){
-  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const [amt,setAmt]=useState("1");
-  const [from,setFrom]=useState("EUR");
-  const [to,setTo]=useState("TRY");
-  const [q,setQ]=useState("");
-  useEffect(function(){ if(refreshFx) refreshFx(); },[]);   // al entrar, tipos al día (igual que el acordeón antes)
-  const normQ=function(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,""); };
-  const inp={width:"100%",padding:"10px 13px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:16,boxSizing:"border-box"};
-  const segBtn=function(on){ return {padding:"7px 10px",borderRadius:20,fontSize:12.5,fontWeight:700,cursor:"pointer",background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)"}; };
-  const tbl=fxTableOf(state);
-  const hasRates=CUR_LIST.some(function(c){ return c!=="EUR" && tbl[c]>0; });
-  const nq=normQ(q).trim();
-  const filtList=nq?CUR_LIST.filter(function(c){ return normQ(c+" "+t("cur_"+c.toLowerCase())).indexOf(nq)>=0; }):CUR_LIST;
-  const chipRow=function(cur, setCur){
-    if(nq && filtList.length===0){
-      return React.createElement("div",{style:{fontSize:12.5,color:"var(--muted-2)",padding:"10px 2px"}}, t("st_cur_convert_search_none"));
-    }
-    return React.createElement("div",{style:{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}},
-      filtList.map(function(c){
-        const ok=c==="EUR"||tbl[c]>0;
-        return React.createElement("button",{key:c,type:"button",disabled:!ok,onClick:function(){ if(ok) setCur(c); },
-          style:Object.assign({},segBtn(cur===c),{flex:"0 0 auto",opacity:ok?1:.4})},
-          (CUR_SYM[c]||c)+" "+c);
-      }));
-  };
-  const raw=parseFloat(String(amt).replace(",","."))||0;
-  const needFrom=from!=="EUR" && !(tbl[from]>0);
-  const needTo=to!=="EUR" && !(tbl[to]>0);
-  // Redondear EUR a mitad de camino perdería unidades pequeñas de IDR/JPY/KRW.
-  const converted=(!needFrom&&!needTo&&raw>0)?raw*fxRateOf(from,state)/fxRateOf(to,state):null;
-  const out=Number.isFinite(converted)?converted:null;
-  const rateTxt=(function(){
-    if(needFrom||needTo||!(raw>0)||out==null) return null;
-    const one=fxRateOf(from,state)/fxRateOf(to,state);
-    if(!(one>0)) return null;
-    return "1 "+(CUR_SYM[from]||from)+" = "+NF.format(one)+" "+(CUR_SYM[to]||to);
-  })();
-  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
-    React.createElement(SubPushHead,{onBack:onClose,title:"🔁 "+t("st_cur_convert")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("st_cur_convert_hint")),
-    !hasRates
-      ? React.createElement("div",{style:{marginTop:4}},
-          React.createElement("div",{style:{fontSize:13,color:"var(--muted)",lineHeight:1.45}}, t("st_cur_compare_empty")),
-          refreshFx && React.createElement("button",{type:"button",className:"btn btn-ghost",style:{marginTop:10,width:"100%"},onClick:function(){ refreshFx(); }}, t("st_cur_compare_retry")))
-      : React.createElement(React.Fragment,null,
-          React.createElement("input",{style:inp,placeholder:t("st_cur_convert_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }}),
-          React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",margin:"14px 0 4px"}}, t("st_cur_convert_from")),
-          React.createElement("div",{style:{display:"flex",gap:8,alignItems:"center"}},
-            React.createElement("input",{type:"text",inputMode:"decimal",value:amt,
-              onChange:function(e){ setAmt(e.target.value); },
-              style:{flex:"1 1 40%",minWidth:0,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface-2)",color:"var(--text)",fontSize:16,fontWeight:700,fontVariantNumeric:"tabular-nums"}}),
-            React.createElement("span",{className:"num",style:{fontWeight:700,fontSize:15,flex:"0 0 auto"}}, CUR_SYM[from]||from)
-          ),
-          chipRow(from, setFrom),
-          React.createElement("button",{type:"button",onClick:function(){ const a=from; setFrom(to); setTo(a); },
-            style:{marginTop:14,width:"100%",padding:"10px 12px",borderRadius:12,fontSize:14,fontWeight:700,cursor:"pointer",background:"var(--surface-2)",color:"var(--text)",border:"1px solid var(--line)"}}, "⇅ "+t("st_cur_convert_swap")),
-          React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",margin:"14px 0 4px"}}, t("st_cur_convert_to")),
-          React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"baseline",padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface)"}},
-            React.createElement("span",{className:"num",style:{fontWeight:800,fontSize:22,letterSpacing:"-.3px",
-              color:(needFrom||needTo)?"var(--muted)":"var(--text)"}},
-              out!=null?NF.format(out):"—"),
-            React.createElement("span",{style:{fontWeight:700,fontSize:14}}, CUR_SYM[to]||to)
-          ),
-          chipRow(to, setTo),
-          (needFrom||needTo) && React.createElement("div",{style:{fontSize:12,color:"var(--coral)",marginTop:8,lineHeight:1.4}}, t("fx_no_rate")),
-          rateTxt && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.5,marginTop:10}},
-            rateTxt+(state.fxDate?(" · "+state.fxDate):""))
-        )
-  ));
-}
+/* Conversor de monedas: la pantalla va aparte, en src/lazy/conversor.js → public/conversor.js (i307,
+   20/12), fuera del index; precacheada y dentro del paquete de la app, así que abre sin red. */
+function CurConverterPanel(props){ return React.createElement(PuertaTrozo,{src:"conversor.js",comp:"CurConverterHoja",p:props}); }
 
 /* Iconos de las filas de Ajustes: trazo de 24 px como la barra de abajo y los recibos (auditoría
    237, P2-7). Los emojis de colores se pintaban distinto en cada móvil y eran lo único con color
@@ -2619,6 +2638,8 @@ function setIco(k, fallback){
 
 /* Contenido del cajón de Ajustes (el cajón deslizante lo gestiona App). */
 function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, refreshFx, goGastos}){
+  const cap=typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const adminCacheKey="_mcAdminProfile";
   const adminCached=function(id){
     if(!id) return false;
@@ -2640,8 +2661,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
   const [bioOn,setBioOn]=useState(bio.enabled());  // candado con huella (volvió a Ajustes, 2026-07-18)
   const [telOn,setTelOn]=useState(function(){ try{ return localStorage.getItem("aely_telemetria_off")!=="1"; }catch(e){ return true; } });
   const toggleBio=function(){
-    if(bioOn){ bio.disable(); setBioOn(false); showToast(t("au_bio_dis")); return; }
-    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t("au_bio_en")); })
+    if(bioOn){ bio.disable(); setBioOn(false); showToast(t(ios?"ios_au_bio_dis":"au_bio_dis")); return; }
+    bio.enable(uid, meEmail).then(function(){ setBioOn(true); showToast(t(ios?"ios_au_bio_en":"au_bio_en")); })
       .catch(function(e){ showToast(errTxt(e)); });
   };
   const doSignOut=function(){
@@ -2896,7 +2917,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     React.createElement("div",{className:"v4-set-profile"},
       React.createElement("div",{className:"v4-set-av"}, avatarIniciales(profileOf(state).fullName, meEmail)),
       React.createElement("div",{style:{minWidth:0,flex:1}},
-        React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Aely"),
+        React.createElement("div",{style:{fontWeight:800,fontSize:16}}, meEmail?meEmail.split("@")[0]:"Fuvy"),
         React.createElement("div",{style:{fontSize:12.5,color:"var(--muted)",marginTop:2}}, meEmail||t("v4_set_profile_local")),
         // Sin correo la línea de arriba ya dice dónde viven los datos: repetirla aquí la ponía
         // dos veces seguidas (captura del iPad, 4/12/2026).
@@ -3095,7 +3116,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
        si no hay ninguna se crea. La URL lleva la clave: va al portapapeles, nunca a pantalla. */
     /* Y solo en iPhone/iPad: en el Chrome de Android también falta el puente y salía «Atajo de iPhone»
        a quien no tiene iPhone (08/12, app vacía). En la app de Android no sale porque hay plugin. */
-    !natPlugin() && mcIsIOS() && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
+    (ios||(!natPlugin()&&mcIsIOS())) && cloud.enabled() && uid && grp("iosshortcut","📲",t("st_ios_shortcut"),"atajo iphone ios shortcut apple pay wallet ingest url apuntar compras",null,
       React.cloneElement(row("iosurl","🔗",t("st_ios_copy_url"),null,function(){
         const urlP=cloud.getIngestToken().then(function(enNube){
           const tok=enNube||mcRandomToken();
@@ -3186,6 +3207,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         nat.setNotifPrefs && fila("trnotif","🔔",t("st_trnotif"),t("st_trnotif_hint"),function(){ setS({trNotifyConfirm:!on}); },sw(on))
       );
     })(),
+    !ios &&
     natPlugin() && grp("widget","💳",t("st_widget_bank"),"widget banco bank cuenta tarjeta puedes gastar",null,
       React.createElement("select",{className:"af-in","aria-label":t("st_widget_bank"),value:widgetBankAccounts(state).some(function(a){ return a.ent===(state.settings||{}).widgetBank; })?(state.settings||{}).widgetBank:"",onChange:function(e){ setS({widgetBank:e.target.value}); }},
         [""].concat(Array.from(new Set(widgetBankAccounts(state).map(function(a){ return a.ent; })))).map(function(e){ return React.createElement("option",{key:e,value:e},e?entOf(e).label:t("st_widget_auto")); })
@@ -3216,9 +3238,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     cloud.enabled() && uid && grp("backup","🗄️",t("backup"),"copia seguridad backup restaurar automatica",null,
       row("autoback","🕐",t("bk_auto_title"),null,function(){ setAutoBackOpen(true); })
     ),
-    grp("userdata","📤",t("st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
-      row("exportdata","📤",t("st_export_data_row"),null,function(){
-        askConfirm({title:t("st_export_data"),sub:t("st_export_data_confirm"),ok:t("st_export_data_ok"),cancel:t("au_close")})
+    grp("userdata","📤",t(ios?"ios_export":"st_export_data"),"exportar descargar datos portabilidad gdpr json rgpd copia fichero",null,
+      row("exportdata","📤",t(ios?"ios_export":"st_export_data_row"),null,function(){
+        askConfirm({title:t(ios?"ios_export":"st_export_data"),sub:t(ios?"st_export_data_hint":"st_export_data_confirm"),ok:t(ios?"rp_share":"st_export_data_ok"),cancel:t("au_close")})
           .then(function(ok){
             if(!ok) return;
             try{
@@ -3238,6 +3260,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       row("news","✨",t("st_news_row"),null,function(){ setNewsOpen(true); }),
       row("fb","💬",t("st_feedback"),null,function(){ setFbOpen(true); })
     ),
+    !ios &&
     natPlugin() && grp("updates","⬇️",t("st_updates"),"actualizar update version apk buscar widget",
       apkVer ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer}) : tf("st_ver_web",{v:CONFIG.APP_VERSION}),
       row("upd","⬇️",t("st_update"),
@@ -3260,7 +3283,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       // Huella y cerrar sesión volvieron aquí (2026-07-18): con el rediseño solo existían
       // dentro del AuthPanel, al que ya no se llegaba estando logueado.
       bio.supported()
-        ? row("biolock","◎",bioOn?t("au_bio_off"):t("au_bio_on"),null,toggleBio, sw(bioOn))
+        ? row("biolock","◎",bioOn?t(ios?"ios_au_bio_off":"au_bio_off"):t(ios?"ios_au_bio_on":"au_bio_on"),null,toggleBio, sw(bioOn))
         : React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}}, t("au_nobio")),
       row("helpai","✨",t("help_remote_setting"),null,function(){
         var enabled=!!(state.settings&&state.settings.helpAiOk);
@@ -3286,7 +3309,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
             askText({ title:t("st_delete_acc_pwd"), sub:t("st_delete_acc_pwd_sub"), ph:"••••••••", ok:t("st_delete_acc_ok"), secret:true })
               .then(function(pwd){
                 if(pwd==null) return;
+                const borrada=uid;
                 cloud.deleteAccount(String(pwd)).then(function(){
+                  mcOlvidaCuenta(borrada);
                   showToast(t("st_delete_acc_done"));
                   onClose();
                 }).catch(function(e){ showToast(e&&e.message==="titular_con_miembros"?t("st_delete_acc_members"):errTxt(e)); });
@@ -3313,9 +3338,10 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       React.createElement("div",{className:"set-card",style:{borderColor:"var(--blue)"}},
         React.createElement("div",{className:"sc-title"},"🧪 Pruebas"),
         (function(){
-          const beta=(typeof mcChannel==="function") && mcChannel()==="beta";
+          const canal=typeof mcOtaApagado!=="function"||!mcOtaApagado();
+          const beta=canal && (typeof mcChannel==="function") && mcChannel()==="beta";
           return React.createElement(React.Fragment,null,
-            row("chan", beta?"🚧":"📦", beta?"Canal: BETA (pruebas)":"Canal: estable", null, function(){
+            canal && row("chan", beta?"🚧":"📦", beta?"Canal: BETA (pruebas)":"Canal: estable", null, function(){
               askConfirm({
                 title: beta?"¿Volver al canal estable?":"¿Pasar este móvil al canal beta?",
                 sub: beta
@@ -3332,7 +3358,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
                 if(window._mcApplyChannelBundle) window._mcApplyChannelBundle({showToast:showToast});
               });
             }, sw(beta)),
-            React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
+            canal && React.createElement("div",{style:{fontSize:11.5,color:"var(--muted-2)",lineHeight:1.45,padding:"0 14px 10px"}},
               // El canal SOLO manda en la app Android: en el navegador la versión la sirve Pages
               // (= main = producción) y el OTA de Capgo ni existe. Decirlo aquí evita quedarse
               // esperando una beta que no puede llegar (confusión real del 2026-07-24).
@@ -3386,7 +3412,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         })()
       )
     ),
-    betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
+    !ios && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
     hojaOpen && ReactDOM.createPortal(React.createElement(SheetImport,{state:state,set:set,showToast:showToast,goGastos:goGastos,onClose:function(){ setHojaOpen(false); }}), document.body),
     // Allow-list = bancos OB conectados (misma regla que antes desde Mis bancos).
     histOpen && ReactDOM.createPortal(React.createElement(BankHistoryImport,{
@@ -3411,9 +3437,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     // El canal y las DOS versiones (OTA + APK) se cantan en el pie: si el icono no cambia,
     // aquí se ve al momento si sigues en una APK vieja aunque la web ya esté al día (2026-07-26).
     React.createElement("div",{style:{textAlign:"center",color:"var(--muted-2)",fontSize:"12px",marginTop:"22px"}},
-      "Aely · "+(apkVer
+      "Fuvy · "+(apkVer
         ? tf("st_ver_both",{w:CONFIG.APP_VERSION,a:apkVer})
-        : ("v"+CONFIG.APP_VERSION))+((typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
+        : ("v"+CONFIG.APP_VERSION))+((!ios&&typeof mcChannel==="function"&&mcChannel()==="beta")?" · 🚧 beta":""))
   );
 
 }
@@ -3467,9 +3493,9 @@ function Onboarding({set, onCloud, onSignup}){
   const cta={width:"100%",padding:"16px",borderRadius:"16px",border:"none",background:"linear-gradient(160deg,var(--mint-hi),var(--mint))",color:"var(--on-mint)",fontWeight:800,fontSize:"15.5px",cursor:"pointer",marginTop:22,boxShadow:"0 14px 28px -10px color-mix(in srgb,var(--mint) 45%,transparent)"};
 
   if(step===0) return paso([
-    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Aely"},
+    React.createElement("div",{key:"lk",className:"v4-ob-lockup","aria-label":"Fuvy"},
       React.createElement("div",{className:"v4-ob-lockup-badge"},React.createElement(I.logo,{width:40,height:40})),
-      React.createElement("div",{className:"v4-ob-word"},"Aely")
+      React.createElement("div",{className:"v4-ob-word"},"Fuvy")
     ),
     React.createElement("h1",{key:"h",className:"serif v4-ob-title"},t("v4_ob_title1")),
     React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub1")),
@@ -3500,13 +3526,13 @@ function Onboarding({set, onCloud, onSignup}){
     React.createElement("p",{key:"p",className:"v4-ob-sub"},t("v4_ob_sub2")),
     React.createElement("div",{key:"m1",className:"v4-mov rise",style:{animationDelay:".12s",marginTop:22}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--mint) 12%,transparent)"}},"🛒"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},"Hoy")),
-      React.createElement("div",{className:"am num"},"42,18 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo1")),React.createElement("div",{className:"meta"},t("g_today"))),
+      React.createElement("div",{className:"am num"},eur(42.18))
     ),
     React.createElement("div",{key:"m2",className:"v4-mov rise",style:{animationDelay:".22s"}},
       React.createElement("div",{className:"tile",style:{background:"color-mix(in srgb,var(--tan) 12%,transparent)"}},"☕"),
-      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},"Ayer")),
-      React.createElement("div",{className:"am num"},"2,40 €")
+      React.createElement("div",{className:"nm"},React.createElement("div",null,t("v4_ob_demo2")),React.createElement("div",{className:"meta"},t("g_yesterday"))),
+      React.createElement("div",{className:"am num"},eur(2.4))
     )
   ],[
     React.createElement("button",{key:"go",style:cta,onClick:function(){ setStep(2); }},t("ob2_next")+" →")
@@ -3826,7 +3852,7 @@ class ErrorBoundary extends React.Component{
     // El detalle del error iba en #5a6b62 (contraste 3,31 sobre este fondo). Va el valor de
     // `--muted-2` del tema oscuro a pelo, no la variable: este fondo es oscuro en TODOS los temas y
     // la variable del claro (#5F6F66) se quedaría corta aquí (revisión externa 234).
-    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
+    const dl=function(){ try{ const snapshot=Object.assign({},mcLoadRaw(mcStateKey())||{});delete snapshot._planSync;delete snapshot._stateSync;delete snapshot._baseSalida;const data=JSON.stringify(snapshot,null,2); const url=URL.createObjectURL(new Blob([data],{type:"application/json"})); const a=document.createElement("a"); a.href=url; a.download="aely-copia-"+new Date().toISOString().slice(0,10)+".json"; a.click(); setTimeout(function(){URL.revokeObjectURL(url);},1000); }catch(e){ try{ console.error("Export:",mcLogCode(e)); }catch(_){} self.setState({dlFail:true}); } };
     return React.createElement("div",{style:wrap},
       React.createElement("div",{style:{fontSize:46}},"🛟"),
       React.createElement("div",{style:{fontWeight:800,fontSize:21,fontFamily:"Fraunces,serif"}}, t("eb_title")),

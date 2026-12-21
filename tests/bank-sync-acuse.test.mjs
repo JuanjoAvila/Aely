@@ -468,10 +468,10 @@ await t("la app se cierra antes de guardar en varias pulsaciones del tramo: cero
 });
 
 await t("runBankSync fija la marca fuera del updater, vuelca el estado y solo entonces guarda el acuse", () => {
-  assert.match(main, /obAckPend\.current=\{at:at,ack:ack\};\s*set\(function\(prev\)\{/, "el acuse queda pendiente antes del set");
+  assert.match(main, /obAckPend\.current=pend;\s*set\(function\(prev\)\{/, "el acuse queda pendiente antes del set");
   assert.match(main, /lastBankSync:at,/, "la marca del estado es la del acuse pendiente");
   assert.doesNotMatch(main, /lastBankSync:Date\.now\(\)/);
-  assert.match(main, /if\(!p \|\| state\.lastBankSync!==p\.at\) return;\s*obAckPend\.current=null;\s*flushPersist\(\);\s*obAckSave\(p\.at, p\.ack, state\.expenses\);\s*\},\[state\.lastBankSync\]\);/);
+  assert.match(main, /if\(!p \|\| state\.lastBankSync!==p\.at\) return;\s*obAckPend\.current=null;\s*flushPersist\(\);\s*obAckSave\(p\.at, p\.ack, state\.expenses\);\s*p\.sube\(state\);\s*\},\[state\.lastBankSync\]\);/);
   assert.doesNotMatch(main, /obAck\s*:/, "el acuse no vuelve al estado");
 });
 

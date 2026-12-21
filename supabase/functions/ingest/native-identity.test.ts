@@ -246,3 +246,28 @@ Deno.test('cartera compartida: sin la migracion (tabla inexistente) apunta como 
  const s=storage({share:()=>({data:null,error:{code:'42P01',message:'no existe'}})});const r=await post(s,body('v1_share_sin'));
  equal(r.status,200,'status');equal(s.writes.map((w:any)=>w.row.user_id),['owner-synthetic'],'gasto en la suya');
 });
+// Fila 6 de docs/AMENAZAS.md (13/12): qué deja repetir la MISMA petición. [filas guardadas, filas que cuentan].
+// Dos eventos distintos son dos compras y tienen que seguir siendo dos filas: perder una es peor que duplicarla.
+// `INGEST_NATIVE_TWINS` encendido y apagado: la respuesta a una repetición no puede depender del interruptor.
+Deno.test('s20 repetir la misma peticion no apunta otro gasto y dos compras iguales siguen siendo dos filas',async()=>{
+ const T=1792137600000,H=3600000,sin=(b:any,...ks:string[])=>{const c={...b};for(const k of ks)delete c[k];return c;};
+ const tr=(id:string,fecha=T)=>({...body(id),fecha:String(fecha)});
+ const enviado={...tr('v1_envio'),texto:'Has enviado 9,95 € a PERSONA SINTETICA'};
+ const ios={fuente:'wallet',titulo:'COMERCIO SINTETICO',texto:'9,95 €',evento:'ios-abc'};
+ const casos:[string,any[],number,number|null][]=[
+  ['con evento, horas despues y con otras dos compras iguales en medio',[tr('v1_a'),tr('v1_b',T+H),tr('v1_c',T+2*H),tr('v1_a')],3,null],
+  ['con evento, dinero enviado',[enviado,enviado],1,1],
+  ['con evento y sin fecha (Atajo de iPhone)',[ios,ios],1,1],
+  ['dos compras reales iguales',[tr('v1_a'),tr('v1_b',T+H)],2,null],
+  ['sin evento y con fecha (APK anterior a la 4.26.6)',[sin(tr(''),'evento'),sin(tr(''),'evento')],1,1],
+  ['sin evento ni fecha: la segunda queda en duda, sin sumar',[sin(tr(''),'evento','fecha'),sin(tr(''),'evento','fecha')],2,1],
+ ];
+ try{for(const twins of ['0','1']){Deno.env.set('INGEST_NATIVE_TWINS',twins);
+  for(const [nombre,cuerpos,filas,cuentan] of casos){
+   const s=storage();let r:any;
+   // Sin fecha manda la hora de llegada: las dos peticiones tienen que llegar en milisegundos distintos.
+   for(const c of cuerpos){r=await post(s,c);equal(r.status,200,nombre+': status');await new Promise(ok=>setTimeout(ok,3));}
+   equal(s.rows.length,filas,nombre+': filas (twins '+twins+')');
+   if(cuentan!=null)equal(s.rows.filter(x=>!String(x.source).includes('#dup')).length,cuentan,nombre+': cuentan (twins '+twins+')');
+  }}}finally{Deno.env.set('INGEST_NATIVE_TWINS','1');}
+});

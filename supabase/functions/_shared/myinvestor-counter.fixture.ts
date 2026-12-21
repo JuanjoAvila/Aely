@@ -11,6 +11,7 @@ export function fixture() {
   return {
     row: { user_id: "synthetic", status: "active", access_token: "access", refresh_token: "refresh", device_id: "device", updated_at: "2026-10-14T00:00:00Z", access_counter_version: "11111111-1111-4111-8111-111111111111", connection_version: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa" } as Record<string, any>,
     counters: new Map<string, number>(), writes: [] as any[], rates: [] as string[],
+    syncRates: [] as { bucket: string; limit: number; windowSecs: number }[],
     beforeWrite: null as null | (() => void), beforeRate: null as null | (() => void),
     saveError: false, saveThrows: false, rateError: false,
   };
@@ -58,9 +59,14 @@ export async function run(
     },
     rpc: async (method: string, args: any) => {
       if (method !== "check_rate_limit") throw new Error("RPC sintético no previsto: " + method);
-      if (f.beforeRate) { const before = f.beforeRate; f.beforeRate = null; before(); }
+      /* Dos cubos, dos registros (CI roja del 13/12): `rates` y `beforeRate` son del contador de
+         401, y el tope por titular corre al principio de CADA sincronización. Mezclados, la
+         carrera se disparaba antes de leer el enlace y la prueba dejaba de probarla. */
+      const isSync = args.p_bucket === "mi-sync:synthetic";
+      if (!isSync && f.beforeRate) { const before = f.beforeRate; f.beforeRate = null; before(); }
       if (f.rateError) return { error: { code: "synthetic" } };
-      f.rates.push(args.p_bucket);
+      if (isSync) f.syncRates.push({ bucket: args.p_bucket, limit: args.p_limit, windowSecs: args.p_window_secs });
+      else f.rates.push(args.p_bucket);
       const count = (f.counters.get(args.p_bucket) || 0) + 1;
       f.counters.set(args.p_bucket, count);
       return { data: count <= args.p_limit, error: null };
@@ -71,7 +77,7 @@ export async function run(
     createClient: () => db, withCors: (h: typeof handler) => h,
     miTokensFromRow: async (row: any) => ({ access: row.access_token, refresh: row.refresh_token, deviceId: row.device_id }),
     miTokensToRow: async (a: string, r: string) => ({ access_token: a, refresh_token: r }),
-    isEncrypted: () => false, timingSafeEqual: (a: string, b: string) => a === b,
+    isEncrypted: () => false, miConClaveVieja: async () => false, recifrarPendientes: async () => null, timingSafeEqual: (a: string, b: string) => a === b,
     fetch: async (url: string) => {
       if (url.endsWith("/token/refresh")) return (options.refresh || refreshed)();
       if (url.endsWith("/v2/auth/token")) return (options.login || refreshed)();

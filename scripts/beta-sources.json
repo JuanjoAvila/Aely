@@ -2294,6 +2294,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -4505,6 +4517,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -6546,6 +6622,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -7722,6 +7862,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "native": [
@@ -9652,6 +9800,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -11693,6 +11861,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -12377,6 +12609,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "auditoria": {
@@ -14458,6 +14694,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -15097,6 +15353,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -18350,6 +18610,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -18502,8 +18826,8 @@
       },
       {
         "file": "src/modules/11-app-main.js",
-        "from": "      if(obAdded.length && !opts.manual)",
-        "to": "      const bankLabelOf=function(l)"
+        "from": "        if(altas.length && !opts.manual && !avisado)",
+        "to": "      obAckPend.current=pend;"
       },
       {
         "file": "src/modules/04-tab-gastos.js",
@@ -20236,6 +20560,83 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/11-app-main.js",
+        "from": "      // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.",
+        "to": "      const bankLabelOf=function(l)"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -22262,6 +22663,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -23229,6 +23694,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -25227,6 +25696,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -26311,6 +26848,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
       }
     ],
     "unidades": true
@@ -27404,6 +27949,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -28432,6 +28985,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -30738,6 +31303,114 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -31489,6 +32162,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkAjeno"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkNativoDe"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkPuente"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_AJENO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_SUYA"
       }
     ],
     "unidades": true
@@ -33493,6 +34210,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -35708,6 +36493,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -36818,6 +37671,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -37433,6 +38290,98 @@
       {
         "file": "src/modules/00-core.js",
         "data": "MC_UUID_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartarSiAjeno"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcLocalEsDeDatos"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartarLocal"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "buildEmpty"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncBase"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mkOf"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "slimForCloud"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSyncAjustes"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mk"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "perfilSinDatosBanco"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_FUERA"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ESTADO3_AJUSTES_FUERA"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -37957,6 +38906,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -39517,6 +40470,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -39681,7 +40638,7 @@
       },
       {
         "file": "src/shell.html",
-        "from": "  .tabsheet-back{",
+        "from": "  .tabsheet{",
         "to": "  .ts-title{"
       },
       {
@@ -40224,6 +41181,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ]
   },
@@ -41484,6 +42445,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -42177,6 +43146,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -44218,6 +45207,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -46118,6 +47171,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -48144,6 +49221,70 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "native": [
@@ -50228,6 +51369,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -52121,6 +53274,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "edge": [
@@ -54735,6 +55912,102 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
       }
     ],
     "edge": [
@@ -56145,6 +57418,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -56534,6 +57815,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -59642,6 +60943,122 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -59758,6 +61175,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -59888,6 +61309,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "obSoloResponses"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "edge": [
@@ -61261,6 +62686,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -61646,6 +63079,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -61808,6 +63261,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -63604,6 +65065,62 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
       }
     ],
     "unidades": true
@@ -66451,6 +67968,126 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -68040,6 +69677,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -68429,6 +70090,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -68921,6 +70590,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "TRASPASO_COLA_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -71395,6 +73084,102 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
       }
     ],
     "edge": [
@@ -72008,6 +73793,46 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "errTxt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankRateLimited"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSinRed"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaAt"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_redVivaPend"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "edge": [
@@ -73615,6 +75440,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -73692,6 +75521,10 @@
       {
         "file": "src/modules/00-core.js",
         "data": "NF_ES"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -75811,6 +77644,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -76204,6 +78105,14 @@
       {
         "file": "src/modules/00-core.js",
         "data": "ENT"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "edge": [
@@ -77621,6 +79530,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -79051,6 +80964,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -80469,6 +82386,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -81976,6 +83897,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -83628,6 +85553,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -84830,6 +86775,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -86366,6 +88315,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -88224,6 +90193,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -90495,6 +92468,114 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -91869,6 +93950,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -93515,6 +95600,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -95304,6 +97409,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -95400,6 +97509,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -96888,6 +99005,42 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -98609,6 +100762,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -101011,6 +103192,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -102762,6 +105015,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -102862,6 +105143,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -104350,6 +106639,42 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -106035,6 +108360,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -106996,6 +109349,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -108389,6 +110746,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -110319,6 +112680,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -111039,6 +113408,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "mcTelemetriaOff"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSentryEvent"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "mcLoadSentryDeferred"
       },
       {
@@ -111512,6 +113889,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -113441,6 +115890,14 @@
       },
       {
         "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
       },
       {
@@ -114297,6 +116754,14 @@
       },
       {
         "file": "src/modules/00-core.js",
+        "function": "mcTelemetriaOff"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcSentryEvent"
+      },
+      {
+        "file": "src/modules/00-core.js",
         "function": "mcLoadSentryDeferred"
       },
       {
@@ -114846,6 +117311,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkCuenta"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
       }
     ],
     "unidades": true
@@ -116944,6 +119481,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -117052,6 +119657,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -118540,6 +121153,42 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "native": [
@@ -119939,6 +122588,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -121552,6 +124205,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -123102,6 +125759,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -125369,6 +128054,90 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirRecatObDupes"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "marcarIntentoTraspaso"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "traspasoIntentos"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "edge": [
@@ -126802,6 +129571,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -128308,6 +131081,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
       }
     ],
     "edge": [
@@ -129906,6 +132687,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -132084,6 +134869,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -134607,6 +137460,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -136746,6 +139667,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -138880,6 +141869,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -141010,6 +144067,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -142891,6 +146016,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -145074,6 +148267,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -147296,6 +150557,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "estadoSinIngestToken"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseSalida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcApartado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcBaseVuelve"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkEntra"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "unidades": true
@@ -149449,6 +152782,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -149487,6 +152888,10 @@
       {
         "file": "src/modules/01-i18n.js",
         "data": "_mcInicioMesByYm"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -151686,6 +155091,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -152265,6 +155738,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -153354,6 +156831,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -155884,6 +159365,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -158386,6 +161935,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -160616,6 +164233,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -162621,6 +166266,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -164784,6 +168449,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -166376,6 +170069,22 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "DEUDA_CAT"
       }
     ],
     "edge": [
@@ -168803,6 +172512,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -170531,6 +174268,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -171934,6 +175699,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -172947,6 +176716,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -174815,6 +178588,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -176224,6 +180025,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -176765,6 +180570,18 @@
       {
         "file": "src/modules/00-core.js",
         "data": "CAT_HOGAR_IN"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -178949,6 +182766,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true
@@ -181299,6 +185160,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -181367,8 +185256,8 @@
       },
       {
         "file": "src/modules/04-tab-gastos.js",
-        "from": "    // Con su mes de alta: el resumen del mes cerrado de Plan no lo cuenta en meses de antes.",
-        "to": "account:(acc&&acc.ent)||\"sabadell\" });",
+        "from": "    // Con cuentas, pero ninguna de recibos, se queda como estaba; sin ninguna cuenta no se inventa banco.",
+        "to": "account:ent });",
         "includeTo": true
       },
       {
@@ -183519,6 +187408,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -184348,6 +188265,10 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "native": [
@@ -186375,6 +190296,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -187684,6 +191625,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "comercioParecido"
       }
     ],
     "unidades": true
@@ -189705,6 +193654,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -191758,6 +195735,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -193460,6 +197505,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -195714,6 +199787,46 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true
@@ -197068,6 +201181,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -198783,6 +202900,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -200791,6 +204928,74 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_VAR_PCT"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -203116,6 +207321,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -205326,6 +209559,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -207548,6 +211809,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -210389,6 +214678,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -213254,6 +217615,78 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -216182,6 +220615,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -218816,6 +223317,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -219551,6 +224120,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -221723,6 +226300,106 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -222142,6 +226819,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -223846,6 +228531,58 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -226538,6 +231275,74 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -228375,6 +233180,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -230362,6 +235187,30 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "idiomaDelMovil"
       }
     ],
     "unidades": true
@@ -231906,6 +236755,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
       }
     ],
     "unidades": true
@@ -232128,6 +236985,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -233788,6 +238653,42 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
       }
     ],
     "unidades": true
@@ -235318,6 +240219,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
       }
     ],
     "unidades": true
@@ -237430,6 +242339,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -237623,6 +242552,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -239219,6 +244156,58 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -240844,6 +245833,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
       }
     ],
     "unidades": true
@@ -241506,6 +246503,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -243738,6 +248743,106 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradoPendiente"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendPon"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "subirBorrado"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPendQuita"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "cuotaSinSubir"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "borradosPorSubir"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "borradoEnVuelo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BORRADOS_PEND_MAX"
       }
     ],
     "unidades": true
@@ -244640,6 +249745,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcDatosMapa"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -245800,6 +250925,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcLocalEsDeDatos"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -246278,6 +251423,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "ensureLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "loadLangPack"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "LANG_ES_PARCIAL"
       },
       {
         "file": "src/modules/01-i18n.js",
@@ -248106,6 +253259,58 @@
       {
         "file": "src/modules/00-core.js",
         "data": "BOLSA_COLCHON_RE"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "mcOlvidaCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "MC_APARTADO_SUFIJO"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDoc"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkDocPon"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkMarcasFuera"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "function": "brkOlvida"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "BRK_DOC"
+      },
+      {
+        "file": "src/modules/06-sync-brokers.js",
+        "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -250077,6 +255282,34 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
       }
     ],
     "unidades": true
@@ -252085,6 +257318,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -254012,6 +259265,46 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirMarcasRecibo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "unaSubida"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "subirCuota"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "ackCuotaWrite"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "data": "cuotaEnVuelo"
       }
     ],
     "unidades": true
@@ -255991,6 +261284,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true
@@ -258325,6 +263630,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "data": "_gastosMs"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sobreDelGasto"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "gastoDeCuenta"
       }
     ],
     "unidades": true
@@ -259724,6 +265049,10 @@
       {
         "file": "src/modules/00-core.js",
         "function": "captchaToken"
+      },
+      {
+        "file": "src/modules/01-i18n.js",
+        "function": "mcIsoDe"
       }
     ],
     "unidades": true

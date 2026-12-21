@@ -489,6 +489,7 @@ function App(){
   const [session,setSession]=useState(null);
   const uid = session && session.user ? session.user.id : null;
   const stateRef=useRef(state); useLayoutEffect(function(){ stateRef.current=state; });
+  useEffect(function(){ MC_ASIST.st=stateRef; MC_ASIST.set=set; return function(){ MC_ASIST.st=null; }; },[]);
   const obAbsorbedLive=useRef(true),obAbsorbedCursor=useRef({owner:null,offset:0}),obAbsorbedWriteBlocked=useRef(false);
   useEffect(function(){obAbsorbedLive.current=true;return function(){obAbsorbedLive.current=false;};},[]);
   const retryObAbsorbedCloud=function(){
@@ -778,6 +779,19 @@ function App(){
         previousExpenses.forEach(function(e){if(wanted.has(identityScope.key(e)))prevKeys[expenseMergeKey(e,identityScope)]=1;});
         missing.forEach(function(e){const k=expenseMergeKey(e,identityScope);if(!seenC[k]){seenC[k]=1;if(!prevKeys[k])count++;}});
       }
+      // Lo que esta lectura deja por escribir en la nube sale una vez, aunque React repita el updater.
+      const trasLeer=unaSubida(function(x){
+        x.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        x.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); });
+        subirRecatObDupes(x.recat);
+        x.elegidas.forEach(function(r){
+          cloud.setExpenseCat(r.expense, r.cat).then(function(n){
+            if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
+          }).catch(function(){});
+        });
+        if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
+        x.repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
+      });
       set(function(prev){
         if(ps!==wS.current||sessionRef.current!==readSession)return prev;
         // Refrescar una sola vez conserva el guardado partido: no reescribir el histórico
@@ -786,8 +800,7 @@ function App(){
         const merged=mergeExpensesFromCloud(kept.prev, kept.incoming, readStartedAt, expenseDeletedSet(prev),identityScope);
         const next=merged.list;
         // El aviso ganó a un cargo de recibo: su fila del banco deja de llevar la marca en la nube,
-        // o el servidor contaría una u otra según el orden en que las lea.
-        if(merged.sinMarca.length) setTimeout(function(){ merged.sinMarca.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); },0);
+        // o el servidor contaría una u otra según el orden en que las lea (`sinMarca`, en `trasLeer`).
         const igual=!merged.changed && next.length===(prev.expenses||[]).length
           && next.every(function(e,i){ return e===(prev.expenses||[])[i]; });
         // Call site 3/3 de fixMovInvasion (tras pull expenses). Contención 4.18.6: sin bloque (b).
@@ -795,27 +808,12 @@ function App(){
         // La publicidad que el lector de notis apuntó como gasto (fallo 5 de la 277) se retira
         // aquí, con los gastos ya bajados: antes del pull la lista aún no la tiene.
         const promo=quitaPublicidadNoti(base);
-        if(promo.quitados.length) setTimeout(function(){ promo.quitados.forEach(function(e){ borrarGastoNube(e,"noti-publicidad"); }); },0);
         const rec=reconcileObDupes(fixMovInvasion(promo.state));
         // reconcileObDupes: solo recat (cashback); nunca DELETE automático por similitud.
+        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
         // kept.recat: su categoría elegida, con la identidad de la fila de la NUBE (el id local
         // puede ser otro y el UPDATE no tocaría nada).
-        if(rec.recat.length || kept.recat.length){
-          setTimeout(function(){
-            subirRecatObDupes(rec.recat);
-            kept.recat.forEach(function(r){
-              cloud.setExpenseCat(r.expense, r.cat).then(function(n){
-                if(n>0) set(function(p){ const l=ackCategoryWrite(p.expenses, r.expense, r.cat, Date.now()); return l===p.expenses?p:Object.assign({},p,{expenses:l}); },false);
-              }).catch(function(){});
-            });
-          },0);
-        }
-        rec.state=reconcileGemelosAutomaticos(rec.state,prev);
-        const repairs=gemelosCambiosNube(rec.state,incoming);
-        if(repairs.length) setTimeout(function(){
-          if(!readProof.valid||!sessionRef.current||!sessionRef.current.user||sessionRef.current.user.id!==readProof.userId) return;
-          repairs.forEach(function(r){ cloud.setExpenseDup(r.expense,r.dup).catch(function(){}); });
-        },0);
+        trasLeer({sinMarca:merged.sinMarca, quitados:promo.quitados, recat:rec.recat, elegidas:kept.recat, repairs:gemelosCambiosNube(rec.state,incoming)});
         /* Si la nube no trajo nada nuevo, el estado se queda como estaba (19/10/2026): solo
            cambiaría `lastSync`, y eso bastaba para repintar las cuatro pestañas y reescribir la
            cartera en CADA vuelta a primer plano. La hora de la lectura viaja por `mcSetLecturaNube`. */
@@ -909,10 +907,11 @@ function App(){
     if(!s || !s.user) return;
     const u=s.user.id,du=cloud.datosUid?cloud.datosUid(s):u;
     if(!sessionRef.current || sessionRef.current.user.id!==u)return;
+    // La puerta común (00-core), antes de preguntar y de leer nada: sin red tampoco se ve lo de otra cuenta.
+    mcApartarSiAjeno(stateRef,set,u,du);
     if(!(opts&&opts.datosVisto)&&typeof cloud.datosMiDueno==="function"&&datosPregunta(s,opts))return;
     // Sin saber de quién es la cartera no se baja: se daría por lista la propia, vacía (p2c, medio 1).
     if(cloud.datosDudoso&&cloud.datosDudoso(u))return;
-    mcApartarSiAjeno(stateRef,set,u,du);   // la puerta común (00-core), antes de leer nada
     const STATE_READ_PLAZO=25000,readSession=sessionRef.current;
     if(cloudPullRef.current&&cloudPullRef.current.owner===u&&cloudPullRef.current.session===readSession){
       const current=cloudPullRef.current;
@@ -1103,7 +1102,20 @@ function App(){
         // También una ausencia tardía despierta backup y debounce después del commit.
         read.revision=null;read.merging=true;
         const committed=new Promise(function(resolve){read.commit=resolve;});
-        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;return Object.assign({},prev,{[cloudMergeKey.current]:{read:read}});},false);
+        set(function(prev){if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
+          /* Cuenta sin fila: lo de aquí pasa a ser suyo (se sube justo debajo), así que se sella ya. Sin el
+             sello, la primera sesión entera iba sin dueño y al reabrir ganaba la nube: lo que aún no había
+             subido se perdía (13/12/2026). Nunca sobre el sello de otro, ni para quien ve una cartera ajena. Y con la fila acreditada como ausente, la
+             base vacía de quien entra donde había otra cuenta ya es la buena: con `_sinBase` no subiría nunca. */
+          const sello=(!prev._historyOwner||mcSinBase(prev,u))&&(!cloud.datosUid||cloud.datosUid(readSession)===u)?{_historyOwner:u,_sinBase:undefined}:null;
+          /* Y lo leído, que no hay nada, queda de base: si la fila la crea otro móvil antes de que suba lo de
+             aquí, se suman las dos partes. Sin base ganaba entera una de las dos (14/12/2026). */
+          const next=Object.assign({},prev,sello,{[cloudMergeKey.current]:{read:read}});
+          if(next._historyOwner===u&&(next._stateSync||{}).owner!==u){ // ni la base de quien miraba esta cartera
+            const nada=buildEmpty();
+            next._stateSync=estadoSyncPull(null,nada,u)._stateSync;next._goalSync=goalSyncPull(nada,nada,u)._goalSync;
+          }
+          return next;},false);
         return committed.then(function(applied){if(applied)return pushAppState(u,stateRef.current).then(function(r){if(r&&r.conflict)read.collision=true;});});
       }   // ausencia acreditada: INSERT, nunca upsert
     }).then(function(){
@@ -1179,6 +1191,9 @@ function App(){
       return bankSyncEnCurso.current||Promise.resolve();
     }
     bankSyncing.current=true; avisoSync.current=null;
+    // De quién es esta lectura: si entra otra cuenta mientras el banco contesta, lo suyo ni se apunta ni se sube.
+    const dueno=sessionRef.current.user&&sessionRef.current.user.id;
+    const sigueDentro=function(){ const s=sessionRef.current; return !!(s&&s.user&&s.user.id===dueno); };
     /* Las filas de `bank_links` en crudo, EN PARALELO al sync. Hacen falta porque el sync no ve
        los enlaces `pending` (la Edge solo consulta active/expired/error), y un banco que se quedó
        a medio autorizar no salía por ningún lado: ni saldo, ni movimientos, ni aviso. Suyo, 11/9:
@@ -1214,6 +1229,7 @@ function App(){
          de avanzar por su cuenta. */
       return Promise.all([cloud.bankSync({recoverGaps:true,acks:obAckLoad(),accountPhases:1,auto:opts.auto===true}, solo&&solo.aspsps), pDb]);
     }).then(function(par){
+      if(!sigueDentro()) return;
       const res=par[0], dbLinks=(par[1]||[]).filter(function(l){ return !solo||(l&&solo.set[String(l.aspsp_name||"").toLowerCase()]); });
       const links=obSoloMarca((res&&res.links)||[], solo);
       // Telemetría (caso CaixaBank 2026-07-11): banco que sincroniza «bien» (ok!==false) pero no
@@ -1233,14 +1249,39 @@ function App(){
       }catch(e){}
       const preview=applyBankBalances(stateRef.current, links);   // función pura: solo para decidir el aviso
       let obAdded=[];                                             // compras de tarjeta importadas (roles de cuenta)
-      let obMarcados=[];                                          // cargos enlazados a mano que ganan su marca de recibo
-      let obRecat=[];                                             // filas que ya estaban y reconcileObDupes recategoriza
       /* El acuse de esta respuesta NO se guarda todavía: espera a que el estado que lleva sus
          filas esté escrito (efecto de `obAckPend`, abajo). `at` es la marca que une las dos
          cosas, y se fija aquí fuera porque el updater puede ejecutarse más de una vez. */
       const at=Date.now(), ack={};
       links.forEach(function(l){ if(l&&l.ack) ack[l.aspsp]=l.ack; });
-      obAckPend.current={at:at,ack:ack};
+      /* LO QUE HAY QUE SUBIR ESPERA AL MISMO EFECTO (14/12/2026). Se leía justo después de `set()`, y con
+         el móvil cargado React aún no había ejecutado el updater: la lista iba vacía y ni el gasto nuevo,
+         ni la marca de recibo, ni la recategorización salían hacia la nube. El updater solo apunta ids
+         (puede ejecutarse dos veces y cada vez nacen ids distintos) y `sube` manda las filas que de verdad
+         están en el estado ya guardado, una vez cada una y con su `#dup`. `antes` es la lectura anterior
+         si React juntó las dos en un solo commit: sin ella, lo suyo no saldría. */
+      const pend={at:at,ack:ack,antes:obAckPend.current,altas:{},recibos:{},recat:{}};
+      let avisado=false;                                          // el aviso de banco caído manda sobre el de importados
+      pend.sube=function(s){
+        if(pend.antes) pend.antes.sube(s);
+        if(!sigueDentro()) return;
+        const altas=[], recibos=[], recat=[];
+        (s.expenses||[]).forEach(function(e){
+          if(!e) return;
+          const r=pend.recat[e.id];
+          if(pend.altas[e.id]){ altas.push(e); return; }          // el alta ya lleva su marca y su categoría
+          if(pend.recibos[e.id]&&e.reciboId) recibos.push(e);
+          if(r&&e.category===r.cat) recat.push(r);
+        });
+        altas.forEach(function(e){ subirGasto(e, "ob-import"); });
+        if(cloud.enabled()) recibos.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+        subirRecatObDupes(recat);
+        // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
+        // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
+        // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
+        if(altas.length && !opts.manual && !avisado) showToast(tf("ob_imported",{n:altas.length}));
+      };
+      obAckPend.current=pend;
       set(function(prev){
         const txs=flattenBankTx(links, prev.bankTx);
         // ORDEN anti-doble-conteo: primero entran las compras de tarjeta como gastos, y DESPUÉS
@@ -1281,11 +1322,12 @@ function App(){
         // lados comparten gemelos y solo se recalientan los grupos del alta.
         // Con lo del banco ya dentro, lo mismo que el pull: el Saveback y sus dos apuntes (#684).
         const ob=obDupesTrasImportar(Object.assign({},invState,{expenses:add?add.concat(invState.expenses||[]):invState.expenses}),add);
-        obRecat=ob.nube;
+        ob.nube.forEach(function(r){ pend.recat[r.expense.id]=r; });
         const paired=reconcileGemelosAutomaticos(ob.state,invState);
         invState=paired;
         const pairedById={}; (paired.expenses||[]).forEach(function(e){ pairedById[e.id]=e; });
         obAdded=(add||[]).map(function(e){ return pairedById[e.id]||e; });
+        obAdded.forEach(function(e){ pend.altas[e.id]=1; });
         const baseExp=paired.expenses;
         // Rellena el CONCEPTO de lo que ya estaba apuntado con lo que acaba de traer el banco
         // (2026-07-24): si no, el histórico viejo —el que se consulta— seguiría sin explicar nada.
@@ -1296,7 +1338,7 @@ function App(){
         /* Un cargo enlazado a mano a su recibo antes de que el enlace marcara la fila (el «Lloguer» de la
            pareja, 02/12/2026) recibe su marca aquí, con el banco recién leído, y se sube. */
         const marcados=marcarCargosEnlazados(withProofs,now.getFullYear(),now.getMonth()+1,now.getDate());
-        if(marcados.subir.length) obMarcados=marcados.subir;
+        marcados.subir.forEach(function(e){ pend.recibos[e.id]=1; });
         const anchored=reconcileEarlyIncomeAnchors(marcados.state,now.getFullYear(),now.getMonth()+1,now.getDate());
         const r=applyBankBalances(anchored, links);
         /* Cuándo se leyó el saldo de cada banco, dicho por el servidor. `last_sync` ya no vale
@@ -1306,14 +1348,6 @@ function App(){
         links.forEach(function(l){ if(l&&l.balanceAt) balAt[l.aspsp]=l.balanceAt; });
         return Object.assign({}, r.state, { lastBankSync:at, hasBankLink: links.length?true:prev.hasBankLink, bankTx: txs, bankIssues: bankIssuesTrasLeer(prev.bankIssues, links, dbLinks), obBalAt:balAt }, solo?bankSelloSolo(prev,at):null);
       });
-      // sube las importadas a la tabla expenses (best-effort; el estado local ya las tiene)
-      setTimeout(function(){ obAdded.forEach(function(e){ subirGasto(e, "ob-import"); }); }, 0);
-      if(obMarcados.length&&cloud.enabled()) setTimeout(function(){ obMarcados.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); }); }, 0);
-      if(obRecat.length) setTimeout(function(){ subirRecatObDupes(obRecat); }, 0);
-      // En sync automática (la que dispara la noti del banco) se avisa solo de lo que ha entrado.
-      // Si has pulsado tú «↻ Sincronizar bancos», esto se junta con el resultado de abajo: dos
-      // avisos seguidos por una sola acción tuya eran ruido (feedback 2026-07-26).
-      if(obAdded.length && !opts.manual) showToast(tf("ob_imported",{n:obAdded.length}));
       // INC-2909-03: tabla y saldo de efectivo no tienen una confirmación atómica compartida.
       // Ofrecer +€ desde cada importación podía sumarlos otra vez en otro móvil; la ficha explica
       // el límite. Los apuntes manuales de efectivo conservan su recorrido propio.
@@ -1350,7 +1384,7 @@ function App(){
           ? tf("bk_notif_n",{n:issues.length})
           : tf(claveNoti,{bank:lbl});
         // A mano, el banco caído ya tiene su fila en `filasSyncBancos`, junto a los que fueron bien.
-        if(!opts.auto && !opts.manual) avisaSync(null, "⚠ "+msg);
+        if(!opts.auto && !opts.manual){ avisado=true; avisaSync(null, "⚠ "+msg); }
         if(opts.manual){
           const nat=natPlugin();
           if(nat&&nat.showNotification){
@@ -1397,7 +1431,9 @@ function App(){
      apuntado desde el commit: se vuelca ahora y `obAckSave` comprueba en disco que entró antes
      de escribir el acuse (el estado y, si alguna escritura de gastos falló, también el
      histórico: por eso se le pasa). Si la app se cierra antes de llegar aquí no queda ni lo
-     uno ni lo otro, y la pulsación siguiente vuelve a pedir el mismo trozo. */
+     uno ni lo otro, y la pulsación siguiente vuelve a pedir el mismo trozo. Lo que esa lectura
+     tiene que subir a la nube (`sube`) sale aquí, lo último: con la fila ya en el móvil, si la app
+     se cierra a mitad el gasto lo repone el repaso del pull siguiente. */
   const obAckPend=useRef(null);
   useEffect(function(){
     const p=obAckPend.current;
@@ -1405,6 +1441,7 @@ function App(){
     obAckPend.current=null;
     flushPersist();
     obAckSave(p.at, p.ack, state.expenses);
+    p.sube(state);
   },[state.lastBankSync]);
 
   /* LOS BANCOS AL DÍA SIN TOCAR NADA (16/11/2026, orden del dueño). Al arrancar y al volver a
@@ -1550,6 +1587,8 @@ function App(){
     const jobs=[];
     const st=stateRef.current||{};
     const updatedB=[],expiredB=[],soft=[],sinEfectivo=[]; let tried=0;
+    // Lo leído para una cuenta no se apunta en la que haya entrado mientras tanto (13/12/2026).
+    const de=typeof brkCuenta==="function"?brkCuenta():null, otraCuenta=function(){ return typeof brkCuenta==="function"&&brkCuenta()!==de; };
     // Estado de TR: se consulta también en automático (solo status, sin sync) para que el
     // banner de Cartera no se quede mirando un "conectado" viejo tras matar la app.
     const bridge=(typeof trBridge==="function") ? trBridge() : null;
@@ -1565,6 +1604,7 @@ function App(){
           tried++; let request;
           try{ request=bridge.sync(); }catch(e){ soft.push("Trade Republic"); trLogFailure("broker_manual_sync","sync_rejected"); return Promise.resolve(); }
           return Promise.resolve(request).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired&&!res.softFail&&!res.wafBlocked){ expiredB.push("Trade Republic"); signalTrDead(); trLogFailure("broker_manual_sync","auth_expired",res.diag,res); return; }
           /* anti-bot/hipo: en automático silencio y se reintenta luego. Pero si lo has pedido TÚ, callarse
              es el «sale conectado pero no te avisa ni nada» (rechazo tr-reactivo, 8/9): se dice. */
@@ -1599,12 +1639,14 @@ function App(){
            «MyInvestor está desconectado» y un minuto después Mis bancos lo enseñaba sincronizado.
            Igual que la ficha de MyInvestor (06), se prueba con un sync antes de avisar; solo un
            `authExpired` del sync (o un sync que no se puede hacer) deja el aviso. */
+        if(otraCuenta()) return;
         const bdExpired=!!(r&&r.status==="expired");
         if(!bdExpired && !(r && r.status==="active")){ if(!r) signalMiStatus(false); return; }
         const cuenta=!bdExpired||opts.manual;   // en automático, lo ya caducado no suma al resumen (como antes)
         if(cuenta) tried++;
         const miDead=function(){ signalMiStatus(true); if(cuenta) expiredB.push("MyInvestor"); };
         return cloud.myinvestorSync(opts.manual===true).then(function(res){
+          if(otraCuenta()) return;
           if(res&&res.authExpired){ miDead(); return; }
           if(bdExpired && !(res&&res.ok&&Array.isArray(res.positions))){ miDead(); return; }
           if(!res || !res.ok || !Array.isArray(res.positions)){ if(opts.manual) soft.push("MyInvestor"); return; }
@@ -1628,6 +1670,7 @@ function App(){
           if(l.status!=="active"){ if(opts.manual){ tried++; expiredB.push(name); } return; }
           tried++;
           return brkSync(l.broker, opts.manual===true).then(function(res){
+            if(otraCuenta()) return;
             if(res&&res.authExpired){ expiredB.push(name); return; }
             const parsed=brkApiSnapshot(res);
             if(!parsed){ if(opts.manual) soft.push(name); return; }
@@ -1738,13 +1781,23 @@ function App(){
         }
         // Y el token de ingest de esa cuenta no se queda en el estado del móvil (SEG-08, también sin puente).
         // De la cola de cada dueño quedan solo los identificadores: sin ACK, la intención sobrevive al cierre (FIN-11).
-        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));});
+        set(p=>{salientes.forEach(function(o){obAbsorbedSignOut(o,p);});return estadoSinIngestToken(Object.assign({},p,{bankTx:[],_baseSalida:mcBaseSalida(p),_goalSync:null,_planSync:null,_stateSync:null,obAbsorbedPending:[],obAbsorbedConfirmed:[]}));},false);
       }
       // Vuelta del email de recuperación: abre el panel para poner contraseña nueva.
       if(ev==="PASSWORD_RECOVERY"){ setRecovery(true); setShowAuth(true); }
       // login ya acredita otro titular si había sesión; dropTx no debe releer esos IDs.
-      if(login) syncFromCloud(s, {freshLogin:true,
-        dropTx:!!prev});
+      /* Abrir la app con la sesión ya puesta NO es un login: aquí llega igual (INITIAL_SESSION o
+         TOKEN_REFRESHED se adelantan a getSession y `prev` es null), y como login la nube ganaba siempre:
+         lo apuntado sin cobertura, o justo antes de cerrar, se perdía al reabrir (13/12/2026). Se
+         reconoce por la base de esta misma cuenta, que cerrar sesión borra (`_stateSync:null`), no por
+         el nombre del evento, que cambia con el token caducado.
+         Volver a entrar con la cuenta que salió, o cambiar a una que ya estuvo aquí, recupera esa base con
+         su estado (`mcApartarSiAjeno`): lo que no llegó a subir sigue siendo lo último suyo. */
+      const vuelve=!!login&&mcApartarSiAjeno(stateRef,set,s.user.id,cloud.datosUid?cloud.datosUid(s):s.user.id);
+      const local=stateRef.current,base=local&&local._stateSync;
+      const reabre=(!prev||vuelve)&&ev!=="PASSWORD_RECOVERY"&&!!s&&!!base&&base.owner===s.user.id&&local._historyOwner===s.user.id&&(!cloud.datosUid||cloud.datosUid(s)===s.user.id);
+      if(login) syncFromCloud(s, {freshLogin:!reabre,
+        dropTx:!!prev&&!reabre});
     });
     return ()=>{ alive=false;clearTimeout(resumeTimer);resumePull=null;cloudPullRef.resume=null;
       // Un vuelo que termina tras desmontar no conserva autoridad para releer ni escribir.
@@ -2010,6 +2063,7 @@ function App(){
     }
     // APK ANTES que el genérico update|: "update|apk".indexOf("update|")===0 y nunca
     // llegaba al instalador (feedback 2026-07-17 — padre/pareja tocaban la noti y no pasaba).
+    if(g.indexOf("update|")===0&&typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     if(g==="update|apk"){
       const nat=natPlugin();
       const run=function(apk){
@@ -2051,7 +2105,12 @@ function App(){
     if(g.indexOf("recibo|")===0){
       const id=g.slice(7), pi=tabOrderOf(stateRef.current).indexOf("plan");
       if(id.indexOf("debt_")===0) setPlanGoto({id:"deudas",ts:Date.now(),debtId:id.slice(5)});
-      else setPlanGoto({id:"recibos",ts:Date.now(),reciboId:id||null});
+      else {
+        // La notificación de iOS trae el id de la ficha. Plan usa el de la fila de planChargesMonth.
+        const cap=typeof window!=="undefined"&&window.Capacitor;
+        const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
+        setPlanGoto({id:"recibos",ts:Date.now(),reciboId:ios&&id?"fixed_"+id:id||null});
+      }
       if(pi>=0) setTab(pi);
       return;
     }
@@ -2071,10 +2130,20 @@ function App(){
     const nat=natPlugin();
     if(!nat || !nat.consumeGoto) return;
     const pull=function(){ try{ nat.consumeGoto().then(function(r){ if(r&&r.goto) handleGoto(r.goto); }).catch(function(){}); }catch(e){} };
+    // En iOS Safari puede entregar la URL DESPUÉS de visible. Suscribir antes de leer
+    // cubre también un toque en un aviso con la página ya en primer plano.
+    let ready;
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    if(cap&&cap.getPlatform&&cap.getPlatform()==="ios"&&nat.addListener){
+      try{ ready=Promise.resolve(nat.addListener("gotoReady",pull)); ready.catch(function(){}); }catch(e){}
+    }
     pull();
     const onGoto=function(){ if(document.visibilityState==="visible") pull(); };
     document.addEventListener("visibilitychange", onGoto);
-    return function(){ document.removeEventListener("visibilitychange", onGoto); };
+    return function(){
+      document.removeEventListener("visibilitychange", onGoto);
+      if(ready) ready.then(h=>h&&h.remove&&h.remove()).catch(function(){});
+    };
   },[]);
 
   // Copia de seguridad diaria del estado completo en la nube (1×/día, tras asentarse el arranque).
@@ -2111,6 +2180,7 @@ function App(){
     const c=p && p.get("canal");
     if(!c || typeof mcSetChannel!=="function") return;
     try{ history.replaceState(null, "", location.pathname + location.hash); }catch(e){}
+    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     const nativo=(typeof _mcNative!=="undefined") && _mcNative;
     if(c==="beta"){
       mcSetChannel("beta");
@@ -2309,6 +2379,7 @@ function App(){
      El evento va en un `setTimeout(0)` a posta: `setDrawerOpen(true)` todavía no ha montado
      Ajustes en este tick, y quien escucha `mc-open-beta-review` vive dentro. */
   useEffect(function(){
+    if(typeof mcOtaApagado==="function"&&mcOtaApagado()) return;
     if(typeof betaDebeReabrirse!=="function" || !betaDebeReabrirse()) return;
     if(typeof betaMarcarReabierto==="function") betaMarcarReabierto();
     setDrawerOpen(true);
@@ -2904,7 +2975,7 @@ function App(){
     return function(){ window.removeEventListener("mc-open-auth",h); };
   },[]);
 
-  const madridDay=function(){ return new Date().toLocaleDateString("en-CA",{timeZone:MC_TZ}); };
+  const madridDay=function(){ return netWorthDay(); };
   const [calendarDay,setCalendarDay]=useState(madridDay);
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.
@@ -3125,7 +3196,8 @@ function App(){
   // App Android: pide el permiso de notificaciones (Android 13+) una sola vez al arrancar.
   useEffect(function(){
     const nat=natPlugin();
-    if(nat && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    if(nat && !(cap&&cap.getPlatform&&cap.getPlatform()==="ios") && nat.ensureNotifPerm){ try{ nat.ensureNotifPerm().catch(function(){}); }catch(e){} }
     // Aviso si el lector de gastos TR perdió el acceso a notificaciones (se pierde al
     // desinstalar/reinstalar y el gasto NO llega — bug Consum 2026-07-06). Arreglo en Ajustes.
     if(nat && nat.notifAccess){ try{ nat.notifAccess().then(function(r){ if(r&&r.granted===false) showToast(t("na_toast")); }).catch(function(){}); }catch(e){} }
@@ -3330,7 +3402,7 @@ function App(){
     if(state.tourSeen===false && state.onboarded!==false && !locked && !tourOpen && !showAuth && !drawerOpen){
       // El corto se decide al abrirlo y no en cada render: si apunta su primer gasto a mitad del
       // tour, los pasos no pueden cambiar debajo del dedo (08/12).
-      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)); setTourOpen(true); },700);
+      const tm=setTimeout(function(){ setTourCorto(mcSinNada(stateRef.current)&&!(stateRef.current.expenses||[]).length); setTourOpen(true); },700);
       return function(){ clearTimeout(tm); };
     }
   },[state.tourSeen,state.onboarded,locked,showAuth,drawerOpen]);
@@ -3376,6 +3448,23 @@ function App(){
       setWhatsNew(true);
     },420);
   },[state.onboarded,locked,showAuth,tourOpen]);
+  // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
+  // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
+  const alertOwner=useRef(null);
+  // La identidad y el dueño de la cartera pueden ser distintos al compartir datos.
+  // Solo se compara la pareja en memoria. Al puente no se envía ninguno de los dos.
+  const alertCap=typeof window!=="undefined"&&window.Capacitor;
+  const iosAlerts=alertCap&&alertCap.getPlatform&&alertCap.getPlatform()==="ios";
+  const alertDataOwner=uid&&iosAlerts&&!mcSandbox()?mcDataUidDe(uid):null;
+  const alertAccount=alertDataOwner&&mcLocalEsDeDatos(state,uid,alertDataOwner)?uid+"|"+alertDataOwner:null;
+  useEffect(function(){
+    if(!iosAlerts||mcSandbox()) return;
+    if((alertOwner.current&&alertOwner.current!==alertAccount)||(alertDataOwner&&!alertAccount)){
+      const bridge=natPlugin();
+      if(bridge&&bridge.setAlertData) bridge.setAlertData({charges:[],signedOut:true}).catch(function(){});
+    }
+    alertOwner.current=alertAccount;
+  },[alertAccount,alertDataOwner]);
   // Calendario de cargos del mes (fijos + cuotas) para el intercambio con el nativo: lo usan
   // el efecto de avisos de la víspera Y el push al AlertCheckWorker — misma lista en ambos.
   const alertCalendar=useMemo(function(){
@@ -3383,37 +3472,58 @@ function App(){
     // calendario es del mes de MAÑANA, y con el del mes en curso el alquiler o la cuota del
     // día 1 no avisaban nunca (f860b). Ese día se manda el mes siguiente, sin nada cobrado aún.
     const sig=totals.today===new Date(totals.curYear,totals.curMonth,0).getDate();
-    const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
-    const ym=cy+"-"+String(cm).padStart(2,"0");
-    const charges=[];
-    const eveMes=receiptEveProducer(state,totals);
-    // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
-    // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
-    const adelantadoFijo=function(e,d,amt){
-      return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    const ios=!!(cap&&cap.getPlatform&&cap.getPlatform()==="ios");
+    const month=function(sig){
+      const cm=sig?totals.curMonth%12+1:totals.curMonth, cy=sig&&totals.curMonth===12?totals.curYear+1:totals.curYear, td=sig?0:totals.today;
+      const ym=cy+"-"+String(cm).padStart(2,"0");
+      const charges=[];
+      const eveMes=ios?null:receiptEveProducer(state,totals);
+      // El texto de la víspera del día 1 es el neutro: su fecha es la de mañana, no la del mes en curso.
+      // Cargo de los días 1-3 que el banco adelantó al último hábil de este mes: ya está pagado.
+      const adelantadoFijo=function(e,d,amt){
+        return cobradoAdelantado(state,accOf(e),e.name,amt,totals.curYear,totals.curMonth,totals.today,d);
+      };
+      const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
+      (state.fixed||[]).forEach(function(e){
+        // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
+        if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
+        if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
+        const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
+        if(d==null||!(amt>0)) return;
+        if(sig&&adelantadoFijo(e,d,amt)) return;
+        const c={id:String(e.id),name:e.name||(ios?t("ios_bill"):"Recibo"),amount:+amt.toFixed(2),day:d};
+        if(!ios) c.eve=eveOf(c,e.account);
+        charges.push(c);
+      });
+      (state.debts||[]).forEach(function(d){
+        if(!debtActive(d)||!(d.monthly>0)) return;
+        const cp=debtCuotaPartes(state,d,cy,cm,td);
+        if(cp.paid||ios&&!(cp.falta>0)) return;
+        if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
+        const c={id:"debt_"+d.id,name:d.name||(ios?t("ios_instalment"):"Cuota"),amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
+        if(!ios) c.eve=eveOf(c,d.account);
+        charges.push(c);
+      });
+      const fired=[];
+      charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });
+      if(ios) charges.forEach(function(c){
+        // dayIn conserva el tipo de la ficha. El puente Swift espera un entero en JSON.
+        c.day=Number(c.day);
+        c.generic={title:t("rc_title_tmrw"),body:tf("rc_body_tmrw",{name:c.name,x:eur(c.amount)})};
+        c.ym=ym;
+        c.sent=fired.indexOf(c.id)>=0;
+      });
+      return {ym:ym,charges:charges,fired:fired};
     };
-    const eveOf=sig?function(c,bank){ const ev=eveMes(c,bank); if(c.day===1) ev.dueOn=ym+"-01"; return ev; }:eveMes;
-    (state.fixed||[]).forEach(function(e){
-      // Pausado = este mes no se cobra: avisar la víspera de algo que no llega sería mentir.
-      if(!occursIn(e,cm,cy)||fixedSinCobroIn(e,cy,cm)) return;
-      if(isPaidIn(e,cm,td,cy,state)||fixedPagadoFuera(state,e,cy,cm,td)) return;
-      const d=dayIn(e,cm,cy); const amt=occAmountIn(e,cm,cy)||0;
-      if(d==null||!(amt>0)) return;
-      if(sig&&adelantadoFijo(e,d,amt)) return;
-      const c={id:String(e.id),name:e.name||"Recibo",amount:+amt.toFixed(2),day:d};
-      c.eve=eveOf(c,e.account); charges.push(c);
-    });
-    (state.debts||[]).forEach(function(d){
-      if(!debtActive(d)||!(d.monthly>0)) return;
-      const cp=debtCuotaPartes(state,d,cy,cm,td);
-      if(cp.paid) return;
-      if(sig&&cobradoAdelantado(state,accOf(d),d.name,cp.falta,totals.curYear,totals.curMonth,totals.today,debtChargeDay(d,cy,cm,state))) return;
-      const c={id:"debt_"+d.id,name:d.name||"Cuota",amount:+cp.falta.toFixed(2),day:debtChargeDay(d,cy,cm,state)};
-      c.eve=eveOf(c,d.account); charges.push(c);
-    });
-    const fired=[];
-    charges.forEach(function(c){ try{ if(localStorage.getItem("_rc1_"+c.id+"_"+ym)==="1") fired.push(c.id); }catch(e){} });
-    return {ym:ym,charges:charges,fired:fired};
+    const cal=month(sig);
+    // Sin worker que refresque a fin de mes, se entrega también el calendario siguiente.
+    // Swift conserva por orden de fecha lo que cabe. Cada sello pertenece a su propio mes.
+    if(ios){
+      cal.ios=true;
+      if(!sig) cal.charges=cal.charges.concat(month(true).charges);
+    }
+    return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
      state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
@@ -3431,6 +3541,7 @@ function App(){
     const cm=totals.curMonth,cy=totals.curYear;
     const minAmt=Math.max(80, (totals.fijosMensual||0)*0.12);
     const cal=alertCalendarOf();
+    if(cal.ios&&!alertAccount) return;
     // El último día el calendario ya es del mes siguiente: los sellos de este mes van con su mes.
     const ym=cy+"-"+String(cm).padStart(2,"0");
     let cancelled=false;
@@ -3440,6 +3551,8 @@ function App(){
     };
     // Tocar el aviso abre ESE recibo o ESA cuota en Plan (f860b: abría Inicio y había que buscarlo).
     const notify=function(key,title,body,id){
+      // A las 08:00 aún no hay sello. La víspera en iOS es exclusivamente del sistema.
+      if(cal.ios&&key.indexOf("_rc1_")===0) return;
       try{ if(localStorage.getItem(key)==="1") return; localStorage.setItem(key,"1"); }catch(err){}
       try{ nat.showNotification({title:title,body:body,gotoTarget:"recibo|"+id}).catch(function(){}); }catch(err){}
     };
@@ -3505,16 +3618,26 @@ function App(){
     // ANTES de avisar, sella lo que el NATIVO ya avisó. Este efecto corría en paralelo al
     // intercambio de sellos (asíncrono) y ganaba la carrera: el worker había avisado la víspera
     // con el importe exacto y al abrir la app salía una SEGUNDA noti redondeada (bug 2026-07-21).
-    if(nat.setAlertData){
+    const pushCalendar=function(){
+      if(!nat.setAlertData){ run(); return; }
       try{
         nat.setAlertData(cal).then(function(r){
+          // La respuesta de una cartera que ya se cerró no puede sellar la siguiente.
+          if(cal.ios&&cancelled) return;
           ((r&&r.fired)||[]).forEach(function(id){ try{ localStorage.setItem("_rc1_"+id+"_"+cal.ym,"1"); }catch(e){} });
           run();
         }).catch(run);
       }catch(e){ run(); }
-    } else run();
-    return function(){ cancelled=true; };
-  },[state.onboarded,locked,showAuth,alertCalendar]);
+    };
+    pushCalendar();
+    // Si dio permiso en Ajustes, al regresar puede que no cambie ni el día ni la cartera.
+    const resume=function(){ if(document.visibilityState==="visible") pushCalendar(); };
+    if(cal.ios) document.addEventListener("visibilitychange",resume);
+    return function(){
+      cancelled=true;
+      if(cal.ios) document.removeEventListener("visibilitychange",resume);
+    };
+  },[state.onboarded,locked,showAuth,alertCalendar,alertCalendar.ios&&alertAccount]);
 
   // Empuja el calendario de recibos del mes al NATIVO (APK ≥29): AlertCheckWorker avisa la
   // víspera aunque la app esté CERRADA. Intercambio de sellos para no avisar dos veces:
@@ -3524,7 +3647,7 @@ function App(){
   useEffect(function(){
     if(mcSandbox()) return;
     const nat=natPlugin();
-    if(!nat||!nat.setAlertData) return;
+    if(!nat||!nat.setAlertData||alertCalendar.ios) return;
     const cal=alertCalendarOf();
     try{
       nat.setAlertData(cal).then(function(r){
@@ -3545,6 +3668,8 @@ function App(){
   // porque _bn* son idempotentes y `seen` impide repetir el toast/noti.
   useEffect(function(){
     if(state.onboarded===false||locked) return;
+    // Antes de restaurar la sesión no hay permiso para avisar ni se debe gastar el sello.
+    if(typeof alertCalendar!=="undefined"&&alertCalendar.ios&&(!alertAccount||showAuth)) return;
     const bs=dashboardBudgetStats(state);
     const bud=bs.budget!=null?bs.budget:0; if(!(bud>0)) return;
     const spent=Math.max(0, bs.against||0);
@@ -3563,9 +3688,9 @@ function App(){
       const msg=function(){ return tf("bn_"+th,{x:eur0(spent),b:eur0(bud),p:Math.round(pct)}); };
       showToast(msg);
       const nat=natPlugin();
-      if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Aely",body:msg()}).catch(function(){}); }catch(e){} }
+      if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -4834,7 +4959,7 @@ function App(){
   if(locked) return React.createElement(React.Fragment,null,modeChangeWarning,React.createElement(LockScreen,{onUnlock:function(){ setLocked(false); }}),React.createElement(AskHost,null));
   if(state.onboarded===false) return React.createElement(React.Fragment,null,
     modeChangeWarning,
-    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()?onCloudClick:null), onSignup:(cloud.enabled()?onSignupClick:null)}),
+    React.createElement(Onboarding,{set:set, onCloud:(cloud.enabled()&&!session?onCloudClick:null), onSignup:(cloud.enabled()&&!session?onSignupClick:null)}),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
     toast && React.createElement("div",{className:"toast"},toast.f?toast.f():toast)
   );

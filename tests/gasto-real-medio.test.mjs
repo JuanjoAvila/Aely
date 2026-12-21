@@ -88,3 +88,27 @@ t("cuotas: sin plazo cuenta mientras viva; con plazo, solo dentro de él; nada d
   // Sin el recibo en la lista, su cargo vuelve a ser un gasto normal (50 €): no hay recibo que lo cubra.
   assert.equal(r.mes,Math.round((6*35000+6*3333+2*2000)/6)/100);
 });
+// 13/12/2026: Metas recorría el histórico unas quince veces y, con más de 5.000 fechas distintas, cada pasada volvía
+// a leerlas todas (1 s de hilo parado a CPU x6 al acabar la entrada de Inicio). Ahora se leen una vez por array.
+t("las fechas se leen una vez por histórico; otro array o una fecha ilegible se vuelven a leer", ()=>{
+  const uno=seis.slice(), m=c.gastosMs(uno);
+  assert.deepEqual(Array.from(m),uno.map(e=>Date.parse(e.date)));
+  assert.equal(c.gastosMs(uno),m,"mismo array, mismas marcas");
+  const dos=uno.concat([en("x",9,10,5)]);
+  assert.equal(c.gastosMs(dos).length,uno.length+1,"un gasto más es otro array");
+  const rota=uno.concat([{id:"rota",date:"sin fecha",amount:1}]);
+  assert.equal(c.gastosMs(rota)[uno.length],AHORA,"ilegible = ahora, como dateMs");
+  assert.notEqual(c.gastosMs(rota),c.gastosMs(rota),"y no se guarda");
+  assert.equal(c.gastoRealMedio(estado(rota),AHORA).mes,c.gastoRealMedio(estado(uno),AHORA).mes);
+});
+// Integración de la 4.26.297: `gastosMs` da «ahora» a lo ilegible, como `dateMs`; aquí esas filas nunca contaron como
+// primer movimiento (ni las de fecha numérica: se leía su texto). Vacía, nula, numérica o ilegible, lo mismo que antes.
+t("el primer movimiento ignora la fecha vacía, nula, numérica o ilegible, como antes de `gastosMs`", ()=>{
+  const raras=["",null,undefined,"sin fecha",1700000000000,0].map((date,i)=>({id:"r"+i,merchant:"X",amount:5,category:"super",date}));
+  raras.forEach(e=>assert.equal(c.grmPrimerMovimiento({expenses:[e]}),null,String(e.date)));
+  const buena=en("b",5,9,10);
+  assert.equal(c.grmPrimerMovimiento({expenses:raras.concat([buena])}),Date.parse(buena.date));
+  // Y el saldo del mes sigue leyendo cada fecha como `parseDate`.
+  const viejo=e=>+c.parseDate(e.date);
+  assert.deepEqual(Array.from(c.gastosMs(raras)),raras.map(viejo));
+});

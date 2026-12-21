@@ -2,9 +2,10 @@
 /**
  * FIN-02 — EL HISTÓRICO NO PUEDE COMERSE PAGOS DE MESES DISTINTOS.
  *
- * `dedupeHistRecibos` compara comercio + importe + banco, SIN FECHA. Nació para proteger la
- * creación de Fijos: aceptar tres meses de extracto creaba tres Fijos idénticos, y un Fijo se
- * cobra TODOS los meses para siempre en `monthNetForAccount`. Esa protección sigue valiendo.
+ * El descarte de recibos repetidos del lote comparaba comercio + importe + banco, SIN FECHA
+ * (`histReciboDupKey`). Nació para proteger la creación de Fijos: aceptar tres meses de extracto creaba tres Fijos idénticos, y un Fijo se
+ * cobra TODOS los meses para siempre en `monthNetForAccount`. Esa protección sigue valiendo y
+ * hoy vive en `histFijosFromSelection`.
  *
  * Lo que ya no vale es aplicarla en la CLASIFICACIÓN. Desde el híbrido C el destino por defecto
  * es un gasto puntual (`defDest:"gasto"`), y `histBuildCommit` ni siquiera crea Fijos todavía
@@ -95,7 +96,7 @@ t("★ marcar tres «Recibo» equivalentes crea UN Fijo, no tres", () => {
   // Esta es la protección que NO se puede perder: un Fijo se cobra todos los meses para siempre
   // en `monthNetForAccount`, así que tres Fijos iguales restan su importe tres veces cada mes.
   // Ojo: hoy la pantalla NO usa `histBuildCommit` — `runImport` crea un Fijo por fila marcada,
-  // sin agrupar. Lo único que lo evitaba era que `dedupeHistRecibos` dejase esas filas fuera de
+  // sin agrupar. Lo único que lo evitaba era que aquel descarte dejase esas filas fuera de
   // la selección por defecto… y el usuario podía marcarlas igualmente. O sea que la garantía
   // nunca existió de verdad; hay que ponerla aquí.
   const cands = [
@@ -112,14 +113,8 @@ t("★ marcar tres «Recibo» equivalentes crea UN Fijo, no tres", () => {
 });
 
 t("el ayudante de agrupar sigue viendo que los tres son el mismo recibo", () => {
-  const cands = [
-    cand({ id: "c3", merchant: "IBERDROLA", amount: 12, date: "2026-08-12" }),
-    cand({ id: "c2", merchant: "IBERDROLA", amount: 12, date: "2026-07-12" }),
-    cand({ id: "c1", merchant: "IBERDROLA", amount: 12, date: "2026-06-12" }),
-  ];
-  const dup = ctx.dedupeHistRecibos(cands);
-  assert.equal(Object.keys(dup).length, 2);
-  assert.equal(dup[0], undefined, "conserva el más reciente");
+  const keys = ["2026-08-12", "2026-07-12", "2026-06-12"].map((date) => ctx.histReciboDupKey(cand({ merchant: "IBERDROLA", amount: 12, date })));
+  assert.equal(new Set(keys).size, 1);
 });
 
 t("los ingresos y las compras con tarjeta no cambian de comportamiento", () => {

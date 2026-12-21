@@ -486,7 +486,7 @@ t("saveback de TR: tras leer el banco también se reconcilia (runBankSync)", () 
   const main = fs.readFileSync(path.join(root, "src/modules/11-app-main.js"), "utf8");
   const sync = main.slice(main.indexOf("const runBankSync=function"));
   assert.ok(/obDupesTrasImportar\([^;]*,add\)/.test(sync.slice(0, 60000)));
-  assert.ok(sync.slice(0, 60000).includes("subirRecatObDupes(obRecat)"));
+  assert.ok(sync.slice(0, 60000).includes("subirRecatObDupes(recat)"));
 });
 
 console.log("  ok");

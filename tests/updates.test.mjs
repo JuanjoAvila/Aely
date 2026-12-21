@@ -179,7 +179,7 @@ const hastaApk = html.indexOf("if('serviceWorker' in navigator");
 assert.ok(desdeApk > 0 && hastaApk > desdeApk, "no se encontró _mcCheckApkUpdate en public/index.html");
 const fuenteApk = html.slice(desdeApk, hastaApk);
 
-function sandboxApk({ canal = "stable", instalada = 34, manifiestos = {} } = {}) {
+function sandboxApk({ canal = "stable", instalada = 34, manifiestos = {}, play = false } = {}) {
   const llamadas = { install: [], sha: [], toast: [], evento: [] };
   const responder = (url) => {
     const clave = Object.keys(manifiestos).find((k) => url.indexOf(k) >= 0);
@@ -187,6 +187,8 @@ function sandboxApk({ canal = "stable", instalada = 34, manifiestos = {} } = {})
   };
   const sandbox = {
     console, JSON, Date, Promise, Error, String, Number, Object, Math, parseInt, setTimeout,
+    // Cuenta las bajadas de manifiesto: la variante de Play no debe ni pedir apk.json.
+    _pedidos: [],
     // Los textos no se traducen aquí: interesa QUÉ clave se elige y con qué datos.
     t: (k) => k,
     tf: (k, v) => k + " " + JSON.stringify(v),
@@ -195,6 +197,7 @@ function sandboxApk({ canal = "stable", instalada = 34, manifiestos = {} } = {})
     // La de verdad: vive en el bloque de canal, antes del trozo que se ejecuta aquí.
     mcApkArgs: sandboxCanal().sandbox.mcApkArgs,
     mcFetchManifest: (name) => {
+      sandbox._pedidos.push(name);
       const usaBeta = canal === "beta" && responder("releases/download/beta/" + name).status === 200;
       const r = usaBeta ? responder("releases/download/beta/" + name) : responder("github.io/" + name);
       if (r.status !== 200) return Promise.reject(new Error(name + ": " + r.status));
@@ -206,7 +209,7 @@ function sandboxApk({ canal = "stable", instalada = 34, manifiestos = {} } = {})
         isNativePlatform: () => true,
         Plugins: {
           MiCartera: {
-            appInfo: () => Promise.resolve(instalada == null ? {} : { versionName: "4.12.0", versionCode: instalada }),
+            appInfo: () => Promise.resolve(instalada == null ? {} : { versionName: "4.12.0", versionCode: instalada, play }),
             installApk: ({ url, sha256 }) => { llamadas.install.push(url); llamadas.sha.push(sha256); return Promise.resolve({ ok: true }); },
           },
         },
@@ -274,6 +277,20 @@ await ta("ningún camino de la APK se queda mudo", async () => {
   assert.equal(await caido.sandbox.window._mcCheckApkUpdate({ manual: true, showToast: caido.showToast }), false);
   assert.match(caido.sandbox.window._mcApkWhy, /^⚠ /);
   assert.equal(caido.llamadas.toast.length, 1, "y al pedirlo a mano, se dice en pantalla");
+});
+
+await ta("la variante de Google Play no ofrece ni instala la APK propia", async () => {
+  // Play prohíbe que la app se instale APKs a sí misma (variante `play`, sin REQUEST_INSTALL_PACKAGES).
+  const { sandbox, llamadas, showToast } = sandboxApk({
+    play: true,
+    instalada: 34,
+    manifiestos: { "github.io/apk.json": { status: 200, body: '{"versionCode":35,"versionName":"4.12.0","url":"https://x/35.apk"}' } },
+  });
+  assert.equal(await sandbox.window._mcCheckApkUpdate({ manual: true, showToast }), false);
+  assert.equal(llamadas.install.length, 0, "no abre el instalador");
+  assert.equal(llamadas.evento.length, 0, "ni pinta el pill ni lanza la noti");
+  assert.equal(sandbox._pedidos.length, 0, "ni siquiera baja apk.json");
+  assert.equal(sandbox.window._mcApkWhy, "apk_why_play", "y Ajustes dice por qué");
 });
 
 t("la release `beta` publica TAMBIÉN el manifiesto de la APK", () => {

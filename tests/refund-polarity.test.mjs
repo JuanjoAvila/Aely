@@ -148,7 +148,9 @@ function zeroCycle(f,raw=clientSource,initial=[]){
  const a=raw.indexOf('      set(function(prev){',raw.indexOf('obAckPend.current=')),b=raw.indexOf('      // INC-2909-03:',a);
  const p=raw.indexOf('      const delSet=expenseDeletedSet(',raw.indexOf('const syncCloudExpenses=')),q=raw.indexOf('        const rec=reconcileObDupes',p);
  assert.ok(a>=0&&b>a&&p>=0&&q>p,'bloques reales encontrados');
- const names=['flattenBankTx','importObExpenses','trMonthlyImportPlan','applyInvestBuy','cuotasDeDeudaPorMarcar','gemelosDeImportacion','pushGemelos','reconcileGemelosAutomaticos','enrichNotesFromBankTx','tagObAccountsFromBankTx','reconcileFixedPaymentProofs','marcarCargosEnlazados','reconcileEarlyIncomeAnchors','applyBankBalances','bankIssuesOf','bankIssuesTrasLeer','bankSelloSolo','obDupesTrasImportar','expenseFromRow','expensesFromRows','expenseIsTombstoned','expenseDeletedSet','keyOfExpense','isExpenseUuid','expenseRenameKey','expenseKnownIdentity','obOrdinalOf','esFilaDeBanco','expenseIdentityScopes','expenseMergeKey','keepCategoryChoices','mergeExpensesFromCloud','fusionarGemelos','quitaPublicidadNoti'];
+ const names=['flattenBankTx','importObExpenses','trMonthlyImportPlan','applyInvestBuy','cuotasDeDeudaPorMarcar','gemelosDeImportacion','pushGemelos','reconcileGemelosAutomaticos','enrichNotesFromBankTx','tagObAccountsFromBankTx','reconcileFixedPaymentProofs','marcarCargosEnlazados','reconcileEarlyIncomeAnchors','applyBankBalances','bankIssuesOf','bankIssuesTrasLeer','bankSelloSolo','obDupesTrasImportar','expenseFromRow','expensesFromRows','expenseIsTombstoned','expenseDeletedSet','keyOfExpense','isExpenseUuid','expenseRenameKey','expenseKnownIdentity','obOrdinalOf','esFilaDeBanco','expenseIdentityScopes','expenseMergeKey','keepCategoryChoices','mergeExpensesFromCloud','fusionarGemelos','quitaPublicidadNoti','unaSubida','subirRecatObDupes'];
+ // La bajada sube por `unaSubida` (00): con el reloj del arnés, o lo que retira saldría después de mirar `deleted`.
+ c.setTimeout=fn=>fn();
  const readSession={user:{id:'synthetic'}};
  // La puerta común (p2d) va con la función real: titular = lector, así que no aparta nada.
  // El repaso del pull sube en lotes desde la 4.26.247 (`subirGastosEnLotes`). El arnés
@@ -157,9 +159,9 @@ function zeroCycle(f,raw=clientSource,initial=[]){
  const invoke=(code,rows)=>new Function(...names,...namesExtra,code)(...names.map(n=>c[n]),set,links,[],{id:'deudas'},Clock,now,fn=>fn(),e=>uploaded.push(e),(list)=>{for(const e of list||[])uploaded.push(e);},{},msg=>notices.push(msg),(k,o)=>[k,o.n],ref,rows,now,[],{},1,{current:1},readSession,{current:readSession},{valid:true,userId:'synthetic'},'synthetic',null,e=>deleted.push(e),'synthetic',c.mcLocalEsDeDatos);
  for(let i=0;i<3;i++){
   const u=uploaded.length,n=notices.length;
-  invoke('let obAdded=[],obMarcados=[],obRecat=[];'+raw.slice(a,b),[]);
+  invoke('let obAdded=[];const pend={altas:{},recibos:{},recat:{}};'+raw.slice(a,b)+'obAdded.forEach(function(e){subirGasto(e);});',[]);
   const previous=s.expenses;
-  invoke(raw.slice(p,q)+'return base;\n      });',uploaded.map(toRow));
+  invoke(raw.slice(p,q)+'trasLeer({sinMarca:merged.sinMarca,quitados:promo.quitados,recat:[],elegidas:[],repairs:[]});return base;\n      });',uploaded.map(toRow));
   if(initial.length)assert.ok(uploaded.slice(u).every(e=>initial.some(old=>old.id===e.id)),"solo backfill de filas locales previas");
   // Ningún movimiento del banco es publicidad: el pull no debe borrar nada de la nube.
   assert.equal(deleted.length,0,"el pull no retira filas que no son publicidad");

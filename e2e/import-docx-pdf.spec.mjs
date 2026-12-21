@@ -99,7 +99,7 @@ test("un .docx con una tabla de gastos se lee bien", async ({ page }) => {
   const res = await page.evaluate(async () => {
     const file = new File([window.__docx], "gastos-mama.docx",
       { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    const { filas, tipo } = await hojaLeer(file);
+    const { filas, tipo } = await hojaCarga().then(() => hojaLeer(file));
     const map = hojaAdivinar(filas);
     const { gastos, malas } = hojaAGastos(filas, map, { signo: "gastos" });
     const hist = JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]");
@@ -137,7 +137,7 @@ test("un .docx sin tabla (párrafos con tabuladores) también se reparte en colu
   const res = await page.evaluate(async () => {
     const file = new File([window.__docx2], "apuntes.docx",
       { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-    const { filas } = await hojaLeer(file);
+    const { filas } = await hojaCarga().then(() => hojaLeer(file));
     const map = hojaAdivinar(filas);
     const { gastos, malas } = hojaAGastos(filas, map, { signo: "gastos" });
     return { nFilas: filas.length, primeraFila: filas[0], leidos: gastos.length, malas: malas.length };
@@ -156,7 +156,7 @@ test("un .doc antiguo (binario) lo dice claro, igual que un .xls", async ({ page
 
   const err = await page.evaluate(async () => {
     const f = new File([new Uint8Array([0xD0, 0xCF, 0x11, 0xE0])], "viejo.doc");
-    try { await hojaLeer(f); return "no-falló"; } catch (e) { return e.message; }
+    try { await hojaCarga().then(() => hojaLeer(f)); return "no-falló"; } catch (e) { return e.message; }
   });
   expect(err).toBe("xls-viejo");
 });
@@ -185,7 +185,7 @@ test("un PDF de texto simple, con FlateDecode real de navegador, se lee razonabl
     const out = new Uint8Array(pre.length + comprimido.length + post.length);
     out.set(pre, 0); out.set(comprimido, pre.length); out.set(post, pre.length + comprimido.length);
     const file = new File([out], "gastos.pdf", { type: "application/pdf" });
-    const { filas, tipo } = await hojaLeer(file);
+    const { filas, tipo } = await hojaCarga().then(() => hojaLeer(file));
     return { tipo, filas };
   });
 

@@ -66,7 +66,7 @@ test("navegador: Guardar descarga el PNG con su nombre", async ({ page }) => {
   await boot(page);
   const sheet = await openPreview(page);
   const [dl] = await Promise.all([page.waitForEvent("download"), sheet.getByRole("button", { name: "Guardar" }).click()]);
-  expect(dl.suggestedFilename()).toBe("aely-informe-2026-11.png");
+  expect(dl.suggestedFilename()).toBe("fuvy-informe-2026-11.png");
   await expect(page.locator(".toast")).toContainText("Informe guardado en Descargas");
 });
 
@@ -87,7 +87,7 @@ test("APK 65+: Guardar manda el PNG al nativo (Descargas + aviso que lo abre); s
   await sheet.getByRole("button", { name: "Guardar" }).click();
   await expect.poll(() => page.evaluate(() => window.__saved.length)).toBe(1);
   const o = await page.evaluate(() => { const x = window.__saved[0]; return { ...x, data: x.data.slice(0, 22), len: x.data.length }; });
-  expect(o).toMatchObject({ name: "aely-informe-2026-11.png", mime: "image/png", data: "data:image/png;base64,", title: "Informe guardado en Descargas" });
+  expect(o).toMatchObject({ name: "fuvy-informe-2026-11.png", mime: "image/png", data: "data:image/png;base64,", title: "Informe guardado en Descargas" });
   expect(o.body, "el nativo pone el nombre real del fichero").toContain("{f}");
   expect(o.len).toBeGreaterThan(5000);
   await expect(page.locator(".toast")).toContainText("Informe guardado en Descargas");

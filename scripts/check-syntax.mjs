@@ -34,5 +34,19 @@ while ((match = scriptRe.exec(scanHtml)) !== null) {
   }
 }
 
+// Lo que va aparte del index (src/lazy) no tiene <script> que extraer: se compila el fichero tal cual.
+const lazyDir = path.join(root, "src", "lazy");
+for (const p of [...fs.readdirSync(lazyDir).filter((f) => f.endsWith(".js")).map((f) => path.join(lazyDir, f)), path.join(root, "public", "asistente.js"), path.join(root, "public", "import-hoja.js"), path.join(root, "public", "compartir-datos.js"), path.join(root, "public", "conversor.js")]) {
+  idx++;
+  const rel = path.relative(root, p).replaceAll("\\", "/");
+  try {
+    new vm.Script(fs.readFileSync(p, "utf8"), { filename: rel });
+    console.log(`OK  ${rel}`);
+  } catch (e) {
+    failed = true;
+    console.error(`FAIL ${rel}: ${e.message}`);
+  }
+}
+
 if (failed) process.exit(1);
 console.log(`\n${idx} bloques revisados — sintaxis OK.`);

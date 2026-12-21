@@ -172,6 +172,10 @@ test("«¿Cuánto es?» con un nombre largo: el nombre en un renglón y el títu
   await hoja.locator('[data-rp4-paso="0"] [data-rp4="name"]').fill("Seguro de hogar Mapfre con nombre muy largo de verdad");
   await hoja.locator(".rp4-cta").click();
   await expect(hoja).toHaveAttribute("data-paso", "1");
+  // Con el paso aún deslizándose, el clic de Playwright falla, reintenta y desplaza él solo el cuerpo: el título
+  // salía a -16 sin que la app moviera nada (CI del 14/12/2026; tocando por coordenadas, 60 de 60 a 0).
+  await expect.poll(() => hoja.locator('[data-rp4-paso="1"]').evaluate((p) => !p.style.maxHeight
+    && Math.abs(p.getBoundingClientRect().left - p.closest(".rp4-body").getBoundingClientRect().left) < 1)).toBe(true);
   for (const d of "9999999") await hoja.locator('[data-rp4-paso="1"] .v4-keys button[aria-label="' + d + '"]').click();
   const paso = hoja.locator('[data-rp4-paso="1"]');
   expect(await renglones(paso.locator(".rp4-amt > .rp4-dim"))).toBeLessThan(1.5);

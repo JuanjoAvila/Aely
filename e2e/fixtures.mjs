@@ -513,7 +513,12 @@ export async function dismissNews(page) {
       localStorage.getItem("_seenVersion") === version && !document.querySelector(".wn-panel");
   }).catch(() => false);
   if (alreadySeen) return;
-  const btn = page.getByRole("button", { name: /Entendido|Got it|D'acord/i });
+  // La etiqueta sale de la clave real (`wn_close`): un literal por idioma se quedó corto en
+  // catalán, donde el botón siempre dijo «Entesos!» y el regex buscaba «D'acord» (i310b, 21/12).
+  const label = await page.evaluate(() => (typeof t === "function" ? t("wn_close") : "")).catch(() => "");
+  const btn = label
+    ? page.locator(".wn-panel").getByRole("button", { name: label, exact: true })
+    : page.getByRole("button", { name: /Entendido|Got it|Entesos/i });
   try {
     await btn.first().waitFor({ state: "visible", timeout: 4_000 });
   } catch (_) {
@@ -560,8 +565,17 @@ export async function rellenaDeuda(page, d) {
   if (d.name != null) await h.locator('[data-debt-add="name"]').fill(d.name);
   for (const k of ["value", "monthly", "months", "day"]) {
     if (d[k] == null) continue;
-    await h.locator('[data-debt-add="' + k + '"]').click();
+    const celda = h.locator('[data-debt-add="' + k + '"]');
+    // Rellenar el nombre pliega el teclado y elegir la cifra lo despliega en 0,35 s, y mientras crece
+    // `.rp4-body` se desplaza solo: la celda de la cuota queda bajo el borde, pegada a la cifra de
+    // arriba, y con el runner cargado un toque cayó en la cifra (rojo beta 50506899686: «100» de la
+    // cuota sustituyó a los 1.000 y el saldo salió 100,00 €). Se teclea con la hoja ya quieta.
+    await expect.poll(() => h.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+    await celda.click();
+    await expect.poll(() => h.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
     await padTeclea(h, String(d[k]));
+    // Lo tecleado tiene que estar en SU celda: si un toque se va a otra, falla aquí y no en el saldo.
+    await expect(celda).toHaveText(new RegExp("^\\D*" + String(d[k]).replace(/\B(?=(\d{3})+(?!\d))/g, "\\.") + "\\D*$"));
   }
   await h.locator('[data-act="hoja-guardar"]').click();
 }
@@ -659,6 +673,25 @@ export async function gastosAbreGasto(page, nombre) {
   await expect(sitio).toBeAttached();
   if (await sitio.evaluate((el) => el.classList.contains("gx-gris-it"))) await (await gastosGrisFila(page, nombre)).click();
   else await sitio.click();
+}
+/** Toca un mes (o ciclo) de la fila que sale al bajar, con la fila ya PARADA.
+ *  Si el botón aún se mueve, `click()` reintenta con `scrollIntoView({block:"end"})`, y dentro de una
+ *  cabecera `sticky` eso sube la página a 0: la fila se esconde y ya no vuelve (60 s «not visible»,
+ *  run 49032829834). Un dedo no desplaza nada: en la app el toque entra aunque la fila se mueva. */
+export async function gastosTocaMes(mes) {
+  await expect(mes).toBeVisible();
+  await mes.evaluate((el) => new Promise((ok) => {
+    const host = el.closest(".page-scroll-host"), cab = el.closest(".gx-head");
+    let antes = "", quietos = 0;
+    const paso = () => {
+      const r = el.getBoundingClientRect(), ahora = [r.left, r.top, r.width, host.scrollTop].join();
+      quietos = ahora === antes && !cab.getAnimations({ subtree: true }).length ? quietos + 1 : 0;
+      antes = ahora;
+      if (quietos >= 8) ok(); else requestAnimationFrame(paso);
+    };
+    requestAnimationFrame(paso);
+  }));
+  await mes.click();
 }
 /** Baja hasta el primer día pintado del mes `ym` (aaaa-mm, mes de Madrid) en la lista. */
 export async function gastosBajaAlMes(page, ym) {

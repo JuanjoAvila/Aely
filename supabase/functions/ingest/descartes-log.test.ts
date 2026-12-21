@@ -64,3 +64,55 @@ Deno.test('F6 un gasto que SÍ entra no deja línea de descarte',async()=>{
  // Que no sea un 503 mudo: el control positivo tiene que haber guardado la fila de verdad.
  equal([ultima.status,ultima.data.ok,ultima.data.skipped],[200,true,undefined],'guardado');
 });
+// s18 (13/12, AMENAZAS fila 8): cuerpos raros. Android descarta un 4xx y reintenta un 5xx: lo que no puede
+// entrar nunca es 400, y todo lo que traiga un gasto legible sigue entrando.
+async function crudo(raw:string){
+ const db=storage(),from=db.from,filas:any[]=[];
+ db.from=(n:string)=>{const api=from(n),up=api.upsert;api.upsert=(f:any)=>{filas.push({...f});return up();};return api;};
+ activeDb=db;const logs:string[]=[],warn=console.warn;console.warn=(...a:unknown[])=>{logs.push(a.join(' '));};
+ try{const r=await handler(new Request('https://synthetic.invalid/ingest',{method:'POST',headers:{'x-ingest-token':TOKEN},body:raw}));const t=await r.text();return {status:r.status,texto:t,filas,logs};}
+ finally{console.warn=warn;}
+}
+const FRASE='Has gastado 37,41 € en COMERCIO SECRETO';
+Deno.test('s18 lo que no es un objeto ni un formulario es 400 con rastro y sin valores',async()=>{
+ for(const raw of ['null','5','[]','"x"','{"texto":"'+FRASE,'['.repeat(9000)]){const r=await crudo(raw);equal([r.status,r.filas.length,r.logs.length],[400,0,1],raw.slice(0,20));if(/37,41|SECRETO/.test(r.texto+r.logs))throw Error('filtra el cuerpo');}
+});
+Deno.test('s18 importe que no cabe en la columna es 400',async()=>{
+ for(const n of ['99999999999,00','9'.repeat(400)+',00']){const r=await crudo(JSON.stringify({texto:'Has gastado '+n+' € en BAR'}));equal([r.status,r.filas.length],[400,0],n.slice(0,12));}
+});
+Deno.test('s18 campos con su propio toString no tumban la función',async()=>{
+ const malo={toString:1,valueOf:1};
+ equal((await crudo(JSON.stringify({texto:malo}))).status,200,'texto');
+ const r=await crudo(JSON.stringify({texto:FRASE,fecha:malo,evento:malo,titulo:malo}));equal([r.status,r.filas[0]?.importe],[200,37.41],'el gasto entra');
+ const w=await crudo(JSON.stringify({fuente:'wallet',texto:'5,00 €',titulo:malo}));equal([w.status,w.filas[0]?.comercio],[200,'Desconocido'],'wallet sin nombre');
+});
+Deno.test('s18 fecha imposible vale como ilegible; la de Android se respeta',async()=>{
+ for(const fecha of ['8640000000000000','1765600000','9'.repeat(30),'+200000-01-01T00:00:00Z']){const r=await crudo(JSON.stringify({texto:FRASE,fecha}));equal([r.status,Math.abs(Date.parse(r.filas[0]?.fecha)-Date.now())<60000],[200,true],fecha);}
+ equal((await crudo(JSON.stringify({texto:FRASE,fecha:'1765600000000'}))).filas[0].fecha,new Date(1765600000000).toISOString(),'ms');
+});
+Deno.test('s18 un emoji cortado por el tope no deja medio carácter',async()=>{
+ const r=await crudo(JSON.stringify({fuente:'wallet',texto:'5,00 €',titulo:'x'.repeat(119)+'🍕'}));equal([r.status,r.filas[0]?.comercio],[200,'x'.repeat(119)],'comercio');
+});
+Deno.test('s18 formulario de MacroDroid sigue entrando',async()=>{
+ const r=await crudo(new URLSearchParams({texto:FRASE}).toString());equal([r.status,r.filas[0]?.importe],[200,37.41],'form');
+});
+// s19 (13/12): corte durante la lectura, sin rechazar nada que antes entrase, y excepción sin texto en el log.
+async function flujo(trozos:Uint8Array[]){
+ let servidos=0;const body=new ReadableStream<Uint8Array>({pull(c){if(servidos>=trozos.length)c.close();else c.enqueue(trozos[servidos++]);}},{highWaterMark:0});
+ activeDb=storage();const warn=console.warn;console.warn=()=>{};
+ try{const r=await handler(new Request('https://synthetic.invalid/ingest',{method:'POST',headers:{'x-ingest-token':TOKEN},body}));return {status:r.status,data:await r.json(),servidos};}finally{console.warn=warn;}
+}
+const bytes=(s:string)=>new TextEncoder().encode(s);
+Deno.test('s19 un cuerpo enorme sin tamaño anunciado se corta a medias',async()=>{
+ const r=await flujo(Array.from({length:200},()=>bytes(' '.repeat(4096))));equal([r.status,r.servidos<20],[413,true],'corte tras '+r.servidos);
+});
+Deno.test('s19 acentos partidos entre trozos, texto largo con tildes y un byte ilegible siguen entrando',async()=>{
+ const b=bytes(JSON.stringify({texto:FRASE+' ñ€',nota:'é'.repeat(12000)}));const r=await flujo(Array.from(b,(_,i)=>i).filter(i=>i%997===0).map(i=>b.slice(i,i+997)));
+ equal([r.status,r.data.ok,r.data.skipped],[200,true,undefined],'24 KB en 12.000 letras');
+ const q=bytes('{"texto":"'+FRASE+' X"}');q[q.length-3]=0xe9;const m=await flujo([q]);equal([m.status,m.data.ok,m.data.skipped],[200,true,undefined],'Latin-1');
+});
+Deno.test('s19 una excepción sigue en 500 (Android reintenta) y el log no la cita',async()=>{
+ activeDb={from(){throw Error(FRASE+' '+TOKEN);},rpc:()=>Promise.resolve({data:true,error:null})};const l:string[]=[],err=console.error;console.error=(...a:unknown[])=>{l.push(a.join(' '));};
+ let r:Response;try{r=await handler(new Request('https://synthetic.invalid/ingest',{method:'POST',headers:{'x-ingest-token':TOKEN},body:'{}'}));}finally{console.error=err;}
+ equal([r.status,await r.json()],[500,{ok:false,error:'error'}],'500 cerrado');limpio(l,'excepción');equal([l.length,JSON.parse(l[0]).fn],[1,'ingest'],'queda rastro');
+});

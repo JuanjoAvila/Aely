@@ -513,11 +513,14 @@ function fixedPaymentExpenseRows(s,name,ym,target){
   var rows=(index.names.get(amount)||[]).filter(function(x){ return x.name.indexOf(" "+name+" ")>=0; }).map(function(x){ return x.row; });
   index.queries.set(key,rows);return rows;
 }
-function fixedPaymentExpenseChoice(rows){
+function fixedPaymentExpenseChoice(rows,s){
   if(rows.length===1) return rows[0];
   if(rows.length!==2) return null;
   var book=rows.find(function(x){ return x.source==="ob"||x.source==="ob-hist"; });
   var notice=rows.find(function(x){ return ["wallet","macrodroid","tr"].indexOf(x.source)>=0; });
+  // Un aviso que ya tiene su BOOK (marcado como repetido de él, i305: «Gas ficticio» y «GAS FICTICIO SA»)
+  // está emparejado: con otro BOOK al lado son dos cargos, no las dos fuentes de un mismo pago.
+  if(notice&&notice.id&&(s&&s.expenses||[]).some(function(x){ return x&&x.possibleDup&&x.possibleDupOf===notice.id&&x!==book&&(x.source==="ob"||x.source==="ob-hist"); })) return null;
   // Dos fuentes concordantes no retiran «pagado» al sincronizar. Sólo una de cada,
   // mismo banco y céntimos y la ventana del importador; no fusionamos filas ni saldos.
   return book&&notice&&expenseBankOf(book)===expenseBankOf(notice)&&
@@ -1253,7 +1256,7 @@ function fixedPaymentState(s,e,y,m,today){
         return f.id!==e.id&&p&&p.identity===fixedPaymentIdentity(expenseBankOf(x),x);
       });
     });
-    expense=fixedPaymentExpenseChoice(rows);
+    expense=fixedPaymentExpenseChoice(rows,s);
   }
   // Agua, luz o gas que cobra otra cifra u otro día, también a final del mes anterior (#937).
   var adelantado=false;
@@ -1554,7 +1557,7 @@ function reciboDiagText(s,x){
   var today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
   var ym=y+"-"+String(m).padStart(2,"0"),bank=expenseBankOf(x),identity=fixedPaymentIdentity(bank,x);
   var index=fixedPaymentExpenses(s,ym),deleted=expenseDeletedSet(s),rel=expensePaymentRelationUI(s,x);
-  var out=["Aely "+CONFIG.APP_VERSION+" · diag recibo · hoy "+now.toISOString().slice(0,10),
+  var out=["Fuvy "+CONFIG.APP_VERSION+" · diag recibo · hoy "+now.toISOString().slice(0,10),
     "CARGO "+ds+" "+bank+" "+Number(x.amount).toFixed(2)+" cat:"+(x.category||"-")+" source:"+(x.source||"-")+" cloud:"+String(expenseSourceForCloud(x)).replace(/#acc[^#~]*/g,function(a){ return "#acc"+cola(a.slice(4)); }),
     " extId:"+(x.extId||"-")+" obAcc:"+cola(x.obAcc)+" obPending:"+!!x.obPending+" status:"+(x.status||"-")+" obName:"+(x.obName!=null?JSON.stringify(x.obName):"-")+" merchant:"+JSON.stringify(x.merchant||"")+" reciboId:"+(x.reciboId||"-")+" debtId:"+(x.debtId?"sí":"-")+" possibleDup:"+!!x.possibleDup,
     " relación:"+(rel?rel.kind+":"+rel.id:"null")+" current:"+(paymentEvidenceRowIssue(s,x,index,deleted)||"ok")+" filasIdentidad:"+(index.identity.get(identity)||[]).length];
@@ -4443,7 +4446,19 @@ function importObExpenses(s, txs, links){
     }
     // Lo que antes se tiraba (el cargo de un recibo) no puede gastar el gemelo de otra vía que
     // le tocaría a otro cargo. Sus iguales del mismo día sí llevan ordinal, como cualquiera.
-    const gem=review?(review.length===1&&uses.get(review[0].id)===1?review[0]:null):(e.reciboId?null:gemeloOtraVia(tx, c.saltar));
+    let gem=review?(review.length===1&&uses.get(review[0].id)===1?review[0]:null):(e.reciboId?null:gemeloOtraVia(tx, c.saltar));
+    /* EL MISMO COMERCIO CON OTRO NOMBRE (i305, 18/12/2026: «duplica gastos», lo vio su pareja). El
+       aviso dice «MERCADONA» y el banco «Mercadona Avda Diagonal»: la clave día|importe|nombre no casa,
+       el gemelo sin comercio tampoco, y la misma compra contaba dos veces. Solo casa con salvaguardas,
+       porque marcar de más esconde un gasto real y eso no se ve: un aviso (nunca otra fila del banco)
+       de la misma cuenta, importe al céntimo con signo, a ≤2 días, nombre parecido (`comercioParecido`)
+       y UNO solo. Con dos candidatos no se sabe cuál es, y se queda a la vista como hasta ahora. */
+    if(!gem&&!review&&!e.reciboId&&tx.ent&&!sinComercioReal(tx.merchant)){
+      const dia=gemeloDatos(e).dia, libres=(otrasPorImporte.get(tx.ent+"|"+Math.round(Number(tx.amount)*100))||[]).filter(function(item){
+        return !usadoDup[item.i]&&Math.abs(gemeloDatos(item.e).dia-dia)<=2&&!avisoYaEmparejado(emparejados,item.e)&&comercioParecido(item.e.merchant,tx.merchant);
+      });
+      if(libres.length===1){ usadoDup[libres[0].i]=1; gem=libres[0].e; }
+    }
     if(review) e.possibleDup=true;
     if(!review&&gemeloBancoAutomatico(e)) e.gemeloNuevo=true;
     if(gem && gem.id){ e.possibleDup=true; e.possibleDupOf=gem.id; }
@@ -4813,15 +4828,18 @@ function recibosBorradosUnion(s, local, nube){
   return suelta ? conSaldoMostrado(s, sin) : sin;
 }
 // Las puertas de borrado y de alta de Plan pasan por aquí: el estado y, después, la nube.
+// La subida se arma DENTRO del updater (14/12/2026): leída al acabar `set()`, con el móvil cargado React aún
+// no lo había ejecutado y la marca no salía hacia la nube. Si lo corre dos veces, sale una (`unaSubida`).
 function quitarDelPlan(set, lista, id){
-  let subir=[];
-  set(function(s){ const r=sinCargoDelPlan(s, lista, id); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  const sube=unaSubida(subirMarcasRecibo);
+  set(function(s){ const r=sinCargoDelPlan(s, lista, id); sube(r.subir); return r.state; });
 }
 function ponerEnPlan(set, lista, item){
-  let subir=[];
-  set(function(s){ const r=conReciboEnPlan(s, lista, item); subir=r.subir; return r.state; });
-  if(cloud.enabled()) subir.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
+  const sube=unaSubida(subirMarcasRecibo);
+  set(function(s){ const r=conReciboEnPlan(s, lista, item); sube(r.subir); return r.state; });
+}
+function subirMarcasRecibo(filas){
+  if(cloud.enabled()) filas.forEach(function(e){ cloud.setExpenseRecibo(e).catch(function(){}); });
 }
 /* LAS CUOTAS DE TUS DEUDAS, EN «DEUDAS» (4.21.0).
    Idea suya del 12/9. Medido con sus datos antes de picar: NINGUNA cuota casa por nombre. El
@@ -5060,7 +5078,7 @@ function marcarCuotaAMano(s, expenseId, debtId){
   const orig=((s&&s.expenses)||[]).find(function(x){ return x && x.id===expenseId; });
   if(!d || !orig || !(orig.amount>0)) return null;
   // `debtManual`: la marcó él, no el motor; es la única que paga la cuota con otro importe.
-  const e=Object.assign({}, orig, { category:DEUDA_CAT.id, debtId:d.id, debtManual:true });
+  const e=Object.assign({}, orig, { category:DEUDA_CAT.id, debtId:d.id, debtManual:true, cuotaPend:true });
   // Lo que él marca a mano manda sobre la marca automática de recibo, aquí y en la nube.
   delete e.reciboId;
   // Y sobre la de meta: una marca por gasto, y la última que puso él es la que vale. En la nube la
@@ -5157,6 +5175,28 @@ function marcarAportacionMeta(s, expenseId, goalId){
   if(goalId!=null) e.goalId=goalId; else delete e.goalId;
   e.metaPend=true;
   return { state:Object.assign({}, s, { expenses:(s.expenses||[]).map(function(x){ return x===orig ? e : x; }) }), e:e };
+}
+/* La cuota puesta a mano que la nube aún no ha confirmado (14/12/2026). Sin red se perdía: nadie la
+   volvía a subir. Solo cuenta mientras la fila siga siendo esa cuota. */
+function cuotaSinSubir(e){ return !!e && !!e.cuotaPend && !!e.debtId && e.category===DEUDA_CAT.id; }
+function ackCuotaWrite(list, e){
+  let out=list;
+  (list||[]).forEach(function(x,i){
+    if(!x || !x.cuotaPend || x.id!==e.id || x.debtId!==e.debtId) return;
+    if(out===list) out=list.slice();
+    const y=Object.assign({}, x); delete y.cuotaPend; out[i]=y;
+  });
+  return out;
+}
+/* Sube la cuota y, con su acuse, la da por subida. La misma puerta para Gastos, Recibos y el reintento:
+   si una no esperase el acuse, el reintento la volvería a subir con la red bien. */
+const cuotaEnVuelo={};
+function subirCuota(e, set){
+  if(!cloud.enabled()) return;
+  const marca=cuotaEnVuelo[e.id]={};
+  cloud.setExpenseDeuda(e).then(function(n){
+    if(n>0) set(function(p){ const l=ackCuotaWrite(p.expenses, e); return l===p.expenses?p:Object.assign({},p,{expenses:l}); });
+  }).catch(function(){}).then(function(){ if(cuotaEnVuelo[e.id]===marca) delete cuotaEnVuelo[e.id]; });
 }
 /* La nube confirmó la marca de `e`: deja de protegerse en las filas que siguen diciendo lo mismo.
    Si entre medias él volvió a cambiarla, esa fila espera a su propio acuse. Sin cambios, el mismo
@@ -5648,8 +5688,9 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
-  (state.expenses||[]).forEach(function(e){
-    const ms=dateMs(e.date);
+  const exps=state.expenses||[], marcas=gastosMs(exps);
+  exps.forEach(function(e,i){
+    const ms=marcas[i];
     if(ms<startMs) return;
     if(ms>=endMs) return;
     /* Los ingresos grandes del ciclo que la app ya vio y NO lo abren. Ingest no sabe si uno
@@ -5797,7 +5838,7 @@ var CLOSED_MONTH_CARD_DAYS=5;
 var _mcMadridYmdFmt=null;
 function madridYmdParts(ms){
   if(!_mcMadridYmdFmt) _mcMadridYmdFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"});
-  const s=_mcMadridYmdFmt.format(new Date(ms));
+  const s=mcIsoDe(_mcMadridYmdFmt,ms);
   const p=s.split("-");
   return {y:+p[0], m:+p[1], d:+p[2], ym:p[0]+"-"+p[1]};
 }
@@ -6578,41 +6619,21 @@ function reverseInvestBuy(state, invId, shares, cInv, amountEur){
   return Object.assign({},state,{investments:investments, trRewardsTotal:trRewardsTotal});
 }
 
-/* IMPORTAR HISTÓRICO — duplicados de RECIBO dentro del propio lote (2026-07-31, caso real: -9k
-   en Revolut de golpe). Un recibo recurrente (alquiler, seguro, suscripción…) aparece UNA VEZ POR
-   MES en 3 meses de extracto: son 3 movimientos reales y distintos en el banco, pero la MISMA
-   factura. `BankHistoryImport` ya evita duplicar contra un Fijo que YA EXISTE (`fixNames`), pero
-   nada evitaba duplicar ENTRE los propios candidatos del lote — así que "aceptar todo" con 3
-   meses de histórico creaba 3 Fijos idénticos para la misma factura, y cada uno se cobra TODOS
-   LOS MESES en el motor (`monthNetForAccount`): una factura duplicada 3 veces resta su importe 3
-   veces cada mes, para siempre, hasta que alguien lo note y las borre a mano.
-   Clave: comercio normalizado + importe + banco (misma que `histReciboDupKey`). `cands` ya viene
-   ordenado por fecha descendente (más reciente primero) — nos quedamos con esa y marcamos como
-   duplicado el resto. Solo mira candidatos con `kind:"out"` y `card:false` (los que `defDest`
-   manda a "recibo"; tarjeta e ingresos son gasto/ingreso real cada vez, no se tocan). */
+/* IMPORTAR HISTÓRICO — cuándo dos candidatos son la MISMA factura (2026-07-31, caso real: -9k
+   en Revolut de golpe). Un recibo recurrente aparece una vez por mes en el extracto; si cada mes
+   creara su Fijo, el motor (`monthNetForAccount`) restaría el importe tantas veces como meses,
+   todos los meses. Clave: comercio normalizado + importe + banco, SIN fecha. La usa
+   `histFijosFromSelection` para crear un solo Fijo por recibo. Antes la usaba también un
+   descarte de duplicados dentro del lote, retirado en FIN-02 (9/9) porque tiraba pagos reales
+   de meses distintos; se borró en la auditoría de tamaño del 12/12 al no tener ya llamada. */
 function histReciboDupKey(x){
   const norm=String((x&&x.merchant)||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
   return norm+"|"+((x&&x.amount)||0)+"|"+((x&&x.ent)||"");
 }
-/* OJO (FIN-02, 9/9): desde que la clasificacion dejo de descartar pagos de meses distintos, esta
-   funcion YA NO LA USA la app; quien agrupa de verdad es `histFijosFromSelection`, que comparte
-   su misma clave. Se conserva porque sus pruebas documentan la regla de equivalencia, pero no la
-   vuelvas a enchufar a la clasificacion: es justo el bug que se acaba de quitar. */
-function dedupeHistRecibos(cands){
-  const dup={};
-  const seen={};
-  (cands||[]).forEach(function(x,i){
-    if(!x || x.kind!=="out" || x.card) return;
-    const k=histReciboDupKey(x);
-    if(seen[k]==null) seen[k]=i; else dup[i]=true;
-  });
-  return dup;
-}
 
 /* IMPORTAR HISTÓRICO — duplicados contra lo que YA GUARDASTE (2026-08-03, petición suya: que esta
    pantalla compare como el import de Excel en vez de esconder gastos sin explicar por qué faltan).
-   `dedupeHistRecibos` de arriba compara candidatos ENTRE SÍ (misma factura repetida en 3 meses de
-   extracto); esto compara cada candidato contra `state.expenses`, con el MISMO criterio que usa el
+   Esto compara cada candidato contra `state.expenses`, con el MISMO criterio que usa el
    import de Excel (`hojaClave`, 15-import-hoja.js): día + importe (con el signo de dentro de la
    app: gasto positivo, ingreso negativo) + comercio normalizado. El ext_id exacto (mismo apunte
    literal que ya trajo el sync diario) se sigue filtrando ANTES, en `BankHistoryImport.search()`,
@@ -6655,6 +6676,16 @@ function sinComercioReal(merchant){
   return !m || m==="movimiento" || m==="compra" || m==="ingreso";
 }
 
+/* ¿Dos nombres son el mismo comercio? (i305) Sin tildes, mayúsculas, signos ni forma jurídica
+   (S.A., S.L., SLU), las palabras del más corto tienen que ser el PRINCIPIO del más largo: lo que
+   sobra es la sucursal («Mercadona Avda Diagonal»). Que comparta una palabra no basta: «BAR PACO» y
+   «BAR PEPE» son dos bares. Y la primera de ≥3 letras, que «EL» o «LA» no identifican a nadie. */
+function comercioParecido(a,b){
+  const tok=function(x){ return String(x||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/\b(s\.?\s?a\.?u?|s\.?\s?l\.?u?|s\.?\s?c\.?p)\b\.?/g," ").replace(/[^a-z0-9]+/g," ").trim().split(" ").filter(Boolean); };
+  const x=tok(a), y=tok(b), c=x.length<=y.length?x:y, l=c===x?y:x;
+  if(!c.length || c[0].length<3) return false;
+  return c.every(function(w,i){ return l[i]===w; });
+}
 function histCandDupKey(dt, amountSigned, merchant){
   const dia=dayKey(new Date(dateMs(dt)));
   const norm=String(merchant||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9]+/g," ").trim();
@@ -7250,7 +7281,7 @@ function histClassifyCandidates(cands, state){
     if(existing[i] || lapidas[i] || (!cercanos[i] && pares.entrada[i])) return { status:"dup", reason:(existing[i]||lapidas[i])?"existing":"cashback-par", match:existing[i]||null, defDest:null, suggestRecibo:false, category:null };
     if(cercanos[i]) return { status:"maybe", reason:"cercano", match:cercanos[i], defDest:null, suggestRecibo:false, category:null };
     /* Aquí iba `recibDup[i] → dup, motivo "recibo-lote"` (FIN-02, retirado el 2026-09-09).
-       `dedupeHistRecibos` compara comercio+importe+banco SIN FECHA, así que tres recibos de
+       El descarte comparaba comercio+importe+banco SIN FECHA (`histReciboDupKey`), así que tres recibos de
        luz de junio, julio y agosto eran "el mismo": entraba uno y los otros dos se quedaban
        desmarcados como repetidos. Eran DOS MESES DE PAGOS REALES perdidos al importar el
        histórico. El extracto del banco manda: si lista tres cargos, hubo tres cargos.
@@ -7295,7 +7326,7 @@ function histClassifyCandidates(cands, state){
    Un Fijo se cobra todos los meses para siempre (`monthNetForAccount`): tres Fijos idénticos
    restan su importe tres veces cada mes hasta que alguien lo note y los borre a mano. Y
    marcar los tres meses del recibo de la luz es justo lo que hace cualquiera al importar.
-   Agrupa por la MISMA clave que `dedupeHistRecibos` (comercio normalizado + importe + banco)
+   Agrupa por `histReciboDupKey` (comercio normalizado + importe + banco)
    y conserva el candidato más reciente de cada grupo: `cands` viene ordenado por fecha
    descendente. Puro: no toca estado ni nube. `idxs` = índices marcados como «Recibo».
    `opts.mkId` genera el id, `opts.name` es el nombre de repuesto y `opts.dayOf` el día de

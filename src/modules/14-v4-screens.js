@@ -2147,22 +2147,22 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
      respuestas valen para todos los meses con ese cargo, no solo el que está a la vista. */
   // Solo un cargo del banco o de su aviso, y a 1 € o al 1 % de la cuota como mucho (`cuotaDudaOfrecible`).
   const dudaImporte=!!(ce&&!ce.acredita&&ce.motivo==="importe"&&d&&set&&cuotaDudaOfrecible(x,ce.cuota));
-  const sube=function(filas){ if(cloud.enabled()) (filas||[]).forEach(function(e){ cloud.setExpenseDeuda(e).catch(function(){}); }); };
+  const sube=function(filas){ (filas||[]).forEach(function(e){ subirCuota(e,set); }); };
   const esCuota=function(){
-    let r=null;
-    set(function(s){ r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); return r.state; });
-    if(r) sube(r.subir);
+    const una=unaSubida(sube);
+    // Se sube desde dentro del updater: al acabar `set()` puede no haber corrido aún (14/12/2026).
+    set(function(s){ const r=confirmarCobrosDeuda(s,d.id,Number(x.amount)); una(r.subir); return r.state; });
     if(showToast) showToast(tf("v4_cuota_confirmada",{name:String(d.name||"").trim()||catName("deudas")}));
   };
   const cambiaCuota=function(){
     const importe=Number(x.amount);
     askConfirm({title:tf("pr6_cuota_a_t",{x:eur(importe)}),sub:t("pr6_cuota_a_s"),ok:t("pr6_cuota_a_ok")}).then(function(yes){
       if(!yes) return;
-      let r=null;
-      set(function(s){ r=cambiarCuotaAlCobro(s,d.id,importe); return r.state||s; });
-      if(r&&r.error){ if(showToast) showToast(t(r.error)); return; }
-      if(r) sube(r.subir);
-      if(showToast) showToast(t("plan_edit_saved"));
+      const hecho=unaSubida(function(r){
+        if(!r.error) sube(r.subir);
+        if(showToast) showToast(t(r.error||"plan_edit_saved"));
+      });
+      set(function(s){ const r=cambiarCuotaAlCobro(s,d.id,importe); hecho({error:r.error,subir:r.subir}); return r.state||s; });
     });
   };
   return ReactDOM.createPortal(
@@ -3233,7 +3233,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   },[open]);
   if(!open) return null;
   const banks=Array.from(new Set((state.accounts||[]).map(function(a){ return a.ent; }).filter(Boolean)));
-  if(!banks.length) banks.push("sabadell");
+  if(!banks.length) banks.push("sin_banco");
   const billBanks=(state.accounts||[]).filter(function(a){
     const r=accRole(a); return r==="fijos"||r==="ambos"||!a.role;
   });
@@ -3248,7 +3248,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     openerRef.current=document.activeElement;
     setSavedBill(null);
     if(!simple&&(kind==="fixed"||kind==="oneoff"||kind==="flow")){ setPasos({mode:"add",once:kind==="oneoff",flujo:kind==="flow",nombre:nombre||"",n:Date.now()}); return; }
-    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sabadell",kind:kind||"fixed",
+    setAddForm({name:nombre||"",amount:"",freq:"mes",months:[],day:"",when:"",account:bankList[0]||"sin_banco",kind:kind||"fixed",
       month:cm, year:cy, flowKind:"income"});
     setAddStep("what");
   };
@@ -3901,7 +3901,7 @@ function ReciboPasos({mode, row, once, flujo, nombre, conPersona, state, set, to
     // Con el mes en curso marcado (y desactivado) el −/+ daba el día 32 (beta, 31/10/2026).
     // «Añadir "x" como recibo» desde el buscador de Tus recibos llega con el nombre puesto.
     if(!edit) return {name:nombre||"",category:"",amount:"",variable:false,mode:once?"once":"rec",freq:"mes",months:[],day:null,
-      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sabadell",reparto:[],
+      once:{ym:today>=rp4DiasMes(cur)?cur+1:cur,day:null},plan:null,account:banks[0]||"sin_banco",reparto:[],
       fk:"income",when:"",to:null};
     if(kind==="flow"){
       const ms=Array.isArray(it.months)?it.months.slice().sort(function(a,b){ return a-b; }):[];
@@ -4822,7 +4822,7 @@ function CarteraHeroAmt({target}){
   // Tamaño en `.cartera-hero-amt` (--fs-hero): con 40 px en línea era la única cifra grande
   // distinta de Inicio, Gastos y Plan (DIS-38).
   return React.createElement("div",{className:"serif num cartera-hero-amt"},
-    ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
+    ph.sign+ph.ent, React.createElement("span",null,ph.sep+ph.dec+" "+ph.sym));
 }
 
 function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSync, syncInv, onReconnectBank, showToast}){
@@ -4881,6 +4881,9 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
      08/12/2026). Una vez desplegadas, o en cuanto hubo algo, no se vuelven a plegar: borrar el último
      bien no puede recolocar la pantalla bajo el dedo. */
   const [carteraAbierta,setCarteraAbierta]=useState(!sinNada);
+  const [altaManual,setAltaManual]=useState(false);
+  const aMano=bancosParaAlta(state).length>0&&React.createElement("button",{type:"button",className:"v4-link-mini","data-testid":"account-add-manual",
+    onClick:function(){ setAltaManual(true); }},t("ac_add_manual"));
   useEffect(function(){ if(!sinNada) setCarteraAbierta(true); },[sinNada]);
   const plegada=sinNada&&!carteraAbierta;
   return React.createElement("div",{className:"v4-screen"},
@@ -4889,6 +4892,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       React.createElement("div",{className:"v4-micro"}, heroLab),
       React.createElement(FxNotice,{missing:totals.fxMissing}),
       sinNada ? React.createElement(PrimeraCuentaHero) : React.createElement(CarteraHeroAmt,{target:heroTarget}),
+      sinNada&&aMano,
       !sinNada && React.createElement("div",{className:"v4-stackbar",style:{marginTop:16}},
         active.map(function(x){
           return React.createElement("i",{key:x.k,style:{flex:Math.max(0.02,(x.v/sum)*100),background:x.color}});
@@ -4909,6 +4913,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         React.createElement("span",{style:{color:(totals.debtTotal||0)>0?"var(--coral)":"var(--text)",fontWeight:700}}, " "+eur0(-(totals.debtTotal||0))+" "),
         t("v4_debts_foot_b"))
     ),
+    React.createElement(RecibosSinBanco,{state:state,set:set}),
     // Avisos de reconexión: el arreglo a UN toque, en la pantalla donde se VE el problema. Los
     // textos y los casos (caducado, a medias, sin cuentas, TR por banco) viven en `avisoBancoTxt`.
     React.createElement(AvisosBanco,{issues:state.bankIssues,onReconnect:onReconnectBank}),
@@ -4953,7 +4958,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
               "aria-label":t("v4_connect_accounts"),
               onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},
               t("pf_add"))
-          )})
+          )}),
+        !sinNada&&aMano
       ) },
       // Bienes (piso, coche…) es su propio bloque: no son cuentas de banco (feedback 2026-07-25).
       { id:"bienes", el:React.createElement(React.Fragment,null,
@@ -4976,6 +4982,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
         return React.createElement(React.Fragment,{key:id},byId[id].el);
       });
     })(),
+    altaManual&&React.createElement(AltaCuentaManual,{state:state,set:set,onClose:function(){ setAltaManual(false); }}),
     // La hija vive FUERA de los bloques: es un portal, no una sección, y meterla dentro la
     // desmontaría si cambia el orden (cerrándose sola a media consulta).
     !simple && React.createElement(InvestmentsPush,{open:invTools,onClose:closeInvestments,state:state,set:set,fetchPrices:fetchPrices,pricing:pricing,syncInv:syncInv,totals:totals,showToast:showToast})
@@ -5331,7 +5338,7 @@ function ApuntarSheet({open, onClose, state, set, showToast, goGastos, ensayo}){
     if(goGastos) goGastos();
     showToast(isIn?t("v4_apuntar_ok_in"):t("v4_apuntar_ok"));
     if(!isIn && e.ent==="efectivo"){
-      const cash=(state.accounts||[]).find(isEfectivoEnt);
+      const cash=sobreDelGasto(state.accounts);   // el que resta este gasto
       if(cash){
         const monthStart=startOfMonth();
         const spentPrev=(state.expenses||[]).filter(function(x){

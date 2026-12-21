@@ -4,9 +4,19 @@ import { execFileSync } from "node:child_process";
 import { betaRevision, betaNotes, betaDelivery } from "../scripts/beta-revisions.mjs";
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 // En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
 // normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
 test.describe.configure({mode:"parallel"});
+// El arnés corre también contra el bundle SELLADO de la release (`APP_VERSION:"4.26.309.1"`,
+// minificado, sin espacio): con el literal 'APP_VERSION: "dev"' el replace no casaba y 15 de 93
+// fallaban solo ahí (21/12). Y con versión sellada, sembrar «dev» como vista abría Novedades
+// encima del panel; se siembra como vista la base del propio bundle.
+const SELLO_RE=/APP_VERSION:\s*"[^"]*"/;
+// El sellado también fija la CSP a las huellas de cada <script>: si la prueba reescribe el
+// bundle, se vuelve a sellar con la misma regla del CI o el navegador no ejecuta nada.
+const resellar=(orig,html)=>/'sha256-/.test(orig)?sellarCsp(html).html:html;
+const BUNDLE_VISTA=(()=>{const m=fs.readFileSync(new URL("../public/index.html",import.meta.url),"utf8").match(SELLO_RE);const v=m?m[0].split('"')[1]:"dev";return v==="dev"?"dev":v.split(".").slice(0,3).join(".");})();
 
 test("cola beta: una entrega mal formada permite reintentar sin bloquear la consulta",async({page})=>{
   await abrirRevisionBeta(page);
@@ -168,6 +178,31 @@ for(const lang of ["es","en","ca"])test(`cola beta: solo novedades y entregas pe
   expect(await page.evaluate(()=>store.get("_betaReview_9.9.1.1_v"))).toEqual({_h:1,"h:historica":{verdict:"approved",at:1}});
 });
 
+/* BOTÓN «PASAR A PRODUCCIÓN» (auditoría 11/12, punto 9): lista TODAS las betas por encima de
+ * producción y lleva a UN solo promote. Si deja de listar una, él sube sin saber qué sube; si
+ * sale con todo ya en producción, invita a un promote vacío que el workflow rechaza. */
+test("botón de promote: lista las betas pendientes y desaparece cuando ya están en producción",async({page})=>{
+  await abrirRevisionBeta(page);
+  await page.evaluate(()=>{
+    RELEASE_NOTES=[{v:"9.9.3",t:{es:"Tercera"},tandas:[]},{v:"9.9.2",t:{es:"Segunda"},tandas:[]},{v:"9.9.1",t:{es:"En prod"},tandas:[]}];
+    CONFIG.APP_VERSION="9.9.3.4";
+    window._mcProdEntregas={web:{},pruebas:{}};window._mcProdApk=48;window._mcProdApkRevisiones={};
+    window._mcProdVersion=()=>Promise.resolve("9.9.1");
+    cloud.betaReport=()=>Promise.resolve();
+    const host=document.createElement("div");host.id="e2e-promote";document.body.appendChild(host);
+    window.__promoteRoot=ReactDOM.createRoot(host);window.__promoteRoot.render(React.createElement(BetaReviewPanel,{onClose:function(){},showToast:function(){}}));
+  });
+  const card=page.locator("#e2e-promote [data-testid=beta-promote]");
+  await expect(card).toContainText("v9.9.3 · Tercera");
+  await expect(card).toContainText("v9.9.2 · Segunda");
+  await expect(card).not.toContainText("En prod");
+  const btn=card.locator("a.btn-primary");
+  await expect(btn).toHaveText("Pasar las 2 a producción");
+  await expect(btn).toHaveAttribute("href",/\/actions\/workflows\/promote-beta\.yml$/);
+  await page.evaluate(()=>{window._mcProdVersion=()=>Promise.resolve("9.9.3");document.dispatchEvent(new Event("visibilitychange"));});
+  await expect(card).toHaveCount(0);
+});
+
 /* «Code review» pero probando la app (petición 2026-07-24).
  *
  * Lo que hay que blindar es la REGLA, no la estética: no se puede aprobar una beta con cosas sin
@@ -184,7 +219,7 @@ const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f
 async function abrirRevisionBeta(page, lang, historical = false) {
   // La producción real no puede pisar los recibos sintéticos de una prueba histórica.
   await page.route("https://juanjoavila.github.io/Aely/**",route=>route.abort());
-  await seedLoggedInDashboard(page, lang?{settings:{autoPrices:false,theme:"green",lang:lang}}:{});
+  await seedLoggedInDashboard(page, Object.assign({__seenVersion:BUNDLE_VISTA},lang?{settings:{autoPrices:false,theme:"green",lang:lang}}:{}));
   await page.addInitScript(() => { localStorage.setItem("_mcChannel", "beta"); });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
@@ -1350,8 +1385,8 @@ for(const lang of ["es","en","ca"])for(const mode of ["texto repetido","sin marc
   test("persistencia81 "+lang+" · A aprobada, B ajena, actualizar y reiniciar · "+mode,async({page})=>{
     const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
     const unrelated=text=>text.replace("function widgetCoveredEvents(","function betaAjena81(){ return 27; }\nfunction widgetCoveredEvents(")
-      .replace("    enabled(){ return !!sb; },","    betaAjena81(){ return 27; },\n    enabled(){ return !!sb; },")
-      .replace("name:sp.name, amount:useAmt","name:sp.name, amount:useAmt+1");
+      .replace(/enabled\(\)\{\s*return\s*!!sb;?\s*\},/,m=>"betaAjena81(){ return 27; },\n    "+m)
+      .replace(/name:sp\.name,\s*amount:useAmt/,m=>m+"+1");
     const changed=f=>unrelated(read(f));
     const id="inc-2909-02-inicio-natural",aBefore=betaRevision(id,read),aAfter=betaRevision(id,changed);
     expect(aAfter.codigo,"una entrega ajena mantiene las unidades de A").toBe(aBefore.codigo);
@@ -1369,7 +1404,7 @@ for(const lang of ["es","en","ca"])for(const mode of ["texto repetido","sin marc
     await page.addInitScript(()=>{localStorage.setItem("_mcChannel","beta");localStorage.setItem("_seenVersion","99.99.99");});
     await page.addInitScript(()=>{ if(localStorage.getItem("__betaNoCrypto")==="1"){const c=window.crypto;Object.defineProperty(window,"crypto",{value:{getRandomValues:c.getRandomValues.bind(c),randomUUID:c.randomUUID&&c.randomUUID.bind(c)},configurable:true});} });
     await page.route("**/release-notes.json*",route=>notesOffline?route.abort():route.fulfill({contentType:"application/json",body:JSON.stringify(catalogFor(notesStale?1:phase))}));
-    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:(phase?unrelated(html):html).replace(/var _rnSha="[0-9a-f]{64}";/,'var _rnSha="'+catalogSha(phase)+'";').replace("const REC_GRACE=3;",phase===2?"const REC_GRACE=4;":"const REC_GRACE=3;").replace('<head>','<head><script>localStorage.setItem("_seenVersion","9.9.'+(phase?"2":"1")+'");window.__e2eNewsSeenVersion="9.9.'+(phase?"2":"1")+'";</script>').replace('APP_VERSION: "dev"','APP_VERSION: "9.9.'+(phase?"2":"1")+'.'+(phase===2?"2":"1")+'"')}));
+    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:resellar(html,(phase?unrelated(html):html).replace(/_rnSha="[0-9a-f]{64}"/,'_rnSha="'+catalogSha(phase)+'"').replace("const REC_GRACE=3;",phase===2?"const REC_GRACE=4;":"const REC_GRACE=3;").replace('<head>','<head><script>localStorage.setItem("_seenVersion","9.9.'+(phase?"2":"1")+'");window.__e2eNewsSeenVersion="9.9.'+(phase?"2":"1")+'";</script>').replace(SELLO_RE,'APP_VERSION: "9.9.'+(phase?"2":"1")+'.'+(phase===2?"2":"1")+'"'))}));
     const mount=async()=>{
       await expect(page.locator(".botnav")).toBeVisible({timeout:15_000});await page.waitForFunction(()=>!document.getElementById("mc-load"));await dismissNews(page);await expect(page.locator(".wn-panel")).toHaveCount(0);
       const head=await page.evaluate(()=>ensureReleaseNotes().then(arr=>({v:arr[0]&&arr[0].v,url:releaseNotesUrl(),version:CONFIG.APP_VERSION})));
@@ -1862,7 +1897,8 @@ for(const lang of ["es","en","ca"])test(`beta200: la nota nueva del botón de fi
   // La 195 lleva la tanda de vincular un cargo a un recibo y la 194 conserva la suya (sin veredicto del dueño); la 194 lleva la tanda de «¿Te llega?» de Recibos y la 193 (recibos anuales y moneda de inversiones) queda vacía (aprobada); la 193 llevaba la tanda de recibos anuales y moneda de inversiones y la 192 (renombrar un traspaso) la aprobó el dueño el 28/10 (22:47) y queda vacía; la 191 (renombrar sin esconder otro gasto) la aprobó el dueño el 28/10 (19:11) y queda vacía; la 190 (pausar y posponer recibos), aprobada por el dueño el 28/10 (16:21), queda vacía; la 189 (tocar una deuda) la aprobó el dueño el 28/10 (15:00) y queda vacía; la 188 (Plan › Recibos nuevo) la aprobó el dueño el 28/10 (13:28) y queda vacía; la 187 (anillo de Inicio), la 186 (widget que se actualiza solo) y la 185 (widget pasado del límite, APK 62), aprobadas por el dueño el 28/10 (09:03), quedan vacías; la 184 y la 183, aprobadas por el dueño el 26/10 (19:18 y 19:19), quedan vacías; la 182 y la 181, aprobadas por el dueño el 26/10, quedan vacías; la 180, la 179, la 178 y la 177 no llevan tanda y la 176, la 175 y la 174, aprobadas por el dueño el 26/10, quedan vacías; la 173, la 172, la 171, la 170 y las cinco de Gastos v5 (169, 168 y 167), ya votadas, quedan vacías; todo lo anterior está aprobado y vacío (se vigila la forma, no una lista de versiones).
   // La cola se corta por la longitud de la cabecera: con un 93 a mano, cada bump que sumaba una
   // versión arriba sin tocar el número repetía la 4.26.167 y el test caía (4.26.263, 28/11).
-  const cabeza=[["4.26.292",0],["4.26.291",0],["4.26.290",0],["4.26.289",0],["4.26.288",0],["4.26.287",0],["4.26.286",0],["4.26.285",0],["4.26.284",0],["4.26.281",0],["4.26.279",0],["4.26.278",0],["4.26.277",0],["4.26.276",0],["4.26.275",0],["4.26.274",0],["4.26.273",0],["4.26.272",0],["4.26.271",0],["4.26.270",0],["4.26.269",0],["4.26.268",0],["4.26.267",1],["4.26.266",1],["4.26.265",1],["4.26.264",1],["4.26.263",0],["4.26.262",1],["4.26.259",0],["4.26.258",0],["4.26.256",0],["4.26.255",0],["4.26.254",0],["4.26.253",0],["4.26.252",0],["4.26.251",0],["4.26.250",0],["4.26.249",1],["4.26.248",1],["4.26.247",1],["4.26.246",1],["4.26.245",1],["4.26.244",1],["4.26.243",1],["4.26.242",1],["4.26.241",0],["4.26.240",0],["4.26.239",0],["4.26.238",0],["4.26.237",0],["4.26.236",0],["4.26.235",0],["4.26.234",0],["4.26.233",0],["4.26.232",0],["4.26.231",0],["4.26.230",0],["4.26.229",0],["4.26.228",0],["4.26.227",0],["4.26.226",0],["4.26.225",0],["4.26.224",0],["4.26.223",0],["4.26.222",0],["4.26.221",0],["4.26.220",0],["4.26.219",0],["4.26.218",0],["4.26.217",0],["4.26.216",0],["4.26.215",0],["4.26.214",0],["4.26.213",0],["4.26.212",0],["4.26.211",0],["4.26.210",0],["4.26.209",0],["4.26.208",0],["4.26.207",0],["4.26.206",0],["4.26.205",0],["4.26.204",0],["4.26.203",0],["4.26.202",0],["4.26.201",0],["4.26.200",0],["4.26.199",0],["4.26.198",0],["4.26.197",0],["4.26.196",0],["4.26.195",0],["4.26.194",0],["4.26.193",0],["4.26.192",0],["4.26.191",0],["4.26.190",0],["4.26.189",0],["4.26.188",0],["4.26.187",0],["4.26.186",0],["4.26.185",0],["4.26.184",0],["4.26.183",0],["4.26.182",0],["4.26.181",0],["4.26.180",0],["4.26.179",0],["4.26.178",0],["4.26.177",0],["4.26.176",0],["4.26.175",0],["4.26.174",0],["4.26.173",0],["4.26.172",0],["4.26.171",0],["4.26.170",0],["4.26.169",0],["4.26.168",0],["4.26.167",0]];
+  // Desde la 268 cada nota con `tandas:[]` sale del build con su tanda automática (pruebas-<versión>, 12/12).
+  const cabeza=[["4.26.310",1],["4.26.309",1],["4.26.308",1],["4.26.307",1],["4.26.306",1],["4.26.305",1],["4.26.304",1],["4.26.303",1],["4.26.302",1],["4.26.301",1],["4.26.300",1],["4.26.299",1],["4.26.298",1],["4.26.297",1],["4.26.296",1],["4.26.295",1],["4.26.294",1],["4.26.293",1],["4.26.292",1],["4.26.291",1],["4.26.290",1],["4.26.289",1],["4.26.288",1],["4.26.287",1],["4.26.286",1],["4.26.285",1],["4.26.284",1],["4.26.281",1],["4.26.279",1],["4.26.278",1],["4.26.277",1],["4.26.276",1],["4.26.275",1],["4.26.274",1],["4.26.273",1],["4.26.272",1],["4.26.271",1],["4.26.270",1],["4.26.269",1],["4.26.268",1],["4.26.267",1],["4.26.266",1],["4.26.265",1],["4.26.264",1],["4.26.263",0],["4.26.262",1],["4.26.259",0],["4.26.258",0],["4.26.256",0],["4.26.255",0],["4.26.254",0],["4.26.253",0],["4.26.252",0],["4.26.251",0],["4.26.250",0],["4.26.249",1],["4.26.248",1],["4.26.247",1],["4.26.246",1],["4.26.245",1],["4.26.244",1],["4.26.243",1],["4.26.242",1],["4.26.241",0],["4.26.240",0],["4.26.239",0],["4.26.238",0],["4.26.237",0],["4.26.236",0],["4.26.235",0],["4.26.234",0],["4.26.233",0],["4.26.232",0],["4.26.231",0],["4.26.230",0],["4.26.229",0],["4.26.228",0],["4.26.227",0],["4.26.226",0],["4.26.225",0],["4.26.224",0],["4.26.223",0],["4.26.222",0],["4.26.221",0],["4.26.220",0],["4.26.219",0],["4.26.218",0],["4.26.217",0],["4.26.216",0],["4.26.215",0],["4.26.214",0],["4.26.213",0],["4.26.212",0],["4.26.211",0],["4.26.210",0],["4.26.209",0],["4.26.208",0],["4.26.207",0],["4.26.206",0],["4.26.205",0],["4.26.204",0],["4.26.203",0],["4.26.202",0],["4.26.201",0],["4.26.200",0],["4.26.199",0],["4.26.198",0],["4.26.197",0],["4.26.196",0],["4.26.195",0],["4.26.194",0],["4.26.193",0],["4.26.192",0],["4.26.191",0],["4.26.190",0],["4.26.189",0],["4.26.188",0],["4.26.187",0],["4.26.186",0],["4.26.185",0],["4.26.184",0],["4.26.183",0],["4.26.182",0],["4.26.181",0],["4.26.180",0],["4.26.179",0],["4.26.178",0],["4.26.177",0],["4.26.176",0],["4.26.175",0],["4.26.174",0],["4.26.173",0],["4.26.172",0],["4.26.171",0],["4.26.170",0],["4.26.169",0],["4.26.168",0],["4.26.167",0]];
   expect(catalog).toEqual([...cabeza,...catalog.slice(cabeza.length).map(c=>[c[0],0])]);
   const pack=await page.evaluate(()=>{CONFIG.APP_VERSION="4.26.250.1";const p=betaChecklist(CONFIG.APP_VERSION,"4.26.117",55);return {tandas:p.tandas.length,items:p.items.length};});
   // 50 (la 4.26.250 no abre tanda nueva: siguen las ocho de la 249; la 4.26.249 abre beta-249 con cinco pasos y deja beta-248 (8), beta-247 (7), beta-246 (5), beta-245 (7), beta-244 (5), beta-243 (10) y dinero-242 (3), sin veredicto, en su versión). Antes 45 (la 4.26.248 abre beta-248 con ocho pasos y deja beta-247 (7), beta-246 (5), beta-245 (7), beta-244 (5), beta-243 (10) y dinero-242 (3), sin veredicto, en su versión). Antes 37 (la 4.26.247 abre beta-247 con siete pasos y deja beta-246 (5, con los pasos 1, 2 y 5 rehechos), beta-245 (7), beta-244 (5), beta-243 (10, con los pasos 3, 6, 7 y 9 rehechos) y dinero-242 (3), sin veredicto, en su versión). Antes 30 (la 4.26.246 abre beta-246 con cinco pasos y deja beta-245 (7), beta-244 (5), beta-243 (10) y dinero-242 (3), sin veredicto, en su versión). Antes 25 (la 4.26.245 abre beta-245 con siete pasos y deja beta-244 (5), beta-243 (10) y dinero-242 (3), sin veredicto, en su versión). Antes 18 (la 4.26.244 abre beta-244 con cinco pasos y deja beta-243 (10) y dinero-242 (3), sin veredicto, en su versión). Antes 13 (la 4.26.243 abre beta-243 con diez pasos y deja dinero-242 (3), sin veredicto, en su versión). Antes 3 (la 4.26.242 abre dinero-242 con tres pasos; las tres de la 241, aprobadas el 18/11 y en producción, quedan con tandas: []). Antes 6 (la 4.26.241 abre teclado-241 con dos pasos, retira concepto-239 sin veredicto porque la sustituye, y deja diseno-240 (3) y dinero-238 (1)). Antes 6 (la 4.26.240 abre diseno-240 con tres pasos y deja concepto-239 (2) y dinero-238 (1), sin veredicto, en su versión). Antes 3 (la 4.26.239 abre concepto-239 con dos pasos y deja dinero-238 (1), sin veredicto, en su versión). Antes 1 (la 4.26.238 abre dinero-238 con un paso y retira con tandas: [] las cinco aprobadas el 17/11: diseno-237, dinero-237, remate-236, diseno-235 y dinero-234). Antes 22 (la 4.26.237 abre diseno-237 con cuatro pasos y dinero-237 con tres, y deja remate-236 (6), diseno-235 (6) y dinero-234 (3), sin veredicto, en su versión). Antes 15 (la 4.26.236 abre remate-236 con seis pasos y deja diseno-235 (6) y dinero-234 (3), sin veredicto, en su versión). Antes 9 (la 4.26.235 abre diseno-235 con seis pasos y deja dinero-234, sin veredicto, con sus tres). Antes 3 (la 4.26.234 retira auditorias-233, que el dueño aprobó, y abre dinero-234 con tres pasos). Antes 7 (la 4.26.233 retira plan-gastos-232, que el dueño aprobó, y abre auditorias-233 con siete pasos). Antes 7 (la 4.26.232 sustituye plan-gastos-231, sin veredicto, por plan-gastos-232, que la cubre con lo nuevo en siete pasos). Antes 7 (la 4.26.231 sustituye recibos-230, sin veredicto, por plan-gastos-231, que cubre lo suyo y lo nuevo en siete pasos). Antes 6 (la 4.26.230 retira recibos-retoques-229, que el dueño aprobó 4/4, y abre recibos-230 con seis pasos). Antes 4 (la 4.26.229 retira las diez tandas que el dueño aprobó en la 228 y abre recibos-retoques-229 con cuatro pasos). Antes 57 (la 4.26.228 recorta repetidos y suma «Te deben» con lo que casa solo y Gastos › Suscripciones: recibos-zona-pulida 36, cargo pendiente 1, ingreso manual 3, traspaso propio 4, «Lo descuento» 6, informe 1). Antes 65: recibos-zona-pulida con 37 pasos (la 4.26.227 suma el 37, el traspaso entre tus bancos y las cifras en inglés); antes 36 (la 4.26.223 quita el 13, el 17 y el 27, ver Catálogo213); antes, 39 pasos (renumerados en la 4.26.217: «cobró distinto» en el 16, el ojo en el 28 y abrir la zona sin tirón en el 29; la 4.26.218 suma el pausado en el 30 y la barra en el 31; la 4.26.219, el simulador en el 32; la 4.26.221, prueba gratis, permanencia, deslizar y «Te deben» del 33 al 39).
@@ -1886,6 +1922,27 @@ for(const lang of ["es","en","ca"])test(`beta200: la nota nueva del botón de fi
   // El catálogo entero, no un 356 que cada versión nueva dejaba atrasado.
   await expect(versions).toHaveCount(catalog.length);
   const shown=(await versions.locator("span:first-child").allTextContents()).map(x=>x.match(/^v(\d+\.\d+\.\d+)/)[1]);
-  expect(shown).toEqual(["4.26.292","4.26.291","4.26.290","4.26.289","4.26.288","4.26.287","4.26.286","4.26.285","4.26.284","4.26.281","4.26.279","4.26.278","4.26.277","4.26.276","4.26.275","4.26.274","4.26.273","4.26.272","4.26.271","4.26.270","4.26.269","4.26.268","4.26.267","4.26.266","4.26.265","4.26.264","4.26.263","4.26.262","4.26.259","4.26.258","4.26.256","4.26.255","4.26.254","4.26.253","4.26.252","4.26.251","4.26.250","4.26.249","4.26.248","4.26.247","4.26.246","4.26.245","4.26.244","4.26.243","4.26.242","4.26.241","4.26.240","4.26.239","4.26.238","4.26.237","4.26.236","4.26.235","4.26.234","4.26.233","4.26.232","4.26.231","4.26.230","4.26.229","4.26.228","4.26.227","4.26.226","4.26.225","4.26.224","4.26.223","4.26.222","4.26.221","4.26.220","4.26.219","4.26.218","4.26.217","4.26.216","4.26.215","4.26.214","4.26.213","4.26.212","4.26.211","4.26.210","4.26.209","4.26.208","4.26.207","4.26.206","4.26.205","4.26.204","4.26.203","4.26.202","4.26.201","4.26.200","4.26.199","4.26.198","4.26.197","4.26.196","4.26.195","4.26.194","4.26.193","4.26.192","4.26.191","4.26.190","4.26.189","4.26.188","4.26.187","4.26.186","4.26.185","4.26.184","4.26.183","4.26.182","4.26.181","4.26.180","4.26.179","4.26.178","4.26.177","4.26.176","4.26.175","4.26.174","4.26.173","4.26.172","4.26.171","4.26.170","4.26.169","4.26.168","4.26.167","4.26.166","4.26.165","4.26.164","4.26.163","4.26.162","4.26.161","4.26.160","4.26.159","4.26.158","4.26.157","4.26.156","4.26.155","4.26.154","4.26.153","4.26.152","4.26.151","4.26.150","4.26.149","4.26.148","4.26.147","4.26.146","4.26.145","4.26.144","4.26.143","4.26.142","4.26.141","4.26.140","4.26.139","4.26.138",...production.map(n=>n.v)]);
+  expect(shown).toEqual(["4.26.310","4.26.309","4.26.308","4.26.307","4.26.306","4.26.305","4.26.304","4.26.303","4.26.302","4.26.301","4.26.300","4.26.299","4.26.298","4.26.297","4.26.296","4.26.295","4.26.294","4.26.293","4.26.292","4.26.291","4.26.290","4.26.289","4.26.288","4.26.287","4.26.286","4.26.285","4.26.284","4.26.281","4.26.279","4.26.278","4.26.277","4.26.276","4.26.275","4.26.274","4.26.273","4.26.272","4.26.271","4.26.270","4.26.269","4.26.268","4.26.267","4.26.266","4.26.265","4.26.264","4.26.263","4.26.262","4.26.259","4.26.258","4.26.256","4.26.255","4.26.254","4.26.253","4.26.252","4.26.251","4.26.250","4.26.249","4.26.248","4.26.247","4.26.246","4.26.245","4.26.244","4.26.243","4.26.242","4.26.241","4.26.240","4.26.239","4.26.238","4.26.237","4.26.236","4.26.235","4.26.234","4.26.233","4.26.232","4.26.231","4.26.230","4.26.229","4.26.228","4.26.227","4.26.226","4.26.225","4.26.224","4.26.223","4.26.222","4.26.221","4.26.220","4.26.219","4.26.218","4.26.217","4.26.216","4.26.215","4.26.214","4.26.213","4.26.212","4.26.211","4.26.210","4.26.209","4.26.208","4.26.207","4.26.206","4.26.205","4.26.204","4.26.203","4.26.202","4.26.201","4.26.200","4.26.199","4.26.198","4.26.197","4.26.196","4.26.195","4.26.194","4.26.193","4.26.192","4.26.191","4.26.190","4.26.189","4.26.188","4.26.187","4.26.186","4.26.185","4.26.184","4.26.183","4.26.182","4.26.181","4.26.180","4.26.179","4.26.178","4.26.177","4.26.176","4.26.175","4.26.174","4.26.173","4.26.172","4.26.171","4.26.170","4.26.169","4.26.168","4.26.167","4.26.166","4.26.165","4.26.164","4.26.163","4.26.162","4.26.161","4.26.160","4.26.159","4.26.158","4.26.157","4.26.156","4.26.155","4.26.154","4.26.153","4.26.152","4.26.151","4.26.150","4.26.149","4.26.148","4.26.147","4.26.146","4.26.145","4.26.144","4.26.143","4.26.142","4.26.141","4.26.140","4.26.139","4.26.138",...production.map(n=>n.v)]);
   for(const v of ["4.26.131","4.26.130","4.26.129","4.26.127"])expect(shown).not.toContain(v);
+});
+
+/* LAS PRUEBAS SALEN SOLAS (12/12): veinte betas desde la 268 le llegaron con el panel vacío porque
+   sus notas nacían con `tandas:[]`. Con el catálogo real del bundle y producción en la 274, el panel
+   pinta la tanda automática de la versión que corre con sus pasos numerados. */
+test("cola beta: cada beta sin tanda escrita trae su prueba automática en el panel",async({page})=>{
+  await abrirRevisionBeta(page,"es");
+  const v=await page.evaluate(()=>{
+    const v=RELEASE_NOTES[0].v;CONFIG.APP_VERSION=v+".1";
+    window._mcProdEntregas={web:{},edge:{},pruebas:{}};window._mcProdApk=9999;window._mcProdApkRevisiones={};
+    window._mcProdVersion=()=>Promise.resolve("4.26.274");
+    cloud.betaReport=()=>Promise.resolve();
+    const host=document.createElement("div");host.id="e2e-auto";document.body.appendChild(host);
+    ReactDOM.createRoot(host).render(React.createElement(BetaReviewPanel,{onClose:function(){},showToast:function(){}}));
+    return v;
+  });
+  const panel=page.locator("#e2e-auto .beta-review");
+  await expect(panel.locator(".beta-tanda").first()).toBeVisible();
+  await expect(panel).toContainText("1. Comprueba:");
+  await expect(panel).toContainText("v"+v);
+  await expect(panel).not.toContainText("v4.26.274");
 });

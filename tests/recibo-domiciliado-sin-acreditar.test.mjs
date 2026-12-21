@@ -642,6 +642,8 @@ for(const [lista,id] of [["fixed","com"],["oneoffs","o1"]]){
       s=quitado.state;
       await app.billUndoSend(quitado.subir,s._historyOwner);
     } else app.removeOneoffById(f=>{ s=f(s); },id);
+    // La marca sale en un `setTimeout(0)` armado dentro del updater: este va detrás, y luego acaban sus promesas.
+    await new Promise(ok=>setTimeout(ok,0));
     await new Promise(setImmediate);
     const importe=lista==="fixed"?50:45;
     assert.equal(+(gastado(s)-gastado(r.state)).toFixed(2),importe,"la app pasa a contar el cargo");
@@ -823,9 +825,13 @@ test("al bajar el estado de la nube, App une los vetos con `reciboNoUnion` (el b
 });
 
 test("tras el pull, App reescribe en la nube las filas que `sinMarca` le deja (el bloque REAL de syncCloudExpenses)", ()=>{
-  const m=/if\(merged\.sinMarca\.length\)[^\n]*\n/.exec(bundle);
-  assert.ok(m,"no se encuentra la subida de `sinMarca` tras mergeExpensesFromCloud");
+  const m=/const trasLeer=unaSubida\(function\(x\)\{[\s\S]*?\n      \}\);\r?\n/.exec(bundle), una=/\nfunction unaSubida\([\s\S]*?\n\}\r?\n/.exec(bundle);
+  assert.ok(m&&una,"no se encuentra la subida de `sinMarca` tras mergeExpensesFromCloud");
+  assert.match(bundle,/trasLeer\(\{sinMarca:merged\.sinMarca,/,"el updater se la pasa");
   const subidas=[], fila={source:"ob",ent:"trade_republic"};
-  new Function("merged","cloud","setTimeout",m[0])({sinMarca:[fila]},{setExpenseRecibo:e=>{ subidas.push(e); return Promise.resolve(); }},f=>f());
+  const trasLeer=new Function("cloud","setTimeout","subirRecatObDupes","readProof","sessionRef",una[0]+m[0]+"return trasLeer;")({setExpenseRecibo:e=>{ subidas.push(e); return Promise.resolve(); }},f=>{ f(); },()=>{},{valid:true,userId:"u"},{current:{user:{id:"u"}}});
+  const x={sinMarca:[fila],quitados:[],recat:[],elegidas:[],repairs:[]};
+  trasLeer(x); trasLeer(x);
   assert.equal(subidas[0],fila);
+  assert.equal(subidas.length,1,"React puede repetir el updater: la fila sale una vez");
 });

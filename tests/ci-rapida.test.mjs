@@ -14,9 +14,9 @@ import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS } from "../scripts/unit-shards.mjs";
+import { repartoUnit, trozoUnit, UNIT_SHARDS, PESOS, procesosBetaSources, BETA_SOURCES_PROCESOS, crearRepartoBetaSources } from "../scripts/unit-shards.mjs";
 import { ciJobs, planFromFiles, planCompleto, E2E_SHARDS, BETA_SOURCES_SHARDS } from "../scripts/relevant-tests.mjs";
-import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO, argsWorkersE2E, E2E_PARALELOS, MAX_SERIE_E2E } from "../scripts/e2e-shards.mjs";
+import { trozoE2E, PESOS_E2E, PESO_E2E_DEFECTO, argsWorkersE2E, E2E_PARALELOS, MAX_SERIE_E2E, E2E_PERF_SHARDS } from "../scripts/e2e-shards.mjs";
 import * as sv from "../scripts/suite-verificada.mjs";
 const { matrizCompleta, veredictoJobs, planLogCompleto, buscarVerificada, veredictoPromote, shaDelLog,
   shaDePasos, descargarLog, PASO_PLAN_COMPLETO } = sv;
@@ -57,9 +57,11 @@ t("la unión de los trozos de unit es la suite de unit entera, sin repetidos", (
   }
 });
 
-t("--shard con unit ya no se rechaza; con e2e-perf sí", () => {
-  const r = spawnSync(process.execPath, ["scripts/run-tests.mjs", "--part", "e2e-perf", "--shard", "1/2", "--list"], { cwd: root, encoding: "utf8" });
-  assert.equal(r.status, 2);
+t("--shard exige un --part que se pueda trocear", () => {
+  for (const args of [["--shard", "1/2"], ["--part", "e2e-perf", "--shard", "3/2"]]) {
+    const r = spawnSync(process.execPath, ["scripts/run-tests.mjs", ...args, "--list"], { cwd: root, encoding: "utf8" });
+    assert.equal(r.status, 2, args.join(" "));
+  }
 });
 
 t("el reparto es determinista, equilibrado y respeta el orden dentro del trozo", () => {
@@ -85,7 +87,8 @@ t("plan completo: la CI saca UNIT_SHARDS trozos de unit y lo dice en el log", ()
 
 const job = (name, conclusion = "success", id = 1) => ({ name, conclusion, id });
 const completo = () => [
-  job("plan", "success", 7), job("beta"), job("tests"), job("e2e-perf"),
+  job("plan", "success", 7), job("beta"), job("tests"),
+  ...Array.from({ length: E2E_PERF_SHARDS }, (_, i) => job(`e2e-perf ${i + 1}/${E2E_PERF_SHARDS}`)),
   ...Array.from({ length: UNIT_SHARDS }, (_, i) => job(`unit (${i + 1}/${UNIT_SHARDS})`)),
   ...Array.from({ length: BETA_SOURCES_SHARDS }, (_, i) => job(`beta-sources (${i + 1}/${BETA_SOURCES_SHARDS})`)),
   ...Array.from({ length: E2E_SHARDS }, (_, i) => job(`e2e ${i + 1}/${E2E_SHARDS}`)),
@@ -101,7 +104,9 @@ t("veredicto de jobs: todo verde y matrices completas, o no vale", () => {
   assert.equal(veredictoJobs(completo().filter((j) => j.name !== "e2e 3/" + E2E_SHARDS)).ok, false, "hueco en e2e");
   assert.equal(veredictoJobs(completo().filter((j) => !j.name.startsWith("beta-sources (2/"))).ok, false, "hueco en beta-sources");
   assert.equal(veredictoJobs(completo().filter((j) => !j.name.startsWith("unit (1/"))).ok, false, "hueco en unit");
-  assert.equal(veredictoJobs(completo().filter((j) => j.name !== "e2e-perf")).ok, false);
+  assert.equal(veredictoJobs(completo().filter((j) => j.name !== "e2e-perf 2/" + E2E_PERF_SHARDS)).ok, false, "hueco en rendimiento");
+  assert.equal(veredictoJobs(completo().filter((j) => !j.name.startsWith("e2e-perf"))).ok, false, "sin rendimiento");
+  assert.equal(veredictoJobs(completo().filter((j) => !j.name.startsWith("e2e-perf")).concat(job("e2e-perf"))).ok, true, "runs de antes del 12/12");
   assert.equal(matrizCompleta(["e2e 1/2", "e2e 2/2", "e2e-perf"], "e2e"), true);
   assert.equal(matrizCompleta(["e2e 1/2", "e2e 2/3"], "e2e"), false);
   assert.equal(matrizCompleta(["unit"], "unit"), false);
@@ -141,7 +146,7 @@ t("veredicto del promote: solo su workflow y con todos los trozos en verde", () 
   const run = { path: ".github/workflows/promote-beta.yml" };
   assert.equal(veredictoPromote(run, trozos).ok, true);
   assert.equal(veredictoPromote({ path: ".github/workflows/beta.yml" }, trozos).ok, false);
-  assert.equal(veredictoPromote(run, trozos.map((j) => j.name === "e2e-perf" ? { ...j, conclusion: "skipped" } : j)).ok, false);
+  assert.equal(veredictoPromote(run, trozos.map((j) => j.name === "e2e-perf 1/" + E2E_PERF_SHARDS ? { ...j, conclusion: "skipped" } : j)).ok, false);
 });
 
 t("promote-beta.yml: matrices = constantes, SHA fijado y sintaxis antes de empujar", () => {
@@ -151,7 +156,7 @@ t("promote-beta.yml: matrices = constantes, SHA fijado y sintaxis antes de empuj
   assert.ok(y.includes("shard: " + lista(BETA_SOURCES_SHARDS)), "beta-sources del promote ≠ BETA_SOURCES_SHARDS");
   for (let i = 1; i <= E2E_SHARDS; i++) assert.ok(y.includes('{ part: e2e, shard: "' + i + "/" + E2E_SHARDS + '" }'), "e2e " + i);
   assert.ok(!y.includes('shard: "' + (E2E_SHARDS + 1) + "/"), "e2e de más");
-  assert.ok(y.includes("part: e2e-perf"));
+  for (let i = 1; i <= E2E_PERF_SHARDS; i++) assert.ok(y.includes('{ part: e2e-perf, shard: "' + i + "/" + E2E_PERF_SHARDS + '" }'), "e2e-perf " + i);
   assert.ok(y.includes('git merge --no-ff -X theirs "$BETA_SHA"'), "se sube el SHA verificado, no origin/beta");
   const sintaxis = y.indexOf("npm run test:syntax"), push = y.indexOf("git push origin main");
   assert.ok(sintaxis > 0 && push > sintaxis, "la sintaxis del merge va antes del push");
@@ -213,6 +218,25 @@ t("uptime.yml entra en la vigilancia de workflows: cron fuera del minuto 0", () 
   assert.doesNotMatch(y, /eyJ[A-Za-z0-9_-]{10,}/);
 });
 
+// #565 (11/12/2026): el trozo 2 de beta-sources era el cuello de la CI (16 min) porque «uno de cada N» le dejaba
+// PERSIST91 entero más su ración. Cada test tiene que caer en UN trozo y los trozos, salir parejos.
+t("beta-sources se reparte por peso: cada test en un solo trozo y trozos parejos", () => {
+  const pesos = JSON.parse(fs.readFileSync(path.join(root, "scripts/beta-sources-pesos.json"), "utf8"));
+  const nombres = [...Object.keys(pesos).reverse(), "nuevo A", "nuevo B", "nuevo C"];
+  const repartos = Array.from({ length: BETA_SOURCES_SHARDS }, () => crearRepartoBetaSources(pesos, BETA_SOURCES_SHARDS));
+  const carga = new Array(BETA_SOURCES_SHARDS).fill(0);
+  for (const x of nombres) {
+    const vistos = repartos.map((f) => f(x));
+    assert.ok(vistos.every((v) => v === vistos[0]), x + ": todos los trozos lo asignan al mismo");
+    assert.ok(vistos[0] >= 0 && vistos[0] < BETA_SOURCES_SHARDS);
+    carga[vistos[0]] += pesos[x] || 0;
+  }
+  const media = carga.reduce((a, b) => a + b, 0) / BETA_SOURCES_SHARDS;
+  assert.ok(Math.max(...carga) <= media * 1.15, "trozos parejos: " + carga.map((c) => Math.round(c / 1000)).join(" ") + " s");
+  const bs = fs.readFileSync(path.join(root, "tests/beta-sources.test.mjs"), "utf8");
+  assert.ok(bs.includes("trozoDe(name)!==shardI"), "beta-sources usa el reparto por peso");
+});
+
 t("beta-sources entero va en varios procesos (OOM del deploy de la 4.26.274)", () => {
   assert.deepEqual(procesosBetaSources("", {}), Array.from({ length: BETA_SOURCES_PROCESOS }, (_, i) => (i + 1) + "/" + BETA_SOURCES_PROCESOS));
   assert.ok(BETA_SOURCES_PROCESOS >= 2);
@@ -250,7 +274,7 @@ t("e2e: workers por variable, rendimiento fuera y ningún spec largo en serie", 
   assert.throws(() => argsWorkersE2E({ MC_E2E_WORKERS: "50%" }));
   const rt = fs.readFileSync(path.join(root, "scripts/run-tests.mjs"), "utf8");
   assert.ok(/\["playwright-e2e", trozoE2E\([^\n]*argsWorkersE2E\(process\.env\)\]/.test(rt), "los workers van solo al grupo funcional");
-  assert.ok(rt.includes('["playwright-perf", specs.filter(isPerf), ["--workers=1"]]'), "rendimiento sigue con un worker");
+  assert.ok(/\["playwright-perf", trozoPerf\([^\n]*\["--workers=1"\]\]/.test(rt), "rendimiento sigue con un worker");
   const paralelo = (p) => /test\.describe\.configure\(\{\s*mode\s*:\s*["']parallel["']\s*\}\)/.test(fs.readFileSync(path.join(root, p), "utf8"));
   for (const p of E2E_PARALELOS) assert.ok(paralelo(p), p + " está en E2E_PARALELOS pero no en modo parallel");
   for (const [p, s] of Object.entries(PESOS_E2E))

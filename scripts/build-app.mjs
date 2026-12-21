@@ -11,6 +11,7 @@
 import fs from "node:fs";
 import crypto from "node:crypto";
 import path from "node:path";
+import { register } from "node:module";
 import { fileURLToPath } from "node:url";
 import {
   leerReleaseNotesMax,
@@ -20,7 +21,11 @@ import {
   contarReleaseNotesEnJs,
 } from "./release-notes-max.mjs";
 import { extraerIdiomasDelBundle } from "./i18n-bundle.mjs";
-import { betaNotes, betaDelivery } from "./beta-revisions.mjs";
+
+// Las huellas de beta se calculan ~100 veces sobre los mismos módulos: sin las cachés del hook el build
+// tardaba ~145 s en la CI. Tiene que registrarse ANTES de importar beta-revisions (por eso va dinámico).
+register("./beta-memo-hook.mjs", import.meta.url);
+const { betaNotes, betaDelivery } = await import("./beta-revisions.mjs");
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const order = JSON.parse(fs.readFileSync(path.join(root, "src", "build-order.json"), "utf8"));
@@ -43,7 +48,14 @@ if (dsn) {
   js = js.replace(/SENTRY_DSN:\s*""/, `SENTRY_DSN: ${JSON.stringify(dsn)}`);
 }
 
-const allNotes = betaNotes(leerReleaseNotesJson());
+/* Las fuentes no cambian durante el build: se leen una vez. Además de ahorrar disco, devolver siempre la
+   MISMA cadena es lo que deja acertar a esas cachés sin comparar medio MB en cada consulta. */
+const fuentes = new Map();
+const leerFuente = (f) => {
+  if (!fuentes.has(f)) fuentes.set(f, fs.readFileSync(path.join(root, f), "utf8").replace(/\r\n/g, "\n"));
+  return fuentes.get(f);
+};
+const allNotes = betaNotes(leerReleaseNotesJson(), leerFuente);
 const rnMax = leerReleaseNotesMax(js);
 /* El pack del index va VACÍO a propósito: con la ronda 4.19.x entera en slim el gzip
    seguía a 322 KB (>320). El histórico completo baja aparte (release-notes.json) y la
@@ -58,14 +70,31 @@ const shaMarker='var _rnSha="";';
 if(!js.includes(shaMarker)||js.indexOf(shaMarker)!==js.lastIndexOf(shaMarker))throw new Error("Sello de catálogo ausente o ambiguo");
 js=js.replace(shaMarker,'var _rnSha="'+notesSha+'";');
 fs.writeFileSync(pubNotes, notesJson);
-fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes)));
+fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes, leerFuente)));
 console.log(`  · public/release-notes.json (${(fs.statSync(pubNotes).size / 1024).toFixed(0)} KB, ${allNotes.length} versiones)`);
 
-/* A/B idiomas (4.19.103): en/ca fuera del index → public/i18n/*.json. La fuente sigue
+/* A/B idiomas (4.19.103; es desde recorte-lang 12/12): es/en/ca fuera del index → public/i18n/*.json. La fuente sigue
    con los tres; solo se vacía el JS que entra al bundle (si no, el gzip no baja). */
 const i18n = extraerIdiomasDelBundle(js);
 js = i18n.js;
-console.log(`  · public/i18n/en.json + ca.json (${i18n.counts.en}/${i18n.counts.ca} claves; es ${i18n.counts.es} en bundle)`);
+console.log(`  · public/i18n/es.json + en.json + ca.json (${i18n.counts.es}/${i18n.counts.en}/${i18n.counts.ca} claves; en el bundle solo las de arranque)`);
+
+/* Asistente de órdenes (#938): intérprete y ejecutor, fuera del index. La app lo pide al preguntar. */
+const asistente = ["asistente.js", "asistente-ejecutor.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "asistente.js"), asistente);
+console.log(`  · public/asistente.js (${(asistente.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Importador de hojas (recorte-303): se pide al abrirlo desde Ajustes (15-import-hoja.js). */
+const importHoja = fs.readFileSync(path.join(root, "src", "lazy", "import-hoja.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "import-hoja.js"), importHoja);
+console.log(`  · public/import-hoja.js (${(importHoja.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* «Compartir cartera» (i307): se pide al abrir la hoja desde Ajustes (19-compartir-datos.js). */
+const compartirDatos = fs.readFileSync(path.join(root, "src", "lazy", "compartir-datos.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "compartir-datos.js"), compartirDatos);
+console.log(`  · public/compartir-datos.js (${(compartirDatos.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Conversor de monedas (i307): se pide al abrirlo desde Ajustes → Dinero (CurConverterPanel, 10-app-components). */
+const conversor = fs.readFileSync(path.join(root, "src", "lazy", "conversor.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "conversor.js"), conversor);
+console.log(`  · public/conversor.js (${(conversor.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

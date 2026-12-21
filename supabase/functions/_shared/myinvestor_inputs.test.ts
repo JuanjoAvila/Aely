@@ -30,3 +30,6 @@ Deno.test('real emitter manual flag controls third expiry; false and absence do 
   assert(result.status===200,'manual transport status');assert((f.row.status==='expired')===(flag===true),'manual intent changed: '+flag);assert((result.data.authExpired===true)===(flag===true),'third rejection contract');
  }
 });
+// s18 (13/12): deviceId y accessToken viajan en cabeceras; con un salto o fuera de Latin-1, fetch lanza y era un 500.
+Deno.test('values that cannot travel in a header are rejected before quota',async()=>{const login={customerId:'c',password:'p'},store={storeTokens:true,deviceId:'d'};for(const body of [{...login,deviceId:'a\nb'},{...login,deviceId:'漢'},{...login,deviceId:'x'.repeat(257)},{...store,accessToken:'a\r\nb'},{...store,accessToken:'漢'}]){const e=await fixture('myinvestor-connect'),r=await e.handler(request('myinvestor-connect',JSON.stringify(body)));assert(r.status===400&&e.effects.length===0,'status:'+r.status);}});
+Deno.test('real device ids keep working, password is never restricted',async()=>{for(const deviceId of [crypto.randomUUID(),'mi-1765600000000-k3j2h1',' mi-1 ']){const e=await fixture('myinvestor-connect'),r=await e.handler(request('myinvestor-connect',JSON.stringify({customerId:'c',password:'ñ漢 🔑',deviceId})));assert(r.status===200,'status:'+r.status);}});

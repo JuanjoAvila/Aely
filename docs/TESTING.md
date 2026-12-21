@@ -254,6 +254,10 @@ Deudas, mes de Madrid: `deudas-mes-madrid.test.mjs` (12 contratos Node, en el ru
 
 Deudas: `deudas-alargar-plazo.test.mjs` está en el runner Node; `deudas-alargar-plazo.spec.mjs` está en el mapa de `09-tab-debts-goals.js`. Cubre elección explícita, guardado, datos conservados y tres idiomas. [Casos y límites](briefs/deudas-alargar-plazo-20261019.md).
 
+## Las pruebas del panel beta salen solas (12/12/2026)
+
+Desde la 4.26.268 (29/11) todas las notas nacieron con `tandas:[]` («sin tanda nueva») y el panel beta se quedó vacío veinte versiones. Ahora `betaNotes` (`scripts/beta-revisions.mjs`, lo que ensambla el build) da a toda nota ≥ 4.26.268 con `tandas:[]` una tanda automática `pruebas-<versión>` con sus propios puntos numerados («1. Comprueba: …», es/en/ca). Sin alcance en `beta-sources.json`: se retira por versión al llegar a producción. Una tanda escrita a mano (pasos BIEN/MAL y alcance) sigue mandando. Si una nota de verdad no tiene nada que probar, o se retira su última tanda aprobada, lleva `sinPruebas:"motivo"`; si no, volvería como automática. Para un guion BIEN/MAL sin escribir alcance, la nota lleva `pruebas` (es/en/ca, sin numerar): esos pasos sustituyen a los `items`, que son lo que lee la familia en Novedades (desde la 4.26.295). Lo vigila `tests/beta-pruebas-cada-beta.test.mjs` (en `steps`): rojo si la versión de `VERSION` o cualquier nota desde la 268 sale sin pruebas.
+
 ## FIN-23/24 · un cargo paga un recibo, candidata local 20/10/2026
 
 `tests/recibo-un-cargo-un-recibo.test.mjs` (en `steps`) reproduce el doble cómputo de la revisión de youtube-r4: YouTube acreditado por su BOOK del 5/10 (cargo del 2/10, misma ref) y Spotify del mismo banco y céntimos; la base ofrece Spotify y, enlazado, Plan da los dos por pagados. Cubre prueba guardada, solo extracto y sin extracto; el enlace doble ya guardado (no cuenta dos veces, no se borra, viaja igual a la nube y se deshace); el enlace hecho antes de que llegue el BOOK; el BOOK que cae en el mes siguiente (también para el mismo recibo); los controles que tienen que seguir enlazando (otra ref, sin ref, 8 días, BOOK anterior, otros céntimos, otra cuenta, otro banco, veto) y FIN-24 (dos filas con la misma ref en el mes, dentro o fuera del margen; la devolución no cuenta). `e2e/plan-expense-links.spec.mjs` suma dos pruebas «FIN-23…»: Plan con un solo pagado, la ficha con «YouTube Premium», sin la opción Spotify y, si había enlace guardado, con «Deshacer vínculo». No se ha probado en el móvil.
@@ -443,7 +447,7 @@ Cinco quejas del dueño sobre la 123 en su móvil (hueco al final de la línea, 
 
 Integración (13/10), encima de la beta 4.26.123 (`191f73e6`). `e2e/plan-scroll-lento.spec.mjs` (en `E2E_MAP`, bajo `14-v4-screens`) arrastra el dedo a 2 px por paso desde el tope de Deudas, Recibos y Metas con CPU x6 y toques por CDP, y exige que el contenido no se adelante al dedo ni salte en un frame; en la base anterior falla en los tres segmentos. `beta-sources` añade `Catálogo124` (nota 124 literal, tanda `plan-scroll-lento` de tres pasos con sus rótulos cotejados contra `01-i18n.js`, descriptor nuevo solo web, lista cerrada con una única huella ajena que se mueve, `inc-0810-nav-indicator`, por un comentario, y cinco mutantes del gesto que reabren la tanda) y `Retiro124` (las tres tandas aprobadas sobre la 4.26.122.1 salen del panel con `tandas:[]`; notas, descriptores y huellas se conservan). `Catálogo123` pasa a leerse de su commit.
 
-`e2e/inicio-v42-rendimiento.spec.mjs` deja de depender de la red y del momento en que llega la nube: el arranque corre a CPU normal detrás del splash (retenido parando `Date.now`), y solo con la nube aplicada, guardada y pintada se pone el freno x6 y se suelta el reloj; la ventana de «entrada» sigue siendo los 1,4 s desde `mc-splash-gone`. Umbral de 50 fps y cero reintentos, sin tocar. Caza trabajo pesado en el render de la tarjeta del patrimonio (la entrada baja a 43-46 fps); no caza el mismo peso en el render de Inicio entero ni el tirón de arranque mientras llega la nube, que queda sin guardián propio.
+`e2e/inicio-v42-rendimiento.spec.mjs` deja de depender de la red y del momento en que llega la nube: el arranque corre a CPU normal detrás del splash (retenido parando `Date.now`), y solo con la nube aplicada, guardada y pintada se pone el freno x6 y se suelta el reloj; la ventana de «entrada» sigue siendo los 1,4 s desde `mc-splash-gone`. Umbral de 50 fps y cero reintentos, sin tocar. Caza trabajo pesado en el render de la tarjeta del patrimonio (la entrada baja a 43-46 fps); no caza el mismo peso en el render de Inicio entero ni el tirón de arranque mientras llega la nube, que queda sin guardián propio. Desde el 13/12/2026 cuenta también el hueco que siga abierto al cerrar la ventana: sin él, un hilo parado desde los 0,8 s daba 60 fps en una máquina lenta y 40 en una rápida.
 
 ## Inicio: la gráfica desde el primer día · candidata4.26.123
 
@@ -1120,6 +1124,10 @@ el siguiente bump. **Antes de activar el canal beta, comprueba que la release `b
    La aprobación idéntica se conserva y no se pide otra vez; un cambio de código exige pruebas nuevas. Las
    tandas antiguas sin identidad de código conservan la regla por versión. No se usa una nota antigua como fallback.
 4. Cuando esté aprobado, desde el PC: **Actions → «Promote beta» → Run workflow**, escribiendo `SUBIR`.
+   Desde el móvil (11/12): **Revisar esta beta → «🚀 Pendiente de pasar a producción»** lista las
+   versiones > producción que ya tiene el móvil (beta solo publica con CI verde) y su botón abre ese
+   mismo workflow; un promote sin `tandas` las sube todas. Es un enlace, no una llamada: lanzarlo
+   desde la app pediría un token de escritura en el cliente. E2e: `revisar-beta.spec.mjs` («botón de promote»).
    Vuelve a pasar la suite y mergea `beta` → `main`, que es lo que ven todos.
 
 **El panel NO despliega a propósito.** La app no puede hacer un merge de git, y meter un token de GitHub con
@@ -1216,6 +1224,7 @@ node tests/presupuesto-rendimiento.test.mjs   # cuánto pesa lo que se envía al
 | **build-app** | Ensambla `src/modules/` → `public/index.html` | `scripts/build-app.mjs` |
 | **check-syntax** | Sintaxis VM de cada `<script>` inline | `scripts/check-syntax.mjs` |
 | **Unit (Node)** | Motor financiero, parsers Revolut, onboarding… | `tests/*.test.mjs` |
+| **RLS (estático)** | Toda tabla de `public` en las migraciones con RLS y políticas por `auth.uid()`; excepciones de solo servidor con su porqué (`SIN_POLITICAS`) | `tests/rls-aislamiento.test.mjs` |
 | **Deno** | ingest, crypto, delete-account | `supabase/functions/**/*.test.ts` |
 | **Playwright** | Smoke UI + flujo borrar cuenta | `e2e/*.spec.mjs` |
 
@@ -1227,7 +1236,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
 
 - `.github/workflows/test.yml` — push/PR a **main**: suite **entera**, repartida en paralelo
   desde el 8/11/2026 (ver «Trozos» abajo): `unit` (build + unitarios + Deno + privacidad, sin
-  beta-sources), `beta-sources (i/4)`, `e2e i/8` + `e2e-perf`, y el veredicto en `test`, que solo
+  beta-sources), `beta-sources (i/4)`, `e2e i/6` + `e2e-perf i/2`, y el veredicto en `test`, que solo
   sale verde si salen todos. Las matrices van escritas a mano y `tests/relevant-tests` comprueba
   que cuadran con `E2E_SHARDS` / `BETA_SOURCES_SHARDS`.
 - `.github/workflows/promote-beta.yml` — al subir a producción: suite **entera**, todavía **en
@@ -1237,14 +1246,15 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   se deja anotado, no hecho.
 - `tests/wait-promote-deploy.test.mjs` — reproduce un deploy cuya suite supera diez minutos,
   un fallo real y la comprobación del sello de Pages; se ejecuta desde `scripts/run-tests.mjs`.
-- `.github/workflows/beta.yml` — push a **beta**: desde el 11/10/2026 **publicar no espera a la
-  suite** (orden del dueño: 55 min por beta era inasumible). El job `beta` solo pasa
-  `test:syntax` y publica (~5 min); la suite corre en paralelo y el veredicto queda en el job
-  `tests`, que avisa en rojo sin frenar. Un rojo ahí hay que mirarlo igual: la beta ya está en su
-  móvil. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
+- `.github/workflows/beta.yml` — push a **beta**: desde el 4/12/2026 el job `beta` **solo publica si
+  `tests` sale verde**. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
   (`scripts/relevant-tests.mjs --ci`, que escribe el plan y el reparto en `GITHUB_OUTPUT`) y a la
   vez corren `unit`, `beta-sources (i/4)` y la matriz `e2e i/N` + `e2e-perf`; `tests` sale rojo si
   cualquiera de los que tocaban falla o se cancela (`skipped` = el plan no lo pedía).
+  El recorte sale del diff contra el **último run verde** de `beta.yml` que sea ancestro del commit,
+  no contra el push anterior: así, lo que tocó un push rojo se vuelve a probar hasta que salga verde.
+  El plan imprime la base y el porqué; si no puede saberla (API, permisos, commit ausente), corre la
+  suite entera. Lo prueba `tests/ci-base-verde.test.mjs`.
   Docs → sin Chromium. Ingest → Deno, sin e2e. Gastos → sus specs + transversales (persistencia,
   swipe, frames). Núcleo (motor, i18n, shell, runner) o un workflow → todo.
   Los **registros de tests** del panel (`scripts/beta-sources.json`, `scripts/beta-archives.json`,
@@ -1255,8 +1265,15 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   `build-app.mjs`) sigue en `CORE`.
 - **Trozos** (`node scripts/run-tests.mjs --part <trozo> [--shard i/N]`, 8/11/2026). Sin `--part`
   todo sigue igual: `npm test` en local es la suite entera en serie.
+- **Plazo por paso** (`scripts/paso-con-plazo.mjs`, 12/12/2026). Cada paso unitario (y cada proceso
+  de beta-sources) muere a los 40 min con `COLGADO: <paso>` en el log y la suite sigue en rojo, en
+  vez de quedarse muda. `RUN_TESTS_PLAZO_MIN=N` lo cambia; `0` lo apaga para depurar a mano. Ojo al
+  lanzarla en segundo plano con la salida redirigida a otro fichero: el vigilante que mire el log
+  del lanzador verá «log quieto» aunque la suite avance (falso cuelgue de s17-npmtest3).
   `unit` = build + unitarios sin beta-sources + Deno · `beta-sources` = solo ese fichero; con
-  `--shard` corre uno de cada N tests por orden de aparición (`BETA_SOURCES_SHARD`) y un trozo que
+  `--shard` corre su parte (`BETA_SOURCES_SHARD`), repartida por tiempo medido con
+  `scripts/beta-sources-pesos.json` (11/12/2026: «uno de cada N» dejaba el trozo 2 en 16 min y el
+  resto en 8-13; se vuelve a medir con `node scripts/beta-sources-pesos.mjs`), y un trozo que
   no corre ninguno es rojo. Los dos inventarios de mutantes («cada llamada de lógica…» y «cada
   dato leído…») recorren todo el registro y solo el de lógica eran 22 de los 38 min en local:
   corren en todos los trozos y cada uno muta solo los alcances que le tocan, con el recuento
@@ -1264,8 +1281,9 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   decide `scripts/e2e-shards.mjs` por FICHERO y por tiempo medido (`PESOS_E2E`), no el `--shard`
   de Playwright, que repartía por número de tests y dejaba un trozo de 23 min junto a otro de 11
   (#535). Un plan de tres specs deja trozos vacíos y eso es verde · `e2e-perf` =
-  los de rendimiento, con un worker y sin trocear. Cuántos shards: `ciJobs()` en
-  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 7).
+  los de rendimiento, con un worker; desde el 12/12/2026 en dos máquinas (`--shard` reparte ficheros
+  enteros, nunca pone vecinos). Cuántos shards: `ciJobs()` en
+  `relevant-tests.mjs` (uno por cada ~12 ficheros de spec, hasta 6).
   **Velocidad de la CI de beta (3/12/2026, objetivo <15 min).** Los e2e funcionales corren con
   4 workers en CI (`MC_E2E_WORKERS=4` en beta.yml, test.yml y promote-beta.yml; Playwright ponía 2
   en los runners de 4 vCPU) y rendimiento sigue con 1. Los specs más largos (`E2E_PARALELOS` en
@@ -1275,6 +1293,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   Actions en la cuenta: con 21, uno esperaba en cola y la CI llegaba a 22 min). Ni la caché de
   `node_modules`/Chromium ni compartir el build como artefacto ganan nada aquí: `npm ci` y el
   Chromium son 10-40 s por job, y un job previo de build dejaría las 19 máquinas paradas 3 min.
+  **12/12/2026:** de cada job, 120-220 s eran `build-app` recalculando huellas de beta sobre los mismos
+  módulos; ahora registra las cachés de `scripts/beta-memo-hook.mjs` (salida idéntica byte a byte) y
+  baja a segundos, también al publicar. Son 19 jobs a la vez (3 + 8 + 6 + 2).
+  `tests/ci-reparto-e2e.test.mjs` comprueba que la unión de los trozos es cada spec una sola vez.
   Ojo: los e2e ya no esperan a que los unitarios salgan verdes (antes, un unitario rojo se saltaba
   los e2e). Ahora corren igual y el rojo de `tests` dice cuál de los trozos falló.
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras
@@ -1290,6 +1312,8 @@ npx playwright test --ui
 ```
 
 Abre una ventana donde ves el navegador y cada paso del test.
+
+El contrato del puente nativo se prueba con `node tests/ios-nativa.test.mjs` en Windows. Revisa también la pertenencia de las fuentes al target. La ejecución de Swift requiere Xcode.
 
 ## WebKit a tamaño de iPhone (`e2e-ios/`, 3/12/2026)
 
@@ -1717,6 +1741,8 @@ Integración88 sobre039d incorpora motor movilidad45, ingest-handler y DOM9 es/e
 
 Brókers89: broker-sync-outcomes.test.mjs, registrado en run-tests, ejecuta runBrokerSync real con transportes ficticios: proveedor único, ambos, fallos parciales/estado/caducidad, throttle, ocupación y ausencia de enlaces. sync-resumen.spec.mjs abre Cartera y el resumen real en es/en/ca; conserva el caso bancario mixto y comprueba identidad de cada fila y ausencia de sync TR al abrir. No prueba cuentas reales.
 
+El 429 en las fichas de bróker (s24, 13/12): `e2e/broker-429.spec.mjs` simula el freno del servidor al conectar y al sincronizar MyInvestor y Kraken: la ficha dice que esperes, sigue conectada y no cambia ni una cifra.
+
 Falsa caducidad (13/10): `tests/myinvestor-sync-outcomes.test.mjs` ejecuta el handler real de `myinvestor-sync` con MyInvestor y BD sintéticos y fija qué se escribe en `myinvestor_links`: solo el refresco rechazado (400/401) o la falta de token de refresco dejan `expired`; 403/429/5xx, 200 sin token y red caída responden `softFail` sin tocar el enlace. También fija el 401 que persiste tras un refresco aceptado (dos avisos y a la tercera caduca, con el limitador sintético), los tokens rotados que no se guardan, el rechazo por carrera con el keepalive y el 401 en el detalle de una cuenta. `tests/myinvestor-keepalive.test.mjs` ejecuta el handler real del cron con una BD que filtra de verdad: guarda lo renovado, caduca solo con 400/401 y no pisa un refresco que el sync acaba de rotar. La regla vive en `_shared/myinvestor.ts` y la cubre `supabase/functions/_shared/myinvestor.test.ts` (Deno). En Open Banking, `bank-sync-paging` y `_shared/enablebanking.test.ts` (Deno) fijan que `EXPIRED_SESSION`, `CLOSED_SESSION` y `REVOKED_SESSION` caducan el banco con cualquier HTTP, y que un 401 sin código de cierre pregunta una vez por la sesión: caduca si no está `AUTHORIZED`, y si vive o no hay respuesta clara conserva el enlace y deja un `app_events` con códigos de lista cerrada. Respuestas sintéticas: nada se ha probado contra los proveedores.
 
 Gastos90: gastos-periodo-categorias.spec.mjs conserva el mapa existente y comprueba ausencia de presupuesto/restante/aviso y ancho completo en Mes pasado/Rango/3meses/Todo, es/en/ca, y regreso al límite/progreso de mes/ciclo. Fixtures sintéticos. El «DOM pendiente» de la candidata quedó resuelto antes de integrar (ver el corte siguiente).
@@ -2002,3 +2028,18 @@ Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el relo
 Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.mjs` (Gastos → «Todo», ventana desde −Infinity, con una deuda que resta del presupuesto: no cae ni reserva) y `e2e/caidas-273.spec.mjs` (Apuntar con letra Pequeña y seis categorías a 393×727 sin bucle de filas, y el filtro «Todo» con una deuda archivada que restaba), registrado para 02, 04, 14, 17 y `shell.html`. Datos sintéticos.
 
 Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/bancos-caduca-aviso.spec.mjs` siembra Trade Republic con el permiso a 4 días y Sabadell a 40, y comprueba que Cartera avisa solo del primero con «Renovar» (tarjeta `.v4-bank-issues.soon`, umbral `BK_AVISO_CADUCA_DIAS`=7) y que Inicio no dice nada. `supabase/functions/bank-sync/demand-deadline.test.ts` (Deno) fija el reparto de los 60 s de la lectura a demanda entre las cuentas que quedan (`demandAccountDeadline`) y que `index.ts` ya no tiene el tope fijo de 15 s por cuenta.
+
+### Ajustes de iOS y controles Android
+
+Con el bundle recién generado, ejecutar
+    node node_modules/playwright/cli.js test --config=playwright.ios.config.mjs e2e-ios/ios-nativa.spec.mjs --workers=1
+
+El spec inyecta la API de cada plataforma sobre WebKit y una sesión simulada. Comprueba
+la guía del Atajo, las opciones de Android, el bloqueo y Compartir PNG y JSON. También abre
+una ficha desde un aviso de diciembre, la marca pagada y revisa que enero siga programado.
+La vuelta del banco se prueba al arrancar y tras volver a primer plano. MC_IOS_IPAD=1
+añade dos orientaciones del iPad. MC_IOS_CONTROL=1 incorpora Chromium. MC_IOS_MINIFICADO=1
+sirve en memoria una copia minificada con el empaquetador del publicador sin modificar el build.
+El CI de Apple comprueba el calendario, los destinos y las ondas de
+vibración en ReceiptTests. El paso exige resultados de XCTest en el informe de Xcode.
+La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.

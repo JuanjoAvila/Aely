@@ -339,6 +339,8 @@ function errTxt(e,generica){
   try{ console.warn("toast:",mcLogCode(e)); }catch(_){}
   if(m&&Object.values(LANG[CURLANG]||LANG.es).indexOf(m)>=0) return "✕ "+m;
   const k=LANG.es[m]!=null?m
+    // El freno de nuestras Edge Functions: supabase-js solo lo deja en el status de `context`.
+    :e&&e.context&&e.context.status===429?"err_ratelimit"
     :/invalid login credentials/i.test(m)?"err_login"
     :/contraseña incorrecta|wrong password/i.test(m)?"err_pass"
     :/already (been )?registered/i.test(m)?"err_registered"
@@ -357,6 +359,10 @@ function mcLogText(raw){
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi,omit)
     .replace(/(?:\+\d{1,3}(?:[ ()-]?\d){7,14}(?!\d)|\b[67]\d{2}(?:[ -]?\d{3}){2}\b)/g,omit)
     .replace(/\b(?:bearer\s+\S+|(?:token|password|passwd|secret|authorization|api[_-]?key)\s*[:=]\s*(?:bearer\s+)?(?:"[^"]*"|'[^']*'|[^\s,;]+))/gi,omit)
+    // Tarjeta (13-19 cifras), DNI/NIE y fijo (s19): quien cuenta un fallo a veces pega el recibo entero.
+    .replace(/\b\d(?:[ -]?\d){12,18}\b/g,omit)
+    .replace(/\b(?:\d{8}|[XYZ]\d{7})[ -]?[A-Z]\b/gi,omit)
+    .replace(/\b[89]\d{2}(?:[ -]?\d{3}){2}\b/g,omit)
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g,omit)
     .slice(0,2000);
 }
@@ -423,7 +429,12 @@ function mcLogEvent(kind,message,detail){
    para medir login→caída de verdad. Vocabulario CERRADO y nada más: ni cookies, ni tokens, ni
    usuario, ni texto de la API. `at` es la hora real del evento (el de TR se sube al abrir la app). */
 const SESION_KINDS={
-  tr_keepalive:{messages:["tr_login","tr_refresh"], outcomes:["ok","expired","waf","net","server","other"]},
+  /* `widget`/`widget_flags` (#1106): por qué el nativo deja el widget en «—» tras un pago. Viajan en la
+     cola de TR; códigos cerrados, sin importes ni alcance (WidgetDiag.java). */
+  tr_keepalive:{messages:["tr_login","tr_refresh","widget","widget_flags"], outcomes:["ok","expired","waf","net","server","other",
+    "legacy_window","resp_contract","resp_kind","resp_window","scope_empty","scope_bad","scope_len","ticket","covered","deleted","full","fence"]
+    .concat([0,1,2,3,4,5,6,7].map(function(i){ return "scope"+i; }))
+    .concat(Array.from({length:16},function(_,b){ return "n"+(b>>3&1)+"u"+(b>>2&1)+"j"+(b>>1&1)+"m"+(b&1); }))},
   mi_relogin:{messages:["mi_relogin","mi_login"], outcomes:["ok","otp","captcha","rejected","net","http","store_failed","no_creds","manual"]},
   dg_keepalive:{messages:["dg_login","dg_ping","dg_relogin"], outcomes:["ok","expired","totp","inapp","rejected","captcha","waf","net","server","other","no_creds"]}
 };
@@ -443,7 +454,7 @@ function mcSesionRow(kind, ev){
 function mcSentryEvent(ev){
   if(!ev) return null;
   // Se reconstruye el sobre: una lista negra dejaba escapar breadcrumbs, contextos, URLs y vars.
-  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?"android":"web"};
+  const out={platform:"javascript",level:"error",release:"mi-cartera@"+CONFIG.APP_VERSION,environment:(typeof _mcNative!=="undefined"&&_mcNative)?(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"?"ios":"android"):"web"};
   if(/^[a-f0-9]{32}$/.test(ev.event_id||"")) out.event_id=ev.event_id;
   const types=["Error","TypeError","RangeError","ReferenceError","SyntaxError","URIError","EvalError"];
   const values=ev.exception&&ev.exception.values;
@@ -489,19 +500,26 @@ function mcBetaLog(p){
 
 var _mcSentryReady=false;
 var _mcSentryQueue=[];
+/* El interruptor «Enviar diagnóstico y uso» de Ajustes promete «apágalo y no se envía nada», y
+   Sentry iba por libre: solo miraba el DSN, que CI inyecta en beta y producción (#826 fila 19).
+   Se mira aquí y en beforeSend porque Sentry, una vez iniciado, captura por su cuenta los errores
+   globales sin pasar por mcCaptureError. Sin localStorage (tests en vm) cuenta como encendido. */
+function mcTelemetriaOff(){
+  try{ return localStorage.getItem("aely_telemetria_off")==="1"; }catch(e){ return false; }
+}
 function mcInitSentry(){
   if(!CONFIG.SENTRY_DSN || typeof Sentry==="undefined") return;
   try{
     Sentry.init({
       dsn: CONFIG.SENTRY_DSN,
       release: "mi-cartera@"+CONFIG.APP_VERSION,
-      environment: (typeof _mcNative!=="undefined"&&_mcNative) ? "android" : "web",
+      environment: (typeof _mcNative!=="undefined"&&_mcNative)?(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"?"ios":"android"):"web",
       tracesSampleRate: 0,
       sendDefaultPii: false,
       autoSessionTracking: false,
       beforeBreadcrumb: function(){ return null; },
       beforeSendTransaction: function(){ return null; },
-      beforeSend: mcSentryEvent
+      beforeSend: function(ev){ return mcTelemetriaOff() ? null : mcSentryEvent(ev); }
     });
     _mcSentryReady=true;
     while(_mcSentryQueue.length){
@@ -529,7 +547,7 @@ function mcLoadSentryDeferred(){
 
 function mcCaptureError(err, ctx){
   try{
-    if(!CONFIG.SENTRY_DSN) return;
+    if(!CONFIG.SENTRY_DSN || mcTelemetriaOff()) return;
     const safe=mcSafeError(err);
     if(typeof Sentry!=="undefined"&&_mcSentryReady){ Sentry.captureException(safe); return; }
     // Cola corta: un error justo al abrir no se pierde si Sentry aún está bajando.
@@ -577,6 +595,10 @@ const CATEGORIES = [
   { id:"salud",      name:"Salud",               color:"#6FD6C9", icon:"💊" },
   { id:"pelu",       name:"Peluquería",          color:"#D8A3C8", icon:"💇" },
   { id:"mascotas",   name:"Mascotas",            color:"#C4A574", icon:"🐾" },
+  /* BELLEZA (#1105, 20/12: «nueva categoría belleza… añade todas las que se me olviden»). Estética, uñas,
+     depilación, perfumería y cosmética de tienda. Solo altas (`categoriaNuevaDeAlta`) o a mano: lo
+     guardado como Peluquería o Compras no se mueve. Peluquería sigue aparte (pelo y barbería). */
+  { id:"belleza",    name:"Belleza",             color:"#E58FAE", icon:"💅" },
   { id:"hogar",      name:"Hogar",               color:"#B7C98A", icon:"🏠" },
   { id:"regalos",    name:"Regalos",             color:"#E89CB0", icon:"🎁" },
   { id:"joyeria",    name:"Joyería",             color:"#D4AF37", icon:"💍" },
@@ -646,6 +668,7 @@ const SUBCATS={bares:["cafe","restaurante","delivery","comida_rapida","copas"],
   ocio:["conciertos","museos","parques","feria","teatro","hobbies"],
   compras:["electronica","libros","online","cosmetica","segunda_mano","grandes_almacenes"],
   mascotas:["veterinario","pienso","peluqueria_canina","guarderia_canina"],
+  belleza:["unas","estetica_facial","depilacion_laser","perfumeria","spa"],
   viajes:["alojamiento","vuelos","actividades","tren_larga","ferry_crucero","alquiler_coche"],
   deporte:["gimnasio","equipamiento","clases","inscripciones","esqui"],
   seguros:["seg_coche","seg_hogar","seg_salud","seg_vida","seg_decesos","seg_mascota"],
@@ -732,10 +755,10 @@ const KW = {
   cine:["cinema","cine","cinesa","yelmo","kinepolis","odeon","mk2","renoir","multicines","entradas.com","atrapalo","ticketmaster","imax","cinemes","filmotech"],
   // Heladería ANTES que bares: si no, «heladería X» caía en restaurantes.
   heladeria:["heladeria","gelateria","ice cream","llaollao","llao llao","ocool","frosti","haagen","ben & jerry","ben and jerry","grom ","amorino"],
-  bares:["restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","mcdonald's","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","ladydiana","100 montaditos","comida a domicilio","lizarran","bocatta"],
+  bares:["pizzeria","pizzería","restaurante","bar","cafe","cafeteria","mcdonald","burger","pizza","sushi","tapas","cerveceria","bodega","bocadillo","kebab","pollo","grill","braseria","taberna","comida","food","lunch","dinner","brunch","desayuno","telepizza","glovo","just eat","uber eats","kfc","five guys","fiveguys","goiko","tgb","taco bell","tacobell","domino","papa john","subway","starbucks","vips","foster","montadito","rodilla","pans &","pans ","wok ","ramen","poke","taco","churreria","churros","asador","brasa","marisqueria","mariscos","pub ","shawarma","doner","döner","nandos","popeyes","dunkin","donut","tim hortons","cien montaditos","la sureña","sureña","muerde la pasta","ginos","la tagliatella","tagliatella","udon","wagamama","honest greens","croqueteria","tortilleria","gastrobar","vermuteria","coctel","cocktail","vending","expendedor","deliveroo","too good to go","toogoodtogo","mcdonalds","mcdonald's","burger king","hamburgues","cervecer","cerveseria","fosters hollywood","ladydiana","100 montaditos","comida a domicilio","lizarran","bocatta"],
   // Pádel DESPUÉS de bares: «restaurante de pádel» debe ser comida (feedback histórico).
   padel:["padel","pádel","playtomic","paddle","club de padel","club padel","pista padel","padel pro","world padel","premier padel","indoor padel"],
-  super:["mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","ahorramás","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market","compra online mercadona","bonarea","bon area","coviran","covirán","masymas","hiperdino","ametller origen","plusfresc","cash fresh","leclerc","sorli"],
+  super:["carniceria","carnicería","pescaderia","pescadería","charcuteria","carnisseria","peixateria","mercadona","lidl","aldi","carrefour","dia","bonpreu","bon preu","consum","eroski","spar","alcampo","simply","supermercado","market","fresco","verduleria","fruteria","hipercor","caprabo","condis","ahorramas","ahorramás","gadis","froiz","bm supermarket","family cash","supeco","costco","makro","amazon fresh","glovo market","compra online mercadona","bonarea","bon area","coviran","covirán","masymas","hiperdino","ametller origen","plusfresc","cash fresh","leclerc","sorli"],
   // Viajes ANTES que ocio/transporte: booking/vueling no son «ocio» ni solo «metro».
   viajes:["booking","airbnb","hotel","hostal","hostel","apartament turistic","apartamento turistico","vueling","iberia","ryanair","easyjet","vuelos","vuelo ","aeropuerto","airport","expedia","trivago","kayak","edreams","rumbo","logitravel","civitatis","getyourguide","amadeus","renfe ave","hotelbeds","marriott","hilton","ibis ","nh hotel","melia","meliá","barcelo","barceló","ac hotel","travelodge","pension ","pensión ","camping","ferry","balearia","grimaldi","cruise","crucero","tourist","turismo"],
   transporte:["transport","renfe","fgc","tmb","metro","autobus","bus ","taxi","cabify","uber","gasolina","repsol","cepsa","shell","bp ","galp","autopista","peaje","tram","bicing","blablacar","flixbus","moove","bolt","ouigo","iryo","avlo","rodalies","emt ","alsa","avanza","ok mobility","sixt","hertz","europcar","petrocat","ballenoil","plenergy","carrefour gas","gasoleo","gasóleo","diesel","diésel","carburante","recarga electr","electrolinera","tesla supercharger","free now","freenow","taxi barcelona","ambitus","waylet","petronor","meroil","esclatoil","cooltra","zity","free2move","yego"],
@@ -773,7 +796,7 @@ const KW = {
   // Recibos DESPUÉS de ocio: «movistar plus» es streaming; el teléfono Movistar, no.
   // Impuestos en tasas; Sanitas/Adeslas en salud (luz/agua/gas ya van por su lista).
   recibos:["vodafone","yoigo","masmovil","mas movil","pepephone","jazztel","finetwork","simyo","lowi","parlem","digi espa","digi mobil","digi mov","movistar","orange es","orange espana","orange spain","orange fibra","orange movil","o2 es","o2 espa","telefonia","telefonica","fibra optica","factura movil","recibo movil","mapfre","allianz","axa ","axa.","pelayo","zurich","genesis seguro","direct seguros","mutua madrilena","linea directa","reale seguro","helvetia","alquiler","comunidad de prop","administracion de finca","adm fincas","cuota comunidad","prosegur","securitas direct","avatel","adamo","euskaltel","telecable","catalana occidente"],
-  compras:["zara","mango","primark","stradivarius","bershka","pull &","pull&","el corte","amazon","amzn","aliexpress","pccomponentes","mediamarkt","worten","nike","adidas","foot locker","alehop","ale hop","ale-hop","tiger","flying tiger","normal ","tedi","action","casa ","muy mucho","sostrene","søstrene","kiabi","lefties","springfield","cortefiel","jd sports","sprinter","shein","temu","massimo","oysho","cyrillus","calzedonia","intimissimi","clas ohlson","veritas","douglas perfum","cofidis","papeleria","papelería","copisteria","copistería","liberia","libreria","druni","primor","sephora","perfumeria","fnac ","game ","app store","apple store","samsung store","xiaomi store","coolmod","uniqlo","h&m","hm ","pull and bear","bimba y lola","swatch"],
+  compras:["media markt","zara","mango","primark","stradivarius","bershka","pull &","pull&","el corte","amazon","amzn","aliexpress","pccomponentes","mediamarkt","worten","nike","adidas","foot locker","alehop","ale hop","ale-hop","tiger","flying tiger","normal ","tedi","action","casa ","muy mucho","sostrene","søstrene","kiabi","lefties","springfield","cortefiel","jd sports","sprinter","shein","temu","massimo","oysho","cyrillus","calzedonia","intimissimi","clas ohlson","veritas","douglas perfum","cofidis","papeleria","papelería","copisteria","copistería","liberia","libreria","druni","primor","sephora","perfumeria","fnac ","game ","app store","apple store","samsung store","xiaomi store","coolmod","uniqlo","h&m","hm ","pull and bear","bimba y lola","swatch"],
   salud:["farmacia","fcia","clinica","clínica","medico","médico","doctor","dra.","dr.","consulta","ambulatorio","urgencias","hospital","optica","óptica","fisio","fisioterapia","masaje","podologo","podólogo","psicologo","psicólogo","psiquiatra","sanitas","adeslas","asisa","dkv","mutua","quiron","quirón","cima","cap ","centro medico","centro médico","laboratorio","analisis","análisis","radiologia","radiología","dentista","dental","ortodoncia","oculista","oftalmo","cruz verde","procare","vitaldent","vital dent","donte","dental company","general optic","multiopticas","multioptics","promofarma","dosfarma","atida","pocoyofarma"],
   pelu:["peluqueria","perruqueria","barberia","barber","estilis","hair","salon de belleza","nails","manicura","pedicura","lash","cejas","estetica","belleza","depilacion","depilación","corte de pelo","tinte pelo","balayage"],
   // Mascotas ANTES que hogar.
@@ -969,6 +992,11 @@ function categoriaNuevaDeAlta(c,cat){
     /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
   if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
     /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+  // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
+  if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
+  /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
+  if((cat==="pelu"||cat==="compras"||cat==="regalos"||cat==="salud"||cat==="otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) &&
+    /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
   /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
      una solo desde la que hoy se lleva ese gasto. Préstamos no es categoría: cuelga de Deudas. */
   if((cat==="recibos"||cat==="otros") &&
@@ -1120,7 +1148,10 @@ const ENT = {
   // Sobre de billetes (tanda 6): nunca Open Banking, no es gasto diario.
   efectivo:       { label:"Efectivo",       mono:"€",  color:"#8FA89A" },
 };
-const entOf = (id)=> ENT[id] || { label:id, mono:"··", color:"#8FA89A" };
+/* «sin_banco»: el recibo o la deuda que se apunta sin tener aún ninguna cuenta. Antes nacía en «Sabadell»,
+   inventado y guardado (primer día, 13/12/2026). Va escrito y no vacío porque los motores leen una cuenta
+   vacía como Sabadell (lo de antes), y fuera de ENT para que ningún selector lo ofrezca como banco. */
+const entOf = (id)=> id==="familia"&&CURLANG!=="es" ? Object.assign({},ENT.familia,{label:t("sv_familia")}) : ENT[id] || { label:id==="sin_banco"?t("sv_sin_banco"):id, mono:"··", color:"#8FA89A" };
 /* BOLSAS DE AHORRO. `state.aportaciones` sigue siendo la ÚNICA lista (el ahorro al mes es su suma); cada fila puede llevar
    `bolsa`: "emergencia", "inversion" o "propia" (una bolsa que añade el usuario, con su `name`). Sin marca —todo lo de antes—
    es «otros»: no se migra ni se reescribe nada, y un móvil con la versión anterior sigue sumando lo mismo. */
@@ -2062,22 +2093,56 @@ function mcDatosDudoso(me){ return !!me&&(mcDatosSinSaber===me||!mcDatosSabido(m
    (du≠me), lo local solo es de X si lleva su marca; si no, se aparta ENTERO antes de mezclar nada y la
    base pasa a ser un estado vacío ya marcado como de X: no queda nada suyo que mezclar ni que subir. */
 function mcLocalEsDeDatos(s, me, du){
-  if(!s||!me||!du||du===me) return true;   // con lo propio manda la mezcla de siempre (y su fresh login)
+  if(!s||!me||!du) return true;
+  /* Con lo propio manda la mezcla de siempre, pero solo si lo de aquí es suyo o de nadie: salir y entrar
+     con OTRA cuenta en el mismo móvil enseñaba en la segunda el dinero de la primera y le subía sus
+     gastos (13/12/2026). Lo que no tiene dueño es lo apuntado sin cuenta, y se lo lleva quien entra:
+     el PRIMERO (`_entra`), que sin nube `_historyOwner` no llega y se lo quedaba el siguiente. */
+  if(du===me&&!s._historyOwner) return !s._entra||s._entra===me;
   return s._historyOwner===du;
+}
+/* Lo último que este móvil vio de la nube, guardado DENTRO del estado al salir: sin ello, al volver la
+   misma cuenta lo que no llegó a subir no se distingue de algo viejo y ganaba la nube (13/12/2026).
+   Viaja solo con su estado y no sube (`slimForCloud`). Los conflictos no: salir los borra a propósito. */
+function mcBaseSalida(s){
+  const o=s&&s._historyOwner,m=s&&s._stateSync;
+  if(!o||!m||m.owner!==o) return s&&s._baseSalida||null;
+  const base={owner:o};
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){
+    if(s[k]&&s[k].owner===o){ base[k]=Object.assign({},s[k]); if(base[k].conflicts) base[k].conflicts=[]; }
+  });
+  return base;
+}
+function mcBaseVuelve(s, me){
+  const b=s&&s._baseSalida;
+  if(!b||b.owner!==me||s._historyOwner!==me) return s;
+  const r=Object.assign({},s); delete r._baseSalida;
+  ["_stateSync","_goalSync","_planSync"].forEach(function(k){ if(b[k]&&!r[k]) r[k]=b[k]; });
+  return r;
 }
 // Lo apartado no se pierde: queda tal cual en el móvil, por titular, y sigue en la fila propia de la nube.
 const MC_APARTADO_SUFIJO="_apartado";
 function mcApartarLocal(s, me, du){
-  const de=s&&s._historyOwner||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
+  const de=s&&(s._historyOwner||s._entra)||me,key=mcStateKey()+MC_APARTADO_SUFIJO;
   try{
     const todos=store.get(key)||{},antes=todos[de];
-    // Un apartado vacío no pisa uno con datos, ni uno viejo al más nuevo.
-    if(s&&(s.accounts||[]).length+(s.expenses||[]).length&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
-      const copia=Object.assign({},s); delete copia._goalSync; delete copia._planSync; delete copia._stateSync;
+    /* Una base que aún no bajó de la nube y está vacía no pisa una copia con datos, ni una vieja a la más
+       nueva. Cuenta cualquier lista: una cartera solo con deudas o metas también se guarda. */
+    const listas=buildEmpty(),algo=!!s&&Object.keys(listas).some(function(k){ return k!=="verNotes"&&Array.isArray(listas[k])&&(s[k]||[]).length>0; });
+    if(s&&!(antes&&antes.borrada)&&(algo||antes&&!s._sinBase)&&(!antes||(s._savedAt||0)>=(antes._savedAt||0))){
+      const copia=Object.assign({},estadoSinIngestToken(s)),salida=mcBaseSalida(s);
+      delete copia._goalSync; delete copia._planSync; delete copia._stateSync; delete copia._baseSalida;
+      if(salida) copia._baseSalida=salida;
       todos[de]=copia; store.set(key,todos);
     }
   }catch(e){}
+  // El idioma y el tema son del móvil, no de la cartera: no saltan al cambiar de cuenta.
+  const delMovil={}; ["lang","theme"].forEach(function(k){ const v=s&&s.settings&&s.settings[k]; if(v!==undefined) delMovil[k]=v; });
+  // Vuelve quien ya estuvo en este móvil: lo suyo, tal como lo dejó.
+  const suya=du===me?mcApartado(me):null;
+  if(suya&&(suya._historyOwner||suya._entra)===me) return Object.assign({},suya,{settings:Object.assign({},suya.settings,delMovil)});
   const base=buildEmpty();
+  Object.assign(base.settings,delMovil);
   base.onboarded=!!(s&&s.onboarded); base.tourSeen=!!(s&&s.tourSeen); base.setupHint=false;
   base._historyOwner=du;
   /* INVARIANTE (verif-p2d 3.ª, 04/12/2026): la marca de X no basta para subir a la fila de X. Esta base
@@ -2100,10 +2165,29 @@ function mcEncimaDeDatos(prev, nube, du){
 /* Se aplica a la entrada de `syncFromCloud` y `syncCloudExpenses` (11): lo local de otra cartera se
    aparta ya en la referencia (lo que lean a continuación) y en el estado de React. */
 function mcApartarSiAjeno(ref, set, u, du){
-  if(mcLocalEsDeDatos(ref.current,u,du)) return false;
-  ref.current=mcApartarLocal(ref.current,u,du);
-  set(function(prev){ return mcLocalEsDeDatos(prev,u,du)?prev:mcApartarLocal(prev,u,du); },false);
+  // Las sesiones de bróker de este móvil también tienen dueño (06): se deciden con el estado de antes.
+  if(typeof brkEntra==="function") brkEntra(u,ref.current&&ref.current._historyOwner,du);
+  /* Lo que iba sin dueño se marca aquí, al entrar y sin esperar a la red. No con `_historyOwner`: ese dice
+     que la nube ya se leyó, y con él lo apuntado sin cuenta contaría como copia buena de esta (14/12/2026). */
+  const paso=function(s){
+    const l=mcLocalEsDeDatos(s,u,du)?s:mcApartarLocal(s,u,du);
+    if(l&&!l._historyOwner&&!l._entra) return Object.assign({},l,{_entra:u});
+    return du===u?mcBaseVuelve(l,u):l;
+  };
+  const antes=ref.current,nuevo=paso(antes);
+  if(nuevo===antes) return false;
+  expenseRowMemoReset();   // ni las filas ni la hora de lectura de la cartera que sale
+  ref.current=nuevo;
+  set(function(prev){ return prev===antes?nuevo:paso(prev); },false);
   return true;
+}
+/* Cuenta borrada: su copia apartada también se va. Queda solo la seña de que no existe, porque su última
+   cartera sigue en pantalla hasta que entre otra y entonces se volvería a apartar (13/12/2026). */
+function mcOlvidaCuenta(de){
+  if(!de||mcSandbox()) return;
+  const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
+  todos[de]={borrada:true}; store.set(key,todos);
+  if(typeof brkOlvida==="function") brkOlvida(de);
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -2681,18 +2765,22 @@ const cloud = (function(){
     // Cuota de deuda marcada por `marcarCuotasDeDeuda` (4.21.0): categoría y, si es de Open
     // Banking, la marca en `source`. La de la noti (`macrodroid`) conserva su source: un
     // `macrodroid~…` lo leería el servidor como «a mano» y lo SUMARÍA; ahí basta `cat:deudas`.
+    // Devuelve cuántas filas cambió: con 0 no hay acuse y la cuota puesta a mano se reintenta (`cuotaPend`).
     async setExpenseDeuda(e){
-      if(!sb) return;
+      if(!sb) return 0;
       const {data:{session}}=await sb.auth.getSession();
-      if(!session) return;
-      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return;
-      const {error}=await expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), mcDataUid(session), e);
+      if(!session) return 0;
+      if(!await obConfirmedCanUpload(e,mcDataUid(session),sb))return 0;
+      const q=expenseCloudEq(sb.from('expenses').update({ cat:"deudas", source:expenseSourceForCloud(e) }), mcDataUid(session), e);
+      const {data,error}=await (typeof q.select==="function" ? q.select("id") : q);
       if(error) throw error;
+      return Array.isArray(data) ? data.length : 0;
     },
-    async deleteExpense(e){
-      if(!sb) return;
+    // null = no ha salido (sin sesión, o la sesión ya es de otro titular que `owner`): no es un borrado hecho.
+    async deleteExpense(e, owner){
+      if(!sb) return null;
       const {data:{session}}=await sb.auth.getSession();
-      if(!session) return;
+      if(!session || owner&&mcDataUid(session)!==owner) return null;
       const {error}=await expenseCloudEq(sb.from('expenses').delete(), mcDataUid(session), e);
       if(error) throw error;
     },
@@ -2760,7 +2848,7 @@ const cloud = (function(){
     // Copia de seguridad diaria del estado COMPLETO (idempotente por día) + poda a 30 días.
     // Best-effort: si la tabla aún no existe (migración 0002 sin aplicar), simplemente falla y se ignora.
     async backupState(uid, data){
-      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync;
+      const snapshot=Object.assign({},data); delete snapshot._goalSync; delete snapshot._planSync; delete snapshot._stateSync; delete snapshot._baseSalida;
       if(!sb || !uid) return;
       const today=new Date().toISOString().slice(0,10);
       // La invitada solo tiene SELECT e INSERT delegados (0035): si el titular ya hizo la copia de hoy,
@@ -3036,7 +3124,7 @@ const cloud = (function(){
           message:safe.message.slice(0,500),
           detail:safe.detail?String(safe.detail).slice(0,2000):null,
           app_version:CONFIG.APP_VERSION,
-          platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+          platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
         });
       }catch(e){}
     },
@@ -3050,7 +3138,7 @@ const cloud = (function(){
       if(!rows.length) return true;
       const {data:{session}}=await sb.auth.getSession();
       if(!session) return false;
-      const plat=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web';
+      const plat=(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web';
       const {error}=await sb.from('app_events').insert(rows.map(function(r){
         return {user_id:session.user.id, email:null, kind:r.kind, message:r.message, detail:r.detail, app_version:CONFIG.APP_VERSION, platform:plat};
       }));
@@ -3101,7 +3189,7 @@ const cloud = (function(){
         message:s.slice(0,500),
         detail:s.length>500?s.slice(0,2000):null,
         app_version:CONFIG.APP_VERSION,
-        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       });
       if(error) throw error;
     },
@@ -3121,7 +3209,7 @@ const cloud = (function(){
         message:String(p.summary||"").slice(0,500),
         detail:JSON.stringify(p).slice(0,2000),
         app_version:CONFIG.APP_VERSION,
-        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?'android':'web'
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
       });
       if(error) throw error;
     },
@@ -3740,7 +3828,8 @@ async function obAbsorbedRetry(getState,getOwner,apply,offset){
   if(!owner||!s||s._historyOwner!==owner||mcSandbox()||!cloud.enabled())return offset||0;
   if(obAbsorbedRuns.has(owner))return obAbsorbedRuns.get(owner);
   const list=obAbsorbedMerge(s.obAbsorbedPending,[],owner);if(!list)return offset||0;
-  apply(function(prev){return getOwner()===owner&&prev._historyOwner===owner?Object.assign({},prev,{obAbsorbedPending:list}):prev;});
+  // Con la misma cola no hay estado nuevo: esto corre en cada vuelta a primer plano y reescribía la cartera.
+  apply(function(prev){return getOwner()===owner&&prev._historyOwner===owner&&prev.obAbsorbedPending!==list?Object.assign({},prev,{obAbsorbedPending:list}):prev;});
   const start=(offset||0)%Math.max(1,list.length);
   const batch=list.slice(start).concat(list.slice(0,start)).slice(0,4);
   const run=(async function(){
@@ -3812,10 +3901,62 @@ function subirGastosEnLotes(list, donde){
 // → true si la nube lo borró (o no hay nube); false si falló: quien encadena un alta lo mira.
 function borrarGastoNube(e, donde){
   if(!cloud.enabled()) return Promise.resolve(true);
-  return cloud.deleteExpense(e).then(function(){ return true; }, function(err){
+  return cloud.deleteExpense(e, e.owner).then(function(r){ return !e.lapida||r!==null; }, function(err){
     cloud.logEvent("error","deleteExpense "+(donde||"?")+": "+keyOfExpense(e), _errCloudMsg(err));
     return false;
   });
+}
+
+/* BORRADOS QUE LA NUBE AÚN NO HA CONFIRMADO (14/12/2026). Sin red, el borrado se intentaba una vez y la
+   fila se quedaba en la tabla para siempre: la lápida la esconde en los móviles, pero el widget y el
+   servidor la seguían contando. `borradosPend` es solo de este móvil (`slimForCloud` la quita) y guarda
+   lo justo para repetir el DELETE. Cada uno lleva su titular y su lápida: si la lápida ya no está
+   (Deshacer, una copia restaurada), ese gasto vive y no se borra. */
+const BORRADOS_PEND_MAX=500;
+function borradoPendiente(s,e){
+  return {owner:(s&&s._historyOwner)||null,lapida:expenseDeletionKey(e),id:e.id,date:e.date,amount:e.amount,merchant:e.merchant};
+}
+function borradosPendPon(list,nuevos){
+  return (list||[]).filter(function(b){ return !nuevos.some(function(n){ return n.id===b.id&&n.lapida===b.lapida; }); }).concat(nuevos).slice(-BORRADOS_PEND_MAX);
+}
+// Sin cambios devuelve la MISMA lista: no es motivo para reescribir el estado.
+function borradosPendQuita(list,fuera){
+  const out=(list||[]).filter(function(b){ return !fuera.some(function(n){ return n.id===b.id&&n.lapida===b.lapida; }); });
+  return out.length===(list||[]).length?list:out;
+}
+// Los que toca repetir ahora: de este titular y con su lápida puesta.
+function borradosPorSubir(s){
+  const lapidas=new Set((s&&s.deleted)||[]);
+  return ((s&&s.borradosPend)||[]).filter(function(b){ return b&&(b.owner||null)===(s._historyOwner||null)&&lapidas.has(b.lapida); });
+}
+/* Borra en la nube y, con su acuse, lo saca de la cola. → promesa, para que Deshacer la espere. Fuera del
+   componente, como `cuotaEnVuelo`: las pruebas recortan `delExpense`/`undoLastDelete` del monolito y un
+   cierre del componente se quedaba fuera del trozo (ReferenceError en cinco suites). */
+const borradoEnVuelo={};
+function subirBorrado(b, set){
+  const k=b.lapida+"|"+b.id;
+  if(borradoEnVuelo[k]) return borradoEnVuelo[k];
+  const p=borrarGastoNube(b,"gastos-borrar").then(function(ok){
+    delete borradoEnVuelo[k];
+    if(ok) set(function(s){ const l=borradosPendQuita(s.borradosPend,[b]); return l===s.borradosPend?s:Object.assign({},s,{borradosPend:l}); });
+  });
+  return borradoEnVuelo[k]=p;
+}
+
+/* UNA SUBIDA POR ACCIÓN (14/12/2026). Lo que sube un `set()` se sabe dentro de su updater, y React puede
+   ejecutarlo dos veces: con el móvil cargado, la cuota y la meta salían dos veces hacia la nube. Se crea una
+   por acción, fuera del updater, y se le pasa lo que sale en cada pasada (null, nada): manda lo último, una
+   vez. Solo repite si una pasada posterior al envío da otra cosa; si no, la nube se quedaría con lo viejo. */
+function unaSubida(sube){
+  let v, t=0, ya;
+  return function(x){
+    v=x;
+    if(!t) t=setTimeout(function(){
+      t=0; const k=JSON.stringify(v);
+      if(v==null||k===ya) return;
+      ya=k; sube(v);
+    },0);
+  };
 }
 
 /* ---------- Blindaje del banco de pruebas ----------
@@ -4568,6 +4709,19 @@ function paidNetDeCuenta(a, paidMap){
   // Marca = id de la cuenta, o la cuenta misma si no tiene id (dos sin id no lo cargan las dos).
   return (m!==null&&typeof m==="object" ? m===a : m===a.id) ? pn : 0;
 }
+/* EL GASTO EN EFECTIVO LO LLEVA UN SOLO SOBRE (14/12/2026). El gasto dice «efectivo», no qué sobre, y cada
+   uno se lo restaba entero: 20 y 30 con un gasto de 7 daban 36 en vez de 43. Es también el que recibe lo que
+   entra sin decir cuál. Se elige por id y no por orden: la lista puede ir en otro orden en el otro móvil. */
+function sobreDelGasto(accounts){
+  const sobres=(accounts||[]).filter(isEfectivoEnt);
+  return sobres.find(accDaily)||sobres.reduce(function(m,a){ return !m||a.id!=null&&(m.id==null||String(a.id)<String(m.id))?a:m; },null);
+}
+// Como `paidNetDeCuenta`: un mapa sin la marca (hecho a mano) se comporta como antes.
+function gastoDeCuenta(a, spentMap){
+  const v=(a&&spentMap&&spentMap[a.ent])||0, m=spentMap&&spentMap.sobre;
+  if(!v||!m||!isEfectivoEnt(a)) return v;
+  return (m.id!=null ? m.id===a.id : m===a) ? v : 0;
+}
 /* Saldo que se PINTA de una cuenta. Diaria → fórmula TR. Efectivo → value − gastos propios
    (nadie re-ancla el sobre). Resto → value + paidNet, SIN restar gastos: las manuales sin OB
    las ajusta él a mano (decisión pendiente del dueño; NO ensanchar a «sin bankIban»). */
@@ -4579,13 +4733,13 @@ function saldoCuentaMostrada(a, o){
   const pn=paidNetDeCuenta(a, paidMap);
   if(typeof accDaily==="function" ? accDaily(a) : (a.role==="diario"||a.role==="ambos"||a.spendFrom)){
     return saldoCuentaGasto({
-      value:a.value, injTR:o.injTR||0, spentOwn:spentMap[a.ent]||0,
+      value:a.value, injTR:o.injTR||0, spentOwn:gastoDeCuenta(a,spentMap),
       roundup:o.roundup||0, monthlyInvest:o.monthlyInvest||0,
       ambos:(typeof accRole==="function"?accRole(a)==="ambos":a.role==="ambos"), paidNet:pn
     });
   }
   var v=(a.value||0)+pn;
-  if(isEfectivoEnt(a)) v-=(spentMap[a.ent]||0);
+  if(isEfectivoEnt(a)) v-=gastoDeCuenta(a,spentMap);
   return v;
 }
 /* Crea el sobre si no existe. Valor inicial opcional. Lo mete en expenseBanks (presupuesto sí). */
@@ -4608,7 +4762,8 @@ function ensureEfectivoAccount(state, initialValue){
   settings.dailyOnlyBanks=d0;
   return Object.assign({}, state, { accounts:accounts, settings:settings });
 }
-/* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks. */
+/* Borrar el sobre: no toca los gastos (siguen con ent efectivo); saca efectivo de expenseBanks.
+   Si queda otro y hereda el gasto del mes, conserva el saldo que enseñaba (`conservaNetoDeBanco`). */
 function removeEfectivoAccount(state, id){
   if(!state) return state;
   const accounts=(state.accounts||[]).filter(function(a){
@@ -4619,19 +4774,18 @@ function removeEfectivoAccount(state, id){
   const settings=Object.assign({}, state.settings||{});
   settings.expenseBanks=(settings.expenseBanks||[]).filter(function(e){ return e!=="efectivo"; });
   settings.dailyOnlyBanks=(settings.dailyOnlyBanks||[]).filter(function(e){ return e!=="efectivo"; });
-  return Object.assign({}, state, { accounts:accounts, settings:settings });
+  return conservaNetoDeBanco(state, Object.assign({}, state, { accounts:accounts, settings:settings }));
 }
 /* Saqué del cajero: traspaso neutro en el banco + sube el sobre.
    Si el banco NO está anclado por IBAN, también baja su value (si no, el banco ya trae el −€). */
-function applySaqueCajero(state, fromEnt, amount){
+function applySaqueCajero(state, fromEnt, amount, id){
   if(!state || !fromEnt) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
-  let st=ensureEfectivoAccount(state, 0);
-  const accounts=(st.accounts||[]).map(function(a){
-    if(isEfectivoEnt(a)) return conValor(a, +((a.value||0)+amt).toFixed(2));
+  const st=applyEntradaEfectivo(state, amt, id);
+  const accounts=st.accounts.map(function(a){
     // Un movimiento real que el banco aún no trae: la marca sigue valiendo (`conValor`; puede ser OB por `bankUid`).
-    if(a.ent===fromEnt && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
+    if(a.ent===fromEnt && !isEfectivoEnt(a) && !a.bankIban) return conValor(a, +((a.value||0)-amt).toFixed(2));
     return a;
   });
   const e={
@@ -4646,14 +4800,17 @@ function applySaqueCajero(state, fromEnt, amount){
   };
   return Object.assign({}, st, { accounts:accounts, expenses:[e].concat(st.expenses||[]) });
 }
-/* Entró efectivo (propina, te devuelven…): solo sube el sobre. */
-function applyEntradaEfectivo(state, amount){
+/* Entró efectivo (propina, te devuelven…): solo sube UN sobre, el de la ficha abierta o, si no se dice (o se
+   borró mientras), el que lleva el gasto (`sobreDelGasto`). Con dos, uno de cada móvil o «Cartera» y «Hucha», subían los dos: entrar 5
+   sumaba 10 (14/12/2026). */
+function applyEntradaEfectivo(state, amount, id){
   if(!state) return state;
   const amt=Math.abs(Number(amount)||0);
   if(!(amt>0)) return state;
   let st=ensureEfectivoAccount(state, 0);
-  const accounts=(st.accounts||[]).map(function(a){
-    if(!isEfectivoEnt(a)) return a;
+  const sobres=st.accounts.filter(isEfectivoEnt),sobre=sobres.find(function(a){ return a.id===id; })||sobreDelGasto(sobres);
+  const accounts=st.accounts.map(function(a){
+    if(a!==sobre) return a;
     return conValor(a, +((a.value||0)+amt).toFixed(2));
   });
   return Object.assign({}, st, { accounts:accounts });
@@ -5440,7 +5597,7 @@ function preferBookedExpenses(rows,delSet){
    La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
-const ESTADO3_FUERA=new Set(["expenses","bankTx","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
+const ESTADO3_FUERA=new Set(["expenses","bankTx","borradosPend","obAbsorbedIssue","obAbsorbedPending","obAbsorbedConfirmed","goals","_goalSync","reservaLog",
   "fixed","debts","debtDeleted","_planSync","deleted","deletedAt","reciboBorrado","reciboBorradoAt","reciboNo","reciboNoAt","gemelos",
   "accountBalanceHistory","assetValueHistory","_balHistoryRevision","_historyOwner","ahorroMes","_stateSync","_savedAt","lastSync","lastBackup","_dataVer"]);
 const ESTADO3_AJUSTES_FUERA=["reservaRules","pr6Fotos","profile"];
@@ -5669,7 +5826,10 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
   if(incoming.possibleDupOf!=null) put("possibleDupOf", incoming.possibleDupOf);
   /* Cuota de deuda (4.21.0): la marca que baja se adopta; una fila de la nube SIN marca no borra
      la local — el upsert con ignoreDuplicates puede dejar la fila vieja de la nube sin el sufijo. */
-  if(incoming.debtId&&!protects("debtId")){
+  // `cuotaPend`: él la puso a mano y la nube aún no lo ha confirmado; hasta entonces manda la de aquí.
+  const cuotaPend=cuotaSinSubir(local);
+  if(cuotaPend&&incoming.debtId===local.debtId&&incoming.category===local.category&&!!incoming.debtManual===!!local.debtManual) put("cuotaPend", undefined);
+  if(incoming.debtId&&!protects("debtId")&&!(cuotaPend&&incoming.debtId!==local.debtId)){
     /* La marca «a mano» va con su deuda: baja con ella; una fila de la nube con la MISMA deuda y sin
        la marca no la quita (subida pendiente o un móvil viejo que la reescribió sin `~mano`). */
     if(incoming.debtManual) put("debtManual", true);
@@ -5691,6 +5851,8 @@ function refreshExpenseFromCloud(local, incoming, readStartedAt){
     if(local.metaPend){ if((local.goalId||undefined)===metaIn) put("metaPend", undefined); }
     else put("goalId", metaIn);
   }
+  // `bancoPend`: el banco que él eligió sin acuse. Si la nube ya lo tiene (acuse perdido), se adopta.
+  if(local.bancoPend&&(incoming.ent||"")===(local.bancoPend.ent||"")){ put("ent", incoming.ent||undefined); put("bancoPend", undefined); }
   if(!local.noteEdited && Object.prototype.hasOwnProperty.call(incoming,"note")) put("note", incoming.note);
   const confirmed=Object.keys(preserved).filter(function(k){return incoming[k]===preserved[k]||((k==="debtId"||k==="noCard")&&!incoming[k]&&!preserved[k]);});
   if(confirmed.length){
@@ -5775,7 +5937,8 @@ function uniqueExpenseUuids(rows,delSet,index){
       if(selected)merged[k]=selected[k];
     });
     // La marca «a mano» es de la fila que da la deuda, no de la otra copia.
-    { const de=e.debtId!==undefined?e:a.debtId!==undefined?a:null; if(de&&de.debtManual&&de.debtId===merged.debtId) merged.debtManual=true; else delete merged.debtManual; }
+    { const de=e.debtId!==undefined?e:a.debtId!==undefined?a:null; if(de&&de.debtManual&&de.debtId===merged.debtId) merged.debtManual=true; else delete merged.debtManual;
+      if(de&&de.cuotaPend&&de.debtId===merged.debtId) merged.cuotaPend=true; else delete merged.cuotaPend; }
     if(merged.debtId)delete merged.reciboId;
     if(merged.debtId||merged.reciboId){ delete merged.goalId; delete merged.metaPend; }
     // Lo recuperado de otra copia no se pierde otra vez en un pull viejo.
@@ -6302,7 +6465,7 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     if(Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=input.spentByBank[a.ent]||0;
+    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;
@@ -6576,9 +6739,9 @@ function planSyncDiscard(s,record){
   return Object.assign({},s,{_planSync:Object.assign({},meta,{conflicts:meta.conflicts.filter(function(c){return c.kind!==record.kind||c.id!==record.id;})})});
 }
 function slimForCloud(s){
-  const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;
+  const c=perfilSinDatosBanco(Object.assign({},s));delete c.expenses;delete c.bankTx;delete c.obAbsorbedIssue;delete c.borradosPend;
   delete c._goalSync;
-  delete c._planSync;delete c._stateSync;delete c._sinBase;
+  delete c._planSync;delete c._stateSync;delete c._sinBase;delete c._baseSalida;delete c._entra;
   if(s.accountBalanceHistory){
     const hist={};Object.keys(s.accountBalanceHistory).forEach(function(key){hist[key]=s.accountBalanceHistory[key].slice(-14);});
     c.accountBalanceHistory=hist;
@@ -6595,29 +6758,38 @@ function slimForCloud(s){
    No verifica en servidor (suficiente para uso personal); es una capa de UX tipo app de banco. */
 function bufToB64(buf){ const b=new Uint8Array(buf); let s=""; for(let i=0;i<b.length;i++) s+=String.fromCharCode(b[i]); return btoa(s); }
 function b64ToBuf(b64){ const s=atob(b64); const a=new Uint8Array(s.length); for(let i=0;i<s.length;i++) a[i]=s.charCodeAt(i); return a.buffer; }
-/* Plugin nativo de la app Android (biometría, widget, notificaciones). null en web pura. */
+/* Cada plataforma registra solo los métodos que ofrece. null en la web. */
 function natPlugin(){
   try{ return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MiCartera) || null; }catch(e){ return null; }
 }
 const bio = {
-  // En la app Android la WebView NO expone WebAuthn → usa el plugin nativo (BiometricPrompt).
+  nativeIOS(){
+    const cap=typeof window!=="undefined"&&window.Capacitor;
+    return !!(cap&&cap.getPlatform&&cap.getPlatform()==="ios");
+  },
+  // La WebView delega en el sistema. La web sigue usando WebAuthn.
   supported(){ if(natPlugin()) return true; return !!(window.PublicKeyCredential && navigator.credentials && location.protocol==="https:"); },
   enabled(){ return !!store.get("bio_cred"); },
+  async verifyNative(nat){
+    const result=await nat.bioVerify();
+    // En iOS una respuesta vacía o negativa tampoco acredita la identidad.
+    if(this.nativeIOS()&&(!result||result.ok!==true)) throw new Error("lk_failed");
+  },
   async enable(uid, email){
     const nat=natPlugin();
     if(nat){
       const r=await nat.bioAvailable();
       // El mensaje es una clave de LANG: `errTxt` la enseña en el idioma de la app.
-      if(!r || !r.available) throw new Error("au_bio_need");
-      await nat.bioVerify();                       // pide la huella YA, como el create() de WebAuthn
+      if(!r || !r.available) throw new Error(this.nativeIOS()?"ios_bio_need":"au_bio_need");
+      await this.verifyNative(nat);
       store.set("bio_cred", { native:true });
       return true;
     }
     if(!this.supported()) throw new Error("au_bio_nosupport");
     const cred = await navigator.credentials.create({ publicKey:{
       challenge: crypto.getRandomValues(new Uint8Array(32)),
-      rp:{ id: location.hostname, name:"Aely" },
-      user:{ id: new TextEncoder().encode(String(uid||email||"user")), name: email||"usuario", displayName: email||"Aely" },
+      rp:{ id: location.hostname, name:"Fuvy" },
+      user:{ id: new TextEncoder().encode(String(uid||email||"user")), name: email||"usuario", displayName: email||"Fuvy" },
       pubKeyCredParams:[{type:"public-key",alg:-7},{type:"public-key",alg:-257}],
       authenticatorSelection:{ authenticatorAttachment:"platform", userVerification:"required", residentKey:"preferred" },
       timeout:60000,
@@ -6630,8 +6802,8 @@ const bio = {
     const c = store.get("bio_cred"); if(!c) return true;
     if(c.native){
       const nat=natPlugin();
-      if(!nat) return true;   // candado nativo pero sin plugin (no debería pasar): no dejar la app inaccesible
-      await nat.bioVerify();
+      if(!nat){ if(this.nativeIOS()) throw new Error("lk_failed"); return true; }
+      await this.verifyNative(nat);
       return true;
     }
     await navigator.credentials.get({ publicKey:{

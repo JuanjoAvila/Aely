@@ -75,6 +75,25 @@ export function preflight(req: Request): Response | null {
   return new Response("ok", { headers: corsFor(req) });
 }
 
+/* UNA EXCEPCIÓN NO SE ESCRIBE TAL CUAL (s19, AMENAZAS fila 9). La que nadie captura la imprime Deno
+   entera en los logs de la función, y su mensaje puede citar el cuerpo («"Has gastado…" is not valid
+   JSON») o una URL con token. Aquí sale lo que sirve para encontrarla: función, clase cerrada, tipo y
+   fichero:línea. Nunca el mensaje. Sin imports a propósito: los arneses cargan este fichero suelto. */
+export function falloCerrado(fn: string, e: unknown): string {
+  const err = (e && typeof e === "object" ? e : {}) as { name?: unknown; code?: unknown; message?: unknown; stack?: unknown };
+  const msg = typeof e === "string" ? e : String(typeof err.message === "string" ? err.message : "");
+  const sql = [String(err.code ?? ""), msg].map((x) => x.match(/\b(23505|23503|23502|22P02|22003|42501|42703|42P01|PGRST\d{3})\b/)).find(Boolean);
+  const eb = msg.match(/^EB ([1-5]\d{2})\b/);
+  const code = sql ? sql[1] : eb ? "eb_" + eb[1] : /timeout|timed out|abort/i.test(msg) ? "timeout"
+    : /fetch|network|connection/i.test(msg) ? "network" : "unavailable";
+  const tipos = ["Error", "TypeError", "RangeError", "SyntaxError", "ReferenceError", "URIError", "AbortError", "TimeoutError", "InvalidCharacterError"];
+  const tipo = tipos.includes(String(err.name)) ? String(err.name) : "otro";
+  // El stack empieza repitiendo el mensaje: se quita antes de buscar la posición.
+  const pila = (typeof err.stack === "string" ? err.stack : "").split(msg || "\u0000").join("");
+  const sitio = pila.match(/^\s+at .*?([a-z_-]{1,40}\.ts):(\d{1,5}):(\d{1,5})\)?$/m);
+  return JSON.stringify({ ev: "edge_error", fn: /^[a-z-]{1,40}$/.test(fn) ? fn : "?", code, tipo, sitio: sitio ? `${sitio[1]}:${sitio[2]}:${sitio[3]}` : null });
+}
+
 /**
  * Envuelve el handler de una función: responde el preflight y REESCRIBE la cabecera de origen
  * de la respuesta.
@@ -88,7 +107,12 @@ export function withCors(handler: (req: Request) => Response | Promise<Response>
   return async (req: Request): Promise<Response> => {
     const pre = preflight(req);
     if (pre) return pre;
-    const res = await handler(req);
+    let res: Response;
+    try { res = await handler(req); } catch (e) {
+      const fn = new URL(req.url).pathname.split("/").filter((x) => x && x !== "functions" && x !== "v1")[0] || "";
+      console.error(falloCerrado(fn, e));
+      res = new Response(JSON.stringify({ ok: false, error: "error" }), { status: 500, headers: { "Content-Type": "application/json" } });
+    }
     const h = new Headers(res.headers);
     h.delete("Access-Control-Allow-Origin");   // fuera el "*" que puedan traer los helpers viejos
     const c = corsFor(req);

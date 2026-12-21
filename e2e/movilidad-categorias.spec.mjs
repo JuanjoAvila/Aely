@@ -45,9 +45,15 @@ for(const lang of ["es","en","ca"]){
     await record(page,"Uber Eats","bares",12);await record(page,"Repsol Luz","luz",9);await record(page,"Metro TMB","transporte",7);
     await page.locator('.botnav-tab[data-tour="gastos"]').click();
     const rows=page.locator(".v4-gastos-list-body button.v4-mov");await expect(rows).toHaveCount(9);
-    for(const [cat,merchant] of entries)await expect(rows.filter({has:page.locator(".nm-title").filter({hasText:new RegExp("^"+merchant+"$")})}).locator(".nm-cat")).toContainText(labels[lang][cat]);
+    // Si el concepto ya es el nombre de la categoría («Zona azul» en castellano), la fila lo dice UNA vez
+    // (4307867c0): lo lleva el título y no hay segunda línea. En cualquier otro caso, la categoría se ve debajo.
+    for(const [cat,merchant] of entries){
+      const row=rows.filter({has:page.locator(".nm-title").filter({hasText:new RegExp("^"+merchant+"$")})});await expect(row).toHaveCount(1);
+      if(merchant===labels[lang][cat])await expect(row.locator(".nm-cat")).toHaveCount(0);
+      else await expect(row.locator(".nm-cat")).toContainText(labels[lang][cat]);
+    }
     const saved=await page.evaluate(()=>mcLoadRaw("micartera_v3").expenses.map(e=>[e.merchant,e.category,e.amount]));
-    expect(saved).toEqual(expect.arrayContaining([["Zona azul elegida como multa","multas",5],["Peaje elegido como zona azul","zona_azul",2],["Multa elegida como peaje","peajes",3]]));
+    expect(saved).toEqual(expect.arrayContaining([...entries.map(([cat,merchant,amount])=>[merchant,cat,amount]),["Zona azul elegida como multa","multas",5],["Peaje elegido como zona azul","zona_azul",2],["Multa elegida como peaje","peajes",3]]));
   });
   test(lang+": filtros, edición y límites independientes persisten offline sin recategorizar",async({page,context})=>{
     await installFixtureClock(page);

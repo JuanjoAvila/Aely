@@ -4,7 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { trozoUnit, procesosBetaSources } from "./unit-shards.mjs";
-import { trozoE2E, argsWorkersE2E } from "./e2e-shards.mjs";
+import { trozoE2E, trozoPerf, esPerf, argsWorkersE2E } from "./e2e-shards.mjs";
+import { correPaso } from "./paso-con-plazo.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const suiteStarted = performance.now();
@@ -32,9 +33,9 @@ if (plan.reason) console.log("── plan: " + plan.reason + " ──");
      all           build + unitarios + Deno + e2e (lo de siempre)
      unit          build + unitarios SIN beta-sources + Deno (con --shard, su trozo por peso:
                    scripts/unit-shards.mjs; el bloque Deno va entero en uno de ellos)
-     beta-sources  build + solo beta-sources (con --shard, uno de cada N tests)
+     beta-sources  build + solo beta-sources (con --shard, su parte por peso: crearRepartoBetaSources)
      e2e           build + e2e funcionales (con --shard, su trozo por peso: scripts/e2e-shards.mjs)
-     e2e-perf      build + e2e de rendimiento, con un worker */
+     e2e-perf      build + e2e de rendimiento, con un worker (con --shard, sus ficheros: trozoPerf) */
 function argOf(name) {
   const eq = process.argv.find((a) => a.startsWith(name + "="));
   if (eq) return eq.slice(name.length + 1);
@@ -48,7 +49,7 @@ if (!PARTS.includes(part)) { console.error("--part tiene que ser " + PARTS.join(
 const shardOk = /^(\d+)\/(\d+)$/.exec(shard);
 if (shard && (!shardOk || +shardOk[1] < 1 || +shardOk[1] > +shardOk[2])) { console.error("--shard va como i/N con 1 ≤ i ≤ N (llegó «" + shard + "»)"); process.exit(2); }
 // Un trozo sin --part no tiene sentido: «la suite entera, pero un octavo» sería un verde a medias.
-if (shard && !["unit", "beta-sources", "e2e"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources o --part=e2e"); process.exit(2); }
+if (shard && !["unit", "beta-sources", "e2e", "e2e-perf"].includes(part)) { console.error("--shard solo vale con --part=unit, --part=beta-sources, --part=e2e o --part=e2e-perf"); process.exit(2); }
 // --list: dice qué pasos correría este trozo (JSON) y sale sin build ni tests. Lo usa
 // tests/ci-rapida.test.mjs para comprobar que la unión de los trozos es la suite entera.
 const listOnly = process.argv.includes("--list");
@@ -128,6 +129,7 @@ const steps = [
   ["f937-cargos-ficha", ["node", "tests/f937-cargos-ficha.test.mjs"]],
   ["f937-recibo-adelantado", ["node", "tests/f937-recibo-adelantado.test.mjs"]],
   ["f937b-traspaso-tarjeta", ["node", "tests/f937b-traspaso-tarjeta.test.mjs"]],
+  ["asistente-ordenes", ["node", "tests/asistente-ordenes.test.mjs"]],
   ["payment-presentation", ["node", "tests/payment-presentation.test.mjs"]],
 
   ["gastos-periodo", ["node", "tests/gastos-periodo.test.mjs"]],
@@ -154,6 +156,7 @@ const steps = [
   ["aely-logo-unico", ["node", "tests/aely-logo-unico.test.mjs"]],
   ["release-notes-max", ["node", "tests/release-notes-max.test.mjs"]],
   ["beta-tandas-vacias", ["node", "tests/beta-tandas-vacias.test.mjs"]],
+  ["beta-pruebas-cada-beta", ["node", "tests/beta-pruebas-cada-beta.test.mjs"]],
   ["beta-veredictos", ["node", "tests/beta-veredictos.test.mjs"]],
   ["listo-actor", ["node", "tests/listo-actor.test.mjs"]],
   ["beta-sources", ["node", "tests/beta-sources.test.mjs"]],
@@ -164,11 +167,15 @@ const steps = [
   ["taxonomia-completa", ["node", "tests/taxonomia-completa.test.mjs"]],
   ["f860c-feria-suscripciones", ["node", "tests/f860c-feria-suscripciones.test.mjs"]],
   ["f860d-catalogo-completo", ["node", "tests/f860d-catalogo-completo.test.mjs"]],
+  ["categoria-belleza", ["node", "tests/categoria-belleza.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
   ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
+  ["ci-base-verde", ["node", "tests/ci-base-verde.test.mjs"]],
+  ["ci-reparto-e2e", ["node", "tests/ci-reparto-e2e.test.mjs"]],
+  ["paso-con-plazo", ["node", "tests/paso-con-plazo.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
   // La suite de Pages puede durar más que el antiguo tope de diez minutos del promote.
   ["wait-promote-deploy", ["node", "tests/wait-promote-deploy.test.mjs"]],
@@ -218,6 +225,8 @@ const steps = [
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
   ["no-lock-icons", ["node", "tests/no-lock-icons.test.mjs"]],
+  // Toda tabla de supabase/migrations con RLS y políticas atadas a auth.uid() (repo público + anon key en el cliente).
+  ["rls-aislamiento", ["node", "tests/rls-aislamiento.test.mjs"]],
   ["webdebug-guard", ["node", "tests/webdebug-guard.test.mjs"]],
   ["gastos-active-bus", ["node", "tests/gastos-active-bus.test.mjs"]],
   ["budget-notis-deps", ["node", "tests/budget-notis-deps.test.mjs"]],
@@ -241,6 +250,7 @@ const steps = [
   ["bank-download-incomplete", ["node", "tests/bank-download-incomplete.test.mjs"]],
   ["bank-sync-progreso", ["node", "tests/bank-sync-progreso.test.mjs"]],
   ["bank-sync-acuse", ["node", "tests/bank-sync-acuse.test.mjs"]],
+  ["subida-ob", ["node", "--test", "--test-concurrency=1", "tests/subida-ob.test.mjs"]],
   ["bank-reconnect", ["node", "tests/bank-reconnect.test.mjs"]],
   ["bank-revoke-callback-race", ["node", "tests/bank-revoke-callback-race.test.mjs"]],
   ["ob-hueco-sync", ["node", "tests/ob-hueco-sync.test.mjs"]],
@@ -278,6 +288,7 @@ const steps = [
   ["jarvis-resumen", ["node", "tests/jarvis-resumen.test.mjs"]],
   ["presupuesto-categoria", ["node", "tests/presupuesto-categoria.test.mjs"]],
   ["month-window", ["node", "tests/month-window.test.mjs"]],
+  ["fecha-icu72", ["node", "tests/fecha-icu72.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
   ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
@@ -320,6 +331,7 @@ const steps = [
   ["ingest-classify", ["node", "tests/ingest-classify.test.mjs"]],
   ["ingest-identity", ["node", "tests/ingest-identity.test.mjs"]],
   ["ingest-handler", ["node", "tests/ingest-handler.test.mjs"]],
+  ["ios-nativa", ["node", "tests/ios-nativa.test.mjs"]],
   ["ingest-atajos-ios", ["node", "tests/ingest-atajos-ios.test.mjs"]],
   ["revo-golden", ["node", "tests/revo-golden.test.mjs"]],
   ["import-hoja", ["node", "tests/import-hoja.test.mjs"]],
@@ -414,6 +426,7 @@ const steps = [
   ["aislamiento-dos-usuarios", ["node", "tests/aislamiento-dos-usuarios.test.mjs"]],
   ["entitlements-acceso", ["node", "--test", "tests/entitlements-acceso.test.mjs"]],
   ["retencion", ["node", "tests/retencion.test.mjs"]],
+  ["cascada-borrado", ["node", "tests/cascada-borrado.test.mjs"]],
   ["entrada-edge", ["node", "tests/entrada-edge.test.mjs"]],
   ["bucket-igual-que-balance", ["node", "tests/bucket-igual-que-balance.test.mjs"]],
   ["gastos-cabecera-grande-ciclo", ["node", "tests/gastos-cabecera-grande-ciclo.test.mjs"]],
@@ -460,6 +473,8 @@ const steps = [
   ["comercio-alias-754-visible", ["node", "tests/comercio-alias-754-visible.test.mjs"]],
   ["ingest-bar-numerico-754", ["node", "tests/ingest-bar-numerico-754.test.mjs"]],
   ["ingest-bar-numerico-966", ["node", "tests/ingest-bar-numerico-966.test.mjs"]],
+  ["ingest-no-es-gasto-305", ["node", "tests/ingest-no-es-gasto-305.test.mjs"]],
+  ["gemelo-nombre-parecido-305", ["node", "tests/gemelo-nombre-parecido-305.test.mjs"]],
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
   ["auth-captcha", ["node", "tests/auth-captcha.test.mjs"]],
@@ -515,9 +530,14 @@ const denoEnLista = [
   "supabase/functions/_shared/imports-fijos.test.ts",
   // Lector de euros del plan de TR (revisión de Grok 07/12): precio por acción, medio número, miles con espacio, «EUR 50».
   "supabase/functions/_shared/euros-plan.test.ts",
+  // «Pago confirmado» / «Compra autorizada» no son la petición del 3DS (i305-tr, 18/12).
+  "supabase/functions/_shared/ruido-palabra.test.ts",
+  // Devolución, coletilla «pendiente de confirmación» y el «a» catalán en los avisos de TR (i305-ingest, 18/12).
+  "supabase/functions/_shared/tr-coletillas-305.test.ts",
   "supabase/functions/_shared/eb-revocar.test.ts",
   "supabase/functions/delete-account/revocacion.test.ts",
   "supabase/functions/_shared/errores-cerrados.test.ts",
+  "supabase/functions/_shared/fallo-cerrado.test.ts",
   "supabase/functions/_shared/ratelimit-ip.test.ts",
   // Brókers por API (19/11): firma de Kraken contra el ejemplo oficial, códigos de Flex y que una
   // clave que pueda mover dinero no se guarde nunca.
@@ -557,8 +577,19 @@ const runSteps = part === "all" ? planSteps
   : part === "beta-sources" ? planSteps.filter(([name]) => name === "beta-sources")
   : [];
 const runDeno = denoEnPlan && (part === "all" || (part === "unit" && (!unitMios || unitMios.has("ingest-deno"))));
+/* Specs que abre este trozo: lo mismo para correr que para --list (tests/ci-reparto-e2e.test.mjs
+   comprueba sobre esta lista que la unión de los trozos es la suite entera). */
+const e2eSpecs = part === "unit" || part === "beta-sources" || plan.playwright === false || plan.e2e === "none" ? []
+  : plan.e2e === "all" || !plan.e2e
+    ? fs.readdirSync(path.join(root, "e2e"), { recursive: true })
+      .filter(p => p.endsWith(".spec.mjs")).map(p => "e2e/" + p.replaceAll("\\", "/"))
+    : plan.e2e;
+const e2eGroups = [
+  ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(e2eSpecs.filter(p => !esPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
+  ...(part !== "e2e" ? [["playwright-perf", trozoPerf(e2eSpecs.filter(esPerf), part === "e2e-perf" ? shard : ""), ["--workers=1"]]] : []),
+];
 if (listOnly) {
-  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno }));
+  console.log(JSON.stringify({ part, shard, steps: runSteps.map(([name]) => name), deno: runDeno, e2e: e2eGroups.flatMap(([, s]) => s) }));
   process.exit(0);
 }
 
@@ -583,7 +614,7 @@ for (const [name, cmd] of runSteps) {
   for (const trozo of trozos) {
     if (trozos.length > 1) console.log(`── beta-sources: proceso ${trozo} ──`);
     const env = trozo ? { ...process.env, BETA_SOURCES_SHARD: trozo } : process.env;
-    const r = spawnSync(cmd[0], cmd.slice(1), { cwd: root, stdio: "inherit", env, shell: process.platform === "win32" });
+    const r = correPaso(trozo ? `${name} ${trozo}` : name, cmd, { cwd: root, env });
     if (r.status !== 0) ok = false;
   }
   recordTime(name, started);
@@ -643,10 +674,6 @@ if (!e2ePart) {
   console.log("\n── playwright-e2e ── (otro trozo)");
 } else if (!failed && plan.playwright !== false && plan.e2e !== "none") {
   console.log("\n── playwright-e2e ──");
-  const specs = plan.e2e === "all" || !plan.e2e
-    ? fs.readdirSync(path.join(root, "e2e"), { recursive: true })
-      .filter(p => p.endsWith(".spec.mjs")).map(p => "e2e/" + p.replaceAll("\\", "/"))
-    : plan.e2e;
   /* `npx playwright` depende de los wrappers de node_modules/.bin, y en este repo faltan en
      varias maquinas (Windows incluido): el runner respondia «"playwright" no se reconoce como un
      comando» y marcaba FAILED sin haber ejecutado un solo e2e. Eso es peor que un rojo: parece
@@ -662,15 +689,11 @@ if (!e2ePart) {
   // Las mediciones con CPU frenada competían con otros tres navegadores: scroll→swipe
   // daba 108/109 ms en dos completas y pasaba aislado (15/9). Medir después conserva
   // el umbral real; los funcionales siguen en paralelo y ningún caso del plan se pierde.
-  const isPerf = p => p.replaceAll("\\", "/").endsWith("/tr-emparejado-rendimiento.spec.mjs") || p.replaceAll("\\", "/").endsWith("/dashboard-memo-profile.spec.mjs") || p.replaceAll("\\", "/").endsWith("/inicio-v42-rendimiento.spec.mjs") || /(?:^|\/)rendimiento(?:-(?:tabs|sostenido))?\.spec\.mjs$/.test(p.replaceAll("\\", "/"));
   // El trozo lo decide scripts/e2e-shards.mjs por peso medido, no `--shard` de Playwright (que
   // reparte por número de tests y dejaba un trozo con el doble de tiempo que otro, #535). Un trozo
   // sin specs (plan acotado a pocos ficheros) es un verde legítimo: el bucle de abajo lo salta.
-  // Rendimiento NUNCA se trocea: va en su propio job.
-  const groups = [
-    ...(part !== "e2e-perf" ? [["playwright-e2e", trozoE2E(specs.filter(p => !isPerf(p)), shard), argsWorkersE2E(process.env)]] : []),
-    ...(part !== "e2e" ? [["playwright-perf", specs.filter(isPerf), ["--workers=1"]]] : []),
-  ];
+  // Rendimiento va en su propio job, con un worker; su shard reparte FICHEROS entre máquinas, nunca entre vecinos.
+  const groups = e2eGroups;
   if (part === "e2e-perf" && !groups[0][1].length) console.log("  (el plan no trae specs de rendimiento)");
   const reports = [];
   fs.rmSync(path.join(root, "test-results", "playwright.json"), { force: true });

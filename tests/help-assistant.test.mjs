@@ -28,6 +28,9 @@ assert.equal(ctx.helpLocalIntent("¿Cuánto me queda este mes?"),"budget_left");
 assert.equal(ctx.helpLocalIntent("¿Cómo cambio el presupuesto?"),null);
 assert.equal(ctx.helpLocalIntent("¿cuántas cuotas me quedan este mes?"),null);
 assert.equal(ctx.helpLocalIntent("¿Qué recibos me faltan?"),"next_bills");
+// En catalán y en plural no casaba: la raíz «rebut» llevaba el corte de palabra pegado (auditoría 13/12/2026).
+for(const q of ["Quins rebuts em falten?","Quin rebut em falta?","What bills are left?"]) assert.equal(ctx.helpLocalIntent(q),"next_bills",q);
+assert.equal(ctx.helpLocalIntent("Me falta un recibo de la Caixa"),null);
 assert.equal(ctx.helpLocalIntent("¿Llego a fin de mes?"),"end_of_month");
 assert.equal(ctx.helpLocalIntent("¿Cuánto tengo en Sabadell?"),"account_balance");
 assert.equal(ctx.helpLocalBank("saldo en caixa"),"caixabank");
@@ -75,10 +78,37 @@ assert.equal(ctx.helpCashWantsAccounts("where do I withdraw cash?"),false);
   const over=ctx.helpAnswerFromSnap("budget_left",{budget:1000,spent:1200,remaining:-200});
   assert.equal(over.cue,"help_cue_budget_over");
   assert.equal(over.vars.x,200);
+  // Un restante que no es un número decía «NaN €», o 0 € si fallaba el cálculo: se dice «—» y por qué.
+  const sinCifra=(snap,que)=>{
+    const r=ctx.helpAnswerFromSnap("budget_left",snap);
+    assert.equal(r.cue,"help_cue_budget_unknown",que);
+    assert.deepEqual({...ctx.helpFormatVars(r.vars)},{x:"—"},que);
+  };
+  for(const rem of [NaN,Infinity,"x"]) sinCifra({budget:1000,spent:250,remaining:rem},String(rem));
+  sinCifra({budget:1000,spent:NaN,remaining:null},"sin restante y con un gasto que no se lee");
+  sinCifra({budget:NaN,spent:0,remaining:NaN},"presupuesto que no se lee");
+  sinCifra(ctx.helpSnap({budget:1000},{remaining:NaN}),"restante NaN en los totales");
+  sinCifra(ctx.helpSnap({budget:1000},{spent:NaN}),"gasto NaN en los totales");
+  for(const [que,stats] of [["lanza",()=>{throw new RangeError("Invalid time value");}],["NaN",()=>({budget:1000,against:NaN,remaining:NaN})],["sin restante",()=>({budget:1000,against:NaN})]]){
+    ctx.dashboardBudgetStats=stats;
+    try{ sinCifra(ctx.helpSnap({budget:1000},{}),"resumen de Inicio: "+que); }finally{ delete ctx.dashboardBudgetStats; }
+  }
+  assert.equal(ctx.helpAnswerFromSnap("budget_left",{budget:0,spent:0,remaining:0}).cue,"help_cue_budget_none");
+  assert.equal(ctx.helpAnswerFromSnap("budget_left",{budget:1000,spent:250}).vars.x,750);
+  assert.ok(cues.includes("help_cue_budget_unknown"));
   const unk=ctx.helpAnswerFromSnap("end_of_month",{mainProjected:null});
   assert.equal(unk.cue,"help_cue_end_unknown");
   const one=ctx.helpAnswerFromSnap("next_bills",{pendingCount:1,pendingTotal:40});
   assert.equal(one.cue,"help_cue_next_bills_one");
+  // Un total que no es un número no son cero euros: se dice «—» y por qué (revisión de s22, 13/12/2026).
+  for(const total of [NaN,null,undefined,Infinity,"x"]) for(const n of [1,2]){
+    const sin=ctx.helpAnswerFromSnap("next_bills",{pendingCount:n,pendingTotal:total});
+    assert.equal(sin.cue,"help_cue_next_bills_unknown",String(total));
+    assert.deepEqual({...ctx.helpFormatVars(sin.vars)},{n:String(n),x:"—"});
+  }
+  assert.equal(ctx.helpFormatVars(ctx.helpAnswerFromSnap("next_bills",{pendingCount:null,pendingTotal:NaN}).vars).n,"—");
+  assert.equal(ctx.helpAnswerFromSnap("next_bills",{pendingCount:0,pendingTotal:0}).cue,"help_cue_next_bills_none");
+  assert.equal(ctx.helpAnswerFromSnap("next_bills",ctx.helpSnap({},{pendingThisMonth:NaN})).cue,"help_cue_next_bills_unknown");
   const b=ctx.helpAnswerFromSnap("account_balance",{balances:{sabadell:1234},balanceCounts:{sabadell:1}},"sabadell");
   assert.equal(b.cue,"help_cue_balance");
   assert.equal(b.vars.x,1234);

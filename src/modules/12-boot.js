@@ -312,7 +312,7 @@ window._mcNewerVer=function(a,b){
 };
 
 window._mcNotifyUpdate=function(version, kind){
-  var title="Aely";
+  var title="Fuvy";
   var body=kind==="apk"&&version?tf("upd_notif_apk",{v:version}):(version?tf("upd_notif",{v:version}):t("upd_notif_web"));
   try{
     var nat=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MiCartera;
@@ -526,6 +526,13 @@ window._mcCheckApkUpdate=function(opts){
   var mc=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MiCartera;
   if(!mc||!mc.appInfo) return Promise.resolve(porque(t("apk_why_noapp")));
   if(!mc.installApk) return Promise.resolve(porque(t("apk_why_oldapk")));
+  /* La variante de Google Play (BuildConfig.PLAY, 12/12/2026) no puede instalarse APKs a sí misma:
+     Play lo prohíbe y le quitamos el permiso. Se mira ANTES de bajar apk.json para que esa app ni
+     ofrezca el pill ni lance la noti de «actualizar app»: sus versiones llegan por la tienda. La
+     web (bundle OTA) sigue igual. Si appInfo falla, se sigue el camino de siempre, que ya lo explica. */
+  return Promise.resolve().then(function(){ return mc.appInfo(); }).then(function(i){ return !!(i&&i.play); }, function(){ return false; })
+  .then(function(play){
+  if(play) return porque(t("apk_why_play"));
   return mcFetchManifest("apk.json")
     .then(function(r){ var from=r.from; return Promise.resolve(r.json()).then(function(a){ return {a:a, from:from}; }); })
     .then(function(m){
@@ -564,6 +571,7 @@ window._mcCheckApkUpdate=function(opts){
       try{ cloud.logEvent('error','APK '+mcChannel()+': '+m.slice(0,200)); }catch(_){}
       return false;
     });
+  });
 };
 
 (function(){
@@ -649,9 +657,9 @@ if(_mcEnMarco){ try{ document.documentElement.style.display="none"; }catch(e){} 
   };
   var lg=(typeof peekSavedLang==="function") ? peekSavedLang() : "es";
   if(typeof ensureLangPack==="function"){
+    // ready null = no llegó ni es (sin red y sin caché): se monta igual en es con lo que haya.
     ensureLangPack(lg).then(function(ready){
-      if(ready && ready!=="es" && typeof CURLANG!=="undefined") CURLANG=ready;
-      else if(lg==="es" && typeof CURLANG!=="undefined") CURLANG="es";
+      if(typeof CURLANG!=="undefined") CURLANG=ready||"es";
       trasSplash();
     }, trasSplash);
   } else trasSplash();

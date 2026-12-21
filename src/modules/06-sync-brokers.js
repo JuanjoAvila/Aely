@@ -109,8 +109,92 @@ function miParseLogin(st, j){
    captcha, o rechaza la clave, NO se reintenta: se avisa una vez y espera a que entre a mano. */
 const MI_RELOGIN_AT_MS=9*3600e3;
 const MI_RELOGIN_GAP_MS=10*60e3;
+/* DE QUIÉN ES CADA SESIÓN DE BRÓKER (13/12/2026). La sesión de TR y DEGIRO, la clave de MyInvestor y sus
+   marcas viven en el móvil, no en la cuenta: al salir y entrar con OTRA cuenta, la segunda veía el TR de
+   la primera «conectado», con su teléfono, y podía bajarse sus posiciones. No se cierra ni se borra nada:
+   las marcas se guardan a nombre de su dueño y vuelven con él, y el puente nativo contesta «sin conectar»
+   a cualquier otra cuenta (`brkPuente`). `cuenta` = de quién son las marcas sueltas de ahora. */
+const BRK_DOC="mc_brk_cuentas";
+let brkDocMem=null;   // solo si el móvil no deja guardar: mejor recordarlo hasta cerrar que enseñar lo ajeno
+function brkDoc(){
+  if(brkDocMem) return brkDocMem;
+  try{ const d=JSON.parse(localStorage.getItem(BRK_DOC)||"null"); return d&&d.cuenta&&d.nativo&&d.guardado?d:null; }catch(e){ return null; }
+}
+function brkDocPon(d){ try{ localStorage.setItem(BRK_DOC,JSON.stringify(d)); brkDocMem=null; }catch(e){ brkDocMem=d; } }
+function brkCuenta(){ const d=brkDoc(); return d?d.cuenta:null; }
+function brkAjeno(k){ const d=brkDoc(); return !!d&&d.nativo[k]!==d.cuenta; }
+function brkNativoDe(k,de){ const d=brkDoc(); if(d){ d.nativo[k]=de; brkDocPon(d); } }
+// Saca las marcas sueltas del móvil y las devuelve. El DNI que dejaban versiones viejas (`_miCid`) no se guarda.
+function brkMarcasFuera(){
+  const r={};
+  try{
+    Object.keys(localStorage).forEach(function(k){
+      if(!/^(mc_tr_phone|_trAuthExpired|_trDeadNotif|_mi[A-Z].*)$/.test(k)) return;
+      if(k!=="_miCid") r[k]=localStorage.getItem(k);
+      localStorage.removeItem(k);
+    });
+  }catch(e){}
+  return r;
+}
+/* Entra `me` (la llama `mcApartarSiAjeno`, antes de que la cartera cambie de dueño). `h` = dueño del
+   estado que había; `du` = dueño de los datos de `me`. Lo de antes de este arreglo, sin marca, es de `h`:
+   si `h` es la cartera compartida de alguien de este móvil, de esa persona. */
+function brkEntra(me, h, du){
+  if(!me) return;
+  let d=brkDoc();
+  if(!d){
+    let de=me;
+    if(h&&h!==me&&h!==du){ const m=mcDatosMapa(); de=m[h]===h?h:(Object.keys(m).find(function(k){ return m[k]===h; })||h); }
+    d={cuenta:de,nativo:{tr:de,mi:de,dg:de},guardado:{}};
+    if(de===me){ brkDocPon(d); return; }
+  }
+  if(d.cuenta===me) return;
+  const salen=brkMarcasFuera(), vuelven=d.guardado[me]||{};
+  if(Object.keys(salen).length) d.guardado[d.cuenta]=salen;
+  delete d.guardado[me]; d.cuenta=me; brkDocPon(d);
+  Object.keys(vuelven).forEach(function(k){ try{ localStorage.setItem(k,vuelven[k]); }catch(e){} });
+  // Lo que ya estuviera pintado (aviso de Cartera, resumen de Ajustes) se relee.
+  const dead=brokerSesionDead();
+  Object.keys(dead).forEach(function(k){ brokerSignalStatus(k,dead[k]); });
+  try{ window.dispatchEvent(new CustomEvent("mc-tr-status")); }catch(e){}
+}
+// Cuenta borrada: sus marcas se van con ella.
+function brkOlvida(de){
+  const d=brkDoc(); if(!d||!de) return;
+  if(d.cuenta===de) brkMarcasFuera();
+  delete d.guardado[de]; brkDocPon(d);
+}
+// Lo que contesta el puente a quien no es el dueño de la sesión guardada.
+const BRK_AJENO={
+  tr:{status:{connected:false}, sync:{ok:false,authExpired:true}, logout:{ok:true}, keepaliveLog:{events:[]}},
+  mi:{status:{saved:false}, login:{status:0,error:"no_creds"}, clear:{ok:true}},
+  dg:{status:{connected:false}, sync:{outcome:"expired"}, logout:{ok:true}, keepaliveLog:{events:[]}}
+};
+// La llamada que deja en el móvil la sesión (o la clave) de quien está dentro: desde ahí es suya.
+const BRK_SUYA={tr:"verify", mi:"save", dg:"login"};
+/* El móvil guarda UNA sesión por bróker: si la otra cuenta conecta la suya, sustituye a la anterior. Con
+   TR, pedir el login ya suelta las cookies de antes (`dropDeadSession`): hasta que se apruebe no es de
+   nadie, para que un cierre a medias no deje la sesión de una a nombre de la otra. */
+function brkPuente(k, real){
+  if(!real||!brkAjeno(k)) return real;
+  const p={}, fijo=BRK_AJENO[k];
+  ["status","login","verify","sync","logout","save","clear","keepaliveLog","keepaliveAck"].forEach(function(n){
+    if(typeof real[n]!=="function") return;
+    p[n]=function(a){
+      if(!brkAjeno(k)) return real[n](a);
+      if(fijo[n]) return Promise.resolve(Object.assign({},fijo[n]));
+      const de=brkCuenta();
+      if(k==="tr"&&n==="login") brkNativoDe(k,null);
+      return Promise.resolve(real[n](a)).then(function(r){
+        if(n===BRK_SUYA[k]&&r&&(r.ok===true||r.outcome==="ok")) brkNativoDe(k,de);
+        return r;
+      });
+    };
+  });
+  return p;
+}
 function miCredsBridge(){
-  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?p:null; }catch(e){ return null; }
+  try{ const p=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.MyInvestorCreds; return p&&typeof p.login==="function"?brkPuente("mi",p):null; }catch(e){ return null; }
 }
 // o: {now, optIn, status:"active"|"expired"|otro, loginAt, block, nextAt, lastTry}
 function miReloginPlan(o){
@@ -153,6 +237,7 @@ function miSilentRelogin(status){
   const creds=miCredsBridge();
   if(!creds||!cloud.enabled()) return Promise.resolve({ok:false, plan:"off"});
   const done=function(x){ _miRelogin=null; return x; };
+  const de=brkCuenta();
   _miRelogin=Promise.resolve(creds.status()).then(function(s){
     const st=miRelState(), now=Date.now();
     const plan=miReloginPlan({now:now, optIn:!!(s&&s.saved), status:status, loginAt:st.loginAt, block:st.block, nextAt:st.nextAt, lastTry:st.lastTry});
@@ -165,6 +250,8 @@ function miSilentRelogin(status){
       if(res&&res.error==="no_creds") return {noCreds:true};
       return miParseLogin(res?res.status:0, res?res.data:null);
     },function(){ return {status:0}; }).then(function(r){
+      // Entró otra cuenta mientras tanto: esos tokens no se suben a la suya.
+      if(brkCuenta()!==de) return {ok:false};
       const oc=miReloginOutcome(r, st.fails);
       info.http=Number(r&&r.status)||(r&&r.otp?202:r&&r.recaptcha?403:r&&r.tokens?200:null);
       if(oc.outcome==="ok"){
@@ -310,7 +397,12 @@ function MyInvestorSync({state, set, onConn}){
     if(step==="connected") miSignalStatus(false);
     else if(expired) miSignalStatus(true);
   },[step,expired]);
-  const fail=function(r){ setBusy(false); const m=(r&&(r.error||r.message))||t("mi_err"); setErr(m); try{ cloud.logEvent('error','MI: '+m); }catch(e){} };
+  // `r.error` es la frase que escribe nuestro servidor y se enseña tal cual. Un `message` es una
+  // excepción: sin `errTxt` el freno del servidor (429) salía como «Edge Function returned a non-2xx
+  // status code» (s24, 13/12/2026). `generica`: al sincronizar no se pide revisar la contraseña.
+  const fail=function(r,generica){ setBusy(false); const dicho=r&&r.error, m=r&&r.message;
+    setErr(dicho||(m?errTxt(r,generica||"mi_err"):t("mi_err")));
+    try{ cloud.logEvent('error','MI: '+(bankRateLimited(r)?"HTTP 429":(dicho||m||"sin detalle"))); }catch(e){} };
   // Éxito del login en el móvil → subir tokens (la Edge los valida contra la API antes de guardar).
   const storeTokens=function(tk){
     return cloud.myinvestorStore({ deviceId:deviceId(), accessToken:tk.accessToken, refreshToken:tk.refreshToken, refreshExpiresIn:tk.refreshExpiresIn }).then(function(r){
@@ -409,7 +501,7 @@ function MyInvestorSync({state, set, onConn}){
       const m={};
       r.positions.forEach(function(po){ const k=po.isin||po.name; const sug=brokerSuggest({isin:po.isin,name:po.name}, brkSyncCandidates(state.investments, "myinvestor")); m[k]=sug||"__new"; });
       setPositions(r.positions); setMap(m); setStep("preview");
-    }).catch(fail);
+    }).catch(function(e){ fail(e,"err_generic"); });
   };
   const keyOf=function(p){ return p.isin||p.name; };
   const mappedN=positions?positions.filter(function(p){ return map[keyOf(p)]; }).length:0;
@@ -521,8 +613,8 @@ function trBridge(){
   try{
     if(typeof window==="undefined") return null;
     const cap=window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.TradeRepublic;
-    if(cap) return cap;
-    if(window.MiCarteraTR) return window.MiCarteraTR;
+    if(cap) return brkPuente("tr",cap);
+    if(window.MiCarteraTR) return brkPuente("tr",window.MiCarteraTR);
   }catch(e){}
   return null;
 }
@@ -649,7 +741,7 @@ function trIsApk(){ try{ return !!(window.Capacitor&&window.Capacitor.Plugins&&w
 // Si se aprobó con Aely detrás, nada la trae al frente (Android 10+ lo prohíbe): un aviso de un toque.
 function trNotifyApproved(){
   const nat=natPlugin();
-  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Aely", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
+  if(nat&&nat.showNotification){ try{ Promise.resolve(nat.showNotification({title:"Fuvy", body:t("tr_notif_ok"), tag:"tr-approved"})).catch(function(){}); }catch(e){} }
 }
 function TRSync({state, set, totals}){
   const bridge=trBridge();
@@ -842,8 +934,10 @@ function TRSync({state, set, totals}){
     setConnected(false); trSignalStatus(false); setStep("idle"); setPositions(null); setPhone(""); setPin("");
   };
   const inpStyle={marginTop:8};
+  const cap=!bridge&&typeof window!=="undefined"&&window.Capacitor;
+  const ios=cap&&cap.getPlatform&&cap.getPlatform()==="ios";
   const body=!bridge
-    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t("tr_web_only"))
+    ? React.createElement("div",{className:"alarmbox",style:{marginTop:0}},t(ios?"ios_tr_unavailable":"tr_web_only"))
     : React.createElement(React.Fragment,null,
         // (El párrafo tr_tos se fusionó en tr_hint el 2026-07-18: tres textos apilados en la
         //  tarjeta «quedaban raros» — feedback del rediseño de bancos.)
@@ -934,9 +1028,9 @@ function BrokerApiSheet({ent, onClose, onDone}){
     setBusy(true); setErr("");
     brkConnect(ent, {a:a.trim(), b:ui.bType?b:b.trim(), c:c.trim(), d:d.trim(), remember:rem}).then(function(r){
       setBusy(false);
-      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); onDone(r.sync); return; }
+      if(r&&r.ok&&r.sync){ setA(""); setB(""); setC(""); setD(""); sh.close(); onDone(r.sync); return; }
       setErr(t(brkApiErr(r&&r.code)));
-    }).catch(function(){ setBusy(false); setErr(t("bx_e_error")); });
+    }).catch(function(e){ setBusy(false); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
   // Título con el nombre corto («Conectar IBKR»): el largo partía en tres renglones con letra Enorme.
   const label=entOf(ent).short||entOf(ent).label;
@@ -944,7 +1038,7 @@ function BrokerApiSheet({ent, onClose, onDone}){
     return React.createElement("label",{className:"bx-field"}, t(lab),
       React.createElement("input",{className:"af-in bx-in",value:val,"data-bx":k,placeholder:t(ph),inputMode:mode,type:type||"text",autoComplete:"off",autoCapitalize:"off",spellCheck:false,onChange:function(e){ setVal(e.target.value); }}));
   };
-  return ReactDOM.createPortal(React.createElement("div",{className:"tabsheet-back bx-sheet-back",onClick:sh.close},
+  return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back bx-sheet-back",onClick:sh.close},
     React.createElement("div",Object.assign({className:"tabsheet bx-sheet","data-broker-api-sheet":ent,role:"dialog","aria-modal":"true","aria-label":tf("bx_connect_title",{x:label}),ref:sh.sheetRef,onClick:function(e){ e.stopPropagation(); }},sh.sheetTouch),
       React.createElement("div",{className:"v4-sheet-handle"}),
       React.createElement("div",{className:"bx-head"},
@@ -1008,7 +1102,7 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     if(busy) return;
     setBusy("sync"); setErr(""); setMsg("");
     brkSync(ent, true).then(function(res){ setBusy(""); if(res&&res.authExpired) reload(); take(res); })
-      .catch(function(){ setBusy(""); setErr(t("bx_e_error")); });
+      .catch(function(e){ setBusy(""); setErr(t(bankRateLimited(e)?"bx_e_rate":"bx_e_error")); });
   };
   const disconnect=function(){
     askConfirm({ title:tf("bx_remove_q",{x:label}), sub:tf("bx_remove_sub",{x:label}), ok:t("bx_remove"), danger:true }).then(function(yes){
@@ -1037,8 +1131,10 @@ function BrokerApiCard({state, set, ent, link, open, onToggle, reload, pide}){
     !link && !preview && React.createElement("button",{type:"button",className:"btn btn-primary bx-cta","data-act":"bx-open",onClick:function(){ setErr(""); setSheet(true); }}, t("bx_connect")),
     plegable && React.createElement("span",{"aria-hidden":"true",className:"bx-chev"+(open?" open":"")},"▾"));
   const cardProps={className:"bx-card","data-broker-api":ent};
-  const hoja=sheet && React.createElement(BrokerApiSheet,{ent:ent, onClose:function(){ setSheet(false); },
-    onDone:function(res){ setSheet(false); reload(); if(!open) onToggle(); take(res); }});
+  // Con `key`: al conectar, la tarjeta cambia de forma mientras la hoja aún baja, y sin ella React la
+  // montaba otra vez (volvía a subir, vacía).
+  const hoja=sheet && React.createElement(BrokerApiSheet,{key:"hoja", ent:ent, onClose:function(){ setSheet(false); },
+    onDone:function(res){ reload(); if(!open) onToggle(); take(res); }});
   const errBox=err && React.createElement("div",{className:"alarmbox",role:"alert",style:{marginTop:10}}, err);
   if(!preview&&!(link&&open)) return React.createElement("div",cardProps, head, errBox, hoja);
   const mb={flex:"1 1 auto",minWidth:0,minHeight:44,background:"var(--sur)",border:"1px solid var(--line-soft)",color:"var(--text)",borderRadius:12,padding:"10px 12px",fontSize:13,fontWeight:700,cursor:"pointer"};
@@ -1597,7 +1693,9 @@ function Investments({state, set, fetchPrices, pricing, syncInv, totals, fullMod
     const heroGain=completeCost?Math.max(0,gainTotal):0;
     const heroSum=Math.max(1,heroBase+heroGain);
     return React.createElement("div",{className:"v4-investments-full",ref:brokerDrag.bind},
-      React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
+      // Sin una sola inversión no hay nada que valga: «VALEN AHORA 0,00 €» parecía un saldo. Lo dice la
+      // tarjeta de vacío de abajo, con su botón (primer día, 13/12/2026).
+      state.investments.length>0 && React.createElement("section",{className:"v4-card v4-card-hero rise","data-inv-hero":"1",style:{padding:20}},
         /* La moneda va DEBAJO de la cifra (DIS-35, auditoría de diseño 233): a su lado le robaba
            el ancho y «5.200,00 €» se partía en dos líneas a 360 px. */
         React.createElement("div",null,

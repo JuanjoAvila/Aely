@@ -191,6 +191,45 @@ conectar o reconectar un banco o MyInvestor falla (nada se guarda en claro), y a
 `myinvestor-sync`/`myinvestor-keepalive` no pueden guardar los tokens renovados, así que la sesión de
 MyInvestor acaba caducando. Por eso el orden es: clave comprobada → estricto, nunca al revés.
 
+### Cambiar la clave de cifrado sin desconectar a nadie (s25, 13/12/2026) — en fuente, SIN desplegar
+
+Se cifra siempre con `TOKEN_ENCRYPTION_KEY`. Si existe `TOKEN_ENCRYPTION_KEY_OLD`, lo que la actual no
+abre se intenta con esa. Mientras esté puesta, el cron de `myinvestor-keepalive` (cada 10 min) pasa a la
+clave nueva lo que quede con la vieja en `bank_links`, `myinvestor_links` y `broker_links`
+(`_shared/recifrar.ts`, hasta 200 filas por tabla y pasada). Sin `_OLD`, todo funciona como antes.
+
+**Antes de empezar:** hace falta el **valor** de la clave actual. Supabase solo enseña su resumen; si
+nadie lo tiene guardado, no se puede rotar así y tocaría reconectar bancos y brókers. Los valores no
+se escriben en el repo, en un chat ni en la línea de comandos: se pegan en Edge Functions → Secrets.
+
+**Orden** 👤 (a una hora tranquila):
+
+1. **Desplegar TODAS las funciones que cifran o descifran**: `bank-callback`, `bank-sync`,
+   `bank-disconnect`, `delete-account`, `myinvestor-connect`, `myinvestor-sync`,
+   `myinvestor-keepalive`, `broker-connect`, `broker-sync` y `broker-disconnect`. Una sin desplegar
+   no sabría leer lo viejo en cuanto cambie la clave.
+2. **Poner `TOKEN_ENCRYPTION_KEY_OLD`** con el valor actual. Su resumen en el panel tiene que ser
+   idéntico al de `TOKEN_ENCRYPTION_KEY`; si no lo es, el valor está mal: parar aquí.
+3. **Cambiar `TOKEN_ENCRYPTION_KEY`** por una nueva (`openssl rand -base64 32`) y guardar las dos en
+   el gestor de contraseñas. Durante unos segundos puede quedar alguna instancia con la clave de
+   antes: una sincronización justo entonces puede fallar y, si MyInvestor estaba renovando su
+   sesión en ese instante, pedir reconectar.
+4. **Comprobar**: en los logs de `myinvestor-keepalive`, la última línea `ENC_ROTACION` (solo
+   recuentos). Hay que ver `"pendientes":0` y `"completo":true` en las tres tablas, en **dos pasadas
+   seguidas**. `completo:false` no es un cero: esa tabla no se pudo leer (o `TOKEN_ENCRYPTION_KEY` no es
+   válida). `ilegibles` distinto de 0 son filas que no abre ninguna de las dos claves: si pasa
+   justo después del cambio, revisar `_OLD` antes de seguir.
+5. **Quitar `TOKEN_ENCRYPTION_KEY_OLD`**, nunca antes del paso 4. La clave vieja se conserva guardada
+   mientras haya copias de seguridad de la base anteriores al cambio: sin ella no se leen.
+
+**Vuelta atrás.** Antes del paso 3, borrar `_OLD`. Después, intercambiar los valores (la vieja en
+`TOKEN_ENCRYPTION_KEY`, la nueva en `_OLD`): se lee todo y el cron lo devuelve a la vieja; se quita `_OLD`
+con la misma comprobación. No volver a una versión anterior de las funciones con `_OLD` puesta: ese
+código solo conoce una clave.
+
+Si la rotación es porque la clave **se ha filtrado**, recifrar no basta: quien tuviera además una copia
+de la base ya pudo leer los tokens. Hay que revocarlos y reconectar.
+
 ### Topes de lo que cuesta dinero o cuota (P2-06)
 
 Con el registro abierto, un freno solo por usuario no pone techo: basta con crear cuentas. Ahora

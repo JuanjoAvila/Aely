@@ -192,4 +192,112 @@ t("hotfix: si lo sacó del gasto diario a propósito, no se le vuelve a meter", 
   assert.deepEqual(s.settings.expenseBanks, []);
 });
 
+/* DOS SOBRES (14/12/2026). Quien separa «Cartera» y «Hucha», o crea uno en cada móvil, tiene dos de verdad:
+   al sincronizar no se junta ni se borra ninguno, y lo que entra va a UNO (entrar 5 sumaba 10). */
+const limpio = (x) => JSON.parse(JSON.stringify(x));
+const sobre = (id, name, value) => ({ id: id, ent: "efectivo", name: name, value: value, role: "fijos" });
+const conCuentas = (accounts) => ({ _dataVer: 6, accounts: accounts, settings: {}, expenses: [], investments: [] });
+const valores = (s) => limpio(s.accounts).map((a) => a.id + ":" + a.value).sort();
+
+for (const [caso, otro] of [["Cartera y Hucha", "Hucha"], ["dos con el mismo nombre", "Cartera"]])
+  t("cuenta ya hecha, " + caso + ": el sobre creado aquí no desaparece al bajar la nube", () => {
+    const nube = conCuentas([sobre("a", "Cartera", 20)]), aqui = conCuentas([sobre("a", "Cartera", 20), sobre("b", otro, 30)]);
+    for (const base of [nube, conCuentas([sobre("a", "Cartera", 15)])]) for (const nuevo of [true, false]) {
+      const prev = Object.assign({}, aqui, { _stateSync: ctx.estadoSyncPull(null, base, "u")._stateSync });
+      const r = ctx.estadoSyncPull(prev, nube, "u", "r1", true, nuevo);
+      assert.deepEqual(limpio(r.fusion.estado.accounts), limpio(aqui.accounts));
+    }
+  });
+
+t("con dos sobres, lo que entra va solo al que se toca", () => {
+  const st = conCuentas([sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "b")), ["a:20", "b:35"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "a")), ["a:25", "b:30"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5)), ["a:25", "b:30"], "sin decir cuál, al primero");
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(st, 5, "ya-no-esta")), ["a:25", "b:30"], "si se borró mientras, no se pierde");
+});
+
+t("con dos sobres, lo sacado del cajero entra una vez y el dinero total no cambia", () => {
+  const st = conCuentas([{ id: "sb", ent: "sabadell", value: 100, role: "fijos" }, sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+  assert.deepEqual(valores(ctx.applySaqueCajero(st, "sabadell", 10, "b")), ["a:20", "b:40", "sb:90"]);
+  assert.deepEqual(valores(ctx.applySaqueCajero(st, "sabadell", 10)), ["a:30", "b:30", "sb:90"]);
+});
+
+/* Estreno con lo de aquí sin subir. Cuando los sobres se juntaban, si el otro móvil tocaba el suyo antes de
+   que este subiera, se perdía una de las dos partes (revisión del 14/12/2026). */
+const estreno = (aqui, nube, nuevo) => {
+  const prev = Object.assign({}, aqui, { _stateSync: ctx.estadoSyncPull(null, conCuentas([]), "u")._stateSync });
+  return baja(prev, nube, nuevo);
+};
+const baja = (prev, nube, nuevo) => { const r = ctx.estadoSyncPull(prev, nube, "u", "r", true, nuevo);
+  return Object.assign({}, prev, r.fusion ? limpio(r.fusion.estado) : {}, { _stateSync: r._stateSync }); };
+const suma = (s) => s.accounts.reduce((n, a) => n + a.value, 0);
+
+for (const nuevo of [false, true]) t("estreno: aquí 30 sin subir, la nube pasa de 50 a 60: son 90, con el reloj de aquí " + (nuevo ? "adelantado" : "atrasado"), () => {
+  let s = estreno(conCuentas([sobre("L", "Efectivo", 30)]), conCuentas([sobre("O", "Efectivo", 50)]), nuevo);
+  const otro = conCuentas([sobre("O", "Efectivo", 60)]);
+  for (let i = 0; i < 3; i++) { s = baja(s, otro, nuevo); assert.deepEqual(valores(s), ["L:30", "O:60"]); }
+  // Sube lo de aquí y el otro móvil, que tenía lo suyo, lo baja.
+  const b = baja(Object.assign({}, otro, { _stateSync: ctx.estadoSyncPull(null, otro, "u")._stateSync }), s, !nuevo);
+  assert.deepEqual(valores(b), ["L:30", "O:60"]); assert.equal(suma(b), 90);
+});
+
+for (const nuevo of [false, true]) t("estreno: la nube trae dos sobres, 50 y 20, y aquí hay 30: son 100 y entrar 5 suma 5 (" + nuevo + ")", () => {
+  const nube = conCuentas([sobre("O1", "Efectivo", 50), sobre("O2", "Hucha", 20)]);
+  let s = estreno(conCuentas([sobre("L", "Efectivo", 30)]), nube, nuevo);
+  s = baja(s, nube, nuevo);
+  assert.deepEqual(valores(s), ["L:30", "O1:50", "O2:20"]); assert.equal(suma(s), 100);
+  for (const id of ["L", "O1", "O2", undefined]) assert.equal(suma(ctx.applyEntradaEfectivo(s, 5, id)), 105);
+});
+
+/* UN GASTO EN EFECTIVO RESTA UNA VEZ (14/12/2026). Cada sobre se restaba el gasto entero del mes: con 20 y 30,
+   un gasto de 7 dejaba 36 en vez de 43. Lo lleva un solo sobre, el mismo que recibe lo que entra sin decir cuál
+   y el mismo en los dos móviles, aunque tengan los sobres en otro orden. */
+const haceMeses = (n) => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth() - n, 1, 12); };
+const gasta = (s, n, cuando) => Object.assign({}, s, { expenses: [{ id: "g" + n, amount: n, ent: "efectivo", source: "manual", category: "bares", date: (cuando || haceMeses(0)).toISOString() }].concat(s.expenses) });
+const pintados = (s) => { const i = ctx.insumosSaldoGasto(s); return limpio(s.accounts.map((a) => a.id + ":" + ctx.saldoCuentaMostrada(a, i))).sort(); };
+const dos = () => conCuentas([sobre("a", "Cartera", 20), sobre("b", "Hucha", 30)]);
+const girado = (s) => Object.assign({}, s, { accounts: s.accounts.slice().reverse() });
+
+t("con dos sobres, un gasto de 7 resta en uno: 43, y en el mismo aunque el otro móvil los tenga al revés", () => {
+  const s = gasta(dos(), 7);
+  assert.deepEqual(pintados(s), ["a:13", "b:30"]);
+  assert.deepEqual(pintados(girado(s)), ["a:13", "b:30"]);
+  assert.deepEqual(valores(ctx.applyEntradaEfectivo(girado(s), 5)), ["a:25", "b:30"], "y lo que entra sin decir cuál, al mismo");
+});
+
+t("con dos sobres, el cierre del mes deja lo que se pintaba", () => {
+  const p = haceMeses(1), tr = { id: "tr", ent: "trade_republic", value: 100, role: "diario", spendFrom: true, inject: 0 };
+  for (const g of [(x) => x, girado]) {
+    const s = gasta(g(conCuentas([tr].concat(dos().accounts))), 7, p);
+    s.trAnchor = p.getFullYear() + "-" + String(p.getMonth() + 1).padStart(2, "0");
+    assert.deepEqual(valores(ctx.reconcileTR(limpio(s))), ["a:13", "b:30", "tr:100"]);
+  }
+});
+
+t("con dos sobres, corregir el saldo de cada uno deja lo tecleado y no mueve el otro", () => {
+  for (const [id, otro] of [["a", "b:30"], ["b", "a:13"]]) {
+    const s = gasta(dos(), 7), a = s.accounts.find((x) => x.id === id);
+    const r = ctx.manualBalanceWrite(s, [{ id: id, typed: 50, expected: ctx.manualBalanceTarget(a) }]);
+    assert.deepEqual(pintados(r), [id + ":50", otro].sort());
+  }
+});
+
+t("borrar el sobre que lleva el gasto no mueve el saldo del que se queda", () => {
+  const s = gasta(dos(), 7);
+  assert.deepEqual(pintados(ctx.removeEfectivoAccount(s, "a")), ["b:30"]);
+  assert.deepEqual(pintados(ctx.removeEfectivoAccount(s, "b")), ["a:13"]);
+});
+
+t("un sobre de gasto diario, si lo hubiera, es el que lleva el gasto: el otro no lo resta también", () => {
+  const s = gasta(conCuentas([sobre("a", "Cartera", 20), Object.assign(sobre("b", "Hucha", 30), { role: "diario", spendFrom: true, inject: 0 })]), 7);
+  assert.deepEqual(pintados(s), ["a:20", "b:23"]);
+});
+
+t("con un solo sobre, o dos sin id, el gasto también resta una vez", () => {
+  assert.deepEqual(pintados(gasta(conCuentas([sobre("a", "Efectivo", 20)]), 7)), ["a:13"]);
+  const s = gasta(conCuentas([sobre(undefined, "Cartera", 20), sobre(undefined, "Hucha", 30)]), 7), i = ctx.insumosSaldoGasto(s);
+  assert.equal(s.accounts.reduce((n, a) => n + ctx.saldoCuentaMostrada(a, i), 0), 43);
+});
+
 console.log("efectivo: OK");

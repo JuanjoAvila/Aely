@@ -15,6 +15,9 @@ import { fileURLToPath } from "node:url";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const modulesDir = path.join(root, "src", "modules");
+// Lo que va aparte del bundle (asistente de órdenes, #938) pinta textos igual que los módulos.
+const lazyDir = path.join(root, "src", "lazy");
+const FUENTES = [modulesDir, lazyDir].flatMap((d) => fs.readdirSync(d).filter((f) => f.endsWith(".js")).map((f) => path.join(d, f)));
 
 // RELEASE_NOTES es la excepción documentada: notas de versión solo en castellano.
 const ONLY_ES = new Set([]);
@@ -48,9 +51,13 @@ function loadLang() {
 /** Claves realmente usadas: t("x") y tf("x",{…}) en todos los módulos menos el propio i18n. */
 function usedKeys() {
   const used = new Map(); // clave → fichero donde se vio primero
-  for (const f of fs.readdirSync(modulesDir)) {
-    if (!f.endsWith(".js") || f === "01-i18n.js") continue;
-    const src = fs.readFileSync(path.join(modulesDir, f), "utf8");
+  for (const p of FUENTES) {
+    const f = path.basename(p);
+    if (f === "01-i18n.js") continue;
+    const src = fs.readFileSync(p, "utf8");
+    // El asistente no llama a t(): devuelve la clave como dato y la traduce el ejecutor. Su prefijo
+    // «as_» es solo suyo, así que cualquier literal entero con él es una clave usada.
+    if (path.dirname(p) === lazyDir) for (const m of src.matchAll(/"(as_[a-z_]+)"(?!\s*\+)/g)) if (!used.has(m[1])) used.set(m[1], f);
     // El `(?=[,)])` deja fuera las claves DINÁMICAS (`tf("bn_"+th,…)`, `t("gm_b_"+id)`): ahí el
     // literal es solo un prefijo y comprobarlo daría un falso positivo eterno.
     for (const m of src.matchAll(/\bt\(\s*"([A-Za-z0-9_]+)"\s*(?=\))/g)) if (!used.has(m[1])) used.set(m[1], f);
@@ -153,7 +160,7 @@ if (phMismatch.length) {
 //    Una clave nueva que solo se forme a trozos se escribe como prefijo: `"gv5_more"+sd`.
 {
   let all = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
-  for (const f of fs.readdirSync(modulesDir)) if (f.endsWith(".js")) all += "\n" + fs.readFileSync(path.join(modulesDir, f), "utf8");
+  for (const p of FUENTES) all += "\n" + fs.readFileSync(p, "utf8");
   all = all.replace(/^\s*"[A-Za-z0-9_]+"\s*:/gm, ""); // `  "clave": "…"` a principio de línea es una definición
   const lits = new Set([...all.matchAll(/(["'`])([A-Za-z0-9_]+)\1/g)].map((m) => m[2]));
   const prefixes = [...new Set([...all.matchAll(/["'`]([A-Za-z0-9_]+)["'`]\s*\+/g)].map((m) => m[1]))]

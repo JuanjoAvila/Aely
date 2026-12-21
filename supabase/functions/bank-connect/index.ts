@@ -6,7 +6,7 @@
 // ============================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
-import { ebApi, ebConfig, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
+import { ebApi, ebConfig, ebFailure, jsonResp, makeJWT } from "../_shared/enablebanking.ts";
 import { withCors } from "../_shared/cors.ts";
 import { uidDeDatos } from "../_shared/datos.ts";
 import { rateLimit } from "../_shared/ratelimit.ts";
@@ -82,6 +82,9 @@ Deno.serve(withCors(async (req: Request) => {
 
     return jsonResp({ ok: true, url: auth.url || auth.redirect_url });
   } catch (e) {
+    // Único caso en que el proveedor dice que el dato malo es el banco pedido y no nuestra
+    // configuración. Cualquier otro fallo sigue en 500.
+    if (ebFailure(e).code === "WRONG_ASPSP_PROVIDED") return jsonResp({ ok: false, error: "banco_no_encontrado" }, 400);
     return jsonResp({ ok: false, error: "error" }, 500);
   }
 }));

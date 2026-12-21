@@ -294,7 +294,7 @@ export const recogeAcuse = new Function("links", "Date", mAck[0] + " return {at:
 const efecto = new Function("obAckPend", "state", "flushPersist", "obAckSave", mEfecto[1]);
 export function efectoAcuse(c, pend, state, flushPersist) {
   let guardado = false;
-  efecto({ current: pend }, state, flushPersist, (...args) => (guardado = c.obAckSave(...args)));
+  efecto({ current: Object.assign({ sube() {} }, pend) }, state, flushPersist, (...args) => (guardado = c.obAckSave(...args)));
   return guardado;
 }
 

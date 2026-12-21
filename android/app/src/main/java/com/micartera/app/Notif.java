@@ -40,9 +40,11 @@ class Notif {
     private static void ensureChannel(Context ctx) {
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = ctx.getSystemService(NotificationManager.class);
-            if (nm != null && nm.getNotificationChannel(CHANNEL) == null) {
+            // Siempre, también si ya existe: con el mismo id Android solo actualiza nombre y descripción
+            // (respeta lo que la persona haya silenciado). Sin esto, quien ya la tenía seguiría viendo «Aely».
+            if (nm != null) {
                 NotificationChannel ch = new NotificationChannel(
-                        CHANNEL, "Aely · avisos", NotificationManager.IMPORTANCE_DEFAULT);
+                        CHANNEL, "Fuvy · avisos", NotificationManager.IMPORTANCE_DEFAULT);
                 ch.setDescription("Gastos capturados y avisos de presupuesto");
                 nm.createNotificationChannel(ch);
             }

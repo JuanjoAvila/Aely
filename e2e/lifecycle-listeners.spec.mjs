@@ -75,15 +75,43 @@ test("el aviso nativo recoge handles tardíos y deja inertes las sesiones retira
   await page.evaluate(() => window.__bankNative.records.forEach(r => r.resolve()));
   await page.waitForFunction(() => window.__bankNative.live.size === 1);
   expect(await page.evaluate(() => window.__bankNative.records.slice(0, -1).every(r => r.removed === 1))).toBe(true);
-  // Poner gates positivos distingue callback inerte de uno activo que se oculta tras opt-in OFF.
+  /* Se cuenta lo que hace el propio aviso, en el mismo turno: con el banco de vuelta, la lectura sola al
+     entrar (`bankAutoToca`, con su tope) también programa la suya y no es de ningún listener retirado. */
+  const avisan = (desde, hasta) => page.evaluate(([desde, hasta]) => {
+    const w = window.__bankQuotaWrites.length, p = window.__bankScheduled;
+    window.__bankNative.records.slice(desde, hasta).forEach(r => r.fn());
+    return { writes: window.__bankQuotaWrites.length - w, scheduled: window.__bankScheduled - p };
+  }, [desde, hasta]);
   await page.evaluate(() => {
-    const state = window.__bankNative;
     window.__bankScheduled = 0;
     window.mcScheduleIdle = function() { window.__bankScheduled++; };
     localStorage.removeItem("_bankNotifSyncAt"); localStorage.removeItem("_bankNotifSyncDay"); localStorage.removeItem("_bankNotifSyncUsed");
-    state.records.slice(0, -1).forEach(r => r.fn());
   });
-  expect(await page.evaluate(() => ({ writes: window.__bankQuotaWrites.length, scheduled: window.__bankScheduled }))).toEqual({ writes: 0, scheduled: 0 });
-  await page.evaluate(() => window.__bankNative.records.at(-1).fn());
-  expect(await page.evaluate(() => ({ writes: window.__bankQuotaWrites.length, scheduled: window.__bankScheduled }))).toEqual({ writes: 1, scheduled: 1 });
+  /* El banco sembrado es de e2e-user. Hasta la 4.26.301 la cuenta que entraba detrás lo heredaba, y aquí
+     se pedía que el aviso de late-5 lo leyera; desde la 302 cada cuenta lleva solo lo suyo. El 0 se mide
+     con su cartera ya puesta y quieta: antes de eso también daría 0, pero por llegar pronto. */
+  const asentada = async (dueno) => {
+    await page.evaluate(() => { window.__cartera = null; });
+    await page.waitForFunction((dueno) => {
+      const raw = localStorage.getItem("micartera_v3"), v = window.__cartera, ahora = performance.now();
+      if (!raw || JSON.parse(raw)._historyOwner !== dueno) { window.__cartera = null; return false; }
+      if (!v || v.raw !== raw) { window.__cartera = { raw, desde: ahora }; return false; }
+      return ahora - v.desde >= 600;
+    }, dueno, { polling: 50 });
+    return page.evaluate(() => { const s = JSON.parse(localStorage.getItem("micartera_v3")); return { banco: !!s.hasBankLink, aviso: !!(s.settings || {}).bankSyncOnNotif }; });
+  };
+  expect(await asentada("late-5")).toEqual({ banco: false, aviso: false });
+  expect(await avisan(-1)).toEqual({ writes: 0, scheduled: 0 });
+  // Vuelve la dueña y recupera lo suyo: con sus gates en positivo, un callback retirado que siguiera
+  // activo sí leería el banco, y así su 0 distingue inerte de oculto tras el opt-in apagado.
+  // Sin su fila en la nube: si no, la bajada tapaba que lo apartado en el móvil no hubiera vuelto.
+  await page.evaluate(() => { window.__e2eCloudRows.app_state = []; });
+  await page.evaluate(() => window.__authCb("SIGNED_IN", { user: { id: "e2e-user", email: "e2e@test.local" } }));
+  await page.waitForFunction(n => window.__bankNative.records.length === n, initial + 7);
+  await page.evaluate(() => window.__bankNative.records.at(-1).resolve());
+  await page.waitForFunction(() => window.__bankNative.live.size === 1);
+  expect(await page.evaluate(() => { const r = window.__bankNative.records; return { retiradas: r.slice(0, -1).every(x => x.removed === 1), viva: r.at(-1).removed }; })).toEqual({ retiradas: true, viva: 0 });
+  expect(await asentada("e2e-user")).toEqual({ banco: true, aviso: true });
+  expect(await avisan(0, -1)).toEqual({ writes: 0, scheduled: 0 });
+  expect(await avisan(-1)).toEqual({ writes: 1, scheduled: 1 });
 });

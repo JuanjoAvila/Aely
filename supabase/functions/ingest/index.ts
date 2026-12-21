@@ -34,7 +34,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
 import {
-  categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
+  cabeceraWallet, categorizar, clasificarConMotivo, extraerComercio, extraerConcepto, extraerImporte, extraerPersona,
   limpiarTexto, NOMBRE_RECOMPENSA, nombreInversionTR, parseFecha, planTR, importePlanTR, fondoMI, NOMBRE_COMPRA_FONDO, type Fuente, type Tipo,
 } from "../_shared/ingest_logic.ts";
 import { aEuros, parseWallet } from "../_shared/wallet.ts";
@@ -45,10 +45,20 @@ import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMes
 import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
 // Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
 import {
-  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, recortar, timingSafeEqual,
+  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, leerCuerpoIngest, recortar, timingSafeEqual,
 } from "../_shared/entrada.ts";
+import { falloCerrado } from "../_shared/cors.ts";
 
+// Sigue siendo un 500: Android lo reintenta y el gasto no se pierde. Lo que cambia es que el log de
+// la función no recibe el mensaje de la excepción, que puede citar la notificación (s19).
 Deno.serve(async (req) => {
+  try { return await atender(req); } catch (e) {
+    console.error(falloCerrado("ingest", e));
+    return json({ ok: false, error: "error" }, 500);
+  }
+});
+
+async function atender(req: Request): Promise<Response> {
   if (req.method !== "POST") return new Response("method not allowed", { status: 405 });
 
   // Cliente service role (salta RLS): lo usamos para resolver el token → usuario y para escribir.
@@ -115,15 +125,20 @@ Deno.serve(async (req) => {
   //    token podía mandar megas; se corta ANTES de leer el cuerpo si lo anuncia, y después si no.
   const anunciado = Number(req.headers.get("content-length") || 0);
   if (anunciado > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
-  const raw = await req.text();
-  if (raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
-  let data: Record<string, string> = {};
-  try { data = JSON.parse(raw); }
-  catch { data = Object.fromEntries(new URLSearchParams(raw)); }
-  if (!data || typeof data !== "object") data = {};
+  const raw = await leerCuerpoIngest(req);
+  if (raw === null || raw.length > INGEST_MAX_BODY) { logDescarte("cuerpo demasiado grande", { user: colaId(userId) }); return json({ ok: false, error: "cuerpo demasiado grande" }, 413); }
+  // 400 y no 500: Android descarta un 4xx y reintenta un 5xx, y este cuerpo no va a mejorar solo.
+  const rechaza = (motivo: string) => {
+    logDescarte(motivo, { user: colaId(userId) });
+    return logIngestSkip(supabase, userId, motivo, "desconocida", 0, 0).then(() => json({ ok: false, error: "cuerpo inválido" }, 400));
+  };
+  const data = cuerpoIngest(raw);
+  if (!data) return rechaza("cuerpo inválido");
 
   const texto = recortar(data.texto || data.notiText || "", INGEST_MAX_TEXTO);
-  const titulo = recortar(data.titulo || data.notiTitle || "", INGEST_MAX_TEXTO);
+  const tituloCrudo: unknown = data.titulo || data.notiTitle || "";
+  // En Wallet el título es el comercio: si llega como objeto, el gasto entra sin nombre, no se pierde.
+  const titulo = recortar(tituloCrudo, INGEST_MAX_TEXTO) || (typeof tituloCrudo === "object" ? "Desconocido" : "");
   const triggertime = recortar(data.fecha || data.triggertime || "", 40);
 
   /* DE QUÉ APP VENÍA (2026-08-06). El lector nativo lo manda desde la 4.16.0; sin el campo se
@@ -144,7 +159,7 @@ Deno.serve(async (req) => {
      Una APK anterior no manda `evento`: conserva temporalmente la red legacy de abajo. */
   // Fase 1: nunca emitir la marca nueva hasta que el lector esté en todos los móviles.
   const nativeTwins = Deno.env.get("INGEST_NATIVE_TWINS") === "1";
-  let eventKey = claveEvento(data.evento, fuente, texto);
+  let eventKey = claveEvento(recortar(data.evento, 200), fuente, texto);
   let pendingNative: Record<string, any> | null = null;
   if (eventKey) {
     const { data: ack, error: ackError } = await supabase.from("expenses")
@@ -196,7 +211,9 @@ Deno.serve(async (req) => {
       divisaOrig = pago.divisa;
     }
     importe = eur;
-    comercio = pago.comercio;
+    // Cabecera de título y comercio en el texto (lo deja pasar `clasificarConMotivo`): el nombre
+    // es el del texto, nunca «Pago confirmado» (i305-ingest, 18/12/2026).
+    comercio = cabeceraWallet(titulo) ? extraerComercio(texto, "") : pago.comercio;
     cat = categorizar(comercio);
   } else {
     // Camino de Trade Republic, el de siempre: la frase lo lleva todo y el importe sale del texto.
@@ -229,11 +246,25 @@ Deno.serve(async (req) => {
     }
   }
 
+  if (!(Math.abs(importe) < INGEST_IMPORTE_LIMITE)) return rechaza("importe fuera de rango");
+
   // CONCEPTO (2026-07-24): el mensaje del bizum / la descripción que venía en la noti. Se guarda
   // aparte del título para que el histórico se explique solo y no haya que abrir la app del banco.
   const nota = recortar(extraerConcepto(texto, titulo), INGEST_MAX_NOTA);
   // Antes de la ventana anti-duplicado: el dedup por comercio compara con lo que se guarda.
   comercio = recortar(comercio, INGEST_MAX_COMERCIO);
+  /* SOLO CONFIRMA UNO YA APUNTADO (i305-ingest, 18/12/2026). Una cabecera de Wallet con el comercio
+     en el texto cuenta si es el único aviso del pago; si ya hay una fila con ese comercio e importe
+     a menos de 2 h, es la confirmación de esa compra y no se repite. Solo para la cabecera: dos
+     avisos normales iguales por la misma puerta siguen siendo dos cafés. */
+  if (fuente === "wallet" && cabeceraWallet(titulo)) {
+    const t1 = new Date(fecha).getTime();
+    const { data: yaEsta } = await supabase.from("expenses").select("id").eq("user_id", userId).eq("comercio", comercio)
+      .gte("importe", importe - 0.02).lte("importe", importe + 0.02)
+      .gte("fecha", new Date(t1 - 2 * 60 * 60 * 1000).toISOString())
+      .lte("fecha", new Date(t1 + 2 * 60 * 60 * 1000).toISOString()).limit(1);
+    if (yaEsta && yaEsta.length) return skip("wallet: confirma un pago ya apuntado", { tipo, dup: true, ack: yaEsta[0].id });
+  }
 
   // 3) Inserción (service role → salta RLS).
   // Dos compras reales iguales notificadas por la MISMA puerta se conservan. Si TR y Wallet
@@ -363,7 +394,8 @@ Deno.serve(async (req) => {
   if (error) {
     await logIngestError(supabase, userId, "no se pudo guardar el gasto",
       { code: String(error.code || "unknown"), source: fuente });
-    return json({ ok: false, error: error.message }, 500);
+    // PostgREST puede repetir el valor rechazado en su mensaje: fuera solo sale uno cerrado.
+    return json({ ok: false, error: "no se pudo guardar el gasto" }, 500);
   }
   // `ignoreDuplicates` no es un INSERT: antes se respondía éxito y Android confirmaba otro gasto.
   if (!inserted || !inserted.length) return skip("dup: conflicto exacto sin nueva fila", { tipo, dup: true });
@@ -558,7 +590,7 @@ Deno.serve(async (req) => {
 
   return json({ ok: true, tipo, fecha, importe, comercio, comercio_visto: comercioVisto, cat, nota: nota || null,
     ack: ackId, alert, month, widget });
-});
+}
 
 function json(obj: unknown, status = 200) {
   return new Response(JSON.stringify(obj), {

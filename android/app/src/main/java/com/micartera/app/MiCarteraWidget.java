@@ -322,10 +322,48 @@ public class MiCarteraWidget extends AppWidgetProvider {
                 spent, budget, budgetLeft, shownDelta, againstDelta, importe, counts, cashCounts,
                 respContract, respKind, respScope));
         WidgetSnapshotArbiter.State s = read(p);
-        if (!applyMonth(s, p.getInt("contract", 0), p.getString("periodKind", WidgetPeriod.MES), p.getString("scope", ""),
+        int contract = p.getInt("contract", 0);
+        String kind = p.getString("periodKind", WidgetPeriod.MES), savedScope = p.getString("scope", "");
+        long now = System.currentTimeMillis();
+        String why = WidgetDiag.reason(s, contract, kind, scopeDiff(savedScope, respScope), ticket,
+                WidgetPeriod.current(contract, kind, s.periodStart, now), periodStart, event, expenseKey,
+                respContract, respKind, now);
+        if (applyMonth(s, contract, kind, savedScope,
                 ticket, periodStart, readAt, event, expenseKey, spent, budget, budgetLeft, shownDelta, againstDelta,
-                importe, counts, cashCounts, respContract, respKind, respScope)) return;
-        SharedPreferences.Editor ed = p.edit(); write(ed, s); ed.commit(); refreshAll(ctx);
+                importe, counts, cashCounts, respContract, respKind, respScope)) {
+            SharedPreferences.Editor ed = p.edit(); write(ed, s); ed.commit(); refreshAll(ctx);
+        }
+        logWhy(ctx, p, why);
+    }
+
+    // #1106: el motivo y las banderas que verá `build()` viajan por la cola del keepalive de TR,
+    // que la web ya sube a app_events al abrir. Un fallo aquí no puede tocar el widget.
+    private static void logWhy(Context ctx, SharedPreferences p, String why) {
+        try {
+            String flags = WidgetDiag.flags(p.getBoolean("negotiating", false), p.getBoolean("unknownPending", false),
+                    p.getBoolean("journalFull", false), WidgetPeriod.stale(p.getInt("contract", 0),
+                            p.getString("periodKind", WidgetPeriod.MES), p.getLong("periodStart", 0), System.currentTimeMillis()));
+            synchronized (TrKeepalive.LOCK) {
+                SharedPreferences b = ctx.getSharedPreferences(TrKeepaliveWorker.PREFS, Context.MODE_PRIVATE);
+                long t = System.currentTimeMillis();
+                String log = TrKeepalive.appendLog(b.getString(TrKeepalive.P_LOG, ""), t, "widget", why, 0);
+                log = TrKeepalive.appendLog(log, t, "widget_flags", flags, 0);
+                b.edit().putString(TrKeepalive.P_LOG, log).commit();
+            }
+        } catch (Exception ignored) {}
+    }
+
+    private static String scopeDiff(String saved, String resp) {
+        return WidgetDiag.scopeDiff(saved, resp, parts(saved), parts(resp));
+    }
+
+    private static String[] parts(String scope) {
+        try {
+            org.json.JSONArray a = new org.json.JSONArray(scope);
+            String[] out = new String[a.length()];
+            for (int i = 0; i < out.length; i++) out[i] = String.valueOf(a.get(i));
+            return out;
+        } catch (Exception invalid) { return null; }
     }
 
     private static boolean applyMonth(WidgetSnapshotArbiter.State s, int contract, String kind, String savedScope,
