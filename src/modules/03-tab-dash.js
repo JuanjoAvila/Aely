@@ -420,7 +420,6 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     return {role:"button",tabIndex:0,onClick:fn,
       onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }};
   };
-  const enColumnas=function(){ return document.documentElement.classList.contains("mc-ancho"); };
   const abreRecibo=function(rid){ if(onGoPlan) onGoPlan("recibos",rid?{reciboId:rid}:null); };
 
   return React.createElement("div",{className:"v4-screen v4-inicio",onAnimationStart:mcInicioFillHaptic},
@@ -623,8 +622,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       // viewport y cambiaba de pestaña a la vez (feedback 2026-07-18, aparecía al crear metas).
       // En dos columnas van apiladas: no hay carrusel y el gesto es el de las pestañas.
       React.createElement("div",{className:"v4-goals",
-        onTouchStart:function(e){ if(!enColumnas()) e.stopPropagation(); },
-        onTouchMove:function(e){ if(!enColumnas()) e.stopPropagation(); }},
+        onTouchStart:function(e){ if(!mcEsAncho()) e.stopPropagation(); },
+        onTouchMove:function(e){ if(!mcEsAncho()) e.stopPropagation(); }},
         goals.map(function(g0){
           // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
           const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;

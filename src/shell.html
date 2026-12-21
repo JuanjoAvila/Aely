@@ -1928,6 +1928,7 @@
      El fondo es un `::before` que sube hasta el borde de la pantalla (el host pone el safe-top
      en su padding y `sticky` lo respeta) y lleva el mismo lavado de temporada que `.season-glow`,
      medido a pantalla completa: parado no se distingue del fondo, y al bajar tapa la lista. */
+  .gx-izq{display:contents;}
   .gx-head{position:sticky;top:0;z-index:6;isolation:isolate;margin:0 -18px;padding:0 18px 12px;}
   /* Plan no tiene cabecera fija: una franja de alto 0 pegada arriba lleva el mismo fondo que
      `.gx-head::before` hasta el borde de la pantalla. Parada no se distingue del fondo. */
@@ -3985,6 +3986,21 @@
   /* Modo sencillo: una sola lista, así que se queda en una columna centrada. */
   html.mc-ancho .v4-plan:has(>.v4-plan-cover-simple){max-width:640px;margin:0 auto;}
   /* Cartera: cuentas a la izquierda; bienes e inversiones, una debajo de otra, a la derecha. */
+  /* Gastos: a la izquierda, quieta y con su propio scroll, la cabecera con Categorías o Suscripciones;
+     a la derecha, los movimientos, que llevan el scroll de la página. La columna llega al borde de
+     abajo (margen negativo = el relleno del pie) para que la lista pase por detrás de la barra. */
+  html.mc-ancho .gx-root{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);column-gap:28px;align-items:start;}
+  html.mc-ancho .gx-root>*{grid-column:2;min-width:0;}
+  html.mc-ancho .gx-root>.gx-izq{display:flex;flex-direction:column;grid-column:1;position:sticky;top:0;
+    height:calc(100dvh / var(--zoom,1) - var(--safe-top) - 10px);margin-bottom:calc(-108px - var(--safe-bottom));}
+  /* iOS no multiplica 100dvh por el zoom de la letra (ver `.app`): ahí no se divide. */
+  @supports (-webkit-touch-callout:none){html.mc-ancho .gx-root>.gx-izq{height:calc(100dvh - var(--safe-top) - 10px);}}
+  html.mc-ancho .gx-izq>.gx-head{position:relative;flex:none;margin:0;padding-left:0;padding-right:0;}
+  html.mc-ancho .gx-izq>.gx-head::before{content:none;}
+  html.mc-ancho .gx-izq .gx-meses{padding-left:0;padding-right:0;}
+  html.mc-ancho .gx-cat.sel{background:color-mix(in srgb,var(--mint) 14%,transparent);}
+  html.mc-ancho .gx-izq>.gx-secc[aria-hidden="false"]{flex:1 1 0;min-height:0;overflow-y:auto;scrollbar-width:none;
+    padding-bottom:calc(108px + var(--safe-bottom));}
   html.mc-ancho .v4-cartera-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:28px;align-items:start;}
   html.mc-ancho .v4-cartera-cols>*{display:block;grid-column:2;min-width:0;}
   html.mc-ancho .v4-cartera-cols>[data-bloque="cuentas"]{grid-column:1;grid-row:1/span 2;}

@@ -1089,6 +1089,20 @@ function mcTickHaptic(){
   const v=mcHapticTune();
   return mcFeltHaptic(v.segAmp,v.segMs);
 }
+/* ¿Maqueta de tableta? La decide `mcAncho` (shell.html) y se lee de su clase, sin repetir la cuenta:
+   así el JS y el CSS no pueden discrepar al girar, con la pantalla partida o al cambiar la letra. */
+function mcEsAncho(){ return document.documentElement.classList.contains("mc-ancho"); }
+function useAncho(){
+  const [ancho,setAncho]=useState(mcEsAncho);
+  useLayoutEffect(function(){
+    const mira=function(){ setAncho(mcEsAncho()); };
+    mira();
+    const mo=new MutationObserver(mira);
+    mo.observe(document.documentElement,{attributes:true, attributeFilter:["class"]});
+    return function(){ mo.disconnect(); };
+  },[]);
+  return ancho;
+}
 /* EL TIRÓN DE SECCIÓN: arriba del todo, arrastrar hacia abajo pasa a la siguiente sección.
    Nació en Plan (petición 2026-08-03: «no depender de la otra mano para tocar arriba») y Gastos v5
    lo pide IGUAL (SPEC §2.2, 20/10/2026): mismo gesto, mismas curvas, misma vibración. Por eso vive
