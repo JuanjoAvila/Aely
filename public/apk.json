@@ -1,7 +1,7 @@
 {
-  "versionCode": 70,
-  "versionName": "4.26.299",
-  "url": "https://github.com/JuanjoAvila/Aely/releases/download/beta/Aely-4.26.299-beta-70.apk",
-  "sha256": "6924702cf38b7d3fd70859742041d01e651edf86521da3ed926bd705e56ffd02",
-  "notes": "APK 4.26.299 (70): se instala encima sin desinstalar ni perder datos. El nombre de la app en el móvil pasa a ser Fuvy."
+  "versionCode": 71,
+  "versionName": "4.26.310",
+  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.310/Aely-4.26.310.apk",
+  "sha256": "f01e68d908e869b7549c1dcd5d3f222e454db0fd2fbec84881ae6ac9d6d30b90",
+  "notes": "APK 4.26.310 (71): se instala encima sin desinstalar ni perder datos."
 }
