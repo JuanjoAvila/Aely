@@ -420,6 +420,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     return {role:"button",tabIndex:0,onClick:fn,
       onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }};
   };
+  const enColumnas=function(){ return document.documentElement.classList.contains("mc-ancho"); };
   const abreRecibo=function(rid){ if(onGoPlan) onGoPlan("recibos",rid?{reciboId:rid}:null); };
 
   return React.createElement("div",{className:"v4-screen v4-inicio",onAnimationStart:mcInicioFillHaptic},
@@ -451,6 +452,9 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       [0,1,2].map(function(i){ return React.createElement("div",{key:"sk"+i,className:"v4-skel"}); })
     ),
 
+    // Dos columnas en tableta (`mc-ancho`); en el móvil los envoltorios no pintan caja
+    // (`display:contents`) y el orden del DOM, el de siempre, es el de lectura en los dos.
+    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && closedCard && React.createElement("div",{className:"v4-card rise","data-tour":"closed-month",style:{animationDelay:".02s",marginTop:4}},
       React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}},
         React.createElement("div",null,
@@ -576,8 +580,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
+    )
     ),
 
+    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && overdue.length>0 && React.createElement("div",{className:"v4-section rise"},
       React.createElement("div",{className:"v4-section-h"},
         // Mismo nombre que en Plan › Recibos («Para revisar» / «No ha llegado»): antes Inicio decía
@@ -615,9 +621,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       // stopPropagation: el carrusel scrollea en horizontal y sin esto el gesto burbujeaba al
       // viewport y cambiaba de pestaña a la vez (feedback 2026-07-18, aparecía al crear metas).
+      // En dos columnas van apiladas: no hay carrusel y el gesto es el de las pestañas.
       React.createElement("div",{className:"v4-goals",
-        onTouchStart:function(e){ e.stopPropagation(); },
-        onTouchMove:function(e){ e.stopPropagation(); }},
+        onTouchStart:function(e){ if(!enColumnas()) e.stopPropagation(); },
+        onTouchMove:function(e){ if(!enColumnas()) e.stopPropagation(); }},
         goals.map(function(g0){
           // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
           const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
@@ -669,6 +676,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
+    )
     )
   );
 }

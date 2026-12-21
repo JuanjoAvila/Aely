@@ -44,7 +44,11 @@
      modo pruebas está activo, para que el tema no baile al entrar y salir de él.
      De paso deja puestas las dos cosas que el splash necesita saber ANTES de pintarse y que solo
      sabe JS (2026-10-11): si el usuario pidió reducir animaciones en Ajustes, y si esto corre
-     dentro de la APK (ver `data-mc-nativo` junto a `#mc-load`). --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}try{if(Capacitor.isNativePlatform())document.documentElement.setAttribute("data-mc-nativo","1");}catch(e){}</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
+     dentro de la APK (ver `data-mc-nativo` junto a `#mc-load`).
+     Y `mc-ancho` (22/12/2026): tableta de verdad, 720x600 px YA descontada la letra (con Enorme un
+     iPad mini en vertical no da para dos columnas). Aquí para que el primer pintado salga con su
+     maqueta; la repasan `resize` (girar, pantalla partida) y `applyTextSize`. El teclado de Android
+     encoge el alto sin tocar el ancho: ahí la clase no se quita. --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}window.mcAncho=function(letra){try{var h=document.documentElement,w=innerWidth,z=letra||mcAncho.z||1,on=w/z>=720&&innerHeight/z>=600;if(!on&&!letra&&w===mcAncho.w&&h.classList.contains("mc-ancho"))return;mcAncho.w=w;mcAncho.z=z;h.classList.toggle("mc-ancho",on);}catch(e){}};var _st=_s&&_s.settings||{};mcAncho({small:.92,big:1.12,huge:1.26}[_st.textSize||(_st.bigText?"big":"")]||1);addEventListener("resize",function(){mcAncho();});try{if(Capacitor.isNativePlatform())document.documentElement.setAttribute("data-mc-nativo","1");}catch(e){}</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
      Antes venía de cdn.jsdelivr.net con la etiqueta @2 flotante: una versión nueva con breaking change
      podía romper la app sin tocar nosotros nada. Si falla (offline), la app sigue con localStorage. --><!-- Sentry: NO bloquea el arranque (~340 KB). Se inyecta tras el primer pintado si hay DSN (12-boot). -->
 
@@ -165,7 +169,12 @@
       radial-gradient(90% 45% at -10% 0%, rgba(127,181,232,.04), transparent 55%),
       var(--bg);
   }
-  #root{max-width:520px;margin:0 auto;min-height:100vh;position:relative;}
+  /* ANCHO DE LA APP (22/12/2026). `--col` es la columna de las pestañas y `--col-hoja` la de hojas y
+     paneles, que siguen estrechos también en tableta (un teclado de 800 px es peor). Los `521px` de
+     las `@media` son este mismo número: ahí no valen variables. */
+  :root{--col-hoja:520px;--col:var(--col-hoja);}
+  html.mc-ancho{--col:100%;}
+  #root{max-width:var(--col);margin:0 auto;min-height:100vh;position:relative;}
   .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1;}
   .serif{font-family:'Fraunces',Georgia,serif;}
   button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;}
@@ -210,7 +219,7 @@
        scroll ni de `fixed`, así que el host de la ola sigue siendo el único que desplaza. */
     overflow:clip;}
 
-  .tabsheet{width:100%;max-width:520px;background:var(--surface);border:1px solid var(--line);border-bottom:none;
+  .tabsheet{width:100%;max-width:var(--col-hoja);background:var(--surface);border:1px solid var(--line);border-bottom:none;
     border-radius:22px 22px 0 0;padding:20px 20px calc(20px + var(--safe-bottom));box-shadow:0 -18px 40px -20px rgba(0,0,0,.7);
     animation:sheetup .28s cubic-bezier(.22,.61,.36,1);}
   /* (sheetup canónica más abajo: translateY 100%→0, sin opacity — evita flash negro) */
@@ -421,7 +430,7 @@
   html[data-season] .app-shell{position:relative;z-index:1;}
   html[data-season] .page{background:transparent!important;}
   .season-portal{position:fixed;top:0;bottom:0;left:50%;transform:translateX(-50%);
-    width:100%;max-width:520px;pointer-events:none;z-index:0;}
+    width:100%;max-width:var(--col);pointer-events:none;z-index:0;}
   .season-glow{position:absolute;inset:0;z-index:1;pointer-events:none;
     background-color:var(--bg);background-image:var(--season-glow-top);background-repeat:no-repeat;}
   /* Intensidad calibrada al pico de la .11 (que él dio por bueno en reposo): alfas ~.10 miden
@@ -647,7 +656,7 @@
      que `.app` (safe-top+4) + `.page` (6px). El e2e `ux01-layout-shift` vigila que
      leave/enter no muevan el Y del contenido. */
   .page.page-scroll-host{
-    position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:100%;height:100%;max-width:520px;
+    position:fixed;inset:0;left:0;right:0;top:0;bottom:0;width:100%;height:100%;max-width:var(--col);
     margin:0 auto;z-index:35;transform:none !important;
     /* ⚠ AQUÍ TENÍA PUESTO `overscroll-behavior-y:contain` Y LO HE QUITADO (11/9).
        Lo metí para su «al scrollear se baja todo en bloque y luego sube» en el banco de pruebas
@@ -857,7 +866,7 @@
      prototipo la deja a la vista). Encima de un scroller raíz va como en el host nativo: sin
      desenfoque, sin will-change y sin transform, que cortaban la ola de Android (labs 5/8). Las
      hojas (80) y los avisos siguen por encima; Tus recibos (72) por debajo. */
-  .botnav.botnav-bills{position:fixed;z-index:73;max-width:520px;margin:0 auto;
+  .botnav.botnav-bills{position:fixed;z-index:73;max-width:var(--col);margin:0 auto;
     backdrop-filter:none;-webkit-backdrop-filter:none;will-change:auto;transform:none;background:var(--bg-2);transition:none;}
   /* Escondida por un scroll de Plan que se quedó a medias: aquí se ve igual (App la destapa al abrir). */
   .botnav.botnav-bills.botnav-hidden{transform:none;pointer-events:auto;}
@@ -2270,7 +2279,7 @@
     transition:opacity var(--veil-ms,420ms) var(--veil-ease,cubic-bezier(.3,0,.2,1));opacity:0;}
   /* Alto en px de pantalla, no del body: con la letra Enorme el zoom multiplicaba el 88dvh y la hoja
      se salía por arriba, sin asa ni Gasto/Ingreso y sin poder cerrarla deslizando (DIS-07, 15/11). */
-  .v4-sheet{width:100%;max-width:520px;max-height:calc(88dvh / var(--zoom,1));background:var(--bg-2);border:1px solid var(--line);border-bottom:none;
+  .v4-sheet{width:100%;max-width:var(--col-hoja);max-height:calc(88dvh / var(--zoom,1));background:var(--bg-2);border:1px solid var(--line);border-bottom:none;
     border-radius:26px 26px 0 0;
     /* Por defecto la hoja ENTERA scrollea (filtro de Gastos, Más…, fijos…). */
     overflow:auto;-webkit-overflow-scrolling:touch;
@@ -2640,7 +2649,7 @@
      capa solo hace falta durante el arrastre/salida; no mantener una textura en reposo. */
   .v4-sheet[data-sheet="bill"],.v4-sheet[data-sheet="bill-add"],.v4-sheet[data-sheet="recibo-pasos"]{will-change:auto;}
   /* Un píxel de recorrido conserva la ola también con una cartera vacía, sin alterar el aspecto. */
-  .v4-bills-hub{max-width:520px;min-height:calc(100% + 1px);margin:0 auto;animation:v4BillsIn .28s cubic-bezier(.32,.72,0,1) both;}
+  .v4-bills-hub{max-width:var(--col-hoja);min-height:calc(100% + 1px);margin:0 auto;animation:v4BillsIn .28s cubic-bezier(.32,.72,0,1) both;}
   @keyframes v4BillsIn{from{opacity:.35;transform:translate3d(16px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
   .v4-bills-search{flex:1;min-height:46px;padding:0 14px;border-radius:14px;background:var(--sur);border:1px solid var(--line-soft);color:var(--text);font-size:14px;}
   .v4-bills-search:focus{border-color:var(--mint);outline:none;}
@@ -2847,7 +2856,7 @@
      inferior. El halo mint se lee a través del velo 0,55 y parece que Guardar se
      «sobrepone» al diálogo (12/9). El z-index está bien; se apaga el brillo. */
   html.ask-open .v4-cta{box-shadow:none;}
-  .settings-push,.settings-slide{position:fixed;inset:0;z-index:70;background:var(--bg);max-width:520px;margin:0 auto;overflow-y:auto;
+  .settings-push,.settings-slide{position:fixed;inset:0;z-index:70;background:var(--bg);max-width:var(--col-hoja);margin:0 auto;overflow-y:auto;
     padding:calc(var(--safe-top) + 12px) 18px calc(24px + var(--safe-bottom));
     transform:translate3d(-100%,0,0);transition:transform .42s cubic-bezier(.32,.72,0,1),box-shadow .42s ease;will-change:transform;
     box-shadow:8px 0 32px rgba(0,0,0,.35);}
@@ -2892,7 +2901,7 @@
      11-app-main.js). Solo en pantalla ancha de verdad: el móvil en horizontal no tiene 521 de alto. */
   .mc-margen{display:none;}
   @media (min-width:521px) and (min-height:521px){
-    .mc-margen{display:block;position:fixed;top:0;bottom:0;width:calc(50% - 260px);z-index:0;touch-action:pan-y;
+    .mc-margen{display:block;position:fixed;top:0;bottom:0;width:calc(50% - var(--col) / 2);z-index:0;touch-action:pan-y;
       -webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;}
     .mc-margen-izq{left:0;}
     .mc-margen-der{right:0;}
@@ -2946,7 +2955,7 @@
      CRECE desde el avatar (origin = centro del avatar, vars --pp-* medidas en JS) hasta llenar la
      pantalla, mientras el fondo se desenfoca con la capa de backdrop-filter de al lado. Lo que se
      escala es el PERFIL, nunca el shell (scale/filter en el shell = huecos negros en WebView). */
-  .profile-pull{position:fixed;inset:0;z-index:72;max-width:520px;margin:0 auto;overflow-y:auto;
+  .profile-pull{position:fixed;inset:0;z-index:72;max-width:var(--col-hoja);margin:0 auto;overflow-y:auto;
     padding:calc(var(--safe-top) + 6px) 16px calc(28px + var(--safe-bottom));
     background:var(--bg);
     transform-origin:var(--pp-ox,44px) var(--pp-oy,64px);
@@ -2976,7 +2985,7 @@
      aunque la capa ya estaba a 0 y sin desenfoque (sonda del recorrido, run 47249671171). Oculta,
      el compositor la saca del pintado. El fundido se ve igual: la visibilidad cambia a los .45 s. */
   .profile-dim-layer{position:fixed;inset:0;z-index:71;background:rgba(8,28,20,.28);opacity:0;pointer-events:none;
-    visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;max-width:520px;margin:0 auto;}
+    visibility:hidden;transition:opacity .45s ease,visibility 0s linear .45s;max-width:var(--col);margin:0 auto;}
   .profile-dim-layer.on{opacity:1;pointer-events:none;visibility:visible;transition:opacity .45s ease,visibility 0s;}
   .profile-dim-layer.blurred{-webkit-backdrop-filter:blur(18px) saturate(1.15);backdrop-filter:blur(18px) saturate(1.15);}
   /* iOS: el desenfoque entra cuando el velo ya está quieto, no durante su fundido (08/12/2026).
@@ -3937,6 +3946,47 @@
   @keyframes updin{from{opacity:0;transform:translate(-50%,-10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastin{from{opacity:0;transform:translate(-50%,10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastsube{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
+
+  .v4-inicio-col,.v4-cartera-cols,.v4-cartera-cols>*{display:contents;}
+  /* ===== TABLETA (`mc-ancho`, 22/12/2026) =====
+     Las pestañas usan toda la pantalla con el contenido centrado (1040 px como mucho: más ancho, el
+     importe queda lejos de su nombre) y repartido en dos columnas. El margen va en el PADDING del
+     host y no en su caja, para que el scroll y los gestos lleguen a los bordes de la pantalla. */
+  html.mc-ancho .page,html.mc-ancho .page.page-scroll-host{
+    padding-left:max(28px,calc((100% - 1040px) / 2));padding-right:max(28px,calc((100% - 1040px) / 2));}
+  html.mc-ancho .botnav-row{max-width:600px;margin:0 auto;}
+  html.mc-ancho .v4-inicio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;}
+  html.mc-ancho .v4-inicio>*{grid-column:1/-1;}
+  html.mc-ancho .v4-inicio>.v4-inicio-col{display:block;grid-column:auto;min-width:0;}
+  html.mc-ancho .v4-goals{flex-direction:column;overflow:visible;margin:0;padding:0;
+    -webkit-mask-image:none;mask-image:none;}
+  html.mc-ancho .v4-goal{flex:none;align-self:stretch;}
+  /* Las dos columnas de Inicio arrancan a la misma altura que «Patrimonio neto». */
+  html.mc-ancho .v4-inicio-col>.v4-section:first-child{margin-top:0;}
+  /* Plan: cifra | tarjeta en el resumen, pestañas centradas y las secciones de dos en dos. La que se
+     queda sola en su fila (última impar) reparte SUS filas en dos, o el importe acababa a 700 px del
+     nombre. En `.rpt` la cabecera también es `section`, por eso allí la impar es la par. */
+  html.mc-ancho :is(.pr6-vistas,.rpt:not(.rpt-vacio)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;}
+  html.mc-ancho .pr6-vistas>*,html.mc-ancho .rpt:not(.rpt-vacio)>*{grid-column:1/-1;min-width:0;}
+  html.mc-ancho .pr6-vistas>section,html.mc-ancho .rpt:not(.rpt-vacio)>.rpt-sec{grid-column:auto;}
+  html.mc-ancho .pr6-vistas>section:last-of-type:nth-of-type(odd),html.mc-ancho .rpt:not(.rpt-vacio)>.rpt-sec:last-of-type:nth-of-type(even){grid-column:1/-1;}
+  html.mc-ancho .rpt>.rpt-sec{margin-top:8px;}
+  html.mc-ancho .pr6-vistas>.pr6-sec>.pr6-sec-h{min-height:44px;margin-bottom:0;}
+  html.mc-ancho :is(.pr6-flat .pr6-vista,.rpt-hero){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;align-items:start;}
+  html.mc-ancho :is(.pr6-flat .pr6-vista,.rpt-hero)>*{grid-column:1;}
+  html.mc-ancho :is(.pr6-flat .pr6-vista>.pr6-sum-h,.rpt-hero>.rpt-hh){grid-column:1/-1;}
+  html.mc-ancho :is(.pr6-flat .pr6-vista>.pr6-pills,.rpt-hero>.rpt-facts){grid-column:2;grid-row:2/span 2;margin-top:8px;}
+  html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd),
+  html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-fold>.pr6-fold-in{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;}
+  html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>:is(.pr6-sec-h,.pr6-fold,.pr6-more,.pr6-empty){grid-column:1/-1;}
+  html.mc-ancho .pr6-vistas>.pr6-sec:last-of-type:nth-of-type(odd)>.pr6-more{justify-self:center;}
+  html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:28px;}
+  html.mc-ancho .rpt>.rpt-sec:last-of-type:nth-of-type(even)>.rpt-list>:nth-child(2){border-top:0;}
+  /* Cartera: cuentas a la izquierda; bienes e inversiones, una debajo de otra, a la derecha. */
+  html.mc-ancho .v4-cartera-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;column-gap:28px;align-items:start;}
+  html.mc-ancho .v4-cartera-cols>*{display:block;grid-column:2;min-width:0;}
+  html.mc-ancho .v4-cartera-cols>[data-bloque="cuentas"]{grid-column:1;grid-row:1/span 2;}
+  html.mc-ancho .v4-legend:has(>.v4-legend-btn){display:flex;column-gap:28px;}
 
   /* SPLASH DE ENTRADA (#mc-load). Vive en el HTML, fuera de React: es LO ÚNICO que se ve
      mientras arranca el bundle, y hasta ahora era un emoji con «Cargando…» en la tipografía del

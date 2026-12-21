@@ -4978,9 +4978,10 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       ) }
     ].filter(function(i){ return i && i.el; });
       const byId={}; items.forEach(function(i){ byId[i.id]=i; });
-      return secOrderOf(state,"cartera",items.map(function(i){ return i.id; })).map(function(id){
-        return React.createElement(React.Fragment,{key:id},byId[id].el);
-      });
+      // Los envoltorios solo pintan caja en tableta (dos columnas, `mc-ancho`).
+      return React.createElement("div",{className:"v4-cartera-cols"},secOrderOf(state,"cartera",items.map(function(i){ return i.id; })).map(function(id){
+        return React.createElement("div",{key:id,"data-bloque":id},byId[id].el);
+      }));
     })(),
     altaManual&&React.createElement(AltaCuentaManual,{state:state,set:set,onClose:function(){ setAltaManual(false); }}),
     // La hija vive FUERA de los bloques: es un portal, no una sección, y meterla dentro la
