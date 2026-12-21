@@ -4,9 +4,19 @@ import { execFileSync } from "node:child_process";
 import { betaRevision, betaNotes, betaDelivery } from "../scripts/beta-revisions.mjs";
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 // En modo parallel (CI de beta <15 min, 3/12/2026): cada test monta su propio estado y en modo
 // normal el fichero entero iba a un solo worker y era el suelo de su trozo (ver E2E_PARALELOS).
 test.describe.configure({mode:"parallel"});
+// El arnés corre también contra el bundle SELLADO de la release (`APP_VERSION:"4.26.309.1"`,
+// minificado, sin espacio): con el literal 'APP_VERSION: "dev"' el replace no casaba y 15 de 93
+// fallaban solo ahí (21/12). Y con versión sellada, sembrar «dev» como vista abría Novedades
+// encima del panel; se siembra como vista la base del propio bundle.
+const SELLO_RE=/APP_VERSION:\s*"[^"]*"/;
+// El sellado también fija la CSP a las huellas de cada <script>: si la prueba reescribe el
+// bundle, se vuelve a sellar con la misma regla del CI o el navegador no ejecuta nada.
+const resellar=(orig,html)=>/'sha256-/.test(orig)?sellarCsp(html).html:html;
+const BUNDLE_VISTA=(()=>{const m=fs.readFileSync(new URL("../public/index.html",import.meta.url),"utf8").match(SELLO_RE);const v=m?m[0].split('"')[1]:"dev";return v==="dev"?"dev":v.split(".").slice(0,3).join(".");})();
 
 test("cola beta: una entrega mal formada permite reintentar sin bloquear la consulta",async({page})=>{
   await abrirRevisionBeta(page);
@@ -209,7 +219,7 @@ const historicalNotes=JSON.parse(execFileSync("git",["show","2c185104ef7b537e97f
 async function abrirRevisionBeta(page, lang, historical = false) {
   // La producción real no puede pisar los recibos sintéticos de una prueba histórica.
   await page.route("https://juanjoavila.github.io/Aely/**",route=>route.abort());
-  await seedLoggedInDashboard(page, lang?{settings:{autoPrices:false,theme:"green",lang:lang}}:{});
+  await seedLoggedInDashboard(page, Object.assign({__seenVersion:BUNDLE_VISTA},lang?{settings:{autoPrices:false,theme:"green",lang:lang}}:{}));
   await page.addInitScript(() => { localStorage.setItem("_mcChannel", "beta"); });
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
@@ -1375,8 +1385,8 @@ for(const lang of ["es","en","ca"])for(const mode of ["texto repetido","sin marc
   test("persistencia81 "+lang+" · A aprobada, B ajena, actualizar y reiniciar · "+mode,async({page})=>{
     const read=f=>fs.readFileSync(new URL("../"+f,import.meta.url),"utf8");
     const unrelated=text=>text.replace("function widgetCoveredEvents(","function betaAjena81(){ return 27; }\nfunction widgetCoveredEvents(")
-      .replace("    enabled(){ return !!sb; },","    betaAjena81(){ return 27; },\n    enabled(){ return !!sb; },")
-      .replace("name:sp.name, amount:useAmt","name:sp.name, amount:useAmt+1");
+      .replace(/enabled\(\)\{\s*return\s*!!sb;?\s*\},/,m=>"betaAjena81(){ return 27; },\n    "+m)
+      .replace(/name:sp\.name,\s*amount:useAmt/,m=>m+"+1");
     const changed=f=>unrelated(read(f));
     const id="inc-2909-02-inicio-natural",aBefore=betaRevision(id,read),aAfter=betaRevision(id,changed);
     expect(aAfter.codigo,"una entrega ajena mantiene las unidades de A").toBe(aBefore.codigo);
@@ -1394,7 +1404,7 @@ for(const lang of ["es","en","ca"])for(const mode of ["texto repetido","sin marc
     await page.addInitScript(()=>{localStorage.setItem("_mcChannel","beta");localStorage.setItem("_seenVersion","99.99.99");});
     await page.addInitScript(()=>{ if(localStorage.getItem("__betaNoCrypto")==="1"){const c=window.crypto;Object.defineProperty(window,"crypto",{value:{getRandomValues:c.getRandomValues.bind(c),randomUUID:c.randomUUID&&c.randomUUID.bind(c)},configurable:true});} });
     await page.route("**/release-notes.json*",route=>notesOffline?route.abort():route.fulfill({contentType:"application/json",body:JSON.stringify(catalogFor(notesStale?1:phase))}));
-    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:(phase?unrelated(html):html).replace(/var _rnSha="[0-9a-f]{64}";/,'var _rnSha="'+catalogSha(phase)+'";').replace("const REC_GRACE=3;",phase===2?"const REC_GRACE=4;":"const REC_GRACE=3;").replace('<head>','<head><script>localStorage.setItem("_seenVersion","9.9.'+(phase?"2":"1")+'");window.__e2eNewsSeenVersion="9.9.'+(phase?"2":"1")+'";</script>').replace('APP_VERSION: "dev"','APP_VERSION: "9.9.'+(phase?"2":"1")+'.'+(phase===2?"2":"1")+'"')}));
+    await page.route("**/",route=>route.fulfill({contentType:"text/html",body:resellar(html,(phase?unrelated(html):html).replace(/_rnSha="[0-9a-f]{64}"/,'_rnSha="'+catalogSha(phase)+'"').replace("const REC_GRACE=3;",phase===2?"const REC_GRACE=4;":"const REC_GRACE=3;").replace('<head>','<head><script>localStorage.setItem("_seenVersion","9.9.'+(phase?"2":"1")+'");window.__e2eNewsSeenVersion="9.9.'+(phase?"2":"1")+'";</script>').replace(SELLO_RE,'APP_VERSION: "9.9.'+(phase?"2":"1")+'.'+(phase===2?"2":"1")+'"'))}));
     const mount=async()=>{
       await expect(page.locator(".botnav")).toBeVisible({timeout:15_000});await page.waitForFunction(()=>!document.getElementById("mc-load"));await dismissNews(page);await expect(page.locator(".wn-panel")).toHaveCount(0);
       const head=await page.evaluate(()=>ensureReleaseNotes().then(arr=>({v:arr[0]&&arr[0].v,url:releaseNotesUrl(),version:CONFIG.APP_VERSION})));
