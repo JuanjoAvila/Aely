@@ -166,12 +166,20 @@ ${legacyReadWrite}
     int optInt(int i,int d){return i<data.size()&&data.get(i)instanceof Number?((Number)data.get(i)).intValue():d;}
     long optLong(int i,long d){return i<data.size()&&data.get(i)instanceof Number?((Number)data.get(i)).longValue():d;}
     String optString(int i,String d){return i<data.size()?String.valueOf(data.get(i)):d;}
+    Object get(int i){return data.get(i);}
     JSONArray optJSONArray(int i){return i<data.size()&&data.get(i)instanceof JSONArray?(JSONArray)data.get(i):null;}
     JSONObject optJSONObject(int i){return i<data.size()&&data.get(i)instanceof JSONObject?(JSONObject)data.get(i):null;}
     void put(JSONObject value){data.add(value);}
     void remove(int i){data.remove(i);}
     public String toString(){String key="array"+encoded.size();encoded.put(key,this);return key;}
   }
+  // #1106: la telemetría del widget escribe en la cola del keepalive de TR. Aquí solo hace falta
+  // que compile: el arnés mide la cifra del widget, no lo que se sube a app_events.
+  static class TrKeepalive {
+    static final Object LOCK=new Object(); static final String P_LOG="kaLog";
+    static String appendLog(String log,long t,String kind,String outcome,int http){return log;}
+  }
+  static class TrKeepaliveWorker { static final String PREFS="tr_bridge"; }
   static class Notif {
     static int idFor(String s){return s.hashCode();}
     static void show(Context c,String title,String body,int id,String... extra){}
@@ -564,7 +572,7 @@ ${transport}
 }`);
 const jdk=process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin'):'C:/Program Files/Android/Android Studio/jbr/bin';
 const probe=process.argv.find(a=>a.startsWith('--probe='));
-for(const [name,args] of [['javac',['-encoding','UTF-8','-d',dir,path.join(native,'WidgetSnapshotArbiter.java'),path.join(native,'WidgetPeriod.java'),path.join(dir,'WidgetNotificationTest.java'),path.join(dir,'LegacyWidgetSnapshotArbiter.java')]],['java',['-cp',dir,'com.micartera.app.WidgetNotificationTest',...(probe?[probe.slice(8)]:[])]]]) {
+for(const [name,args] of [['javac',['-encoding','UTF-8','-d',dir,path.join(native,'WidgetSnapshotArbiter.java'),path.join(native,'WidgetPeriod.java'),path.join(native,'WidgetDiag.java'),path.join(dir,'WidgetNotificationTest.java'),path.join(dir,'LegacyWidgetSnapshotArbiter.java')]],['java',['-cp',dir,'com.micartera.app.WidgetNotificationTest',...(probe?[probe.slice(8)]:[])]]]) {
  const executable=path.join(jdk,name+(process.platform==='win32'?'.exe':''));
  const r=spawnSync(fs.existsSync(executable)?executable:name,args,{encoding:'utf8',cwd:root});
  assert.equal(r.status,0,String(r.error||r.stderr||r.stdout)); process.stdout.write(r.stdout);
