@@ -2536,7 +2536,11 @@ function WhatsNew({onClose, showToast, set, state}){
   const [showOlder,setShowOlder]=useState(false);
   const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
-    React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
+    // «¡Entendido!» queda al final de una página larga y en iPad no hay botón de atrás. Su etiqueta
+    // no puede ser la de `wn_close`: habría dos botones con el mismo nombre.
+    React.createElement("div",{className:"wn-head"},
+      React.createElement("div",{className:"serif",style:{fontSize:25}}, "✨ "+t("wn_title")),
+      React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:onClose},"✕")),
     !notes.length && React.createElement(React.Fragment,null,
       React.createElement("div",{className:"hint"},t("notes_unavailable")),
       React.createElement(ReleaseNotesRetry,{onReady:function(arr){ setNotes(arr.slice()); if(arr.length)setOpenV(arr[0].v); }})),

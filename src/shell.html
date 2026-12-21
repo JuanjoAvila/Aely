@@ -3170,6 +3170,10 @@
     animation:wn-in .48s cubic-bezier(.32,.72,0,1) both;}
   @keyframes wn-in{from{transform:translate3d(0,12%,0);opacity:0;}to{transform:none;opacity:1;}}
   .wn-panel .wn-inner{max-width:480px;margin:0 auto;}
+  /* `top` negativo: el sticky se para en el padding del panel y dejaría pasar texto por encima,
+     también bajo la hora y la batería. Mismo truco que `.bf-foot`. */
+  .wn-panel .wn-head{position:sticky;top:calc(-1 * (var(--safe-top) + 18px));z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:calc(-1 * (var(--safe-top) + 18px)) -18px 4px;padding:calc(var(--safe-top) + 10px) 18px 8px;background:var(--bg);}
   .v4-mov .nm-title{font-weight:700;font-size:var(--fs-row-title);line-height:1.25;}
   /* Concepto del movimiento (mensaje del bizum / descripción del banco). Una sola línea con
      puntos suspensivos: el detalle completo está en la ficha, aquí solo hay que reconocerlo
