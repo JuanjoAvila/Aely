@@ -1,3 +1,15 @@
+## [4.26.310] — 2026-12-21 · Candidata de beta: piezas nativas de iPhone y iPad (reto 34) sobre la 4.26.309
+
+- **Por qué**: la app de iPhone/iPad no tenía las piezas nativas que Android ya da (guardar y compartir archivos, avisos, vibración). El reto 34 las trae; se rebasa sobre la 4.26.309 de beta (27 commits, sin conflictos) para que entre como una versión más y no como rama aparte.
+- **`MiCarteraPlugin` (exportar/compartir)**: informes y copia de datos por `UIActivityViewController`, con ancla de popover en iPad (sin ella el iPad cierra la app) y cola de exportaciones (`nextExport`); distingue cancelación de fallo para que cancelar no pinte un error.
+- **`LocalAlerts`**: avisos locales con `UNUserNotificationCenter` (vísperas de recibos `fuvy.receipt.*` en calendario civil gregoriano, conserva las vigentes, respeta el cupo de pendientes del sistema). Al tocar un aviso, `PendingGoto` guarda el destino aunque la página aún no exista y lo entrega con `gotoReady` (abre la ficha de Plan).
+- **`AelyHaptics`**: pulsos y ondas con Core Haptics (`HapticPlan`), mismos patrones que Android y límites comprobados. El iPad no tiene motor háptico (`supportsHaptics` falso): por eso la nota de versión dice que vibra en el iPhone, no en el iPad.
+- **`FuvyViewController`**: subclase de `CAPBridgeViewController` que en `capacitorDidLoad` instala los avisos y registra los plugins locales con `registerPluginInstance`. Los plugins propios de la app no se autodescubren como los de npm, y Capacitor puede montar su router después de `didFinishLaunching`.
+- **Puentes de `scripts/minify-html.mjs`**: `ReactDOM.createPortal`, `Promise.resolve`, `JSON.stringify`, `JSON.parse` y `Object.prototype.hasOwnProperty.call` pasan por funciones puente (`_RcP`, `_Pr`, `_Js`, `_Jp`, `_has`, solo si el nombre está libre) que llaman al método en cada uso con `.apply`, sin capturarlo al arrancar, para que el código de iOS quepa en el presupuesto gzip. **Cambian el bundle de Android y web** (sin cambio visible); `minifyIdentifiers` sigue apagado.
+- **XCTest `ReceiptTests`**: vuelta del banco, destinos en arranque en frío, entrada y ondas hápticas, vísperas, fechas civiles, cupo, reemplazo y años bisiestos; corre en `ios-build.yml` (macos-26, Xcode 26). Contrato del puente en `tests/ios-nativa.test.mjs`.
+- **Pendiente (ronda 2)**: guarda de un solo disparo en `MiCarteraPlugin.swift` entre `nextExport` y `completionWithItemsHandler`, para que el cierre del panel no pueda avanzar la cola dos veces.
+- Sin APK nueva: `versionCode` sigue en la 70. La app de iPhone/iPad sigue fuera de la App Store (Apple ID gratuito).
+
 ## [4.26.309] — 2026-12-20 · Candidata de beta: categoría Belleza, más reglas de categoría y la hoja del presupuesto dice lo apartado
 
 - **Por qué**: peticiones del 20/12 («nueva categoría belleza… añade todas las que se me olviden», «y mascotas») y el «subí a 1.600 y sigue en 1.310» del presupuesto.

@@ -1,5 +1,49 @@
 [
  {
+  "v": "4.26.310",
+  "d": "2026-12-21",
+  "t": {
+   "es": "En iPhone y iPad la app ya guarda y comparte archivos y avisa con notificaciones",
+   "en": "On iPhone and iPad the app now saves and shares files and sends notifications",
+   "ca": "A l’iPhone i l’iPad l’app ja desa i comparteix fitxers i avisa amb notificacions"
+  },
+  "items": {
+   "es": [
+    "En iPhone y iPad ya se pueden guardar y compartir los informes y la copia de tus datos, igual que en Android.",
+    "En iPhone y iPad la app avisa con notificaciones, por ejemplo la víspera de un recibo, y al tocar el aviso se abre donde toca.",
+    "En el iPhone la app vibra al tocar y deslizar, como la de Android.",
+    "En Android y en la web todo sigue igual."
+   ],
+   "en": [
+    "On iPhone and iPad you can now save and share reports and the copy of your data, just like on Android.",
+    "On iPhone and iPad the app sends notifications, for example the day before a bill, and tapping one opens the right place.",
+    "On iPhone the app vibrates when you tap and swipe, like the Android one.",
+    "On Android and on the web everything stays the same."
+   ],
+   "ca": [
+    "A l’iPhone i l’iPad ja es poden desar i compartir els informes i la còpia de les teves dades, igual que a Android.",
+    "A l’iPhone i l’iPad l’app avisa amb notificacions, per exemple la vigília d’un rebut, i en tocar l’avís s’obre on toca.",
+    "A l’iPhone l’app vibra en tocar i lliscar, com la d’Android.",
+    "A Android i al web tot segueix igual."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En el iPad, Ajustes > Exportar mis datos. BIEN: se abre Compartir y puedes guardar el archivo o mandarlo; si cancelas, no pasa nada raro. MAL: no se abre o la app se cierra.",
+    "En el iPad, con un recibo que vence mañana, cierra la app. BIEN: llega el aviso y al tocarlo se abre el recibo en Plan. MAL: no avisa o abre otra pantalla."
+   ],
+   "en": [
+    "On the iPad, Settings > Export my data. RIGHT: Share opens and you can save or send the file; cancelling does nothing odd. WRONG: it does not open or the app closes.",
+    "On the iPad, with a bill due tomorrow, close the app. RIGHT: the notification arrives and tapping it opens the bill in Plan. WRONG: no notification or it opens another screen."
+   ],
+   "ca": [
+    "A l’iPad, Ajustos > Exporta les meves dades. BÉ: s’obre Compartir i pots desar el fitxer o enviar-lo; si cancel·les, no passa res estrany. MALAMENT: no s’obre o l’app es tanca.",
+    "A l’iPad, amb un rebut que venç demà, tanca l’app. BÉ: arriba l’avís i en tocar-lo s’obre el rebut a Pla. MALAMENT: no avisa o obre una altra pantalla."
+   ]
+  }
+ },
+ {
   "v": "4.26.309",
   "d": "2026-12-20",
   "t": {
