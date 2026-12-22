@@ -38,7 +38,9 @@ test("En el banco de pruebas, bajar el límite enseña la despensa y la cartera 
   await expect(franja.locator(".desp-t")).toHaveText(/^Te he guardado 430\s€$/, { timeout: 15_000 });
   await franja.locator(".btn").tap();
   await expect(page.getByTestId("despensa-deshacer")).toContainText(/^430\s€ más para gastar/, { timeout: 8000 });
-  await expect(page.locator(".page-live .v4-card.desp:not([data-despensa])").getByTestId("inicio-despensa")).toHaveText(/^500\s€ \+ 430\s€ de la despensa$/);
+  const tarjeta = page.locator(".page-live .v4-card.desp:not([data-despensa])");
+  await expect(tarjeta.locator(".serif")).toHaveText(/^430\s€$/);
+  await expect(tarjeta.getByTestId("inicio-despensa")).toHaveText("Con lo de la despensa");
   expect(await page.evaluate(() => mcStateKey())).toBe("micartera_sandbox");
   expect(await real()).toEqual(antes);
 });

@@ -29,16 +29,21 @@ const baja = async (page, y) => {
   await page.waitForTimeout(250);
 };
 const franja = async (page) => PNG.sync.read(await page.screenshot({ clip: { x: 0, y: 0, width: page.viewportSize().width, height: ALTO - 1 } }));
-// La mayor diferencia de un canal entre dos franjas.
-const difiere = (a, b) => { let m = 0; for (let i = 0; i < a.data.length; i++) m = Math.max(m, Math.abs(a.data[i] - b.data[i])); return m; };
+// La mayor diferencia de un canal entre dos franjas. Sin las dos columnas físicas de cada borde: a 2,625 de densidad la última
+// cae a medio píxel y el lavado de temporada sale ahí unos niveles distinto aunque sea el mismo.
+const difiere = (a, b) => { let m = 0; for (let i = 0; i < a.data.length; i++) { const x = (i >> 2) % a.width; if (x > 1 && x < a.width - 2) m = Math.max(m, Math.abs(a.data[i] - b.data[i])); } return m; };
 const pon = (page, k, v) => page.evaluate(([k, v]) => document.documentElement.setAttribute(k, v), [k, v]);
 
 async function compara(page, atributo, valores) {
   const mal = [];
+  // Lo que hay que bajar para que la ardilla quede dentro de la franja: con 30 px aún no ha llegado.
+  await baja(page, 0);
+  const dentro = await page.locator(".page-scroll-host .v4-inicio-head").evaluate((el) => Math.round(el.getBoundingClientRect().top)) - 5;
+  expect(dentro).toBeGreaterThan(30);
   for (const v of valores) {
     await pon(page, atributo, v);
     await baja(page, 0); const arriba = await franja(page);
-    for (const y of [30, 60]) {
+    for (const y of [30, dentro]) {
       await baja(page, y); const d = difiere(arriba, await franja(page));
       if (d > 4) mal.push(`${v} a ${y}: ${d}`);
     }
@@ -47,7 +52,7 @@ async function compara(page, atributo, valores) {
   // Control: sin el fondo, la misma medida ve el saludo y la ardilla ahí debajo.
   await baja(page, 0); const arriba = await franja(page);
   await page.addStyleTag({ content: ".page::before{display:none!important}" });
-  await baja(page, 30); expect(difiere(arriba, await franja(page))).toBeGreaterThan(40);
+  await baja(page, dentro); expect(difiere(arriba, await franja(page))).toBeGreaterThan(40);
 }
 
 test("con la página bajada, bajo la barra de estado solo hay fondo, en los cinco temas", async ({ page }) => {
