@@ -1417,12 +1417,16 @@ function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
    tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
    «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
-   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
+   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2).
+   Con plazo, un mes anterior al ancla no tiene cuota: «Mi ciclo» toca dos meses de calendario y, al llegar el
+   día 1 del mes de la primera, apartaba también la del mes de antes (auditoría 22/12/2026, H4). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
+  if(!d||!d.monthly||d.months==null) return debtActive(d);
   const ym=y*12+(m-1);
-  return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
+  if(ym<anchor&&typeof d.asOf==="number") return false;   // sin ancla guardada, `anchor` es hoy y no dice cuándo empezó
+  if(anchor<=ymNow()) return debtActive(d);
+  return ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
    desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
@@ -1431,19 +1435,55 @@ function debtActiveIn(d, y, m){
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
 function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
+/* ¿Salió del banco la cuota del mes (y, m 1-12)? Para el saldo estimado manda el calendario de la deuda, no si
+   sigue viva HOY (auditoría de dinero 22/12/2026, H5): con `debtActive`, pagada la última cuota el saldo de la
+   cuenta subía de golpe lo que costaba, y al cerrar el mes anterior a una compra a plazos se restaba una cuota
+   que aún no existía. Liquidarla o archivarla no devuelve lo ya cobrado. Sin plazo, antes del ancla no se sabe
+   cómo iba la deuda: como siempre. */
+function debtCobradaEn(d, y, m){
+  if(!d||!d.monthly) return false;
+  const k=typeof d.asOf==="number"?y*12+(m-1)-d.asOf:null;
+  if(k==null||(k<0&&d.months==null)) return debtActive(d);
+  return k>=0 && (d.months==null||k<d.months) && debtBalanceAfter(d,k)>0.005;
+}
+/* LA ÚLTIMA CUOTA, SI LA LECTURA YA LA TRAÍA (revisión de H5, 22/12/2026). Hasta esta versión, leer o teclear
+   el saldo pasada la última cuota lo anclaba SIN restarla: la deuda ya no estaba viva. Esos `value` siguen
+   guardados, y otro móvil sin actualizar los sigue escribiendo: con 1.725 en el banco se pintaban 1.550 hasta
+   la lectura siguiente, y en una cuenta a mano para siempre. No se migra nada: la hora de la lectura dice si
+   la cuota iba dentro, y al anclar se sigue la misma regla. Así `value` significa lo mismo en las dos versiones. */
+function lecturaDelAncla(a){
+  const ms=function(v){ const t=Date.parse(v); return isFinite(t)?t:0; };
+  return a?Math.max(ms(a.anclaReglas&&a.anclaReglas.t), ms(a.saldoLeidoAt), ms(a.balanceAt)):0;
+}
+function ultimaCuotaLeida(s, ent, y, m, leida){
+  if(!(leida>0)) return 0;
+  const p=madridYmdParts(leida);
+  if(p.y!==y||p.m!==m) return 0;
+  return (s.debts||[]).reduce(function(x,d){
+    if(!d||d.months==null||(d.account||"sabadell")!==ent||!debtCobradaEn(d,y,m)||debtChargeDay(d,y,m,s)>p.d) return x;
+    return debtBalanceAfter(d, y*12+(m-1)-d.asOf+1)>0.005 ? x : x+debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m);
+  },0);
+}
+// El neto `pn` con el que se pintó la cuenta, pasado al de anclarla AHORA (saldo tecleado o leído por el puente de TR).
+function netoAlAnclar(s, a, pn){
+  if(!llevaNetoDeBanco(s.accounts, a)) return pn;
+  const h=new Date(), y=h.getFullYear(), m=h.getMonth()+1;
+  return pn + ultimaCuotaLeida(s,a.ent,y,m,+h) - ultimaCuotaLeida(s,a.ent,y,m,lecturaDelAncla(a));
+}
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
 // que salen +traspasos que le llegan de otro banco tuyo (`flowAbonaEn`, 08).
 // todayLim null = mes cerrado (cuentan todos); número = solo los YA ocurridos (día <= todayLim, regla isPaidIn).
-function monthNetForAccount(s, ent, y, m, t){
+// `leida` (ms) = hora de la lectura que se está anclando; sin ella, la del ancla guardada (`ultimaCuotaLeida`).
+function monthNetForAccount(s, ent, y, m, t, leida){
   const closed=(t==null);
   const hit=function(d){ return closed ? true : (d!=null && d<=t); };
   const bp=fixedSaldoBp(s,y,m,t);
   let net=0;
   // El recibo, con la regla compartida con «¿Te llega?» (`fixedRestaDelSaldo`).
   (s.fixed||[]).forEach(function(e){ if(accOf(e)===ent && fixedRestaDelSaldo(s,e,y,m,t,bp)) net -= occAmountIn(e,m,y); });
-  (s.debts||[]).forEach(function(d){ if(debtActive(d) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
+  (s.debts||[]).forEach(function(d){ if(debtCobradaEn(d,y,m) && (d.account||"sabadell")===ent && hit(debtChargeDay(d,y,m,s))) net -= debtCuotaIn(d,y,m) + debtBalloonIn(d,y,m); });
   (s.oneoffs||[]).forEach(function(o){ if(oneoffOccurs(o,y,m) && (o.account||"sabadell")===ent && (o.amount||0)!==0 && hit(o.day!=null?o.day:null)) net -= o.amount; });
   // El traspaso sale el día previsto; al destino llega ese día, o antes si su banco ya lo trajo.
   (s.flows||[]).forEach(function(f){
@@ -1455,6 +1495,6 @@ function monthNetForAccount(s, ent, y, m, t){
       if(flowAbonaEn(s,f,y,m)===ent && hit(dd)) net += (f.amount||0);
     }
   });
-  return net;
+  return net + ultimaCuotaLeida(s,ent,y,m, leida!=null?leida:lecturaDelAncla(cuentaDelNetoDeBanco(s.accounts,ent)));
 }
 

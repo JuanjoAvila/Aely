@@ -272,7 +272,7 @@ function rptPie(principal,onEditar,onEliminar){
 function RptDeudaFicha({d,state,set,r,h,onClose}){
   const bal=debtBalance(d), orig=d.original||bal, paid=Math.max(0,orig-bal), pct=Math.min(100,orig>0?paid/orig*100:0);
   const li=debtLeftInfo(d), hoy=madridYmdParts(Date.now());
-  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.c:repCts(d.monthly);
+  const fila=r.deudas.find(function(x){ return x.id===d.id; }), cuota=fila?fila.una||fila.c:repCts(d.monthly);
   const e=useMemo(function(){ return deudasEscalera(state); },[state.debts,state.fixed,state.expenses,state.deleted]);
   const paso=e.pasos.find(function(x){ return x.id===d.id; });
   const day=cleanDay(dayOf(d)), desc=d.monthly>0?deudaDescuentoMes(state,d,hoy.y,hoy.m,hoy.d):null;
@@ -378,7 +378,7 @@ function RptDeudasVista({state,r,visibles,archivadas,h,total,showArchive,setShow
     else sub=tipo==="hecha"?(day?tf("rpt_d_dia_acaba",{d:day,m:fin!=null?rptMes(fin):"—"}):rptFinTexto(fin,li&&li.n)):(fin!=null?rptFinTexto(fin,li&&li.n):(li?tf("db_left_count",{n:li.n,tot:li.tot}):""));
     if(tipo==="hecha") l=React.createElement("div",{style:{display:"grid",placeItems:"center",color:"var(--mint-ink,var(--mint))"}},rptIcon("check",22));
     else l=rptDia(day==null?"—":String(day).padStart(2,"0"),day==null?t("rpt_d_dia"):monthShort(mesFila).toLowerCase());
-    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial?x.faltaC:x.c;
+    const importe=!x?repCts(d.monthly):tipo==="hecha"?x.pagadoC:x.parcial||x.una?x.faltaC:x.c;
     return React.createElement(RptFila,{key:d.id,nombre:d.name,punto:React.createElement(PlanConflictDot,{record:planSyncConflict(state,"debts",d.id)}),l:l,sub:sub,subCls:subCls,subTest:subTest,am:rptC(importe),amCls:amCls,onClick:function(){ h.abrir(d); },attrs:{"data-debt-id":d.id,"data-act":"debt-open"}});
   };
   // Cada lista en SU tarjeta, como «Por pagar» de Recibos: borde, fondo propio, filas con línea fina y, a la derecha de la
