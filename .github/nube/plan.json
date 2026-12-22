@@ -1,0 +1,7 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/inicio-barra-estado.spec.mjs",
+  "e2e/despensa-banco-pruebas.spec.mjs"
+ ]
+}
