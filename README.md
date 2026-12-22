@@ -187,7 +187,8 @@ mi-cartera/
 │   ├── build-app.mjs       # Ensambla src/ → public/index.html
 │   ├── run-tests.mjs       # build + unit + Deno + E2E; tiempos por etapa en test-results/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
-│   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/) e imprime sus <link>
+│   ├── ardilla.mjs         # La ardilla de la pantalla de carga web y del arranque de Android, del mismo maestro (scripts/recursos/ardilla.svg)
+│   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/), lisas en #0B140F, e imprime sus <link>
 │   └── stamp-version.mjs
 ├── tests/state-merge-3way.test.mjs · tests/sondeo-estado.test.mjs · e2e/dos-moviles-convergen.spec.mjs # Dos móviles con la misma cuenta: fusión a tres vías del estado, sondeo de la revisión y el recorrido entero
 ├── tests/ingest-atajos-ios.test.mjs · e2e/ingest-url-pwa.spec.mjs # Atajos de iOS: contrato con el handler real de ingest y la fila de Ajustes que copia la URL en la PWA
@@ -217,7 +218,7 @@ npm run test:e2e                  # solo Playwright
 
 **Sentry en prod:** secret `SENTRY_DSN` en GitHub Actions (inyectado al deploy) — [docs/SENTRY.md](docs/SENTRY.md).  
 **Categorías:** diccionario amplio de keywords (incluye impuestos/multas) + lo que aprende de cada corrección, también con el comercio escrito distinto — [docs/CATEGORIZE.md](docs/CATEGORIZE.md). Sin IA de pago desde el 19/11/2026 (la Edge `categorize` sigue desplegada, sin uso).
-**Pregúntame:** guía local y offline para presupuesto, recibos, cuentas y uso de la app. También entiende órdenes («el cargo de 25 es la piscina») y pide un «Sí» antes de cambiar nada. La interpretación con OpenAI es opcional, requiere consentimiento y permanece apagada hasta configurar el backend — [brief y límites](docs/briefs/asistente-hibrido-2026-09-16.md).
+**Pregúntame:** se abre con la ardilla de la cabecera de Inicio (un globito la presenta la primera vez); es una guía local y offline para presupuesto, recibos, cuentas y uso de la app. También entiende órdenes («el cargo de 25 es la piscina») y pide un «Sí» antes de cambiar nada. La interpretación con OpenAI es opcional, requiere consentimiento y permanece apagada hasta configurar el backend — [brief y límites](docs/briefs/asistente-hibrido-2026-09-16.md).
 
 ```bash
 # (opcional, local) sellar versión del SW manualmente

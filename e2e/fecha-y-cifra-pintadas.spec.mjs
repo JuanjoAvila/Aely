@@ -50,7 +50,7 @@ for (const [lang, pregunta, resto] of [
   test("Pregúntame dice la misma cifra que Inicio · " + lang, async ({ page }) => {
     await abre(page, lang);
     await expect(page.locator(".page-scroll-host, body").first()).toContainText(resto);
-    await page.locator(".aely-help-entry-mini").first().click();
+    await page.locator(".ardilla").first().click();
     const hoja = page.getByRole("dialog");
     await hoja.locator("input,textarea").first().fill(pregunta);
     await hoja.locator(".aely-help-send").click();
@@ -70,7 +70,7 @@ for (const [lang, pregunta, dice] of [
   test("Pregúntame dice «—» y por qué si el total de recibos no es un número · " + lang, async ({ page }) => {
     await abre(page, lang);
     await page.evaluate(() => { window.pendingBillsSummary = () => ({ count: 2, total: NaN }); });
-    await page.locator(".aely-help-entry-mini").first().click();
+    await page.locator(".ardilla").first().click();
     const hoja = page.getByRole("dialog");
     await hoja.locator("input,textarea").first().fill(pregunta);
     await hoja.locator(".aely-help-send").click();
@@ -92,7 +92,7 @@ for (const [lang, pregunta, dice] of [
       const real = window.dashboardBudgetStats;
       window.dashboardBudgetStats = (...a) => ({ ...real(...a), remaining: NaN });
     });
-    await page.locator(".aely-help-entry-mini").first().click();
+    await page.locator(".ardilla").first().click();
     const hoja = page.getByRole("dialog");
     await hoja.locator("input,textarea").first().fill(pregunta);
     await hoja.locator(".aely-help-send").click();

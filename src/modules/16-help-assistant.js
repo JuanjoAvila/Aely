@@ -172,14 +172,14 @@ function helpSnap(state, totals){
     sinLeer:totals.sinLeer
   };
 }
-function helpOpenDetail(state, totals, opts){
-  state=state||{}; opts=opts||{};
+function helpOpenDetail(state, totals, onConsent){
+  state=state||{};
   return {
     simple:!!(state.settings&&state.settings.simpleMode),
     hasCash:(state.accounts||[]).some(function(a){ return typeof isEfectivoEnt==="function"?isEfectivoEnt(a):a.ent==="efectivo"; }),
     helpAiOk:!!(state.settings&&state.settings.helpAiOk),
     helpAiAsked:!!(state.settings&&state.settings.helpAiAsked),
-    onConsent:typeof opts.onConsent==="function"?opts.onConsent:null,
+    onConsent:onConsent,
     snap:helpSnap(state, totals)
   };
 }
@@ -498,6 +498,25 @@ function HelpAssistant({onClose,onAction,onConsent,online,signedIn,simple,hidden
   );
 }
 
+/* El botón de Inicio que abre «Pregúntame». Dentro va la figura de la pantalla de carga (`#mc-load`, shell.html),
+   pieza por pieza: la voltereta acaba justo encima de esta y public/ardilla.js las mueve por su clase. */
+function ArdillaBoton({onClick}){
+  const ref=React.useRef(null);
+  React.useEffect(function(){
+    let fin=null;
+    const vive=function(){ if(!fin&&window.mcArdilla) fin=mcArdilla.vive(ref.current); };
+    vive();
+    window.addEventListener("mc-ardilla",vive); // el motor va en su fichero y puede llegar después que el botón
+    return function(){ window.removeEventListener("mc-ardilla",vive); if(fin) fin(); };
+  },[]);
+  return React.createElement("button",{ref:ref,className:"ardilla","aria-label":t("help_title"),onClick:onClick},
+    React.createElement("span",{className:"ard"}, React.createElement("span",{className:"ard-salto"},
+      React.createElement("span",{className:"ard-hueco"}, React.createElement("span",{className:"ard-cola"}, React.createElement("span",{className:"ard-mece"},
+        React.createElement("img",{alt:"",decoding:"sync",src:"ardilla-cola.webp"})))),
+      React.createElement("img",{className:"ard-cuerpo",alt:"",decoding:"sync",src:"ardilla-cuerpo.webp"}),
+      React.createElement("i",{className:"ard-ojo"}))));
+}
+
 function HelpHost(){
   const [open,setOpen]=React.useState(false);
   const [ctx,setCtx]=React.useState({simple:false,hiddenTabs:[],hasCash:true,snap:{},helpAiOk:false,helpAiAsked:false,onConsent:null});
@@ -590,15 +609,14 @@ function HelpHost(){
     setOpen(false);
     requestAnimationFrame(function(){ if(el&&document.contains(el)&&el.focus) el.focus({preventScroll:true}); });
   };
-  return React.createElement(HelpAssistant,{
+  // `ctx` ya viene saneado de `onOpen`: no se repasa otra vez al pintar.
+  return React.createElement(HelpAssistant,Object.assign({},ctx,{
     onClose:closeAndRestore,
     online:online, signedIn:signedIn,
-    simple:!!ctx.simple, hiddenTabs:ctx.hiddenTabs||[], hasCash:!!ctx.hasCash,
-    snap:ctx.snap||{}, helpAiOk:!!ctx.helpAiOk, helpAiAsked:!!ctx.helpAiAsked, onConsent:ctx.onConsent,
     onAction:function(id){
       if(!Object.prototype.hasOwnProperty.call(HELP_ACTION_LABELS,id)) return;
       var overlay=id==="banks"||id==="history"||id==="settings";
       afterClose(function(){ navigate(id); }, overlay);
     }
-  });
+  }));
 }

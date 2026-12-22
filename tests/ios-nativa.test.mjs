@@ -267,6 +267,19 @@ assert.match(swift,/var exports = ExportQueue<CAPPluginCall>\(\)/);
 assert.match(swift,/let closing = SingleClose\(\)\n\s+sheet\.completionWithItemsHandler = [^\n]+ in\n(?:\s+\/\/[^\n]*\n)*\s+guard closing\.begin\(\) else \{ return \}\n/);
 assert.match(read(ios+"ExportQueue.swift"),/guard !items\.isEmpty else \{ return false \}\n\s+items\.removeFirst\(\)/);
 const workflow=read(".github/workflows/ios-build.yml");
+{
+  // `cap sync` escribe el Podfile para los pods del lock: con otra versión, el runner mezcla dos Capacitor.
+  const {packages}=JSON.parse(read("package-lock.json"));
+  const version=packages["node_modules/@capacitor/ios"].version;
+  for(const name of ["core","android"])
+    assert.equal(packages["node_modules/@capacitor/"+name].version,version,"@capacitor/"+name+" distinto de @capacitor/ios");
+  for(const [file,text] of [["ios-build.yml",workflow],["NATIVO.md",read("docs/ios/NATIVO.md")]]){
+    const syncs=text.split("\n").filter(line=>/\bcap sync\b/.test(line)&&/\bnpx\b/.test(line));
+    assert.ok(syncs.length,file+" sin cap sync");
+    for(const line of syncs)
+      assert.equal(line.match(/@capacitor\/cli@(\S+) cap sync ios/)?.[1],version,file+": cap sync con otra versión que @capacitor/ios");
+  }
+}
 const ci=slice(workflow,"- name: XCTest","- name: Comprimir App.app");
 assert.ok(ci.includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
 const scheme=read("ios/App/App.xcodeproj/xcshareddata/xcschemes/ReceiptTests.xcscheme");
@@ -653,4 +666,34 @@ for(const platform of ["ios","android","web"]){
   const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
   assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
 }
-console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
+// La subida a la App Store rechaza el icono normal con alfa: que salte aquí y no el día de publicar.
+{
+  const dir=ios+"Assets.xcassets/AppIcon.appiconset/";
+  // Tipo de color de la cabecera PNG: 0 gris, 2 RGB sin alfa, 6 RGB con alfa.
+  const iconos=[["normal","icono-1024.png",2],["dark","icono-1024-oscuro.png",6],["tinted","icono-1024-tintado.png",0]];
+  const {images}=JSON.parse(read(dir+"Contents.json"));
+  assert.deepEqual(images.map(i=>[i.appearances?.[0].value||"normal",i.filename]),iconos.map(i=>i.slice(0,2)));
+  for(const i of images){
+    assert.deepEqual([i.idiom,i.platform,i.size],["universal","ios","1024x1024"]);
+    if(i.appearances) assert.deepEqual(i.appearances.map(a=>a.appearance),["luminosity"]);
+  }
+  assert.deepEqual(readdirSync(dir).sort(),["Contents.json",...iconos.map(i=>i[1])].sort(),"icono de más o de menos");
+  for(const [,file,color] of iconos){
+    const png=readFileSync(dir+file);
+    assert.equal(png.toString("latin1",1,4),"PNG",file);
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[1024,1024,color],file);
+    if(color!==6) assert.equal(png.indexOf("tRNS"),-1,file+" con transparencia");
+  }
+  assert.equal(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g).length,2);
+}
+// Arranque del sistema liso y del color de la carga web: la ardilla sale en ella de un salto y, si ya
+// estuviera pintada aquí, se apagaría y volvería a entrar (22/12/2026).
+{
+  const launch=read(ios+"Base.lproj/LaunchScreen.storyboard");
+  const color=launch.match(/<color key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/);
+  assert.deepEqual(color?.slice(1).map(v=>Math.round(v*255)),[0x0B,0x14,0x0F],"fondo del storyboard");
+  assert.doesNotMatch(launch,/<subviews>|<image /,"el arranque no lleva dibujo");
+  assert.ok(!readdirSync(ios+"Assets.xcassets").includes("Splash.imageset"),"imagen de arranque que ya nadie usa");
+  assert.equal(JSON.parse(read("capacitor.config.json")).ios.backgroundColor,"#0B140F","WebView antes de pintar la web");
+}
+console.log("ios-nativa · puente, calendario, exportación, banco, plataforma, proyecto, icono y arranque OK");

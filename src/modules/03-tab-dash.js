@@ -333,6 +333,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     return first.charAt(0).toUpperCase()+first.slice(1);
   })();
   const initials=avatarIniciales(profileOf(state).fullName||nameGuess, "");
+  const ajusta=function(p){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,p)}); }); };
+  /* El globito de la ardilla: solo la primera vez, con la pantalla de carga fuera y la guía inicial
+     acabada. Se da por visto al tocarlo y no al salir: abrir la app no debe escribir en la cartera. */
+  const globito=splashGone && bootReady && state.tourSeen && !(state.settings||{}).globito;
 
   const seriesToday=netWorthDay();
   // Sólo un cambio financiero o de día justifica volver a recorrer el histórico
@@ -476,19 +480,19 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
 
   return React.createElement("div",{className:"v4-screen v4-inicio",onAnimationStart:mcInicioFillHaptic},
     React.createElement("div",{className:"v4-inicio-head rise"},
-      React.createElement("div",null,
+      React.createElement("div",{style:{flex:1}},
         React.createElement("div",{className:"v4-inicio-date"}, new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"})),
         React.createElement("div",{className:"v4-inicio-hi"}, greetName?tf("v4_hola",{n:greetName}):t("v4_hola_anon"))
       ),
-      React.createElement("div",{className:"aely-help-head-actions"},
-        React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
-          try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
-            onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
-          })})); }catch(e){}
-        }}, "?"),
-        React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
-          onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
-      )
+      React.createElement(ArdillaBoton,{onClick:function(){
+        if(globito) ajusta({globito:true});
+        try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, function(ok){
+          ajusta({helpAiOk:!!ok,helpAiAsked:true});
+        })})); }catch(e){}
+      }}),
+      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
+      React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
+        onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
     React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),

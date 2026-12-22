@@ -424,7 +424,11 @@ export async function seedLoggedInDashboard(page, overrides = {}) {
       trAnchor: new Date().toISOString().slice(0, 7),
     };
     if (!seedOnce || !sessionStorage.getItem("_e2eSeeded")) {
-      localStorage.setItem("micartera_v3", JSON.stringify(Object.assign(base, overrides)));
+      const estado = Object.assign(base, overrides);
+      // El globito de la ardilla sale la primera vez que se ve Inicio: quien no lo prueba lo trae ya
+      // visto, también si siembra sus propios ajustes. Para verlo: `settings: { globito: false }`.
+      estado.settings = Object.assign({ globito: true }, estado.settings);
+      localStorage.setItem("micartera_v3", JSON.stringify(estado));
       if (seedOnce) sessionStorage.setItem("_e2eSeeded", "1");
     }
     localStorage.setItem("_seenVersion", seenVersion);

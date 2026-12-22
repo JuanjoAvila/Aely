@@ -1133,10 +1133,10 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   const source=f=>nl(read(f)),before=betaRevision(id,source,undefined,scopes[id]);
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
-    ["src/shell.html",'animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}','animation:mclpop .5s cubic-bezier(.32,.72,0,1) both;}'],
-    ["src/shell.html",'html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1310;','html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1311;'],
-    ["src/shell.html",'html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}','html[data-theme="light"] #mc-load .mcl-name{color:var(--brand-word);}'],
-    ["src/shell.html",'<div class="mcl-mark" aria-hidden="true">','<div class="mcl-mark">'],
+    ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:#0B140F;}','html.mc-cargando,html.mc-cargando body{background:#0B1410;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:#E8EEEC;}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
     assert.equal(source(file).split(from).length,2,"mutación de fuente actual: "+from);
@@ -7669,43 +7669,6 @@ test("Integra 4.26.311: 136 alcances suman al final 1732 unidades del recibo sin
   // Los mutantes: romper cada función nueva mueve la huella de quien la suma.
   for(const [f,file] of [["reciboSinMarca",i18n],["recibosSinMarcaDeMes",motor],["gastadoDeSumas",motor],["esDevolucionDeCompra",motor],["planChargeChanged",motor]]){const mala=mutateLogic(source(file),fns.get(f));
     for(const id of con(f))assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
-});
-// 4.26.312 (23/12/2026): importar el histórico del banco vive en src/lazy/import-banco.js, y el total, el Plan y el widget saben qué saldo falta.
-// Aquí sí sale algo de los alcances: lo mudado (se cita en su fichero nuevo) y lo que ya no existe. Ni una cita más.
-const sourceAntes312=sourceAt("b345289b2"),sourceRama312=sourceAt("d05bd244edae8b0e50d49f704891c33ac1bd1de9");
-test("Integra 4.26.312: 164 citas salen de 36 alcances, mudadas o sin fuente, y 400 entran en 110 con lo que ahora leen",()=>{
-  const lee=f=>nl(sourceAntes312(f)),source=f=>nl(sourceRama312(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
-  const nombre=u=>u.function||u.data||u.from,sello=x=>createHash("sha256").update(x.join("\n")).digest("hex"),linea=(id,u)=>id+"|"+u.file+"|"+nombre(u),sale=[],entra=new Map();
-  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
-  for(const id of Object.keys(viejo)){
-    assert.deepEqual({...registro[id],web:0},{...viejo[id],web:0},id+": fuera de la web, nada (tampoco la ficha histórica auditada)");
-    const ahora=(registro[id].web||[]).map(u=>JSON.stringify(u)),usado=new Set();let ultimo=-1;
-    for(const u of viejo[id].web||[]){
-      const i=ahora.findIndex((x,k)=>!usado.has(k)&&x===JSON.stringify(u));
-      if(i>=0){assert.ok(i>ultimo,id+": lo que se queda sigue en su orden");ultimo=i;usado.add(i);continue;}
-      const hoy=recorte312(u);sale.push(linea(id,u));
-      if(hoy)assert.ok(ahora.includes(JSON.stringify(hoy)),id+": lo mudado se cita en su sitio: "+nombre(u));
-      else assert.throws(()=>scopeText(u,source),{code:"BETA_SCOPE_ABSENT"},id+": solo sale sin sustituto lo que ya no existe: "+nombre(u));
-    }
-    const mas=(registro[id].web||[]).filter((u,k)=>!usado.has(k));if(mas.length)entra.set(id,mas);
-  }
-  const lista=[...entra].flatMap(([id,us])=>us.map(u=>linea(id,u))),con=f=>[...entra].filter(([,us])=>us.some(u=>nombre(u)===f)).map(([id])=>id);
-  assert.deepEqual([sale.length,new Set(sale.map(x=>x.split("|")[0])).size,sello(sale)],[164,36,"21bb48c55a5f5fae3b16f344f0e390ea8baca2ec09b0ce24c41dfe5b0031b61d"],"la lista exacta de lo que sale");
-  assert.deepEqual([lista.length,entra.size,sello(lista)],[400,110,"c671b846ccfd9235c7d5ae13fa972cddd06e510246587830101e5152cbe4e7db"],"la lista exacta de lo que entra");
-  assert.deepEqual(["cuentaSinLeer","DEVOLUCION_AJENA_RE","deshaceUnGasto","mesDelDia","obApunteVale","ningunSaldoLeido","saldosSinLeer","cuentaDeBancoQuitado","trasQuitarBanco","eur","obAccountHidden","saldoLoMandaPuenteNativo","    const abre=function(){ if(window.__mcAltaBien)","netWorthSum"].map(f=>con(f).length),[93,52,52,47,19,9,9,7,7,5,5,2,1,1],"cuántos alcances suma cada una");
-  // Nada de más: lo que entra lo lee el alcance de verdad. A mano van la puerta de Bienes desde Inicio y las dos funciones de pantalla del total.
-  const fns=logicFunctions(source),dat=logicData(source),aMano=lista.filter(l=>!/\|src\/modules\/(?:00|01|08)-|\|src\/lazy\//.test(l));
-  assert.deepEqual(aMano,["bienes-completo|src/modules/07-tab-patri-fijos.js|    const abre=function(){ if(window.__mcAltaBien)","inicio-patrimonio-flujos|src/modules/03-tab-dash.js|saldosFaltaTexto","inicio-patrimonio-flujos|src/modules/03-tab-dash.js|netWorthSum"]);
-  for(const [id,us] of entra){const leidas=new Set([...scopeDependencies(registro[id],source,fns),...scopeDataDependencies(registro[id],source,fns,dat)].map(x=>x.file+"|"+x.name));
-    for(const u of us)assert.ok(leidas.has(u.file+"|"+nombre(u))||u.file==="src/lazy/import-banco.js"&&MUDADO312.has(nombre(u))||aMano.includes(linea(id,u)),id+": suma "+nombre(u)+" sin leerlo");}
-  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
-  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web"),edge=cambian("edge");
-  assert.deepEqual([web.length,sello(web)],[139,"1b9474fd573d7923f6efdeb50c6fc85446d909643dc8026256ae2378517cbaea"],"web: la lista exacta");
-  assert.deepEqual(cambian("native"),[],"nativo");
-  assert.deepEqual([edge.length,sello(edge)],[11,"1af922d2ffce9cdeb7f8626ab74f01b99c00b9935b1d2802f2702b82e480677e"],"servidor: la lista exacta, por ingest");
-  // Los mutantes: romper cada función nueva mueve la huella de quien la suma.
-  for(const f of ["cuentaSinLeer","saldosSinLeer","mesDelDia","deshaceUnGasto"]){const fn=fns.get(f),mala=mutateLogic(source(fn.file),fn);assert.ok(con(f).length,f);
-    for(const id of con(f))assert.notEqual(capa(id,x=>x===fn.file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.

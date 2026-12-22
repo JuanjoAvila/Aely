@@ -1304,12 +1304,21 @@ mismo hilo, así que mientras dura ese render la cortina no puede levantarse, y 
 Antes dependía de los huecos libres: medido con la CPU ×6, en la mitad de los arranques se entraba
 con 3 de 4 montadas y la que faltaba caía a la vista. Si la cortina ya no está
 (candado, alta), ese efecto no hace nada y sigue mandando el reparto en huecos libres.
-La animación del splash (tarjeta, dibujo y un halo que respira) es CSS puro y solo anima
-`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Las
-entradas van con `animation-fill-mode:backwards`; con `both`, la animación terminada seguía
-mandando sobre el estilo en línea con que el vigilante desvanece la marca al salir. Dentro de la
-APK el script del `<head>` marca `html[data-mc-nativo]` y el primer frame web arranca con el
-color del splash nativo (`colorPrimary`), fundiéndose al del tema.
+El splash es la ardilla saliendo de un salto por detrás de «Fuvy»: el trazo va dentro del HTML,
+sus dos capas son ficheros (`ardilla-cuerpo.webp` y `ardilla-cola.webp`) y un guion pegado a `#mc-load`,
+antes de los scripts pesados, la mueve con `Element.animate`. Solo
+`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Sin JS o
+con «reducir movimiento» ya está puesta y quieta. En la app de iPhone la página no se ve hasta después de
+montar React: allí espera escondida y salta en el tercer fotograma desde el primer hijo de `#root`. La cortina
+no la espera: si se levanta antes, ella se va con la palabra sin saltar.
+Al levantarse la cortina la figura sale de `#mc-load`
+a `<body>`. Si va por el aire, antes de nada se pregunta a `mcArdilla.puede` (`public/ardilla.js`, que la carga
+pide aparte) si la espera su botón: con él a la vista, Inicio se enseña ya y ella aterriza por encima sin tapar
+toques. En el suelo se le ofrece a `mcArdilla.vuela`: da una voltereta hasta ese botón, que lleva la misma figura
+(`ArdillaBoton`, 16-help-assistant.js), y luego gesticula allí (`mcArdilla.vive`). Si no hay voltereta (candado,
+bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto. El fondo es el mismo
+verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
+tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
 
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se

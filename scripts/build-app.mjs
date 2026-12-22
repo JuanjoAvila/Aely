@@ -99,6 +99,10 @@ console.log(`  · public/conversor.js (${(conversor.length / 1024).toFixed(0)} K
 const importBanco = fs.readFileSync(path.join(root, "src", "lazy", "import-banco.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "import-banco.js"), importBanco);
 console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
+const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
+console.log(`  · public/ardilla.js (${(ardilla.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";
