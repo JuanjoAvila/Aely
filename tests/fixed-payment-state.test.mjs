@@ -562,7 +562,7 @@ const paymentGuards=[
     const a=Object.assign({},fixed,{name:"Netflix",amount:50}),b=Object.assign({},a,{id:"otro",amount:50.3}),row=Object.assign({},recorded,{merchant:"Netflix",obName:"Netflix",amount:50});
     assert.equal(ctx.fixedPaymentState(Object.assign({},recordedState,{fixed:[a,b],expenses:[row]}),a,2026,9,30).paid,true,"el homónimo de50,30 no disputa50,00");
   }},
-  {id:"confirmacion-persistida",from:'if(!proof&&!persisted&&!tx&&',to:'if(!proof&&!tx&&',check(ctx){
+  {id:"confirmacion-persistida",from:'!proof&&!persisted&&!tx&&matches',to:'!proof&&!tx&&matches',check(ctx){
     const bill=Object.assign({},fixed,{paidYm:2026*12+9,paidDay:25}),row=Object.assign({},recorded,{ent:"revolut",date:"2026-09-26"});
     const paid=ctx.fixedPaymentState(Object.assign({},recordedState,{fixed:[bill],expenses:[row]}),bill,2026,9,30);
     assert.equal(paid.paidBank,"sabadell","no sustituye banco confirmado por una inferencia");assert.equal(paid.paidAmount,null,"no inventa importe para el pago persistido");
