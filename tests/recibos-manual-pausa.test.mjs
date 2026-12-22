@@ -130,7 +130,7 @@ await check('roundtrip de CADA exclusión coincide con la base independiente y n
   const s=fixture({value:1000});
   if(mode==='sello legado')s.accounts[0].saldoLeidoAt='2026-10-01T12:00:00Z';
   if(mode==='conectada')s.accounts[0].bankUid='SYNTHETIC';
-  if(mode==='TR nativo'){s.accounts[0].ent='trade_republic';s.fixed[0].account='trade_republic';s.settings.brokersOn=['trade_republic'];s.lastTrSync=now;}
+  if(mode==='TR nativo'){s.accounts[0].ent='trade_republic';s.fixed[0].account='trade_republic';s.settings.brokersOn=['trade_republic'];}
   if(mode==='dos cuentas')s.accounts.push({id:'b',ent:'sabadell',role:'fijos',value:400});
   const h=harness(copy(s)),base=harness(copy(s),true);
   // «dos cuentas» esperaba 974,02: el recibo restado una vez por cada cuenta del banco. Desde la
@@ -228,7 +228,7 @@ await check('writer viejo real conserva sello; vínculo de estado detecta base i
 });
 await check('corregir saldo sigue disponible en TR nativo y adoptadas sin identidad OB',()=>{
  for(const extra of [{ent:'trade_republic'},{balSaldo:1000},{balanceAt:'2026-10-01T00:00:00Z'}]){
-  clock('2026-10-10T12:00:00Z');const s=fixture(extra,{account:extra.ent||'sabadell'});if(extra.ent){s.settings.brokersOn=['trade_republic'];s.lastTrSync=now;}const h=harness(s);h.read(500);assert.equal(h.shown(),50000);assert.equal(h.s.accounts[0].saldoLeidoAt,new Date(now).toISOString());assert.equal(h.s.manualBalanceReads,undefined,'guardar no equivale a acreditar lectura manual');h.pause();assert.equal(h.shown(),50000);
+  clock('2026-10-10T12:00:00Z');const s=fixture(extra,{account:extra.ent||'sabadell'});if(extra.ent)s.settings.brokersOn=['trade_republic'];const h=harness(s);h.read(500);assert.equal(h.shown(),50000);assert.equal(h.s.accounts[0].saldoLeidoAt,new Date(now).toISOString());assert.equal(h.s.manualBalanceReads,undefined,'guardar no equivale a acreditar lectura manual');h.pause();assert.equal(h.shown(),50000);
  }
 });
 await check('fresh inverse y objetivo esperado del render',()=>{
@@ -237,7 +237,7 @@ await check('fresh inverse y objetivo esperado del render',()=>{
 });
 await check('cuentas ambiguas, conectadas, TR nativo, pagados y recibos duplicados',()=>{
  for(const extra of [{bankIban:'SYNTHETIC'},{bankUid:'SYNTHETIC'},{balSaldo:1000},{balanceAt:'2026-10-01T00:00:00Z'}]){const h=beforeDue();h.s=Object.assign({},h.s,{accounts:h.s.accounts.map(a=>Object.assign({},a,extra))});const before=h.shown();h.pause();assert.equal(h.shown(),before);}
- const native=beforeDue({ent:'trade_republic'},{account:'trade_republic'});native.s=Object.assign({},native.s,{settings:{brokersOn:['trade_republic']},lastTrSync:now});native.pause();assert.equal(native.shown(),98701);
+ const native=beforeDue({ent:'trade_republic'},{account:'trade_republic'});native.s=Object.assign({},native.s,{settings:{brokersOn:['trade_republic']}});native.pause();assert.equal(native.shown(),98701);
  const manual=beforeDue({ent:'trade_republic'},{account:'trade_republic'});manual.pause();assert.equal(manual.shown(),100000,'TR manual sin puente sí');
  const multi=beforeDue();multi.s=Object.assign({},multi.s,{accounts:multi.s.accounts.concat([{id:'b',ent:'sabadell',role:'fijos',value:400}])});const before=multi.shown();multi.pause();assert.equal(multi.shown(),before);
  const paid=beforeDue();paid.s=Object.assign({},paid.s,{fixed:paid.s.fixed.map(f=>Object.assign({},f,{paidYm:2026*12+10,paidDay:5}))});paid.pause();assert.equal(paid.shown(),98701);

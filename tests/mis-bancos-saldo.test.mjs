@@ -66,9 +66,6 @@ t("Mis bancos usa saldoDeBancoEnlazado con los insumos de totals", () => {
 // Open Banking, pero `obBalAt` se sella igual en cada sync. Mis bancos enseñaba esa hora («hace 2 min»)
 // junto a un efectivo que el puente leyó horas antes.
 const H_PUENTE = "2026-12-02T06:00:00.000Z", H_OB = "2026-12-02T08:13:00.000Z";
-// El reloj es el de aquel día: la lectura del puente vale 30 días y con el de hoy el caso caducaría solo.
-const AHORA = Date.parse("2026-12-02T09:00:00.000Z");
-c.Date = class extends Date { constructor(...a){ super(...(a.length ? a : [AHORA])); } static now(){ return AHORA; } };
 const trPuente = Object.assign({}, tr, { bankUid: "tr-1", saldoLeidoAt: H_PUENTE });
 const sPuente = { settings: { brokersOn: ["trade_republic"] }, accounts: [sab, trPuente], obAccounts: [],
   obBalAt: { "Trade Republic": H_OB, "Banco de Sabadell": H_OB }, lastTrSync: H_PUENTE };
@@ -88,16 +85,6 @@ t("TR sin puente y Sabadell: siguen con la hora OB", () => {
   assert.equal(c.horaSaldoDeBanco(sinPuente, lTr), H_OB);
   assert.equal(c.horaSaldoDeBanco(sPuente, lSab), H_OB);
   assert.equal(c.saldoLeidoDelBanco(sinPuente, "trade_republic"), Date.parse(H_OB));
-});
-
-t("TR sin leer el puente desde hace más de 30 días: el saldo vuelve a ser el del banco, y su hora también", () => {
-  for (const [dias, espera] of [[29, null], [31, H_OB]]) for (const enTexto of [false, true]) {
-    const at = AHORA - dias * 864e5, dejado = Object.assign({}, sPuente, {
-      accounts: [sab, Object.assign({}, trPuente, { saldoLeidoAt: new Date(at).toISOString() })],
-      lastTrSync: enTexto ? new Date(at).toISOString() : at });
-    assert.equal(c.horaSaldoDeBanco(dejado, lTr), espera || new Date(at).toISOString(), `${dias} días`);
-    assert.equal(c.saldoLeidoDelBanco(dejado, "trade_republic"), espera ? Date.parse(espera) : at, `${dias} días`);
-  }
 });
 
 t("Mis bancos fecha el saldo con horaSaldoDeBanco", () => {

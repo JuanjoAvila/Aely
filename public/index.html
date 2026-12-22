@@ -1121,7 +1121,7 @@
   /* Detrás de la carga, lo que entra en Inicio espera quieto en su primer fotograma, y arranca cuando ella se abre
      (`mcl-abre`, en `quitar()`). Lo mueve el CSS y no React: para que se viera entrar había que volver a montar la
      pantalla, y ese repintado le caía a la ardilla en pleno vuelo (22/12). La cabecera no espera: ahí mide su botón. */
-  #mc-load:not(.mcl-abre)~#root .v4-inicio>.v4-inicio-col>.rise,
+  #mc-load:not(.mcl-abre)~#root .v4-inicio>.rise:not(.v4-inicio-head),
   #mc-load:not(.mcl-abre)~#root .v4-inicio :is(.v4-goal .bar i,.v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw){animation-play-state:paused;}
   @keyframes v42-net-line{from{transform:scaleX(0);}to{transform:scaleX(1);}}
   @keyframes v42-net-fill{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
@@ -6101,16 +6101,10 @@ function mcSaveRaw(key, s, opts){
   // vuelve a haber espacio. Sin fallo, primer plano sólo escribe la parte ligera.
   if(!entry.durable){try{localStorage.setItem(key+"_balhist",entry.partition);entry.durable=true;delete _mem[key+"_balhist"];}catch(e){}}
   if(entry.durable)delete rest.accountBalanceHistory;
-  const expKey=key+EXP_SUFFIX;
-  const yaPartido=(function(){ try{ return localStorage.getItem(expKey)!=null; }catch(e){ return false; } })();
-  /* Lo que no cabe, `store.set` lo deja en `_mem`. El guardado siguiente ya viene con `expenses:false`
-     (los gastos no han vuelto a cambiar), así que el apunte no llegaba nunca al disco y se perdía al
-     cerrar (22/12/2026). Mientras siga ahí se reintenta en cada guardado; sin un fallo antes, el
-     histórico no se escribe ni una vez más. Devuelve si los gastos están en disco. */
-  const skipExp = yaPartido && !(expKey in _mem) && opts && opts.expenses===false;
-  if(!skipExp){ delete _mem[expKey]; store.set(expKey, s.expenses||[]); }   // primero los gastos: si algo peta a
-  store.set(key, rest);                                                      // medias, nunca queda un estado sin ellos
-  return !(expKey in _mem);
+  const yaPartido=(function(){ try{ return localStorage.getItem(key+EXP_SUFFIX)!=null; }catch(e){ return false; } })();
+  const skipExp = yaPartido && opts && opts.expenses===false;
+  if(!skipExp) store.set(key+EXP_SUFFIX, s.expenses||[]);   // primero los gastos: si algo peta a
+  store.set(key, rest);                                      // medias, nunca queda un estado sin ellos
 }
 
 /* ---------- BANCO DE PRUEBAS (modo sandbox) ----------
@@ -9608,18 +9602,12 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
 }
-function sinTrDelBanco(ob){ return ob.filter(function(o){ return !(o&&(o.ent||entFromAspsp(o.aspsp))==="trade_republic"); }); }
 /* EFECTIVO REAL DE TRADE REPUBLIC (availableCash) → base guardada de su cuenta.
    Lo usan los DOS botones que hablan con el puente nativo: la tarjeta de TR y el sincronizador
    general. Antes cada uno tenía un contrato distinto: la tarjeta aplicaba `cash` y el general lo
-   tiraba, así que el saldo solo cuadraba al volver a sincronizar por Open Banking.
-   Sella `lastTrCash`, la fecha del EFECTIVO: el puente puede traer las posiciones sin él, y con `lastTrSync`
-   a solas mandaba en un saldo que no había dado (22/12/2026). Un 0 leído es un dato y sella igual. Sin
-   efectivo no se renueva; si no había ninguna fecha queda 0, «no lo trae», y manda el banco (`trEfectivoAt`, 08). */
+   tiraba, así que el saldo solo cuadraba al volver a sincronizar por Open Banking. */
 function applyTrCash(state, cash, totals){
-  if(!state) return state;
-  if(cash==null || !isFinite(Number(cash))) return state.lastTrCash==null?Object.assign({},state,{lastTrCash:0}):state;
-  if(!totals) return state;
+  if(!state || cash==null || !isFinite(Number(cash)) || !totals) return state;
   const shown=Number(cash);
   const accounts=state.accounts||[];
   // Hora de esta lectura: «¿Te llega?» sabe así que lo cobrado antes ya está en el saldo
@@ -9638,10 +9626,7 @@ function applyTrCash(state, cash, totals){
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
     return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
-  // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
-  // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
-  const ob=state.obAccounts||[], otras=sinTrDelBanco(ob);
-  return Object.assign({},state,{accounts:next,lastTrCash:Date.now()},otras.length<ob.length?{obAccounts:otras}:null);
+  return Object.assign({},state,{accounts:next});
 }
 
 /* Orden visual de Gastos. El banco muchas veces solo trae DÍA, no hora: inventar una hora para
@@ -10122,8 +10107,6 @@ function preferBookedExpenses(rows,delSet){
    assetValueHistory/_balHistoryRevision/_historyOwner (mergeAccountBalanceHistory),
    settings.pr6Fotos (pr6FotosUnion), settings.profile (perfilSinDatosBanco: la nube no lleva lo
    del banco), ahorroMes (va con las reservas), y los sellos _savedAt/lastSync/lastBackup/_dataVer.
-   `lastTrCash` (hora del efectivo del puente de TR) no va por `_savedAt`: queda la lectura más reciente, y
-   su 0 («el puente no lo trae») no borra la buena del otro móvil.
    La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
@@ -10232,43 +10215,16 @@ function fusionarEstado3(base, local, nube, opts){
       if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
       pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
     }
-    if(k==="lastTrCash"){
-      const f=[val(local,k),val(nube,k)].filter(function(v){return Number.isFinite(v);});
-      pon(k,f.length?Math.max.apply(null,f):AUSENTE);return;
-    }
-    const l=lista(local,nube,k),n=lista(nube,local,k);
-    /* CADA BANCO SE LEE POR SU CUENTA (22/12/2026). Son listas sin id y chocaban enteras: un móvil leía un
-       banco, el otro uno distinto, y el saldo nuevo de uno de los dos se perdía. Banco a banco, y sus saldos
-       que faltan con él, que salen de la misma lectura. En el mismo banco vale entera la más nueva. */
-    if(k==="obAccounts"&&Array.isArray(l)&&Array.isArray(n)&&!eq(l,n)){
-      const f="obSinSaldo",fl=lista(local,nube,f),fn=lista(nube,local,f),nom=function(r){return String(r&&r.aspsp||"").toLowerCase();};
-      const de=function(v,x){return Array.isArray(v)?v.filter(function(r){return nom(r)===x;}):[];};
-      const todos=(localNewer?l.concat(n):n.concat(l)).concat(Array.isArray(fl)?fl:[],Array.isArray(fn)?fn:[]),ob=[],faltan=[];
-      new Set(todos.map(nom)).forEach(function(x){
-        const L=de(l,x),N=de(n,x),B=de(val(base,k),x);
-        if(eq(L,N)){ob.push.apply(ob,L);faltan.push.apply(faltan,elegir(f,de(val(base,f),x),de(fl,x),de(fn,x)));return;}
-        const choca=!eq(L,B)&&!eq(N,B),deLocal=choca?localNewer:eq(N,B);
-        if(choca)apunta({clave:k,id:x,tipo:"valor",gana:gana});
-        ob.push.apply(ob,deLocal?L:N);faltan.push.apply(faltan,de(deLocal?fl:fn,x));
-      });
-      pon(k,eq(ob,l)?l:eq(ob,n)?n:ob);
-      if(todas.has(f))pon(f,eq(faltan,fl)?fl:eq(faltan,fn)?fn:faltan);
-      return;
-    }
-    const r=elegir(k,val(base,k),l,n);
+    const l=lista(local,nube,k),n=lista(nube,local,k),r=elegir(k,val(base,k),l,n);
     pon(k,r);
-    // Con las cuentas del banco iguales en los dos, lo que falta se decide como cualquier clave.
+    /* Los saldos que faltan salen de la misma lectura del banco que `obAccounts`: van con el lado que
+       gane ahí. Cada lista por su cuenta, una cuenta podía quedarse fuera de las dos y el total iba
+       sin ella y sin decirlo (22/12/2026). Con las cuentas iguales en los dos, como cualquier clave. */
     if(k==="obAccounts"&&todas.has("obSinSaldo")){
       const f="obSinSaldo",fl=lista(local,nube,f),fn=lista(nube,local,f);
-      pon(f,elegir(f,val(base,f),fl,fn));
+      pon(f,eq(l,n)?elegir(f,val(base,f),fl,fn):r===l?fl:fn);
     }
   });
-  /* El efectivo de TR, una vez: un móvil leyó el puente (`accounts`) y el otro el banco (`obAccounts`), y cada
-     lista venía de uno. Si la cuenta tiene saldo, la del banco sobra cuando manda el puente, y también cuando
-     ya no manda (más de 30 días, o sin la baldosa) si esa cuenta la puso él y no va atada al banco: es el
-     mismo dinero, y la siguiente lectura del banco la pone al día (22/12/2026). */
-  const mandaTr=saldoLoMandaPuenteNativo(estado,"trade_republic");
-  if(estado.obAccounts&&(estado.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"&&!cuentaSinLeer(a)&&(mandaTr||estado.lastTrCash>0&&!(a.bankIban||a.bankUid||a.balSaldo!=null)); })) estado.obAccounts=sinTrDelBanco(estado.obAccounts);
   return {estado:estado,conflictos:conflictos,claves:claves};
 }
 /* Al bajar: fusiona solo con base fiable (mismo titular, y quien llama lo exige además sin
@@ -11411,9 +11367,8 @@ var _bankConnectBusy=null;
      cuenta TR con `availableCash`; Open Banking re-anclaría la misma cuenta con su propio saldo y
      otra fórmula → bailaría según cuál sincronizara la última.
 
-   Reparto: el puente nativo manda en el saldo (`saldoLoMandaPuenteNativo`, en 08-motor-bank.js:
-   si ha leído en los últimos 30 días; si no, el saldo también es el de Open Banking) y en las
-   posiciones, y Open Banking aporta los MOVIMIENTOS — que es lo que se ganaba y nadie
+   Reparto: el puente nativo manda en el saldo y las posiciones (`saldoLoMandaPuenteNativo`, en
+   08-motor-bank.js), y Open Banking aporta los MOVIMIENTOS — que es lo que se ganaba y nadie
    estaba mirando: las compras con la tarjeta de TR entrando solas en Gastos en vez de a mano.
    Los movimientos van deduplicados por `ext_id`, así que no hay doble conteo posible. */
 /* LA VUELTA DEL BANCO SOLO VALE SI ESTE MÓVIL SALIÓ A CONECTAR (SEG-16, auditoría del 14/11).
@@ -11448,24 +11403,6 @@ function bankVueltaAdmite(tipo, uid, now){
   if(tipo!=="ok" || p.ok) return false;
   try{ localStorage.setItem(BANK_VUELTA_KEY, JSON.stringify({u:p.u, t:p.t, ok:1})); }catch(e){ return false; }
   return true;
-}
-/* LA MISMA VUELTA PUEDE LLEGAR DOS VECES (22/12/2026): `back.html` abre la app solo y deja además un
-   botón. La repetida encontraba la marca ya cerrada, o el token ya gastado, y daba un error con el banco
-   recién conectado. Se recuerda la huella —nunca el token— del que se está canjeando y del último que
-   aceptó el servidor. Cualquier otro sigue pasando por `bankVueltaAdmite`. */
-const BANK_HECHO_KEY="mc_bk_hecho";
-var _bankConfirmando="";
-function bankConfirmEmpieza(tok){
-  const h=obConfirmedHash(tok); let hecho=null;
-  try{ hecho=localStorage.getItem(BANK_HECHO_KEY); }catch(e){}
-  if(h===_bankConfirmando || h===hecho) return false;
-  _bankConfirmando=h;
-  return true;
-}
-function bankConfirmAcaba(tok, aceptado){
-  const h=obConfirmedHash(tok);
-  if(aceptado){ try{ localStorage.setItem(BANK_HECHO_KEY, h); }catch(e){} }
-  else if(_bankConfirmando===h) _bankConfirmando="";   // si no salió, la misma vuelta puede reintentarlo
 }
 /* En la APK la vuelta pasa por `back.html` de PRODUCCIÓN, y una versión de la app puede llegar
    al móvil antes que esa página (el canal beta solo cambia la app). Un `back.html` que no sepa
@@ -15285,7 +15222,7 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
 // Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
 const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
@@ -24564,10 +24501,26 @@ function TRSync({state, set, totals}){
                  cost:po.cost!=null?po.cost:(po.value!=null?po.value:0), cur:"EUR" };
       });
       if(created.length) next.investments=next.investments.concat(created);
-      // EFECTIVO de TR (availableCash), por la misma puerta que «Actualizar»: ancla su cuenta o la crea, y quita la
-      // del banco. La copia que había aquí no sellaba la lectura, y a quien solo usa esta tarjeta su saldo le contaba
-      // como escrito a mano. Sin efectivo no se sella nada: `applyTrCash` solo apunta que el puente no lo trae.
-      return applyTrCash(trCash!=null && totals ? Object.assign(next,{lastTrSync:Date.now()}) : next,trCash,totals);
+      // EFECTIVO de TR (availableCash) → re-ancla la cuenta TR para que HOY muestre exactamente
+      // ese saldo (misma fórmula que la edición manual de Patrimonio: se despeja la base del mes).
+      // Si no existe cuenta TR (usuario nuevo), se crea con ese saldo.
+      if(trCash!=null && totals){
+        const hasTR=s.accounts.some(function(a){ return a.ent==="trade_republic"; });
+        next.accounts = hasTR
+          ? s.accounts.map(function(a){
+              if(a.ent!=="trade_republic") return a;
+              const pn=paidNetDeCuenta(a, totals.paidNetByBank);
+              const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
+              const stored = accDaily(a)
+                ? valueDesdeSaldo({shown:trCash, injTR:totals.injTR||0, spentOwn:spentOwn, roundup:totals.roundupThisMonth||0, monthlyInvest:totals.monthlyInvestThisMonth||0, ambos:accRole(a)==="ambos", paidNet:pn})
+                : trCash-pn;
+              // Misma marca de lectura que `applyTrCash` (ver `saldoLeidoDelBanco`).
+              // Y la misma marca sin hora (`applyTrCash`): ancla con la regla de la 240.
+              return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:new Date().toISOString(),anclaReglas:selloAncla(+stored.toFixed(2),null)});
+            })
+          : s.accounts.concat([{ id:uid(), ent:"trade_republic", name:"Trade Republic", value:+trCash.toFixed(2), note:"", saldoLeidoAt:new Date().toISOString() }]);
+      }
+      return next;
     });
     setDoneN(mappedN); setPositions(null); setStep("done");
   };
@@ -29833,24 +29786,10 @@ function promoteObAccount(s, totals, key, role, id){
    las posiciones; Open Banking aporta los MOVIMIENTOS, que es justo lo que faltaba —las compras
    con la tarjeta de TR entrando solas en Gastos, en vez de a mano.
 
-   Solo manda si está encendido Y ha leído el EFECTIVO hace menos de 30 días (22/12/2026). Encendido a secas es
-   tocar su baldosa o tener una posición de TR: en iPhone y en la web no hay puente, y en Android sin
-   conectar nunca ha leído, así que el saldo de Open Banking se tiraba y el efectivo contaba 0. Por eso
-   no se mira si el puente existe sino cuándo leyó; pasado el plazo, el saldo vuelve a ser el del banco. */
+   Solo aplica si el puente está encendido: quien tenga TR ÚNICAMENTE por Open Banking (nadie hoy,
+   pero es gratis dejarlo bien) sigue recibiendo su saldo por el camino normal. */
 function saldoLoMandaPuenteNativo(s, ent){
-  // La fecha la guarda la app como `Date.now()`; `new Date` vale también para la fecha en texto.
-  if(ent!=="trade_republic" || !(Date.now()-new Date(trEfectivoAt(s)).getTime()<30*86400000)) return false;
-  return puenteTrEncendido(s);
-}
-/* CUÁNDO LEYÓ EL PUENTE EL EFECTIVO DE TR. `lastTrSync` fecha las posiciones, que pueden venir sin él: mandaba
-   el puente y el saldo del banco se tiraba. `lastTrCash` (`applyTrCash`, 00) es solo del efectivo; 0 = el
-   puente no lo trae. Quien aún no lo tiene viene de antes y sigue con `lastTrSync` hasta su primera lectura. */
-function trEfectivoAt(s){ return s&&(s.lastTrCash!=null?s.lastTrCash:s.lastTrSync)||0; }
-// Ha leído sin efectivo y nunca lo ha dado: si tampoco lo da el banco, ese saldo falta (`saldosSinLeer`).
-function puenteTrSinEfectivo(s){
-  return s&&s.lastTrCash===0&&puenteTrEncendido(s)&&obApunteVale(s,{aspsp:"Trade Republic",ent:"trade_republic",key:null});
-}
-function puenteTrEncendido(s){
+  if(ent!=="trade_republic") return false;
   const pref=(s&&s.settings||{}).brokersOn;
   if(Array.isArray(pref)) return pref.indexOf("trade_republic")>=0;
   // Sin preferencia guardada, el chip se deduce de si hay inversiones de ese bróker (misma regla
@@ -29903,10 +29842,7 @@ function applyBankBalances(s, links){
       // marcadas rancias (stale) para que Patrimonio enseñe «caducado» en vez de esfumarlas.
       // (Bug CaixaBank 2026-07-11: al reconstruir obAccounts sin el banco caído, desaparecía.)
       const asp=String((lk&&lk.aspsp)||"").toLowerCase();
-      // Salvo si ese efectivo ya está en su cuenta, puesto por el puente: es el mismo dinero y sumaba dos
-      // veces mientras durara el permiso caducado. Una cuenta que aún no tiene saldo no lo sustituye.
-      const yaEsta=puente&&accounts.some(function(a){ return a&&a.ent===ent&&!cuentaSinLeer(a); });
-      if(!yaEsta) (s.obAccounts||[]).forEach(function(o){ if(String(o.aspsp||"").toLowerCase()===asp) obAccts.push(Object.assign({},o,{stale:true,staleKind:lk.expired?"expired":"temporary"})); });
+      (s.obAccounts||[]).forEach(function(o){ if(String(o.aspsp||"").toLowerCase()===asp) obAccts.push(Object.assign({},o,{stale:true,staleKind:lk.expired?"expired":"temporary"})); });
       if(puente) return;
       (s.obSinSaldo||[]).forEach(function(p){ if(mismoBanco(p,lk)) sinSaldo.push(p); });   // lo que faltaba sigue faltando
       /* EL PRIMER INTENTO, Y NO HA CONTESTADO: falta el saldo de sus cuentas con uso o, si no hay
@@ -30104,7 +30040,7 @@ function obApunteVale(s, p){
     && !accs.some(function(a){ return a&&(a.bankUid===p.key||a.accountOrderKey==="ob:"+p.key); });
 }
 /* QUÉ SALDOS FALTAN, POR BANCO: [{ent,aspsp,n}], vacío si no falta ninguno. Junta las cuentas con uso
-   sin leer, los apuntes de `obSinSaldo` y el efectivo de TR que su puente no trae. `n` = cuántas cuentas, null si el banco no lo ha dicho;
+   sin leer y los apuntes de `obSinSaldo`. `n` = cuántas cuentas, null si el banco no lo ha dicho;
    `aspsp` es null si solo faltan cuentas con uso (no guardan el nombre del banco) y `ent` si la app no
    conoce el banco: siempre viene uno de los dos. */
 function saldosSinLeer(s){
@@ -30117,7 +30053,6 @@ function saldosSinLeer(s){
   };
   ((s&&s.accounts)||[]).forEach(function(a){ if(cuentaSinLeer(a)) suma(a.ent, null, 1); });
   ((s&&s.obSinSaldo)||[]).forEach(function(p){ if(obApunteVale(s, p)) suma(p.ent, p.aspsp, p.key==null?null:1); });
-  if(puenteTrSinEfectivo(s)) suma("trade_republic", null, null);
   return out;
 }
 /* ¿NO SE CONOCE NINGÚN SALDO? Falta alguno y no hay ni una cuenta leída o tecleada: no hay total que
@@ -30229,7 +30164,7 @@ function pendingWalkEvents(state, y, m, today){
    Con `soloCuenta`, la de esa cuenta (la que carga los recibos: `pendingWalkEvents`).
    Fuentes, todas con la misma señal (una hora de lectura en la cuenta o del banco):
    - Puente nativo de Trade Republic: `applyTrCash` (00 y la tarjeta de 06) sella `saldoLeidoAt`;
-     para estados anteriores al sello, la hora del efectivo (`trEfectivoAt`) si el puente manda.
+     para estados anteriores al sello, `lastTrSync` si el puente manda.
    - Saldo corregido a mano (Cartera → cuenta → corregir saldo): también sella `saldoLeidoAt`.
    - Open Banking: una cuenta re-anclada por la sincronización (IBAN, uid o saldo crudo) tiene la
      hora de `obBalAt` de ese banco (la más vieja si hay varias conexiones). Sin `obBalAt` propio
@@ -30241,18 +30176,17 @@ function pendingWalkEvents(state, y, m, today){
    Tener extracto en `bankTx` NO es una lectura: el saldo puede seguir siendo el tecleado (es el
    alquiler BOOK de 750 que fija `fixed-ispaidin`). */
 function saldoLeidoDelBanco(state, bank, soloCuenta){
-  const ms=function(v){ const t=typeof v==="number"?v:Date.parse(v); return isFinite(t)&&t>0?t:0; };   // la del puente es un número
+  const ms=function(v){ const t=Date.parse(v); return isFinite(t)&&t>0?t:0; };
   let ob=0;
   const at=state.obBalAt||{};
   Object.keys(at).forEach(function(asp){ if(entFromAspsp(asp)!==bank) return; const t=ms(at[asp]); if(t&&(!ob||t<ob)) ob=t; });
   const puente=saldoLoMandaPuenteNativo(state,bank);
-  const tr=puente?ms(trEfectivoAt(state)):0;
+  const tr=puente&&state.lastTrSync?ms(state.lastTrSync):0;
   const cuentas=soloCuenta?[soloCuenta]:(state.accounts||[]).filter(function(a){ return a&&a.ent===bank; });
   if(!cuentas.length) return 0;
   let viejo=Infinity;
   cuentas.forEach(function(a){
-    // Con su sello, manda el sello: el puente puede leer las posiciones sin efectivo, y el saldo es de antes.
-    let t=Math.max(ms(a.saldoLeidoAt)||tr, ms(a.balanceAt));
+    let t=Math.max(ms(a.saldoLeidoAt), ms(a.balanceAt), tr);
     if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
   });
@@ -30266,7 +30200,7 @@ function horaSaldoDeBanco(state, l){
   const ent=entFromAspsp(l&&l.aspsp_name);
   if(ent&&saldoLoMandaPuenteNativo(state,ent)){
     const ms=saldoLeidoDelBanco(state,ent);
-    return ms?new Date(ms).toISOString():(trEfectivoAt(state)||null);
+    return ms?new Date(ms).toISOString():(state.lastTrSync||null);
   }
   return (state.obBalAt||{})[l.aspsp_name]||l.last_sync||null;
 }
@@ -34030,19 +33964,6 @@ function listaAvisosSync(list){
   });
   return out;
 }
-// Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
-function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
-/* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha
-   del efectivo que el puente acaba de cambiar. Leído ahora, y con efectivo, está al día. */
-function filasConPuenteLeido(rows){
-  const tr="Trade Republic", vieja=tf("bank_upd_puente_de",{bank:tr,x:""});
-  if(rows.indexOf(tf("v4_sync_broker_ok",{b:tr}))<0 || rows.indexOf("⚠ "+tf("v4_sync_broker_sin_efectivo",{b:tr}))>=0) return rows;
-  return rows.map(function(m){
-    if(m.indexOf(vieja)!==0) return m;
-    const movs=m.indexOf(" · ");
-    return tf("bank_upd_puente",{bank:tr})+(movs<0?"":m.slice(movs));
-  });
-}
 /* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
    decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
    palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
@@ -34089,11 +34010,7 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     }
     if(!lk){ out.push("⚠ "+tf("bank_upd_no_leido",{bank:label})); return; }
     if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
-    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){
-      const at=horaSaldoDeBanco(s,{aspsp_name:b.name});
-      out.push(conMovs(lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
-      return;
-    }
+    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){ out.push(conMovs(tf("bank_upd_puente",{bank:label}), b.ent)); return; }
     // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
     let leido=null;
     (Array.isArray(lk.accounts)?lk.accounts:[]).forEach(function(a){
@@ -38098,7 +38015,7 @@ function useUpdates(){
 
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
-  const [err,setErr]=useState("");   // clave del texto del último fallo
+  const [err,setErr]=useState(false);
   const ios=bio.nativeIOS(), pending=useRef(false), auto=useRef(null);
   const tryUnlock=function(){
     // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
@@ -38108,16 +38025,8 @@ function LockScreen({onUnlock}){
       if(pending.current) return;
       pending.current=true;
     }
-    setErr("");
-    bio.unlock().then(onUnlock).catch(function(){
-      pending.current=false; setErr("lk_failed");
-      // Sin código en el dispositivo el sistema ni llega a preguntar, y «inténtalo de nuevo» no llevaba
-      // a ninguna parte (22/12/2026): se dice qué falta. El candado sigue puesto a propósito: si no,
-      // quitar el código sería la forma de entrar.
-      if(ios) Promise.resolve().then(function(){ return natPlugin().bioAvailable(); }).then(function(r){
-        if(r&&r.available===false&&!pending.current) setErr("ios_lk_nocode");
-      },function(){});
-    });
+    setErr(false);
+    bio.unlock().then(onUnlock).catch(function(){ pending.current=false; setErr(true); });
   };
   useEffect(function(){ auto.current=setTimeout(tryUnlock,350); return function(){ clearTimeout(auto.current); }; },[]);
   const wrap={position:"fixed",inset:0,background:"var(--bg)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:100,color:"var(--text)",gap:"16px",padding:"24px",textAlign:"center"};
@@ -38134,7 +38043,7 @@ function LockScreen({onUnlock}){
   return React.createElement("div",{style:wrap},
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
     React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, t(err||"lk_unlock")),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
     React.createElement("button",{style:btn,onClick:tryUnlock},t(ios?"ios_lk_unlockbtn":"lk_unlockbtn")),
     !ios && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
@@ -38465,12 +38374,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
-      location.href=d.url;
-      /* En la app el banco se abre FUERA, en el navegador, y esta pantalla sigue viva: «Renovar» y ↻
-         se quedaban apagados hasta salir de ella (22/12/2026). En la web la página se va y no hace falta.
-         Con margen: `bankConnectOnce` ya soltó su candado, y sin él el segundo toque de un doble
-         toque pediría otro permiso y abriría el banco dos veces. */
-      if(typeof _mcNative!=="undefined"&&_mcNative) setTimeout(function(){ setBusy(function(b){ return b===name?"":b; }); },1500); })
+      location.href=d.url; })
       .catch(function(e){
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -38688,9 +38592,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      MyInvestor son D2). Revolut aquí es solo su CSV de oro y acciones. */
   const fichaBroker=fbk && BRK_API.indexOf(fbk)<0 && (function(){
     const s=brSt(fbk);
-    // Conectado no es «al día»: si TR se leyó hace un día o más, el chip dice de cuándo es.
-    const chip=s==="ok"?(fbk==="trade_republic"&&lecturaVieja(state.lastTrSync)?[" warn","● "+bkHace(state.lastTrSync)]:["",t("mb_st_ok")])
-      :(s==="dead"?[" bad",t("mb_st_dead_c")]:(s==="off"?[" warn",t("mb_st_off_c")]:null));
+    const chip=s==="ok"?["","mb_st_ok"]:(s==="dead"?[" bad","mb_st_dead_c"]:(s==="off"?[" warn","mb_st_off_c"]:null));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":entOf(fbk).label,"data-bk-ficha":fbk,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
@@ -38698,7 +38600,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:fbk,size:48}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, entOf(fbk).label),
-            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
+            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, t(chip[1]))),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
         fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
@@ -38707,8 +38609,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   const fichaHoja=fichaBroker || fl && (function(){
     const st=estado(fl), ent=entFromAspsp(fl.aspsp_name), sal=saldoDe(fl), roto=st.dead||st.noAcct;
-    // El efectivo de TR que se enseña lo leyó el puente: si fue hace días, tampoco aquí es «al día».
-    const vieja=saldoLoMandaPuenteNativo(state,ent)&&lecturaVieja(st.at);
     const pct=st.dias==null?0:Math.max(0,Math.min(1,st.dias/90));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":bankLabel(fl.aspsp_name),"data-bk-ficha":fl.aspsp_name,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
@@ -38717,8 +38617,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:ent||"",size:48,name:bankLabel(fl.aspsp_name)}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, bankLabel(fl.aspsp_name)),
-            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending||vieja?" warn":""))},
-              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):(vieja?"● "+bkHace(st.at):t("mb_st_ok"))))),
+            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending?" warn":""))},
+              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):t("mb_st_ok")))),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         st.dias!=null && React.createElement("div",{className:"bk-life"},
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),
@@ -39947,7 +39847,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="f4d0a48685977a0e4665f444f5f96d2836a5101fa197397db835e3ee9a96cfe7";
+var _rnSha="a45218e4859c62d6d5768387c63b40bc02ccd88e85f7b24d0a379d6a43922a59";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48029,7 +47929,7 @@ function receiptEveProducer(state,totals,now){
   const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
-  const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
+  const futureRead=function(v){ const at=Date.parse(v); return isFinite(at)&&at>readNow; };
   const byBank=Object.create(null);
   let pending=null;
   return function(charge,bank){
@@ -48053,7 +47953,7 @@ function receiptEveProducer(state,totals,now){
         ||(state.obAccounts||[]).some(function(a){ return a&&a.ent===bank&&a.stale; });
       // Una lectura futura no se vuelve fiable porque otra cuenta o conexion tenga un sello anterior.
       if(bankOB&&!future) future=Object.keys(state.obBalAt||{}).some(function(asp){ return entFromAspsp(asp)===bank&&futureRead(state.obBalAt[asp]); });
-      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(trEfectivoAt(state));
+      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(state.lastTrSync);
       const readAt=saldoLeidoDelBanco(state,bank);
       let min=null;
       if(typeof bal==="number"&&isFinite(bal)&&!stale&&readAt>0&&readAt>=readSince&&readAt<=readNow&&!future){
@@ -48414,11 +48314,7 @@ function App(){
        acababa de sembrar, y la cartera de pruebas volvía a estar llena. Ver `mcRecargarSinVolcar`
        en 00-core. Hallazgo de Cursor al revisar la tanda. */
     if(typeof mcSkipPersist==="function" && mcSkipPersist()) return;
-    // Sin sitio en el móvil los gastos no entran y en pantalla no se notaba. Se dice una vez por apertura
-    // (el reintento va en cada guardado) y nunca al esconder la app, que ahí no lo lee nadie.
-    if(v!=null && mcSaveRaw(mcStateKey(), v, {expenses:withExp})===false && !p.aviso && document.visibilityState!=="hidden"){
-      p.aviso=true; showToast("⚠ "+t("st_exp_nosave"));
-    }
+    if(v!=null) mcSaveRaw(mcStateKey(), v, {expenses:withExp});
   };
   const flushPersist=useCallback(function(){
     const p=persistRef.current;
@@ -49049,8 +48945,6 @@ function App(){
             /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
-            // Ni con la hora del efectivo de TR de esa otra cuenta: mandaría un puente que aquí no ha leído.
-            if(cloudState.lastTrCash===undefined&&!sameOwner) delete baseObj.lastTrCash;
           }
           /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
              las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
@@ -49541,8 +49435,7 @@ function App(){
       let next=Object.assign({},s,{investments:inv},stamp);
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
-      // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
+      if(stampKey==="lastTrSync" && cash!=null) next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -49605,7 +49498,7 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
@@ -50059,10 +49952,8 @@ function App(){
   const vueltaBancoConfirma=function(raw){
     const tok=bankConfirmToken(raw);
     if(!tok){ showToast("⚠ "+t("bank_err_state")); return; }
-    if(!bankConfirmEmpieza(tok)) return;   // la misma vuelta, repetida: ni aviso ni servidor
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
-      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_err_state")); return;
     }
     const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
@@ -50070,11 +49961,9 @@ function App(){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
     }).then(function(){
-      bankConfirmAcaba(tok,true);
       bankVueltaCierra();
       bancoConectado();
     },function(e){
-      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
@@ -51189,7 +51078,7 @@ function App(){
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
        toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
-       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn; quién da el efectivo de TR → lastTrCash o, antes, lastTrSync). */
+       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn). */
     return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
@@ -51198,7 +51087,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
-     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
+     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
@@ -51598,7 +51487,7 @@ function App(){
     return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-     state.obBalAt,state.lastTrSync,state.lastTrCash,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
+     state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
   const alertCalendarOf=function(){ return alertCalendar; };
   // Recordatorio de recibos: TODOS avisan LA VÍSPERA (petición 2026-07-18: «el banco no te
   // avisa, la app podría»); los gordos además con 2–3 días de antelación como hasta ahora.

@@ -155,8 +155,7 @@ el orden devuelto por jsonb no cambia el consentimiento. La evidencia por ISIN e
 nueve alfanuméricos y un dígito de control ISO 6166 válido; un código mal formado o con control
 incorrecto aislado no acredita destino semántico.
 Solo los IDs cuya categoría cambia por este plan omiten la compra virtual del sync; la ruta
-legacy conserva sus efectos. El puente sigue aportando posiciones/cash; OB, los movimientos y, si
-el puente no ha leído el efectivo en 30 días, también el efectivo.
+legacy conserva sus efectos. El puente sigue aportando posiciones/cash; OB, los movimientos.
 
 El plazo de 10 s en Gastos retira la confirmación local, pero no puede deshacer un UPDATE ya
 enviado. Si termina tarde, la siguiente lectura de gastos vuelve a leer la nube y converge,
@@ -387,10 +386,9 @@ su propia compensación anterior. El cliente nuevo no puede impedir esa escritur
 que el móvil antiguo respete la marca de origen; conservar campos desconocidos no actualiza
 su lógica de reanudación. Esta protección exige reanudar desde un cliente actualizado y no
 repara datos que otro cliente ya haya escrito.
-TR manual sí puede ser elegible
-si el puente no ha leído en 30 días, aunque su baldosa esté tocada. El calendario compara días de
-Madrid; si el motor local está en otro día, falla prudente. `_savedAt` usa el reloj existente: no
-garantiza distinguir un cliente antiguo con
+TR manual sin puente sí puede
+ser elegible. El calendario compara días de Madrid; si el motor local está en otro día, falla
+prudente. `_savedAt` usa el reloj existente: no garantiza distinguir un cliente antiguo con
 timestamp exactamente coincidente o reloj revertido. Si un cliente elimina también la marca
 de origen del recibo, su estado resulta indistinguible del legado y rige la vía de base: la
 protección ante pérdida de prueba presupone que se conservan los campos desconocidos del
@@ -454,8 +452,8 @@ prueba trae el día, no la hora). `saldoLeidoDelBanco` da la lectura de cada cue
 queda con la MÁS VIEJA (una cuenta sin lectura → no se afirma nada). Fuentes de lectura: Open
 Banking (cuenta re-anclada por la sincronización + `obBalAt` de ese banco; `lastBankSync` no vale,
 se sella aunque el banco no diera saldo), el puente de Trade Republic (`applyTrCash` sella
-`saldoLeidoAt` en la cuenta; sin ese sello, la hora del efectivo, `lastTrCash`), el saldo corregido a
-mano (también sella `saldoLeidoAt`) y `balanceAt` de una cuenta adoptada. `bankTx` no es lectura. Sin lectura posterior, un aviso de Wallet o un BOOK sin fila siguen restando (lo fija
+`saldoLeidoAt` en la cuenta; antes del sello, `lastTrSync`), el saldo corregido a mano (también
+sella `saldoLeidoAt`) y `balanceAt` de una cuenta adoptada. `bankTx` no es lectura. Sin lectura posterior, un aviso de Wallet o un BOOK sin fila siguen restando (lo fija
 `fixed-ispaidin`) y la hoja los enseña en su fila «Pagado, aún sin restar del saldo».
 `saldoLeidoAt` viaja en la cuenta dentro de `app_state` (sin servidor); un cliente viejo lo ignora. Lo de hoy o vencido
 sin cobro es un cargo de HOY (decisión del dueño, 28/10/2026). Una frescura con una conexión
@@ -1040,10 +1038,8 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   `back.html?confirm=` en la APK). `bank-confirm` (JWT) lo pasa a `active` solo si el enlace es
   del usuario que llama, dentro de la hora siguiente a emitir el state y sobre la misma
   generación. `bank-sync` solo lee `active`, así que hasta entonces no se descarga nada. Sin
-  `.c` todo sigue como antes. En el cliente son `back.html` y `vueltaBancoConfirma`
-  (`11-app-main.js`), que solo confirma si este móvil salió a conectar. Repetir la vuelta del
-  banco no da falsa alarma (22/12/2026): del último token aceptado queda en el móvil su huella
-  (`mc_bk_hecho`), y con ella la vuelta repetida ni avisa ni llama al servidor.
+  `.c` todo sigue como antes. Las piezas de cliente (`back.html` y la vuelta en
+  `11-app-main.js`) están descritas en `docs/SETUP-SUPABASE.md` y aún no existen.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las
@@ -1510,20 +1506,9 @@ llegaría a casar ningún recibo sin subir movimientos a la nube.
 
 El sincronizador general también consulta el puente nativo de Trade Republic cuando existe. Su
 `availableCash` y la tarjeta específica de TR pasan por el mismo reanclaje (`applyTrCash`), para
-que dos botones equivalentes no dejen saldos distintos, y los dos sellan `lastTrSync` (posiciones) y
-`lastTrCash` (efectivo, también si es 0). El puente puede traer posiciones sin efectivo: entonces
-`lastTrCash` no se renueva y, si no existía, queda en 0 = «no lo trae». Un estado anterior sin ese campo
-usa `lastTrSync` hasta su primera lectura. Al juntar dos móviles queda la lectura más reciente. Con TR también
-por Open Banking, su efectivo lo da uno solo (`saldoLoMandaPuenteNativo`, 08): el puente, si está
-encendido (baldosa tocada o posición de TR) y ha leído el efectivo hace menos de 30 días; si no, el banco;
-y si tampoco él lo da, ese saldo falta (`saldosSinLeer`) y se enseña «—», no 0. Encendido
-sin haber leído (iPhone, web, Android sin conectar) no manda: hasta el 22/12/2026 sí, el saldo del banco
-se tiraba y el efectivo contaba 0. Cuando entra el efectivo del puente, las cuentas de TR salen de
-`obAccounts`, y un permiso caducado no las conserva si ese dinero ya está en su cuenta: sumaba dos
-veces. Un saldo del puente de hace un día o más no es «al día»: Conexiones y el resultado de sincronizar
-dicen de cuándo es (`lecturaVieja`). En enlaces Open Banking multicuenta, los movimientos se leen
-desde cada `accounts[].transactions`; el bloque superior es solo la copia retrocompatible de la
-primera cuenta y no se suma dos veces.
+que dos botones equivalentes no dejen saldos distintos. En enlaces Open Banking multicuenta, los
+movimientos se leen desde cada `accounts[].transactions`; el bloque superior es solo la copia
+retrocompatible de la primera cuenta y no se suma dos veces.
 
 Un fallo pasajero no equivale a un permiso caducado. Open Banking solo pone el enlace en
 `expired` ante un código de sesión terminada de Enable Banking (`EXPIRED_SESSION`,
@@ -1887,8 +1872,6 @@ Como es código común, el bloque de guardado forma parte del alcance de revisi�
 **Envío a la nube solo con cambio de estado (4.26.172).** El efecto que decide qué estado subir apunta `cloudUploadState` solo si el estado del render es otro que el del último efecto (`cloudEffectState.current!==state`) y no es un cambio de solo metadatos de Metas. Antes, `goalSyncMetadataOnly(Y,Y)` daba false con el mismo estado, y el primer re-render tras un ACK (un desliz entre pestañas, la barra al hacer scroll) contaba como edición: un `pushState`, otro ACK con un `_goalSync` nuevo y un repintado de las cuatro pestañas por cada gesto, desde la beta 141. Y el host de scroll (`.page.page-scroll-host`) lleva `touch-action:pan-y`, el mismo valor que `.page`: al quitarse y ponerse en cada desliz, el cambio de valor obligaba a Chromium a recalcular el subárbol entero de la página (unos 7.100 nodos con Gastos bajado).
 
 Se conserva lo demás: una escritura como mucho cada 400 ms, volcado inmediato en `pagehide` y al pasar a oculto, guardado partido (`micartera_v3`, `micartera_v3_exp` y `micartera_v3_balhist`), ninguna escritura al montar ni cuando un updater devuelve el mismo estado, y las salvaguardas del modo pruebas (`mcSkipPersist`, `mcRecargarSinVolcar`). Límite: una escritura pedida y aún no pintada cuando llega `pagehide` no se vuelca; antes tampoco estaba garantizado, salvo cuando React la calculaba por adelantado.
-
-**Cuando el histórico no cabe (22/12/2026).** Si la escritura de `_exp` falla por falta de sitio, `store.set` la deja en `_mem` y los guardados siguientes llegan con `expenses:false`, porque los gastos no han vuelto a cambiar: el apunte se perdía al cerrar la app. Mientras la marca siga en `_mem`, `mcSaveRaw` lo reintenta en cada guardado con los gastos del estado y devuelve si están en disco. `writeNow` avisa una vez por apertura y nunca al esconder la app. Sin un fallo antes, el histórico se sigue escribiendo solo cuando cambian los gastos.
 
 El historial por cuenta se guarda separado porque sus400 cierres no deben reescribirse al cambiar otro dato. `mcSaveRaw` conserva la referencia y el contenido de la última foto; una referencia nueva con el mismo contenido no escribe `_balhist` otra vez. La partición lleva `{schema:1,revision,history}`. Mientras falla esa escritura, la clave principal conserva la foto y `_balHistoryRevision`; si falla limpiar la principal después de guardar la partición, `mcLoadRaw` elige la revisión durable más reciente. No se borra la única copia cuando una escritura falla. El mismo contrato usa `micartera_sandbox_balhist` en modo pruebas y su reset no toca la partición real. Esta arquitectura llega con Inicio v4.2 (PR204) y está integrada en la candidata 4.26.121; publicación en beta y aceptación móvil pendientes.
 

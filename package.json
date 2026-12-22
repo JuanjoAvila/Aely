@@ -1,6 +1,6 @@
 {
   "name": "aely",
-  "version": "4.26.316",
+  "version": "4.26.315",
   "private": true,
   "description": "Aely — PWA de finanzas personales (+ envoltorio Android con Capacitor)",
   "scripts": {
@@ -8,7 +8,6 @@
     "build:sentry": "node scripts/bundle-sentry.mjs",
     "test": "node scripts/run-tests.mjs",
     "test:relevant": "node scripts/relevant-tests.mjs --git && node scripts/run-tests.mjs --plan relevant-plan.json",
-    "beta:lista": "node scripts/beta-rapida.mjs",
     "test:syntax": "node scripts/check-syntax.mjs",
     "test:privacy": "node scripts/guard-privacy.mjs",
     "test:e2e": "npx playwright test --config=playwright.config.mjs",
