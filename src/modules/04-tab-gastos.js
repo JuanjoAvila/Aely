@@ -842,7 +842,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // propia compra de participaciones).
     // Y "Inversión" NUNCA se aprende como override, venga de donde venga el comercio: es un destino
     // del dinero, no un tipo de tienda (ver el blindaje gemelo en `autoCategory`, 00-core.js).
-    const learnable = mkey && ex.merchant!=="Movimiento" && !CAT_NEUTRAS[newCat];
+    // Ni se aprende de lo que ENTRA: «Ingreso» en una devolución dejaría como ingreso cada compra
+    // futura de esa tienda, y arrastraría a sus gastos en «Otros» (22/12/2026).
+    const learnable = mkey && ex.merchant!=="Movimiento" && !CAT_NEUTRAS[newCat] && !(ex.amount<0);
     set(function(s){
       const ov=Object.assign({}, s.catOverrides||{}); if(learnable) ov[mkey]=newCat;
       USER_OVERRIDES=Object.assign({},ov);
@@ -890,8 +892,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && esAviso){
-          // nada: no es una compra de esta ficha
+        } else if(!wasInv && willBeInv && (esAviso || e.amount<0)){
+          // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
         } else if(!wasInv && willBeInv){
           const ib=applyInvestBuy(invState, e.ent, Math.abs(e.amount));
           if(ib){ invState=ib.state; upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
@@ -3648,12 +3650,21 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const auto=!!(exp && exp.source && exp.source!=="manual");
   // La aportación del hogar solo se ofrece en un ingreso y con la convivencia activa (01/12/2026).
   const conHogar=!!(exp&&exp.amount<0&&convivenciaDe(state));
-  const catList=useMemo(()=>XC.concat(exp&&exp.category==="bizum"?[CAT.bizum]:[],INVERSION_CAT,TRASPASO_CAT,conHogar?[APORTE_HOGAR_CAT]:[]),[exp&&exp.category,conHogar]);
+  /* En lo que entra van primero las suyas: «Ingreso» para poder volver, y las que no cuentan (Inversión,
+     Traspaso). Las de gasto siguen detrás: una devolución baja lo gastado en la suya (22/12/2026). */
+  const entra=!!(exp&&exp.amount<0);
+  const catList=useMemo(function(){
+    const bizum=exp&&exp.category==="bizum"?[CAT.bizum]:[];
+    return entra?[INGRESO_CAT].concat(conHogar?[APORTE_HOGAR_CAT]:[],INVERSION_CAT,TRASPASO_CAT,bizum,XC)
+      :XC.concat(bizum,INVERSION_CAT,TRASPASO_CAT);
+  },[exp&&exp.category,conHogar,entra]);
   // ExpenseDetailSheet permanece premontado: esta pasada O(n) ocurre al preparar Gastos, no al
   // tocar una fila. Al abrir solo se garantiza que la categoría actual esté entre ocho chips.
   const fichaCatsBase=useMemo(function(){
-    return expenseTopCategoryRanking(state.expenses,catList);
-  },[state.expenses,catList]);
+    // El ranking cuenta gastos, así que en un ingreso dejaría las suyas al final o fuera.
+    return entra?catList.slice(0,catList.indexOf(XC[0])).concat(expenseTopCategoryRanking(state.expenses,XC)).slice(0,8)
+      :expenseTopCategoryRanking(state.expenses,catList);
+  },[state.expenses,catList,entra]);
   const fichaCats=useMemo(function(){
     return expenseTopCategoryPick(fichaCatsBase,exp&&exp.category,catList);
   },[fichaCatsBase,exp&&exp.category,catList]);
@@ -3935,7 +3946,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
           concept:editExp.merchant,onConcept:function(v){ setEditExp(function(p){ return Object.assign({},p,{merchant:v}); }); },onConceptBlur:closeSave,fxHint:fxHint,
           payRow:payRow,afterMeta:afterMeta,categoryItems:fichaCats,allCategoryItems:catList,category:exp.category,
           sub:subOf(exp,state),onSub:setSub?function(v){ setSub(exp,v); }:undefined,
-          onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },adjustments:adjustments,
+          onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },catsIngreso:true,adjustments:adjustments,
           numpadOpen:editaImporte&&!auto,onAmount:function(){ setAdjustOpen(null); setEditaImporte(function(v){ return !v; }); },onCloseNumpad:function(){ setEditaImporte(false); },
           numpad:React.createElement(NumPad,{value:editExp.amount,onChange:amountChange}),footer:footer,testPrefix:"exp"})
       )
