@@ -3,11 +3,19 @@
 ## Qué hay
 - `ios/`: proyecto Xcode de Capacitor 6 con CocoaPods (`ios/App/App.xcworkspace`, esquema `App`).
   Lo generó `@capacitor/cli` 6.2.1. La CLI del repo es la 8 (plantilla SPM de Capacitor 8), que no
-  casa con `@capacitor/core` 6.2.1. Por eso los pasos de iOS usan
-  `npx -y -p @capacitor/cli@6.2.1 cap …`. Android sigue con su CLI y no cambia.
-- `@capacitor/ios` 6.2.1, la misma versión que el core del lock. Plugins iOS: `@capacitor/app`
+  casa con `@capacitor/core` 6.2.4. Por eso los pasos de iOS usan
+  `npx -y -p @capacitor/cli@6.2.4 cap …`. Android sigue con su CLI y no cambia.
+- `@capacitor/ios` 6.2.4, la misma versión que el core y el Android del lock; `tests/ios-nativa.test.mjs`
+  corta si el `cap sync` del workflow o el de esta guía usan otra. Plugins iOS: `@capacitor/app`
   y @capgo/capacitor-updater. FuvyViewController registra MiCartera y AelyHaptics al cargar
   Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
+- Lo que cambia en iOS de Capacitor 6.2.1 a 6.2.4 (los plugins y la configuración siguen igual):
+  - [6.2.2](https://github.com/ionic-team/capacitor/releases/tag/6.2.2): el WebView ya no navega a las
+    rutas internas del proxy HTTP, tampoco dentro de un marco.
+  - [6.2.3](https://github.com/ionic-team/capacitor/releases/tag/6.2.3): nada en iOS, solo la CLI.
+  - [6.2.4](https://github.com/ionic-team/capacitor/releases/tag/6.2.4): tampoco navega a las de ficheros
+    locales, no sirve rutas con `..` y el proxy HTTP solo responde con `CapacitorHttp.enabled`. Aquí no
+    está activado: la app llama al plugin `CapacitorHttp` directamente, que no pasa por ese proxy.
 - Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
   banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
 - El AppIcon es la ardilla, en tres PNG de 1024 dentro de `AppIcon.appiconset`: normal (sin alfa),
@@ -34,7 +42,7 @@
 ## Compilar (en un Mac o en el runner)
 ```
 npm ci && npm run build && node scripts/build-www.mjs
-npx -y -p @capacitor/cli@6.2.1 cap sync ios      # corre pod install
+npx -y -p @capacitor/cli@6.2.4 cap sync ios      # corre pod install
 xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
