@@ -1481,16 +1481,23 @@ function accountBalanceRows(state, shownAcc){
   });
   return rows.filter(function(r){ return veces[r.key]===1; });
 }
+/* DOS MÓVILES A CADA LADO DE LA MEDIANOCHE (22/12/2026). Solo se miraba el último punto: con el del 24
+   ya puesto por el otro móvil, el que seguía en el 23 añadía otro 23 detrás, y los dos se respondían sin
+   parar (20 subidas en vez de 4) pisando el cierre del 23. Si ya hay un día posterior, el de este móvil
+   se pone en su sitio solo cuando falta; el que estaba no se toca y el posterior es del otro móvil. */
 function recordAccountBalances(hist, day, rows){
   var out=hist||{}, changed=false;
   (rows||[]).forEach(function(r){
     if(!r.key||typeof r.value!=="number"||!Number.isFinite(r.value)) return;
     const prev=out[r.key]||[], last=prev[prev.length-1];
     if(last&&last.day===day&&last.value===r.value) return;
+    const tarde=last&&last.day>day;
+    if(tarde&&prev.some(function(p){ return p&&p.day===day; })) return;
     if(!changed){ out=Object.assign({},out); changed=true; }
     const list=prev.filter(function(p){ return p&&p.day&&typeof p.value==="number"&&Number.isFinite(p.value); }).slice(last&&last.day===day?-400:-399);
     if(list.length&&list[list.length-1].day===day) list[list.length-1]={day:day,value:r.value};
     else list.push({day:day,value:r.value});
+    if(tarde) list.sort(function(a,b){ return a.day<b.day?-1:1; });
     out[r.key]=list;
   });
   return out;
