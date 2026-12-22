@@ -1,3 +1,16 @@
+## [4.26.316] — 2026-12-22 · Candidata de beta: lo que sobra se puede añadir al presupuesto agotado
+
+- **Por qué**: con el límite agotado, Inicio solo decía que te habías pasado, aunque de lo cobrado quedara dinero sin destino.
+- **La cuenta (`despensaOferta`, src/lazy/despensa-oferta.js)**: se ofrece `libre + contra - límite`, en céntimos: `libre` ya lleva restado lo gastado de más. Sin ingreso, con un saldo sin leer o si Plan e Inicio no ven el mismo límite, no hay aviso.
+- **Cómo se guarda**: asiento negativo y sin meta en `reservaLog`, que ya restan del límite la app, el widget, el servidor y las versiones anteriores; `state.budget` no cambia. Deshacer lo deja a 0.
+- **Dos móviles y meses cerrados (`despensaPar`, `despensaJunta`, `despensaAlDia`)**: un toque cuenta una vez y gana el importe menor; dos toques legítimos se suman. Un asiento no sale de su mes al pasar de «Mi ciclo» a mes ni por una nómina adelantada. Lo añadido nunca pasa de lo respaldado; si un recibo llega con el mes ya cerrado, la baja va al mes en curso (`q`).
+- **Sabido**: si un móvil sin red usa la despensa con datos que el otro no tenía, al unirse gana el importe menor y puede bajar el límite de un mes ya cerrado. No crea ni pierde dinero.
+- **Pantalla (`despensa-oferta.js` y `despensa.js`, en `src/lazy/` → `public/despensa.js`)**: la franja, la cuenta de la oferta y la animación bajan en un trozo aparte y precacheado, con el límite agotado o con algo ya añadido. Si no llega, no se ofrece nada y lo añadido sigue contando; `despensaAlDia` espera a que llegue. El dinero se guarda al tocar, no al acabar la animación. Con movimiento reducido no se mueve nada. El arco de la despensa en el anillo espera a que se abra la carga, como el resto de Inicio.
+- **Pruebas**: `tests/despensa.test.mjs` (26 mutantes) y `e2e/despensa.spec.mjs`. `recibo-invariante` deja fuera de la comparación los dos campos nuevos (`apartado` y `despensa`), y exige que ahí valgan 0.
+- **Peso**: 2179 de 2188 KiB y 613 de 613 KiB gzip (quedan 21 bytes). Por eso todo lo que no hace falta para contar la despensa va fuera del index.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: nada. Solo web, sin APK nueva: sigue la 73 (4.26.314).
+
 ## [4.26.315] — 2026-12-22 · Candidata de beta: la tableta a todo el ancho, en vertical y en horizontal
 
 - **Por qué**: en iPad y en tabletas la app era la columna del móvil en el centro, con media pantalla vacía a los lados.

@@ -1,0 +1,10 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+const sal = path.resolve(process.argv[2]), tmp = path.resolve(process.env.RUNNER_TEMP, "cap"); fs.mkdirSync(tmp, { recursive: true });
+const sube = () => { fs.mkdirSync(sal, { recursive: true }); fs.cpSync(tmp, sal, { recursive: true }); };
+let mal = 0;
+fs.copyFileSync(".github/nube/cap.spec.mjs", "e2e/zz-cap.spec.mjs");
+const a = spawnSync("npx", ["playwright", "test", "e2e/zz-cap.spec.mjs", "--project=chromium", "--workers=1", "--retries=0"], { env: { ...process.env, SALIDA: tmp }, encoding: "utf8" });
+fs.writeFileSync(tmp + "/cap.txt", a.stdout + a.stderr); fs.unlinkSync("e2e/zz-cap.spec.mjs"); mal = mal || a.status; sube();
+process.exit(mal);

@@ -1966,3 +1966,20 @@ destino del banco y otro de notificación. La página consulta consumeGoto al mo
 volver a visible y al recibir gotoReady. Cada destino se consume una sola vez.
 La autorización del banco sigue condicionada por la marca local y el titular. Los recibos
 se programan localmente con texto sin saldo y se reconcilian por mes, id y fecha de disparo.
+
+## La despensa: lo que sobra, al presupuesto agotado (4.26.316, 22/12/2026)
+
+Con el límite del periodo agotado, `despensaOferta` (`src/lazy/despensa-oferta.js`) calcula lo que de verdad sobra y Inicio lo ofrece
+en una franja dentro de la tarjeta del mes (`Despensa`, detrás de `DespensaPuerta` en `03-tab-dash.js`). Al tocar, `usarDespensa` apunta en `reservaLog` un
+asiento negativo y sin meta, con `despensa` (inicio del periodo) y `n` (la vez que se usa). `state.budget` no cambia: como el
+límite ya resta ese registro en la app, el widget y el servidor, todos lo ven sin saber nada de la despensa. Deshacer deja el
+asiento a 0 y no lo borra.
+
+`despensaJunta` (`00-core.js`) une los asientos de dos móviles sin preguntar: un mismo toque cuenta una vez y gana el importe
+menor. Van aparte de las metas, para que usarla en un móvil mientras el otro aparta para una meta no sea un conflicto.
+`despensaAlDia` corre tras leer la nube: lo añadido no pasa de lo que respalda el dinero, y si un recibo llega con el mes ya
+cerrado la baja va al mes en curso (`q`).
+
+El index va justo de peso, así que solo lleva contarla y unirla. La oferta, usarla, deshacerla, `despensaAlDia` y la animación
+(`src/lazy/despensa-oferta.js` + `despensa.js` → `public/despensa.js`, precacheado) se piden con el límite agotado o con algo ya
+añadido. Si no llegan, no se ofrece nada y lo añadido sigue contando. El dinero se guarda antes de que empiece la animación.
