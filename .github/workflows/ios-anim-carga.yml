@@ -18,7 +18,7 @@ concurrency:
 jobs:
   video:
     runs-on: macos-26
-    timeout-minutes: 50
+    timeout-minutes: 90
     steps:
       # Historia completa: `build-app` lee fuentes históricas de beta por su commit.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -53,7 +53,9 @@ jobs:
             build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
           tail -n 5 xcodebuild.log
 
+      # Con tope propio, menor que el del trabajo: si se agota, los pasos de abajo aún suben lo grabado.
       - name: Grabar los arranques
+        timeout-minutes: 65
         run: python3 ios/UITests/arranque-video.py grabar ios/App/build/DerivedData/Build/Products/Release-iphonesimulator/App.app anim
 
       - name: Sacar los fotogramas

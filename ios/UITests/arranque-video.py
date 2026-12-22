@@ -27,8 +27,13 @@ TEMA = """<script>try{var k="micartera_v3",s=JSON.parse(localStorage.getItem(k))
 if(s&&s.settings){s.settings.theme="%s";localStorage.setItem(k,JSON.stringify(s));}}catch(e){}</script>"""
 
 
-def simctl(*a, check=True):
-    r = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=300)
+def simctl(*a, check=True, tope=300):
+    try:
+        r = subprocess.run(["xcrun", "simctl", *a], capture_output=True, text=True, timeout=tope)
+    except subprocess.TimeoutExpired as ex:
+        # Al agotarse el tope, Python da lo leído en bytes aunque se pidiera texto.
+        dicho = "".join(x.decode(errors="replace") if isinstance(x, bytes) else x for x in (ex.stdout, ex.stderr) if x)
+        raise RuntimeError("simctl %s: sin acabar en %d s; lo último: %s" % (" ".join(a[:3]), tope, dicho.strip()[-300:]))
     if check and r.returncode:
         raise RuntimeError("simctl %s: %s" % (" ".join(a[:3]), r.stderr.strip()[:400]))
     return r.stdout
@@ -65,6 +70,22 @@ def elegir(modelo, sdk):
     d = (corriente or lista)[-1]
     print("simulador:", modelo, "->", d["name"], "· iOS", sdk, flush=True)
     return d["udid"], d["name"]
+
+
+def encender(udid):
+    # El primer encendido en una máquina recién creada tarda de 1,5 a casi 6 min (medido en ios-build):
+    # con el tope de 300 s de los demás comandos se cayó el run entero (22/12/2026).
+    for intento in (1, 2):
+        ini = time.time()
+        try:
+            simctl("bootstatus", udid, "-b", tope=720)
+            print("encendido en %d s" % (time.time() - ini), flush=True)
+            return
+        except RuntimeError as ex:
+            print("::warning::encendido, intento %d: %s" % (intento, str(ex).replace("\n", " | ")), flush=True)
+            if intento == 2:
+                raise
+            simctl("shutdown", udid, check=False)
 
 
 def abrir(udid, log):
@@ -104,13 +125,21 @@ def toma(udid, base):
             rec.kill()
             raise RuntimeError("la grabación no empieza: " + open(aviso).read()[:300])
         time.sleep(.1)
-    time.sleep(1.5)  # escritorio quieto: es la referencia para saber cuándo empieza a abrirse
-    app = abrir(udid, base + ".log")
-    estado = leer(base + ".log", 40)
-    time.sleep(1)
-    rec.send_signal(signal.SIGINT)  # con otra señal el mp4 queda sin cerrar
-    rec.wait(60)
-    cerrar(udid, app)
+    app = None
+    try:
+        time.sleep(1.5)  # escritorio quieto: es la referencia para saber cuándo empieza a abrirse
+        app = abrir(udid, base + ".log")
+        estado = leer(base + ".log", 40)
+        time.sleep(1)
+    finally:  # una grabadora o una app viva estropearía la toma siguiente
+        rec.send_signal(signal.SIGINT)  # con otra señal el mp4 queda sin cerrar
+        try:
+            rec.wait(60)
+        except subprocess.TimeoutExpired:
+            rec.kill()
+            print("::warning::%s: la grabadora no cierra el vídeo" % os.path.basename(base), flush=True)
+        if app:
+            cerrar(udid, app)
     return estado
 
 
@@ -123,16 +152,36 @@ def grabar(app, salida):
     tumbado = variante(app, tmp + "/tumbado.app", tumbado=True)
     sdk = subprocess.check_output(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], text=True).strip()
     fallos, resumen = [], {}
+
+    def guardar():  # tras cada toma: si el paso se corta por tiempo, lo hecho queda contado
+        with open(salida + "/resumen.json", "w") as f:
+            json.dump({"tomas": resumen, "fallos": fallos}, f, indent=1, ensure_ascii=False)
+
+    def falla(quien, ex):
+        texto = "%s: %s" % (quien, str(ex) or type(ex).__name__)
+        fallos.append(texto)
+        print("::error::" + texto.replace("\n", " | "), flush=True)
+        guardar()
+
+    guardar()
     for modelo in ("iPhone", "iPad"):
-        udid, nombre = elegir(modelo, sdk)
-        simctl("bootstatus", udid, "-b")
-        simctl("install", udid, normal)
-        # La primera apertura tras instalar monta WebKit y crea el estado: no vale como arranque en frío.
-        p = abrir(udid, salida + "/%s-previa.log" % modelo.lower())
-        if leer(salida + "/%s-previa.log" % modelo.lower(), 120) is None:
-            fallos.append(modelo + ": la página no contesta en la apertura previa")
-        time.sleep(5)
-        cerrar(udid, p)
+        udid = None
+        try:
+            udid, nombre = elegir(modelo, sdk)
+            encender(udid)
+            simctl("install", udid, normal)
+            # La primera apertura tras instalar monta WebKit y crea el estado: no vale como arranque en frío.
+            previa = salida + "/%s-previa.log" % modelo.lower()
+            p = abrir(udid, previa)
+            if leer(previa, 120) is None:
+                falla(modelo, "la página no contesta en la apertura previa")
+            time.sleep(5)
+            cerrar(udid, p)
+        except Exception as ex:  # sin este simulador, aún queda el otro
+            falla(modelo + " (preparación)", ex)
+            if udid:
+                subprocess.Popen(["xcrun", "simctl", "shutdown", udid])
+            continue
         casos = [("vertical", normal)] + ([("tumbado", tumbado)] if modelo == "iPad" else [])
         # «reducir» va el último: hay que reiniciar el simulador para que el ajuste llegue a WebKit.
         for caso, paquete in casos + [("claro", claro), ("reducir", normal)]:
@@ -142,32 +191,41 @@ def grabar(app, salida):
                 if caso == "reducir":
                     simctl("spawn", udid, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true")
                     simctl("shutdown", udid)
-                    simctl("bootstatus", udid, "-b")
+                    encender(udid)
                     time.sleep(15)
                 simctl("ui", udid, "appearance", "light" if caso == "claro" else "dark")
                 simctl("install", udid, paquete)
                 time.sleep(4)
+            except Exception as ex:  # un caso roto no se lleva por delante los demás
+                falla(quien, ex)
+                continue
+            try:
                 # Parada antes de su primera instrucción, la app solo enseña el arranque del sistema.
                 simctl("launch", "--wait-for-debugger", udid, ID)
                 time.sleep(4)
                 simctl("io", udid, "screenshot", "%s/%s-arranque-nativo.png" % (salida, quien))
-                simctl("terminate", udid, ID, check=False)
-                time.sleep(3)
-                for n in (1, 2):
-                    e = toma(udid, "%s/%s-%d" % (salida, quien, n))
-                    print(quien, n, json.dumps(e), flush=True)
-                    resumen["%s-%d" % (quien, n)] = {"simulador": nombre, "ios": sdk, "pagina": e}
+            except Exception as ex:
+                falla(quien + " (arranque nativo)", ex)
+            for n in (1, 2):
+                cual = "%s-%d" % (quien, n)
+                try:
+                    simctl("terminate", udid, ID, check=False)
+                    time.sleep(3)
+                    e = toma(udid, "%s/%s" % (salida, cual))
+                    print(cual, json.dumps(e), flush=True)
+                    resumen[cual] = {"simulador": nombre, "ios": sdk, "pagina": e}
                     if not e:
-                        fallos.append("%s-%d: la página no cuenta su estado" % (quien, n))
+                        falla(cual, "la página no cuenta su estado")
                     elif (e["reducir"] != (caso == "reducir") or (e["tema"] == "light") != (caso == "claro")
                           or (e["ancho"] > e["alto"]) != (caso == "tumbado")):
-                        fallos.append("%s-%d: no ha arrancado en sus condiciones" % (quien, n))
-            except Exception as ex:  # un caso roto no se lleva por delante los demás
-                fallos.append("%s: %s" % (quien, ex))
-        simctl("shutdown", udid, check=False)
-    json.dump({"tomas": resumen, "fallos": fallos}, open(salida + "/resumen.json", "w"), indent=1, ensure_ascii=False)
-    for f in fallos:
-        print("::error::" + f)
+                        falla(cual, "no ha arrancado en sus condiciones")
+                except Exception as ex:
+                    falla(cual, ex)
+                guardar()
+        try:
+            simctl("shutdown", udid, check=False)
+        except Exception as ex:
+            falla(modelo + " (apagado)", ex)
     return bool(fallos)
 
 
