@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       casos:
-        description: 'Casos separados por comas, o «todos» (iphone- vertical, claro, reducir; ipad- vertical, tumbado, claro, reducir)'
+        description: 'Casos separados por comas, o «todos» (iphone- vertical, claro, reducir; ipad- vertical, tumbado, claro, reducir; a mano, ipad-inicio, ipad-pronto, iphone-pronto)'
         default: todos
       app:
         description: 'Commit de la app que se graba (vacío: el de esta rama). Los guiones de grabar son siempre los de esta rama.'

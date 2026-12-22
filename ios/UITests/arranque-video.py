@@ -15,6 +15,8 @@ FONDO = (11, 20, 15)  # #0B140F, el liso del arranque nativo y de la cortina
 FPS, LADO = 60, 64
 CASOS = ("iphone-vertical", "iphone-claro", "iphone-reducir",
          "ipad-vertical", "ipad-tumbado", "ipad-claro", "ipad-reducir")
+# Solo si se piden: «todos» ya gasta siete Macs. Las demás de iPad en oscuro abren en la bienvenida.
+A_MANO = ("ipad-inicio", "ipad-pronto", "iphone-pronto")
 GIRO = "/tmp/aely-girar"  # el mismo camino que en AelyGirar.swift: el simulador ve el disco del Mac
 
 # Va antes que nada en la página: apunta cuándo se va la cortina y, al rato, cuenta en qué
@@ -73,6 +75,13 @@ ESTADO = {
 SIEMBRA = """<script>try{var s=%s;s.trAnchor=new Date().toISOString().slice(0,7);
 localStorage.removeItem("micartera_v3_balhist");localStorage.setItem("micartera_v3_exp","[]");
 localStorage.setItem("micartera_v3",JSON.stringify(s));window.__siembra="ok";}catch(e){window.__siembra="ERROR "+e;}</script>"""
+# «Pronto»: la cortina se va antes de que la ardilla haya salido. En diez tomas no pasó nunca solo, así que se
+# fuerza: el fotograma que pide un MutationObserver (así cuenta la app los tres desde que monta) llega 6 s tarde.
+RETIENE = """<script>(function(){var M=window.MutationObserver,raf=window.requestAnimationFrame;
+window.MutationObserver=function(f){return new M(function(){
+window.requestAnimationFrame=function(g){return setTimeout(function(){raf.call(window,g);},6000);};
+try{return f.apply(this,arguments);}finally{window.requestAnimationFrame=raf;}});};
+window.MutationObserver.prototype=M.prototype;})();</script>"""
 
 
 def simctl(*a, check=True, tope=300):
@@ -87,13 +96,18 @@ def simctl(*a, check=True, tope=300):
     return r.stdout
 
 
-def variante(app, destino, claro=False):
+def variante(app, destino, caso):
     shutil.copytree(app, destino, symlinks=True)
     pagina = os.path.join(destino, "public", "index.html")
     html = open(pagina, encoding="utf-8").read()
     cabeza = '<html lang="es"><head>'
     assert html.count(cabeza) == 1, "index.html sin una cabecera única"
-    mio = SONDA + (SIEMBRA % json.dumps(ESTADO) if claro else "")
+    mio = SONDA
+    if caso in ("claro", "inicio", "pronto"):
+        tema = "light" if caso == "claro" else "dark"
+        mio += SIEMBRA % json.dumps(dict(ESTADO, settings=dict(ESTADO["settings"], theme=tema)))
+    if caso == "pronto":
+        mio += RETIENE
     open(pagina, "w", encoding="utf-8").write(html.replace(cabeza, cabeza + mio))
     # En Release, Capacitor solo saca la consola si se le pide.
     ruta = os.path.join(destino, "capacitor.config.json")
@@ -209,12 +223,12 @@ def toma(udid, base):
 
 
 def grabar(productos, salida, quien):
-    assert quien in CASOS, "caso desconocido: " + quien
+    assert quien in CASOS + A_MANO, "caso desconocido: " + quien
     modelo, caso = quien.split("-")
     os.makedirs(salida, exist_ok=True)
     tmp = os.path.abspath("variantes")
     os.makedirs(tmp)
-    paquete = variante(os.path.join(productos, "Release-iphonesimulator", "App.app"), tmp + "/app.app", claro=caso == "claro")
+    paquete = variante(os.path.join(productos, "Release-iphonesimulator", "App.app"), tmp + "/app.app", caso)
     sdk = subprocess.check_output(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], text=True).strip()
     fallos, resumen = [], {}
 
@@ -272,6 +286,10 @@ def grabar(productos, salida, quien):
                     falla(cual, "tema %(tema)s, al pintar %(temaAlPintar)s, guardado %(temaGuardado)s, siembra %(siembra)s" % e)
                 if e["reducir"] != (caso == "reducir"):
                     falla(cual, "«reducir movimiento» no está como debe")
+                if caso in ("inicio", "pronto") and e["siembra"] != "ok":
+                    falla(cual, "Inicio no se ha sembrado: %(siembra)s" % e)
+                if caso == "pronto" and (e["reloj"].get("salto") is not None or e["cortinaFuera"] is None):
+                    falla(cual, "la cortina no se ha ido antes que el salto")
                 if (e["ancho"] > e["alto"]) != (caso == "tumbado"):
                     falla(cual, "la página mide %(ancho)d x %(alto)d" % e)
             except Exception as ex:
@@ -461,9 +479,9 @@ def fotogramas(salida):
 
 def casos(pedidos):
     lista = list(CASOS) if pedidos.strip() in ("", "todos") else [c for c in re.split(r"[\s,]+", pedidos) if c]
-    mal = [c for c in lista if c not in CASOS]
+    mal = [c for c in lista if c not in CASOS + A_MANO]
     if mal or not lista:
-        sys.exit("casos que no existen: %s. Hay: %s" % (", ".join(mal), ", ".join(CASOS)))
+        sys.exit("casos que no existen: %s. Hay: %s" % (", ".join(mal), ", ".join(CASOS + A_MANO)))
     print(json.dumps(lista))
     return 0
 
