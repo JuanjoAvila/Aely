@@ -132,7 +132,21 @@ function suite(c){
       assert.deepEqual(pares(estado([sale(n,extra),ENTRA])),["entra","o"],n);
     const mia=Object.assign({},ENTRA,{merchant:TITULAR,obName:TITULAR});
     assert.deepEqual(pares(estado([sale("Movimiento",{concept:"Vacaciones"}),mia])),["entra","o"],"tu concepto no desmiente una llegada a tu nombre");
-    assert.deepEqual(pares(estado([sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA],{settings:{expenseBanks:["caixabank","trade_republic"]}})),["entra","o"],"sin nombre en el perfil manda la categoría, como siempre");
+  });
+  // El sufijo detrás de tu banco decide: una referencia o su razón social sigue siendo tu cuenta; otra persona, no (23/12/2026).
+  for(const cat of ["traspaso","otros"]) caso("detrás del nombre de tu banco, "+cat,()=>{
+    const a=x=>pares(estado([Object.assign(sale("TRANSFERENCIA A TRADE REPUBLIC"+x),{category:cat}),ENTRA]));
+    for(const x of [""," BANK GMBH"," BANK GMBH SUCURSAL EN ESPANA"," REF 123456"," 0049X12 778"," "+TITULAR.toUpperCase()]) assert.deepEqual(a(x),["entra","o"],"tuya:"+x);
+    for(const x of [" MARTA VIDAL"," BANK MARTA VIDAL"," REF 123456 MARTA VIDAL"," MARTA VIDAL 123456"," LUIS PRUEBA EJEMPLO"]) assert.deepEqual(a(x),[],"de otra persona:"+x);
+  });
+  const SIN_NOMBRE={settings:{expenseBanks:["caixabank","trade_republic"]}};
+  nada("sin nombre en el perfil, la salida nombra a alguien",[sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA],SIN_NOMBRE);
+  nada("sin nombre en el perfil, lo nombra el concepto",[sale("TRANSFERENCIA",{concept:"Pago a Marta Vidal"}),ENTRA],SIN_NOMBRE);
+  nada("sin nombre en el perfil, lo nombra la nota",[sale("TRANSFERENCIA",{note:"Marta Vidal · Transferencia emitida"}),ENTRA],SIN_NOMBRE);
+  nada("sin nombre en el perfil, detrás del banco",[sale("TRANSFERENCIA A TRADE REPUBLIC MARTA VIDAL"),ENTRA],SIN_NOMBRE);
+  nada("retirada confirmada sin nombre en el perfil",[sale("Movimiento",{withdrawalConfirmedAt:1}),ENTRA],SIN_NOMBRE);
+  caso("sin nombre en el perfil ni en la salida, sigue siendo la pareja",()=>{
+    for(const n of ["TRANSFERENCIA","Movimiento","TRANSFERENCIA A TRADE REPUBLIC","TRANSFERENCIA A TRADE REPUBLIC REF 123456"]) assert.deepEqual(pares(estado([sale(n),ENTRA],SIN_NOMBRE)),["entra","o"],n);
   });
   caso("un cobro ajeno por lo mismo que un traspaso a un tercero cuenta entero en Gastos, Inicio y Plan",()=>{
     const s=estado([NOMINA,sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA,CAFE]);
@@ -249,13 +263,14 @@ const MUTANTES=[
   ["08-motor-bank.js","return !(s.flows||[]).some(function(f){ return f&&f.kind===\"income\"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });","return true;"],
   ["08-motor-bank.js","if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;",""],
   ["08-motor-bank.js","if(o.category!==\"otros\"||o.catAckAt!=null) return false;","if(o.catAckAt!=null) return false;"],
-  ["08-motor-bank.js","||sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+\" \")===0);","||true;"],
+  ["08-motor-bank.js","||sinPre!==benef&&banco.length>=4&&(sinPre+\" \").indexOf(banco+\" \")===0&&!traspasoNombraOtro(titular,bancos,sinPre);","||true;"],
+  ["08-motor-bank.js","===0&&!traspasoNombraOtro(titular,bancos,sinPre);","===0;"],
   ["08-motor-bank.js","return aTi||![o.obName,o.merchant]","return true||![o.obName,o.merchant]"],
   ["08-motor-bank.js","?[]:o.concept||String(o.note||\"\").split(\" · \")[0])","?[]:[])"],
   ["08-motor-bank.js","?[]:o.concept||","?o.concept:o.concept||"],
   ["08-motor-bank.js","!(t.indexOf(w[0])>=0&&t.every(","!(t.every("],
-  ["08-motor-bank.js","return !!titular&&!(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&","return !!titular&&"],
-  ["08-motor-bank.js","return !!titular&&!(t.indexOf","return !(t.indexOf"],
+  ["08-motor-bank.js","return !(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&","return "],
+  ["08-motor-bank.js","return !(t.indexOf","return !!titular&&!(t.indexOf"],
   ["08-motor-bank.js","if(e.category===\"ingreso\"&&e.catAckAt!=null) return false;",""],
   ["08-motor-bank.js","if(!esFilaDeBanco(x)||x.obPending||","if(x.obPending||"],
   ["08-motor-bank.js","||!propios.has(expenseBankOf(x))) return false;",") return false;"],

@@ -6343,20 +6343,21 @@ function traspasoEntradaApta(s,e,titular){
 /* ¿El texto nombra a alguien que no eres tú, o a un banco que no es ninguno de los dos? Una salida «traspaso» a
    Marta Vidal se emparejaba con un cobro ajeno del mismo importe, y ese cobro desaparecía de tus ingresos
    (22/12/2026). Lo que solo describe una transferencia, tu nombre a medias o cortado por el banco no es de otro.
-   Sin tu nombre en el perfil no se puede saber si es de otro: ahí sigue mandando la categoría. */
-const TRASPASO_GENERICA=/^(?:pagos?|transferencias?|transfer|traspasos?|transf|emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online|issued|credit|payment|orden|envio|movimientos?|ingreso|para|por|entre|mis|favor|cuentas?|cta|propias?|mismo|titular|ahorros?|inversion|concepto|ref|referencia|num|banco|bank)$/;
+   Sin tu nombre en el perfil, quien salga nombrado es una duda, y con duda el ingreso no se quita. */
+const TRASPASO_GENERICA=/^(?:pagos?|transferencias?|transfer|traspasos?|transf|emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online|issued|credit|payment|orden|envio|movimientos?|ingreso|para|por|entre|mis|favor|cuentas?|cta|propias?|mismo|titular|ahorros?|inversion|concepto|ref|referencia|num|banco|bank|gmbh|sucursal|espana)$/;
 function traspasoNombraOtro(titular,bancos,x){
   const t=titular.split(" "), w=recNorm(x).split(" ").filter(function(k){ return k.length>2&&!DEBEN_PALABRAS_NO[k]&&!/\d/.test(k)&&(t.indexOf(k)>=0||bancos.indexOf(k)<0&&!TRASPASO_GENERICA.test(k)); });
   // Tu nombre entero y por delante basta, aunque siga el segundo apellido que no pusiste: «Marta Vidal, de <tú>» no.
-  return !!titular&&!(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&w.some(function(k){ return !t.some(function(p){ return p.indexOf(k)===0; }); });
+  return !(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&w.some(function(k){ return !t.some(function(p){ return p.indexOf(k)===0; }); });
 }
 function traspasoSalidaApta(s,o,destino,e,titular){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
   const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
-  const aTi=aNombreDelTitular(s,o)||sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
+  const bancos=(banco+" "+recNorm(entOf(expenseBankOf(o)).label)).split(" ");
+  // «A Trade Republic» es a ti; «A Trade Republic Marta Vidal», a ella. Una referencia con cifras no es un nombre.
+  const aTi=aNombreDelTitular(s,o)||sinPre!==benef&&banco.length>=4&&(sinPre+" ").indexOf(banco+" ")===0&&!traspasoNombraOtro(titular,bancos,sinPre);
   const deTi=[e.merchant,e.obName].some(function(x){ return traspasoDelTitular(titular,x); });
   if(o.category==="traspaso"){
-    const bancos=(banco+" "+recNorm(entOf(expenseBankOf(o)).label)).split(" ");
     // El concepto lo escribe él («Vacaciones»): si la llegada ya viene a tu nombre no la desmiente. Las filas viejas solo
     // lo llevan en la nota, que es «concepto · tipo de operación».
     return aTi||![o.obName,o.merchant].concat(deTi?[]:o.concept||String(o.note||"").split(" · ")[0]).some(function(x){ return traspasoNombraOtro(titular,bancos,x); });
