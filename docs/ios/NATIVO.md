@@ -13,12 +13,10 @@
 - El AppIcon es la ardilla, en tres PNG de 1024 dentro de `AppIcon.appiconset`: normal (sin alfa),
   oscuro (fondo transparente: el fondo lo pone el sistema) y tintado (escala de grises). iOS 15-17
   usa solo el normal. `tests/ios-nativa.test.mjs` vigila medidas, alfa y `Contents.json`.
-- La pantalla de arranque nativa es la ardilla sobre #0B140F. Mide 56 pt de alto en cualquier equipo y va
-  29 pt por encima del centro, donde `#mc-load` pinta su dibujo, para que no salte al entrar la web.
-  Por eso LaunchScreen la centra sin escalar (con `scaleAspectFill` crecía un 41 % en el iPad) y cada
-  PNG de `Splash.imageset` lleva la ardilla a la escala suya. `ios.backgroundColor` de
-  `capacitor.config.json` pone el mismo color al WebView hasta que pinta la web. Con el tema claro
-  se pasa de ese oscuro al claro: el nativo no conoce el tema de la app.
+- La pantalla de arranque nativa es fondo liso #0B140F, sin dibujo: la ardilla sale de un salto en la
+  carga de la web (`#mc-load`) y, si ya estuviera aquí, se apagaría y volvería a entrar.
+  `ios.backgroundColor` de `capacitor.config.json` pone el mismo color al WebView hasta que pinta la
+  web. Con el tema claro se pasa de ese oscuro al claro: el nativo no conoce el tema de la app.
 - `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
