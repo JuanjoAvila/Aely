@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/dos-moviles-relojes.spec.mjs --repeat-each=12", "e2e/dos-moviles-relojes.spec.mjs --repeat-each=12 --workers=2"]}
