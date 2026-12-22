@@ -254,6 +254,28 @@ Deudas, mes de Madrid: `deudas-mes-madrid.test.mjs` (12 contratos Node, en el ru
 
 Deudas: `deudas-alargar-plazo.test.mjs` está en el runner Node; `deudas-alargar-plazo.spec.mjs` está en el mapa de `09-tab-debts-goals.js`. Cubre elección explícita, guardado, datos conservados y tres idiomas. [Casos y límites](briefs/deudas-alargar-plazo-20261019.md).
 
+## Saldos que faltan y total en negativo (4.26.312, 22/12/2026)
+
+Una cuenta conectada cuyo banco nunca ha dado su saldo no vale 0 €: su cifra es «—» y se dice qué banco falta.
+
+- `tests/saldos-sin-leer.test.mjs` (Node) ejecuta el motor real: qué apunte de `obSinSaldo` sigue valiendo, qué se lleva quitar el banco, y que el total, la gráfica, el hogar y el widget no cuentan ese hueco.
+- `e2e/total-explicado.spec.mjs` (412 px, y 320 con letra grande): en negativo, «Cuentas X − deudas Y» cuadra al céntimo con el total; el enlace del piso o el coche no vuelve con «No tengo»; si falta un saldo no se compara con el mes pasado; tapado, no sale ninguna cifra.
+- `e2e/patrimonio-otros-sitios.spec.mjs`: los demás sitios que enseñan un saldo. Cartera, hogar, la imagen de compartir, «Pregúntame», «¿Te llega?» de Plan, su portada en modo sencillo, el banco al añadir un recibo y la ficha de la cuenta.
+- `tests/gastado-paridad.test.mjs`: lo gastado es la misma cifra en Gastos, Inicio y Plan, también con dinero que vuelve, en otro banco y con la nómina retrasada.
+
+Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectura (`balSaldo`, `bankIban`, `bankUid`, `balanceAt`, `saldoLeidoAt`). Con una sola de ellas es una cuenta leída con el saldo viejo, que sí cuenta.
+
+## Tapar los importes: el ojo de Ajustes y el total de Inicio (22/12/2026)
+
+`e2e/importes-tapados.spec.mjs` abre Inicio y Ajustes a 360 px (y a 320 con «Enorme») con datos inventados. Fija que:
+
+- Tocar el total tapa y enseña los importes sin que se mueva ninguna fila de la tarjeta, tampoco cuando el total o la diferencia ocupan dos renglones y los puntos solo uno.
+- El nombre del total para el lector dice la cifra a la vista y no la dice tapada; el aviso «Toca para verlos» sale en es/en/ca.
+- El total tiene 44 px de dedo con la letra pequeña y se maneja con teclado; el dedo sobre la gráfica ni tapa ni enseña.
+- Lo tapado sigue tapado al recargar, y una cuenta vacía solo tiene ojo en Ajustes si ya estaba tapada.
+
+`ajustes-puertas` comprueba el ojo de Ajustes y que «Pregúntame» ya solo está en Inicio. Al escribir toques: Chrome se come el que llega justo después de arrastrar, así que la prueba de la gráfica lo cuenta para no pasar en falso.
+
 ## Las pruebas del panel beta salen solas (12/12/2026)
 
 Desde la 4.26.268 (29/11) todas las notas nacieron con `tandas:[]` («sin tanda nueva») y el panel beta se quedó vacío veinte versiones. Ahora `betaNotes` (`scripts/beta-revisions.mjs`, lo que ensambla el build) da a toda nota ≥ 4.26.268 con `tandas:[]` una tanda automática `pruebas-<versión>` con sus propios puntos numerados («1. Comprueba: …», es/en/ca). Sin alcance en `beta-sources.json`: se retira por versión al llegar a producción. Una tanda escrita a mano (pasos BIEN/MAL y alcance) sigue mandando. Si una nota de verdad no tiene nada que probar, o se retira su última tanda aprobada, lleva `sinPruebas:"motivo"`; si no, volvería como automática. Para un guion BIEN/MAL sin escribir alcance, la nota lleva `pruebas` (es/en/ca, sin numerar): esos pasos sustituyen a los `items`, que son lo que lee la familia en Novedades (desde la 4.26.295). Lo vigila `tests/beta-pruebas-cada-beta.test.mjs` (en `steps`): rojo si la versión de `VERSION` o cualquier nota desde la 268 sale sin pruebas.
@@ -786,6 +808,10 @@ Integración UI (candidata 4.26.77): `cyber-fab.spec.mjs` está en CROSSCUTTING 
 
 INC-0210-02 (4.26.86): `tests/categoria-manual-persistente.test.mjs`, en `run-tests`, usa datos ficticios. Fija que sin escritura confirmada la fila corregida no vuelve a la categoría que la nube repite y se reintenta con el id de la nube; que el `setExpenseCat` real devuelve 1, 0 o error ante un doble de tabla; que con la escritura confirmada una lectura posterior manda aunque devuelva la categoría original (segundo dispositivo) y una anterior o sin hora no pisa; que el pago equivalente posterior hereda la regla solo con el mismo comercio, banco y forma de pago; y que no se tocan el histórico, otro banco, cargos sin tarjeta, apuntes manuales, categorías especiales, fechas ilegibles ni reglas sin fecha. Sin nada que proteger exige las mismas referencias. `e2e/categoria-elegida.spec.mjs`, en `E2E_MAP` bajo Gastos, ejecuta el método real contra una tabla que responde cero filas, error y éxito, con reinicio y cambio desde otro dispositivo, en es/en/ca. No acredita la tabla real ni `ingest`.
 
+Ingreso del banco (22/12/2026): `tests/ingreso-categoria.test.mjs`, en `run-tests` y con datos ficticios, pinta la ficha de un ingreso desde `src/modules` (no necesita compilar) y fija que enseña sus categorías, que Apuntar sigue sin enseñarlas, que cambiarla no aprende reglas ni compra participaciones y que aguanta la siguiente bajada y el otro móvil. En el navegador lo recorre `e2e/gastos-ficha-ingreso.spec.mjs`.
+
+Sin cuenta (22/12/2026): `tests/sin-cuenta-textos.test.mjs`, en `run-tests`, fija en es/en/ca que la bienvenida, la pastilla sin conexión, Gastos vacío y el pie de Filtros no prometen nube a quien no tiene cuenta, y que el aviso previo al permiso de notificaciones dice que el texto de los pagos va a la cuenta. En el navegador, `e2e/gastos-filtros-sin-cuenta.spec.mjs` abre Filtros sin sesión; con sesión lo mira `e2e/gastos-sincronizar-alcance.spec.mjs`.
+
 Reloj de fixtures: `cuotas-deudas`, `invest-category`, `saldo-por-banco` y `rol-cuenta-sin-salto` fijan Date al15/9/2026 mediodía con `node:test`, tanto para la app como para sus filas. CI36783613129 falló al cruzar octubre en Madrid mientras UTC seguía en septiembre; el mismo fallo se reprodujo con el motor de main5ce3c846. Las aserciones financieras se mantienen: cuatro suites pasan en UTC, Europe/Madrid, America/New_York y Asia/Tokyo. Los casos de frontera horaria pertenecen a `month-window`; no se cambia la zona global de CI ni el calendario de producción.
 
 CI36784280322 superó Node y Deno,24 DOM propios de recibos y7 de rendimiento, pero30 casos antiguos fallaron al quedar sus fechas fuera del mes visible. Doce suites de listas optan por `FIXTURE_NOW` y `installFixtureClock`: Node siembra26/9/2026 mediodía UTC y la página aplica solo un offset a Date que avanza con el tiempo real. Conserva temporizadores, RAF, performance y timestamps nativos; no hay zona global ni cambio del reloj de las suites ajenas. Los casos con reloj Playwright llevan anotación own-clock y omiten el helper; septiembre→octubre en persistencia declara Europe/Madrid solo en su contexto. Se mantienen todas las aserciones de dinero. Dos rojos originales UTC reproducidos (cajones sin filas y anillo vacío) antes de comprobar103 casos afectados. Resultado final en el brief.
@@ -896,7 +922,7 @@ cobro, el simulador (`bankPendingEvents`) da el mismo mínimo que la hoja. Mutan
 dar por bueno cualquier pago tumba `fixed-ispaidin` y los tres casos «a mano»; no reconocer el
 saldo del banco tumba los dos «con saldo del banco». En los casos «a mano» que aún restan, la hoja
 enseña la fila «Pagado, aún sin restar del saldo − 300,00 €». Trade Republic: con la lectura del
-puente sellada hoy (`saldoLeidoAt`) o, en un estado viejo, `lastTrSync`, el recibo ya cobrado en TR
+puente sellada hoy (`saldoLeidoAt`) o, en un estado viejo, `lastTrCash` o `lastTrSync`, el recibo ya cobrado en TR
 no resta (350); leído antes del cobro, sí (50, con su fila). Mutante «ignorar la lectura del
 puente»: los dos de 350 en rojo. La lectura cuenta a partir del día SIGUIENTE al pago: sellada a
 las 7:30 del mismo día del cobro, 50 con su fila; al día siguiente, 350 (mutante «el mismo día
@@ -971,7 +997,7 @@ el siguiente trozo; repetirlo conserva el máximo de iguales, sin sumar la cach�
 `enablebanking.test.ts` amplía límites, repetición,100 filas, fallo del proveedor y timeout.
 `e2e/bancos-descarga-incompleta.spec.mjs` está en `E2E_MAP` de08: abre el sync manual y comprueba
 el aviso DOM y la conservación local en es/en/ca, y que cada banco conectado tenga su fila aunque no
-re-ancle saldo (el efectivo de TR con el puente del bróker, 2/12; `filasSyncBancos` en
+re-ancle saldo (el efectivo de TR con el puente del bróker recién leído, 2/12; `filasSyncBancos` en
 `tests/sync-manual-un-aviso.test.mjs`). Su registro no acredita una ejecución:
 la entrega documenta por separado si la CI llegó a Chromium.
 
@@ -1110,8 +1136,9 @@ el siguiente bump. **Antes de activar el canal beta, comprueba que la release `b
 
 ### Cómo se prueba una versión antes que nadie (el flujo completo)
 
-1. El cambio se empuja a la rama **`beta`** (no a `main`). `beta.yml` publica `bundle.zip` + `version.json`
-   en la release fija `beta`.
+1. El cambio se empuja a la rama **`beta`** (no a `main`) con su lista `pruebas-beta/<VERSION>.json`.
+   `beta.yml` pasa la vía rápida (menos de 10 minutos, ver «CI») y, si sale verde, publica `bundle.zip` +
+   `version.json` en la release fija `beta`.
 2. En el móvil: **Ajustes → Dev → Pruebas → Canal → Activar beta**. Solo ESE móvil la recibe.
 3. Aparece **«🔍 Revisar esta beta»**: la checklist sale sola de las `RELEASE_NOTES` de esa versión. Cada
    punto se marca ✓ o ✗ (con ✗ te pide decir qué pasa). **No se puede aprobar con cosas sin probar ni con
@@ -1209,7 +1236,8 @@ npx playwright install chromium
 
 ```powershell
 npm test          # build + unit + E2E (suite entera; lo que corre main y el promote)
-npm run test:relevant  # como la rama beta: solo lo que toca el último commit
+npm run test:relevant  # lo que el mapa por carpetas asocia al último commit (ayuda para la lista de beta)
+npm run beta:lista     # qué correrá el push a beta con tu lista, y cuánto tarda el trozo más largo
 npm run test:e2e  # solo Playwright (más rápido)
 npm run build     # solo ensamblar src → public/index.html
 # Sueltos, cuando solo tocas una zona:
@@ -1246,20 +1274,32 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   se deja anotado, no hecho.
 - `tests/wait-promote-deploy.test.mjs` — reproduce un deploy cuya suite supera diez minutos,
   un fallo real y la comprobación del sello de Pages; se ejecuta desde `scripts/run-tests.mjs`.
-- `.github/workflows/beta.yml` — push a **beta**: desde el 4/12/2026 el job `beta` **solo publica si
-  `tests` sale verde**. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
-  (`scripts/relevant-tests.mjs --ci`, que escribe el plan y el reparto en `GITHUB_OUTPUT`) y a la
-  vez corren `unit`, `beta-sources (i/4)` y la matriz `e2e i/N` + `e2e-perf`; `tests` sale rojo si
-  cualquiera de los que tocaban falla o se cancela (`skipped` = el plan no lo pedía).
-  El recorte sale del diff contra el **último run verde** de `beta.yml` que sea ancestro del commit,
-  no contra el push anterior: así, lo que tocó un push rojo se vuelve a probar hasta que salga verde.
-  El plan imprime la base y el porqué; si no puede saberla (API, permisos, commit ausente), corre la
-  suite entera. Lo prueba `tests/ci-base-verde.test.mjs`.
-  Docs → sin Chromium. Ingest → Deno, sin e2e. Gastos → sus specs + transversales (persistencia,
-  swipe, frames). Núcleo (motor, i18n, shell, runner) o un workflow → todo.
+- `.github/workflows/beta.yml` tiene **dos vías** (22/12/2026, orden de Juanjo: a beta en menos de 10
+  minutos). En las dos, el job `plan` (`scripts/relevant-tests.mjs --ci`) escribe el plan y el reparto
+  en `GITHUB_OUTPUT`, los trozos corren a la vez, `tests` sale rojo si cualquiera de los que tocaban
+  falla o se cancela (`skipped` = el plan no lo pedía) y `beta` **solo publica si `tests` sale verde**.
+  - **Push a `beta` = vía rápida** (`scripts/beta-rapida.mjs`): sintaxis y build + `PAQUETE_FIJO` (cuentas
+    en Node, abrir y cerrar sin perder, dos móviles, otra cuenta, sin red) + las asociadas de
+    `pruebas-beta/<VERSION>.json`. Los trozos se llaman `rapida unit (i/N)` y `rapida e2e i/N`, sin
+    beta-sources ni rendimiento. Cada trabajo tiene 12 minutos (con aviso si pasa de 7) y sus pruebas, 330 s
+    las de Node y 600 s las e2e (1,8 veces lo estimado o más): si se cortan por tiempo se repiten una vez, y dos
+    cortes son rojo. En e2e el segundo intento solo tiene lo que quede de los 12. Un rojo no se repite. Chromium sale de
+    la caché y sin apt: la imagen de GitHub ya trae sus librerías.
+    Se corren las listas de **todo** lo que hay desde el **último run verde** que sea ancestro, no solo la
+    de ese push: lo que llevaba un push rojo o cancelado se arrastra hasta que salga verde, aunque se borre
+    o se edite su lista. Sale rojo y no publica si falta la lista de alguna versión, si nombra algo que no
+    existe, si un trozo pasaría de 330 s (180 s los de Node) o si no se puede saber cuál fue el último verde (API,
+    permisos): se relanza. Lo prueban `tests/beta-rapida.test.mjs` y `tests/ci-base-verde.test.mjs`.
+  - **`workflow_dispatch` = la suite entera**, con los nombres de siempre. Es la única que vale para PROD:
+    `scripts/suite-verificada.mjs` (promote y deploy) pide el paso «Plan: suite entera», todos los trozos
+    de cada matriz, rendimiento incluido, y ni un job omitido, y un push no cumple ninguna de las tres.
+    Si para un SHA solo hay verde rápido, el promote corre él la suite entera antes de mezclar.
+    Si durante la pasada entra un push, no publica: la punta de `beta` ya es otra.
+- El mapa por carpetas de `relevant-tests` (`E2E_MAP`, `CORE`, `CROSSCUTTING`) ya no decide un push: queda
+  para uso local, como ayuda para escribir la lista. En él, docs → sin Chromium; ingest → Deno, sin e2e;
+  Gastos → sus specs + transversales; núcleo o un workflow → todo.
   Los **registros de tests** del panel (`scripts/beta-sources.json`, `scripts/beta-archives.json`,
-  lista `TEST_REGISTRY`) ya no son núcleo: casi cada tanda los toca y cada beta salía con los 2005
-  e2e. Lanzan todos los unitarios (beta-revisions los lee al importarse) y los e2e del panel
+  lista `TEST_REGISTRY`) no son núcleo en ese mapa. Lanzan todos los unitarios (beta-revisions los lee al importarse) y los e2e del panel
   (`TEST_REGISTRY_SPECS`: revisar-beta, beta-panel-reopen, inicio-offline, ajustes-versiones). El
   código que el build usa para sellar el panel (`beta-revisions.mjs`, `beta-source-code.mjs`,
   `build-app.mjs`) sigue en `CORE`.
@@ -1302,7 +1342,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras
   un publicador fallido no permite servir una unión pendiente sin abrir sus pantallas.
   **Si añades un e2e o un módulo de `src/`**, una línea en `E2E_MAP` / `CROSSCUTTING` / `CORE`
-  en el mismo commit: el test `relevant-tests` recorre el disco y aborta si falta. Un unitario
+  en el mismo commit, y el spec en `pruebas-beta/<VERSION>.json`: el test `relevant-tests` recorre el disco y aborta si falta. Un unitario
   nuevo va a `steps` en `run-tests.mjs` (igual: aborta). Un `*.test.ts` de Deno, a `denoTests`.
 
 ## Playwright en modo visual (opcional)
@@ -1340,10 +1380,15 @@ $env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --pro
 **Un verde del humo en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
 horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero con la pantalla
 visiblemente rota (Ajustes asomando y tapando títulos, la pestaña estirada a todo el ancho). Lo que
-lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: en pantalla ancha, cajón de Ajustes cerrado
-fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el primer texto de cada
-pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
+lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: cajón de Ajustes cerrado fuera de la vista, pestaña
+activa y barra con el mismo ancho (todo el iPad entero; la columna de 520 px en pantalla partida de
+700), el primer texto de cada pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
 (vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
+
+`e2e/tableta-ancho.spec.mjs` (22/12/2026, Chromium, en `CROSSCUTTING`) vigila la maqueta de tableta a
+834x1194 y 1194x834, con 390x844 de control: ancho usado, qué va en cada columna, que nada se salga de
+lado, gestos entre pestañas y Ajustes, girar con Apuntar abierto y escribiendo, y que con la letra
+enorme vuelva la columna. Qué tamaños entran: [`docs/ios/PWA.md`](ios/PWA.md) §6.
 
 `e2e-ios/velo-perfil.spec.mjs` vigila que el velo del perfil salga del pintado al cerrarse
 (`visibility:hidden`, no solo opacidad 0) tras perfil → «Ir a Ajustes» → «Volver». En la app nativa
@@ -1381,8 +1426,7 @@ inicio. Contra la build de antes falla por 10 px (9,2 con 0,92). Android no tien
 usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es
 `tests/relevant-tests.test.mjs`: todo spec de `e2e-ios/` tiene que estar en `E2E_IOS`
 (`scripts/relevant-tests.mjs`) o falla — no lo hace correr, pero no queda uno sin apuntar. Y el planificador no clasifica ni
-`e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium
-sin correr estos specs. Un verde de Actions no dice nada de esta carpeta.
+`e2e-ios/` ni `playwright.ios.config.mjs`, y la lista de `pruebas-beta/` tampoco los admite. Un verde de Actions no dice nada de esta carpeta.
 
 Specs a mano de cartera compartida con dos correos (CARTERA-COMPARTIDA.md): `e2e-ios/compartir-datos.spec.mjs` (la hoja
 Ajustes › Compartir cartera: invitar, código malo, salir, sin la 0035; nube simulada, nunca la BD real) y
@@ -1404,7 +1448,7 @@ Por eso la beta no va por Pages, sino como assets de una **release fija con la e
 
 ```
 rama `beta`  ──push──►  .github/workflows/beta.yml
-                          ├─ relevant-tests (docs/ingest se saltan Chromium; núcleo = todo)
+                          ├─ paquete fijo + pruebas-beta/<VERSION>.json (rojo = no se publica)
                           ├─ build + stamp + minify
                           └─ sube bundle.zip + version.json a la release `beta`
                                      │
@@ -1905,7 +1949,7 @@ CPU1, un worker y cero reintentos; no sustituye CI general ni aceptación móvil
 Pruebas dirigidas sin red ni proyecto vivo:
 
 ```sh
-deno test --cached-only --no-lock --no-prompt --fail-fast --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID --config=supabase/functions/ingest/native-identity.deno.json --import-map=supabase/functions/ingest/native-identity.imports.json supabase/functions/ingest/native-identity.test.ts
+deno test --cached-only --no-lock --no-prompt --fail-fast --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_NATIVE_TWINS --config=supabase/functions/ingest/native-identity.deno.json --import-map=supabase/functions/ingest/native-identity.imports.json supabase/functions/ingest/native-identity.test.ts
 node tests/ingest-native-slots.test.mjs
 ```
 
@@ -2029,6 +2073,8 @@ Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.
 
 Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/bancos-caduca-aviso.spec.mjs` siembra Trade Republic con el permiso a 4 días y Sabadell a 40, y comprueba que Cartera avisa solo del primero con «Renovar» (tarjeta `.v4-bank-issues.soon`, umbral `BK_AVISO_CADUCA_DIAS`=7) y que Inicio no dice nada. `supabase/functions/bank-sync/demand-deadline.test.ts` (Deno) fija el reparto de los 60 s de la lectura a demanda entre las cuentas que quedan (`demandAccountDeadline`) y que `index.ts` ya no tiene el tope fijo de 15 s por cuenta.
 
+Efectivo de Trade Republic (22/12/2026): `tests/tr-open-banking.test.mjs` fija el total según quién da el saldo, Open Banking o el puente del bróker, con `lastTrSync` en número y en texto y con y sin plugin: el límite de 30 días, el permiso caducado que no suma dos veces, que actualizar la app sin leer nada no mueve el total, el puente que lee posiciones sin efectivo (`lastTrCash`: manda el banco, y si tampoco lo da, «—»), la fecha al juntar dos móviles, y 37 mutantes que tienen que morir. `tests/sync-manual-un-aviso.test.mjs` mira que el resultado diga de cuándo es una lectura vieja del puente. `e2e/tr-efectivo-total.spec.mjs` (en `E2E_MAP` de 00, 01, 06, 08 y 11) toca la baldosa de verdad, sincroniza y lee la Liquidez de Cartera y el total de Inicio; `e2e/mis-bancos-d1.spec.mjs`, el chip de las dos fichas. Importes sintéticos.
+
 ### Ajustes de iOS y controles Android
 
 Con el bundle recién generado, ejecutar
@@ -2040,6 +2086,10 @@ una ficha desde un aviso de diciembre, la marca pagada y revisa que enero siga p
 La vuelta del banco se prueba al arrancar y tras volver a primer plano. MC_IOS_IPAD=1
 añade dos orientaciones del iPad. MC_IOS_CONTROL=1 incorpora Chromium. MC_IOS_MINIFICADO=1
 sirve en memoria una copia minificada con el empaquetador del publicador sin modificar el build.
-El CI de Apple comprueba el calendario, los destinos y las ondas de
+El CI de Apple comprueba el calendario, los destinos, la cola de exportaciones y las ondas de
 vibración en ReceiptTests. El paso exige resultados de XCTest en el informe de Xcode.
 La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.
+
+Ardilla de Inicio: `e2e/ardilla-inicio.spec.mjs` (en el mapa de `03-tab-dash.js` y `16-help-assistant.js`) mira a 360 px el círculo y los píxeles del dibujo con «reducir movimiento», no cuántas imágenes hay; el globito en es/en/ca con letra pequeña y enorme sin pisar ni mover nada, que entra una sola vez aunque Inicio se repinte, y que tocarlo lo da por visto. La voltereta y los gestos van en `e2e/ardilla-motor.spec.mjs`: el motor en una página propia y, al final, dentro de la app (de la carga a su botón, sin dos ardillas a la vez, y que no vuela con candado, en la bienvenida, con «reducir movimiento» ni si te vas a otra pestaña con ella en el aire), en el móvil y en el iPad de pie y tumbado. Si la cortina se va con ella en el aire y debajo no está su botón (candado y bienvenida; iOS, Android y web), mira en cada fotograma que no se la ve nunca más que a la palabra. El caso «con el hilo ocupado al aterrizar» bloquea el hilo principal medio segundo justo en el relevo y mira en los fotogramas pintados que la de su botón sale igual, porque ese cambio lo da el compositor (va por CDP: en WebKit se salta). Cuándo salta en la carga lo mira `e2e/splash.spec.mjs` con `Capacitor` simulado: en el iPhone, en el tercer fotograma desde que monta React y escondida hasta entonces; en Android y en la web, sin esperar a React; y la cortina empieza a irse a la vez en los tres. Esos casos pasan también en WebKit: `MC_IOS_TESTDIR=e2e npx playwright test --config=playwright.ios.config.mjs splash -g "iPhone|en Android|en la web"`. Lo que entra a la vez que ella lo mira `e2e/ardilla-novedades.spec.mjs`: en la primera apertura tras actualizar, con ella en el aire no salen «Novedades», ni entra lo que contesta la nube ni cae lo que se deja para un hueco, ni React repinta un solo componente desde que la carga empieza a irse (los apunta por el gancho de las DevTools, así que si falla dice cuáles); Inicio se ve entrar al abrirse ella; se agacha sobre la carga y no sobre Inicio, también si la carga acaba con ella recién salida (la app de iPhone), e Inicio se puede tocar mientras; y «Novedades» sale igual con «reducir movimiento», si su motor no llega, si no aterriza nunca y con candado, tras abrirlo.
+
+Y las tres a la vez, `e2e/ardilla-juntas.spec.mjs`: la primera apertura tras actualizar, en los cinco temas y con la decoración de Navidad, sin forzar ningún tiempo. Apunta cada fotograma y mira que el fondo de la carga sea siempre el del tema, que el gorro no se despegue ni en la carga ni por el aire y que «Novedades» no salga hasta que ella se ha posado; también con «reducir movimiento» y con candado.

@@ -16,8 +16,9 @@
  */
 import assert from "node:assert/strict";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
-const ctx = loadPureLogicFromFile();
+const ctx = conRetirado(loadPureLogicFromFile());
 
 let failed = 0;
 function t(name, fn) {

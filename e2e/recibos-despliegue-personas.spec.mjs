@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, installFixtureClock } from "./fixtures.mjs";
 
 /* Los despliegues de Recibos, fotograma a fotograma contra Personas (dueño, 12/11/2026, tras la 230:
    «el desplegar en recibos, como las personas… que es la ostia la animación»). Datos inventados.
@@ -23,7 +23,9 @@ const pausados = Array.from({ length: 5 }, (_, i) => recibo("z" + i, "Pausado " 
 async function abrePlan(page, fixed) {
   test.info().annotations.push({ type: "own-clock" });
   await page.setViewportSize({ width: 412, height: 915 });
-  await page.clock.install({ time: new Date("2026-11-11T12:00:00+01:00") });
+  // Solo fijamos la fecha. El reloj de Playwright puede ejecutar varias
+  // muestras en un único fotograma de CSS o perder parte del movimiento.
+  await installFixtureClock(page, Date.parse("2026-11-11T12:00:00+01:00"));
   await page.route("**/*", (r) => new URL(r.request().url()).hostname === "127.0.0.1" ? r.continue() : r.abort());
   await page.addInitScript(() => {
     window.__scrolls = []; window.__espia = false;
@@ -53,11 +55,12 @@ const graba = (page, boton, pliegue) => page.evaluate(([boton, pliegue]) => new 
   const b = document.querySelector(boton), f = document.querySelector(pliegue), fin = f.querySelector(".pr6-fold-in");
   const out = [], t0 = performance.now();
   b.click();
-  const paso = () => {
+  // El alto lo determina el fotograma, aunque la lectura de la caja tarde.
+  const paso = (t) => {
     const r = f.getBoundingClientRect(), ri = fin.getBoundingClientRect();
     const recorta = getComputedStyle(fin).overflowY !== "visible";
     const visto = recorta ? Math.min(r.bottom, ri.bottom) : r.bottom;
-    out.push({ t: performance.now() - t0, h: r.height, hueco: r.bottom - visto, op: +getComputedStyle(f).opacity });
+    out.push({ t, h: r.height, hueco: r.bottom - visto, op: +getComputedStyle(f).opacity });
     if (performance.now() - t0 < 1500) requestAnimationFrame(paso); else ok(out);
   };
   requestAnimationFrame(paso);

@@ -49,6 +49,17 @@ caso("una devolución grande en la categoría del gasto sí devuelve margen",()=
   const s=estado([NOMINA,...COMPRAS,fila("dev","bancob","2026-11-26",-250,"Devolucion Ropa Ejemplo","ropa")]);
   assert.equal(c.dashboardBudgetStats(s).against,583);
 });
+caso("y si el banco la manda como ingreso y el concepto dice que es una devolución, también: como en el mes",()=>{
+  // Desde 200 € se tomaba por una nómina suelta: Mi ciclo decía 833 € gastados y el mes, 583 € (22/12/2026).
+  for(const concepto of ["DEVOLUCION COMPRA ROPA EJEMPLO","Reembolso pedido 12","REFUND SHOP"]){
+    const s=estado([NOMINA,...COMPRAS,fila("dev","bancob","2026-11-20",-250,concepto,"ingreso")]);
+    const b=c.dashboardBudgetStats(s), mes=c.dashboardBudgetStats(Object.assign({},s,{settings:Object.assign({},s.settings,{budgetCycle:false})}));
+    assert.deepEqual([b.gastado,b.against,b.remaining,b.otrosIngresos],[583,583,67,0],concepto);
+    assert.equal(mes.gastado,b.gastado,concepto+": el mes y Mi ciclo gastan lo mismo");
+    assert.equal(b.grandes.length,0,concepto+": el widget no la aparta");
+    assert.equal(c.planReparto(s,{}).gastado,58300,concepto+": el Plan, igual");
+  }
+});
 caso("el alcance del widget cambia de forma con la regla y la ventana lleva las claves",()=>{
   const s=estado([NOMINA,...COMPRAS,LLEGA]);
   const st=c.dashboardBudgetStats(s);
@@ -67,9 +78,11 @@ caso("el Plan netea lo mismo que Gastos: una entrada grande que no es la nómina
   const s=estado([NOMINA,...COMPRAS,LLEGA]);
   const p=c.planReparto(s,{});
   assert.equal(p.gastado,83300,"el Plan gasta lo mismo que Gastos (833 €), no 0");
-  assert.equal(p.neteo,0);
+  /* Desde el 21/12/2026 ningún otro ingreso baja lo gastado (regla única, `gastadoDeSumas`): el Bizum da margen al
+     límite, pero el Plan y Gastos siguen diciendo 833 € gastados. */
   const biz=estado([NOMINA,...COMPRAS,fila("z1","bancob","2026-11-26",-100,"Bizum recibido","bizum",{source:"macrodroid"})]);
-  assert.equal(c.planReparto(biz,{}).gastado,73300,"un Bizum sí netea, en el Plan igual que en Gastos");
+  assert.equal(c.planReparto(biz,{}).gastado,83300,"un Bizum no baja lo gastado, en el Plan igual que en Gastos");
+  assert.equal(Math.round(c.dashboardBudgetStats(biz).gastado*100),83300);
 });
 // Borde de la regla (revisión de Grok, 28/11): 199,99 € de `ingreso` todavía devuelve margen; 200 € ya no.
 caso("borde: una entrada de 199,99 € devuelve margen y una de 200 € no",()=>{

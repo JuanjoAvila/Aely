@@ -50,7 +50,7 @@ jobs:
       # La CLI del repo es la 8 (plantilla SPM de Capacitor 8); el core y @capacitor/ios son 6,
       # así que el paso de iOS usa la CLI 6. Aquí sí corre `pod install`.
       - name: cap sync ios
-        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.4 cap sync ios
 
       # Sin firma a propósito: quien instala la firma con su propio Apple ID, y eso no puede
       # vivir en un repo público. La versión visible en Ajustes del iPad sale de VERSION.
@@ -127,7 +127,7 @@ jobs:
           node scripts/build-www.mjs
 
       - name: cap sync ios
-        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.4 cap sync ios
 
       - name: xcodebuild (iphonesimulator, sin firma)
         run: |
@@ -261,7 +261,7 @@ jobs:
           node scripts/build-www.mjs
 
       - name: cap sync ios
-        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.4 cap sync ios
 
       # La sonda del velo del perfil solo va en ESTE job (el .ipa sale del job «ipa», sin ella):
       # publica su estado dentro de la WebView para que el recorrido lo vuelque en las MEDIDA.

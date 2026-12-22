@@ -27,7 +27,7 @@ function rptMesCorto(abs){
 }
 const RPT_DEPS_REPARTO=function(s){
   return [s.expenses,s.fixed,s.debts,s.goals,s.reservaLog,s.aportaciones,s.ahorroMes,s.budget,s.settings,s.flows,s.oneoffs,s.accounts,s.deleted,s.reciboNo,
-    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado];
+    s.bankTx,s.obAbsorbedPending,s.obAbsorbedConfirmed,s._historyOwner,s.cuotaNo,s.cuotaAlias,s.reciboBorrado,s.catOverrides];
 };
 function useReparto(state,totals){
   const hoy=totals&&totals.today;
@@ -78,27 +78,38 @@ function RptHoja({title,icono,onClose,back,onBack,children,foot,closer,testid}){
         children),
       foot&&React.createElement("div",{className:"rpt-sf"},foot))),document.body);
 }
+/* «2 recibos · +1 cuota en Deudas»: LA MISMA frase en esta hoja y en la cabecera de «Ya pagados». La lista lleva también
+   las cuotas cobradas, que aquí van en Deudas: sin decirlo parecían no cuadrar (bug 1, 21/12/2026). Sin ningún recibo, el «+» no suma a nada y se quita. */
+function rptRecibosTxt(nRec,nCuotas){
+  const cuo=nCuotas>0?rptPl(nCuotas,t("rpt_mas_cuota_1"),tf("rpt_mas_cuotas",{n:nCuotas})):"";
+  if(cuo&&!(nRec>0)) return cuo.replace("+","");
+  return rptPl(nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:nRec}))+(cuo?" · "+cuo:"");
+}
 const rptKv=function(k,v,key){ return v==null?null:React.createElement("div",{className:"rpt-kv",key:key||k},React.createElement("span",null,k),React.createElement("b",null,v)); };
 function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
   const [vista,setVista]=useState("reparto");
   const subDe=function(k){
-    if(k==="rec") return rptPl(r.nRec,t("rpt_n_rec_1"),tf("rpt_n_rec",{n:r.nRec}));
+    if(k==="rec") return rptRecibosTxt(r.nRec,r.nCuotasPag);
     if(k==="deu") return rptPl(r.nDeu,t("rpt_n_cuotas_1"),tf("rpt_n_cuotas",{n:r.nDeu}));
     if(k==="met") return tf("rpt_n_ritmo",{n:r.nMet});
     if(k==="aho") return t("rpt_plan_mensual");
-    return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.gastado>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.gastado-r.presupuesto)}):tf("rpt_de_x",{a:rptC(r.gastado),b:rptC(r.presupuesto)});
+    return r.sinPresupuesto?t("rpt_gastado_hasta_hoy"):r.contra>r.presupuesto?tf("rpt_sobre_pres",{x:rptC(r.contra-r.presupuesto)})
+      :r.gastado>r.presupuesto?tf("gv5_han_entrado",{x:rptC(r.otros)}):tf("rpt_de_x",{a:rptC(r.gastado),b:rptC(r.presupuesto)});
   };
   const nombre={rec:t("rpt_rec"),deu:t("rpt_deu"),met:t("rpt_met"),aho:t("rpt_aho"),gas:t("rpt_gas")};
   if(vista==="gas"){
-    const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto:0;
+    const apartado=r.presupuestoBruto!=null&&r.presupuesto!=null?r.presupuestoBruto-r.presupuesto+r.despensa:0, conPartes=apartado>0||r.despensa>0;
     return React.createElement(RptHoja,{title:t("rpt_gas"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       React.createElement("div",{className:"rpt-sg"},rptKv(t("rpt_gastado"),rptC(r.gastado)),
         /* Con algo apartado para metas o deudas se enseña la cuenta entera: un «Presupuesto 1.310 €» a secas,
            justo después de guardar 1.600, parecía que el cambio no había llegado (#1109, 20/12/2026). */
-        apartado>0?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
+        conPartes?rptKv(t("rpt_pres_bruto"),rptC(r.presupuestoBruto),"bruto"):null,
         apartado>0?rptKv(t("rpt_apartado"),"−"+rptC(apartado),"apartado"):null,
-        r.presupuesto==null?null:rptKv(apartado>0?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
-        r.presupuesto==null?null:rptKv(r.gastado>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.gastado)))));
+        r.despensa>0?rptKv(t("rpt_despensa"),"+"+rptC(r.despensa),"despensa"):null,
+        r.presupuesto==null?null:rptKv(conPartes?t("rpt_limite"):t("rpt_presupuesto"),rptC(r.presupuesto)),
+        // Lo que ha entrado aparte da margen: con su línea, la resta se puede seguir con el dedo.
+        r.presupuesto!=null&&r.otros>0?rptKv(t("rpt_han_entrado"),"+"+rptC(r.otros),"otros"):null,
+        r.presupuesto==null?null:rptKv(r.contra>r.presupuesto?t("rpt_de_mas"):t("rpt_quedan"),rptC(Math.abs(r.presupuesto-r.contra)))));
   }
   if(vista==="aho"){
     /* El ahorro al mes es la suma del plan por bróker y banco (`SavingsPlanCard`, `state.aportaciones`), como antes del
@@ -106,7 +117,13 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
     const aps=(state.aportaciones||[]).filter(function(a){ return a&&Number(a.amount)>0; });
     return React.createElement(RptHoja,{title:t("rpt_aho"),onClose:onClose,back:true,onBack:function(){ setVista("reparto"); },testid:"plan-reparto-detalle"},
       set&&React.createElement(SavingsPlanCard,{state:state,set:set,totals:totals,showToast:showToast}),
-      React.createElement("div",{className:"rpt-sg"},rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),rptKv(t("rpt_invertido"),rptC(r.inversion)),
+      React.createElement("div",{className:"rpt-sg"},/* Sin ninguna aportación, «0,00 €» parecía un fallo con dinero ya invertido (bug 2, 21/12/2026): se dice que
+           no hay plan y, si hay algo invertido, se sugiere lo detectado sin inventar un plan. */
+        r.sinAportacion?rptKv(t("bud_ahorro_mes"),t("rpt_sin_aportacion"),"sinap"):rptKv(t("bud_ahorro_mes"),rptC(r.ahoPlan)),
+        r.sinAportacion&&r.inversion>0?React.createElement("div",{className:"hint",key:"sug","data-testid":"rpt-aho-sugerencia"},tf("rpt_aho_detectado",{x:rptC(r.inversion)})):null,
+        rptKv(t("rpt_invertido"),rptC(r.inversion)),
+        (r.inversionIds||[]).map(function(id){ const e=(state.expenses||[]).find(function(x){ return x&&x.id===id; });
+          return e?rptKv((e.merchant||t("rpt_invertido"))+" · "+(function(d){ return d.getDate()+"/"+(d.getMonth()+1); })(new Date(dateMs(e.date))),eur(e.amount),"inv"+id):null; }),
         !set&&aps.map(function(a){ return rptKv(a.name||t("d_saving"),rptC(Math.round(Number(a.amount)*100)),a.id); })));
   }
   /* La cascada (orden del dueño 24/11): lo que entra, menos cada destino con su importe de TODO el mes, y el
@@ -147,7 +164,8 @@ function rptRestarNums(state,d){
     const y=Object.assign({},x); if(on) y.restarPres=true; else delete y.restarPres;
     return y; })}); };
   const off=planReparto(con(false),{}), on=planReparto(con(true),{}), enc=d.restarPres===true;
-  const antes=off.presupuestoRaw==null?0:off.presupuestoRaw-off.gastado, despues=on.presupuestoRaw==null?0:on.presupuestoRaw-on.gastado;
+  // `contra`, como Gastos: lo que ha entrado aparte da margen. Con lo gastado entero avisaba de pasarse sin pasarse (21/12/2026).
+  const despues=on.presupuestoRaw==null?0:on.presupuestoRaw-on.contra;
   const q=on.reservaDeudas-off.reservaDeudas;
   // Tu presupuesto de Gastos, con y sin la cuota dentro; el aviso de pasarte compara lo gastado con el de después.
   const pa=off.presupuesto==null?0:off.presupuesto, pb=on.presupuesto==null?0:on.presupuesto;

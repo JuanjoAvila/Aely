@@ -223,12 +223,22 @@ test('FIN19 R8 composition setCat rename pull cannot acknowledge a synthetic cat
 });
 test('FIN19 R8 learned rule cannot acknowledge category without a raw writer echo',async()=>{
  const f={...fixtures[0],date:'2026-10-21T10:00:00.001Z'},env=setup('sandbox',f),original=plain(env.stateRef.current.expenses[0]);
- const teacherRaw={id:uuid(7),user_id:owner,fecha:'2026-10-19T10:00:00.007Z',importe:-1,comercio:'Nombre remoto',
+ // Enseña un GASTO: desde la 4.26.318 lo que ENTRA no aprende regla (una devolución marcada «Ingreso»
+ // dejaría como ingreso cada compra futura de esa tienda).
+ const teacherRaw={id:uuid(7),user_id:owner,fecha:'2026-10-19T10:00:00.007Z',importe:1,comercio:'Nombre remoto',
   ob_name:'Nombre remoto',cat:'cine',source:'ob:sabadell#refteacher#accaccount-a#n2'};
  env.remote.push(teacherRaw);const teacher=plain(env.c.expenseFromRow(teacherRaw));
  env.set(s=>({...s,expenses:s.expenses.concat([env.c.expenseFromRow(teacherRaw)])}));
  env.cloud.setExpenseCat=async()=>0;
  const choose=categoryHandler(env);
+ // El mismo toque sobre la misma fila en negativo cambia la fila y no deja regla ninguna.
+ const antes=env.stateRef.current,entra={...antes.expenses[1],amount:-1};
+ env.set(s=>({...s,expenses:[s.expenses[0],entra]}));
+ choose(env.stateRef.current.expenses[1],'bares');await Promise.resolve();
+ assert.equal(env.stateRef.current.expenses[1].category,'bares','el ingreso sí cambia de categoría');
+ assert.equal(Object.keys(env.stateRef.current.catRules||{}).length,0,'un ingreso no enseña regla');
+ assert.equal(Object.keys(env.stateRef.current.catOverrides||{}).length,0,'ni deja la tienda marcada');
+ env.set(()=>antes);
  choose(env.stateRef.current.expenses[1],'bares');await Promise.resolve();
  assert.equal(Object.keys(env.stateRef.current.catRules).length,1,'regla aprendida por callback real');
  env.save('BAR NUEVO',{income:false});
@@ -245,6 +255,9 @@ test('FIN19 R8 learned rule cannot acknowledge category without a raw writer ech
  const r={kind:'learned-rule-composition',raw:plain(env.remote),...env.snap()};evidence.push(r);
  assert.equal(env.remote[0].cat,'cine','la categoría raw no confirma bares');
  assert.deepEqual(r.rows,expected,'filas completas: la regla no confirma pending.category');
- assert.deepEqual(r.visible,expected);assert.equal(r.storedCents,-150100);assert.equal(r.visibleCents,-150100);
- for(const mode of ['split','net'])assert.deepEqual(r[mode],expectedStats(150100,mode));
+ assert.deepEqual(r.visible,expected);assert.equal(r.storedCents,-149900);assert.equal(r.visibleCents,-149900);
+ // 150000 céntimos que entran y el gasto de 100 que enseñó la regla: lo mostrado como gastado no baja de cero (`gastadoDeSumas`).
+ const comunes={spentCents:100,incomeCents:150000,balanceCents:149900,budgetCents:100000,reservedCents:0};
+ assert.deepEqual(r.split,{...comunes,remainingCents:99900,againstCents:100,shownCents:0});
+ assert.deepEqual(r.net,{...comunes,remainingCents:249900,againstCents:-149900,shownCents:149900});
 });

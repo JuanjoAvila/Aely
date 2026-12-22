@@ -85,8 +85,7 @@ for(const caso of [
   // ciclo aparta (470, genérico) ya no se netea en la cifra: antes salía 980 con un margen que no lo
   // contaba (caso real del 01/12: «+496 € a tu favor» con el margen en contra).
   await expect(gastosCifra(page)).toHaveText(cifra(caso.lang,"1.450,00 €"));
-  await expect(desglose(page)).toContainText(cifra(caso.lang,"1.450,00"));
-  await expect(desglose(page)).not.toContainText(cifra(caso.lang,"470,00"));
+  await expect(desglose(page)).toHaveCount(0); // ni «Han entrado 470»: ese ingreso está apartado
   await expect(gastosEstado(page)).toContainText({es:"450 € por encima",en:"450 € over",ca:"450 € per sobre"}[caso.lang]);
 });
 
@@ -119,8 +118,9 @@ for(const caso of [
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosEstado(page)).toContainText(caso.income===780?"900 € por debajo":"150 € por encima");
   // Con 780 (grande, genérico) la cifra ya no lo netea desde la 4.26.276 (62f625235): misma regla que
-  // el margen, solo los 100 de gasto. Con 50 (pequeño) sí devuelve: 1.200 − 50.
-  await expect(gastosCifra(page)).toHaveText(caso.income===780?"100,00 €":"1.150,00 €");
+  // el margen, solo los 100 de gasto. Con 50 (pequeño) sube el margen (150 por encima, no 200)
+  // pero lo gastado sigue siendo 1.200: lo que entra se dice aparte (21/12/2026).
+  await expect(gastosCifra(page)).toHaveText(caso.income===780?"100,00 €":"1.200,00 €");
   await expect(gastosEstado(page).locator(caso.income===780?".gx-tone-mint":".gx-tone-coral")).toHaveCount(1);
 });
 
@@ -212,7 +212,8 @@ test("el cobro del 26 reinicia el presupuesto opcional y Mi ciclo abre por defec
   await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem("micartera_v3")||"{}").settings?.budgetCycle)).toBe(false);
 });
 
-test("Mi ciclo muestra la cena neta de los Bizums recibidos aunque el modo mensual sea Gastos",async({page})=>{
+// Desde el 21/12/2026 lo gastado es lo mismo en todas las vistas: el Bizum da margen (980) y se dice aparte, no baja los 100.
+test("Mi ciclo muestra la cena entera y los Bizums recibidos aparte, con su margen",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{
     budget:1000,settings:{autoPrices:false,theme:"green",lang:"es",gTotalMode:"split",budgetCycle:true,expenseBanks:["sabadell"]},
@@ -232,13 +233,13 @@ test("Mi ciclo muestra la cena neta de los Bizums recibidos aunque el modo mensu
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
   await expect(gastosEstado(page)).toHaveText("26 sep – 25 oct · 980 € por debajo");
-  await expect(gastosCifra(page)).toHaveText("20,00 €");
-  await expect(desglose(page)).toHaveText("gastos 100,00 € · otros ingresos 80,00 €");
+  await expect(gastosCifra(page)).toHaveText("100,00 €");
+  await expect(desglose(page)).toHaveText(/^Han entrado 80,00\s*€$/);
 });
 
 // E3 4.26.264: el alquiler cobrado (genérico >=200, categoría ingreso) ya no devuelve margen y el ciclo
 // no muestra más margen que el límite: 1000 - 20 = 980. Desde la 4.26.276 (62f625235) la cifra sigue la
-// misma regla: 100 de cena − 80 del Bizum = 20 (antes +680, un «a tu favor» que el margen no reconocía).
+// misma regla (antes +680, un «a tu favor» que el margen no reconocía); desde el 21/12/2026 son los 100 de la cena.
 test("Mi ciclo no devuelve margen por el alquiler recibido y no pasa del límite inicial",async({page})=>{
   await page.clock.install({time:new Date("2026-09-28T12:00:00Z")});
   await seedLoggedInDashboard(page,{
@@ -259,8 +260,8 @@ test("Mi ciclo no devuelve margen por el alquiler recibido y no pasa del límite
   if(await ajustes.count()) await ajustes.locator(".settings-push-h .back").click();
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo","cycle");
-  await expect(gastosCifra(page)).toHaveText("20,00 €");
-  await expect(desglose(page)).toHaveText("gastos 100,00 € · otros ingresos 80,00 €");
+  await expect(gastosCifra(page)).toHaveText("100,00 €");
+  await expect(desglose(page)).toHaveText(/^Han entrado 80,00\s*€$/);
   await expect(gastosEstado(page)).toContainText("980 € por debajo");
 });
 

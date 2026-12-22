@@ -266,6 +266,8 @@ const sourceProd137Main=sourceAt("75e80a974d38da1ddede3ad8e260369b1afa24e6");
 // La122 añade un método a `cloud` (`setExpenseRecibo`) y los alcances que listan los métodos que
 // leen lo ganan al final de su lista. Las comparaciones con descriptores anteriores lo descuentan;
 // Catálogo122 fija en lista cerrada cuáles son.
+// 4.26.319: el gasto recurrente lee además la sesión de la nube (un ingreso del banco ya se edita). Solo ese alcance y solo al final.
+const sinSesion319=(key,u)=>key==="feature-0210-01-gasolina-taxi"&&u&&u.data==="cloud"&&u.members&&u.members.at(-1)==="session"?{...u,members:u.members.slice(0,-1)}:u;
 const sinMetodo122=u=>u&&u.members?{...u,members:u.members.filter(m=>m!=="setExpenseRecibo"&&m!=="renameExpense")}:u;
 // `cloud.suggestCategory` se retiró con la IA de categorías (19/11): ya no es dependencia de nadie, y los
 // bloques que acababan en `aiBusy` (props de la ficha) se reanclan a la línea que la sustituye.
@@ -342,6 +344,16 @@ const RETIRADA169=new Map([
   ['    React.createElement("div",{className:"action-row"},',{file:"src/modules/04-tab-gastos.js",function:"SyncHora"}],
 ]);
 const retirada169=u=>u&&typeof u==="object"&&RETIRADA169.has(u.from)?RETIRADA169.get(u.from):u;
+// La 312 (22/12/2026): importar el histórico del banco sale del index a src/lazy/import-banco.js, y sus 28 unidades se citan allí; se van también
+// diez funciones que ya no llamaba nadie y los nueve textos del editor de reglas de reserva. Traduce la cita vieja a la de hoy, como RETIRADA169.
+const MUDADO312=new Set(["BankHistoryImport","bankRateUntil","histApplyBatchAck","histBookResponses","histCanUndo","histCandCercanos","histCandDupKey","histCandExisting","histCandLapidas","histClassifyCandidates","histCuotasDeDeuda","histDate","histDeletedBookRefs","histDeletedRefHit","histDifferentBankRef","histDistinctBookRef","histDupProbe","histFijosFromSelection","histFilaGasto","histFlattenHistoryLinks","histKeepAmbiguity","histMatchesModeled","histNumberBookRefs","histParesCashback","histReadBanksSerial","histReciboDupKey","histSignSuspectByBank","histUndoBatch"]);
+const IDO312=new Set(["bolsasAplica","bolsasPrevio","occAmount","oneoffPast","billsCountAll","billsGroupMonthly","gemeloGrupo","histBuildCommit","ReservaRules","reservaEstadoTexto"]);
+const recorte312=u=>{
+  if(!u||typeof u!=="object")return u;
+  const n=u.function||u.data;
+  if(MUDADO312.has(n)&&/^src\/modules\/(?:08|10)-/.test(u.file))return {...u,file:"src/lazy/import-banco.js"};
+  return IDO312.has(n)||/^  \/\/ INC-(?:0310-01 (?:es|en|ca): el texto|0410 (?:es|en|ca): la ayuda|0810 (?:es|en|ca): textos propios)/.test(u.from||"")?null:u;
+};
 const limpieza129=u=>{
   if(!u||typeof u==="string")return u;
   if(u.function==="freqLabel"||u.data==="FREQ_LABEL"||u.data==="FREQ_OPTS"||(u.function==="Fijos"&&u.file==="src/modules/08-motor-bank.js"))return null;
@@ -451,9 +463,9 @@ test("Indicador107 vigila CSS, geometría y controladores sin reabrir dinero aje
     assert.ok(source(file).includes(from),"el mutante toca fuente real: "+from);
     assert.notEqual(betaRevision(id,f=>f===file?source(f).replace(from,to):source(f)).web,before,from);
   }
-  const ajeno='rr_name_ph:"Nombre (opcional';
+  const ajeno='rr_detect_t:"💰 Ingreso detectado';
   assert.ok(source("src/modules/01-i18n.js").includes(ajeno));
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_name_ph:"Otro (opcional'):source(f)).web,before,"un texto financiero ajeno no pertenece al indicador");
+  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_detect_t:"💰 Cobro detectado'):source(f)).web,before,"un texto financiero ajeno no pertenece al indicador");
 });
 test("Indicador107 conserva las33 unidades previas y declara el cambio real de contorno",()=>{
   const cache=new Map(),base=f=>{if(!cache.has(f))cache.set(f,gitShowHistorico(["show","d89937ab33fc8997a56133edd027dc66eaef7d81:"+f],{encoding:"utf8",maxBuffer:8e6}));return cache.get(f);};
@@ -514,7 +526,7 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
   const integrated=JSON.parse(source120("scripts/beta-sources.json"));
   // Detrás de Inicio sólo ha entrado el alcance de la122 (el cargo de recibo en Gastos).
   assert.deepEqual(Object.keys(scopes),Object.keys(integrated).concat(id,"recibo-cargo-en-gastos","plan-scroll-lento","inicio-tarjeta-ciclo-limpia","bancos-reconexion-revoca","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","cuenta-parte-mia","inicio-recientes-sin-repetidos","scroll-borde-barra","inicio-grafica-reservas","compras-identicas-ids","myinvestor-contador-a-cero","deudas-metas-hoja-edicion","deudas-plazo-cuota-cuadran","gastos-actualizar-gastos","gastos-suscripciones-botones","compras-pendientes-otro-dia","deudas-plazo-cuota-encaja","deudas-metas-hoja-sin-parpadeo","deudas-metas-hoja-cierre-suave","teclado-atras-conserva","fichas-cierre-suave-atras","vibracion-borde-y-mi-ciclo","deudas-aviso-plazo","cuenta-saldo-cierre-atras","banco-pruebas-sin-aviso","vibracion-suave-ronda-2","deudas-guardar-motivo","recibo-renombrado-sigue-pagado","vibracion-suave-ronda-3","plan-por-confirmar-prestamo-youtube","vuelta-sin-tiron","deuda-bajar-cuota-alarga-plazo","cartera-ordenar-brokers","youtube-enlazar-recibo","vibracion-ajustador","pestanas-swipe-rapido","gestionar-plan-sin-ola","renombrar-y-notas-seguras","gestionar-plan-ola","vibracion-ajustador-r2","gestionar-plan-ola-r2","vibracion-r3","youtube-diagnostico","renombrar-lista-al-momento","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","youtube-ficha-reconoce","vibracion-r5","vibracion-r6","youtube-r4","recibos-meses-a-mano","gastos-dos-bancos","cartera-moneda","categoria-coche","deuda-nueva-desde-su-dia","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","inicio-mes-futuro","gastos-lag-ciclos-r3","recibo-vinculo-saldo","gastos-meses-letra-nombres","gastos-recibo-fila-textos-cortos","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","widget-pasado-del-limite","widget-se-actualiza-solo","inicio-anillo-usado","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","gastos-renombrar-otro-banco","gastos-renombrar-traspaso","recibos-anual-inversiones-eur","plan-recibos-t3","fin28-aviso-enlace-manual","tr-login-v2","barra-gastos-carga","inicio-traspasos","plan-recibos-t4","gastos-filtros-icono","plan-recibos-guardar-pagado","informe-mes-limite-del-mes","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","pro03-aviso-te-llega","deuda-ponle-dia","tr-inversion-mensual","deuda-lo-descuento","traspaso-propio-confirmado","recibo-anual-mes","plan-velo-fundido","recibo-quitar-deshacer","deuda-tae-con-descuento","recibo-cargo-pendiente","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-244","beta-245","beta-246","beta-247","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266","beta-267"),"Inicio y las altas de la122, la124, la126, la127, la128, la129, la130, la131, la132, la133, la134, la135, la137, la138, la139, la140, la141, la143, la144, la145, la146, la147, la148, la149, la150, la151, la152 y la153, sin retirar historia120");
-  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(anclaHoja303).map(recientes287).map(anclaE2249).map(finSync277).map(sinUso280).map(sinNube281).map(sinDatos274).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
+  for(const [key,value] of Object.entries(integrated))if(key!=="inicio-grafica-vuelve"){assert.deepEqual(scopes[key].native,value.native);assert.deepEqual(scopes[key].edge,value.edge);for(const part of (value.web||[]).filter(u=>!(u&&u.function==="removeFixedById")).map(limpieza129).map(sinSugerir1911).map(retirada164).map(retirada166).map(retirada167).map(retirada169).map(recorte312).filter(Boolean).map(anclaE2249))assert.ok(scopes[key].web.map(u=>sinSesion319(key,u)).map(anclaHoja303).map(recientes287).map(anclaE2249).map(finSync277).map(sinUso280).map(sinNube281).map(sinDatos274).map(sinBroker246).map(sinNube247).map(desdeRemate235).map(pago235).map(sinCanSet213).map(sinIngreso212).map(desde199).map(desde198).map(sinMeta172).map(sinMensual208).map(sinConfirmar211).map(sinTraspaso210).some(s=>JSON.stringify(sinMetodo122(s))===JSON.stringify(part)||JSON.stringify(sinPull130(sinMetodo122(s)))===JSON.stringify(sinPull130(sinMetodo122(part)))||JSON.stringify(sinAbsorcion143(sinCompras135(sinPull130(sinMetodo122(s)))))===JSON.stringify(sinCompras135(sinPull130(sinMetodo122(part))))||JSON.stringify(sinFin19(sinMetodo122(s)))===JSON.stringify(sinMetodo122(part))),key+": no recortar descriptor ajeno120");}
   assert.equal(scope.unidades,true);
   for(const key of ["historial","auditoria","codigosCompatibles","compatibilidadGit","compatibilidadSha"])
     assert.equal(scope[key],undefined,"no hereda identidad anterior: "+key);
@@ -570,7 +582,7 @@ test("Inicio v4.2 cubre flujos, ciclo, renderer, llamada, animación, textos, CS
     // La 235 (escala tipográfica) pasa los 46 px a `var(--fs-hero)`: el mutante sigue tocando el tamaño de la cifra.
     ["src/shell.html",'.v42-net .v4-hero-amt{font-size:var(--fs-hero);','.v42-net .v4-hero-amt{font-size:1px;'],
     ["src/shell.html",'animation:v42-net-line 1.1s','animation:v42-net-line .1s'],
-    ["src/shell.html",'.v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw{animation:none;}','.v42-net-reveal{animation:none;}'],
+    ["src/shell.html",'.v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw,.desp-arco{animation:none;}','.v42-net-reveal{animation:none;}'],
   ]){
     assert.ok(source(file).includes(from),"mutante sobre la fuente actual real: "+from);
     const changed=f=>f===file?source(f).replace(from,to):source(f);
@@ -1123,10 +1135,10 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   const source=f=>nl(read(f)),before=betaRevision(id,source,undefined,scopes[id]);
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
-    ["src/shell.html",'animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}','animation:mclpop .5s cubic-bezier(.32,.72,0,1) both;}'],
-    ["src/shell.html",'html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1310;','html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1311;'],
-    ["src/shell.html",'html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}','html[data-theme="light"] #mc-load .mcl-name{color:var(--brand-word);}'],
-    ["src/shell.html",'<div class="mcl-mark" aria-hidden="true">','<div class="mcl-mark">'],
+    ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:var(--bg);}','html.mc-cargando,html.mc-cargando body{background:#0B140F;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:var(--nombre,#E8EEEC);}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
     assert.equal(source(file).split(from).length,2,"mutación de fuente actual: "+from);
@@ -1142,7 +1154,9 @@ test("Bienes113 vigila la puerta vacía, ficha, cancelación, borrado y textos",
   const source=f=>nl(read(f)),id="bienes-completo",before=betaRevision(id,source).web;
   for(const [file,from,to] of [
     ["src/modules/14-v4-screens.js",'{ id:"bienes", el:','(state.assets||[]).length>0 && { id:"bienes", el:'],
-    ["src/modules/07-tab-patri-fijos.js",'setSheetAsset({});','setSheetAsset(null);'],
+    ["src/modules/07-tab-patri-fijos.js",'onClick:function(){setSheetAsset({});}','onClick:function(){setSheetAsset(null);}'],
+    // La 312 abre la hoja también desde Inicio («Añade tu piso o tu coche»).
+    ["src/modules/07-tab-patri-fijos.js",'window.__mcAltaBien=false; setSheetAsset({});','window.__mcAltaBien=false;'],
     ["src/modules/07-tab-patri-fijos.js",'if(!valid) return;','if(false) return;'],
     ["src/modules/07-tab-patri-fijos.js",'if(!ok) return;','if(false) return;'],
     // La 255 rediseña la hoja (AddHoja): ya no hay botón «Cancelar» propio, se cierra con la X y el asa; el mutante pasa a la salida.
@@ -7627,6 +7641,223 @@ test("Integra dup-305: 14 alcances suman al final comercioParecido y solo se mue
   // El mutante: sin vigilar comercioParecido, romperla no movería la huella de quien lee importObExpenses.
   const mala=mutateLogic(source(banco),fns.get("comercioParecido"));
   for(const id of suma)assert.notEqual(capa(id,x=>x===banco?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar comercioParecido");
+});
+// 4.26.311 (21/12/2026): una sola cifra de gastado, y el recibo que el Plan da por pagado sale de Gastos aunque la fila no lleve marca.
+// `expenseCountsBudget` y `expenseBucket` llegan ahora al motor de recibos: cada alcance suma al final su cierre de lectores.
+const sourceAntes311=sourceAt("127bf0696"),sourceRama311=sourceAt("01f376c14");
+test("Integra 4.26.311: 136 alcances suman al final 1732 unidades del recibo sin marca y los índices del motor, lo gastado y el Plan por lo cobrado, y solo planChargeChanged cambia de fichero",()=>{
+  const lee=f=>nl(sourceAntes311(f)),source=f=>nl(sourceRama311(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const i18n="src/modules/01-i18n.js",motor="src/modules/08-motor-bank.js",nombre=u=>u.function||u.data,sello=x=>createHash("sha256").update(x.join("\n")).digest("hex"),suma=new Map(),muda=[],esperado=JSON.parse(JSON.stringify(viejo));
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  for(const id of Object.keys(esperado))for(const u of esperado[id].web||[])if(u.function==="planChargeChanged"&&u.file==="src/modules/14-v4-screens.js"){u.file=motor;muda.push(id);}
+  assert.deepEqual(muda,["plan-recibos-v6-t1","plan-recibos-v6-t2","plan-recibos-t3"],"lo único que cambia de fichero, de 14 a 08 y en su sitio");
+  for(const id of Object.keys(registro)){const us=registro[id].web?registro[id].web.slice(viejo[id].web.length):[];if(us.length){suma.set(id,us);esperado[id].web.push(...us);}}
+  assert.deepEqual(registro,esperado,"solo se añade al final; nada se recorta");
+  const lista=[...suma].flatMap(([id,us])=>us.map(u=>id+"|"+u.file+"|"+nombre(u))),con=f=>[...suma].filter(([,us])=>us.some(u=>nombre(u)===f)).map(([id])=>id);
+  assert.deepEqual([suma.size,lista.length,sello(lista)],[136,1732,"c6f24a6ebf3d4d5f24ae364b95df22da6226e62499047f9ce1a95cd19e7558b8"],"la lista exacta de lo que se suma");
+  assert.deepEqual(["reciboSinMarca","recibosSinMarcaDeMes","RECIBOS_SIN_MARCA","gastadoDeSumas","esDevolucionDeCompra","planChargeChanged","fixedPaymentState","flowEstadoMes","fixedPaymentUna","fixedPaymentTxs","REC_NORM"].map(f=>con(f).length),[68,79,79,51,52,24,4,6,133,133,135],"cuántos alcances suma cada una");
+  // Nada de más: lo sumado lo lee el alcance de verdad. Las dos de Gastos (04) son pantalla y van a mano.
+  const fns=logicFunctions(source),dat=logicData(source),aMano=lista.filter(l=>l.includes("|src/modules/04-tab-gastos.js|"));
+  assert.deepEqual(aMano,["gastosDiaValor","gastosEntraSale"].map(f=>"gastos-v5-movimientos|src/modules/04-tab-gastos.js|"+f));
+  for(const [id,us] of suma){const leidas=new Set([...scopeDependencies(registro[id],source,fns),...scopeDataDependencies(registro[id],source,fns,dat)].map(x=>x.file+"|"+x.name));
+    for(const u of us)assert.ok(leidas.has(u.file+"|"+nombre(u))||aMano.includes(id+"|"+u.file+"|"+nombre(u)),id+": suma "+nombre(u)+" sin leerlo");}
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  const web=cambian("web"),edge=cambian("edge");
+  assert.deepEqual([web.length,sello(web)],[142,"eaffc9b41a1fd5affeb6f62610211bfb4e7639c1bd530ce0208b6431fed60dec"],"web: la lista exacta");
+  for(const id of suma.keys())assert.ok(web.includes(id),id+": suma y no se mueve");
+  assert.deepEqual(cambian("native"),[],"nativo intacto");
+  assert.deepEqual([edge.length,sello(edge)],[4,"9fd13a58209347e750578755824380a9267456b56dcb02b98d45daf6fb75d84f"],"servidor: la lista exacta, por las tiendas de ropa de ingest_logic.ts");
+  // Los mutantes: romper cada función nueva mueve la huella de quien la suma.
+  for(const [f,file] of [["reciboSinMarca",i18n],["recibosSinMarcaDeMes",motor],["gastadoDeSumas",motor],["esDevolucionDeCompra",motor],["planChargeChanged",motor]]){const mala=mutateLogic(source(file),fns.get(f));
+    for(const id of con(f))assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.312 (23/12/2026): importar el histórico del banco vive en src/lazy/import-banco.js, y el total, el Plan y el widget saben qué saldo falta.
+// Aquí sí sale algo de los alcances: lo mudado (se cita en su fichero nuevo) y lo que ya no existe. Ni una cita más.
+const sourceAntes312=sourceAt("b345289b2"),sourceRama312=sourceAt("d05bd244edae8b0e50d49f704891c33ac1bd1de9");
+test("Integra 4.26.312: 164 citas salen de 36 alcances, mudadas o sin fuente, y 400 entran en 110 con lo que ahora leen",()=>{
+  const lee=f=>nl(sourceAntes312(f)),source=f=>nl(sourceRama312(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const nombre=u=>u.function||u.data||u.from,sello=x=>createHash("sha256").update(x.join("\n")).digest("hex"),linea=(id,u)=>id+"|"+u.file+"|"+nombre(u),sale=[],entra=new Map();
+  assert.deepEqual(Object.keys(registro),Object.keys(viejo),"sin descriptores nuevos ni retirados");
+  for(const id of Object.keys(viejo)){
+    assert.deepEqual({...registro[id],web:0},{...viejo[id],web:0},id+": fuera de la web, nada (tampoco la ficha histórica auditada)");
+    const ahora=(registro[id].web||[]).map(u=>JSON.stringify(u)),usado=new Set();let ultimo=-1;
+    for(const u of viejo[id].web||[]){
+      const i=ahora.findIndex((x,k)=>!usado.has(k)&&x===JSON.stringify(u));
+      if(i>=0){assert.ok(i>ultimo,id+": lo que se queda sigue en su orden");ultimo=i;usado.add(i);continue;}
+      const hoy=recorte312(u);sale.push(linea(id,u));
+      if(hoy)assert.ok(ahora.includes(JSON.stringify(hoy)),id+": lo mudado se cita en su sitio: "+nombre(u));
+      else assert.throws(()=>scopeText(u,source),{code:"BETA_SCOPE_ABSENT"},id+": solo sale sin sustituto lo que ya no existe: "+nombre(u));
+    }
+    const mas=(registro[id].web||[]).filter((u,k)=>!usado.has(k));if(mas.length)entra.set(id,mas);
+  }
+  const lista=[...entra].flatMap(([id,us])=>us.map(u=>linea(id,u))),con=f=>[...entra].filter(([,us])=>us.some(u=>nombre(u)===f)).map(([id])=>id);
+  assert.deepEqual([sale.length,new Set(sale.map(x=>x.split("|")[0])).size,sello(sale)],[164,36,"21bb48c55a5f5fae3b16f344f0e390ea8baca2ec09b0ce24c41dfe5b0031b61d"],"la lista exacta de lo que sale");
+  assert.deepEqual([lista.length,entra.size,sello(lista)],[400,110,"c671b846ccfd9235c7d5ae13fa972cddd06e510246587830101e5152cbe4e7db"],"la lista exacta de lo que entra");
+  assert.deepEqual(["cuentaSinLeer","DEVOLUCION_AJENA_RE","deshaceUnGasto","mesDelDia","obApunteVale","ningunSaldoLeido","saldosSinLeer","cuentaDeBancoQuitado","trasQuitarBanco","eur","obAccountHidden","saldoLoMandaPuenteNativo","    const abre=function(){ if(window.__mcAltaBien)","netWorthSum"].map(f=>con(f).length),[93,52,52,47,19,9,9,7,7,5,5,2,1,1],"cuántos alcances suma cada una");
+  // Nada de más: lo que entra lo lee el alcance de verdad. A mano van la puerta de Bienes desde Inicio y las dos funciones de pantalla del total.
+  const fns=logicFunctions(source),dat=logicData(source),aMano=lista.filter(l=>!/\|src\/modules\/(?:00|01|08)-|\|src\/lazy\//.test(l));
+  assert.deepEqual(aMano,["bienes-completo|src/modules/07-tab-patri-fijos.js|    const abre=function(){ if(window.__mcAltaBien)","inicio-patrimonio-flujos|src/modules/03-tab-dash.js|saldosFaltaTexto","inicio-patrimonio-flujos|src/modules/03-tab-dash.js|netWorthSum"]);
+  for(const [id,us] of entra){const leidas=new Set([...scopeDependencies(registro[id],source,fns),...scopeDataDependencies(registro[id],source,fns,dat)].map(x=>x.file+"|"+x.name));
+    for(const u of us)assert.ok(leidas.has(u.file+"|"+nombre(u))||u.file==="src/lazy/import-banco.js"&&MUDADO312.has(nombre(u))||aMano.includes(linea(id,u)),id+": suma "+nombre(u)+" sin leerlo");}
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web"),edge=cambian("edge");
+  assert.deepEqual([web.length,sello(web)],[139,"1b9474fd573d7923f6efdeb50c6fc85446d909643dc8026256ae2378517cbaea"],"web: la lista exacta");
+  assert.deepEqual(cambian("native"),[],"nativo");
+  assert.deepEqual([edge.length,sello(edge)],[11,"1af922d2ffce9cdeb7f8626ab74f01b99c00b9935b1d2802f2702b82e480677e"],"servidor: la lista exacta, por ingest");
+  // Los mutantes: romper cada función nueva mueve la huella de quien la suma.
+  for(const f of ["cuentaSinLeer","saldosSinLeer","mesDelDia","deshaceUnGasto"]){const fn=fns.get(f),mala=mutateLogic(source(fn.file),fn);assert.ok(con(f).length,f);
+    for(const id of con(f))assert.notEqual(capa(id,x=>x===fn.file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.313 (22/12/2026): icono nuevo y ardilla. El registro solo corrige dónde acaba un trozo de shell.html, porque la ardilla entró en la regla
+// del avatar. Se mueven la carga, la cabecera de Inicio, el dibujo del informe del mes y «Pregúntame»: ni una regla de dinero.
+const sourceAntes313=sourceAt("00cfcfc46"),sourceRama313=sourceAt("f5ea3fbf6");
+test("Integra 4.26.313: el registro solo corrige el final de un trozo y se mueven 11 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes313(f)),source=f=>nl(sourceRama313(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),trozo=esperado["deuda-ir-suave"].web.filter(u=>u.to==="  .v4-avatar{width:48px;");
+  assert.equal(trozo.length,1);trozo[0].to="  .v4-avatar,.ardilla{width:48px;";
+  assert.deepEqual(registro,esperado,"solo cambia dónde acaba ese trozo");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web");
+  assert.deepEqual(web,["inc-2709-01-arranque-red","inc-2709-14-preguntar","splash-animado","cartera-sin-lagazo","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","informe-mes-limite-del-mes","auditorias-233","diseno-235","beta-245","beta-248"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de esos cuatro sitios y de ninguno más: con ellos como estaban, vuelven las once huellas de la 312.
+  const sitios=["src/modules/02-ui-shared.js","src/modules/03-tab-dash.js","src/modules/16-help-assistant.js","src/shell.html"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,registro,"web"),capa(id,lee,viejo,"web"),id+": se mueve por algo que no es la ardilla");
+  // Los mutantes: romper Inicio o el informe del mes mueve la huella de quien los cita.
+  for(const [f,file,cuantos] of [["Dashboard","src/modules/03-tab-dash.js",7],["shareMonthReport","src/modules/02-ui-shared.js",3]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.319 (22/12/2026), como sale a producción: la despensa enseña la cifra de Plan, la bienvenida cabe en una línea y la APK sigue en la 71.
+// Aquí entra en el registro lo que la 317 y la 318 hicieron leer de más y se publicó sin apuntar: lo que la despensa resta al presupuesto
+// (`despensaSince` y lo que cuelga de ella) y la sesión que mira la hoja de filtros de Gastos (`cloud.session`).
+const sourceAntes319=sourceAt("fe5cd6eb9"),sourceRama319=sourceAt("e15cb5b77");
+test("Integra 4.26.319: el registro solo suma 150 lecturas y cloud.session, y se mueven 60 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes319(f)),source=f=>nl(sourceRama319(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const suma={"despensaSince":["src/modules/08-motor-bank.js",["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-02-inicio-natural","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","inc-0210-03-gastos-periodo","inc-0310-01-meta-regla","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inicio-grafica-vuelve","widget-pago-app-cerrada","widget-ciclo-puente","inicio-patrimonio-flujos","recibo-cargo-en-gastos","inicio-mes-pasado-mismo-dia","gastos-suscripciones-botones","vuelta-sin-tiron","renombrar-y-notas-seguras","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","informe-mes-limite-del-mes","traspaso-propio-confirmado","traspaso-ingreso-manual","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","diseno-237","beta-245","beta-248","beta-249","beta-264","beta-265","beta-266"]],"despensaJunta":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"esDespensa":["src/modules/00-core.js",["inc-3009-nomina-anticipada","inc-0310-01-meta-regla","inc-0810-metas-editar-regla","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles","beta-260","beta-265","beta-266"]],"despensaToques":["src/modules/00-core.js",["inc-3009-nomina-anticipada","inc-0310-01-meta-regla","inc-0810-metas-editar-regla","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaPar":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaUne":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaCon":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaVisto":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaMs":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaMismo":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"despensaMes":["src/modules/00-core.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles"]],"planSyncEditToken":["src/modules/00-core.js",["inc-0310-01-meta-regla","inc-0810-metas-editar-regla"]]},esperado=JSON.parse(JSON.stringify(viejo));let cuantas=0;
+  // El orden dentro de un alcance no es parte del contrato: se compara como conjunto lo que se añade detrás de lo que ya había.
+  for(const [n,[file,ids]] of Object.entries(suma))for(const id of ids){esperado[id].web.push({file,function:n});cuantas++;}
+  esperado["feature-0210-01-gasolina-taxi"].web.find(u=>u.data==="cloud").members.push("session");
+  const orden=r=>Object.fromEntries(Object.entries(r).map(([id,s])=>{const n=(viejo[id].web||[]).length;return [id,s.web?{...s,web:[...s.web.slice(0,n),...s.web.slice(n).sort((a,b)=>a.function<b.function?-1:1)]}:s];}));
+  assert.equal(cuantas,150);assert.deepEqual(orden(registro),orden(esperado),"solo se suma al final, nada se recorta");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web");
+  assert.deepEqual(web,["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-02-inicio-natural","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","inc-0210-03-gastos-periodo","feature-0210-01-gasolina-taxi","inc-0310-01-meta-regla","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0810-metas-editar-regla","inicio-grafica-vuelve","widget-pago-app-cerrada","widget-ciclo-puente","tr-iguales-ordinal","inicio-patrimonio-flujos","recibo-cargo-en-gastos","inicio-tarjeta-ciclo-limpia","inicio-mes-pasado-mismo-dia","tr-empareja-sin-preguntar","compras-identicas-ids","gastos-suscripciones-botones","vuelta-sin-tiron","renombrar-y-notas-seguras","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","informe-mes-limite-del-mes","traspaso-propio-confirmado","traspaso-ingreso-manual","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","diseno-237","beta-245","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Fuera de lo que se suma al registro, solo cambian los textos y la tarjeta de Inicio: con ellos como estaban, vuelven las huellas de antes.
+  const sitios=["src/modules/01-i18n.js","src/modules/03-tab-dash.js"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,viejo,"web"),capa(id,lee,viejo,"web"),id+": se mueve por algo que no es esto");
+  // Los mutantes: tocar lo que resta la despensa, o la sesión, mueve la huella de quien los lee; con el registro de antes no se enteraba nadie.
+  const muta=(file,a,b)=>{const mala=source(file).replace(a,b);assert.notEqual(mala,source(file),String(a));return x=>x===file?mala:source(x);};
+  const despensa=muta("src/modules/08-motor-bank.js",/\nfunction despensaSince\([^)]*\)\{/,"$& var roto=1;"),sesion=muta("src/modules/00-core.js",/\n\s+(?:async )?session\([^)]*\)\s*\{/,"$& var roto=1;");
+  for(const id of suma.despensaSince[1]){assert.notEqual(capa(id,despensa,registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar despensaSince");assert.equal(capa(id,despensa,viejo,"web"),capa(id,source,viejo,"web"),id+": ya lo vigilaba");}
+  const taxi="feature-0210-01-gasolina-taxi";
+  assert.notEqual(capa(taxi,sesion,registro,"web"),capa(taxi,source,registro,"web"),"sin vigilar cloud.session");assert.equal(capa(taxi,sesion,viejo,"web"),capa(taxi,source,viejo,"web"));
+});
+// 4.26.318 (22/12/2026): el ingreso del banco editable y los textos que sin cuenta no prometen nube. El registro publicado no cambió: lo que
+// se lee de más (`cloud.session`) entra con la 319.
+const sourceAntes318=sourceAt("e0de51070"),sourceRama318=sourceAt("fe5cd6eb9");
+test("Integra 4.26.318: el registro no cambia y se mueven 44 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes318(f)),source=f=>nl(sourceRama318(f)),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,JSON.parse(lee("scripts/beta-sources.json")),"ni una lectura de más ni de menos");
+  const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,c)!==capa(id,source,c)),web=cambian("web");
+  assert.deepEqual(web,["inc-0210-03-gastos-periodo","feature-0210-01-gasolina-taxi","inc-0210-02-categoria-elegida","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","gastos-suscripciones-botones","fichas-cierre-suave-atras","plan-por-confirmar-prestamo-youtube","vuelta-sin-tiron","youtube-enlazar-recibo","renombrar-y-notas-seguras","vibracion-r3","youtube-diagnostico","renombrar-sin-cobertura","youtube-ficha-reconoce","youtube-r4","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","traspaso-propio-confirmado","traspaso-ingreso-manual","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","concepto-239","teclado-241","beta-245","beta-248","beta-249"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de estos ficheros y de ninguno más: con ellos como estaban, vuelven las huellas de antes.
+  const sitios=["src/modules/01-i18n.js","src/modules/02-ui-shared.js","src/modules/04-tab-gastos.js"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,"web"),capa(id,lee,"web"),id+": se mueve por algo que no es esto");
+  // Los mutantes: romper estas funciones mueve la huella de quien las cita.
+  for(const [f,file,cuantos] of [["ExpenseFichaLayout","src/modules/02-ui-shared.js",5],["Expenses","src/modules/04-tab-gastos.js",29]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),"web"),capa(id,source,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.317 (22/12/2026): lo que sobra se puede añadir al presupuesto agotado, la «despensa». El registro publicado no cambió: lo que la
+// despensa hace leer de más entra con la 319.
+const sourceAntes317=sourceAt("5be2339ac"),sourceRama317=sourceAt("e0de51070");
+test("Integra 4.26.317: el registro no cambia y se mueven 59 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes317(f)),source=f=>nl(sourceRama317(f)),registro=JSON.parse(source("scripts/beta-sources.json"));
+  assert.deepEqual(registro,JSON.parse(lee("scripts/beta-sources.json")),"ni una lectura de más ni de menos");
+  const capa=(id,src,c)=>{try{return betaRevision(id,src,[c],registro[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,c)!==capa(id,source,c)),web=cambian("web");
+  assert.deepEqual(web,["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-02-inicio-natural","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","inc-0210-03-gastos-periodo","inc-0310-01-meta-regla","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0810-metas-editar-regla","inicio-grafica-vuelve","widget-pago-app-cerrada","widget-ciclo-puente","tr-iguales-ordinal","inicio-patrimonio-flujos","recibo-cargo-en-gastos","inicio-tarjeta-ciclo-limpia","inicio-mes-pasado-mismo-dia","tr-empareja-sin-preguntar","compras-identicas-ids","gastos-suscripciones-botones","vuelta-sin-tiron","renombrar-y-notas-seguras","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","informe-mes-limite-del-mes","traspaso-propio-confirmado","traspaso-ingreso-manual","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","diseno-237","beta-245","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de estos ficheros y de ninguno más: con ellos como estaban, vuelven las huellas de antes.
+  const sitios=["src/modules/00-core.js","src/modules/01-i18n.js","src/modules/03-tab-dash.js","src/modules/04-tab-gastos.js","src/modules/08-motor-bank.js","src/modules/10-app-components.js","src/modules/11-app-main.js","src/modules/17-plan-reparto.js","src/modules/18-plan-deudas-metas.js","src/shell.html"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,"web"),capa(id,lee,"web"),id+": se mueve por algo que no es la despensa");
+  // Los mutantes: romper estas funciones mueve la huella de quien las cita.
+  for(const [f,file,cuantos] of [["Dashboard","src/modules/03-tab-dash.js",7],["monthBudgetStats","src/modules/08-motor-bank.js",51]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),"web"),capa(id,source,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.316 (22/12/2026): el efectivo de Trade Republic cuenta una sola vez. El registro solo suma, al final de cada alcance, lo que las funciones
+// nuevas le hacen leer de más: quién manda en ese efectivo (`trEfectivoAt`, `puenteTrEncendido`) y, en unos pocos, lo que cuelga de ello.
+const sourceAntes316=sourceAt("19417b3f4"),sourceRama316=sourceAt("5be2339ac");
+test("Integra 4.26.316: el registro solo suma 325 lecturas y se mueven 130 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes316(f)),source=f=>nl(sourceRama316(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const todos=["inc-3009-01-cargos","fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2809-02-ayuda-ciclo","inc-2909-02-inicio-natural","inc-2709-10-perfil","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","inc-0210-01-plan-cuota","inc-0210-03-gastos-periodo","feature-0210-01-gasolina-taxi","inc-0210-02-categoria-elegida","inc-0310-01-meta-regla","feature-0310-01-movilidad","inc-0310-broker-resultados","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0710-auth-disposal","inc-0810-metas-editar-regla","bienes-completo","inicio-grafica-vuelve","widget-pago-app-cerrada","bancos-sin-hueco","widget-ciclo-puente","recibos-cargo-unico","bancos-acuse-reconexion","tr-iguales-ordinal","inicio-patrimonio-flujos","recibo-cargo-en-gastos","bancos-reconexion-revoca","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","cuenta-parte-mia","inicio-grafica-reservas","compras-identicas-ids","myinvestor-contador-a-cero","deudas-metas-hoja-edicion","gastos-suscripciones-botones","deudas-plazo-cuota-encaja","deudas-metas-hoja-sin-parpadeo","deudas-metas-hoja-cierre-suave","fichas-cierre-suave-atras","cuenta-saldo-cierre-atras","recibo-renombrado-sigue-pagado","vuelta-sin-tiron","deuda-bajar-cuota-alarga-plazo","cartera-ordenar-brokers","vibracion-ajustador","gestionar-plan-sin-ola","renombrar-y-notas-seguras","gestionar-plan-ola","vibracion-ajustador-r2","gestionar-plan-ola-r2","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","recibos-meses-a-mano","gastos-dos-bancos","cartera-moneda","categoria-coche","deuda-nueva-desde-su-dia","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","gastos-lag-ciclos-r3","recibo-vinculo-saldo","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","gastos-renombrar-otro-banco","plan-recibos-t3","fin28-aviso-enlace-manual","tr-login-v2","plan-recibos-t4","plan-recibos-guardar-pagado","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","pro03-aviso-te-llega","deuda-ponle-dia","tr-inversion-mensual","deuda-lo-descuento","traspaso-propio-confirmado","recibo-anual-mes","recibo-quitar-deshacer","deuda-tae-con-descuento","recibo-cargo-pendiente","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-244","beta-245","beta-246","beta-247","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266","beta-267"];
+  const suma={"trEfectivoAt":["src/modules/08-motor-bank.js",todos],"puenteTrEncendido":["src/modules/08-motor-bank.js",todos],"sinTrDelBanco":["src/modules/00-core.js",["inc-3009-nomina-anticipada","inc-0310-broker-resultados","tr-iguales-ordinal","recibo-cargo-en-gastos","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","sync-dos-moviles","plan-dos-moviles","plan-recibos-t3","tr-login-v2","dinero-238","beta-243","beta-247","beta-267"]],"horaSaldoDeBanco":["src/modules/08-motor-bank.js",["inc-3009-nomina-anticipada","tr-iguales-ordinal","bancos-reconexion-revoca","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo"]],"lecturaVieja":["src/modules/08-motor-bank.js",["inc-3009-nomina-anticipada","bancos-sin-hueco","bancos-acuse-reconexion","tr-iguales-ordinal","bancos-reconexion-revoca","tr-empareja-sin-preguntar","compras-identicas-ids","recibos-cifra-cuadra","cartera-sin-lagazo","dinero-238","beta-243","beta-245","beta-246","beta-247"]],"filasConPuenteLeido":["src/modules/08-motor-bank.js",["inc-0310-broker-resultados","recibos-cifra-cuadra","cartera-sin-lagazo"]],"entFromAspsp":["src/modules/08-motor-bank.js",["inc-0310-broker-resultados","tr-login-v2","beta-267"]],"puenteTrSinEfectivo":["src/modules/08-motor-bank.js",["inicio-grafica-vuelve","inicio-patrimonio-flujos","inicio-mes-pasado-mismo-dia","cuenta-parte-mia","inicio-grafica-reservas","recibos-cifra-cuadra","cartera-sin-lagazo","auditorias-233","beta-260"]],"saldoLeidoDelBanco":["src/modules/08-motor-bank.js",["bancos-reconexion-revoca"]],"bankConfirmEmpieza":["src/modules/00-core.js",["recibos-cifra-cuadra","cartera-sin-lagazo"]],"bankConfirmAcaba":["src/modules/00-core.js",["recibos-cifra-cuadra","cartera-sin-lagazo"]],"BANK_HECHO_KEY":["src/modules/00-core.js",["recibos-cifra-cuadra","cartera-sin-lagazo"]],"_bankConfirmando":["src/modules/00-core.js",["recibos-cifra-cuadra","cartera-sin-lagazo"]],"applyTrCash":["src/modules/00-core.js",["tr-login-v2","beta-243","beta-247","beta-267"]],"ENT":["src/modules/00-core.js",["tr-login-v2","beta-267"]]},datos=["BANK_HECHO_KEY","_bankConfirmando","ENT"],esperado=JSON.parse(JSON.stringify(viejo));let cuantas=0;
+  for(const [n,[file,ids]] of Object.entries(suma))for(const id of ids){esperado[id].web.push({file,[datos.includes(n)?"data":"function"]:n});cuantas++;}
+  assert.equal(cuantas,325);assert.deepEqual(registro,esperado,"solo se suma al final, nada se recorta");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c));
+  assert.deepEqual(cambian("web"),["inc-3009-01-cargos","fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2809-02-ayuda-ciclo","inc-2909-02-inicio-natural","inc-2709-10-perfil","inc-3009-nomina-anticipada","inc-2909-03-retirada","inc-2909-01-widget-periodo","inc-0210-01-plan-cuota","inc-0210-03-gastos-periodo","feature-0210-01-gasolina-taxi","inc-0210-02-categoria-elegida","inc-0310-01-meta-regla","feature-0310-01-movilidad","inc-0310-broker-resultados","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0710-auth-disposal","inc-0810-metas-editar-regla","bienes-completo","inicio-grafica-vuelve","widget-pago-app-cerrada","bancos-sin-hueco","widget-ciclo-puente","recibos-cargo-unico","bancos-acuse-reconexion","tr-iguales-ordinal","inicio-patrimonio-flujos","recibo-cargo-en-gastos","bancos-reconexion-revoca","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","cuenta-parte-mia","inicio-grafica-reservas","compras-identicas-ids","myinvestor-contador-a-cero","deudas-metas-hoja-edicion","gastos-suscripciones-botones","deudas-plazo-cuota-encaja","deudas-metas-hoja-sin-parpadeo","deudas-metas-hoja-cierre-suave","fichas-cierre-suave-atras","cuenta-saldo-cierre-atras","banco-pruebas-sin-aviso","recibo-renombrado-sigue-pagado","vuelta-sin-tiron","deuda-bajar-cuota-alarga-plazo","cartera-ordenar-brokers","vibracion-ajustador","gestionar-plan-sin-ola","renombrar-y-notas-seguras","gestionar-plan-ola","vibracion-ajustador-r2","gestionar-plan-ola-r2","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","recibos-meses-a-mano","gastos-dos-bancos","cartera-moneda","categoria-coche","deuda-nueva-desde-su-dia","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","sync-dos-moviles","gastos-v5-ciclos-metas-inversiones","plan-dos-moviles","gastos-lag-ciclos","gastos-lag-ciclos-r3","recibo-vinculo-saldo","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","gastos-renombrar-otro-banco","plan-recibos-t3","fin28-aviso-enlace-manual","tr-login-v2","plan-recibos-t4","plan-recibos-guardar-pagado","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","pro03-aviso-te-llega","deuda-ponle-dia","tr-inversion-mensual","deuda-lo-descuento","traspaso-propio-confirmado","recibo-anual-mes","recibo-quitar-deshacer","deuda-tae-con-descuento","recibo-cargo-pendiente","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-244","beta-245","beta-246","beta-247","beta-248","beta-249","beta-260","beta-264","beta-265","beta-266","beta-267"]);
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // El mutante: cambiar quién manda en el efectivo mueve la huella de todos los que lo citan.
+  const file="src/modules/08-motor-bank.js",a="s.lastTrCash!=null?s.lastTrCash:s.lastTrSync",mala=source(file).replace(a,"s.lastTrSync");
+  assert.notEqual(mala,source(file));
+  for(const id of todos)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar trEfectivoAt");
+});
+// 4.26.315 (22/12/2026): la tableta a todo el ancho. El registro suma en `inicio-patrimonio-flujos` lo que Inicio lee ahora para saber si la
+// pantalla es ancha (`useAncho` y, por ella, `mcEsAncho`) y reancla el final del velo de la hoja, porque su ancho pasó a ser una variable;
+// vigila el mismo texto y su huella no se mueve. Cambian las pantallas que se reparten en dos columnas: ni una regla de dinero.
+const sourceAntes315=sourceAt("f99ba0b27"),sourceRama315=sourceAt("19417b3f4");
+test("Integra 4.26.315: el registro reancla un final, suma dos lecturas y se mueven 71 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes315(f)),source=f=>nl(sourceRama315(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),trozo=esperado["plan-velo-fundido"].web.filter(u=>u.to==="  .v4-sheet{width:100%;max-width:520px");
+  assert.equal(trozo.length,1);trozo[0].to="  .v4-sheet{width:100%;";
+  esperado["inicio-patrimonio-flujos"].web.splice(6,0,...["useAncho","mcEsAncho"].map(n=>({file:"src/modules/02-ui-shared.js",function:n})));
+  assert.deepEqual(registro,esperado,"solo cambian esas dos lecturas y dónde acaba ese trozo");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web");
+  assert.deepEqual(web,["inc-0810-nav-indicator","inc-0210-03-gastos-periodo","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0810-dashboard-recents-memo","bienes-completo","inicio-grafica-vuelve","splash-animado","inicio-patrimonio-flujos","recibo-cargo-en-gastos","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","gastos-suscripciones-botones","teclado-atras-conserva","vibracion-suave-ronda-3","vuelta-sin-tiron","vibracion-ajustador","gestionar-plan-sin-ola","renombrar-y-notas-seguras","vibracion-ajustador-r2","vibracion-r3","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","vibracion-r6","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-meses-letra-nombres","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","plan-recibos-t3","inicio-traspasos","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","deuda-ponle-dia","traspaso-propio-confirmado","recibo-quitar-deshacer","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-245","beta-248","beta-249"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de estos ficheros de pantalla y de ninguno más: con ellos como estaban, vuelven las huellas de la 314.
+  const sitios=["src/modules/01-i18n.js","src/modules/02-ui-shared.js","src/modules/03-tab-dash.js","src/modules/04-tab-gastos.js","src/modules/11-app-main.js","src/modules/14-v4-screens.js","src/shell.html"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  // La que suma lecturas se mira con sus citas de antes: las dos nuevas no existían en esos ficheros.
+  for(const id of web)assert.equal(capa(id,deshecho,id==="inicio-patrimonio-flujos"?viejo:registro,"web"),capa(id,lee,viejo,"web"),id+": se mueve por algo que no es la tableta");
+  // Los mutantes: romper Inicio o Gastos mueve la huella de quien los cita.
+  for(const [f,file] of [["Dashboard","src/modules/03-tab-dash.js"],["Expenses","src/modules/04-tab-gastos.js"]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.ok(citan.length,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
+// 4.26.314 (22/12/2026): la carga del color del tema, la ardilla de temporada, nada pesado mientras vuela y, en Android, el arranque del color del
+// tema y el giro. Entra en el registro lo único que la raíz de la app lee de más, `mcAlPosarse`: ni una regla de dinero.
+const sourceAntes314=sourceAt("2e4e3431a"),sourceRama314=sourceAt("e85084532");
+test("Integra 4.26.314: dos alcances ganan mcAlPosarse y se mueven 31 alcances web y 13 nativos, ninguno de servidor",()=>{
+  const lee=f=>nl(sourceAntes314(f)),source=f=>nl(sourceRama314(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),ganan=["recibos-cifra-cuadra","cartera-sin-lagazo"];
+  for(const id of ganan)esperado[id].web.push({file:"src/modules/00-core.js",function:"mcAlPosarse"});
+  assert.deepEqual(registro,esperado,"solo entra mcAlPosarse, al final de esos dos");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web"),nativo=cambian("native");
+  assert.deepEqual(web,["beta-panel-veredictos","inc-2709-01-arranque-red","inc-2909-02-inicio-natural","inc-2709-14-preguntar","inc-3009-nomina-anticipada","ops-0410-panel-cola","inicio-grafica-vuelve","splash-animado","inicio-patrimonio-flujos","inicio-tarjeta-ciclo-limpia","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","vibracion-suave-ronda-3","vibracion-ajustador","renombrar-y-notas-seguras","vibracion-ajustador-r2","recibos-cifra-cuadra","cartera-sin-lagazo","vibracion-r4","vibracion-r6","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","auditorias-233","diseno-235","remate-236","dinero-238","diseno-240","beta-243","beta-245","beta-248"],"web: la lista exacta");
+  assert.deepEqual(nativo,["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-01-widget-periodo","widget-pago-app-cerrada","widget-ciclo-puente","vibracion-borde-y-mi-ciclo","vibracion-suave-ronda-2","vibracion-suave-ronda-3","vibracion-ajustador","vibracion-ajustador-r2","vibracion-r4"],"nativo: la lista exacta");
+  assert.deepEqual(cambian("edge"),[],"servidor intacto");
+  // Vienen de estos sitios y de ninguno más: con ellos como estaban, vuelven las huellas de la 313.
+  const sitios=["src/modules/00-core.js","src/modules/01-i18n.js","src/modules/03-tab-dash.js","src/modules/10-app-components.js","src/modules/11-app-main.js","src/modules/16-help-assistant.js","src/shell.html",
+    "android/app/src/main/java/com/micartera/app/MainActivity.java","android/app/src/main/java/com/micartera/app/MiCarteraPlugin.java","android/app/src/main/AndroidManifest.xml"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const [c,ids] of [["web",web],["native",nativo]])for(const id of ids)assert.equal(capa(id,deshecho,viejo,c),capa(id,lee,viejo,c),id+": se mueve por algo que no es de esta tanda");
+  // Los mutantes: romper la espera, el tema o las notas de la versión mueve la huella de quien los cita.
+  for(const [f,file,citan] of [["mcAlPosarse","src/modules/00-core.js",ganan],["applyTheme","src/modules/01-i18n.js",null],["ensureReleaseNotes","src/modules/10-app-components.js",["beta-panel-veredictos","ops-0410-panel-cola"]]]){
+    const s=source(file),i=s.indexOf("function "+f+"("),j=s.indexOf("{\n",i),mala=s.slice(0,j+1)+"var roto=1;"+s.slice(j+1),quien=Object.keys(registro).filter(id=>(registro[id].web||[]).some(u=>u.file===file&&u.function===f));
+    assert.ok(i>=0&&j>i,f);if(citan)assert.deepEqual(quien,citan,f);else assert.equal(quien.length,15,f);
+    for(const id of quien)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
@@ -17553,61 +17784,20 @@ test("Gastos84 vigila la ventana elegida y los lectores reales del dinero",()=>{
   }
 });
 
-// La revisión de dinero incluye lo que promete la confirmación: LANG es una excepción
-// transitiva, así que estos textos necesitan alcance propio (NO-GO de META87, 3/10/2026).
-for(const [lang,label] of [["es","Borrar regla"],["en","Delete rule"],["ca","Esborrar regla"]]){
-  for(const key of ["rr_delete","rr_delete_q","rr_delete_sub"]){
-    test("META87: texto "+key+" "+lang+" invalida su revisión",()=>{
-      const file="src/modules/01-i18n.js",text=read(file),start=text.indexOf('  rr_delete:"'+label+'"');
-      assert.ok(start>=0,"el mutante debe localizar el texto real "+lang);
-      const end=text.indexOf("\n",start),line=text.slice(start,end);
-      const changed=line.replace(new RegExp('('+key+':"[^"\\n]*)(")'),"$1 · mutante$2");
-      assert.notEqual(changed,line,"el mutante debe cambiar el texto "+key);
-      const before=betaRevision("inc-0310-01-meta-regla",read);
-      assert.notEqual(betaRevision("inc-0310-01-meta-regla",f=>f===file?text.slice(0,start)+changed+text.slice(end):read(f)).web,before.web);
-    });
-  }
-}
-test("META87: tres rangos de diálogo no incluyen textos de creación",()=>{
-  const scope=JSON.parse(read("scripts/beta-sources.json"))["inc-0310-01-meta-regla"];
-  const ranges=scope.web.filter(x=>x.from&&x.from.includes("INC-0310-01"));
-  assert.equal(ranges.length,3);
-  for(const range of ranges){
-    const text=read(range.file),block=scopeText(range,read),end=text.indexOf(range.to,text.indexOf(range.from));
-    assert.ok(block.includes("rr_delete_sub:"));
-    assert.ok(!block.includes("rr_name_ph:"));
-    const start=text.indexOf("  rr_name_ph:",end),stop=text.indexOf("\n",start),line=text.slice(start,stop);
-    const changed=line.replace(/(rr_name_ph:"[^"\n]*)(")/,"$1 · ajeno$2");
-    assert.notEqual(changed,line);
-    assert.equal(betaRevision("inc-0310-01-meta-regla",f=>f===range.file?text.slice(0,start)+changed+text.slice(stop):read(f)).web,betaRevision("inc-0310-01-meta-regla",read).web);
-  }
-});
-if(process.argv.includes("--meta-dialog-only")) process.exit(failed?1:0);
-
-// El alta de reglas (INC-0410): si vuelve a leerse mal el importe, se pierde un aviso o el
-// editor deja de contar el estado del reparto, la revisión de la tanda tiene que moverse.
+// El reparto por reglas (INC-0410): si vuelve a leerse mal el importe, se pierde el aviso del ingreso o cambia el estado del
+// reparto, la revisión de la tanda tiene que moverse. El editor de reglas salió del index el 22/12/2026, y con él sus mutantes.
 test("META91 vigila el lector de importes, los avisos, el estado y los céntimos",()=>{
   const id="inc-0310-01-meta-regla",source=f=>nl(read(f)),before=betaRevision(id,source).web;
   for(const [file,from,to] of [
     ["src/modules/08-motor-bank.js",'if(m[2] ? m[2].charAt(0)===mil : (seps.length===1 && mil===dec)) return null;','if(false) return null;'],
     ["src/modules/08-motor-bank.js",'if(reservaAlreadyApplied(state,income)) return { estado:"repartido", income:income };',''],
     ["src/modules/08-motor-bank.js",'if(!plan.plan.length) return { estado:"sinPlan", income:income };',''],
-    ["src/modules/09-tab-debts-goals.js",'if(v==null || !(v>0)){ setErr("amount"); return; }','if(v==null) return;'],
-    ["src/modules/09-tab-debts-goals.js",'if(form.kind==="pct" && v>100){ setErr("pct"); return; }',''],
     ["src/modules/09-tab-debts-goals.js",'return Math.round((n||0)*100)%100===0 ? eur0(n) : eur(n);','return eur0(n);'],
-    ["src/modules/09-tab-debts-goals.js",'if(st.estado==="repartido") return tf("rr_st_applied",{d:d});','if(st.estado==="repartido") return "";'],
     ["src/modules/09-tab-debts-goals.js",'if(st.estado!=="pendiente") return null;','if(st.estado==="sinReglas") return null;'],
     ["src/modules/08-motor-bank.js",'if(cents>BigInt(Number.MAX_SAFE_INTEGER)) return null;',''],
     ["src/modules/08-motor-bank.js",'return Math.round(n*100)===Number(cents)?n:null;','return n;'],
     ["src/modules/08-motor-bank.js",'if(!rule || !reservaMetaActiva(state,rule.goalId)) return state;',''],
     ["src/modules/08-motor-bank.js",'return g && g.id===goalId && !g.done;','return g && g.id===goalId;'],
-    ["src/modules/09-tab-debts-goals.js",'if(!reservaMetaActiva(state,form.goalId)){ setErr("goal"); return; }',''],
-    ["src/modules/09-tab-debts-goals.js",'if(!reservaMetaActiva(state,sent.goalId)){ setSent(null); setForm(sent.form); setErr("goal"); setAdding(true); }',''],
-    ["src/modules/09-tab-debts-goals.js",'setErr(""); setSent({id:r.id,goalId:r.goalId,form:form});','setErr(""); setForm(blank); setAdding(false);'],
-    ["src/modules/09-tab-debts-goals.js",'if(sent&&sent.id===id) setSent(null); ',''],
-    ["src/modules/09-tab-debts-goals.js",'if(!goals.length && !rules.length && !adding) return null;','if(!goals.length && !rules.length) return null;'],
-    ["src/modules/09-tab-debts-goals.js",'(goals.length>0 || adding) && (adding','goals.length>0 && (adding'],
-    ["src/modules/09-tab-debts-goals.js",'if(!sent.seen){ setSent(Object.assign({},sent,{seen:true}));','if(!sent.seen){ setSent(null);'],
     ["src/modules/00-core.js",'const eur  = (n)=> DISP.oculto ? "•••• "+DISP.sym : NF.format((n||0)*DISP.k)+" "+DISP.sym;','const eur  = (n)=> DISP.oculto ? "•••• "+DISP.sym : NF.format(0)+" "+DISP.sym;'],
     // Transporte mensual en App (revisión del coordinador, 4/10): aportar con el pull fallido,
     // saltarse el pull al volver, no repasar al volver o no asentar tras el pull del arranque.
@@ -17629,28 +17819,15 @@ test("META91 vigila el lector de importes, los avisos, el estado y los céntimos
     ["src/modules/11-app-main.js",'if(!reservaMensualPendiente(stateRef.current)) return;',''],
     ["src/modules/08-motor-bank.js",'function reservaMensualClave(nowMs){ return madridYmdParts(nowMs!=null?nowMs:Date.now()).ym; }','function reservaMensualClave(nowMs){ return "x"; }'],
     ["src/modules/08-motor-bank.js",'    if(hechos[id]) return;\n',''],
-    ["src/modules/09-tab-debts-goals.js",'goalId:form.goalId,mensual:true};','goalId:form.goalId};'],
-    // La ronda F (4.26.248) renombra la tarjeta a «Ahorro mensual»: el mutante sigue el título vigente.
-    ["src/modules/01-i18n.js",'rr_title:"Ahorro mensual"','rr_title:"Reservar dinero de tu nómina"'],
     ["src/modules/01-i18n.js",'rr_detect_t:"💰 Ingrés detectat: {x}"','rr_detect_t:"💰 Nòmina detectada: {x}"'],
-    ["src/modules/01-i18n.js",'h_reserva:"Each rule takes its amount','h_reserva:"Each paycheck takes its amount'],
-    ["src/modules/01-i18n.js",'rr_err_goal:"Elige una meta que siga activa."','rr_err_goal:"Elige una meta."'],
-    ["src/modules/01-i18n.js",'rr_err_amount:"Escribe un importe','rr_err_amount:"Escribe algo'],
-    ["src/modules/01-i18n.js",'rr_st_applied:"The income from {d} has already been split.','rr_st_applied:"The income from {d} is pending.'],
-    ["src/modules/01-i18n.js",'rr_st_none:"Ara mateix no hi ha cap ingrés detectat','rr_st_none:"Hi ha un ingrés detectat'],
   ]){
     assert.ok(source(file).includes(from),"el mutante debe tocar la fuente real: "+from);
     assert.notEqual(betaRevision(id,f=>f===file?source(f).replace(from,to):source(f)).web,before,from);
   }
-  // Y un texto de creación ajeno al alcance no la mueve.
-  const ajeno='rr_name_ph:"Nombre (opcional';
+  // Y un texto de creación ajeno al alcance, pegado a su rango, no la mueve.
+  const ajeno='gl_first:"Crear mi primera meta';
   assert.ok(source("src/modules/01-i18n.js").includes(ajeno));
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'rr_name_ph:"Otro (opcional'):source(f)).web,before);
-  // Tampoco el texto que vive pegado a la ayuda de la tarjeta, justo fuera de su rango.
-  const lineas=source("src/modules/01-i18n.js").split("\n"),i=lineas.findIndex(l=>l.includes("INC-0410 es: límite de la ayuda del reparto."));
-  assert.ok(i>0&&/^\s+[a-z_0-9]+:"/.test(lineas[i+1]),"no se encontró la clave siguiente a la ayuda");
-  const vecina=lineas[i+1].slice(0,lineas[i+1].indexOf('"')+1);
-  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(vecina,vecina+"· "):source(f)).web,before,vecina);
+  assert.equal(betaRevision(id,f=>f==="src/modules/01-i18n.js"?source(f).replace(ajeno,'gl_first:"Crear otra meta'):source(f)).web,before);
 });
 // El guardado del estado (INC-0410): si vuelve a apuntarse dentro del updater, deja de colgar del
 // commit o cambia cuándo se reescribe el histórico, tienen que moverse TODAS las revisiones cuyo
@@ -18007,8 +18184,8 @@ test("una entrega ajena no cambia funciones, métodos ni ficheros vecinos de una
   const scope=structuredClone(scopes[inicio]);
   const fn=scope.web.find(s=>s.function==="reservedSince");
   scope.web.push({...fn});
-  // El rango acaba en limiteDeStats (4.26.184): hasta widgetCoveredEvents entraba también esa función nueva, que Inicio no lee, y el reanclado ya no cubría solo lo suyo.
-  Object.assign(fn,{from:"function reservedSince(",to:"function limiteDeStats("});delete fn.function;
+  // El rango acaba donde empieza la función siguiente, despensaSince (4.26.317; antes limiteDeStats, 4.26.184): más allá entraría otra función y el reanclado ya no cubriría solo lo suyo.
+  Object.assign(fn,{from:"function reservedSince(",to:"function despensaSince("});delete fn.function;
   assert.equal(betaRevision(inicio,read,undefined,scope).codigo,betaRevision(inicio).codigo,"reanclar y duplicar cobertura no crea revisión");
 });
 test("los métodos realmente leídos quedan dentro del alcance y sus cambios lo invalidan",()=>{

@@ -2,10 +2,11 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import vm from "node:vm";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
 // Datos sintéticos. Se ejercitan selección y alta REALES de la pantalla, con transporte local.
-const c=loadPureLogicFromFile(), root=new URL("../",import.meta.url);
-const ui=fs.readFileSync(new URL("src/modules/10-app-components.js",root),"utf8");
+const c=conRetirado(loadPureLogicFromFile()), root=new URL("../",import.meta.url);
+const ui=fs.readFileSync(new URL("src/lazy/import-banco.js",root),"utf8");
 const core=fs.readFileSync(new URL("src/modules/00-core.js",root),"utf8");
 // Las fechas cuelgan del 1 del mes en curso (antes 2026-10-17 fijo): el importador diario descarta
 // lo anterior a inicio de mes - 8 dias, asi que un dia fijo caducaba solo (cayo el 1/11/2026).

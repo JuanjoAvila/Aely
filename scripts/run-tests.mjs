@@ -150,10 +150,13 @@ const steps = [
   ["pure-logic-notes", ["node", "tests/pure-logic-notes.test.mjs"]],
   ["beta-source-parse", ["node", "tests/beta-source-parse.test.mjs"]],
   ["i18n-keys", ["node", "tests/i18n-keys.test.mjs"]],
+  ["sin-cuenta-textos", ["node", "tests/sin-cuenta-textos.test.mjs"]],
   ["i18n-categorias", ["node", "tests/i18n-categorias.test.mjs"]],
   ["i18n-bundle", ["node", "tests/i18n-bundle.test.mjs"]],
   ["novedades-vinnetas", ["node", "tests/novedades-vinnetas.test.mjs"]],
   ["aely-logo-unico", ["node", "tests/aely-logo-unico.test.mjs"]],
+  ["icono-fuvy", ["node", "tests/icono-fuvy.test.mjs"]],
+  ["arranque-android", ["node", "tests/arranque-android.test.mjs"]],
   ["release-notes-max", ["node", "tests/release-notes-max.test.mjs"]],
   ["beta-tandas-vacias", ["node", "tests/beta-tandas-vacias.test.mjs"]],
   ["beta-pruebas-cada-beta", ["node", "tests/beta-pruebas-cada-beta.test.mjs"]],
@@ -168,12 +171,14 @@ const steps = [
   ["f860c-feria-suscripciones", ["node", "tests/f860c-feria-suscripciones.test.mjs"]],
   ["f860d-catalogo-completo", ["node", "tests/f860d-catalogo-completo.test.mjs"]],
   ["categoria-belleza", ["node", "tests/categoria-belleza.test.mjs"]],
+  ["autocat-marcas", ["node", "tests/autocat-marcas.test.mjs"]],
   ["suministros-legacy", ["node", "tests/suministros-legacy.test.mjs"]],
   ["docs-frescura", ["node", "tests/docs-frescura.test.mjs"]],
   ["docs-frescura-history", ["node", "tests/docs-frescura-history.test.mjs"]],
   ["relevant-tests", ["node", "tests/relevant-tests.test.mjs"]],
   ["ci-rapida", ["node", "tests/ci-rapida.test.mjs"]],
   ["ci-base-verde", ["node", "tests/ci-base-verde.test.mjs"]],
+  ["beta-rapida", ["node", "tests/beta-rapida.test.mjs"]],
   ["ci-reparto-e2e", ["node", "tests/ci-reparto-e2e.test.mjs"]],
   ["paso-con-plazo", ["node", "tests/paso-con-plazo.test.mjs"]],
   ["e2e-serve-cierra", ["node", "tests/e2e-serve-cierra.test.mjs"]],
@@ -221,6 +226,8 @@ const steps = [
   ["fin19-cross-bank-identity", ["node", "--test", "--test-concurrency=1", "tests/fin19-cross-bank-identity.test.mjs"]],
   // La categoría que él elige no la deshace un pull ni la palabra clave del servidor (INC-0210-02).
   ["categoria-manual-persistente", ["node", "tests/categoria-manual-persistente.test.mjs"]],
+  // La ficha de un ingreso del banco también deja cambiar la categoría, sin aprender ni comprar fondo (22/12).
+  ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -291,6 +298,10 @@ const steps = [
   ["fecha-icu72", ["node", "tests/fecha-icu72.test.mjs"]],
   ["presupuesto-servidor", ["node", "tests/presupuesto-servidor.test.mjs"]],
   ["plan-reparto", ["node", "tests/plan-reparto.test.mjs"]],
+  ["gastos-recibo-sin-marca", ["node", "tests/gastos-recibo-sin-marca.test.mjs"]],
+  ["recibo-sin-marca-cache", ["node", "tests/recibo-sin-marca-cache.test.mjs"]],
+  ["gastado-paridad", ["node", "tests/gastado-paridad.test.mjs"]],
+  ["despensa", ["node", "tests/despensa.test.mjs"]],
   ["caidas-273", ["node", "tests/caidas-273.test.mjs"]],
   ["plan-cifras-255", ["node", "tests/plan-cifras-255.test.mjs"]],
   ["plan-fin-deuda", ["node", "tests/plan-fin-deuda.test.mjs"]],
@@ -303,6 +314,7 @@ const steps = [
   ["traspaso-propio-derivado", ["node", "tests/traspaso-propio-derivado.test.mjs"]],
   ["pareja-nomina-traspaso-recibo", ["node", "tests/pareja-nomina-traspaso-recibo.test.mjs"]],
   ["ciclo-tope-ingresos", ["node", "tests/ciclo-tope-ingresos.test.mjs"]],
+  ["ciclo-varios-sueldos", ["node", "tests/ciclo-varios-sueldos.test.mjs"]],
   ["ciclo-ingreso-recurrente", ["node", "tests/ciclo-ingreso-recurrente.test.mjs"]],
   ["widget-arbitraje", ["node", "tests/widget-arbitraje.test.mjs"]],
   ["native-event-debounce", ["node", "tests/native-event-debounce.test.mjs"]],
@@ -342,6 +354,7 @@ const steps = [
   ["te-deben-ingresos", ["node", "--test", "--test-concurrency=1", "tests/te-deben-ingresos.test.mjs"]],
   ["recibo-cargo-pendiente", ["node", "tests/recibo-cargo-pendiente.test.mjs"]],
   ["banco-solo-ficha", ["node", "tests/banco-solo-ficha.test.mjs"]],
+  ["saldos-sin-leer", ["node", "tests/saldos-sin-leer.test.mjs"]],
   ["noti-publicidad", ["node", "tests/noti-publicidad.test.mjs"]],
   ["fixed-day-reconcile", ["node", "tests/fixed-day-reconcile.test.mjs"]],
   ["fixed-payment-state", ["node", "tests/fixed-payment-state.test.mjs"]],
@@ -629,9 +642,9 @@ if (runDeno) {
   const denoTests = denoEnLista;
   for (const testFile of denoTests) {
     const started = performance.now();
-    // descartes-log monta el MISMO handler real con los mismos dobles: mismos permisos acotados.
+    // descartes-log monta el MISMO handler real con los mismos dobles y añade dos secretos inventados: el servidor no debe hacerles caso.
     const denoArgs = testFile.includes("ingest/native-identity.test") || testFile.includes("ingest/descartes-log.test")
-      ? ["test", "--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json", testFile]
+      ? ["test", "--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_NATIVE_TWINS" + (testFile.includes("descartes-log") ? ",INGEST_TOKEN,INGEST_USER_ID" : ""), "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json", testFile]
       : testFile.includes("myinvestor_inputs.test")
       ? ["test", "--allow-read=supabase/functions,src/modules/00-core.js", testFile]
       : testFile.includes("input_handlers.test")

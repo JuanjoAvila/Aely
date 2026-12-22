@@ -16,9 +16,30 @@ async function ciclo(page,caso){
   await page.evaluate(()=>window.dispatchEvent(new CustomEvent("mc-open-settings")));
   const settings=page.locator(".settings-push.open");
   await expect(settings).toBeVisible();
-  await settings.locator("button.set-row").filter({hasText:caso.money}).first().click();
-  await settings.locator("button.set-row").filter({hasText:caso.cycle}).click();
+  // La entrada de Ajustes y el despliegue del grupo mueven la fila.
+  // La clase open ya está puesta al inicio de cada transición.
+  const enReposo=el=>el.getAnimations().every(a=>a.playState==="finished");
+  await expect.poll(()=>settings.evaluate(enReposo),"Ajustes ha terminado de entrar").toBe(true);
+  // Ajustes recuerda el grupo abierto en esta sesión. Volver a pulsarlo cierra
+  // la sección debajo del dedo, aunque el interruptor siga montado durante la salida.
+  const grupo=settings.locator("button.set-row").filter({hasText:caso.money}).first();
+  const flecha=grupo.locator(".sr-chev");
+  await expect(flecha).toBeVisible();
+  if(!await grupo.locator(".sr-chev.open").count()) await grupo.click();
+  await expect(flecha).toHaveClass(/\bopen\b/);
+  const control=page.locator("button.set-row").filter({hasText:caso.cycle});
+  const panel=settings.locator(".collapsible.open").filter({has:control});
+  const fila=panel.locator(control);
+  const interruptor=fila.locator(".swx");
+  await expect(interruptor).toBeVisible();
+  await expect.poll(()=>panel.evaluate(enReposo),"el grupo de dinero terminó de abrirse").toBe(true);
+  await fila.scrollIntoViewIfNeeded();
+  await expect(fila).toBeInViewport({ratio:1});
+  const activo=await fila.locator(".swx.on").count();
+  await fila.click();
+  await expect(interruptor).toHaveClass(activo?"swx":"swx on");
   await settings.locator(".settings-push-h .back").click();
+  await expect(settings).toHaveCount(0);
 }
 
 for(const caso of idiomas) for(const limite of [

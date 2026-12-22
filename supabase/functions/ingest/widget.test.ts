@@ -67,6 +67,48 @@ Deno.test("widget v2 ciclo: excluye ancla, incluye ingreso de otro banco y conse
   assertEquals(w.periodStart, s.widgetPeriod.start); assertEquals(w.periodKind, "ciclo");
   assertEquals(w.spent, 0); assertEquals(w.shownDelta, 0); assertEquals(w.scope, s.widgetPeriod.scope);
 });
+// Compra 100, devolución 20 y Bizum recibido 30: gastado 80 y han entrado 30 (regla del 21/12/2026).
+const unaCifra = (devuelta: Record<string, unknown>) => [rows[1],
+  { id: "payment", fecha: "2026-10-10T10:00:00Z", importe: 100, cat: "super", source: "macrodroid", comercio: "Compra sintetica" },
+  { id: "devuelta", fecha: "2026-10-09T10:00:00Z", importe: -20, source: "macrodroid", ...devuelta },
+  { id: "bizum", fecha: "2026-10-08T10:00:00Z", importe: -30, cat: "bizum", source: "macrodroid", comercio: "Bizum sintetico" }];
+Deno.test("widget: lo gastado y lo que entra van aparte de lo comparado con el límite, en mes y en ciclo", () => {
+  for (const cycle of [false, true]) {
+    const w = widgetSnapshot(state(cycle), unaCifra({ cat: "super", comercio: "Compra sintetica" }), now, payment)!;
+    assertEquals([w.gastado, w.entrado, w.spent, w.against, w.budgetLeft], [80, 30, 50, 50, 50], cycle ? "ciclo" : "mes");
+    // Sin la compra, la devolución sola no deja lo gastado en negativo.
+    assertEquals([w.gastadoDelta, w.entradoDelta, w.shownDelta], [80, 0, 50]);
+  }
+});
+Deno.test("widget: qué es una devolución de compra lo dicen la categoría, el comercio o la lista de la app", () => {
+  const cifras = (fila: Record<string, unknown>, lista?: string[], cycle = false, grandes?: string[]) => {
+    const s = state(cycle), filas = unaCifra(fila), w = s.widgetPeriod as Record<string, unknown>;
+    if (lista) w.devoluciones = lista;
+    if (grandes) { w.grandes = grandes; const a = JSON.parse(s.widgetPeriod.scope); a[4] = [w.anchor, [], grandes]; w.scope = JSON.stringify(a); }
+    const r = widgetSnapshot(s, filas, now, payment)!; return [r.gastado, r.entrado];
+  };
+  const muda = { cat: "otros", comercio: "Tienda sintetica" }, clave = claveComoLaApp(unaCifra(muda)[2]);
+  assertEquals(cifras(muda), [100, 50]);
+  assertEquals(cifras(muda, [clave]), [80, 30]);
+  assertEquals(cifras(muda, ["otra-clave"]), [100, 50]);
+  assertEquals(cifras({ cat: "otros", comercio: "Devolución Tienda sintetica" }), [80, 30]);
+  for (const cat of ["ingreso", "bizum", "", undefined]) assertEquals(cifras({ cat, comercio: "Tienda sintetica" }), [100, 50]);
+  // Vuelve dinero sin deshacer una compra: no baja lo gastado, lo diga la categoría o el comercio…
+  for (const comercio of ["AEAT DEVOLUCION IRPF", "Devolución recibo sintético", "DEVOLUCION DE LA TRANSFERENCIA", "Recibo devuelto", "REEMBOLSO FONDO SINTETICO", "Devolución fianza"]) {
+    for (const cat of ["tasas", "ingreso"]) assertEquals(cifras({ cat, comercio }), [100, 50], cat + " · " + comercio);
+  }
+  assertEquals(cifras({ cat: "otros", comercio: "TRANSFERENCIA DE TIENDA DEVOLUCION PEDIDO" }), [80, 30]);
+  // …salvo que la app diga que el cargo que deshace contó. Y con «!» dice la que aquí parecería una compra y no lo es.
+  const recibo = { cat: "ingreso", comercio: "DEVOLUCION RECIBO SINTETICO" }, tienda = { cat: "super", comercio: "Tienda sintetica" };
+  assertEquals(cifras(recibo, [claveComoLaApp(unaCifra(recibo)[2])]), [80, 30]);
+  assertEquals(cifras(tienda, ["!" + claveComoLaApp(unaCifra(tienda)[2])]), [100, 50]);
+  // Un ingreso grande que la app apartó no baja lo gastado aunque la tienda lo parezca.
+  assertEquals(cifras({ cat: "super", comercio: "Tienda sintetica" }, undefined, true, [claveComoLaApp(unaCifra({ cat: "super", comercio: "Tienda sintetica" })[2])]), [100, 30]);
+});
+Deno.test("widget: la nómina que trae un reembolso de gastos es la nómina", () => {
+  const s = state(), w = widgetSnapshot(s, unaCifra({ cat: "ingreso", comercio: "NOMINA SINTETICA REEMBOLSO GASTOS", importe: -900 }), now, payment)!;
+  assertEquals([w.gastado, w.entrado], [100, 30]);
+});
 Deno.test("widget v2 no afirma scope cambiado, ancla ausente, futuro ni ciclo caducado", () => {
   const s = state(true);
   assertEquals(widgetSnapshot({ ...s, budget: 90 }, rows, now, payment), null);

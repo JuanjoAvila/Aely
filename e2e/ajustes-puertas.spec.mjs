@@ -68,11 +68,15 @@ test("cada entrada de Ajustes abre lo suyo", async ({ page }) => {
   test.setTimeout(120_000);
   await abrirAjustes(page);
 
-  // Pregúntame: abre la ayuda.
-  await page.evaluate(() => { window.__ayuda = 0; window.addEventListener("mc-open-help", () => { window.__ayuda++; }); });
-  await page.locator(".aely-help-entry").click();
-  await expect.poll(() => page.evaluate(() => window.__ayuda)).toBe(1);
-  await page.evaluate(() => { const e = _mcBackStack[_mcBackStack.length - 1]; if (_mcBackStack.length > 1 && e && e.close) e.close(); });
+  // El ojo tapa los importes y los vuelve a enseñar; «Pregúntame» solo está en Inicio (22/12/2026).
+  const ajustes = page.locator(".settings-push.open");
+  await expect(ajustes.getByRole("button", { name: "Pregúntame" })).toHaveCount(0);
+  const ojo = ajustes.getByTestId("ojo-importes");
+  for (const tapado of [true, false]) {
+    await ojo.click();
+    await expect(ojo).toHaveAttribute("aria-pressed", String(tapado));
+    expect(await page.evaluate(() => DISP.oculto)).toBe(tapado);
+  }
 
   // Apariencia: tema, temática e idioma.
   await aLaVista(page, "v4_set_appear", await tx(page, "st_theme_season"));

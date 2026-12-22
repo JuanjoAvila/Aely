@@ -22,7 +22,9 @@ async function abreRecibos(page) {
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="plan"]').click();
-  return page.locator('.page-live .v4-screen > [data-seg="recibos"]');
+  // Plan ya está montado durante la carga. En otra pestaña tiene texto en
+  // el DOM pero su innerText puede estar vacío. Leerlo cuando esté en primer plano.
+  return page.locator('.page-live.page-scroll-host .v4-screen > [data-seg="recibos"]');
 }
 
 test("el adeudo del banco sin el nombre del recibo lo pasa a «Ya pagados»; una transferencia no", async ({page}) => {
@@ -39,8 +41,11 @@ test("el adeudo del banco sin el nombre del recibo lo pasa a «Ya pagados»; una
   await expect(recibos.getByTestId("plan-pagado")).toContainText(/Ya pagados\s*54,30/);
   // Y es la misma cifra que la fila «Ya pagados · N» de abajo (las dos con prueba del banco).
   const cifra = (t) => (t.match(/\d[\d.]*,\d\d/) || [""])[0];
-  expect(cifra(await recibos.getByTestId("plan-pagado").innerText())).toBe(cifra(await paid.locator(".pr6-paid-amt").innerText()));
+  const total=cifra(await recibos.getByTestId("plan-pagado").innerText());
+  expect(total).toBe("54,30"); // Dos lecturas vacías también serían iguales.
+  expect(total).toBe(cifra(await paid.locator(".pr6-paid-amt").innerText()));
   await page.reload();
+  await dismissNews(page);
   await expect(page.locator(".botnav")).toBeVisible();
   await page.waitForFunction(() => !document.getElementById("mc-load"));
   await page.locator('.botnav-tab[data-tour="plan"]').click();

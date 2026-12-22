@@ -3,7 +3,7 @@ import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosEstado }
 
 /* PLAN Y GASTOS, MISMAS CIFRAS (beta 4.26.255, capturas del dueño del 24/11/2026). Con el DOM real:
    1) «Queda por pagar» de la hoja = la tarjeta de Recibos (247,81 €: 67,58 + 5,75 + 174,48), y «Te quedaría» sale de ahí.
-   2) El Plan gasta el NETO de Gastos: 881,08 − 140,35 de otros ingresos = 740,73 (no el bruto).
+   2) El Plan gasta lo mismo que Gastos: 881,08. Los 140,35 de Bizums entran aparte y dan margen (regla única, 21/12/2026).
    3) «Restar del presupuesto»: tras encenderlo en la ficha de la deuda, Gastos baja el límite igual que el Plan
       (1.000 − 174,48 = 825,52 → 84,79 por debajo, no 259). Reloj del 26/09/2026; sus cifras, nombres inventados. */
 const YM = 2026 * 12 + 8;
@@ -46,15 +46,15 @@ test("1 · lo que queda por pagar es la cifra de la tarjeta de Recibos, y vive e
   await expect(llega).toContainText(/247,81/);
 });
 
-test("2 · el Plan gasta el neto de Gastos: 881,08 − 140,35 = 740,73", async ({ page }) => {
+test("2 · el Plan gasta lo mismo que Gastos (881,08) y los Bizums (140,35) entran aparte", async ({ page }) => {
   await abre(page, estado(false));
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
-  // Los ingresos del mes (140,35) ya bajan lo gastado, como en Gastos: entra la nómina (3.333) y no se cuentan dos veces.
-  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/3\.333,00/);
-  // La fila es lo gastado neto (740,73), no el presupuesto (1.000): 26/11.
-  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText(/740,73/);
-  await expect(hoja.locator('.cas-row[data-k="gas"]')).not.toContainText(/881,08/);
+  // Entran la nómina (3.333) y los Bizums (140,35), una sola vez: no bajan lo gastado.
+  await expect(page.getByTestId("plan-reparto-entra")).toContainText(/3\.473,35/);
+  // La fila es lo gastado (881,08), no el presupuesto (1.000): 26/11.
+  await expect(hoja.locator('.cas-row[data-k="gas"]')).toContainText(/881,08/);
+  await expect(hoja.locator('.cas-row[data-k="gas"]')).not.toContainText(/740,73/);
   await expect(hoja.locator('.cas-row[data-k="gas"] .cas-sub')).not.toContainText("sobre presupuesto");
 });
 
@@ -72,12 +72,14 @@ test("3 · «Restar del presupuesto» encendido en la ficha: Gastos baja el lím
   await expect(sw).toHaveAttribute("aria-checked", "true");
   await ficha.locator(".rpt-sx").click();
   await expect(ficha).toHaveCount(0);
-  // Plan: el límite baja 174,48 (825,52) y el gastado neto (740,73) cabe: 84,79 de margen.
+  // Plan: el límite baja 174,48 (825,52) ; 881,08 gastados menos 140,35 que han entrado caben: 84,79 de margen, como en Gastos.
   await page.locator('.v4-seg-btn[data-seg="recibos"]').click();
   await page.getByTestId("plan-reparto-chip").click();
   await page.getByTestId("plan-reparto-hoja").locator('.cas-row[data-k="gas"]').click();
   const det = page.getByTestId("plan-reparto-detalle");
-  await expect(det).toContainText(/740,73/);
+  await expect(det).toContainText(/881,08/);
+  await expect(det).toContainText(/Han entrado aparte\s*\+140,35/);
+  await expect(det).toContainText(/Quedan/);
   await expect(det).toContainText(/825,52/);
   await expect(det).toContainText(/84,79/);
   await det.locator(".rpt-sx").click();

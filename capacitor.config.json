@@ -5,6 +5,13 @@
   "server": {
     "androidScheme": "https"
   },
+  "android": {
+    "backgroundColor": "#0B140F"
+  },
+  "ios": {
+    "backgroundColor": "#0B140F",
+    "includePlugins": ["@capacitor/app"]
+  },
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": false,

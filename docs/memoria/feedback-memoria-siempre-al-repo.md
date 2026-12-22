@@ -25,6 +25,7 @@ cosas». Y a mí se me acaban los tokens a media faena, así que el relevo tiene
 frío.
 
 **How to apply:**
+- Desde el 22/12/2026 lo sensible NO se espeja: manda [[repo-publico-nada-sensible-nuevo]].
 - `npm run memoria` tras escribir memoria. `npm test` lo vigila (paso `memoria-espejo`), y en una
   máquina sin memoria local (el CI) sale en verde sin hacer nada.
 - ⚠⚠ **EL ESPEJO VA EN UN SOLO SENTIDO Y EL MÓVIL ESCRIBE EN EL ESPEJO** (2026-08-01). El Claude

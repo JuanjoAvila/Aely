@@ -8,7 +8,7 @@ function receiptEveProducer(state,totals,now){
   const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
-  const futureRead=function(v){ const at=Date.parse(v); return isFinite(at)&&at>readNow; };
+  const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
   const byBank=Object.create(null);
   let pending=null;
   return function(charge,bank){
@@ -32,7 +32,7 @@ function receiptEveProducer(state,totals,now){
         ||(state.obAccounts||[]).some(function(a){ return a&&a.ent===bank&&a.stale; });
       // Una lectura futura no se vuelve fiable porque otra cuenta o conexion tenga un sello anterior.
       if(bankOB&&!future) future=Object.keys(state.obBalAt||{}).some(function(asp){ return entFromAspsp(asp)===bank&&futureRead(state.obBalAt[asp]); });
-      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(state.lastTrSync);
+      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(trEfectivoAt(state));
       const readAt=saldoLeidoDelBanco(state,bank);
       let min=null;
       if(typeof bal==="number"&&isFinite(bal)&&!stale&&readAt>0&&readAt>=readSince&&readAt<=readNow&&!future){
@@ -393,7 +393,11 @@ function App(){
        acababa de sembrar, y la cartera de pruebas volvía a estar llena. Ver `mcRecargarSinVolcar`
        en 00-core. Hallazgo de Cursor al revisar la tanda. */
     if(typeof mcSkipPersist==="function" && mcSkipPersist()) return;
-    if(v!=null) mcSaveRaw(mcStateKey(), v, {expenses:withExp});
+    // Sin sitio en el móvil los gastos no entran y en pantalla no se notaba. Se dice una vez por apertura
+    // (el reintento va en cada guardado) y nunca al esconder la app, que ahí no lo lee nadie.
+    if(v!=null && mcSaveRaw(mcStateKey(), v, {expenses:withExp})===false && !p.aviso && document.visibilityState!=="hidden"){
+      p.aviso=true; showToast("⚠ "+t("st_exp_nosave"));
+    }
   };
   const flushPersist=useCallback(function(){
     const p=persistRef.current;
@@ -646,6 +650,26 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
+     lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
+     sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
+     solo tras una edición de aquí, que ya hizo este estado más nuevo. */
+  const despensaLectura=useRef(null);
+  useEffect(function(){
+    let vivo=true;
+    (pullOkRef.current||Promise.resolve(false)).then(function(ok){
+      if(!vivo) return;
+      const leida=cloudReadRef.current;
+      if(ok) despensaLectura.current=leida;
+      if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
+      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) despensaPon(state,set);
+      },function(){});
+    });
+    return function(){ vivo=false; };
+  },[state]);
   // INC-0410 mensual: límite del asiento del mes en App.
   const wR=useRef(false),wS=useRef(0),wP=useRef(null),wC=useRef([]),wRead=useRef(null),wOwner=useRef(null);
   const bankJustConnected=useRef(false);    // marca la vuelta de ?bank=ok para sincronizar en cuanto haya sesión
@@ -1024,6 +1048,8 @@ function App(){
             /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
+            // Ni con la hora del efectivo de TR de esa otra cuenta: mandaría un puente que aquí no ha leído.
+            if(cloudState.lastTrCash===undefined&&!sameOwner) delete baseObj.lastTrCash;
           }
           /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
              las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
@@ -1045,7 +1071,7 @@ function App(){
           delete baseObj.obAbsorbedIssue;
           const reserveSource=goalState._goalSync.keepLocalReserves?prev:cloudState;
           baseObj.settings=Object.assign({},baseObj.settings,{reservaRules:goalSyncCopy((reserveSource.settings||{}).reservaRules||[])});
-          baseObj.reservaLog=goalSyncCopy(reserveSource.reservaLog||[]);
+          baseObj.reservaLog=despensaJunta(goalSyncCopy(reserveSource.reservaLog||[]),sameOwner?prev.reservaLog:[],cloudState.reservaLog);
           // Una separación pertenece a su titular; la cuenta anterior de este móvil no decide aquí.
           const gem=sameOwner?fusionarGemelos(prev.gemelos,cloudState.gemelos):(cloudState.gemelos||[]);
           if(gem!==baseObj.gemelos) baseObj.gemelos=gem;
@@ -1402,7 +1428,7 @@ function App(){
       // conectado») le abrimos el panel para que lo conecte ahí mismo.
       else if(!preview.synced.length && !links.length && opts.manual){
         avisaSync(opts, t("bank_none"));
-        setTimeout(function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }, 700);
+        setTimeout(abrirBancos, 700);
       }
     }).catch(function(e){
       if(e===SYNC_SIN_NUBE){
@@ -1514,7 +1540,8 @@ function App(){
       let next=Object.assign({},s,{investments:inv},stamp);
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
-      if(stampKey==="lastTrSync" && cash!=null) next=applyTrCash(next,cash,totals);
+      // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
+      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -1577,7 +1604,7 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
@@ -2031,8 +2058,10 @@ function App(){
   const vueltaBancoConfirma=function(raw){
     const tok=bankConfirmToken(raw);
     if(!tok){ showToast("⚠ "+t("bank_err_state")); return; }
+    if(!bankConfirmEmpieza(tok)) return;   // la misma vuelta, repetida: ni aviso ni servidor
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
+      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_err_state")); return;
     }
     const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
@@ -2040,9 +2069,11 @@ function App(){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
     }).then(function(){
+      bankConfirmAcaba(tok,true);
       bankVueltaCierra();
       bancoConectado();
     },function(e){
+      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
@@ -2522,17 +2553,28 @@ function App(){
   const drawerRecorrido=function(){
     const w=window.innerWidth||360;
     if(w<=520) return 0;
+    // Tableta a lo ancho: el cajón sale del borde izquierdo y viaja solo su ancho.
+    if(mcEsAncho()) return (drawerRef.current&&drawerRef.current.offsetWidth)||520;
     return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
   };
-  const drawerRec=useRef(0);
+  const drawerRec=useRef(0), ajVeloRef=useRef(null);
   /* El cajón no sale de la columna en pantalla ancha (08/12/2026): sin esto, en el iPad Ajustes
      cruzaba el margen izquierdo mientras entraba y salía, con Inicio todavía quieto en la columna.
      Durante el arrastre el `clip-path` acompaña al `transform` escrito a mano (lo que asoma por la
      izquierda de la columna es justo lo que se ha desplazado); en reposo y al soltar lo lleva
-     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca. */
+     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca.
+     A lo ancho no hay margen que tapar y recortar repinta el panel entero en cada movimiento del
+     dedo (22/12/2026): ahí solo va el velo. */
   const cajonRecorte=function(px){
     const el=drawerRef.current; if(!el||!drawerRec.current) return;
-    el.style.clipPath=px==null?"":"inset(0 -40px 0 "+px+"px)";
+    el.style.clipPath=px==null||mcEsAncho()?"":"inset(0 -40px 0 "+px+"px)";
+    // El velo de tableta va con el dedo: es un color liso en su capa, solo cambia la opacidad.
+    const velo=ajVeloRef.current;
+    if(velo){
+      velo.style.transition=px==null?"":"none";
+      velo.style.visibility=px==null?"":"visible";
+      velo.style.opacity=px==null?"":String(1-px/drawerRec.current);
+    }
   };
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
@@ -2659,7 +2701,7 @@ function App(){
       const w=el.offsetWidth||window.innerWidth||360;
       const L=el.offsetLeft||0;   // panel fixed centrado (max-width 520): su borde izquierdo real
       el.style.setProperty("--pp-ox",Math.round(a.left+a.width/2-L)+"px");
-      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2)+"px");
+      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2-(el.offsetTop||0))+"px");   // en tableta es una tarjeta: no empieza arriba
       el.style.setProperty("--pp-s0",String(Math.max(0.06,a.width/Math.max(1,w))));
     }catch(e){}
   };
@@ -2771,6 +2813,12 @@ function App(){
     setDrawerOpen(!(closeProg>0.35 || flick));
     setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
     dAx.current=null;
+  };
+  // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
+  // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
+  const cierraAjustes=function(){
+    if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
+    setDrawerOpen(false);
   };
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
   const drawerCancel=function(){
@@ -3002,7 +3050,6 @@ function App(){
     const ins=insumosSaldoGasto(state);
     const thisMonthExp=ins.thisMonthExp;
     const thisMonthSpent=thisMonthExp.reduce((a,e)=>a+e.amount,0);
-    const trAcc=ins.trAcc;
     const injTR=ins.injTR;
     const roundupThisMonth=ins.roundup;
     const savebackThisMonth=ins.saveback;
@@ -3034,6 +3081,8 @@ function App(){
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
     const netWorth=activos-debtTotal;
+    // Lo que `liquid` y `netWorth` no llevan porque el banco aún no lo ha dado, para decirlo donde salgan.
+    const sinLeer=saldosSinLeer(state), ningunSaldo=ningunSaldoLeido(state);
     // La mensualidad de cada recibo sale de `fixedMonthlyOf`, la misma que los grupos de «Tus
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
@@ -3047,8 +3096,12 @@ function App(){
     const fijosEsteMes=state.fixed.reduce((a,e)=> fijoDelMes(e) ? a+occAmountIn(e,curMonth,curYear) : a, 0);
     const cargosMes=fijosEsteMes+cuotas;                 // fijos del mes + cuotas de deuda (todos los bancos)
     // saldo disponible por banco (la cuenta de gasto descuenta el gasto del mes)
+    // Un banco con una cuenta sin leer no tiene saldo: sin su propiedad, quien pregunta enseña «—». Con un 0,
+    // Plan decía «Falta 300 €» de un banco del que no se sabe nada (22/12/2026).
     const bankBal={};
-    state.accounts.forEach(a=>{ bankBal[a.ent]=(bankBal[a.ent]||0)+dynBal(a); });
+    const mudo={};
+    state.accounts.forEach(a=>{ if(cuentaSinLeer(a)) mudo[a.ent]=1; bankBal[a.ent]=(bankBal[a.ent]||0)+dynBal(a); });
+    Object.keys(mudo).forEach(b=>{ delete bankBal[b]; });
     // cargos del mes por banco, separando lo YA PAGADO (día ya pasado) de lo PENDIENTE.
     // El saldo del banco ya refleja lo pagado; para "lo que te queda" solo cuenta lo pendiente.
     const chargesByBank={}, pendingByBank={};
@@ -3104,7 +3157,7 @@ function App(){
     // disponible proyectado a fin de mes por banco = saldo + ingresos pend + traspasos que llegan − traspasos que salen − fijos pend
     const allBanks={}; [bankBal,incomeInByBank,transferOutByBank,transferInByBank,pendingByBank].forEach(o=>Object.keys(o).forEach(b=>allBanks[b]=1));
     const projectedByBank={};
-    Object.keys(allBanks).forEach(b=>{ projectedByBank[b]=(bankBal[b]||0)+(incomeInByBank[b]||0)+(transferInByBank[b]||0)-(transferOutByBank[b]||0)-(pendingByBank[b]||0); });
+    Object.keys(allBanks).forEach(b=>{ if(!mudo[b]) projectedByBank[b]=(bankBal[b]||0)+(incomeInByBank[b]||0)+(transferInByBank[b]||0)-(transferOutByBank[b]||0)-(pendingByBank[b]||0); });
     // --- SIMULACIÓN INTRA-MES: recorre el resto del mes por día y busca el saldo MÍNIMO.
     // Importa el ORDEN: si los fijos se cobran antes de que entre la nómina, puedes quedarte
     // en negativo a mitad de mes aunque a fin de mes cuadres. Sin día: cargos al principio
@@ -3116,7 +3169,7 @@ function App(){
     const minByBank={}, minDayByBank={};
     // Un banco con solo recibos vencidos sin cobrar no está en `pendingByBank` (que va por fecha):
     // también se recorre, o «¿Te llega?» lo pintaría como banco sin saldo.
-    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
+    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ if(mudo[b]) return; const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
     // foco en el banco principal de gastos fijos (Sabadell)
     const mainBank="sabadell";
     const mainBal=bankBal[mainBank]||0;
@@ -3134,8 +3187,9 @@ function App(){
     /* DEPENDENCIAS: ojo al tocar este bloque — la lista de abajo tiene que incluir TODO
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
-       toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt). */
-    return {fxMissing:fxMissingOf(state),rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
+       toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
+       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn; quién da el efectivo de TR → lastTrCash o, antes, lastTrSync). */
+    return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
   // fijos, deudas, flujos y simula el mes día a día) se rehacía al abrir una ficha, al escribir en
@@ -3143,6 +3197,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
+     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
@@ -3155,7 +3210,7 @@ function App(){
      calcularla otra vez dentro de cada pantalla triplicaba el recorrido al terminar un sync. */
   const budgetStreak=useMemo(function(){ return underBudgetStreak(state); },
     [state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budgetByMonth,state.accounts,state.reservaLog,
-     state.settings&&state.settings.expenseBanks,state.settings&&state.settings.gTotalMode,budgetMonth]);
+     state.settings&&state.settings.expenseBanks,state.settings&&state.settings.gTotalMode,budgetMonth].concat(stateDeps(state,RECIBO_STATE)));
 
   const [pricing,setPricing]=useState(false);
   // Tipos BCE vía frankfurter (gratis, sin key). URL canónica: api.frankfurter.dev.
@@ -3165,7 +3220,7 @@ function App(){
   // Traemos el catálogo completo del proveedor actual, sin descartar tipos por un selector corto.
   const refreshFx=function(){
     const url="https://api.frankfurter.dev/v1/latest?from=EUR";
-    return fetch(url).then(function(r){ if(!r||!r.ok) return null; return r.json(); }).then(function(d){
+    return fetch(url).then(function(r){ if(!r||!r.ok) return null; return r.json(); }).then(mcEnTierra).then(function(d){
       const rates=d&&d.rates;
       if(!rates) return null;
       const fxRates={};
@@ -3318,7 +3373,12 @@ function App(){
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
   },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
-  const widgetCash=trAccW ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
+  /* CON UNA CUENTA DE ESE BANCO SIN LEER NO HAY SALDO QUE MANDAR (22/12/2026): el widget suma las de
+     ese banco y daría por bueno un cero o una suma a medias, también con la app cerrada. Sin `cash` ni
+     `safeLiq` quita la línea del saldo y «Puedes gastar» es lo que deja el presupuesto, como cuando no
+     hay banco elegido. Al llegar el saldo cambian las dos piezas y se vuelve a mandar. */
+  const widgetSinLeer=!!trAccW&&state.accounts.some(function(a){ return a.ent===trAccW.ent&&cuentaSinLeer(a); });
+  const widgetCash=trAccW&&!widgetSinLeer ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
   // El límite combina presupuesto global y liquidez del banco elegido. Se mandan las piezas
   // por separado para que el nativo las actualice con la app cerrada (FIN-05).
   const widgetBudgetLeft=(function(){
@@ -3328,7 +3388,7 @@ function App(){
   })();
   const widgetSafeLiq=(function(){
     const dailyEnt = trAccW && trAccW.ent;
-    if(dailyEnt==null) return null;
+    if(dailyEnt==null||widgetSinLeer) return null;
     const sl = Math.max(0, (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0));
     return Math.round(sl*100)/100;
   })();
@@ -3421,12 +3481,15 @@ function App(){
   const [,setRnTick]=useState(0);
   useEffect(function(){
     if(typeof ensureReleaseNotes!=="function") return;
-    ensureReleaseNotes().then(function(){ setRnTick(function(n){ return n+1; }); });
+    // Se piden ya; repintar la app con ellas espera a que la ardilla de la carga se pose.
+    ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
+  // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
+  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
-    if(state.onboarded===false || locked || showAuth || tourOpen) return;
+    if(!newsLibre.current) return;
     var seen=null; try{ seen=localStorage.getItem("_seenVersion"); }catch(e){}
     /* SE COMPARA POR VERSIÓN BASE, NO por el sello exacto (bug 2026-08-05: «me sale en beta
        todo el rato para actualizar, no sé porqué»). En beta el sello lleva sufijo de compilación
@@ -3442,11 +3505,19 @@ function App(){
     // OJO: NO sellamos aquí ni devolvemos cleanup que mate el timer — un re-render que cambie las
     // deps cancelaría el popup y, al re-entrar ya sellado, no volvería a disparar (bug 2026-07-12).
     // Sellamos al DISPARAR. Los usuarios nuevos ya vienen sellados por el onboarding (finish).
-    newsTimer.current=setTimeout(function(){
-      newsDone.current=true;
-      try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
-      setWhatsNew(true);
-    },420);
+    // Y no sale hasta que la ardilla de la carga se posa (22/12): si la nube tardaba, se abría DETRÁS de la
+    // cortina, le tapaba el botón y no había voltereta; si no, le salía debajo en pleno vuelo.
+    // Ni hasta que sus notas están leídas, que se leen en ese momento: abierta antes, entraba vacía y a tirones.
+    // Segundo y medio como mucho, por si la red no contesta.
+    newsTimer.current=setTimeout(function(){ mcAlPosarse(function(){
+      Promise.race([ensureReleaseNotes(),new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
+        newsTimer.current=null;
+        if(newsDone.current||!newsLibre.current) return;
+        newsDone.current=true;
+        try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
+        setWhatsNew(true);
+      });
+    }); },420);
   },[state.onboarded,locked,showAuth,tourOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
@@ -3526,7 +3597,7 @@ function App(){
     return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-     state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
+     state.obBalAt,state.lastTrSync,state.lastTrCash,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
   const alertCalendarOf=function(){ return alertCalendar; };
   // Recordatorio de recibos: TODOS avisan LA VÍSPERA (petición 2026-07-18: «el banco no te
   // avisa, la app podría»); los gordos además con 2–3 días de antelación como hasta ahora.
@@ -3690,7 +3761,7 @@ function App(){
       const nat=natPlugin();
       if(nat&&nat.showNotification){ try{ nat.showNotification({title:"Fuvy",body:msg()}).catch(function(){}); }catch(e){} }
     });
-  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.debts,state.accounts,state.settings]);
+  },[state.onboarded,locked,typeof alertCalendar!=="undefined"&&alertCalendar.ios&&!showAuth&&alertAccount,state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.budget,state.reservaLog,state.accounts,state.settings].concat(stateDeps(state,RECIBO_STATE)));
   // Snapshot diario del total invertido (€) para el gráfico de evolución (#6). Se actualiza si cambia valor/coste hoy.
   const invSnapRef=useRef("");
   useEffect(function(){
@@ -3733,7 +3804,7 @@ function App(){
     else if(fresh.length && seeded){ showToast(tf("gm_badge_new",{x:t("gm_b_"+fresh[0])})); }
   },[state.expenses,state.goals,state.budget,state.budgetByMonth,state.trRewardsTotal,
      state.accounts,state.reservaLog,state.settings&&state.settings.expenseBanks,
-     state.settings&&state.settings.gTotalMode,budgetStreak]);
+     state.settings&&state.settings.gTotalMode,budgetStreak].concat(stateDeps(state,RECIBO_STATE)));
   const fetchPrices=function(silent){
     refreshFx();   // y también al pulsar "Precios USD"
     const withTicker=state.investments.filter(function(i){ return i.ticker; });
@@ -4448,7 +4519,7 @@ function App(){
         const dist=dx.current;
         const dt=Math.max(1,Date.now()-startT.current);
         const vel=dist/dt;
-        const distTh=Math.max(50, w*0.20);
+        const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
         let nt=tab;
         if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;
@@ -4701,6 +4772,12 @@ function App(){
     window.addEventListener("orientationchange",alRedimensionar);
     return function(){ window.removeEventListener("resize",alRedimensionar); window.removeEventListener("orientationchange",alRedimensionar); };
   },[tab]);
+  /* La letra también cambia el ancho, y sin `resize`: con el viejo guardado el siguiente cambio de
+     pestaña deslizaba hasta donde ya no era (22/12/2026). El aparcado va en px: se recoloca igual. */
+  useEffect(function(){
+    trackW.current=0;
+    if(scrollHostOn.current&&trackRef.current) trackRef.current.style.left=-(tabRef.current*trackAnchoAhora())+"px";
+  },[state.settings&&state.settings.textSize, state.settings&&state.settings.bigText]);
   // `data-noswipe` además del stopPropagation: los toques de las pestañas van por listener nativo
   // y ese se dispara antes que los de React (ver `onStart`).
   const stopSwipe={ "data-noswipe":"1", onTouchStart:(e)=>e.stopPropagation(), onTouchMove:(e)=>e.stopPropagation() };
@@ -4807,10 +4884,10 @@ function App(){
   // se pagan ahí, todas.
   // TODAS EN UNA SOLA TANDA, A PROPÓSITO, y no una por hueco como arriba: el vigilante que
   // retira la cortina (final de shell.html) corre en este mismo hilo, así que mientras dura este
-  // render NO puede levantarla, y cuando por fin puede todavía deja pasar dos frames antes de
-  // empezar el fundido. La cortina no se levanta con las pestañas a medio montar sin que haga
-  // falta ninguna señal nueva entre la app y el vigilante. Repartido en huecos, el vigilante se
-  // colaría entre dos pestañas y se entraría con el trabajo a medias.
+  // render NO puede levantarla, y después espera a que el hilo quede libre (una vuelta suya a su
+  // hora). La cortina no se levanta con las pestañas a medio montar sin que haga falta ninguna
+  // señal nueva entre la app y el vigilante. Repartido en huecos, el vigilante se colaría entre
+  // dos pestañas y se entraría con el trabajo a medias.
   // Va en un efecto y no en el estado inicial: así el primer commit sigue siendo solo Inicio y
   // los efectos de arranque (la primera lectura de la nube) salen ANTES de este trabajo, que
   // corre mientras la red contesta en vez de retrasarla.
@@ -5023,6 +5100,10 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
+    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
+      onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
+      onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
       className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
@@ -5034,25 +5115,19 @@ function App(){
       onTouchCancel:drawerOpen?drawerCancel:undefined
     },
       React.createElement("div",{className:"settings-push-h"},
-        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:function(){
-          // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
-          // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
-          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
-          setDrawerOpen(false);
-        }},"‹"),
+        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:cierraAjustes},"‹"),
         React.createElement("h1",null, t("settings"))
       ),
       /* «Sincronizar bancos» de Ajustes ahora sincroniza TAMBIÉN Trade Republic, como ya hacía el
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:function(){
-          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
-          setDrawerOpen(false);
-        },showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
-    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true"}),
+    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
+      // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.
+      onClick:function(){ setProfileOpen(false); }}),
     /* Los gestos NO van por props de React (ver el efecto `profileOpen` de arriba): React registra
        `onTouchMove` como pasivo y ahí `preventDefault()` no hace nada. */
     React.createElement("div",{

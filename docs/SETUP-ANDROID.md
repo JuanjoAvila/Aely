@@ -59,10 +59,10 @@ Esto crea la carpeta `android/` (el proyecto nativo). Puedes commitearla luego s
 
 ## 3. Añadir el lector de notificaciones (código nativo)
 
-### 3.1 Crea el servicio Kotlin
+### 3.1 El servicio
 
-Crea el archivo:
-`android/app/src/main/java/com/micartera/app/TrExpenseListener.kt`
+El lector ya está en el repo, en Java:
+`android/app/src/main/java/com/micartera/app/TrExpenseListener.java`. Su esqueleto, en Kotlin:
 
 ```kotlin
 package com.micartera.app
@@ -75,15 +75,17 @@ import java.net.URL
 
 class TrExpenseListener : NotificationListenerService() {
 
-    // La misma URL + token que usaba MacroDroid.
-    private val INGEST_URL =
-        "https://sfyfjagbnhbplrljpbvh.supabase.co/functions/v1/ingest?token=<INGEST_TOKEN>"
+    // La URL, con la clave de esta persona, la guarda la app al activar «Apuntar mis compras solas» (`setIngestUrl`).
+    private fun ingestUrl(): String =
+        getSharedPreferences("micartera_ingest", MODE_PRIVATE).getString("url", "") ?: ""
 
     // Paquete de Trade Republic (verifícalo: Ajustes de Android → Apps → Trade Republic → info).
     private val TR_PACKAGE = "de.traderepublic.app"
 
     override fun onNotificationPosted(sbn: StatusBarNotification) {
         if (sbn.packageName != TR_PACKAGE) return
+        val url = ingestUrl()
+        if (url.isEmpty()) return   // sin activarlo en la app no se manda nada
 
         val extras = sbn.notification.extras
         val title = extras.getCharSequence("android.title")?.toString() ?: ""
@@ -101,7 +103,8 @@ class TrExpenseListener : NotificationListenerService() {
                     .put("fecha", System.currentTimeMillis().toString())
                     .toString()
 
-                val conn = URL(INGEST_URL).openConnection() as HttpURLConnection
+                // El lector del repo saca la clave de la URL y la manda en la cabecera `x-ingest-token` (`splitIngest`).
+                val conn = URL(url).openConnection() as HttpURLConnection
                 conn.requestMethod = "POST"
                 conn.setRequestProperty("Content-Type", "application/json")
                 conn.connectTimeout = 15000
@@ -308,14 +311,15 @@ participaciones, valor y coste. No necesita nada más.
 
 ---
 
-## Pendiente para multi-usuario (cuando lo abras a más gente)
+## Varias personas: cada una apunta en su cuenta
 
-Ahora `ingest` mete todos los gastos en **tu** usuario (`INGEST_USER_ID` fijo) y el token va hardcodeado
-en el Kotlin. Para que cada persona reciba SUS gastos:
-- La app nativa debería mandar el **JWT del usuario logueado** (sesión de Supabase) en la cabecera.
-- `ingest` pasaría a `verify_jwt = true` y derivaría el `user_id` del token, en vez de usar `INGEST_USER_ID`.
+Cada persona activa **Ajustes → Notificaciones → Apuntar mis compras solas** con su cuenta. La app crea
+su clave en `ingest_tokens` y le pasa la URL al lector (`setIngestUrl`), que la manda en la cabecera
+`x-ingest-token`. `ingest` mira de quién es la clave y apunta el gasto en su cuenta o, si es miembro de
+una cartera compartida, en la del titular.
 
-Lo montamos cuando llegue ese momento; para ti solo (single user) lo de ahora vale.
+`ingest` va con `verify_jwt = false` porque el lector trabaja con la app cerrada y no tiene sesión.
+Cómo se cambia la clave: [SETUP-INGEST-TOKEN.md](SETUP-INGEST-TOKEN.md).
 
 ### Banco del widget (4.26.50)
 
@@ -401,3 +405,27 @@ Hasta la APK 64 la web guardaba el informe con `<a download>` sobre una URL `blo
 - **Android 6–9**: en la carpeta de la app (`Android/data/…/files/Download`) vía `FileProvider` (`file_paths.xml`), sin `WRITE_EXTERNAL_STORAGE`; la web lo sabe por `inDownloads:false` y no promete «Descargas».
 
 Después `Notif.showFile` publica un aviso cuyo `PendingIntent` es un `ACTION_VIEW` sobre la URI con `FLAG_GRANT_READ_URI_PERMISSION`: tocarlo abre el PNG en la app de imágenes. La web (vista previa → Guardar) viaja por OTA; con una APK anterior detecta que falta `saveToDownloads` y dice «actualiza la app» en vez de fingir. Prueba de humo en el móvil: Ajustes → Informe del mes → Guardar → el aviso abre la imagen y `Descargas/aely-informe-AAAA-MM.png` existe.
+
+## Icono de la app (la ardilla, 22/12/2026)
+
+- **Adaptable (Android 8+)**: `mipmap-*/ic_launcher_{foreground,background,monochrome}.png`, montado en `mipmap-anydpi-v26/ic_launcher*.xml`. El monocromo es el que tiñe Android 13+.
+- **Clásico (Android 7 o anterior)**: `mipmap-*/ic_launcher.png` e `ic_launcher_round.png`, ya recortados.
+- **Avisos**: `drawable-*/ic_stat_micartera.png`, blanco sobre transparente.
+- **Splash nativo**: liso, del color del tema (sección siguiente) y sin icono: `windowSplashScreenAnimatedIcon` va transparente (si se quita, Android 12+ pone el del lanzador). Lo vigila `tests/icono-fuvy.test.mjs`.
+- Un icono nativo no viaja por OTA: hace falta APK.
+
+## Abrir del color del tema y giro de la pantalla (necesita APK 73, #1185)
+
+**El color.** Entre tocar el icono y ver la web pasan dos cosas que pinta Android: su pantalla de arranque y la WebView vacía. Las dos van del `--bg` del tema, como la carga de la web.
+
+- `applyTheme` llama a `MiCartera.setTheme({theme})` al abrir y al cambiar de tema. `MainActivity.ponTema` lo guarda (preferencias `micartera_tema`), repinta la ventana, la WebView y los iconos del sistema (oscuros en claro) y le deja dicho a Android 12+ con qué estilo abrir la próxima vez (`setSplashScreenTheme`).
+- **La primera vez tras instalar, o al pasar de una APK anterior, sale verde**: aún no hay tema guardado. Sin tema o con uno que la APK no conoce, también.
+- **Android 11 o anterior** no enseña pantalla de arranque (`windowDisablePreview`): lo primero de la app es la ventana, que ya sale del color del tema.
+- **APK 72 o anterior**: no tienen `setTheme`, la web lo mira antes de llamar y abren en verde como siempre.
+- Un tema nuevo necesita su color en `colors.xml`, su estilo en `styles.xml`, su línea en `LaunchTheme.java` y APK nueva.
+- ⚠ **No renombrar los estilos `AppTheme.NoActionBarLaunch.*`**: Android guarda el nombre del elegido y lo busca en la APK que haya instalada.
+- `android.backgroundColor` de `capacitor.config.json` sigue en `#0B140F`: es lo que pone Capacitor al crear la WebView, y `MainActivity` lo cambia antes del primer fotograma.
+
+**El giro.** El móvil va siempre de pie y la tableta como se sujete. El manifiesto fija `portrait` para que un móvil tumbado no se vea girar al abrir, y `MainActivity.ponOrientacion` lo suelta desde 600 dp de ancho menor y a pantalla partida (`ScreenRotation.java`). Se vuelve a mirar en `onConfigurationChanged`, por los plegables. Android 16 no hace caso del bloqueo desde 600 dp.
+
+Pruebas: `tests/arranque-android.test.mjs` (en `npm test`) y, con gradle, `LaunchThemeTest` y `ScreenRotationTest`.

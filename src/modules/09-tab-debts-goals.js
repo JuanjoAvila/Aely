@@ -646,7 +646,6 @@ function AmortAdvisor({state, onEdit}){
   const savedYr=(apr>0&&leftNew==null)?amt*(apr/100):null;
   const waitCost=(apr>0)?bal*r:null;
   const cashApr=(state.accounts||[]).reduce(function(mx,a){ return Math.max(mx,a.interestApr||0); },0);
-  const ranked=debts.filter(function(x){ return x.apr>0; }).sort(function(a,b){ return b.apr-a.apr; });
   // Cada lectura del simulador lleva su punto de color (ahorro = menta, espera/aviso = ocre): sin emojis, que cambian de
   // dibujo según el móvil y no casan con los iconos de la casa.
   const res=function(txt,tono){ return React.createElement("div",{className:"dbx-res-row"},React.createElement("i",{className:"rpt-dot"+(tono==="ok"?" ok":tono==="mute"?" mute":"")}),React.createElement("span",null,txt)); };
@@ -730,7 +729,6 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     return diaria&&diaria.ent||((state.accounts||[]).length?DEBT_BLANK.account:"sin_banco");
   };
   const total=state.debts.reduce((a,d)=>a+debtBalance(d),0);
-  const monthly=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d):0),0);
   const addDebt=()=>{
     // La hoja baja animada con el formulario aún vivo: un segundo toque daba otra deuda igual
     // (revisión de dinero 235, M1). Desde el primer alta hasta que se desmonta, no se vuelve a crear.
@@ -952,16 +950,6 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
 // Los importes del reparto con sus céntimos cuando los tienen: una regla de 1.200,50 € no puede
 // leerse «1201 €» en la fila y apartar 1.200,50 al aplicar. Los redondos se quedan como estaban.
 function reservaEur(n){ return Math.round((n||0)*100)%100===0 ? eur0(n) : eur(n); }
-// La frase del editor para cada estado del reparto. La fecha es la del ingreso detectado; sin
-// ingreso no se pone ninguna. Habla de «ingreso», no de nómina: `lastPaydayOf` no distingue.
-function reservaEstadoTexto(st){
-  const d=st.income ? parseDate(st.income.date).toLocaleDateString(loc(),{day:'2-digit',month:'2-digit'}) : "";
-  if(st.estado==="pendiente") return tf("rr_st_pending",{d:d});
-  if(st.estado==="repartido") return tf("rr_st_applied",{d:d});
-  if(st.estado==="descartado") return tf("rr_st_dismissed",{d:d});
-  if(st.estado==="sinPlan") return t("rr_st_noplan");
-  return t("rr_st_none");
-}
 /* Lo que llega a UNA meta cada mes, para su previsión. «Ahorro mensual» y las reglas de reservar
    eran dos tarjetas para lo mismo, y la previsión de cada meta usaba la suma de las aportaciones al
    bróker, que no van a ninguna meta: con 200 € al fondo, una meta sin un euro apartado decía «llegas
@@ -988,129 +976,6 @@ function metaRitmoReglas(state, g){
     if(r.mensual===true){ const imp=reservaMensualImporte(state,r); return n+(imp.amount||0); }
     return n+(r.kind==="fixed"&&r.value>0?r.value:0);
   },0);
-}
-// Editor de reglas: nombre opcional, importe fijo o % de la nómina, y a qué meta va.
-// Desde hojas-255 Metas ya no lo pinta (la regla mensual es el interruptor de la hoja de la meta), pero se conserva a propósito:
-// las 7 pruebas de reserva-dinero pinan con él las cifras de lo apartado y los estados de cada regla (dinero), y retirarlo
-// pide portarlas antes. Mientras tanto la UI no crea ni edita reglas con % (solo se ven por la meta y se quitan apagando).
-function ReservaRules({state, set}){
-  const goals=(state.goals||[]).filter(function(g){ return !g.done; });
-  const rules=(state.settings&&state.settings.reservaRules)||[];
-  const [adding,setAdding]=useState(false);
-  const blank={name:"",kind:"fixed",value:"",goalId:goals[0]&&goals[0].id||""};
-  const [form,setForm]=useState(blank);
-  const [err,setErr]=useState("");
-  const cycle=useMemo(function(){ return lastPaydayOf(state.expenses,null,expenseDeletedSet(state),noEsTraspasoDerivado(state)); },[state.expenses,state.deleted,state.obAbsorbedConfirmed,state._historyOwner,state.accounts,state.flows,state.reciboNo,state.settings]);
-  const st=reservaEstadoDe(state,cycle);
-  // La línea de cada regla mensual dice lo que ESTE mes tiene asentado, no lo que «debería».
-  const clave=reservaMensualClave();
-  const mensualTexto=function(r){
-    const id="mensual|"+r.id+"|"+clave, log=state.reservaLog||[];
-    const hecho=log.find(function(x){ return x&&x.id===id; });
-    if(hecho && !log.some(function(x){ return x&&x.releaseOf===id; })) return tf("rr_m_ok",{x:reservaEur(hecho.amount)})+(hecho.goalId!==r.goalId?" → "+goalName(hecho.goalId):"");
-    const motivo=reservaMensualImporte(state,r).motivo;
-    return motivo==="base"?t("rr_m_base"):(motivo==="meta"?t("rr_m_meta"):t("rr_m_none"));
-  };
-  /* La última alta enviada. `addReservaRule` puede no escribirla (la meta dejó de valer entre el
-     toque y la escritura) y desde el toque no se sabe: cerrar el formulario ahí repetía el fallo
-     de siempre, una regla que no se guarda y nadie lo dice. El formulario se cierra cuando la
-     regla APARECE en el estado. Si no está y su meta ya no vale, se reabre con lo escrito y el
-     aviso — también si primero apareció y luego se retiró: React puede pintarla y quitarla al
-     aplicar una escritura anterior que aún tenía en cola, y eso no tiene plazo (en un móvil
-     cargado puede tardar). Por eso NO se olvida por tiempo: solo la sustituye otra alta, o la
-     descartan Cancelar, abrir el formulario de nuevo o borrar esa misma regla. */
-  const [sent,setSent]=useState(null);
-  const [editing,setEditing]=useState(null);
-  const saving=useRef(false);
-  const editResult=useRef(null);
-  const sentIn=!!sent && rules.some(function(r){ return r.id===sent.id && (!sent.edit || sent.seen || reservaRuleSame(r,sent.rule)); });
-  // En el propio commit (layout): el cierre y la recuperación no esperan al trabajo pendiente del
-  // planificador, que en un móvil cargado puede tardar justo cuando más falta hace el aviso.
-  useLayoutEffect(function(){
-    if(!sent) return;
-    // React puede pintar el guardado antes de rebasarlo sobre una escritura anterior en cola.
-    // Recuperar SOLO el rechazo de ese updater no reabre una edición posterior legítima.
-    const rejected=sent.edit && editResult.current && editResult.current.id===sent.id && editResult.current.error;
-    if(rejected){ saving.current=false; setSent(null); setEditing(sent.edit); setForm(sent.form); setErr(rejected); setAdding(true); return; }
-    if(sentIn){ if(!sent.seen){ setSent(Object.assign({},sent,{seen:true})); saving.current=false; setAdding(false); setEditing(null); setForm(blank); setErr(""); } return; }
-    const changed=sent.edit && !sent.seen && (rules.filter(function(r){ return r.id===sent.id; }).length!==1 || !rules.some(function(r){ return reservaRuleSame(r,sent.edit); }));
-    if(changed){ saving.current=false; setSent(null); setEditing(sent.edit); setForm(sent.form); setErr("changed"); setAdding(true); return; }
-    if(!reservaMetaActiva(state,sent.goalId)) saving.current=false;
-    if(!reservaMetaActiva(state,sent.goalId)){ setSent(null); setForm(sent.form); setErr("goal"); setAdding(true); }
-  },[sent,sentIn,state.goals,rules]);
-  const addRule=function(){
-    if(saving.current || (sent && !sent.seen)) return;
-    /* Un alta que no vale se quedaba con el formulario abierto y sin una palabra (feedback 3/10).
-       La meta se comprueba AL GUARDAR: el formulario abierto puede conservar una que entretanto
-       se cumplió o se borró (otro móvil, la nube), y no se elige otra por él.
-       El tope del 100 % es solo para lo que se escribe ahora: las reglas ya guardadas no se tocan. */
-    if(!reservaMetaActiva(state,form.goalId)){ setErr("goal"); return; }
-    const v=reservaImporteDe(form.value);
-    if(v==null || !(v>0)){ setErr("amount"); return; }
-    if(form.kind==="pct" && v>100){ setErr("pct"); return; }
-    // Solo las altas eligen contrato mensual; editar conserva también campos desconocidos.
-    const r=editing?Object.assign({},editing,{name:form.name||"",kind:form.kind,value:v,goalId:form.goalId})
-      :{id:uid(),name:form.name||"",kind:form.kind,value:v,goalId:form.goalId,mensual:true};
-    const outcome={id:r.id,error:""};
-    saving.current=true; editResult.current=outcome;
-    if(editing){ setErr(""); setSent({id:r.id,goalId:r.goalId,form:form,edit:editing,rule:r}); }
-    else{ setErr(""); setSent({id:r.id,goalId:r.goalId,form:form}); }
-    set(function(s){
-      const next=editing?editReservaRule(s,editing,r):addReservaRule(s,r);
-      if(editing && editResult.current===outcome){
-        const present=((next.settings&&next.settings.reservaRules)||[]).filter(function(x){ return x&&x.id===r.id; });
-        const active=reservaMetaActiva(s,r.goalId);
-        outcome.accepted=present.length===1&&reservaRuleSame(present[0],r)&&(outcome.accepted||active);
-        outcome.error=outcome.accepted?"":active?"changed":"goal";
-      }
-      return next;
-    });
-  };
-  const delRule=function(id){
-    askConfirm({title:t("rr_delete_q"),sub:t("rr_delete_sub"),ok:t("rr_delete"),danger:true})
-      .then(function(ok){ if(!ok) return; if(sent&&sent.id===id) setSent(null); set(function(s){ return removeReservaRule(s,id); }); });
-  };
-  const goalName=function(id){ const g=(state.goals||[]).find(function(x){ return x.id===id; }); return g?((g.emoji||"🎯")+" "+g.name):t("rr_goal_gone"); };
-  /* Sin metas activas ni reglas no hay nada que configurar… salvo que el formulario esté abierto:
-     si la ÚLTIMA meta se cumple o se borra con el borrador a medias, esconder la tarjeta era otra
-     vez la regla que no se guarda y nadie lo dice. El formulario y su aviso se quedan hasta que se
-     cancela; no se elige ni se crea otra meta por él. */
-  if(!goals.length && !rules.length && !adding) return null;
-  const closeForm=function(){ saving.current=false; setSent(null); setEditing(null); setAdding(false); setErr(""); setForm(blank); };
-  return React.createElement(CollapsibleCard,{title:t("rr_title"),sub:rules.length===1?t("rr_sub_one"):rules.length?tf("rr_sub",{n:rules.length}):t("rr_sub_empty"),dot:"var(--mint)",storageKey:"g_reserva_rules",help:t("h_reserva")},
-    rules.map(function(r){
-      return React.createElement("div",{key:r.id,className:"sub-row plan-rule-row","data-reserva-rule":r.id},
-        React.createElement("div",{className:"sub-mid"},
-          React.createElement("div",{className:"sub-name"}, r.name||goalName(r.goalId)),
-          React.createElement("div",{className:"sub-meta"}, (r.mensual===true
-            ?(r.kind==="pct"?tf("rr_row_pct_m",{v:r.value}):tf("rr_row_fixed_m",{v:reservaEur(r.value)}))
-            :(r.kind==="pct"?tf("rr_row_pct",{v:r.value}):tf("rr_row_fixed",{v:reservaEur(r.value)})))+(r.name?" → "+goalName(r.goalId):"")),
-          r.mensual===true && React.createElement("div",{className:"sub-meta","data-reserva-mensual":r.id}, mensualTexto(r))
-        ),
-        React.createElement("button",{className:"chip",onClick:function(){ saving.current=false; setSent(null); setEditing(JSON.parse(JSON.stringify(r))); setForm({name:r.name||"",kind:r.kind,value:String(r.value).replace(".",numPadDecSep()),goalId:r.goalId}); setErr(""); setAdding(true); }},t("rr_edit")),
-        React.createElement("button",{className:"chip","aria-label":t("rr_delete"),style:{fontSize:11.5,padding:"3px 10px"},onClick:function(){ delRule(r.id); }}, "✕")
-      );
-    }),
-    st.estado!=="sinReglas" && React.createElement("div",{className:"hint","data-reserva-estado":st.estado,style:{marginTop:8}}, reservaEstadoTexto(st)),
-    (goals.length>0 || adding) && (adding
-      ? React.createElement(PlanEditSheet,{title:t(editing?"rr_edit":"rr_add"),onClose:closeForm},React.createElement("div",{className:"add-form",style:{marginTop:10}},
-          React.createElement("input",{className:"af-in",placeholder:t("rr_name_ph"),value:form.name,onChange:function(e){ setForm(Object.assign({},form,{name:e.target.value})); }}),
-          React.createElement("div",{className:"af-row"},
-            React.createElement("select",{className:"af-in",value:form.kind,onChange:function(e){ setErr(""); setForm(Object.assign({},form,{kind:e.target.value})); }},
-              React.createElement("option",{value:"fixed"},t("rr_kind_fixed")),
-              React.createElement("option",{value:"pct"},t(editing&&editing.mensual!==true?"rr_kind_pct":"rr_kind_pct_m"))),
-            React.createElement("input",{className:"af-in num",inputMode:"decimal",placeholder:form.kind==="pct"?"%":"€",value:form.value,onChange:function(e){ setErr(""); setForm(Object.assign({},form,{value:e.target.value})); }})
-          ),
-          React.createElement("select",{className:"af-in",value:form.goalId,onChange:function(e){ setErr(""); setForm(Object.assign({},form,{goalId:e.target.value})); }},
-            goals.map(function(g){ return React.createElement("option",{key:g.id,value:g.id}, (g.emoji||"🎯")+" "+g.name); })),
-          err && React.createElement("div",{className:"hint",role:"alert",style:{color:"var(--coral)",marginTop:6}}, err==="changed"?t("rr_err_changed"):(err==="pct"?t("rr_err_pct"):(err==="goal"?t("rr_err_goal"):t("rr_err_amount")))),
-          React.createElement("div",{className:"hint",style:{marginTop:6}}, t(editing?(editing.mensual===true?"rr_edit_monthly_hint":"rr_edit_income_hint"):"rr_m_hint")),
-          React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:8},onClick:addRule}, t("rr_save")),
-          React.createElement("button",{className:"btn btn-ghost btn-block",onClick:closeForm}, t("gl_cancel"))
-        ))
-      : React.createElement("button",{className:"v4-ghost-add",style:{marginTop:8},onClick:function(){ saving.current=false; setSent(null); setEditing(null); setForm(blank); setErr(""); setAdding(true); }}, t("rr_add"))
-    )
-  );
 }
 // Banner de "nómina detectada": aparece cuando `lastPaydayOf` encuentra un ingreso grande que aún
 // no se ha repartido ni descartado. Nunca aplica en silencio — siempre pide confirmación, porque
@@ -1264,7 +1129,6 @@ function SavingsPlanCard({state, set, totals, showToast}){
 
 
 function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
-  const tt=totals||{};
   const goals=state.goals||[];
   const [adding,setAdding]=useState(false);
   const [editingGoal,setEditingGoal]=useState(null);
@@ -1491,24 +1355,20 @@ function gastoRealMedio(state, nowMs){
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
-  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») ya está en el día a día, y
-     la cuota se suma aparte: contaba dos veces (1.520 en vez de 1.260, rev-metas-dinero H2). Se
-     saca del día a día lo que el motor de cuotas ya casa con una deuda, solo el mes en que esa deuda
-     tiene cuota (si no, no hay nada que se repita). */
-  const porMarcar=new Map();
-  cuotasDeDeudaPorMarcar(state).forEach(function(a){ porMarcar.set(a.e, debts.find(function(d){ return d.id===a.debtId; })); });
+  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») no cuenta dos veces
+     (rev-metas-dinero H2): `closedMonthBudgetStats` ya lo deja fuera del gastado (bug 3, 21/12/2026,
+     `repCuotasSinEnlazar`) y la cuota se suma aparte. Restarlo también aquí lo quitaba dos veces
+     (740 de día a día en vez de 1.000). */
   const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-    let diario=bruto;
+    const diario=bruto;
     exps.forEach(function(e,i){
       const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
-      const d=porMarcar.get(e);
-      if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
       /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
          cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
          «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y

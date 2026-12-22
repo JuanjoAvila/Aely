@@ -21,9 +21,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { transformSync } from "esbuild";
 import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 import * as H from "./helpers/banco-sintetico.mjs";
 
-const ctx = loadPureLogicFromFile();
+const ctx = conRetirado(loadPureLogicFromFile());
 const srvJs = transformSync(H.read("supabase/functions/_shared/presupuesto.ts"), { loader: "ts", format: "esm" }).code;
 const SRV = await import("data:text/javascript;base64," + Buffer.from(srvJs).toString("base64"));
 
@@ -494,7 +495,7 @@ t("un vínculo en `gemelos` sin su lápida (la lápida va por último-que-escrib
   assert.equal(h.rows[0].status, "dup"); assert.equal(h.rows[0].reason, "existing");
 });
 t("la pantalla del histórico (el bloque REAL de BankHistoryImport) guarda los vínculos de los «puede que ya lo tengas» marcados", () => {
-  const compSrc = H.read("public/index.html");
+  const compSrc = H.read("public/import-banco.js");
   const m = compSrc.match(/const vinculos=gemelosDeImportacion\(keepLocal, s\.expenses\);\s*if\(vinculos\.length\) next\.gemelos=pushGemelos\(s\.gemelos, vinculos\);/);
   assert.ok(m, "no se encuentra el bloque de vínculos en BankHistoryImport");
   const guarda = new Function("keepLocal", "s", "next", "gemelosDeImportacion", "pushGemelos", m[0] + "\nreturn next;");
@@ -568,8 +569,8 @@ t("dos móviles: el vínculo de A sobrevive al estado de B (y al revés) con el 
   const m = mainSrc.match(/const localDeDu=[^\n]*\n\s*const sameOwner=![^\n]*\n\s*const preferenceDeleted=[\s\S]*?if\(gem!==baseObj\.gemelos\) baseObj\.gemelos=gem;/);
   assert.ok(m, "no se encuentra el bloque de último-que-escribe en syncFromCloud");
   // La 141 (Metas a tres vías) hace que el bloque lea `cloudPack.updated_at` y llame a `goalSyncPull`/`goalSyncCopy`: se le dan los reales del bundle.
-  const bloque = new Function("prev", "cloudState", "freshLogin", "mergeExpenses", "fusionarGemelos", "opts", "u", "cloudPack", "goalSyncPull", "goalSyncCopy", "expenseDeletedSet", "planSyncPull", "estadoSyncPull", "du", "mcSinBase", "mcEncimaDeDatos", m[0] + "\nreturn baseObj;");
-  const adopta = (p, cs, fl, me, fg) => bloque(p, cs, fl, me, fg, {}, "synthetic", { updated_at: "synthetic" }, c.goalSyncPull, c.goalSyncCopy, c.expenseDeletedSet, c.planSyncPull, c.estadoSyncPull, "synthetic", c.mcSinBase, c.mcEncimaDeDatos);
+  const bloque = new Function("prev", "cloudState", "freshLogin", "mergeExpenses", "fusionarGemelos", "opts", "u", "cloudPack", "goalSyncPull", "goalSyncCopy", "despensaJunta", "expenseDeletedSet", "planSyncPull", "estadoSyncPull", "du", "mcSinBase", "mcEncimaDeDatos", m[0] + "\nreturn baseObj;");
+  const adopta = (p, cs, fl, me, fg) => bloque(p, cs, fl, me, fg, {}, "synthetic", { updated_at: "synthetic" }, c.goalSyncPull, c.goalSyncCopy, c.despensaJunta, c.expenseDeletedSet, c.planSyncPull, c.estadoSyncPull, "synthetic", c.mcSinBase, c.mcEncimaDeDatos);
   const mezcla = (p) => ({ list: p });
   const A = estado(), B = estado();
   const av = aviso(-3, 10, 29.9, "Decathlon"); A.expenses.unshift(av); B.expenses.unshift(Object.assign({}, av));

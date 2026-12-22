@@ -18,6 +18,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { transformSync } from "esbuild";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const srvSrc = fs.readFileSync(path.join(root, "supabase/functions/_shared/presupuesto.ts"), "utf8");
@@ -26,7 +27,7 @@ const srv = await import("data:text/javascript;base64," + Buffer.from(srvJs).toS
 // Al cruzar medianoche de Madrid, CI UTC sembraba otro mes que la app. Cuotas
 // debe medir la clasificación con el mismo reloj; month-window vigila la frontera.
 mock.timers.enable({ apis: ["Date"], now: new Date("2026-09-15T12:00:00Z") });
-const cli = loadPureLogicFromFile();
+const cli = conRetirado(loadPureLogicFromFile());
 
 function t(name, fn) {
   try { fn(); console.log(`  ✓ ${name}`); }
@@ -133,11 +134,13 @@ t("★ sin nada nuevo devuelve null (el efecto no entra en bucle)", () => {
   assert.equal(cli.marcarCuotasDeDeuda(s), null);
 });
 
-t("★ sale del GASTADO, pero el saldo de gasto NO se mueve", () => {
+t("★ fuera del GASTADO con o sin marca, y el saldo de gasto NO se mueve", () => {
   const cuota = g(iso(Y, M, 1), 149.75, "Amazon", "macrodroid");
   const antes = estado([cuota, g(iso(Y, M, 1), 30, "Mercadona", "macrodroid")]);
   const despues = marcar(antes);
-  assert.equal(+cli.monthBudgetStats(antes).spent.toFixed(2), 179.75);
+  // Desde el bug 3 (21/12/2026) la cuota ya no es gasto diario ni antes de llevar su marca: el Plan
+  // la cuenta en Deudas y Gastos no puede contarla otra vez. Marcarla no mueve el gastado.
+  assert.equal(+cli.monthBudgetStats(antes).spent.toFixed(2), 30);
   assert.equal(+cli.monthBudgetStats(despues).spent.toFixed(2), 30);
   // el saldo ancla con estos gastos: sacar la cuota lo haría saltar (rol-sin-salto)
   assert.deepEqual(cli.insumosSaldoGasto(despues).spentByBank, cli.insumosSaldoGasto(antes).spentByBank);

@@ -195,12 +195,12 @@ t("el ciclo descuenta Bizums recibidos del balance sin sumar la nómina", () => 
     ctx.Date=class extends RealDate { static now(){ return Date.parse("2026-09-28T10:00:00Z"); } };
     const bs=ctx.monthBudgetStats(s);
     assert.equal(bs.cycle,true);
-    assert.equal(bs.mode,"net","Mi ciclo muestra balance aunque el mes natural use gasto bruto");
+    assert.equal(bs.mode,"mes","el ciclo compara el neto pero enseña lo gastado (21/12/2026)");
     assert.equal(bs.spent,100);
     assert.equal(bs.income,80,"el Bizum cuenta; nómina ancla, traspaso, duplicado, anterior y futuro no");
     assert.equal(bs.balance,-20);
     assert.equal(bs.against,20);
-    assert.equal(bs.shown,20);
+    assert.equal(bs.shown,100,"los 80 de los Bizums dan margen, no bajan lo gastado");
     assert.equal(bs.remaining,980);
     const refunded={...s,expenses:s.expenses.concat({id:"compraDevuelta",date:"2026-09-27T17:00:00Z",amount:-10,merchant:"Devolución compra",category:"ingreso",ent:"sabadell"})};
     const withRefund=ctx.monthBudgetStats(refunded);
@@ -485,10 +485,11 @@ t("bordes: nómina anticipada, dos nóminas, sin nómina, ingresos mayores, devo
       {id:"g4",date:"2026-10-30T09:00:00Z",amount:20,category:"super",ent:"sabadell"},
       {id:"b4",date:"2026-10-30T09:30:00Z",amount:-50,merchant:"Bizum",category:"bizum",ent:"sabadell"}])};
     const c=ctx.dashboardBudgetStats(s);
-    assert.equal(c.cycle,true); assert.equal(c.mode,"net"); assert.equal(c.against,0); assert.equal(c.remaining,1500);
+    assert.equal(c.cycle,true); assert.equal(c.mode,"mes"); assert.equal(c.against,0); assert.equal(c.remaining,1500);
   });
   // Meses cerrados (oráculo cambiado en la R2 de la revisión, 26/10/2026): la cifra grande de la
-  // tarjeta sigue la preferencia (Gastos: 1.922,19 bruto), pero lo que compara con el límite es lo
+  // tarjeta sigue la preferencia (Gastos: 1.922,19 − 85,72 de la devolución de la tienda = 1.836,47; el Bizum
+  // no baja lo gastado, regla única del 21/12/2026), pero lo que compara con el límite es lo
   // mismo que se vio todo el mes, 1.436,47. Antes fijaba 1.922,19 y el 1/11 diría «128 % del
   // presupuesto» de un octubre que se vio entero «64 € por debajo». Gastos no enseña margen en un
   // mes pasado (`budgetApplies`, e2e gastos-v5).
@@ -496,7 +497,7 @@ t("bordes: nómina anticipada, dos nóminas, sin nómina, ingresos mayores, devo
     const s={...OCT,budgetByMonth:{"2026-10":1500},settings:{...OCT.settings,gTotalMode:"split"},expenses:filasOct().concat([NOMINA])};
     const card=ctx.closedMonthCardOf(s,Date.parse("2026-11-02T10:00:00Z"));
     assert.ok(card&&card.stats,"hay informe del mes cerrado");
-    assert.equal(card.stats.mode,"split"); assert.equal(Math.round(card.stats.shown*100),192219);
+    assert.equal(card.stats.mode,"split"); assert.equal(Math.round(card.stats.shown*100),192219-8572);
     assert.equal(Math.round(card.stats.against*100),aMano(s.expenses));
     assert.equal(Math.round(card.stats.remaining*100),6353);
     // La racha de meses bajo el límite usa el límite de CADA mes y la misma regla: octubre cuenta.

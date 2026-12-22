@@ -13,7 +13,9 @@ function fixture({bank='sabadell',value=1000,day=28}={}){
  const f={id:'subscription',name:'Netflix',amount:12.99,freq:'mes',day,account:bank,paidYm:24322,paidDay:2};
  const tx={id:'-REF-A',ent:bank,acc:'SYNTHETIC-ACCOUNT',date:'2026-10-02',merchant:'COMPRA NETFLIX',amount:12.99,status:'BOOK'};
  f.paymentProofs={24322:c.fixedPaymentBind({kind:'book',key:bank+'|-REF-A',identity:c.fixedPaymentIdentity(bank,tx),date:tx.date,bank,merchant:tx.merchant,amount:12.99},f,10)};
- return {accounts:[{id:'account',ent:bank,role:'ambos',spendFrom:true,value,bankIban:'SYNTHETIC-ACCOUNT'}],fixed:[f],expenses:[{id:'charge',extId:'-REF-A',obAcc:'SYNTHETIC-ACCOUNT',date:'2026-09-30',merchant:'Netflix',obName:tx.merchant,amount:12.99,ent:bank,category:'recibos',source:'ob',status:'BOOK'}],bankTx:[tx],debts:[],oneoffs:[],flows:[],deleted:[],settings:{brokersOn:bank==='trade_republic'?['trade_republic']:[]}};
+ return {accounts:[{id:'account',ent:bank,role:'ambos',spendFrom:true,value,bankIban:'SYNTHETIC-ACCOUNT'}],fixed:[f],expenses:[{id:'charge',extId:'-REF-A',obAcc:'SYNTHETIC-ACCOUNT',date:'2026-09-30',merchant:'Netflix',obName:tx.merchant,amount:12.99,ent:bank,category:'recibos',source:'ob',status:'BOOK'}],bankTx:[tx],debts:[],oneoffs:[],flows:[],deleted:[],settings:{brokersOn:bank==='trade_republic'?['trade_republic']:[]},
+  // El puente solo manda si ha leído hace poco: aquí leyó esa misma mañana.
+  lastTrSync:bank==='trade_republic'?Date.parse('2026-10-18T09:00:00Z'):undefined};
 }
 function shown(s){return cents(c.saldoCuentaMostrada(s.accounts[0],c.insumosSaldoGasto(s)));}
 // Segundo oráculo desde los asientos originales: el débito sigue en octubre y sólo paga septiembre.

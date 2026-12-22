@@ -111,7 +111,34 @@ function NetWorthInfoSheet({open, rows, onClose}){
       )
     ), document.body);
 }
-function NetWorthNow({tt, simple, series, splashGone, vacio}){
+/* DE QUÉ SALE EL TOTAL: «Cuentas 15.200,50 € − deudas 24.400,00 €» (22/12/2026). Un total negativo asustaba
+   sin decir que era una deuda apuntada sin su bien. Se suma en los céntimos que se pintan: cada parte se
+   redondea por su lado y el céntimo que baile va a la que más perdió, así cuadra siempre con el total. */
+function netWorthSum(tt){
+  const cts=function(n){ return Math.sign(n)*Number(NF.format(Math.abs(n)*DISP.k).replace(/\D/g,"")); };
+  const ps=[["v42_net_i_accounts",tt.liquid],["v42_net_i_kept_inv",tt.invested],["v42_net_i_kept_assets",tt.assetsTotal],["v42_net_i_debts",-tt.debtTotal]]
+    .map(function(x){ const n=x[1]||0, c=cts(n); return {k:x[0],c:c,d:n*DISP.k*100-c}; });
+  const total=cts(tt.netWorth), deuda=ps[3];
+  let r=total-ps.reduce(function(a,p){ return a+p.c; },0);
+  for(let i=0;r&&i<4;i++){
+    const g=Math.sign(r), p=ps.reduce(function(a,b){ return (b.d-a.d)*g>0?b:a; });
+    p.c+=g; p.d-=g; r-=g;
+  }
+  return {total:total,txt:ps.filter(function(p){ return p.c; }).map(function(p,i){
+    const l=t(p.k);
+    return (i?(p===deuda?" −\u00a0":" +\u00a0")+l.toLowerCase():l)+"\u00a0"+eur((p===deuda?-p.c:p.c)/100/DISP.k).replace(" ","\u00a0");
+  }).join("")};
+}
+/* «Falta el saldo de X», o vacía si no falta ninguno. Una sola frase para todos los sitios donde sale el
+   total (Inicio, Cartera, la imagen de compartir y el asistente). `tt.sinLeer` viene de `saldosSinLeer`. */
+function saldosFaltaTexto(tt){
+  const bancos=((tt&&tt.sinLeer)||[]).map(function(b){ return b.ent?entOf(b.ent).label:b.aspsp; });
+  return bancos.length?tf("v42_net_falta",{bank:bancos.length>2?tf("v42_net_falta_n",{n:bancos.length})
+    :bancos.join(CURLANG==="es"&&/^i/i.test(bancos[1])?" e ":t("v42_net_i_and"))}):"";
+}
+const NET_ENLACE={minHeight:44,padding:"0 4px",font:"inherit",textDecoration:"underline",textUnderlineOffset:3};
+// «ofrece»: lo que guarda «No tengo», o null si ya hay algún bien apuntado o ya lo ha dicho. Guarda la pantalla; esta tarjeta solo lee.
+function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrece}){
   // La animación pertenece a esta tarjeta; repintar todo Inicio en cada frame
   // dispara las lecturas de layout de navegación con el histórico grande.
   const value=tt.netWorth, shown=useCountUp(tt.netWorth||0, splashGone);
@@ -122,9 +149,12 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
   const svgRef=useRef(null), frameRef=useRef(0), fingerRef=useRef(null), hapticRef=useRef({day:null,at:-Infinity});
   const range=ranges.find(function(r){ return r.id===picked; })||ranges[0];
   const points=range?range.points:[], active=touch!=null?points[touch]:null;
+  // FALTA UN SALDO (22/12/2026): el total no lo lleva, así que se dice de qué banco es y ese día no se
+  // compara con el mes pasado, tampoco si la serie trae puntos.
+  const falta=saldosFaltaTexto(tt);
   // El veredicto compara los dos extremos de la gráfica elegida (hoy y el mismo día de hace N
   // meses); el rojo se queda solo para ir peor de verdad (feedback 13/10: «yo no voy mal»).
-  const compare=useMemo(function(){ return range?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested]);
+  const compare=useMemo(function(){ return range&&!falta?netWorthCompare(series,range.id,today,tt.invested):null; },[series,range&&range.id,today,tt.invested,falta]);
   const verdict=compare?compare.verdict:"none";
   const color=verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--blue)";
   const chart=useMemo(function(){ return netWorthChartGeometry(points); },[points]);
@@ -138,8 +168,9 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
   const infoRows=useMemo(function(){ return netWorthInfoRows(series,shortFmt,compare?range.id:null); },[series,shortFmt,language,compare?range.id:null]);
   useEffect(function(){ setTouch(null); },[range&&range.id]);
   useEffect(function(){ return function(){ cancelAnimationFrame(frameRef.current); }; },[]);
-  const valid=typeof value==="number" && Number.isFinite(value)&&!(series.coverage||[]).some(function(g){return g.unknown;});
+  const valid=typeof value==="number" && Number.isFinite(value)&&!(falta&&tt.fxMissing>0)&&!(series.coverage||[]).some(function(g){return g.unknown;});
   const p=valid?eurParts(active?active.value:typeof shown==="number" && Number.isFinite(shown)?shown:value):null;
+  const sum=valid&&netWorthSum(tt), suma=sum&&sum.total<0?sum.txt:"";
   const gestureRef=useRef(null),holdRef=useRef(0);
   useEffect(function(){return function(){clearTimeout(holdRef.current);cancelAnimationFrame(frameRef.current);};},[]);
   const pointAt=function(x,rect){
@@ -177,26 +208,50 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
   };
   const release=function(e){e.stopPropagation();clearTimeout(holdRef.current);gestureRef.current=null;cancelAnimationFrame(frameRef.current);frameRef.current=0;setTouch(null);};
   const id=React.useId();
+  // En tableta la gráfica se estira tanto que un círculo sale ovalado: allí el punto es la punta
+  // redonda de un trazo mínimo, que no se estira. En el móvil no existe: manda el círculo de siempre.
+  const ancho=useAncho();
+  const redondo=function(xy,cls){ return ancho&&React.createElement("polyline",{className:"v42-net-redondo"+cls,points:xy.x+","+xy.y+" "+(xy.x+.01)+","+xy.y,fill:"none",stroke:"currentColor",strokeLinecap:"round",vectorEffect:"non-scaling-stroke"}); };
   if(vacio) return React.createElement("div",{className:"v4-hero v42-net","data-tour":"hero","data-testid":"inicio-net-current"},
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth"))),
     React.createElement(PrimeraCuentaHero));
-  return React.createElement("div",{className:"v4-hero v42-net","data-tour":"hero","data-testid":"inicio-net-current",style:{"--v42-play":splashGone===false?"paused":"running"}},
+  const alterna=function(){ alternaImportes(set); };
+  // Tapados, la línea de debajo sigue ocupando su sitio sin verse y encima va el aviso: al tocar no
+  // salta nada, tampoco cuando esa línea son dos renglones («Todavía no hay gráfica…»).
+  const toca=DISP.oculto&&React.createElement("span",{className:"v42-net-toca",onClick:alterna},t("v42_net_tap"));
+  return React.createElement("div",{className:"v4-hero v42-net"+(toca?" tapado":""),"data-tour":"hero","data-testid":"inicio-net-current"},
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth")),
       // Sin nada que explicar (usuario nuevo, un solo punto) la «i» no se enseña.
       infoRows.length>0&&React.createElement("button",{type:"button",className:"v42-net-info","aria-label":t("v42_net_info_title"),"aria-haspopup":"dialog",onClick:function(){ setInfo(true); }},"i")
     ),
     active&&React.createElement("span",{className:"v42-net-date","data-testid":"inicio-net-date"},dateLabels[touch]),
-    React.createElement("div",{className:"v4-hero-amt num","data-tour":"hero-amt"},
+    // Tocar el total tapa o enseña los importes (dueño, 22/12/2026). El nombre para el lector lleva la
+    // cifra de verdad, no la que va contando; con los importes tapados no la dice.
+    React.createElement("button",{type:"button",className:"v4-hero-amt num","data-tour":"hero-amt",onClick:alterna,
+      "aria-label":(valid&&!toca?eur(value)+". ":"")+(falta?falta+" ":"")+t(toca?"pr6_ojo_ver":"pr6_ojo_ocultar")},
       p?p.sign+p.ent:"—", p&&React.createElement("span",null,p.sep+(p.dec||"00")+" "+p.sym)),
-    !valid&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown")),
-    valid&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing")),
-    valid&&points.length>1&&React.createElement("div",{className:"v42-net-delta","data-testid":"inicio-net-delta","data-verdict":verdict,style:{color:verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--muted)"}},
+    // Con la franja de aviso arriba, la frase es solo texto: el camino al arreglo ya está en ella.
+    falta&&React.createElement("div",{className:"hint",role:"status","data-testid":"inicio-net-falta"}, avisado?falta:React.createElement("button",{type:"button",
+      style:{padding:"13px 8px",margin:"-13px -8px",font:"inherit",color:"inherit",textDecoration:"underline",textUnderlineOffset:3},
+      onClick:function(){ window.dispatchEvent(new CustomEvent("mc-go-bank-issues")); }},falta), toca),
+    !valid&&!falta&&React.createElement("div",{className:"hint",role:"status"}, t("v4_net_unknown"), toca),
+    valid&&!falta&&!suma&&series.length<2&&React.createElement("div",{className:"hint"},t(series.fresh?"v4_hist_empty":"v42_net_missing"), toca),
+    valid&&!falta&&points.length>1&&React.createElement("div",{className:"v42-net-delta","data-testid":"inicio-net-delta","data-verdict":verdict,style:{color:verdict==="up"?"var(--mint)":verdict==="down"?"var(--coral)":"var(--muted)"}},
       // El importe se enseña siempre; el margen solo apaga el color. «Hace N meses» son meses de
       // calendario de verdad (días entre las dos ventanas), no ciclos de nómina.
       compare?tf(compare.delta===0?"v42_net_cmp_same":compare.delta>0?"v42_net_cmp_up":"v42_net_cmp_down",{x:netWorthDeltaMoney(compare.delta),
-        when:compare.months<=1?t("v42_net_when_1"):compare.months>=12?t("v42_net_when_12"):tf("v42_net_when_n",{n:compare.months})}):t("v42_net_cmp_none")),
+        when:compare.months<=1?t("v42_net_when_1"):compare.months>=12?t("v42_net_when_12"):tf("v42_net_when_n",{n:compare.months})}):t("v42_net_cmp_none"), toca),
+    // Con el dedo en la gráfica el total es el de otro día, y la suma de hoy no le cuadraría.
+    suma&&React.createElement("div",{className:"hint num","data-testid":"inicio-net-suma",style:active?{visibility:"hidden"}:null}, suma, !falta&&series.length<2&&toca),
+    // El enlace no lleva cifras: con los importes tapados sigue a la vista.
+    suma&&ofrece&&React.createElement("div",{className:"hint","data-testid":"inicio-net-bien",style:{visibility:"visible",display:"flex",flexWrap:"wrap",justifyContent:"center",columnGap:20,margin:0}},
+      React.createElement("button",{type:"button",style:Object.assign({color:"var(--text)"},NET_ENLACE),onClick:function(){
+        window.__mcAltaBien=true;
+        ["mc-go-bank-issues","mc-alta-bien"].forEach(function(n){ window.dispatchEvent(new CustomEvent(n)); });
+      }},t("v42_net_bien")),
+      React.createElement("button",{type:"button",style:Object.assign({color:"inherit"},NET_ENLACE),onClick:ofrece},t("v42_net_nobien"))),
     valid&&chart&&React.createElement("div",{className:"v42-net-chart","data-noswipe":"1",onTouchStart:begin,onTouchMove:move,onTouchEnd:release,onTouchCancel:release},
       React.createElement("svg",{ref:svgRef,key:range.id,viewBox:"0 0 320 80",preserveAspectRatio:"none",role:"img","aria-label":t("v42_net_chart"),style:{color:color}},
         React.createElement("defs",null,React.createElement("linearGradient",{id:id,x1:"0",x2:"0",y1:"0",y2:"1"},
@@ -208,9 +263,11 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
         React.createElement("path",{className:"v42-net-fill",d:chart.fill,fill:"url(#"+id+")"}),
         React.createElement("path",{className:"v42-net-line",d:chart.path,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",vectorEffect:"non-scaling-stroke",clipPath:"url(#"+id+"c)"}),
         React.createElement("circle",{className:"v42-net-dot",cx:chart.xy[points.length-1].x,cy:chart.xy[points.length-1].y,r:4,fill:"currentColor"}),
+        redondo(chart.xy[points.length-1]," hoy"),
         active&&React.createElement("g",{"data-testid":"inicio-net-guide"},
           React.createElement("line",{x1:chart.xy[touch].x,x2:chart.xy[touch].x,y1:0,y2:80,stroke:"var(--muted)",strokeDasharray:"2 3"}),
-          React.createElement("circle",{cx:chart.xy[touch].x,cy:chart.xy[touch].y,r:4,fill:"currentColor"}))
+          React.createElement("circle",{cx:chart.xy[touch].x,cy:chart.xy[touch].y,r:4,fill:"currentColor"}),
+          redondo(chart.xy[touch],""))
       )),
     valid&&ranges.length>0&&React.createElement("div",{className:"v42-net-ranges"},ranges.map(function(r){
       return React.createElement("button",{key:r.id,type:"button","aria-pressed":range.id===r.id,onClick:function(){ setPicked(r.id); setTouch(null); }},t("v42_range_"+r.id));
@@ -219,6 +276,29 @@ function NetWorthNow({tt, simple, series, splashGone, vacio}){
     // mantiene constante se cuenta solo en la hoja de la «i».
     React.createElement(NetWorthInfoSheet,{open:info,rows:infoRows,onClose:function(){ setInfo(false); }})
   );
+}
+/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad, la ardilla ofrece lo guardado
+   debajo de la tarjeta del mes. */
+function despensaPartes(clave,trozos){
+  return t(clave).split(/(\{\w+\})/).map(function(p,i){ const k=p.slice(1,-1); return trozos[k]?React.createElement(React.Fragment,{key:i},trozos[k]):p; });
+}
+/* El trozo del anillo que pone la despensa, al final de lo gastado y separado por el mismo hueco a los dos lados. Nunca menos de
+   6,4: con menos se veía un punto. Sin sitio, no se pinta. */
+function despensaArco(pct,parte){
+  const fin=Math.min(95.6,pct-2.5), largo=Math.max(6.4,Math.min(parte,fin-8));
+  return fin-largo>4.4?{resto:fin-largo-4.4,desde:fin-largo,largo:largo}:null;
+}
+/* El límite partido en lo suyo y lo de la despensa. Bajado luego por debajo de lo añadido no hay partes que enseñar: salía
+   «-50 € + 80 € de la despensa». */
+function despensaLinea(limite, despensa){ const b=+(limite-despensa).toFixed(2); return despensa>0&&b>0?{b:b,x:despensa}:null; }
+// La franja, la cuenta de la oferta y la animación bajan juntas (public/despensa.js) y solo con el límite agotado: el index va
+// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando.
+function DespensaPuerta(p){
+  const [esta,setEsta]=useState(!!window.mcDespensa);
+  useEffect(function(){
+    if(!esta&&p.agotado) trozoCarga("despensa.js","mcDespensa").then(function(){ setEsta(true); },function(){});
+  },[esta,p.agotado]);
+  return esta?React.createElement(Despensa,p):null;
 }
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
@@ -236,9 +316,13 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   });
   useEffect(function(){
     if(splashGone) return undefined;
-    const on=function(){ setSplashGone(true); };
-    window.addEventListener("mc-splash-gone", on);
-    return function(){ window.removeEventListener("mc-splash-gone", on); };
+    // Al posarse la ardilla, y las dos puertas a la vez: un solo repintado, con ella ya en su botón. Al irse la
+    // cortina y una detrás de otra, Inicio se desmontaba y se volvía a montar en pleno vuelo (22/12).
+    const on=function(){ setSplashGone(true); if(window.__mcBootReady||window.__mcSplashTimedOut) setBootReady(true); };
+    window.addEventListener("mc-posada", on);
+    // Se avisa una sola vez: si ya se posó entre el useState inicial y este effect, no vuelve a sonar.
+    if(window.__mcVuelo===2) on();
+    return function(){ window.removeEventListener("mc-posada", on); };
   },[splashGone]);
   useEffect(function(){
     if(bootReady || !splashGone) return undefined;
@@ -282,6 +366,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
     return first.charAt(0).toUpperCase()+first.slice(1);
   })();
   const initials=avatarIniciales(profileOf(state).fullName||nameGuess, "");
+  const ajusta=function(p){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,p)}); }); };
+  /* El globito de la ardilla: solo la primera vez, con la pantalla de carga fuera y la guía inicial
+     acabada. Se da por visto al tocarlo y no al salir: abrir la app no debe escribir en la cartera. */
+  const globito=splashGone && bootReady && state.tourSeen && !(state.settings||{}).globito;
 
   const seriesToday=netWorthDay();
   // Sólo un cambio financiero o de día justifica volver a recorrer el histórico
@@ -349,7 +437,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   const nada=upcoming.length===0&&overdue.length===0;
   const novato=!(state.obAccounts||[]).length&&!(state.fixed||[]).length&&!(state.oneoffs||[]).length
     &&!(state.debts||[]).some(debtActive)&&!(state.flows||[]).some(function(f){ return f&&f.kind==="income"; });
-  // La cuenta recién estrenada: sin nada que sumar sobra el ojo, y sin gastos «Ver todo ›» no lleva a nada.
+  // La cuenta recién estrenada: sin nada que sumar no hay total que tocar, y sin gastos «Ver todo ›» no lleva a nada.
   const sinNada=mcSinNada(state), hayGastos=(state.expenses||[]).length>0;
   const sigM=tt.curMonth===12?1:tt.curMonth+1, sigY=tt.curMonth===12?tt.curYear+1:tt.curYear;
   const nextUp=useMemo(function(){
@@ -387,7 +475,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // traspaso ni la fila del banco de una pareja automática. Deps: lo que leen el filtro de bancos
   // y el cajón (`expenseBucket` → cuentas, ajustes y recibos).
   const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-    state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
+    state.bankTx,state.debts,state.cuotaAlias,state.flows,state.catOverrides,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
   /* El anillo cuenta SIEMPRE lo USADO del límite: de 0 % a 100 % según se gasta y, pasado el límite,
      sigue subiendo (127 %). Entre ba53ca571 y la 4.26.186 pintaba lo que QUEDA por debajo
      del límite y saltaba de 0 % a 100 % al agotarlo; el dueño lo rechazó (26/10/2026: con 1.436,47
@@ -407,8 +495,11 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // «libres de»: la cifra es lo que QUEDA y el anillo lo gastado; con «de» a secas se leía
   // «llevo 912 € gastados de 1.000» (auditoría 14/11/2026).
   const amountOf=tf(over?"v42_cycle_excess_of":"v42_cycle_of",{x:cycleMoney(budAmt)});
-  /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce
-     el movimiento. Pausarla hasta que salga el splash evita gastarla detrás de la cortina. */
+  // Con algo de la despensa, la tarjeta dice de dónde sale, sin otra cifra al lado: con «900 € + 30 €» debajo de «Te quedan 20 €»
+  // parecía que faltaban 10 (22/12/2026). El desglose, al tocarla.
+  const despLin=despensaLinea(budAmt,bud.despensa), arco=despLin?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100;
+  /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce el
+     movimiento. Para no gastarla detrás de la cortina, la pausa el CSS (`mcl-abre`, shell.html). */
   const monthName=monthLong(new Date().getMonth());
   const closedCard=closedMonthCardOf(state);
   /* TOCAR UNA FILA LLEVA A SU SITIO Y LA ABRE (dueño, 19/11/2026). Antes un cargo, un movimiento o
@@ -421,26 +512,23 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); fn(); } }};
   };
   const abreRecibo=function(rid){ if(onGoPlan) onGoPlan("recibos",rid?{reciboId:rid}:null); };
+  const noTengoBienes=function(){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{sinBienes:true})}); }); };
 
   return React.createElement("div",{className:"v4-screen v4-inicio",onAnimationStart:mcInicioFillHaptic},
     React.createElement("div",{className:"v4-inicio-head rise"},
-      React.createElement("div",null,
+      React.createElement("div",{style:{flex:1}},
         React.createElement("div",{className:"v4-inicio-date"}, new Date().toLocaleDateString(loc(),{weekday:"long",day:"numeric",month:"long"})),
         React.createElement("div",{className:"v4-inicio-hi"}, greetName?tf("v4_hola",{n:greetName}):t("v4_hola_anon"))
       ),
-      React.createElement("div",{className:"aely-help-head-actions"},
-        // El ojo también aquí: es donde más se enseña el móvil a otros (dueño, 18/11/2026; SPEC §8).
-        // Sin nada que ocultar no sale: en la cuenta recién estrenada era un botón que no hacía nada
-        // (auditoría de la app vacía, 08/12/2026).
-        !sinNada && React.createElement(OjoImportes,{state:state,set:set}),
-        React.createElement("button",{type:"button",className:"aely-help-entry-mini","aria-label":t("help_title"),onClick:function(){
-          try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, {
-            onConsent:function(ok){ set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings,{helpAiOk:!!ok,helpAiAsked:true})}); }); }
-          })})); }catch(e){}
-        }}, "?"),
-        React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
-          onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
-      )
+      React.createElement(ArdillaBoton,{onClick:function(){
+        if(globito) ajusta({globito:true});
+        try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, tt, function(ok){
+          ajusta({helpAiOk:!!ok,helpAiAsked:true});
+        })})); }catch(e){}
+      }}),
+      globito && React.createElement("button",{className:"globito","aria-live":"polite",onClick:function(){ ajusta({globito:true}); }}, t("help_globito")),
+      React.createElement("button",{className:"v4-avatar","data-tour":"avatar","aria-label":t("pf_title"),
+        onClick:function(){ if(onOpenProfile) onOpenProfile(); else if(onOpenSettings) onOpenSettings(); }}, initials)
     ),
     // Un banco caído deja el patrimonio de aquí desfasado: se dice aquí también (DIS-23).
     React.createElement(AvisoBancoFranja,{issues:state.bankIssues}),
@@ -451,6 +539,9 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       [0,1,2].map(function(i){ return React.createElement("div",{key:"sk"+i,className:"v4-skel"}); })
     ),
 
+    // Dos columnas en tableta (`mc-ancho`); en el móvil los envoltorios no pintan caja
+    // (`display:contents`) y el orden del DOM, el de siempre, es el de lectura en los dos.
+    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && closedCard && React.createElement("div",{className:"v4-card rise","data-tour":"closed-month",style:{animationDelay:".02s",marginTop:4}},
       React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}},
         React.createElement("div",null,
@@ -460,7 +551,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           set(function(s){ return dismissClosedMonthCard(s, closedCard.ym); });
         }}, t("mr_later"))
       ),
-      React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:26,marginTop:10}}, eur0(closedCard.stats.shown)),
+      React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:26,marginTop:10}}, eur0(closedCard.stats.gastado)),
       React.createElement("div",{style:{fontSize:12,color:"var(--muted)"}}, t("rp_spent")),
       closedCard.stats.budget!=null && closedCard.stats.budget>0 && React.createElement("div",{style:{fontSize:12.5,marginTop:6}},
         tf("rp_of_budget",{b:eur0(closedCard.stats.budget),p:Math.round(Math.min(100,(closedCard.stats.against/(closedCard.stats.budget||1))*100))})),
@@ -475,7 +566,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       }}, t("mr_share"))
     ),
 
-    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada}),
+    !showSkel && React.createElement(NetWorthNow,{tt:tt, simple:simple, series:series, splashGone:splashGone, vacio:sinNada, set:set, avisado:(state.bankIssues||[]).length>0,
+      ofrece:!(state.assets||[]).length&&!(state.settings||{}).sinBienes?noTengoBienes:null}),
 
     // Sin presupuesto, Inicio escondia su tarjeta estrella y te quedabas sin la mitad de la app
     // sin saber por que (P3). En vez de esconderla, la misma tarjeta en vacio y con salida: abre
@@ -497,29 +589,36 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
-      React.createElement("div",{className:"v4-card v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
-        "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+amountOf+
+      // La franja de la despensa va dentro de la tarjeta: el relleno lo pone cada parte.
+      React.createElement("div",{className:"v4-card desp",style:{padding:0,overflow:"hidden"}},
+      React.createElement("div",{className:"v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
+        "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+(despLin&&!over?t("desp_linea"):amountOf)+
           (dailyMoney!=null?". "+tf("v42_cycle_daily",{x:dailyMoney})+" "+tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}):""),
-        style:{color:"var(--"+paceState.tone+")","--cycle-color":"var(--"+paceState.tone+")","--v42-play":splashGone?"running":"paused"},onClick:function(){ setBudgetOpen(true); },
+        style:{color:"var(--"+paceState.tone+")","--cycle-color":"var(--"+paceState.tone+")"},onClick:function(){ setBudgetOpen(true); },
         onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setBudgetOpen(true); } }},
         React.createElement("div",{className:"v4-ring v42-cycle-ring","aria-hidden":true},
           React.createElement("svg",{width:76,height:76,viewBox:"0 0 76 76"},
             React.createElement("circle",{cx:38,cy:38,r:32,fill:"none",stroke:"var(--sur2)",strokeWidth:6}),
             React.createElement("circle",{className:"v42-cycle-draw",cx:38,cy:38,r:32,fill:"none",stroke:"currentColor",strokeWidth:6,
-              strokeLinecap:"round",pathLength:100,strokeDasharray:(ringPct*100)+" 100",transform:"rotate(-90 38 38)",
-              style:{"--cycle-pct":ringPct*100}})),
-          React.createElement("div",{className:"v42-cycle-percent num"},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
+              strokeLinecap:"round",pathLength:100,strokeDasharray:trazo+" 100",transform:"rotate(-90 38 38)",
+              style:{"--cycle-pct":trazo}}),
+            arco&&React.createElement("circle",{className:"desp-arco",cx:38,cy:38,r:32,fill:"none",stroke:"var(--bellota)",strokeWidth:6,
+              strokeLinecap:"round",pathLength:100,strokeDasharray:arco.largo+" 100",transform:"rotate("+(-90+3.6*arco.desde)+" 38 38)"})),
+          React.createElement("div",{className:"v42-cycle-percent num",style:ringLabel.length>4?{fontSize:16,paddingTop:29}:null},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
         React.createElement("div",{className:"v4-budget-txt"},
           React.createElement("div",{className:"ph v42-cycle-amount"},
+            despLin&&!over&&React.createElement("span",{className:"v42-cycle-of"},t("v42_remaining")),
             React.createElement("span",{className:"serif num",style:{color:"var(--text)"}},amountTxt),
-            React.createElement("span",{className:"v42-cycle-of"},amountOf)),
-          dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
+            (!despLin||over)&&React.createElement("span",{className:"v42-cycle-of"},amountOf)),
+          despLin?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},t("desp_linea"))
+          :dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
             React.createElement("b",null,tf("v42_cycle_daily",{x:dailyMoney})),
             " ",tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}))
         )
-      )
+      ),
+      React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,reserved:bud.reserved,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,apartado:bud.apartado,despensa:bud.despensa,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
@@ -576,8 +675,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
+    )
     ),
 
+    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && overdue.length>0 && React.createElement("div",{className:"v4-section rise"},
       React.createElement("div",{className:"v4-section-h"},
         // Mismo nombre que en Plan › Recibos («Para revisar» / «No ha llegado»): antes Inicio decía
@@ -615,9 +716,10 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       // stopPropagation: el carrusel scrollea en horizontal y sin esto el gesto burbujeaba al
       // viewport y cambiaba de pestaña a la vez (feedback 2026-07-18, aparecía al crear metas).
+      // En dos columnas van apiladas: no hay carrusel y el gesto es el de las pestañas.
       React.createElement("div",{className:"v4-goals",
-        onTouchStart:function(e){ e.stopPropagation(); },
-        onTouchMove:function(e){ e.stopPropagation(); }},
+        onTouchStart:function(e){ if(!mcEsAncho()) e.stopPropagation(); },
+        onTouchMove:function(e){ if(!mcEsAncho()) e.stopPropagation(); }},
         goals.map(function(g0){
           // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
           const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
@@ -669,6 +771,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
+    )
     )
   );
 }

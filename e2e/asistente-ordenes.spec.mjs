@@ -57,7 +57,7 @@ async function abre(page, lang = "es") {
   await expect.poll(() => arranqueAsentado(page), { message: "arranque asentado: subido, con acuse y sin nada en cola", timeout: 15_000 }).toBe(true);
 }
 async function abreHoja(page) {
-  await page.locator(".page-live .aely-help-entry-mini").click();
+  await page.locator(".page-live .ardilla").click();
   await expect(hoja(page)).toBeVisible();
 }
 async function pide(page, texto) {

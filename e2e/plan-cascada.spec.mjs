@@ -200,12 +200,12 @@ test("cambiar el presupuesto con Mi ciclo y deuda que resta del presupuesto muev
 
 test("«Entran este mes» suma los ingresos reales del mes que no bajan lo gastado, sin contarlos dos veces", async ({ page }) => {
   const otro = { id: "o1", date: "2026-09-10T10:00:00.000Z", amount: -146.85, category: "bizum", merchant: "Bizum comida", ent: "sabadell", source: "manual" };
-  // El Bizum (146,85) baja lo gastado (120,50) a 0, como en Gastos; lo que sobra (26,35) es lo que suma a lo que entra.
+  // El Bizum (146,85) entra entero y no baja lo gastado (120,50), como en Gastos (regla única, 21/12/2026).
   await abrePlan(page, { ...base(3000), expenses: [nomina(3000), gasto, otro] });
   await page.getByTestId("plan-reparto-chip").click();
   const a = await lee(page);
-  expect(a.entra).toBe(300000 + 14685 - 12050);
-  expect(a.filas.find((f) => f.k === "gas").c).toBe(0);
+  expect(a.entra).toBe(300000 + 14685);
+  expect(a.filas.find((f) => f.k === "gas").c).toBe(12050);
   expect(a.cifra).toBe(a.entra - a.filas.reduce((x, f) => x + f.c, 0));
   await page.keyboard.press("Escape");
 });

@@ -191,3 +191,21 @@ test("Mi ciclo: la línea y la hoja siguen cuadrando", async ({ page }) => {
   expect(cts.length).toBeGreaterThan(0);
   await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
 });
+
+// Bugs 1 y 2 del 21/12/2026: «Ya pagados» lleva también las cuotas cobradas (se dice en Recibos) y el
+// Ahorro sin ninguna aportación dice que no hay plan, en vez de un «0,00 €» con dinero ya invertido.
+test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo invertido", async ({ page }) => {
+  const prestamoPronto = Object.assign({}, prestamo, { day: 5 });
+  const cuota = Object.assign(gasto("q1", 5, 260, "deudas"), { merchant: "Préstamo del piso", source: "ob", debtId: "d1" });
+  const fondo = Object.assign(gasto("i1", 10, 52, "inversion"), { merchant: "Fondo indexado" });
+  await abrePlan(page, base({ debts: [prestamoPronto], aportaciones: [], expenses: [nomina, gasto("g1", 5, 120.5), cuota, fondo] }));
+  await page.getByTestId("plan-reparto-chip").click();
+  const hoja = page.getByTestId("plan-reparto-hoja");
+  await expect(hoja).toBeVisible();
+  await expect(hoja.locator('.cas-row[data-k="rec"]')).toContainText("+1 cuota en Deudas");
+  await hoja.locator('.cas-row[data-k="aho"]').click();
+  const det = page.getByTestId("plan-reparto-detalle");
+  await expect(det).toContainText("Sin aportación configurada");
+  await expect(det.getByTestId("rpt-aho-sugerencia")).toContainText(/52,00/);
+  await expect(det).toContainText("Fondo indexado");
+});

@@ -95,6 +95,22 @@ console.log(`  · public/compartir-datos.js (${(compartirDatos.length / 1024).to
 const conversor = fs.readFileSync(path.join(root, "src", "lazy", "conversor.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "conversor.js"), conversor);
 console.log(`  · public/conversor.js (${(conversor.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Importar el histórico del banco (recorte-312): se pide al abrirlo desde Ajustes (BankHistoryImport, 10-app-components). */
+const importBanco = fs.readFileSync(path.join(root, "src", "lazy", "import-banco.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "import-banco.js"), importBanco);
+console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Copias automáticas (4.26.317): se pide al abrirlas desde Ajustes (AutoBackupsPanel, 10-app-components). */
+const copias = fs.readFileSync(path.join(root, "src", "lazy", "copias.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "copias.js"), copias);
+console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
+const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
+console.log(`  · public/ardilla.js (${(ardilla.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* La despensa: la oferta con su franja y la animación de «Usarlos». Se pide solo con el límite agotado (DespensaPuerta, 03-tab-dash). */
+const despensa = ["despensa-oferta.js", "despensa.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
+fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
+console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

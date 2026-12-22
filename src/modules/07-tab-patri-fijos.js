@@ -80,7 +80,8 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   };
   const banco=entOf(a.ent).label||a.aspsp||"🏦";
   const missingFx=!!a._obKey&&a.value==null;
-  const saldoHoy=missingFx?null:(Number(saldoMostrado(a))||0);
+  // Sin cambio de divisa o sin que el banco haya dado nunca su saldo, no hay cifra que enseñar.
+  const sinSaldo=missingFx||cuentaSinLeer(a), saldoHoy=sinSaldo?null:(Number(saldoMostrado(a))||0);
   const gastosCuenta=(state.expenses||[]).filter(function(e){ return !e.autoGemelo && expenseBankOf(e)===a.ent; })
     .sort(function(x,y){ return dateMs(y.date)-dateMs(x.date); });
   const histKey=a.accountOrderKey||(a._obKey?("ob:"+a._obKey):("acc:"+a.id));
@@ -95,7 +96,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const spark=history.map(function(p){ return Number(p.value); });
   const sparkMin=Math.min.apply(null,spark), sparkMax=Math.max.apply(null,spark), sparkSpan=sparkMax-sparkMin;
   const baseMes=accountMonthBase(fullHistory,new Date());
-  const deltaMes=!missingFx&&baseMes?saldoHoy-baseMes.value:null;
+  const deltaMes=!sinSaldo&&baseMes?saldoHoy-baseMes.value:null;
   const cuentasMismaEnt=(state.accounts||[]).filter(function(x){ return x.ent===a.ent; }).length+
     (state.obAccounts||[]).filter(function(x){ return x.ent===a.ent; }).length;
   const projected=!missingFx&&cuentasMismaEnt===1&&totals.projectedByBank&&Number.isFinite(totals.projectedByBank[a.ent])
@@ -108,7 +109,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const accionBanco=function(){
     if(!conectada){
       cerrar();
-      try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
+      abrirBancos();
       return;
     }
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
@@ -189,7 +190,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
           placeholder:t("pt_name_ph"),onChange:function(e){ guardaNombre(e.target.value); }}),
         React.createElement("div",{className:"v4-account-balance"},
           React.createElement("div",{className:"v4-micro"}, t("ac_balance_today")),
-          React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):eur(saldoHoy)),
+          React.createElement("div",{className:"v4-account-amount serif num",style:missingFx?{whiteSpace:"normal",fontSize:22,letterSpacing:0,overflowWrap:"anywhere"}:null}, missingFx?fxAmountText(a._nativeValue,a.cur,state):sinSaldo?"—":eur(saldoHoy)),
           (deltaMes!=null&&Math.abs(deltaMes)>=.005 || projected!=null || stale) && React.createElement("div",{className:"v4-account-balance-meta"},
             deltaMes!=null&&Math.abs(deltaMes)>=.005 && React.createElement("span",{className:"v4-account-delta"+(deltaMes<0?" down":"")},
               baseMes.desde
@@ -221,7 +222,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
             React.createElement("div",{style:{flex:"1 1 auto",minWidth:0}},
               React.createElement("span",{className:"v4-ficha-ot num","data-testid":"ac-share-pct"}, shareTxt),
               React.createElement("span",{className:"v4-ficha-od"},
-                sharePct==null||missingFx?t("ac_share_all"):tf("ac_share_counts",{x:eur(saldoHoy*sharePct/100)}))),
+                sharePct==null||sinSaldo?t("ac_share_all"):tf("ac_share_counts",{x:eur(saldoHoy*sharePct/100)}))),
             React.createElement("button",{type:"button",className:"v4-account-action",style:{flex:"0 0 auto",minHeight:40,padding:"6px 14px"},
               "data-testid":"ac-share-edit",onClick:pedirParte}, t("ac_share_change"))),
           pareceConjunta && React.createElement("div",{className:"hint",style:{marginTop:8}}, t("ac_share_joint_hint")),
@@ -382,7 +383,10 @@ function bancosParaAlta(s){
 function AltaCuentaManual({state,set,onClose}){
   const [ent,setEnt]=useState(""), [raw,setRaw]=useState(""), [nombre,setNombre]=useState("");
   const closer=useRef(null), guardando=useRef(false);
-  const bancos=bancosParaAlta(state).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
+  const bancos=bancosParaAlta(state);
+  // El banco que ya tiene se queda en la lista, en gris y diciendo por qué: quitarlo sin más hacía
+  // creer que la lista estaba rota (#1128: el banco que ya tenía cuenta «no salía»).
+  const lista=Object.keys(ENT).filter(entidadParaRecibos).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
   const falta=!!ent&&bancos.indexOf(ent)<0;
   const txt=raw.trim(), saldo=Number(txt.replace(",","."));
   const valido=/^-?(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(txt)&&Number.isSafeInteger(Math.round(saldo*100));
@@ -412,7 +416,8 @@ function AltaCuentaManual({state,set,onClose}){
       React.createElement("label",null,t("ap_bank"),
         React.createElement("select",{className:"af-in",value:falta?"":ent,onChange:function(e){ setEnt(e.target.value); }},
           React.createElement("option",{value:"",disabled:true},t("ac_choose_bank")),
-          bancos.map(function(k){ return React.createElement("option",{key:k,value:k},ENT[k].label); }))),
+          lista.map(function(k){ const ya=bancos.indexOf(k)<0;
+            return React.createElement("option",{key:k,value:k,disabled:ya},ya?ENT[k].label+" · "+t("ac_bank_have"):ENT[k].label); }))),
       falta&&React.createElement("div",{role:"alert"},t("plan_edit_changed")),
       React.createElement("label",null,t("ac_manual_name"),
         React.createElement("input",{className:"af-in",maxLength:60,autoComplete:"off",value:nombre,onChange:function(e){ setNombre(e.target.value); }})),
@@ -525,6 +530,15 @@ function RecibosSinBanco({state,set}){
 function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBank, bankBusy, titulo, iconos}){
   const [sheetAcc,setSheetAcc]=React.useState("");   // id de la cuenta cuya ficha está abierta (v4)
   const [sheetAsset,setSheetAsset]=useState(null);
+  // «Añade tu piso o tu coche», en Inicio, llega aquí con la hoja abierta. La marca espera si Cartera
+  // aún no estaba montada, como la de «Cambiar mis recibos» con Plan.
+  useEffect(function(){
+    if(parte==="cuentas") return undefined;
+    const abre=function(){ if(window.__mcAltaBien){ window.__mcAltaBien=false; setSheetAsset({}); } };
+    abre();
+    window.addEventListener("mc-alta-bien",abre);
+    return function(){ window.removeEventListener("mc-alta-bien",abre); };
+  },[parte]);
   // La cuenta de efectivo de TR deja de actualizarse si su sesión cae: se dice en su propia fila.
   const brkDead=useBrokerSesion(false);
   const [balanceReady,setBalanceReady]=React.useState(function(){ return !!window.__mcBootReady; });
@@ -559,6 +573,9 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
     injTR:totals.injTR||0, spentByBank:totals.spentByBank||{}, paidNetByBank:totals.paidNetByBank||{},
     roundup:ruM, monthlyInvest:miM
   });
+  // Lo que pone la fila. De una cuenta sin leer no se sabe el saldo: «0 €» sería inventarlo.
+  // Con el ojo se tapa como las demás.
+  const amAcc=(a)=> cuentaSinLeer(a)&&!DISP.oculto ? "—" : eur(shownAcc(a));
   /* La app no tenía histórico por cuenta. Guardamos un cierre REAL por día (máximo 400), tanto de
      cuentas propias como de las filas OB aún no promocionadas. No se reconstruye hacia atrás con
      movimientos potencialmente truncados: hasta el segundo día la ficha dice que empieza hoy. */
@@ -693,7 +710,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
       const rowDragging=!!(dragAcc&&dragAcc.from===rowKey);
       const rowOver=!!(dragAcc&&dragAcc.to===rowKey&&dragAcc.from!==rowKey);
       return React.createElement("button",{className:"v4-mov"+(rowDragging?" dragging":"")+(rowOver?" drag-over":""),key:rowKey,type:"button",
-        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+eur(shownAcc(a))+(a.ent==="trade_republic"&&brkDead.trade_republic?" · "+t("bs_dead"):""),
+        "data-account-key":rowKey,"data-account-id":a.id,"aria-label":[a.name,entOf(a.ent).label].filter(function(x,i,l){ return x&&l.indexOf(x)===i; }).join(" · ")+" · "+amAcc(a)+(a.ent==="trade_republic"&&brkDead.trade_republic?" · "+t("bs_dead"):""),
         title:t("drag_hint"),
         onClick:function(){ if(Date.now()<suppressSheetRef.current) return; setSheetAcc(rowKey); }},
         React.createElement("div",{className:"tile",style:{background:"transparent",border:"none",padding:0}},React.createElement(Mono,{ent:a.ent,size:44})),
@@ -712,7 +729,7 @@ function Wealth({state, set, totals, parte, showToast, onBankSync, onReconnectBa
             React.createElement("div",{className:"meta v4-meta-trozos"}, meta.length?mcTrozos(meta):"—"),
             a.ent==="trade_republic" && brkDead.trade_republic && React.createElement(BrokerSesionChip,{ent:"trade_republic",at:state.lastTrSync,soloEstado:true}));
         })(),
-        React.createElement("div",{className:"am num"},eur(shownAcc(a)))
+        React.createElement("div",{className:"am num"},amAcc(a))
       );
     };
     const cashAcc=(state.accounts||[]).find(isEfectivoEnt);
@@ -944,9 +961,6 @@ function occAmountIn(e,m,y){
   if(e.freq==="año"||e.freq==="anual"){ const n=chargeMonths(e).length||1; return e.amount/n; }
   return e.amount;
 }
-// compat: importe "representativo" de una ocurrencia (primer mes) — para etiquetas
-// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
-const occAmount=(e)=> occAmountIn(e, chargeMonths(e)[0]||(new Date().getMonth()+1));
 // banco del que se cobra (por defecto Sabadell)
 const accOf=(e)=> e.account||"sabadell";
 // día válido (1-31) o null — global para que lo usen Fijos y Deudas
@@ -1306,8 +1320,6 @@ const flowOccursIn=(f,m,y)=> f && f.once ? (f.once.y===y && f.once.m===m) : (flo
 const flowOncePast=(f,y,m)=> f && f.once && (f.once.y<y || (f.once.y===y && f.once.m<m));
 // Cargos puntuales (un solo cobro en un mes/año concreto): imprevistos, amortizaciones…
 const oneoffOccurs=(o,y,m)=> o && o.year===y && o.month===m;
-// Sin llamadas, pero la vigila el registro de tandas (beta-sources.json): se quitará cuando se retiren las tandas que la citan.
-const oneoffPast=(o,y,m)=> o && (o.year<y || (o.year===y && o.month<m));   // de un mes ya cerrado
 
 /* --- Deuda dinámica: saldo proyectado que baja solo cada mes ---
    No mutamos el dato guardado (para no descuadrar la sync). `value` es el saldo

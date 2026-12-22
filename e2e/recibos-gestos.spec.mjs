@@ -116,8 +116,14 @@ test("«Ya está pagado» va en la fila de acciones con su tamaño, no ocupa la 
   await page.locator('.page-live .v4-screen > [data-seg="recibos"] .v4-charge').filter({ hasText: "Agua" }).first().click();
   const pagado = page.locator('[data-act="pagado"]');
   await expect(pagado).toBeVisible();
-  const [p, e, ficha] = await Promise.all([pagado.boundingBox(), page.locator('[data-act="editar"]').boundingBox(),
-    pagado.evaluate((el) => el.closest(".v4-sheet").getBoundingClientRect().toJSON())]);
+  await expect(page.locator('[data-act="editar"]')).toBeVisible();
+  // La ficha sigue subiendo. Dos boundingBox() pueden leer fotogramas distintos
+  // aunque se lancen a la vez. Comparar ambos botones y su ficha en una sola lectura.
+  const [p, e, ficha] = await pagado.evaluate((boton) => {
+    const panel = boton.closest(".v4-sheet");
+    const editar = panel.querySelector('[data-act="editar"]');
+    return [boton, editar, panel].map((el) => el.getBoundingClientRect().toJSON());
+  });
   expect(p.height).toBeLessThanOrEqual(46);
   expect(p.width).toBeLessThan(ficha.width * 0.6);
   // En la misma fila que «Editar».

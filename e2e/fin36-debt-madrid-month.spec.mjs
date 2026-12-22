@@ -35,7 +35,12 @@ for(const tz of ["UTC","Europe/Madrid","America/Los_Angeles"])test.describe(tz,(
     expect(debts[0]).toMatchObject({value:1000,monthly:100,amort:100,months:10,day,asOf:sample.month,startMonth:sample.month,startDay:sample.today});
     await page.locator('.botnav-tab[data-tour="inicio"]').click();await expect(amount).toContainText(current);
     await hero.locator(".v42-net-ranges button").last().click();
-    const box=await hero.locator(".v42-net-chart svg").boundingBox(),cdp=await page.context().newCDPSession(page);
+    // Al volver de Plan el botón de rango puede quedar visible con parte del SVG
+    // fuera de la ventana. Enviar el toque a y = −9 lo recibía HTML, no la gráfica.
+    const grafica=hero.locator(".v42-net-chart svg");
+    await grafica.scrollIntoViewIfNeeded();
+    await expect(grafica).toBeInViewport({ratio:1});
+    const box=await grafica.boundingBox(),cdp=await page.context().newCDPSession(page);
     await cdp.send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x:box.x+box.width*4/320,y:box.y+35}]});
     await expect(hero.getByTestId("inicio-net-date")).toContainText(new RegExp("^"+Number(sample.before.slice(-2))+"\\b"));await expect(amount).toContainText("5.000,00 €");
     await cdp.send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});await expect(amount).toContainText(current);await cdp.detach();

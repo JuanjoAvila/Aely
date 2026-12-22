@@ -4,7 +4,7 @@ import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
 /* IMPORTAR HISTÓRICO — el filtro de banco tiene que filtrar de VERDAD.
  *
  * Bug real reportado (3/8): «seleccioné Trade Republic y salían también movimientos de Banco
- * Sabadell». La causa (ver BankHistoryImport, 10-app-components.js): esta pantalla nunca tuvo
+ * Sabadell». La causa (ver BankHistoryImport, src/lazy/import-banco.js): esta pantalla nunca tuvo
  * filtro de banco — se buscaba e importaba SIEMPRE de todos los bancos conectados a la vez, sin
  * forma de acotar a uno. Es justo el tipo de regresión que AGENTS §7 obliga a cubrir con e2e:
  * esconder o filtrar filas de una lista es algo que `npm test` (lógica pura) no ve, solo el DOM
@@ -26,6 +26,7 @@ test("deshacer usa el estado actual y conserva el reintento mientras la nube res
   await page.goto("/");
   await expect(page.locator(".botnav")).toBeVisible();
   await dismissNews(page);
+  await page.evaluate(() => trozoCarga("import-banco.js", "BankHistoryImport"));   // va aparte del index (recorte-312)
   await page.evaluate(() => {
     const imported = { id: "550e8400-e29b-41d4-a716-446655440000", importBatchId: "audit", amount: 9 };
     window.__undoToasts = [];

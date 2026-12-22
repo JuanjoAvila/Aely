@@ -20,12 +20,14 @@ const marker = main.indexOf('"_bn"+th');
 assert.ok(marker >= 0, "no se encuentra el useEffect de umbrales (_bn)");
 
 const after = main.slice(marker, marker + 800);
-const depsMatch = after.match(/\},\[([^\]]+)\]\)/);
+const depsMatch = after.match(/\},\[([^\]]+)\](?:\.concat\(([^\n]+)\))?\);/);
 assert.ok(depsMatch, "no se encuentra el array de deps del useEffect _bn");
-const deps = depsMatch[1];
+const deps = depsMatch[1] + " " + (depsMatch[2] || "");
 
 assert.match(deps, /\bstate\.accounts\b/, "deps del useEffect _bn deben incluir state.accounts");
 assert.match(deps, /\bstate\.settings\b/, "deps del useEffect _bn deben incluir state.settings");
+// Lo gastado deja fuera los recibos que el Plan da por pagados: enlazar o borrar uno también mueve el aviso.
+assert.match(deps, /\bstateDeps\(state,RECIBO_STATE\)/, "deps del useEffect _bn deben incluir lo que lee el recibo sin marca");
 assert.doesNotMatch(
   deps,
   /state\.settings\s*&&\s*state\.settings\.gTotalMode/,
@@ -45,7 +47,7 @@ const state={onboarded:true,budget:1000,settings:{gTotalMode:"net",budgetCycle:f
 const flags=new Map(),toasts=[],notifications=[];
 try{
   logic.Date=class extends RealDate { static now(){ return Date.parse("2026-09-28T12:00:00Z"); } };
-  const effectCtx={state,locked:false,useEffect:fn=>fn(),
+  const effectCtx={state,locked:false,useEffect:fn=>fn(),stateDeps:(s,keys)=>keys.map(k=>s[k]),RECIBO_STATE:["fixed","bankTx"],
     dashboardBudgetStats:s=>logic.dashboardBudgetStats(s),monthBudgetStats:s=>logic.monthBudgetStats(s),
     localStorage:{getItem:k=>flags.get(k),setItem:(k,v)=>flags.set(k,v)},
     tf:(key,vars)=>({key,vars}),eur0:n=>n,showToast:msg=>toasts.push(typeof msg==="function"?msg():msg),  // el aviso llega como función (el ojo lo reformatea, 4.26.223)

@@ -21,19 +21,19 @@ const gastos = [
 ];
 const inicio = (page) => page.locator(".page-scroll-host .v4-screen").first();
 
-test("Inicio: «?» y enlaces con 44 px de dedo, un solo «Ver todo ›» y movimientos sin tarjeta dentro de tarjeta", async ({ page }) => {
+test("Inicio: ardilla y enlaces con 44 px de dedo, un solo «Ver todo ›» y movimientos sin tarjeta dentro de tarjeta", async ({ page }) => {
   await seedLoggedInDashboard(page, { expenses: gastos });
   await page.goto("/");
   await lista(page);
 
-  // DIS-22: el dibujo sigue en 36 px y los cuatro bordes del área de 44 caen en el botón.
-  const ayuda = page.locator(".aely-help-entry-mini");
+  // DIS-22: el círculo mide 48, como el de las iniciales, y los cuatro bordes del área de 44 caen en el botón.
+  const ayuda = page.locator(".ardilla");
   const toque = await ayuda.evaluate((el) => {
     const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
-    const cae = (x, y) => !!(document.elementFromPoint(x, y) || { closest: () => null }).closest(".aely-help-entry-mini");
+    const cae = (x, y) => !!(document.elementFromPoint(x, y) || { closest: () => null }).closest(".ardilla");
     return { dibujo: Math.round(r.width), bordes: [cae(cx - 21.5, cy), cae(cx + 21.5, cy), cae(cx, cy - 21.5), cae(cx, cy + 21.5)] };
   });
-  expect(toque.dibujo).toBe(36);
+  expect(toque.dibujo).toBe(48);
   expect(toque.bordes).toEqual([true, true, true, true]);
 
   // DIS-21: todos los enlaces de sección de Inicio dicen lo mismo y miden 44 de alto.
@@ -90,7 +90,7 @@ test("Pregúntame escribe con la letra de la app, no en monoespaciada", async ({
   await seedLoggedInDashboard(page);
   await page.goto("/");
   await lista(page);
-  await page.locator(".aely-help-entry-mini").click();
+  await page.locator(".ardilla").click();
   const campo = page.locator("#help-question");
   await expect(campo).toBeVisible();
   const [suya, app] = await campo.evaluate((el) => [getComputedStyle(el).fontFamily, getComputedStyle(document.body).fontFamily]);

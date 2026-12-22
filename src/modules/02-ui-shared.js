@@ -1,6 +1,16 @@
 /* ============================================================
    ICONOS
    ============================================================ */
+/* EL TRAZO DE LA ARDILLA SE LEE DE LA PANTALLA DE CARGA (`#mc-load`, shell.html), que es el único
+   sitio donde está escrito: con copias, el 11/9 acabó habiendo dos logos distintos.
+   ⚠ Se lee AQUÍ, al cargar el fichero, y no al pintar: cuando la app ya se ve, ese nodo se ha
+   borrado. El `catch` es para los tests, que cargan este módulo sin documento. */
+const ARDILLA=(function(){
+  try{
+    const p=document.querySelector("#mc-load path");
+    return {caja:p.parentNode.getAttribute("viewBox"),d:p.getAttribute("d")};
+  }catch(e){ return {caja:"0 0 1 1",d:""}; }
+})();
 const I = {
   // v4 nav: casa / lista / calendario / tendencia (stroke 2.1, ~22 px)
   home:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.1",width:22,height:22},p),React.createElement("path",{d:"M3 10.5L12 3l9 7.5"}),React.createElement("path",{d:"M5 10v10h14V10"}),React.createElement("path",{d:"M10 20v-6h4v6"})),
@@ -10,46 +20,8 @@ const I = {
   sync:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.2"},p),React.createElement("path",{d:"M21 12a9 9 0 1 1-2.6-6.4M21 4v4h-4"})),
   plus:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.4"},p),React.createElement("path",{d:"M12 5v14M5 12h14"})),
   chev:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.4",width:"18",height:"18"},p),React.createElement("path",{d:"M6 9l6 6 6-6"})),
-  /* A-DOT BADGE — el logo de Aely (brief), rehecho el 10/9 contra la referencia de verdad.
-     La primera versión era una A de trazo fino nadando en un marco vacío y él la despachó en dos
-     palabras: «esto es un mierdón, la foto original es la chula». Tenía razón, y la diferencia se
-     ve en tres cosas concretas:
-       · la A es MACIZA y llena el badge de arriba abajo — no un trazo de 4 px, dos patas anchas
-         que se estrechan hacia el vértice;
-       · el badge lleva borde FINO y brillante, no un marco gordo;
-       · las dos cosas van con glow, que es lo que le da el aire premium de la referencia.
-     Se dibuja con `path` relleno (no `stroke`) para poder engordar las patas sin que el vértice
-     se redondee como una gota. El punto va entre las patas, más abajo del centro, donde estaría
-     el travesaño de la A. */
-  logo:(p)=>{
-    const id="aelyGlow"+(I._n=(I._n||0)+1);
-    return React.createElement("svg",Object.assign({viewBox:"0 0 64 64",fill:"none","aria-hidden":"true"},p),
-      React.createElement("defs",null,
-        React.createElement("filter",{id:id,x:"-30%",y:"-30%",width:"160%",height:"160%"},
-          // Glow CONTENIDO: con 1,8 quedaba un neón borroso y el original lo tiene mucho más
-          // ceñido al trazo. Comparado lado a lado contra `logo Aely.png`.
-          React.createElement("feGaussianBlur",{stdDeviation:"0.7",result:"b"}),
-          React.createElement("feMerge",null,
-            React.createElement("feMergeNode",{in:"b"}),
-            React.createElement("feMergeNode",{in:"SourceGraphic"})))),
-      React.createElement("g",{filter:"url(#"+id+")"},
-        /* El badge llega al BORDE del lienzo: «el logo debe acabar en las rayas exteriores
-           verdes» (él, 10/9). Antes sobraba marco muerto alrededor y el icono se veía pequeño
-           dentro de su propia caja. */
-        React.createElement("rect",{x:0.8,y:0.8,width:62.4,height:62.4,rx:14.2,stroke:"currentColor",strokeWidth:1.6}),
-        /* La A es HUECA — un contorno de Λ, no una cuña maciza.
-           ⚠ Estas coordenadas NO están estimadas a ojo: están MEDIDAS sobre `logo Aely.png`, el
-           original que él tenía en Pictures. Mis dos primeros intentos los dibujé mirando una
-           captura y salieron «un mierdón» y «un horror», con razón las dos veces. Escala: el badge
-           del original ocupa 473 px y aquí son 64 unidades (×0,1353).
-           ⚠ El `stroke` va FINO a propósito: con 2,4 el propio trazo cerraba el hueco cerca del
-           vértice y la A salía maciza — un triángulo con una muesca, no una A. Sirve solo para
-           redondear vértice y bases, que en el original van romos. */
-        React.createElement("path",{d:"M31.8 11.5 L55.9 54.1 L46.7 54.1 L31.8 25.3 L16.9 54.1 L7.7 54.1 Z",
-          fill:"currentColor",stroke:"currentColor",strokeWidth:1.4,strokeLinejoin:"round",strokeLinecap:"round"}),
-        // El punto vive DENTRO del hueco, donde iría el travesaño. Casi rozando las patas.
-        React.createElement("circle",{cx:31.8,cy:43.7,r:5.1,fill:"currentColor"})));
-  },
+  // La ardilla de Fuvy, a un color (`currentColor`). El dibujo no está aquí: ver `ARDILLA`.
+  logo:(p)=>React.createElement("svg",Object.assign({viewBox:ARDILLA.caja,fill:"currentColor","aria-hidden":"true"},p),React.createElement("path",{d:ARDILLA.d})),
 };
 
 /* ============================================================
@@ -472,7 +444,14 @@ function shareMonthReport(state, tt, showToast, opt){
       : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
     const mes=String(mesRaw).replace(/\s+$/,"");
     const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Fuvy", 72, 70);
+    // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
+    let xNombre=72;
+    if(ARDILLA.d){
+      const caja=ARDILLA.caja.split(" "), k=52/caja[3];
+      g.save(); g.translate(72,64); g.scale(k,k); g.fillStyle=text; g.fill(new Path2D(ARDILLA.d)); g.restore();
+      xNombre+=Math.round(caja[2]*k)+14;
+    }
+    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("Fuvy", xNombre, 70);
     g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
     // tarjeta: gastado este mes + barra de presupuesto
     g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();
@@ -482,7 +461,8 @@ function shareMonthReport(state, tt, showToast, opt){
       :monthBudgetStats(state,winStart+12*864e5);
     // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
     if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
-    const spentShown=bs.shown!=null?bs.shown:Math.max(0,bs.against||0);
+    // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
+    const spentShown=bs.gastado;
     g.fillStyle=text;  g.font="700 96px Manrope, sans-serif"; g.fillText(eur0(spentShown), 112, 300);
     const bud=bs.budget!=null?bs.budget:0;
     if(bud>0){
@@ -520,8 +500,12 @@ function shareMonthReport(state, tt, showToast, opt){
     // Tarjeta de patrimonio. El delta mensual se retiró: sin foto real del día 1 era engañoso.
     const py=Math.max(y+30, 1030);
     g.fillStyle=surface; round(72,py,W-144,190,28); g.fill(); g.strokeStyle=line; round(72,py,W-144,190,28); g.stroke();
-    g.fillStyle=muted; g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, py+38);
-    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(eur0(tt.netWorth), 112, py+80);
+    // Falta un saldo: se dice debajo si cabe en una línea; si no cabe, o no se conoce ninguno, no va la cifra.
+    const falta=saldosFaltaTexto(tt); g.font="600 26px Manrope, sans-serif";
+    const cabe=falta&&g.measureText(falta).width<=W-232, ty=cabe?py-14:py;
+    g.fillStyle=muted; if(cabe) g.fillText(falta, 116, ty+150);
+    g.font="700 27px Manrope, sans-serif"; g.fillText(t("rp_networth").toUpperCase(), 116, ty+38);
+    g.fillStyle=text;  g.font="700 64px Manrope, sans-serif"; g.fillText(falta&&(!cabe||tt.ningunSaldo)?"—":eur0(tt.netWorth), 112, ty+80);
     g.fillStyle=muted; g.font="600 26px Manrope, sans-serif"; g.fillText(t("rp_footer")+" · v"+CONFIG.APP_VERSION, 72, H-72);
     cv.toBlob(function(b){
       if(!b){ if(showToast) showToast(errTxt()); return; }
@@ -1089,6 +1073,24 @@ function mcTickHaptic(){
   const v=mcHapticTune();
   return mcFeltHaptic(v.segAmp,v.segMs);
 }
+/* ¿Maqueta de tableta? La decide `mcAncho` (shell.html) y se lee de su clase, sin repetir la cuenta:
+   así el JS y el CSS no pueden discrepar al girar, con la pantalla partida o al cambiar la letra. */
+function mcEsAncho(){ return document.documentElement.classList.contains("mc-ancho"); }
+/* Ancho que cuenta para DECIDIR un gesto de lado. En tableta la pantalla mide hasta el doble que la
+   columna de 520, y con un porcentaje del total un arrastre lento que siempre bastaba (104 px para
+   cambiar de pestaña) se volvía a su sitio. En móvil es el ancho de siempre. */
+function mcAnchoGesto(w){ return mcEsAncho()?Math.min(w,520):w; }
+function useAncho(){
+  const [ancho,setAncho]=useState(mcEsAncho);
+  useLayoutEffect(function(){
+    const mira=function(){ setAncho(mcEsAncho()); };
+    mira();
+    const mo=new MutationObserver(mira);
+    mo.observe(document.documentElement,{attributes:true, attributeFilter:["class"]});
+    return function(){ mo.disconnect(); };
+  },[]);
+  return ancho;
+}
 /* EL TIRÓN DE SECCIÓN: arriba del todo, arrastrar hacia abajo pasa a la siguiente sección.
    Nació en Plan (petición 2026-08-03: «no depender de la otra mano para tocar arriba») y Gastos v5
    lo pide IGUAL (SPEC §2.2, 20/10/2026): mismo gesto, mismas curvas, misma vibración. Por eso vive
@@ -1390,16 +1392,18 @@ function avatarIniciales(nombre, email){
 /* Sin una sola cuenta, inversión, bien ni deuda, «0,00 €» en grande no es una cifra:
    es una pantalla vacía que parece un saldo (auditoría de diseño 15/11/2026). Inicio y Cartera
    cambian la cifra por la salida: añadir la primera cuenta. Los gastos no cuentan: apuntar el primero
-   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). */
+   no dice cuánto tienes, y el patrimonio pasaba a «0,00 €» (primer día, 13/12/2026). Con un banco
+   conectado que aún no ha dado su saldo, la primera cuenta ya está: Inicio dice qué falta (22/12/2026). */
 function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
-  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
+  return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts")&&!saldosSinLeer(s).length;
 }
+function abrirBancos(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }
 function PrimeraCuentaHero(){
   return React.createElement("div",{className:"v4-first-acc","data-testid":"hero-first-acc"},
     React.createElement("div",{className:"v4-first-acc-t serif","data-tour":"hero-amt"}, t("v4_net_first_acc")),
     React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){
-      try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
+      abrirBancos();
     }}, t("v4_noup_cta")));
 }
 
@@ -1460,7 +1464,8 @@ function useCountUp(target, ready){
    - Cuenta sin identificador: no deja cierre. No se sabría de quién es ni se podría leer luego.
    - Dos cuentas con la misma clave: no deja cierre NINGUNA. Elegir una sería guardar el saldo
      de la otra a su nombre; lo que ya hubiera bajo esa clave se queda como estaba.
-   - Saldo que no se sabe (sin número, o divisa sin cambio): no se apunta un cero en su lugar.
+   - Saldo que no se sabe (sin número, divisa sin cambio, o que el banco nunca ha dado): no se
+     apunta un cero en su lugar.
    En los tres casos la cuenta sigue contando HOY con su saldo vivo; solo deja de tener pasado. */
 function accountBalanceRows(state, shownAcc){
   const veces={}, rows=[];
@@ -1470,7 +1475,7 @@ function accountBalanceRows(state, shownAcc){
     if(key==="ob:"||key==="acc:"||typeof value!=="number"||!Number.isFinite(value)) return;
     rows.push({key:key,value:value});
   };
-  ((state&&state.accounts)||[]).forEach(function(a){ add(a,"account",+Number(shownAcc(a)).toFixed(2)); });
+  ((state&&state.accounts)||[]).forEach(function(a){ add(a,"account",cuentaSinLeer(a)?null:+Number(shownAcc(a)).toFixed(2)); });
   ((state&&state.obAccounts)||[]).forEach(function(o){
     add(o,"ob",typeof o.value==="number"?toEurAmt(o.value,o.cur||"EUR",state):null);
   });
@@ -1627,7 +1632,7 @@ function netWorthDebtPolicy(state, today, current){
    que leen ellas y sus auxiliares. ⚠ Si una de ellas (o algo a lo que llamen) empieza a leer otro
    ajuste, va aquí o la cifra se quedará vieja: lo vigila `tests/inicio-deps-ajustes.test.mjs`,
    que recorre el código y además ejecuta las dos con los ajustes espiados. */
-const NET_WORTH_SETTINGS=["accountListOrder","accountShare","accountShareLegacy","expenseBanks","profile"];
+const NET_WORTH_SETTINGS=["accountListOrder","accountShare","accountShareLegacy","brokersOn","expenseBanks","obHidden","profile"];
 const BUDGET_SETTINGS=["budgetCycle","expenseBanks","gTotalMode","profile"];
 function settingsDeps(settings, keys){
   const s=settings||{};
@@ -1643,8 +1648,10 @@ function settingsDeps(settings, keys){
    al patrimonio de hoy (`rewardsPending`); sin declararlo, elegir destino dejaba la gráfica vieja.
    `catOverrides` (#342, 02/12/2026): la serie casa los traspasos con la regla de Gastos
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
-const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
+const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","lastTrCash","lastTrSync","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","obSinSaldo","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+// Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });
@@ -1690,6 +1697,14 @@ function netWorthSeries(state, options){
   if(hit) return hit.series;
   const gaps=[], out=[];
   const done=function(){ out.coverage=gaps;out.fresh=!(state.expenses||[]).length&&!Object.values(state.accountBalanceHistory||{}).some(function(a){return a.length>1;})&&(state.invHistory||[]).length<2;cache.unshift({deps:deps,series:out});cache.length=Math.min(cache.length,4);return out; };
+  /* FALTA EL SALDO DE UNA CUENTA CONECTADA (22/12/2026): el hueco se dice siempre, y con él la
+     pantalla no compara con el mes pasado. `unknown` (tampoco hay total) si no se conoce ninguno.
+     La serie se vacía si no se conoce ninguno o si falta el de una cuenta CON uso: a ese cero se le
+     sumaban sus gastos hacia atrás y salía una caída que no hubo. La que aún no tiene uso no está en
+     las filas de abajo ni mueve sus días: la gráfica de las demás es la de siempre. */
+  const ninguno=ningunSaldoLeido(state);
+  if(saldosSinLeer(state).length) gaps.push({kind:"balance",sinLeer:true,unknown:ninguno});
+  if(ninguno||(state.accounts||[]).some(cuentaSinLeer)) return done();
   const utcFmt=netWorthSeries.utcFmt||(netWorthSeries.utcFmt=new Intl.DateTimeFormat("en-CA",{timeZone:"UTC",year:"numeric",month:"2-digit",day:"2-digit"}));
   const fmt=netWorthSeries.fmt||(netWorthSeries.fmt=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Madrid",year:"numeric",month:"2-digit",day:"2-digit"}));
   const clean=function(list,day,value){
@@ -2470,7 +2485,7 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     if(!d) return;
     // Un toque para abrir categoría no ha arrastrado nada: no imponer una matriz al scroller.
     if(opts.plainScroll&&(d.axis!=="x"||d.d<=0)) return;
-    const w=(ref.current&&ref.current.clientWidth)||window.innerWidth||360;
+    const w=mcAnchoGesto((ref.current&&ref.current.clientWidth)||window.innerWidth||360);
     if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){ close(); return; }
     reset();
   };
@@ -3099,7 +3114,7 @@ function aePapelera(){
 function AeQuitar(p){
   return React.createElement("button",{type:"button",className:"ae-quitar","aria-label":p.label,onClick:p.onClick}, aePapelera());
 }
-/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho, la fila sale por ese lado y se
+/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho (de 520 como mucho en tableta), la fila sale por ese lado y se
    ejecuta; antes, vuelve a su sitio. Sin acción en un lado, el gesto se frena (resistencia) y no hace nada. El
    transform se escribe a mano en el nodo: un setState por `pointermove` es el lag de gesto que ya se cazó (lag-gesto).
    `touch-action: pan-y`: el scroll vertical sigue siendo del navegador. Tras arrastrar, el toque no cuenta como clic. */
@@ -3138,7 +3153,7 @@ function AeSwipe(p){
       const s=fin(); if(!s||!s.h) return;
       ult.current=Date.now();
       const act=s.dx<0?p.izq:p.der;
-      if(act&&Math.abs(s.dx)>s.w*0.35){
+      if(act&&Math.abs(s.dx)>mcAnchoGesto(s.w)*0.35){
         pinta(s.dx<0?-s.w:s.w,true);
         try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
         setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
@@ -3515,7 +3530,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
   adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax,
-  sub, onSub}){
+  sub, onSub, catsIngreso}){
   const isIn=kind==="ingreso";
   /* Modificar (`numpadOpen` definido): el teclado no está siempre puesto. Asomaba cortado bajo los
      ajustes y, en un movimiento del banco, ni siquiera servía (el dueño, 16/11). Al tocar el importe
@@ -3639,6 +3654,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
        app no recibe toques y no aparecería). */
     let peor=null;
     const mira=function(el){
+      // Un envoltorio sin caja (`display:contents`: las columnas de tableta, en el móvil) mide 0, pero lo de dentro sí se ve.
+      if(!el.getClientRects().length&&getComputedStyle(el).display==="contents"){ for(let c=el.firstElementChild;c;c=c.nextElementSibling) mira(c); return; }
       const r=el.getBoundingClientRect();
       if(r.height<=0||y<r.top||y>r.bottom||r.right<=0||r.left>=window.innerWidth) return;
       // Un buscador también es letra: su texto de ayuda no está en `textContent` (el de Gastos, partido
@@ -3729,7 +3746,9 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const todasBtn=function(cls,hijos){
     return React.createElement("button",{type:"button",className:cls,"data-testid":(testPrefix||"expense")+"-cat-more",onClick:onAllCategories},hijos);
   };
-  const catsBlock=!isIn && React.createElement(React.Fragment,{key:"cats"},
+  /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
+     que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
+  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */

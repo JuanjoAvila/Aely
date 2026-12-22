@@ -118,7 +118,8 @@ test("Mi ciclo tiene su fila de ciclos, marcada; cambiar de ciclo cambia lista, 
   // 30 × 10 − 25 de la devolución; la nómina que abre el ciclo no suma. Sin límite: es pasado.
   await expect(gastosCifra(page)).toHaveText("275,00 €");
   await expect(gastosEstado(page)).toHaveText("24 ago – 23 sep");
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("gastos 300,00 € · otros ingresos 25,00 €");
+  // Lo devuelto resta de lo que sale; no es un ingreso (21/12/2026; antes «entran otros 25 − sale 300»).
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("entran otros 0,00 € − sale 275,00 €");
   await alFinal(page);
   expect(await sumaDias(page), "los días suman la cifra de arriba").toBe(275);
   // Abajo del todo, lo sumado va del inicio del ciclo al último día de la lista.
@@ -199,10 +200,10 @@ test("con un filtro de la hoja, la cifra y el total de cada día son los de lo f
   await gastosAbreFiltros(page);
   await page.locator('.v4-gastos-filter-sheet [data-fil="c:bares"]').click();
   await gastosCierraFiltros(page);
-  // Bares: 27,65 + 49,80 + 2,40 = 79,85 gastado, 10 devuelto → 69,85, y debajo de qué sale.
+  // Bares: 27,65 + 49,80 + 2,40 = 79,85 gastado, 10 devuelto → 69,85. La devolución no es un ingreso: debajo no hay «entra» (21/12/2026).
   await expect(gastosCifra(page)).toHaveText("69,85 €");
   await expect(gastosEstado(page)).toHaveText("4 movimientos");
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("gastos 79,85 € · ingresos 10,00 €");
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("");
   // El día 25 cuadra con sus tres tarjetas: 27,65 + 49,80 − 10.
   await expect(dia25.locator("button.v4-mov")).toHaveCount(3);
   await expect(dia25.getByTestId("gastos-dia-total")).toHaveText("67,45 €");

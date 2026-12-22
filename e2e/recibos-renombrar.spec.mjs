@@ -11,11 +11,16 @@ for(const legacy of [false,true])for(const name of ["IBI","Impuesto de vivienda"
     const before=await page.evaluate(legacy=>{
       const s=mcLoadRaw(mcStateKey()),n=linkFixedPayment(s,"cargo-sintetico","recibo-sintetico",2026,10,18);
       if(legacy){const p=n.fixed[0].paymentProofs[24322];p.model=fixedPaymentModel(n.fixed[0],10);delete p.modelVersion;delete p.receiptId;delete p.receiptName;}
-      mcSaveRaw(mcStateKey(),n);const status=fixedPaymentState(n,n.fixed[0],2026,10,18);
+      // Solo al sembrar a mano. El pagehide de este documento aún puede
+      // volcar el estado de React anterior a la preparación del recibo.
+      mcSaveRaw(mcStateKey(),n);mcMarcarNoVolcar();
+      const status=fixedPaymentState(n,n.fixed[0],2026,10,18);
       return {paid:status.paid,cents:Math.round(status.paidAmount*100),expenses:n.expenses,accounts:n.accounts,proof:n.fixed[0].paymentProofs[24322]};
     },legacy);
     expect(before.paid).toBe(true);expect(before.cents).toBe(12345);
-    await page.reload();await dismissNews(page);await page.locator('.botnav-tab[data-tour="plan"]').click();
+    await page.reload();await dismissNews(page);
+    expect(await page.evaluate(()=>mcSkipPersist())).toBe(false);
+    await page.locator('.botnav-tab[data-tour="plan"]').click();
     await expect(page.locator('div[data-seg="recibos"] .v4-paid').filter({hasText:"Ibi"})).toHaveCount(1);
     const manage=await page.evaluate(()=>t("pr6_todos"));
     await page.locator('.v4-screen > [data-seg="recibos"]').getByRole("button",{name:manage,exact:true}).click();
@@ -47,16 +52,36 @@ test("vínculo ya roto se recupera sólo al confirmar el cargo desde Gastos",asy
   const before=await page.evaluate(()=>{
     const s=mcLoadRaw(mcStateKey()),n=linkFixedPayment(s,"cargo-roto","recibo-roto",2026,10,18),f=n.fixed[0],p=f.paymentProofs[24322];
     p.model=fixedPaymentModel(f,10);delete p.modelVersion;delete p.receiptId;delete p.receiptName;f.name="IBI";
-    mcSaveRaw(mcStateKey(),n);const i=insumosSaldoGasto(n);
+    // La semilla sustituye el estado de arranque solo en el documento saliente.
+    mcSaveRaw(mcStateKey(),n);mcMarcarNoVolcar();
+    const i=insumosSaldoGasto(n);
     return {expenses:n.expenses,accounts:n.accounts,proof:p,saldo:+saldoCuentaMostrada(n.accounts[0],{injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}).toFixed(2)};
   });
   await page.reload();await dismissNews(page);
-  expect(await page.evaluate(()=>{const s=mcLoadRaw(mcStateKey());return fixedPaymentState(s,s.fixed[0],2026,10,18).paid;})).toBe(false);
+  // Un recibo sin vínculo también saldría impagado. Exigir el vínculo roto
+  // y el guardado activo antes de probar la reparación y su persistencia.
+  const seeded=await page.evaluate(()=>{
+    const s=mcLoadRaw(mcStateKey()),f=s.fixed[0];
+    return {skip:mcSkipPersist(),name:f.name,proof:f.paymentProofs?.[24322],paid:fixedPaymentState(s,f,2026,10,18).paid};
+  });
+  expect(seeded).toEqual({skip:false,name:"IBI",proof:before.proof,paid:false});
   await page.locator('.botnav-tab[data-tour="gastos"]').click();
   await page.locator('.v4-gastos-list-body button.v4-mov').filter({hasText:"TRIBUTO SINTETICO"}).click();
   await page.getByTestId("exp-receipt").click();
   // La ficha conserva el vínculo durable roto para que se pueda deshacer primero.
-  await page.getByTestId("exp-receipt-unlink").click();
+  const quitar=page.getByTestId("exp-receipt-unlink");
+  // El botón ya existe cuando solo asoma una parte. Si el panel sigue
+  // creciendo, el botón puede desplazarse entre pulsar y soltar.
+  await expect(page.getByTestId("exp-receipt")).toHaveAttribute("aria-expanded","true");
+  await expect(quitar).toBeVisible();
+  await expect.poll(()=>quitar.evaluate(el=>{
+    const panel=el.closest(".v4-ficha-fold.open");
+    return !!panel&&panel.getAnimations().length===0;
+  }),"el panel de recibos terminó de abrirse").toBe(true);
+  await quitar.scrollIntoViewIfNeeded();
+  await expect(quitar).toBeInViewport({ratio:1});
+  await quitar.click();
+  await expect(quitar).toHaveCount(0);
   await page.getByTestId("exp-receipt-recibo-roto").click();
   await page.locator('.askback button.btn-primary').click();
   await expect(page.getByTestId("exp-receipt")).toContainText("IBI");

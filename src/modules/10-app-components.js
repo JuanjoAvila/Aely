@@ -105,7 +105,7 @@ function useUpdates(){
 
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
-  const [err,setErr]=useState(false);
+  const [err,setErr]=useState("");   // clave del texto del último fallo
   const ios=bio.nativeIOS(), pending=useRef(false), auto=useRef(null);
   const tryUnlock=function(){
     // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
@@ -115,8 +115,16 @@ function LockScreen({onUnlock}){
       if(pending.current) return;
       pending.current=true;
     }
-    setErr(false);
-    bio.unlock().then(onUnlock).catch(function(){ pending.current=false; setErr(true); });
+    setErr("");
+    bio.unlock().then(onUnlock).catch(function(){
+      pending.current=false; setErr("lk_failed");
+      // Sin código en el dispositivo el sistema ni llega a preguntar, y «inténtalo de nuevo» no llevaba
+      // a ninguna parte (22/12/2026): se dice qué falta. El candado sigue puesto a propósito: si no,
+      // quitar el código sería la forma de entrar.
+      if(ios) Promise.resolve().then(function(){ return natPlugin().bioAvailable(); }).then(function(r){
+        if(r&&r.available===false&&!pending.current) setErr("ios_lk_nocode");
+      },function(){});
+    });
   };
   useEffect(function(){ auto.current=setTimeout(tryUnlock,350); return function(){ clearTimeout(auto.current); }; },[]);
   const wrap={position:"fixed",inset:0,background:"var(--bg)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:100,color:"var(--text)",gap:"16px",padding:"24px",textAlign:"center"};
@@ -133,7 +141,7 @@ function LockScreen({onUnlock}){
   return React.createElement("div",{style:wrap},
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
     React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, t(err||"lk_unlock")),
     React.createElement("button",{style:btn,onClick:tryUnlock},t(ios?"ios_lk_unlockbtn":"lk_unlockbtn")),
     !ios && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
@@ -310,455 +318,6 @@ function SubPushHead({onBack, title}){
     React.createElement("button",{type:"button",className:"back","data-act":"back","aria-label":t("v4_back"),onClick:onBack},"‹"),
     React.createElement("h1",null, title));
 }
-function BankHistoryImport({state, set, showToast, onClose, linkEnts, bankLinks, goGastos}){
-  const expEnts=expenseBankEnts(state);
-  const bankEnts=((linkEnts&&linkEnts.length)?linkEnts:expEnts).filter(function(e,i,a){ return e&&a.indexOf(e)===i; });
-  /* Arranca SOLO con los bancos marcados como gasto diario. Antes arrancaba con TODOS los
-     conectados y «Buscar» consultaba incluso los que el filtro luego ocultaba: gastaba su cupo
-     PSD2 y era justo lo contrario de lo que indicaba la pantalla. */
-  const [bankFilter,setBankFilter]=useState(function(){
-    return bankEnts.filter(function(e){ return expEnts.indexOf(e)>=0; });
-  });
-  const allowList=bankFilter;
-  const allow={}; allowList.forEach(function(e){ allow[e]=1; });
-  const banksLbl=allowList.map(function(e){ return entOf(e).label; }).join(", ");
-  const [months,setMonths]=useState(3);
-  const [loading,setLoading]=useState(false);
-  const [cands,setCands]=useState(null);
-  const [sel,setSel]=useState({});       // índice -> bool
-  const [dest,setDest]=useState({});     // índice -> "gasto"|"recibo"|"ingreso"
-  const [classRows,setClassRows]=useState([]);  // salida de histClassifyCandidates
-  const [signSuspect,setSignSuspect]=useState({});
-  const [truncWarn,setTruncWarn]=useState(false);
-  const [readWarnings,setReadWarnings]=useState([]);
-  const [readFailed,setReadFailed]=useState(false);
-  const [emptyInfo,setEmptyInfo]=useState(null);
-  const [importing,setImporting]=useState(false);
-  /* FILTROS (rediseño 3/8, petición suya: «me parece anticuada comparada con el import de Excel»,
-     más un bug real que reportó: «seleccioné Trade Republic y salían también movimientos de Banco
-     Sabadell»). Investigado: esta pantalla NUNCA tuvo filtro de banco — se buscaba y se importaba
-     SIEMPRE de todos los bancos de `allowList` a la vez (Trade Republic incluido desde que admite
-     Open Banking solo para sus movimientos), sin forma de acotar a uno. `bankFilter` vacío = todos
-     (mismo patrón que el filtro de banco de la pestaña Gastos); con bancos dentro, solo esos se ven
-     Y SE IMPORTAN — el filtro no es cosmético: `doImport` recorre `visible`, nunca `cands` entero,
-     así que un banco fuera del filtro no puede colarse en el alta aunque su fila siguiera marcada
-     por debajo (para combinar selecciones de varios filtros en una sola importación, basta volver
-     a «Todos los bancos» antes de pulsar Importar: los `sel` de cada fila se conservan siempre,
-     solo cambia qué se VE y qué CUENTA en cada momento). */
-  const [tipoFilter,setTipoFilter]=useState("all");   // "all" | "gasto" | "ingreso"
-  const [mesFilter,setMesFilter]=useState("all");     // "all" | "YYYY-MM"
-  const [revelado,setRevelado]=useState(0);           // filas ya "entradas" (animación, como el import de Excel)
-  // Tope de DOM (§7 bis / plan P): con 3 meses el lote puede ser cientos; pintarlas todas
-  // tiran WebView. Se muestran las primeras y el resto a demanda.
-  const HIST_RENDER_CAP=60;
-  const [renderCap,setRenderCap]=useState(HIST_RENDER_CAP);
-  useBackClose(true, onClose);
-  // Fallback si aún no hay clasificación (híbrido C: NUNCA recibo a ciegas).
-  const defDest=function(x){ return x.kind==="in" ? "ingreso" : "gasto"; };
-  const search=function(){
-    if(!allowList.length){ showToast(t("bp_hist_pickbank")); return; }
-    setLoading(true); setCands(null); setReadWarnings([]); setReadFailed(false); setEmptyInfo(null);
-    setTipoFilter("all"); setMesFilter("all"); setRevelado(0);
-    setRenderCap(HIST_RENDER_CAP); setTruncWarn(false); setSignSuspect({}); setClassRows([]);
-    const d=new Date(); d.setMonth(d.getMonth()-months); const dateFrom=d.toISOString().slice(0,10);
-    const cooling=allowList.filter(function(ent){ return bankRateUntil(ent)>Date.now(); });
-    const aspsps=(bankLinks||[]).filter(function(l){
-      const ent=entFromAspsp(l&&((l.aspsp_name||l.aspsp)));
-      return l&&l.status==="active"&&allowList.indexOf(ent)>=0&&cooling.indexOf(ent)<0;
-    }).map(function(l){ return l.aspsp_name||l.aspsp; });
-    if(!aspsps.length){
-      const stopped=cooling.map(function(ent){ return {bank:entOf(ent).label,ent:ent,key:"bank_read_rate"}; });
-      (bankLinks||[]).forEach(function(l){
-        const ent=entFromAspsp(l&&(l.aspsp_name||l.aspsp));
-        if(allowList.indexOf(ent)>=0&&cooling.indexOf(ent)<0) stopped.push({bank:ent?entOf(ent).label:(l.aspsp_name||"🏦"),ent:ent,key:"bank_read_reconnect"});
-      });
-      setReadWarnings(stopped);
-      setCands([]); setLoading(false); return;
-    }
-    histReadBanksSerial(cloud.bankSyncHistory.bind(cloud),dateFrom,aspsps).then(function(res){
-      if(!res || !Array.isArray(res.links)) throw new Error("bank_read_failed");
-      /* En histórico, cero ya no se disfraza de «quizá estaba todo apuntado»: se dice qué banco
-         devolvió cero. En el sync diario no se usa este aviso porque un día sin cargos es normal. */
-      const expected=(bankLinks||[]).filter(function(l){ return aspsps.indexOf(l.aspsp_name||l.aspsp)>=0; });
-      const warnings=bankReadWarnings(res.links, expected, true).filter(function(w){
-        return allowList.indexOf(entFromAspsp(w.ent||w.bank))>=0;
-      });
-      warnings.forEach(function(w){ if(w.key==="bank_read_rate") bankRateRemember(w.ent||w.bank); });
-      setReadWarnings(cooling.map(function(ent){ return {bank:entOf(ent).label,ent:ent,key:"bank_read_rate"}; }).concat(warnings));
-      // Flatten compartido con la sonda (Codex 10/9): un solo pipeline, con card/entKey/merchant.
-      const flat=histFlattenHistoryLinks(res, state.expenses, allow);
-      const out=flat.out;
-      /* Un cero no siempre significa que el banco vino vacío. En el rechazo real del 23/9,
-         Caixa entregó una cuenta y dos filas, pero ambas ya estaban apuntadas. Decir los recuentos
-         evita presentar como fallo lo que fue dedup y señala la cuenta ausente sin inventarla. */
-      let info=null;
-      if(!out.length&&allowList.length===1&&flat.stats.bankReported>0&&
-        flat.stats.skippedExt===flat.stats.bankReported&&!flat.stats.skippedAllow&&!flat.stats.skippedBad&&!flat.stats.skippedUniq){
-        const ent=allowList[0], links=(res.links||[]).filter(function(l){ return entFromAspsp(l&&l.aspsp)===ent; });
-        const accountN=Math.max(1,links.reduce(function(n,l){ return n+((l&&l.accounts)||[]).length; },0));
-        info={bank:entOf(ent).label,accounts:accountN,n:flat.stats.bankReported,ent:ent};
-      }
-      setEmptyInfo(info);
-      // Truncado del servidor o del banco: avisamos en preview (agujero F).
-      // Nota Codex: minDate>dateFrom NO prueba truncado (puede no haber movs el día 1).
-      const trunc=!!(res&&(res.truncated||res.truncatedAt));
-      setTruncWarn(trunc);
-      // Clasificador puro (tanda 1): dups 1:1, modeled por mes, cats traspaso/inversion, signo.
-      const classified=histClassifyCandidates(out, state);
-      setClassRows(classified.rows||[]);
-      setSignSuspect(classified.signSuspect||{});
-      setCands(out);
-      const s0={}, d0={};
-      out.forEach(function(x,i){
-        const c=classified.rows&&classified.rows[i];
-        d0[i]=(c&&c.defDest)||defDest(x);
-        // Híbrido C: recibo NUNCA es default — solo si el usuario lo marca a mano.
-        if(d0[i]==="recibo") d0[i]="gasto";
-        /* «puede que ya lo tengas» sale DESMARCADO igual que el repetido exacto: la fecha del
-           banco baila ±1 dia en las compras con tarjeta y sin comercio no hay mas pistas, asi que
-           lo que se le ofrece es una sospecha, no un veredicto. Marcarlo el es un clic. */
-        s0[i]=!(c&&(c.status==="dup"||c.status==="maybe"));
-      });
-      setSel(s0); setDest(d0);
-      // Sonda (c): contadores sobre out+classRows REALES (no reclasificar otro conjunto).
-      try{
-        const probe=histDupProbe({
-          out:out, classRows:classified.rows||[], expenses:state.expenses||[],
-          stats:flat.stats, res:res, dateFrom:dateFrom
-        });
-        if(typeof window!=="undefined") window.__histDupProbe=probe;
-        /* La sonda sigue en telemetría y DevTools, pero no tapa la app: era instrumentación
-           interna presentada como un aviso gigante después de cada búsqueda real. */
-        /* Y LA SONDA TAMBIEN VIAJA (2026-09-12). Hasta hoy solo salia en un aviso de pantalla y
-           en `window.__histDupProbe`, asi que para saber que le pasa habia que pedirle a el que
-           leyera el aviso a tiempo y lo copiara. Su rechazo del 12/9 —«los que salen que no son
-           repetidos si que lo son»— es exactamente lo que mide `coincideDayAmt`: candidatos
-           marcados NUEVOS que ya tenian una fila con el mismo dia e importe. Sin el numero real
-           de SU movil solo se puede adivinar, y aqui adivinar sale caro.
-           ⚠ Lo que viaja son CONTADORES mas las dos fechas del rango pedido (`dateFrom` y la
-           mas antigua que llego), que hacen falta para distinguir «el banco no lo mando» de «el
-           banco lo truncó». NI UN comercio, NI UN importe, NI UN banco. Es la misma linea que
-           separa `logUso` de un `logEvent` libre, y se respeta. */
-        try{ cloud.logEvent("hist", "sonda "+probe.llegan+" llegan / "+probe.nuevos+" nuevos / "+probe.coincideDayAmt+" coinciden dia+importe",
-          JSON.stringify(probe)); }catch(_e2){}
-      }catch(_e){ /* sonda no tumba el import */ }
-    }).catch(function(){ setReadFailed(true); setCands([]); }).finally(function(){ setLoading(false); });
-  };
-  const toggle=function(i){ setSel(function(p){ const n=Object.assign({},p); n[i]=!n[i]; return n; }); };
-  const seeExisting=function(){
-    if(!emptyInfo||!emptyInfo.ent||!goGastos) return;
-    /* El importador ya sabe que esas filas existen, pero pueden quedar fuera del mes visible.
-       Llevar a Gastos sin abrir el periodo completo repite el rechazo real de Caixa del 23/9:
-       dos cargos de agosto estaban guardados y la pantalla de septiembre parecía vacía. */
-    try{ window.__mcExpBank=emptyInfo.ent; }catch(e){}
-    onClose();
-    goGastos();
-    setTimeout(function(){
-      try{ window.dispatchEvent(new CustomEvent("mc-open-expenses-bank",{detail:{ent:emptyInfo.ent}})); }catch(e){}
-    },0);
-  };
-  const setDestI=function(i,d){ setDest(function(p){ const n=Object.assign({},p); n[i]=d; return n; }); setSel(function(p){ const n=Object.assign({},p); n[i]=true; return n; }); };
-  const toggleBankFilter=function(ent){
-    setBankFilter(function(p){ const i=p.indexOf(ent); if(i>=0) return p.filter(function(e){ return e!==ent; }); return p.concat([ent]); });
-  };
-  // Meses realmente presentes en el lote (no `months`): si el banco solo dio 47 días de verdad, un
-  // filtro de mes que saliera vacío no serviría de nada.
-  const monthsPresent=(function(){
-    const vistos={}; const out=[];
-    (cands||[]).forEach(function(x){ const k=x.date.slice(0,7); if(!vistos[k]){ vistos[k]=1; out.push(k); } });
-    return out.sort().reverse();
-  })();
-  const monthLbl=function(k){ const p=k.split("-"); return monthShort(parseInt(p[1],10)-1)+" "+p[0]; };
-  const passFilter=function(x){
-    if(bankFilter.indexOf(x.ent)<0) return false;
-    if(tipoFilter==="gasto" && x.kind==="in") return false;
-    if(tipoFilter==="ingreso" && x.kind!=="in") return false;
-    if(mesFilter!=="all" && x.date.slice(0,7)!==mesFilter) return false;
-    return true;
-  };
-  // Lo que se VE es lo que se IMPORTA: `visible` (no `cands`) manda tanto en el contador como en
-  // `doImport`. Es la garantía de que el filtro de banco arregla de raíz el bug que reportó.
-  const visible=cands? cands.map(function(x,i){ return {x:x,i:i}; }).filter(function(o){ return passFilter(o.x); }) : [];
-  const selCount=visible.filter(function(o){ return sel[o.i]; }).length;
-  /* El «puede que ya lo tengas» cuenta con los repetidos, no con los nuevos: `nuevosCount` sale
-     de restar, y lo que tiene que decir es CUANTAS se van a importar si no toca nada. Meterlas en
-     nuevos le daria otra vez el susto del «92 nuevos» estando ya apuntadas. La diferencia entre
-     «lo tienes» y «puede que lo tengas» la dice la etiqueta de cada fila, que es donde decide. */
-  const repCount=visible.filter(function(o){ const c=classRows[o.i]; return c&&(c.status==="dup"||c.status==="maybe"); }).length;
-  const nuevosCount=visible.length-repCount;
-  const signBanks=Object.keys(signSuspect||{}).filter(function(ent){
-    return signSuspect[ent] && visible.some(function(o){ return o.x.ent===ent; });
-  });
-  // Nunca pintar el slug aspsp:… (entOf cae a label=id). Prioriza entLabel del banco.
-  const histBankLabel=function(xOrEnt){
-    if(xOrEnt && typeof xOrEnt==="object"){
-      if(xOrEnt.entLabel) return xOrEnt.entLabel;
-      const id=xOrEnt.ent;
-      if(id && typeof ENT!=="undefined" && ENT[id]) return ENT[id].label;
-      return t("bp_hist_bank_unknown");
-    }
-    const id=xOrEnt;
-    if(id && typeof ENT!=="undefined" && ENT[id]) return ENT[id].label;
-    const hit=(visible||[]).find(function(o){ return o.x.ent===id; });
-    if(hit&&hit.x.entLabel) return hit.x.entLabel;
-    return t("bp_hist_bank_unknown");
-  };
-  const visibleShown=visible.slice(0, renderCap);
-  /* Las filas entran de una en una — mismo efecto que el import de Excel (petición 2026-07-28).
-     El tope (24) evita una espera eterna con lotes grandes: al llegar, el RESTO debe llevar
-     `dentro` de golpe. Sin eso, `.hist-fila` se queda en `opacity:0` para siempre (feedback
-     10/9: «a mitad está todo negro» y «ver 35 más, le doy y no pasa nada»). El «Ver más» solo
-     sube `renderCap`; si `revelado` ya pasó el tope, las filas nuevas nacen visibles. */
-  const HIST_ANIM_TOPE=24;
-  useEffect(function(){
-    if(!cands) return undefined;
-    const tope=Math.min(HIST_ANIM_TOPE, Math.min(renderCap, cands.length));
-    if(revelado>=tope) return undefined;
-    const tm=setTimeout(function(){ setRevelado(function(n){ return n+1; }); }, revelado===0?90:34);
-    return function(){ clearTimeout(tm); };
-  },[cands,revelado,renderCap]);
-  const runImport=function(){
-    if(!cands || !selCount) return;
-    setImporting(true);
-    const expAdds=[], reciboIdx=[];
-    const batchId="hist-"+(typeof mcExpenseId==="function"?mcExpenseId():String(Date.now()));
-    visible.forEach(function(o){
-      const i=o.i, x=o.x;
-      if(!sel[i]) return;
-      const d=dest[i]||defDest(x);
-      const c=classRows[i];
-      // Los «Recibo» se apuntan y se agrupan DESPUÉS (FIN-02): tres meses del mismo recibo
-      // marcados a la vez tienen que crear UN Fijo, no tres. Ver `histFijosFromSelection`.
-      if(d==="recibo"){ reciboIdx.push(i); return; }
-      if(d==="ingreso"){
-        const cat=(c&&c.defDest==="ingreso"&&c.category)?c.category:"ingreso";
-        const e={ id:mcExpenseId(), date:x.stamp||histDate(x.date), merchant:x.merchant, amount:-Math.abs(x.amount), category:cat, source:"ob-hist", ent:x.ent, noCard:true, income:true, importBatchId:batchId };
-        if(x.id) e.extId=x.id;
-        histKeepAmbiguity(e,c);
-        const nti=cleanNote(x.note, e.merchant); if(nti) e.note=nti;
-        expAdds.push(e); return;
-      }
-      // Gasto: categoria del clasificador (incl. inversion) — nunca applyInvestBuy aqui.
-      // `categoryOfNewMerchant` y no `autoCategory`: el cajero solo se detecta en ALTAS
-      // NUEVAS, nunca desde la migracion que recategoriza el historico (tanda 6).
-      const cat=(c&&c.category)||categoryOfNewMerchant(x.merchant||"");
-      const e=histFilaGasto(x, c, cat, batchId);
-      histKeepAmbiguity(e,c);
-      const nt=cleanNote(x.note, e.merchant); if(nt) e.note=nt;
-      expAdds.push(e);
-    });
-    const fixAdds=histFijosFromSelection(cands, reciboIdx, { mkId:uid, name:t("bp_hist_recibo"), dayOf:recDay });
-    // Tanda 3: batch + RETURNING id. Solo lo ACK queda en local; sin ids → aviso claro.
-    Promise.resolve(cloud.addExpensesBatch ? cloud.addExpensesBatch(expAdds) : { cloudIds:[], offline:true })
-      .catch(function(){ return { cloudIds:[], offline:false, failed:true }; })
-      .then(function(res){
-        const offline=!!(res&&res.offline);
-        const failed=!!(res&&res.failed);
-        const ack=histApplyBatchAck(expAdds, (res&&res.cloudIds)||[], { offline:offline });
-        // Servidor llamado y 0 ids con candidatos: no persistimos en local (sin ACK).
-        const keepLocal=offline ? ack.kept : (failed ? [] : ack.kept);
-        set(function(s){
-          const next=Object.assign({},s);
-          if(keepLocal.length) next.expenses=keepLocal.concat(s.expenses||[]);
-          if(fixAdds.length) next.fixed=(s.fixed||[]).concat(fixAdds);
-          if(keepLocal.length){
-            next.lastHistImport={ batchId:batchId, localIds:keepLocal.map(function(e){ return e.id; }), cloudIds:offline?[]:ack.cloudIds, at:Date.now() };
-            // Los «puede que ya lo tengas» reclaman su aviso igual que el sync diario (12/10/2026).
-            const vinculos=gemelosDeImportacion(keepLocal, s.expenses);
-            if(vinculos.length) next.gemelos=pushGemelos(s.gemelos, vinculos);
-          }
-          return next;
-        });
-        const parts=[];
-        if(keepLocal.filter(function(e){ return e.amount>0; }).length) parts.push(tf("bp_hist_done_g",{n:keepLocal.filter(function(e){ return e.amount>0; }).length}));
-        if(keepLocal.filter(function(e){ return e.amount<0; }).length) parts.push(tf("bp_hist_done_i",{n:keepLocal.filter(function(e){ return e.amount<0; }).length}));
-        if(fixAdds.length) parts.push(tf("bp_hist_done_r",{n:fixAdds.length}));
-        if(failed || (!offline && expAdds.length && !ack.cloudIds.length)){
-          showToast("⚠ "+t("bp_hist_no_ack"));
-        }else if(!offline && ack.skipped.length){
-          showToast((parts.length?parts.join(" · ")+" · ":"")+tf("bp_hist_skip_dup",{n:ack.skipped.length}));
-        }else if(offline && expAdds.length){
-          showToast((parts.length?parts.join(" · ")+" · ":"")+t("bp_hist_offline"));
-        }else{
-          showToast(parts.length?parts.join(" · "):tf("bp_hist_done",{n:keepLocal.length+fixAdds.length}));
-        }
-        setImporting(false); onClose();
-      });
-  };
-  const doUndoLast=function(){
-    const last=state&&state.lastHistImport;
-    if(!last||!last.batchId){ showToast("⚠ "+t("bp_hist_undo_empty")); return; }
-    askConfirm({ title:t("bp_hist_undo_title"), sub:t("bp_hist_undo_sub"), ok:t("bp_hist_undo_ok"), danger:true })
-      .then(function(yes){
-        if(!yes) return;
-        const ids=(last.cloudIds||[]).slice();
-        // Confirmar puede tardar: un pull o una notificación ya habrán cambiado el estado.
-        // Guardar el reintento ANTES de la red permite recuperarlo incluso si Android nos mata.
-        set(function(s){
-          const r=histUndoBatch(s,last);
-          return Object.assign({}, r.nextState, { lastHistImport:s.lastHistImport&&s.lastHistImport.batchId===last.batchId
-            ? (ids.length?Object.assign({},last,{cloudPending:true}):null) : s.lastHistImport });
-        });
-        if(!ids.length){
-          if((last.localIds||[]).length) showToast("⚠ "+t("bp_hist_undo_local_only"));
-          else showToast(t("bp_hist_undo_done"));
-          return;
-        }
-        /* EL BORRADO EN LA NUBE HAY QUE ESPERARLO (review de Cursor, 8/9). Iba a fuego y olvido
-           con un `.catch` vacío y el toast de «hecho» salía igual. Y como el undo NO escribe
-           lápidas —a propósito, agujero B— lo ÚNICO que impide que esas filas vuelvan es que la
-           nube las haya borrado de verdad: si el DELETE fallaba, el siguiente pull se las
-           devolvía y él veía reaparecer lo que acababa de deshacer, con un ✓ en la pantalla.
-           Decirle «si vuelve, avísame» es pasarle a él un defecto nuestro. */
-        if(!cloud.deleteExpensesByIds){ showToast("⚠ "+t("bp_hist_undo_cloud_fail")); return; }
-        Promise.resolve().then(function(){ return cloud.deleteExpensesByIds(ids); })
-          .then(function(){
-            set(function(s){
-              // Un pull durante el DELETE puede haber devuelto las filas: quitar solo esos ids.
-              const r=histUndoBatch(s,last);
-              return Object.assign({},r.nextState,{lastHistImport:s.lastHistImport&&s.lastHistImport.batchId===last.batchId?null:s.lastHistImport});
-            });
-            showToast(t("bp_hist_undo_done"));
-          })
-          .catch(function(){
-            // El lote sigue guardado con cloudPending; no pisar una importación posterior.
-            showToast("⚠ "+t("bp_hist_undo_cloud_fail"));
-          });
-      });
-  };
-  const doImport=function(){
-    if(!cands || !selCount) return;
-    // Cuenta los Fijos que se van a crear DE VERDAD, ya agrupados (FIN-02): marcar tres meses del
-    // mismo recibo crea UNO, así que el diálogo no puede seguir diciendo «¿Crear 3 recibos fijos?».
-    const reciboSel=visible.filter(function(o){ return sel[o.i] && (dest[o.i]||defDest(o.x))==="recibo"; }).map(function(o){ return o.i; });
-    const nRecibo=histFijosFromSelection(cands, reciboSel, { mkId:uid, name:t("bp_hist_recibo"), dayOf:recDay }).length;
-    if(nRecibo>0){
-      askConfirm({
-        title:tf("bp_hist_confirm_fijos",{n:nRecibo}),
-        sub:t("bp_hist_confirm_fijos_sub"),
-        ok:t("bp_hist_confirm_fijos_ok"),
-        danger:true
-      }).then(function(yes){ if(yes) runImport(); });
-      return;
-    }
-    runImport();
-  };
-  const canUndo=histCanUndo(state);
-  const wrap={position:"fixed",inset:0,zIndex:97,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:480,margin:"0 auto"};
-  const chip=function(n){ const on=months===n; return React.createElement("button",{key:n,onClick:function(){ setMonths(n); },style:{flex:1,padding:"9px 0",borderRadius:10,border:"1px solid "+(on?"var(--mint)":"var(--line)"),background:on?"var(--mint)":"var(--surface)",color:on?"var(--on-mint)":"var(--text)",fontWeight:800,fontSize:13,cursor:"pointer"}}, tf("bp_hist_m",{n:n})); };
-  const bigBtn={width:"100%",padding:"14px",borderRadius:14,border:"none",background:"var(--mint)",color:"var(--on-mint)",fontWeight:800,fontSize:15,cursor:"pointer",marginTop:12};
-  const destChip=function(i,id,label,hint){
-    const on=(dest[i]||"")==id;
-    // `data-dest`/`data-cand`: las filas se pintan con estilos en linea y sin clase, asi que un
-    // e2e solo podia apuntar por posicion. Con esto se marca la fila EXACTA (mismo patron que
-    // `data-ent` en Mis bancos). Sin coste de render.
-    return React.createElement("button",{key:id,type:"button",onClick:function(e){ e.stopPropagation(); setDestI(i,id); },
-      title:hint||"", "data-dest":id, "data-cand":(cands&&cands[i]&&cands[i].id)||String(i),
-      style:{padding:"4px 9px",borderRadius:999,border:"1px solid "+(on?"var(--mint)":"var(--line)"),background:on?"color-mix(in srgb,var(--mint) 18%,transparent)":"transparent",color:on?"var(--mint)":"var(--muted)",fontWeight:800,fontSize:11,cursor:"pointer"}}, label);
-  };
-  const dupHint=function(c){
-    if(c&&c.status==="maybe") return "🗐 "+t("bp_hist_dupmaybe");
-    if(c&&c.reciboId) return "🧾 "+tf(c.firme?"bp_hist_esrecibo":"bp_hist_quizarecibo",{name:(c.match&&c.match.name)||t("bp_hist_recibo")});
-    if(!c||c.status!=="dup") return null;
-    // Recibo sin id al que enlazar la fila: no es que ya esté apuntado, es que ya cuenta en el Plan.
-    return "🗐 "+t(c.reason==="modeled"?"bp_hist_dup":"bp_hist_dupexist");
-  };
-  return React.createElement("div",{style:wrap,className:"hist-import"}, React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:onClose,title:t("bp_hist_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:14}},
-      allowList.length? tf("bp_hist_sub",{banks:banksLbl}) : t("bp_hist_pickbank")),
-    canUndo && React.createElement("button",{type:"button",onClick:doUndoLast,
-      style:{width:"100%",padding:"11px",borderRadius:12,border:"1px solid var(--coral)",background:"transparent",color:"var(--coral)",fontWeight:800,fontSize:13,cursor:"pointer",marginBottom:12}},
-      t("bp_hist_undo_btn")),
-    bankEnts.length>0 && React.createElement(React.Fragment,null,
-      React.createElement("div",{className:"v4-chips meta-chips wrap",style:{marginBottom:10}},
-        React.createElement("button",{type:"button",className:"v4-chip"+(bankFilter.length===bankEnts.length?" on":""),onClick:function(){ setBankFilter(bankEnts.slice()); }}, t("g_allbanks")),
-        bankEnts.map(function(ent){
-          const on=bankFilter.indexOf(ent)>=0;
-          return React.createElement("button",{key:ent,type:"button",className:"v4-chip"+(on?" on":""),onClick:function(){ toggleBankFilter(ent); }}, entOf(ent).label);
-        })
-      ),
-      React.createElement("div",{style:{display:"flex",gap:8,marginBottom:12}}, [1,2,3].map(chip)),
-      React.createElement("button",{style:{width:"100%",padding:"12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)",fontWeight:800,fontSize:14,cursor:"pointer"},disabled:loading,onClick:search}, loading?t("bp_hist_searching"):t("bp_hist_search")),
-      !loading && readWarnings.map(function(w,i){ return React.createElement("div",{key:i,role:"status",className:"hint bank-read-warning",style:{marginTop:12}}, "⚠ "+tf(w.key,{bank:w.bank})); }),
-      !loading && readFailed && React.createElement("div",{role:"status",className:"hint bank-read-warning",style:{marginTop:12}},t("bank_read_retry")),
-      cands!==null && cands.length===0 && !loading && !readFailed && !readWarnings.length && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,textAlign:"center",padding:"20px 0"}},
-        React.createElement("div",null,emptyInfo?tf("bp_hist_all_logged",emptyInfo):t("bp_hist_none")),
-        emptyInfo && goGastos && React.createElement("button",{type:"button",className:"btn btn-primary",style:{marginTop:14},onClick:seeExisting},t("bp_hist_view_logged"))),
-      cands!==null && cands.length>0 && React.createElement("div",{style:{marginTop:14}},
-        React.createElement("div",{style:{fontSize:12,color:"var(--muted-2)",marginBottom:8}}, tf("bp_hist_found",{n:visible.length})),
-        truncWarn && React.createElement("div",{style:{fontSize:12,lineHeight:1.45,color:"var(--tan)",background:"color-mix(in srgb,var(--tan) 12%,transparent)",borderRadius:10,padding:"8px 10px",marginBottom:8}}, t("bp_hist_trunc")),
-        signBanks.length>0 && React.createElement("div",{style:{fontSize:12,lineHeight:1.45,color:"var(--tan)",background:"color-mix(in srgb,var(--tan) 12%,transparent)",borderRadius:10,padding:"8px 10px",marginBottom:8}},
-          tf("bp_hist_sign",{banks:signBanks.map(function(e){ return histBankLabel(e); }).join(", ")})),
-        /* FILTROS: banco (solo si hay más de uno entre los que se buscó — con uno solo no aporta
-           nada elegirlo), tipo (gasto/ingreso) y mes (solo si el lote trae más de uno). Mismo
-           patrón visual `.v4-chip`/`.v4-chips` que el resto de la app (Gastos ya filtra así por
-           banco/categoría) — coherencia en vez de reinventar un control nuevo para esta pantalla. */
-        React.createElement("div",{className:"v4-chips meta-chips wrap"},
-          [["all",t("bp_hist_f_all")],["gasto",t("bp_hist_f_gastos")],["ingreso",t("bp_hist_f_ingresos")]].map(function(o){
-            const on=tipoFilter===o[0];
-            return React.createElement("button",{key:o[0],type:"button",className:"v4-chip"+(on?" on":""),onClick:function(){ setTipoFilter(o[0]); }}, o[1]);
-          })
-        ),
-        monthsPresent.length>1 && React.createElement("div",{className:"v4-chips meta-chips wrap"},
-          React.createElement("button",{type:"button",className:"v4-chip"+(mesFilter==="all"?" on":""),onClick:function(){ setMesFilter("all"); }}, t("bp_hist_f_allmonths")),
-          monthsPresent.map(function(k){
-            const on=mesFilter===k;
-            return React.createElement("button",{key:k,type:"button",className:"v4-chip"+(on?" on":""),onClick:function(){ setMesFilter(k); }}, monthLbl(k));
-          })
-        ),
-        /* Marcador nuevos/repetidos, mismas clases `.hoja-marc*` que el import de Excel (2026-07-28):
-           de un vistazo, cuánto de lo que ves es de verdad nuevo y cuánto ya lo tenías apuntado. */
-        React.createElement("div",{className:"hoja-marc",style:{marginTop:4}},
-          React.createElement("div",{className:"hoja-marc-c hoja-marc-ok"},
-            React.createElement("b",null, String(nuevosCount)),
-            React.createElement("span",null, t("bp_hist_nuevos"))),
-          repCount>0 && React.createElement("div",{className:"hoja-marc-c hoja-marc-dup"},
-            React.createElement("b",null, String(repCount)),
-            React.createElement("span",null, t("bp_hist_repes")))
-        ),
-        visible.length===0
-          ? React.createElement("div",{style:{color:"var(--muted)",fontSize:13,textAlign:"center",padding:"16px 0"}}, t("bp_hist_nofilter"))
-          : React.createElement(React.Fragment,null,
-          visibleShown.map(function(o,vi){
-          const i=o.i, x=o.x;
-          const on=!!sel[i];
-          const isIn=x.kind==="in";
-          const c=classRows[i];
-          const isDup=!!(c&&(c.status==="dup"||c.status==="maybe"));
-          const suggestRec=!!(c&&c.suggestRecibo&&!isDup);
-          // Pasado el tope de animación, TODAS las pintadas (incluidas las de «Ver más») llevan
-          // `dentro`. Si solo se mirara `vi<revelado`, la 25ª y siguientes quedarían invisibles.
-          const animTope=Math.min(HIST_ANIM_TOPE, visibleShown.length);
-          const dentro=revelado>=animTope || vi<revelado;
-          return React.createElement("div",{key:i,className:"hist-fila"+(dentro?" dentro":""),style:{border:"1px solid "+(on?"var(--mint)":"var(--line)"),background:on?"var(--mint)14":"var(--surface)",borderRadius:12,marginBottom:7,padding:"10px 12px"}},
-            React.createElement("button",{type:"button",onClick:function(){ toggle(i); },style:{display:"flex",alignItems:"center",gap:11,width:"100%",background:"none",border:"none",color:"inherit",cursor:"pointer",textAlign:"left",padding:0}},
-              React.createElement("span",{style:{width:20,height:20,borderRadius:6,border:"2px solid "+(on?"var(--mint)":"var(--muted-2)"),background:on?"var(--mint)":"transparent",color:"var(--on-mint)",fontWeight:900,fontSize:13,display:"flex",alignItems:"center",justifyContent:"center",flexShrink:0}}, on?"✓":""),
-              React.createElement("div",{style:{flex:1,minWidth:0}},
-                React.createElement("div",{style:{fontWeight:700,whiteSpace:"nowrap",overflow:"hidden",textOverflow:"ellipsis",textDecoration:(!on&&isDup)?"line-through":"none",color:(!on&&isDup)?"var(--muted-2)":undefined}}, x.merchant),
-                React.createElement("div",{style:{fontSize:11,color:"var(--muted-2)",marginTop:1}}, x.date, " · ", histBankLabel(x), isIn?"":(x.card?"":" · "+t("bp_hist_notcard")), suggestRec&&!on?"":""),
-                suggestRec && on ? React.createElement("div",{style:{fontSize:11,color:"var(--muted)",marginTop:1}}, t("bp_hist_suggest_recibo")) : null,
-                dupHint(c) ? React.createElement("div",{style:{fontSize:11,color:"var(--muted-2)",marginTop:1}}, dupHint(c)) : null),
-              React.createElement("span",{style:{fontWeight:800,fontSize:14,flexShrink:0,color:isIn?"var(--mint)":"var(--text)"}}, (isIn?"+":"")+eur(x.amount))
-            ),
-            on && React.createElement("div",{style:{display:"flex",gap:6,marginTop:8,flexWrap:"wrap",paddingLeft:31}},
-              !isIn && destChip(i,"gasto",t("bp_hist_as_gasto")),
-              // Ya es un recibo del Plan: ofrecer «Recibo» crearía otro igual que restaría cada mes.
-              !isIn && !(c&&c.reciboId) && destChip(i,"recibo",t("bp_hist_as_recibo"),t("bp_hist_confirm_fijos_sub")),
-              destChip(i,"ingreso",t("bp_hist_as_ingreso"))
-            )
-          );
-        }),
-        visible.length>renderCap && React.createElement("button",{type:"button","data-hist-more":"1",onClick:function(){ setRenderCap(function(n){ return n+HIST_RENDER_CAP; }); },
-          style:{width:"100%",padding:"10px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface)",color:"var(--text)",fontWeight:700,fontSize:13,cursor:"pointer",marginBottom:8}},
-          tf("bp_hist_more",{n:visible.length-renderCap})),
-        React.createElement("button",{style:Object.assign({},bigBtn,{opacity:(selCount&&!importing)?1:0.5}),disabled:!selCount||importing,onClick:doImport}, tf("bp_hist_import",{n:selCount}))
-        )
-      )
-    )
-  ));
-}
 
 /* Los brókers con integración propia. El id es el mismo `ent` que llevan las posiciones en
    `state.investments`, para poder deducir de la cartera cuáles usa el usuario sin preguntarle.
@@ -913,7 +472,12 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
-      location.href=d.url; })
+      location.href=d.url;
+      /* En la app el banco se abre FUERA, en el navegador, y esta pantalla sigue viva: «Renovar» y ↻
+         se quedaban apagados hasta salir de ella (22/12/2026). En la web la página se va y no hace falta.
+         Con margen: `bankConnectOnce` ya soltó su candado, y sin él el segundo toque de un doble
+         toque pediría otro permiso y abriría el banco dos veces. */
+      if(typeof _mcNative!=="undefined"&&_mcNative) setTimeout(function(){ setBusy(function(b){ return b===name?"":b; }); },1500); })
       .catch(function(e){
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -978,52 +542,10 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       cloud.bankDisconnect(name).then(function(){
         obAckDrop(name);
         // Si el banco tenía una cuenta con rol en Cartera, se le dice qué pasa con ella: SALE de
-        // Cartera, y sus movimientos se quedan enteros en Gastos (ver el `set` de abajo).
-        const teniaCuenta=!!(state.accounts||[]).find(function(a){ return a && a.ent===ent && a.bankIban; });
+        // Cartera, y sus movimientos se quedan enteros en Gastos (ver `trasQuitarBanco`, 08).
+        const teniaCuenta=(state.accounts||[]).some(function(a){ return cuentaDeBancoQuitado(a, ent); });
         showToast(tf(teniaCuenta?"bp_removed_acc":"bp_removed",{bank:bankLabel(name)}));
-        set(function(s){
-          const ob=(s.obAccounts||[]).filter(function(o){ return String(o.aspsp||"").toLowerCase()!==String(name||"").toLowerCase(); });
-          var next=s;
-          if(ob.length!==(s.obAccounts||[]).length) next=Object.assign({},next,{obAccounts:ob});
-          /* ⚠ Y LAS CUENTAS PROMOCIONADAS. Esto solo purgaba `obAccounts`, pero una cuenta que se
-             promocionó para darle un rol (`promoteObAccount`) vive en `state.accounts` con su
-             `bankIban`. Al quitar el banco se quedaba en Cartera → Tus cuentas tan pancha, con la
-             chapita «del banco» y el último saldo congelado. Él lo vio con CaixaBank: «se me
-             ocurre ir a cartera para ver si ya no estaba el banco quitado y adivina, estaba».
-
-             La primera versión de esto (4.19.63) le quitaba solo el `bankIban` y dejaba la cuenta,
-             por no borrar nada automáticamente. Se lo enseñé y decidió lo contrario, que es lo que
-             hay ahora: **«si quito un banco, se va fuera, y ya con las decisiones lógicamente que
-             me dejaste»**. Tiene sentido: si quitas el banco, esa cuenta ya no es tuya en la app.
-
-             LO QUE SIGUE SIN BORRARSE, Y NO SE NEGOCIA: sus MOVIMIENTOS. Se quedan enteros en
-             `expenses` con su banco, así que reconectar lo deja como estaba y el histórico no se
-             pierde. Por borrados automáticos ya perdió movimientos una vez ([[tr-duplicados-saga]]).
-             Qué hacen esos movimientos con el presupuesto es justo lo que se le acaba de preguntar
-             arriba (`keep` / `stop`). */
-          if(ent){
-            const accs=(next.accounts||[]);
-            const quedan=accs.filter(function(a){ return !(a && a.ent===ent && a.bankIban); });
-            // Si se va la que cargaba el neto del banco, la hermana a mano lo hereda sin cambiar de saldo (238).
-            if(quedan.length!==accs.length) next=conservaNetoDeBanco(next, Object.assign({},next,{accounts:quedan}));
-          }
-          /* Solo si lo ha pedido, y solo sacándolo de la lista de gasto diario: los gastos siguen
-             enteros en `expenses` con su banco, así que volver a conectarlo lo deja como estaba. */
-          if(elige==="stop" && ent){
-            const eb=(((next.settings||{}).expenseBanks)||[]).filter(function(e){ return e!==ent; });
-            next=Object.assign({},next,{settings:Object.assign({},next.settings||{},{expenseBanks:eb})});
-          }
-          /* El disconnect ya borró la fila en la nube; sin esto el banner de Cartera (y el
-             silencio del «✓ al día») siguen con el `pending` viejo hasta el próximo sync. */
-          const bi=dropBankIssue(next.bankIssues, name);
-          if(bi!==next.bankIssues) next=Object.assign({},next,{bankIssues:bi});
-          /* Las cuentas que quitó en la ficha (`hideBankAccount`) se olvidan con el banco: si lo
-             vuelve a conectar es para verlas, y seguirían escondidas sin que nada lo dijera. */
-          const ocultas=((next.settings||{}).obHidden)||[];
-          if(ent && ocultas.some(function(h){ return h && h.ent===ent; }))
-            next=Object.assign({},next,{settings:Object.assign({},next.settings,{obHidden:ocultas.filter(function(h){ return !(h && h.ent===ent); })})});
-          return next;
-        });
+        set(function(s){ return trasQuitarBanco(s, name, elige); });
         loadLinks();
       }).catch(function(e){ showToast(errTxt(e)); }).finally(function(){ setBusy(""); });
     });
@@ -1034,7 +556,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const ql=q.trim().toLowerCase();
   // Lo ya conectado no se repite en «Otro banco»: ya sale con ✓ en las baldosas y en la lista.
   const shown=(aspsps||[]).filter(function(a){ const n=(a.name||"").toLowerCase(); return !connected[n] && (!ql || n.indexOf(ql)>=0 || bankLabel(a.name).toLowerCase().indexOf(ql)>=0); });
-  const inp={width:"100%",padding:"12px 14px",borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--sur)",color:"var(--text)",fontSize:16,boxSizing:"border-box"};
   const logoBox=function(a){
     const ent=entFromAspsp(a.name);
     if(a.logo) return React.createElement("img",{src:a.logo,alt:"",style:{width:36,height:36,borderRadius:9,objectFit:"contain",background:"#fff",flexShrink:0},onError:function(e){ e.target.style.display="none"; }});
@@ -1174,7 +695,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      MyInvestor son D2). Revolut aquí es solo su CSV de oro y acciones. */
   const fichaBroker=fbk && BRK_API.indexOf(fbk)<0 && (function(){
     const s=brSt(fbk);
-    const chip=s==="ok"?["","mb_st_ok"]:(s==="dead"?[" bad","mb_st_dead_c"]:(s==="off"?[" warn","mb_st_off_c"]:null));
+    // Conectado no es «al día»: si TR se leyó hace un día o más, el chip dice de cuándo es.
+    const chip=s==="ok"?(fbk==="trade_republic"&&lecturaVieja(state.lastTrSync)?[" warn","● "+bkHace(state.lastTrSync)]:["",t("mb_st_ok")])
+      :(s==="dead"?[" bad",t("mb_st_dead_c")]:(s==="off"?[" warn",t("mb_st_off_c")]:null));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":entOf(fbk).label,"data-bk-ficha":fbk,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
@@ -1182,7 +705,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:fbk,size:48}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, entOf(fbk).label),
-            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, t(chip[1]))),
+            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
         fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
@@ -1191,6 +714,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   const fichaHoja=fichaBroker || fl && (function(){
     const st=estado(fl), ent=entFromAspsp(fl.aspsp_name), sal=saldoDe(fl), roto=st.dead||st.noAcct;
+    // El efectivo de TR que se enseña lo leyó el puente: si fue hace días, tampoco aquí es «al día».
+    const vieja=saldoLoMandaPuenteNativo(state,ent)&&lecturaVieja(st.at);
     const pct=st.dias==null?0:Math.max(0,Math.min(1,st.dias/90));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":bankLabel(fl.aspsp_name),"data-bk-ficha":fl.aspsp_name,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
@@ -1199,8 +724,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:ent||"",size:48,name:bankLabel(fl.aspsp_name)}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, bankLabel(fl.aspsp_name)),
-            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending?" warn":""))},
-              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):t("mb_st_ok")))),
+            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending||vieja?" warn":""))},
+              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):(vieja?"● "+bkHace(st.at):t("mb_st_ok"))))),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         st.dias!=null && React.createElement("div",{className:"bk-life"},
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),
@@ -1667,7 +1192,7 @@ function useProdVersion(){
     let vivo=true;
     const refresh=function(){
       if(document.visibilityState==="hidden") return;
-      window._mcProdVersion({refresh:mcChannel()==="beta"}).then(function(v){ if(vivo){ setProd(v||null); setRevision(function(n){ return n+1; }); } });
+      window._mcProdVersion({refresh:mcChannel()==="beta"}).then(mcEnTierra).then(function(v){ if(vivo){ setProd(v||null); setRevision(function(n){ return n+1; }); } });
     };
     refresh();
     // La revisión se refresca en beta; Ajustes estable conserva una consulta por sesión.
@@ -2291,98 +1816,8 @@ function FeedbackPanel({state, set, showToast, onClose}){
   ));
 }
 
-/* El reemplazo conectado resucitaba borrados en el siguiente pull (OPS-02, 2026-09-27).
-   El visor mantiene la copia en este componente: nunca llama al set de App ni al guardado. */
-function AutoBackupsPanel({state, showToast, uid, onClose}){
-  const [preview,setPreview]=useState(null);
-  const mounted=useRef(true);
-  useBackClose(true, function(){ if(preview) setPreview(null); else onClose(); });
-  const [days,setDays]=useState(null);     // null = cargando
-  const [busy,setBusy]=useState("");
-  useEffect(function(){
-    mounted.current=true;
-    cloud.listBackupDays(uid).then(function(rows){ setDays(rows||[]); })
-      .catch(function(e){ setDays([]); showToast(errTxt(e)); });
-    return function(){ mounted.current=false; };
-  },[uid]);
-  const inspect=function(day){
-    setBusy(day);
-    cloud.getBackup(uid, day).then(function(data){
-      if(!mounted.current) return;
-      const check=validateBackupSnapshot(data);
-      if(!check.ok){ showToast("✕ "+tf("bk_invalid_reason",{reason:t("bk_invalid_"+check.reason)})); return; }
-      setPreview({day:day,data:data});
-    }).catch(function(e){ if(mounted.current) showToast(errTxt(e)); })
-      .finally(function(){ if(mounted.current) setBusy(""); });
-  };
-  const dayRow={display:"flex",alignItems:"center",justifyContent:"space-between",gap:10,padding:"12px 14px",borderRadius:12,border:"1px solid var(--line)",marginBottom:8};
-  const fmtDay=function(d){ try{ return new Date(d+"T12:00:00").toLocaleDateString(loc(),{weekday:"short",day:"2-digit",month:"short"}); }catch(e){ return d; } };
-  if(preview) return React.createElement("div",{className:"bk-preview",style:PANEL_WRAP},
-    React.createElement(BackupRecoveryPreview,{snapshot:preview.data,current:state,day:preview.day,onClose:function(){ setPreview(null); }}));
-  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
-    React.createElement(SubPushHead,{onBack:onClose,title:t("bk_auto_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:14}}, t("bk_auto_hint")),
-    days===null && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,padding:"18px 2px"}}, t("bp_loading")),
-    days!==null && days.length===0 && React.createElement("div",{style:{color:"var(--muted)",fontSize:13,padding:"18px 2px"}}, t("bk_auto_none")),
-    days!==null && days.map(function(d){
-      return React.createElement("div",{key:d,style:dayRow},
-        React.createElement("div",{style:{fontWeight:700,fontSize:14}}, pr6Cap(fmtDay(d))),
-        React.createElement("button",{className:"btn btn-ghost",disabled:!!busy,onClick:function(){ inspect(d); }}, busy===d?"…":t("bk_view"))
-      );
-    })
-  ));
-}
-
-function BackupRecoveryPreview({snapshot,current,day,onClose}){
-  const [filter,setFilter]=useState("changed"), [limit,setLimit]=useState(30), [detail,setDetail]=useState(null);
-  const compared=useMemo(function(){ return compareBackupExpenses(snapshot.expenses,current.expenses); },[snapshot.expenses,current.expenses]);
-  const stateFields=useMemo(function(){
-    // Los sellos de transporte no son una diferencia financiera de la copia.
-    return backupChangedFields(snapshot,current,["_planSync","_stateSync","_baseSalida","debtDeleted","expenses","_savedAt","lastSync","lastPriceSync","lastBackup"]);
-  },[snapshot,current]);
-  const rows=compared.list.filter(function(r){ return filter==="all" || r.status===filter; });
-  const label=function(k){ return LANG.es["bk_field_"+k] ? t("bk_field_"+k) : k; };
-  const value=function(v){ const raw=backupFieldValue(v); return raw===undefined ? "—" : raw; };
-  const sumValue=function(n){ return n==null?"—":n.toLocaleString(loc(),{maximumFractionDigits:2}); };
-  const textStyle={fontSize:12,whiteSpace:"pre-wrap",overflowWrap:"anywhere",margin:0};
-  const cardStyle={padding:12,border:"1px solid var(--line)",borderRadius:12,marginBottom:10};
-  const pair=function(k,a,b){ return React.createElement("div",{key:k,style:cardStyle},
-    React.createElement("div",{style:{fontWeight:700,marginBottom:6}},label(k)),
-    React.createElement("div",{style:{display:"grid",gridTemplateColumns:"minmax(0,1fr) minmax(0,1fr)",gap:10}},
-      React.createElement("div",null,React.createElement("div",{style:{fontSize:11,color:"var(--muted)"}},t("bk_copy")),React.createElement("pre",{style:textStyle},value(a))),
-      React.createElement("div",null,React.createElement("div",{style:{fontSize:11,color:"var(--muted)"}},t("bk_current")),React.createElement("pre",{style:textStyle},value(b)))));
-  };
-  return React.createElement("div",{style:{maxWidth:480,margin:"0 auto"}},
-    React.createElement("button",{className:"btn btn-ghost bk-close",onClick:onClose},"‹ "+t("bk_back_copies")),
-    React.createElement("h2",{className:"serif",style:{fontSize:25}},tf("bk_preview_title",{day:day})),
-    React.createElement("div",{className:"hint",style:{marginBottom:14}},t("bk_preview_hint")),
-    React.createElement("div",{className:"bk-counts",style:cardStyle},
-      tf("bk_counts",{copy:snapshot.expenses.length,current:(current.expenses||[]).length}),
-      React.createElement("div",{style:{fontSize:12,marginTop:6}},tf("bk_sums",{copy:sumValue(compared.copySum),current:sumValue(compared.currentSum)})),
-      React.createElement("div",{className:"hint",style:{marginTop:6}},t("bk_sums_hint"))),
-    React.createElement("h3",null,t("bk_movements")),
-    React.createElement("div",{style:{display:"flex",gap:6,flexWrap:"wrap",marginBottom:12}},
-      ["all","changed","copyOnly","currentOnly","same","legacy"].map(function(k){
-        return React.createElement("button",{key:k,className:"chip"+(filter===k?" active":""), "aria-pressed":filter===k,onClick:function(){ setFilter(k); setLimit(30); setDetail(null); }},
-          t("bk_status_"+k)+" · "+(k==="all"?compared.list.length:compared.counts[k]));
-      })),
-    React.createElement("div",{className:"hint",style:{marginBottom:10}},t("bk_identity_hint")),
-    rows.length===0 && React.createElement("div",{className:"hint"},t("bk_empty")),
-    rows.slice(0,limit).map(function(r,i){ const e=r.copy||r.current; return React.createElement("div",{key:r.status+":"+e.id+":"+i,className:"bk-expense",style:cardStyle},
-      React.createElement("button",{className:"btn btn-ghost",style:{textAlign:"left",width:"100%",whiteSpace:"normal",overflowWrap:"anywhere"},onClick:function(){ setDetail(detail===r?null:r); }},
-        (typeof e.merchant==="string" && e.merchant?e.merchant:t("bk_unnamed"))+" · "+t("bk_status_"+r.status)),
-      React.createElement("div",{style:textStyle},tf("bk_row_id",{id:typeof e.id==="string"?e.id:value(e.id)})),
-      detail===r && React.createElement("div",{className:"bk-expense-fields"},
-        (r.fields.length?r.fields:Object.keys(e).sort()).map(function(k){ return pair(k,r.copy?r.copy[k]:undefined,r.current?r.current[k]:undefined); }))
-    ); }),
-    rows.length>limit && React.createElement("button",{className:"btn btn-ghost",onClick:function(){setLimit(limit+30);}},t("bk_more")),
-    React.createElement("h3",null,t("bk_other_data")),
-    stateFields.length===0 ? React.createElement("div",{className:"hint"},t("bk_empty")) :
-      stateFields.map(function(k){ return React.createElement("details",{key:k,className:"bk-state-field",style:cardStyle},
-        React.createElement("summary",null,label(k)),pair(k,snapshot[k],current[k])); }),
-    React.createElement("div",{className:"hint",style:{marginTop:14}},t("bk_recovery_limit"))
-  );
-}
+// Va aparte (src/lazy/copias.js): solo lee, y sin red tampoco hay copias que listar.
+function AutoBackupsPanel(props){ return React.createElement(PuertaTrozo,{src:"copias.js",comp:"CopiasHoja",p:props}); }
 
 /* ============================================================
    ✨ NOVEDADES — popup al actualizar + histórico + sugerencias
@@ -2451,7 +1886,10 @@ function ensureReleaseNotes(){
   if(RELEASE_NOTES && RELEASE_NOTES.length) return Promise.resolve(RELEASE_NOTES);
   if(_rnLoad) return _rnLoad;
   _rnLoad=fetch(releaseNotesUrl(),{credentials:"same-origin"})
-    .then(function(r){ if(!r||!r.ok) throw new Error("release-notes HTTP "+(r&&r.status)); return r.json(); })
+    // Se bajan ya, pero como texto: leerlas y comprobar su huella (700 KB) ocupa el hilo 200-400 ms en un móvil lento,
+    // lo más largo de la primera apertura tras actualizar. Espera a que la ardilla de la carga se pose (22/12).
+    .then(function(r){ if(!r||!r.ok) throw new Error("release-notes HTTP "+(r&&r.status)); return r.text(); })
+    .then(mcEnTierra).then(JSON.parse)
     .then(betaNotesVerified)
     .then(function(arr){
       if(!Array.isArray(arr)||!arr.length) throw new Error("release-notes vacío");
@@ -2536,7 +1974,11 @@ function WhatsNew({onClose, showToast, set, state}){
   const [showOlder,setShowOlder]=useState(false);
   const list=showOlder ? available : shown;
   return ReactDOM.createPortal(React.createElement("div",{className:"wn-panel"}, React.createElement("div",{className:"wn-inner"},
-    React.createElement("div",{className:"serif",style:{fontSize:25,margin:"2px 0 14px"}}, "✨ "+t("wn_title")),
+    // «¡Entendido!» queda al final de una página larga y en iPad no hay botón de atrás. Su etiqueta
+    // no puede ser la de `wn_close`: habría dos botones con el mismo nombre.
+    React.createElement("div",{className:"wn-head"},
+      React.createElement("div",{className:"serif",style:{fontSize:25}}, "✨ "+t("wn_title")),
+      React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:onClose},"✕")),
     !notes.length && React.createElement(React.Fragment,null,
       React.createElement("div",{className:"hint"},t("notes_unavailable")),
       React.createElement(ReleaseNotesRetry,{onReady:function(arr){ setNotes(arr.slice()); if(arr.length)setOpenV(arr[0].v); }})),
@@ -2681,8 +2123,9 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     const cached=adminCached(uid);
     setIsAdmin(cached);
     if(!cloud.enabled()||!uid){ return; }
-    cloud.session().then(function(s){ setMeEmail((s&&s.user&&s.user.email)||null); }).catch(function(){});
-    cloud.fetchProfile().then(function(p){
+    // Ajustes se monta cerrado al arrancar: lo que le contesta la nube no se pinta con la ardilla de la carga en el aire.
+    cloud.session().then(mcEnTierra).then(function(s){ setMeEmail((s&&s.user&&s.user.email)||null); }).catch(function(){});
+    cloud.fetchProfile().then(mcEnTierra).then(function(p){
       const on=!!(p&&p.is_admin);
       saveAdminCached(uid,on);
       setIsAdmin(on);
@@ -2924,19 +2367,15 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         (uid||meEmail)?React.createElement("div",{style:{fontSize:12,color:"var(--mint)",marginTop:4,fontWeight:700}}, uid?t("v4_set_profile_sync"):t("v4_set_profile_local")):null
       )
     ),
-    /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, «Pregúntame» como el «?» redondo
-       de Inicio: suelto entre la tarjeta de cuenta y el buscador no pertenecía a nada (auditoría
-       237, P2-11). Las dos cosas sirven para lo mismo, encontrar algo, y van en la misma fila. */
+    /* Buscador con la lupa de trazo de «Tus recibos» y, a su lado, el ojo de los importes, que ocupa
+       el sitio del «?» (dueño, 22/12/2026): «Pregúntame» queda solo en Inicio. En una cuenta vacía no
+       hay nada que tapar y no sale, salvo que ya estuviera tapado: es la única vuelta atrás. */
     React.createElement("div",{className:"set-search"},
       React.createElement("label",{className:"set-search-box"},
         React.createElement("svg",{className:"set-search-ic",viewBox:"0 0 24 24",width:18,height:18,fill:"none",stroke:"currentColor",strokeWidth:2.2,strokeLinecap:"round","aria-hidden":"true"},
           React.createElement("circle",{cx:11,cy:11,r:6.5}),React.createElement("path",{d:"M16 16l4.5 4.5"})),
         React.createElement("input",{className:"set-search-in",placeholder:t("st_search_ph"),"aria-label":t("st_search_ph"),value:q,onChange:function(e){ setQ(e.target.value); }})),
-      React.createElement("button",{type:"button",className:"aely-help-entry aely-help-entry-set","aria-label":t("help_title"),title:t("help_title"),onClick:function(){
-        try{ window.dispatchEvent(new CustomEvent("mc-open-help",{detail:helpOpenDetail(state, totals, {
-          onConsent:function(ok){ setS({helpAiOk:!!ok, helpAiAsked:true}); }
-        })})); }catch(e){}
-      }}, "?")),
+      (DISP.oculto||!mcSinNada(state))&&React.createElement(OjoImportes,{set:set})),
 
     /* AJUSTES EN CUATRO GRUPOS (diseño 233, DIS-40, aprobado 15/11). Había siete cabeceras con una
        sola fila que repetía su título («APARIENCIA › Apariencia») y cosas en grupos que no les
@@ -3415,7 +2854,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     !ios && betaOpen && ReactDOM.createPortal(React.createElement(BetaReviewPanel,{showToast:showToast,onClose:function(){ setBetaOpen(false); }}), document.body),
     hojaOpen && ReactDOM.createPortal(React.createElement(SheetImport,{state:state,set:set,showToast:showToast,goGastos:goGastos,onClose:function(){ setHojaOpen(false); }}), document.body),
     // Allow-list = bancos OB conectados (misma regla que antes desde Mis bancos).
-    histOpen && ReactDOM.createPortal(React.createElement(BankHistoryImport,{
+    // La pantalla va aparte (src/lazy/import-banco.js, recorte-312): la puerta la pide al abrirla.
+    histOpen && ReactDOM.createPortal(React.createElement(PuertaTrozo,{src:"import-banco.js",comp:"BankHistoryImport",p:{
       state:state,set:set,showToast:showToast,onClose:function(){ setHistOpen(false); },
       bankLinks:bankLinks,goGastos:goGastos,
       linkEnts:(function(){
@@ -3426,7 +2866,7 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
         });
         return ents.length?ents:null;
       })()
-    }), document.body),
+    }}), document.body),
     autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
     actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
     privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{onClose:function(){ setPrivOpen(false); }}), document.body),

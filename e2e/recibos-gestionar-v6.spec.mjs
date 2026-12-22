@@ -272,9 +272,10 @@ test("la barra de abajo se ve encima de Tus recibos, no tapa la última fila y c
   const st = await nav.evaluate((el) => { const s = getComputedStyle(el); return { bf: s.backdropFilter, tr: s.transform, wc: s.willChange }; });
   expect(st).toEqual({ bf: "none", tr: "none", wc: "auto" });
   // Al fondo del todo, lo último de la lista queda por encima de la barra.
-  // Lo último es la última sección (se monta un fotograma después que lo de arriba).
+  // Lo último es la última sección (se monta un fotograma después que lo de arriba): «Lo que entra»,
+  // que desde el bug 5 sale también sin flujos guardados.
   const ultimo = page.locator("[data-bills-manage] .v4-bills-hub > [data-mg-sec]").last();
-  await expect(ultimo).toHaveAttribute("data-mg-sec", "people");
+  await expect(ultimo).toHaveAttribute("data-mg-sec", "in");
   await expect.poll(() => page.evaluate(() => {
     const p = document.querySelector("[data-bills-manage]"); p.scrollTop = p.scrollHeight;
     const secs = p.querySelectorAll(".v4-bills-hub > [data-mg-sec]"), ult = secs[secs.length - 1].getBoundingClientRect();
@@ -320,4 +321,50 @@ test("la barra de abajo se ve encima de Tus recibos, no tapa la última fila y c
   await borde("invoke", 1);
   await expect(page.locator("[data-bills-manage]")).toHaveCount(0);
   await expect(page.locator(".app-shell > .botnav")).toHaveCount(1);
+});
+
+/* Bug 5 (Plan › Recibos «Todos», 21/12/2026). A: sin ningún flujo guardado la sección «Lo que entra»
+   desaparecía y con ella su «Añadir», la única puerta para dar de alta la nómina (había quien no la
+   veía). B: la nómina guardada como «último laborable» salía «— DÍA». C(1): el previsto no aprende
+   del banco y nadie veía que el último cargo fue otro. */
+test("sin flujos, «Lo que entra» sigue ahí con su hueco para añadir la nómina", async ({ page }) => {
+  const hub = await abreGestionar(page, { flows: [] });
+  const ent = sec(hub, "in");
+  await expect(ent).toHaveCount(1);
+  await expect(ent.locator('.pr6-sec-h [data-act="bill-add-flow"]')).toHaveCount(1);
+  const hueco = ent.locator('[data-mg-hueco="in"]');
+  await expect(hueco).toHaveText("Añade tu nómina para que el Plan sepa lo que entra");
+  await expect(hueco).toHaveAttribute("data-act", "bill-add-flow");
+  await hueco.click();
+  await expect(page.locator('.v4-sheet[data-sheet="recibo-pasos"]')).toBeVisible();
+});
+
+test("la nómina del último laborable enseña su día; sin día ni cobro, «sin día fijo»", async ({ page }) => {
+  const hub = await abreGestionar(page, { flows: [
+    { id: "nom", name: "Nómina", kind: "income", amount: 1800, day: null, when: "last", to: "sabadell" },
+    { id: "ext", name: "Extra", kind: "income", amount: 200, day: null, to: "sabadell" }] });
+  // Octubre de 2026: el 31 es sábado, el último laborable es el viernes 30.
+  await expect(fila(hub, "nom").locator(".dt")).toHaveText("30DÍA");
+  await expect(fila(hub, "ext").locator(".dt")).toHaveText("—");
+  await expect(fila(hub, "ext").locator(".sub")).toHaveText("sin día fijo · ingreso · Sabadell");
+});
+
+test("un recibo cuyo último cargo fue otra cifra lo dice en la fila, sin tocar el previsto", async ({ page }) => {
+  const prueba = (f, x) => ({ kind: "expense", key: "sabadell|" + x.date + "|" + x.amount + "|" + x.merchant,
+    identity: JSON.stringify(["sabadell", x.date, x.amount, x.merchant]), expenseId: x.id,
+    expenseKey: x.date + "|" + x.amount + "|" + x.merchant, expenseLegacyKey: x.date + "|" + x.amount + "|" + x.merchant,
+    date: x.date, bank: "sabadell", amount: x.amount, model: JSON.stringify([f.id, "sabadell", f.amount, null]),
+    modelVersion: 2, receiptId: f.id, receiptName: f.name });
+  const g9 = { id: "g9", merchant: "AGUAS DE EJEMPLO", date: "2026-09-05", amount: 64.5, ent: "sabadell", category: "hogar", source: "ob" };
+  const n9 = { id: "n9", merchant: "NETFLIX.COM", date: "2026-09-08", amount: 12.99, ent: "sabadell", category: "ocio", source: "ob" };
+  const agua = recibo("agua", "Agua", 60, 5, { variable: true });
+  agua.paymentProofs = { [2026 * 12 + 9]: prueba(agua, g9) };
+  const net = recibo("net", "Netflix", 12.99, 8);
+  net.paymentProofs = { [2026 * 12 + 9]: prueba(net, n9) };
+  const hub = await abreGestionar(page, { fixed: [agua, net], expenses: [g9, n9], debts: [], oneoffs: [] });
+  await expect(fila(hub, "agua").locator(".sub")).toContainText("último cargo 64,50 € (5 sep)");
+  await expect(fila(hub, "agua").locator(".am")).toHaveText("≈ 60,00 €");
+  await expect(fila(hub, "net").locator(".sub")).not.toContainText("último cargo");
+  const guardado = await page.evaluate(() => mcLoadRaw(mcStateKey()).fixed.find((x) => x.id === "agua").amount);
+  expect(guardado).toBe(60);
 });

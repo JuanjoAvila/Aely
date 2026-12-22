@@ -278,6 +278,68 @@ test("apuntar un gasto SÍ reescribe el histórico", async ({ page }) => {
   expect(despues.some((e) => Math.abs(e.amount) === 42)).toBe(true);
 });
 
+/* SIN SITIO EN EL MÓVIL (22/12/2026). El gasto que no cabía se quedaba solo en memoria: el guardado
+   siguiente ya no traía gastos y no se volvía a intentar, así que se perdía al cerrar, sin un aviso. */
+test("★ un gasto que no cupo avisa una vez, llega al disco en cuanto hay sitio y sigue ahí al reabrir", async ({ page }) => {
+  // Pocos: la lista pinta 12 filas y el resto al bajar, y el gasto apuntado va detrás de los de su día.
+  await seedLoggedInDashboard(page, { expenses: gastos(5) });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.waitForTimeout(800);
+
+  const AVISO = /no ha podido guardar los últimos movimientos/;
+  await page.evaluate(() => {
+    window.__sinSitio = true; window.__intentos = 0; window.__avisos = 0;
+    const orig = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === "micartera_v3_exp") { window.__intentos++; if (window.__sinSitio) throw new DOMException("sin sitio", "QuotaExceededError"); }
+      return orig.call(this, k, v);
+    };
+    let antes = "";
+    new MutationObserver(() => {
+      const ahora = (document.querySelector(".toast") || {}).textContent || "";
+      if (ahora !== antes && /no ha podido guardar/.test(ahora)) window.__avisos++;
+      antes = ahora;
+    }).observe(document.body, { childList: true, subtree: true, characterData: true });
+  });
+  const enDisco = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)).filter((e) => Math.abs(e.amount) === 77).length, KEY_EXP);
+  // Tocar el total tapa o enseña los importes: un guardado que no toca ningún gasto.
+  const otroCambio = async () => {
+    await page.locator(".page-live").getByTestId("inicio-net-current").locator(".v4-hero-amt").tap();
+    await page.waitForTimeout(900);
+  };
+
+  await page.locator(".botnav-fab").click();
+  await expect(page.locator(".v4-sheet")).toBeVisible();
+  await page.waitForTimeout(450);
+  for (const k of ["7", "7"]) await page.locator(".v4-keys button", { hasText: new RegExp(`^${k}$`) }).first().click();
+  await page.locator(".v4-exp-sheet > .v4-cta").click();
+  await expect.soft(page.locator(".toast").filter({ hasText: AVISO })).toBeVisible();
+  expect(await enDisco()).toBe(0);
+
+  // Sigue sin caber: se vuelve a intentar, pero no se vuelve a decir.
+  await page.locator('.botnav-tab[data-tour="inicio"]').click();
+  await otroCambio();
+  expect(await enDisco()).toBe(0);
+  expect.soft(await page.evaluate(() => window.__avisos)).toBe(1);
+
+  // Ya hay sitio: entra con el guardado siguiente, aunque ese no toque ningún gasto, y no se repite más.
+  await page.evaluate(() => { window.__sinSitio = false; });
+  await otroCambio();
+  expect(await enDisco()).toBe(1);
+  const intentos = await page.evaluate(() => window.__intentos);
+  await otroCambio();
+  await otroCambio();
+  expect(await page.evaluate(() => window.__intentos)).toBe(intentos);
+
+  await page.reload();
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await expect(page.locator("button.v4-mov").filter({ hasText: "77" }).first()).toBeVisible({ timeout: 10_000 });
+});
+
 test("MIGRACIÓN: un estado viejo (todo junto) no pierde el histórico al partirse", async ({ page }) => {
   // Estado en formato ANTIGUO: gastos dentro de la clave principal y sin clave `_exp`.
   await seedLoggedInDashboard(page, { expenses: gastos(30) });

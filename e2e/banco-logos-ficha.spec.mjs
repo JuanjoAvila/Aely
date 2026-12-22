@@ -27,6 +27,17 @@ const ESTADO = {
 };
 const guardados = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]"));
 
+// La salida de la hoja y la escritura agrupada arrancan en momentos distintos.
+// Esperar solo la aparición de la fila. El banco y el signo se juzgan a la primera.
+async function apunteGuardado(page, coincide) {
+  let fila;
+  await expect.poll(async () => {
+    fila = (await guardados(page)).find(coincide);
+    return fila;
+  }, "el apunte se ha escrito en disco").toBeDefined();
+  return fila;
+}
+
 async function arranca(page, w, h, extra) {
   await page.setViewportSize({ width: w, height: h });
   await seedLoggedInDashboard(page, Object.assign({}, ESTADO, extra));
@@ -113,7 +124,7 @@ for (const [w, h] of [[360, 740], [393, 851]]) {
       for (const d of ["7"]) await hoja.locator(".v4-keys").getByRole("button", { name: d, exact: true }).click();
       await hoja.locator(".v4-cta").click();
       await expect(hoja).toHaveCount(0, { timeout: 5_000 });
-      const e = (await guardados(page)).find((x) => Math.abs(x.amount) === 7);
+      const e = await apunteGuardado(page, (x) => Math.abs(x.amount) === 7);
       expect(e.ent).toBe("trade_republic");
       expect(e.amount).toBe(tipo === "ingreso" ? -7 : 7);
     });
@@ -134,7 +145,7 @@ test("Apuntar: «Sin banco» guarda sin banco, y tocar el elegido solo cierra", 
   await hoja.locator(".v4-keys").getByRole("button", { name: "4", exact: true }).click();
   await hoja.locator(".v4-cta").click();
   await expect(hoja).toHaveCount(0, { timeout: 5_000 });
-  const e = (await guardados(page)).find((x) => x.amount === 4);
+  const e = await apunteGuardado(page, (x) => x.amount === 4);
   expect(e.ent).toBeUndefined();
 });
 

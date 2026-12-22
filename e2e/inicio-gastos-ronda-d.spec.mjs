@@ -89,6 +89,10 @@ test("Inicio: un nombre largo en «Últimos movimientos» baja de línea en vez 
 
 test("Dianas de 44 px de pantalla con letra Normal y cifras de Categorías en Fraunces", async ({ page }) => {
   await abre(page);
+  // Con las tarjetas aún entrando (bajan unos px de más) el scroll acababa en el fondo, donde la barra no se
+  // esconde; ya quietas se queda a 7 px, la barra se esconde como debe y el toque en Gastos no llegaba nunca
+  // (rojo de la 4.26.315, 22/12/2026). Se mide siempre con Inicio quieto.
+  await page.waitForFunction(() => [...document.querySelectorAll(".page-scroll-host .rise")].every((el) => el.getAnimations().every((a) => a.playState === "finished")));
   // Un toque a 21 px de PANTALLA del centro de «1M/3M/Todo» y de «Ver todo» sigue cayendo en el botón.
   const cae = (sel) => page.evaluate((sel) => {
     const el = document.querySelector(".page-scroll-host " + sel); el.scrollIntoView({ block: "center" });
@@ -98,7 +102,12 @@ test("Dianas de 44 px de pantalla con letra Normal y cifras de Categorías en Fr
   }, sel);
   expect(await cae(".v42-net-ranges button")).toEqual([true, true]);
   expect(await cae('[data-testid="inicio-recent"] .v4-section-h button.link')).toEqual([true, true]);
-  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  // Al bajar, la barra se esconde; se vuelve arriba, como haría cualquiera, y ahí tiene que estar y dejarse tocar.
+  const barra = page.locator(".botnav");
+  await expect(barra).toHaveClass(/botnav-hidden/);
+  await page.evaluate(() => { document.querySelector(".page-scroll-host").scrollTop = 0; });
+  await expect(barra).not.toHaveClass(/botnav-hidden/);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click({ timeout: 5000 });
   await page.locator('.page-scroll-host .gx-root [role="tab"][data-gx-tab="cats"]').click();
   const fam = await page.locator(".page-scroll-host .gx-cat .v4-gastos-cat-amt").first().evaluate((el) => getComputedStyle(el).fontFamily);
   expect(fam).toContain("Fraunces");

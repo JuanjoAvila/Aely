@@ -1,5 +1,454 @@
 [
  {
+  "v": "4.26.320",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La bienvenida cabe en móviles estrechos",
+   "en": "The welcome screens fit narrow phones",
+   "ca": "La benvinguda cap en mòbils estrets"
+  },
+  "items": {
+   "es": [
+    "Los textos de la bienvenida ya caben enteros en los móviles de pantalla estrecha."
+   ],
+   "en": [
+    "The welcome texts now fit in full on phones with a narrow screen."
+   ],
+   "ca": [
+    "Els textos de la benvinguda ja caben sencers als mòbils de pantalla estreta."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En un móvil estrecho y sin datos, pasa las tarjetas de la bienvenida. BIEN: cada texto se lee entero y en su sitio. MAL: alguno se corta o se monta con otro."
+   ],
+   "en": [
+    "On a narrow phone with no data, go through the welcome cards. RIGHT: every text can be read in full and in place. WRONG: any of them is cut off or overlaps another."
+   ],
+   "ca": [
+    "En un mòbil estret i sense dades, passa les targetes de la benvinguda. BÉ: cada text es llegeix sencer i al seu lloc. MALAMENT: algun es talla o se superposa a un altre."
+   ]
+  }
+ },
+ {
+  "v": "4.26.319",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La despensa dice lo que podrás gastar",
+   "en": "The stash shows what you can spend",
+   "ca": "El rebost diu el que podràs gastar"
+  },
+  "items": {
+   "es": [
+    "Cuando te has pasado del presupuesto, la despensa enseña lo que te quedará para gastar, con lo de más ya descontado: la misma cifra que «Te sobran» en Plan.",
+    "Si lo guardado no llega a cubrirlo todo, lo dice claro y cuánto seguirás por encima.",
+    "El «>100 %» ya cabe dentro del círculo."
+   ],
+   "en": [
+    "When you've gone over budget, the stash shows what you'll have left to spend, with the excess already taken off: the same figure Plan gives as left over.",
+    "If what's saved doesn't cover it all, it says so clearly, and how far over you'll still be.",
+    "“>100%” now fits inside the circle."
+   ],
+   "ca": [
+    "Quan t'has passat del pressupost, el rebost ensenya el que et quedarà per gastar, amb el que hi ha de més ja descomptat: la mateixa xifra que el que et sobra a Pla.",
+    "Si el que hi ha guardat no arriba a cobrir-ho tot, ho diu clar i quant continuaràs per sobre.",
+    "El «>100 %» ja cap dins del cercle."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, con el presupuesto agotado y la franja de la ardilla a la vista, compara su cifra con «Te sobran» en Plan > Recibos > Tu sueldo. BIEN: es la misma, y al tocar «Usarlos» también lo es «Te quedan». MAL: sale otra cifra."
+   ],
+   "en": [
+    "On Home, with the budget used up and the squirrel's strip showing, compare its figure with what's left over in Plan > Bills > Your salary. RIGHT: they match, and so does what's left to spend after tapping “Use it”. WRONG: a different figure shows."
+   ],
+   "ca": [
+    "A Inici, amb el pressupost esgotat i la franja de l'esquirol a la vista, compara la seva xifra amb el que et sobra a Pla > Rebuts > El teu sou. BÉ: és la mateixa, i en tocar «Fes-los servir» també ho és el que et queda. MALAMENT: surt una altra xifra."
+   ]
+  }
+ },
+ {
+  "v": "4.26.318",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Ingresos del banco que se pueden corregir",
+   "en": "Bank income you can now correct",
+   "ca": "Ingressos del banc que es poden corregir"
+  },
+  "items": {
+   "es": [
+    "Un ingreso que llega del banco ya se puede abrir y cambiar de categoría.",
+    "Sin cuenta, la app ya no habla de la nube ni de gastos que llegan solos, y el aviso sobre las notificaciones explica qué se envía y cuándo."
+   ],
+   "en": [
+    "Income coming from the bank can now be opened and moved to another category.",
+    "Without an account, the app no longer talks about the cloud or expenses arriving on their own, and the note about notifications explains what is sent and when."
+   ],
+   "ca": [
+    "Un ingrés que arriba del banc ja es pot obrir i canviar de categoria.",
+    "Sense compte, l’app ja no parla del núvol ni de despeses que arriben soles, i l’avís sobre les notificacions explica què s’envia i quan."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, toca un ingreso que haya llegado del banco, cambia su categoría, cierra la app y vuelve a abrirla. BIEN: sigue con la categoría elegida y el mismo importe. MAL: vuelve a la de antes, o cambia el importe.",
+    "En Gastos, abre Filtros con la sesión iniciada y baja al final. BIEN: el texto habla de los gastos guardados en la nube. MAL: dice solo que son los de este móvil."
+   ],
+   "en": [
+    "In Expenses, tap an income that came from the bank, change its category, close the app and open it again. RIGHT: it keeps the category you chose and the same amount. WRONG: it goes back to the old one, or the amount changes.",
+    "In Expenses, open Filters while signed in and scroll to the bottom. RIGHT: the text talks about expenses saved in the cloud. WRONG: it only says they are the ones on this phone."
+   ],
+   "ca": [
+    "A Despeses, toca un ingrés que hagi arribat del banc, canvia’n la categoria, tanca l’app i torna-la a obrir. BÉ: continua amb la categoria triada i el mateix import. MALAMENT: torna a la d’abans, o canvia l’import.",
+    "A Despeses, obre Filtres amb la sessió iniciada i baixa fins al final. BÉ: el text parla de les despeses desades al núvol. MALAMENT: només diu que són les d’aquest mòbil."
+   ]
+  }
+ },
+ {
+  "v": "4.26.317",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Lo que te sobra, a mano",
+   "en": "Your spare money, one tap away",
+   "ca": "El que et sobra, a mà"
+  },
+  "items": {
+   "es": [
+    "Si agotas el presupuesto y aún te sobra dinero este periodo, Inicio te dice cuánto y puedes añadirlo con un toque.",
+    "Lo que apartas para ahorro, metas, deudas y recibos no se toca, y al añadirlo puedes deshacerlo.",
+    "Si luego llega un recibo que necesita ese dinero, lo añadido baja solo."
+   ],
+   "en": [
+    "If you use up your budget and still have money to spare this period, Home tells you how much and lets you add it with one tap.",
+    "Money set aside for savings, goals, debts and bills stays untouched, and you can undo it when you add it.",
+    "If a bill that needs that money arrives later, the amount you added goes down by itself."
+   ],
+   "ca": [
+    "Si esgotes el pressupost i encara et sobren diners aquest període, Inici et diu quants i els pots afegir amb un toc.",
+    "El que reserves per a estalvi, objectius, deutes i rebuts no es toca, i en afegir-los ho pots desfer.",
+    "Si després arriba un rebut que necessita aquests diners, el que has afegit baixa sol."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el presupuesto agotado y dinero de sobra, mira la tarjeta del mes en Inicio. BIEN: debajo pone «Te he guardado…» y «Usarlos». MAL: no sale, o lo ofrece sin haber agotado el presupuesto.",
+    "Toca «Usarlos». BIEN: la ardilla lleva la bellota a la tarjeta, sube lo que puedes gastar y se lee de dónde sale. MAL: la cifra no cambia, sube dos veces o la animación se corta.",
+    "Al acabar, toca «Deshacer». BIEN: todo vuelve a como estaba y se vuelve a ofrecer. MAL: el presupuesto se queda cambiado.",
+    "Después de usarlo, mira Gastos y Plan. BIEN: el límite es el mismo que en Inicio. MAL: no coincide.",
+    "Cierra la app y ábrela, también en otro móvil con tu cuenta. BIEN: lo añadido sigue y cuenta una sola vez. MAL: se pierde o se suma dos veces."
+   ],
+   "en": [
+    "With your budget used up and money to spare, look at the month card on Home. RIGHT: below it says “I've saved you…” and “Use it”. WRONG: it does not appear, or it is offered before the budget is used up.",
+    "Tap “Use it”. RIGHT: the squirrel takes the acorn to the card, what you can spend goes up and you can read where it comes from. WRONG: the figure does not change, goes up twice or the animation is cut off.",
+    "When it ends, tap “Undo”. RIGHT: everything goes back to how it was and it is offered again. WRONG: the budget stays changed.",
+    "After using it, look at Spending and Plan. RIGHT: the limit is the same as on Home. WRONG: they differ.",
+    "Close the app and open it, also on another phone with your account. RIGHT: what you added is still there and counts once. WRONG: it is lost or added twice."
+   ],
+   "ca": [
+    "Amb el pressupost esgotat i diners de sobra, mira la targeta del mes a Inici. BÉ: a sota posa «T'he guardat…» i «Fes-los servir». MALAMENT: no surt, o ho ofereix sense haver esgotat el pressupost.",
+    "Toca «Fes-los servir». BÉ: l’esquirol porta la gla a la targeta, puja el que pots gastar i es llegeix d’on surt. MALAMENT: la xifra no canvia, puja dues vegades o l’animació es talla.",
+    "En acabar, toca «Desfer». BÉ: tot torna a com estava i es torna a oferir. MALAMENT: el pressupost es queda canviat.",
+    "Després de fer-ho servir, mira Despeses i Pla. BÉ: el límit és el mateix que a Inici. MALAMENT: no coincideix.",
+    "Tanca l’app i obre-la, també en un altre mòbil amb el teu compte. BÉ: el que has afegit continua i compta una sola vegada. MALAMENT: es perd o se suma dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.316",
+  "d": "2026-12-22",
+  "t": {
+   "es": "El efectivo de Trade Republic, bien contado",
+   "en": "Trade Republic cash, counted properly",
+   "ca": "L’efectiu de Trade Republic, ben comptat"
+  },
+  "items": {
+   "es": [
+    "El efectivo de Trade Republic entra en tu total aunque solo llegue por el banco, y se cuenta una sola vez si llega por dos sitios.",
+    "Si no se ha podido leer, sale «—» y la app dice que falta, en vez de darlo por cero.",
+    "Al usar la app en dos móviles, se queda la lectura más reciente de cada cuenta.",
+    "Si el móvil se queda sin sitio para guardar tus gastos, la app te avisa y los guarda en cuanto lo haya."
+   ],
+   "en": [
+    "Your Trade Republic cash is included in your total even if it only comes through the bank, and it is counted once if it arrives both ways.",
+    "If it could not be read, you see “—” and the app says it is missing, instead of treating it as zero.",
+    "When you use the app on two phones, the most recent reading of each account is kept.",
+    "If your phone runs out of space to save your expenses, the app tells you and saves them as soon as there is room."
+   ],
+   "ca": [
+    "L’efectiu de Trade Republic entra al teu total encara que només arribi pel banc, i es compta una sola vegada si arriba per dos llocs.",
+    "Si no s’ha pogut llegir, surt «—» i l’app diu que falta, en lloc de donar-lo per zero.",
+    "En fer servir l’app en dos mòbils, es queda la lectura més recent de cada compte.",
+    "Si el mòbil es queda sense espai per desar les teves despeses, l’app t’avisa i les desa quan n’hi hagi."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre Cartera y mira el efectivo de Trade Republic. BIEN: es el que ves en Trade Republic y sale una sola vez. MAL: sale dos veces, o cero cuando sí tienes.",
+    "Mira el total de Inicio y actualiza los bancos. BIEN: el efectivo de Trade Republic sigue contado una vez. MAL: el total sube o baja justo en esa cantidad."
+   ],
+   "en": [
+    "Open Portfolio and look at your Trade Republic cash. RIGHT: it matches what Trade Republic shows and appears once. WRONG: it appears twice, or shows zero when you do have some.",
+    "Look at the total on Home and update your banks. RIGHT: the Trade Republic cash is still counted once. WRONG: the total goes up or down by exactly that amount."
+   ],
+   "ca": [
+    "Obre Cartera i mira l’efectiu de Trade Republic. BÉ: és el que veus a Trade Republic i surt una sola vegada. MALAMENT: surt dues vegades, o zero quan sí que en tens.",
+    "Mira el total d’Inici i actualitza els bancs. BÉ: l’efectiu de Trade Republic continua comptat una vegada. MALAMENT: el total puja o baixa justament en aquella quantitat."
+   ]
+  }
+ },
+ {
+  "v": "4.26.315",
+  "d": "2026-12-22",
+  "t": {
+   "es": "En iPad y tabletas, a toda la pantalla",
+   "en": "Full screen on iPad and tablets",
+   "ca": "A l’iPad i a les tauletes, a tota la pantalla"
+  },
+  "items": {
+   "es": [
+    "En iPad y en tabletas, Inicio, Gastos, Plan y Cartera usan todo el ancho, en vertical y en horizontal.",
+    "En Gastos, el resumen y las categorías quedan a un lado y los movimientos al otro.",
+    "Al girar la pantalla mientras apuntas un gasto no se pierde lo que llevabas escrito.",
+    "En Gastos, al filtrar mirando un mes pasado, la lista se queda en ese mes."
+   ],
+   "en": [
+    "On iPad and tablets, Home, Spending, Plan and Portfolio use the full width, upright and sideways.",
+    "In Spending, the summary and categories sit on one side and the transactions on the other.",
+    "Turning the screen while adding an expense no longer risks losing what you had typed.",
+    "In Spending, filtering while looking at a past month keeps the list on that month."
+   ],
+   "ca": [
+    "A l’iPad i a les tauletes, Inici, Despeses, Pla i Cartera fan servir tota l’amplada, en vertical i en horitzontal.",
+    "A Despeses, el resum i les categories queden a un costat i els moviments a l’altre.",
+    "En girar la pantalla mentre apuntes una despesa no es perd el que ja havies escrit.",
+    "A Despeses, en filtrar mirant un mes passat, la llista es queda en aquell mes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre la app en el iPad y pasa por Inicio, Gastos, Plan y Cartera. BIEN: llenan la pantalla en dos columnas. MAL: sigue una columna estrecha en el centro o algo sale cortado.",
+    "Pulsa el «+», escribe un importe y gira el iPad. BIEN: la pantalla se recoloca y el importe sigue. MAL: se cierra o se borra.",
+    "Abre la app en el móvil. BIEN: todo está como siempre. MAL: algo ha cambiado de sitio."
+   ],
+   "en": [
+    "Open the app on the iPad and go through Home, Spending, Plan and Portfolio. RIGHT: they fill the screen in two columns. WRONG: there is still a narrow column in the middle or something is cut off.",
+    "Tap “+”, type an amount and turn the iPad. RIGHT: the screen rearranges and the amount is still there. WRONG: it closes or is cleared.",
+    "Open the app on your phone. RIGHT: everything is as usual. WRONG: something has moved."
+   ],
+   "ca": [
+    "Obre l’app a l’iPad i passa per Inici, Despeses, Pla i Cartera. BÉ: omplen la pantalla en dues columnes. MALAMENT: encara hi ha una columna estreta al centre o alguna cosa surt tallada.",
+    "Toca el «+», escriu un import i gira l’iPad. BÉ: la pantalla es recol·loca i l’import continua. MALAMENT: es tanca o s’esborra.",
+    "Obre l’app al mòbil. BÉ: tot és com sempre. MALAMENT: alguna cosa ha canviat de lloc."
+   ]
+  }
+ },
+ {
+  "v": "4.26.314",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La app abre del color de tu tema",
+   "en": "The app opens in your theme’s colour",
+   "ca": "L’app s’obre del color del teu tema"
+  },
+  "items": {
+   "es": [
+    "Al abrir, la pantalla de carga sale del color de tu tema. En Android, también lo primero que se ve, al instalar la actualización de la app que se ofrece; la primera vez tras instalarla aún sale verde.",
+    "La ardilla lleva el complemento de la decoración de temporada que tengas puesta en Ajustes. El icono del móvil no cambia.",
+    "La ardilla va directa a su botón, sin pararse encima de Inicio, y las novedades esperan a que llegue.",
+    "En Android, con esa actualización, la app se queda en vertical en el móvil y gira en la tableta. Con el tema claro, la hora y la batería se leen bien."
+   ],
+   "en": [
+    "When you open the app, the loading screen takes your theme’s colour. On Android, so does the very first thing you see, once you install the app update you are offered; the first time after installing it, it is still green.",
+    "The squirrel wears the accessory of the seasonal decoration you have chosen in Settings. The icon on your phone does not change.",
+    "The squirrel goes straight to its button, without stopping on top of Home, and the news waits until it gets there.",
+    "On Android, with that update, the app stays upright on phones and rotates on tablets. With the light theme, the time and battery are easy to read."
+   ],
+   "ca": [
+    "En obrir, la pantalla de càrrega surt del color del teu tema. A Android, també el primer que es veu, en instal·lar l’actualització de l’app que s’ofereix; el primer cop després d’instal·lar-la encara surt verda.",
+    "L’esquirol porta el complement de la decoració de temporada que tinguis posada a Configuració. La icona del mòbil no canvia.",
+    "L’esquirol va directe al seu botó, sense aturar-se a sobre d’Inici, i les novetats esperen que hi arribi.",
+    "A Android, amb aquesta actualització, l’app es queda en vertical al mòbil i gira a la tauleta. Amb el tema clar, l’hora i la bateria es llegeixen bé."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el tema claro, cierra la app del todo y ábrela. BIEN: la carga es clara y la ardilla salta a su botón sin pararse. MAL: se ve verde u oscura en la carga, o la ardilla se queda un momento encima de Inicio.",
+    "Pon la decoración de Navidad en Ajustes, cierra la app y ábrela. BIEN: la ardilla lleva el gorro todo el camino y en su botón. MAL: el gorro se despega, se pierde o tarda en salir.",
+    "En Android, con la actualización instalada, abre la app dos veces. BIEN: la segunda sale del color de tu tema desde el principio y, en el móvil, no gira al tumbarlo. MAL: sigue saliendo verde con otro tema, o gira."
+   ],
+   "en": [
+    "With the light theme, close the app completely and open it. RIGHT: the loading screen is light and the squirrel jumps to its button without stopping. WRONG: the loading screen is green or dark, or the squirrel stays on top of Home for a moment.",
+    "Choose the Christmas decoration in Settings, close the app and open it. RIGHT: the squirrel wears the hat all the way and on its button. WRONG: the hat comes off, disappears or shows up late.",
+    "On Android, with the update installed, open the app twice. RIGHT: the second time it takes your theme’s colour from the start and, on a phone, it does not rotate. WRONG: it is still green with another theme, or it rotates."
+   ],
+   "ca": [
+    "Amb el tema clar, tanca l’app del tot i obre-la. BÉ: la càrrega és clara i l’esquirol salta al seu botó sense aturar-se. MALAMENT: la càrrega es veu verda o fosca, o l’esquirol es queda un moment a sobre d’Inici.",
+    "Posa la decoració de Nadal a Configuració, tanca l’app i obre-la. BÉ: l’esquirol porta el barret tot el camí i al seu botó. MALAMENT: el barret es desenganxa, es perd o triga a sortir.",
+    "A Android, amb l’actualització instal·lada, obre l’app dues vegades. BÉ: la segona surt del color del teu tema des del principi i, al mòbil, no gira en tombar-lo. MALAMENT: continua sortint verda amb un altre tema, o gira."
+   ]
+  }
+ },
+ {
+  "v": "4.26.313",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Icono nuevo y una ardilla que saluda al abrir",
+   "en": "A new icon and a squirrel that greets you",
+   "ca": "Icona nova i un esquirol que saluda en obrir"
+  },
+  "items": {
+   "es": [
+    "La app estrena icono: una ardilla. En el móvil cambia al instalar la actualización de la app que se ofrece.",
+    "Al abrir, la ardilla sale de un salto por detrás de «Fuvy» y, al entrar en Inicio, da una voltereta hasta su botón.",
+    "En Inicio, el botón de la ardilla abre «Pregúntame» en lugar de la «?».",
+    "La pantalla de carga es oscura con todos los temas: se acabó el destello blanco al abrir."
+   ],
+   "en": [
+    "The app has a new icon: a squirrel. On your phone it changes when you install the app update you are offered.",
+    "When you open the app, the squirrel jumps out from behind “Fuvy” and, once you are on Home, somersaults to its button.",
+    "On Home, the squirrel button opens “Ask me” instead of the “?”.",
+    "The loading screen is dark with every theme: no more white flash when opening."
+   ],
+   "ca": [
+    "L’app estrena icona: un esquirol. Al mòbil canvia en instal·lar l’actualització de l’app que s’ofereix.",
+    "En obrir, l’esquirol surt d’un salt per darrere de «Fuvy» i, en entrar a Inici, fa una tombarella fins al seu botó.",
+    "A Inici, el botó de l’esquirol obre «Pregunta’m» en lloc de la «?».",
+    "La pantalla de càrrega és fosca amb tots els temes: s’ha acabat el centelleig blanc en obrir."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo y ábrela. BIEN: la ardilla sale por detrás de «Fuvy» y acaba en su botón de Inicio. MAL: no sale, se ven dos o se queda encima de un texto.",
+    "Toca la ardilla de Inicio. BIEN: se abre «Pregúntame». MAL: no pasa nada o sigue la «?».",
+    "Abre la app con el tema claro. BIEN: la carga es oscura, sin destello blanco. MAL: se ve blanco un momento."
+   ],
+   "en": [
+    "Close the app completely and open it. RIGHT: the squirrel comes out from behind “Fuvy” and ends on its Home button. WRONG: it does not appear, there are two or it stays on top of some text.",
+    "Tap the squirrel on Home. RIGHT: “Ask me” opens. WRONG: nothing happens or the “?” is still there.",
+    "Open the app with the light theme. RIGHT: the loading screen is dark, with no white flash. WRONG: you see white for a moment."
+   ],
+   "ca": [
+    "Tanca l’app del tot i obre-la. BÉ: l’esquirol surt per darrere de «Fuvy» i acaba al seu botó d’Inici. MALAMENT: no surt, se’n veuen dos o es queda sobre un text.",
+    "Toca l’esquirol d’Inici. BÉ: s’obre «Pregunta’m». MALAMENT: no passa res o encara hi ha la «?».",
+    "Obre l’app amb el tema clar. BÉ: la càrrega és fosca, sense cap centelleig blanc. MALAMENT: es veu blanc un moment."
+   ]
+  }
+ },
+ {
+  "v": "4.26.312",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Inicio explica un total en negativo y avisa si falta un saldo",
+   "en": "Home explains a negative total and says when a balance is missing",
+   "ca": "Inici explica un total en negatiu i avisa si falta un saldo"
+  },
+  "items": {
+   "es": [
+    "Si el total de Inicio sale en negativo, debajo se ve la cuenta: lo que hay en cuentas menos lo que se debe. Desde ahí se puede añadir el piso o el coche.",
+    "Si aún no ha llegado el saldo de un banco, Inicio, Cartera, Plan y el hogar lo dicen en vez de contarlo como cero.",
+    "Toca el total de Inicio para tapar los importes y vuelve a tocarlo para verlos. El ojo está ahora en Ajustes, junto al buscador.",
+    "Lo gastado es la misma cifra en Gastos y en el Plan también cuando entra dinero en otro banco o la nómina se retrasa. Una devolución de Hacienda, un recibo devuelto o una fianza ya no lo bajan.",
+    "En Tus recibos, el mes que acompaña al día es el del cargo.",
+    "En Novedades, la ✕ para cerrar está siempre a la vista."
+   ],
+   "en": [
+    "If your Home total is negative, the sum is shown below it: what is in your accounts minus what you owe. From there you can add your home or your car.",
+    "If a bank’s balance has not arrived yet, Home, Portfolio, Plan and the household say so instead of counting it as zero.",
+    "Tap the Home total to hide the amounts, and tap it again to show them. The eye is now in Settings, next to the search box.",
+    "What you have spent is the same figure in Spending and in Plan, also when money comes into another bank or your salary is late. A tax refund, a returned bill or a deposit paid back no longer lowers it.",
+    "In Your bills, the month next to the day is the month of the charge.",
+    "In What’s new, the ✕ to close is always in view."
+   ],
+   "ca": [
+    "Si el total d’Inici surt en negatiu, a sota es veu el compte: el que hi ha als comptes menys el que es deu. Des d’allà es pot afegir el pis o el cotxe.",
+    "Si encara no ha arribat el saldo d’un banc, Inici, Cartera, Pla i la llar ho diuen en lloc de comptar-lo com a zero.",
+    "Toca el total d’Inici per tapar els imports i torna’l a tocar per veure’ls. L’ull és ara als ajustos, al costat del cercador.",
+    "El que has gastat és la mateixa xifra a Despeses i al Pla també quan entren diners en un altre banc o la nòmina es retarda. Una devolució d’Hisenda, un rebut retornat o una fiança ja no ho abaixen.",
+    "A Els teus rebuts, el mes que acompanya el dia és el del càrrec.",
+    "A Novetats, la ✕ per tancar és sempre a la vista."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca el total en Inicio. BIEN: los importes se tapan y pone «Toca para verlos»; al tocar otra vez, vuelven. MAL: no pasa nada.",
+    "Mira el total de Inicio si es negativo. BIEN: debajo sale «Cuentas … − deudas …». MAL: no dice por qué.",
+    "Mira lo gastado en Gastos (sin la vista de balance) y en Plan > Tus recibos > «i». BIEN: es la misma cifra. MAL: no coincide."
+   ],
+   "en": [
+    "Tap the total on Home. RIGHT: the amounts are hidden and it says “Tap to show”; tapping again brings them back. WRONG: nothing happens.",
+    "Look at the Home total if it is negative. RIGHT: below it says accounts minus debts. WRONG: it does not say why.",
+    "Check what you have spent in Spending (not in balance view) and in Plan > Your bills > “i”. RIGHT: the same figure. WRONG: they differ."
+   ],
+   "ca": [
+    "Toca el total a Inici. BÉ: els imports es tapen i posa «Toca per veure’ls»; en tornar a tocar, tornen. MALAMENT: no passa res.",
+    "Mira el total d’Inici si és negatiu. BÉ: a sota surt «Comptes … − deutes …». MALAMENT: no diu per què.",
+    "Mira el que has gastat a Despeses (sense la vista de balanç) i a Pla > Els teus rebuts > «i». BÉ: és la mateixa xifra. MALAMENT: no coincideix."
+   ]
+  }
+ },
+ {
+  "v": "4.26.311",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Lo gastado es la misma cifra en Gastos y en el Plan",
+   "en": "What you have spent is the same figure in Spending and in Plan",
+   "ca": "El que has gastat és la mateixa xifra a Despeses i al Pla"
+  },
+  "items": {
+   "es": [
+    "Lo gastado es una sola cifra en Gastos, en el Plan y en el resumen del mes, también con «Mi ciclo». Si te devuelven una compra, baja; el resto del dinero que entra se ve aparte.",
+    "Si en casa entran dos nóminas con pocos días de diferencia, las dos cuentan en el mismo ciclo.",
+    "En el Plan, la cuota pagada de una deuda cuenta lo que se cobró (si el cobro fue muy distinto, enlázalo a su cuota), y «Ya pagados» separa los recibos de las cuotas.",
+    "En Tus recibos, «Lo que entra» se ve siempre, con un hueco para añadir la nómina si aún no está.",
+    "Al añadir una cuenta a mano salen todos los bancos; los que ya tienes aparecen marcados.",
+    "Más tiendas de ropa se reconocen solas en las compras nuevas."
+   ],
+   "en": [
+    "What you have spent is one single figure in Spending, Plan and the monthly summary, also with “My cycle”. A refunded purchase lowers it; any other money coming in is shown separately.",
+    "If two paychecks arrive a few days apart, both count in the same cycle.",
+    "In Plan, a paid debt instalment counts what was charged (if the charge was very different, link it to its instalment), and “Already paid” separates bills from instalments.",
+    "In Your bills, “What comes in” is always visible, with a spot to add your paycheck if it is not there yet.",
+    "When you add an account by hand, every bank is listed; the ones you already have are marked.",
+    "More clothing shops are recognised automatically in new purchases."
+   ],
+   "ca": [
+    "El que has gastat és una sola xifra a Despeses, al Pla i al resum del mes, també amb «El meu cicle». Si et tornen una compra, baixa; la resta dels diners que entren es veu a part.",
+    "Si a casa entren dues nòmines amb pocs dies de diferència, totes dues compten en el mateix cicle.",
+    "Al Pla, la quota pagada d’un deute compta el que s’ha cobrat (si el cobrament va ser molt diferent, enllaça’l a la seva quota), i «Ja pagats» separa els rebuts de les quotes.",
+    "A Els teus rebuts, «El que entra» es veu sempre, amb un espai per afegir la nòmina si encara no hi és.",
+    "En afegir un compte a mà surten tots els bancs; els que ja tens apareixen marcats.",
+    "Més botigues de roba es reconeixen soles a les compres noves."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira lo gastado en Gastos (sin la vista de balance) y en Plan > Tus recibos > «i». BIEN: es la misma cifra. MAL: no coincide.",
+    "Plan > Tus recibos. BIEN: se ve «Lo que entra» aunque no haya nada puesto. MAL: la sección no sale.",
+    "Cartera > Añadir cuenta manual. BIEN: salen todos los bancos y los que ya tienes van marcados. MAL: falta alguno."
+   ],
+   "en": [
+    "Check what you have spent in Spending (not in balance view) and in Plan > Your bills > “i”. RIGHT: the same figure. WRONG: they differ.",
+    "Plan > Your bills. RIGHT: “What comes in” shows even when it is empty. WRONG: the section is missing.",
+    "Portfolio > Add manual account. RIGHT: every bank is listed and the ones you have are marked. WRONG: one is missing."
+   ],
+   "ca": [
+    "Mira el que has gastat a Despeses (sense la vista de balanç) i a Pla > Els teus rebuts > «i». BÉ: és la mateixa xifra. MALAMENT: no coincideix.",
+    "Pla > Els teus rebuts. BÉ: es veu «El que entra» encara que no hi hagi res. MALAMENT: la secció no surt.",
+    "Cartera > Afegir compte manual. BÉ: surten tots els bancs i els que ja tens van marcats. MALAMENT: en falta algun."
+   ]
+  }
+ },
+ {
   "v": "4.26.310",
   "d": "2026-12-21",
   "t": {

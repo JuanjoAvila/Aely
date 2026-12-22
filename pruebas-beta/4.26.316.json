@@ -1,0 +1,25 @@
+{
+  "que": "El efectivo de Trade Republic cuenta una sola vez, llegue por el banco o por el bróker",
+  "e2e": [
+    "tr-efectivo-total",
+    "tr-renovar-relee",
+    "conexiones-origen",
+    "mis-bancos-d1",
+    "bancos-descarga-incompleta",
+    "fin27-balance-reanchor",
+    "bank-callback-msg"
+  ],
+  "node": [
+    "tr-open-banking",
+    "fin27-balance-reanchor",
+    "mis-bancos-saldo",
+    "saldos-sin-leer",
+    "pro03-receipt-eve-forecast",
+    "recibos-manual-pausa",
+    "sync-manual-un-aviso",
+    "valor-con-marca",
+    "ios-nativa",
+    "auth-disposal",
+    "auth-disposal-fit"
+  ]
+}

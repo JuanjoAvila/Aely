@@ -139,10 +139,25 @@ test("P6 con reduced-motion: el valor final, directo y sin animar", async ({ pag
   await page.emulateMedia({ reducedMotion: "reduce" });
   await inicio(page, { history: [100, 200], budget: 500, expenses: [{ id: "e1", date: "2026-09-09T12:00:00.000Z", amount: 100, merchant: "Super", category: "super" }] });
   // Mismo alcance que el caso animado: el selector debe seguir perteneciendo a Inicio.
-  const anillo = page.locator(".v4-screen:has(.v4-inicio-head) .v4-budget svg circle").last();
+  const selector = ".v4-screen:has(.v4-inicio-head) .v4-budget svg circle";
+  const anillo = page.locator(selector).last();
   await expect(anillo).toHaveAttribute("stroke-dasharray","20 100");
-  expect(await anillo.evaluate(el=>getComputedStyle(el).animationName)).toBe("none");
-  expect(await anillo.evaluate(el=>parseFloat(getComputedStyle(el).strokeDasharray))).toBe(20);
+  // El arranque puede sustituir el SVG. Buscar el último círculo y leer los dos
+  // estilos en el mismo turno: un círculo retirado devuelve cadenas vacías.
+  const compruebaTrazo = async () => {
+    const trazo = await page.evaluate((sel) => {
+      const circulos = document.querySelectorAll(sel);
+      const el = circulos[circulos.length - 1];
+      const css = getComputedStyle(el);
+      return { atributo: el.getAttribute("stroke-dasharray"), animacion: css.animationName, valor: parseFloat(css.strokeDasharray) };
+    }, selector);
+    expect(trazo.atributo).toBe("20 100");
+    expect(trazo.animacion).toBe("none");
+    expect(trazo.valor).toBe(20);
+  };
+  await compruebaTrazo();
+  await expect(page.locator("#mc-load")).toHaveCount(0);
+  await compruebaTrazo();
 });
 
 /* P14 — NO SE APLICA, y aquí queda por qué, medido (9/9).

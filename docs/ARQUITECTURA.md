@@ -66,6 +66,14 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
 
 Candidata de entrada propia: writer singular setIncomeOwnTransfer en CLOUD_WRITES, CAS/ACK por fila y resultado parcial en operación secuencial. No incorpora marcas a source ni cambia schema; inversa individual. [Contrato y concurrencia](briefs/own-transfer-income-manual.md).
 
+## Saldos sin leer: `obSinSaldo`, `cuentaSinLeer` y `saldosSinLeer` (4.26.312, 22/12/2026)
+
+- **El problema**: una cuenta recién conectada llega sin saldo y su `value` es 0. Restarle los gastos y los recibos del mes daba miles de euros en negativo con aspecto de dato bueno.
+- **`cuentaSinLeer(a)`** (`00-core.js`): conectada y sin ninguna huella de lectura. Vale 0 en las sumas, no se le resta nada y en pantalla es «—». Una cuenta leída alguna vez, aunque su saldo sea viejo, no entra aquí.
+- **`state.obSinSaldo`** (`08-motor-bank.js`): las cuentas que el banco anunció sin saldo y la app aún no ha creado, como `{aspsp,ent,key}` y sin importes. Se rehace en cada lectura, viaja en la copia y en la fusión entre móviles la decide `obAccounts`.
+- **`saldosSinLeer(state)`** junta las dos cosas por banco y es la única fuente de «Falta el saldo de X». `ningunSaldoLeido(state)`: no hay ni un saldo conocido, y entonces el total es «—», también con deudas o inversiones.
+- **En `totals`** (`11-app-main.js`), un banco con una cuenta sin leer no aparece en `bankBal`, `projectedByBank` ni `minByBank`: quien pregunta por él encuentra que no hay dato, no un 0. Así «¿Te llega?» puede decir «—», o lo que falta en otro banco que sí se conoce.
+
 ## Mis bancos: pantalla hija y vuelta al origen (ronda R2 de bancos, 18/11/2026; entrada de antes desde el 19/11)
 
 - `BankPanel` (10) es un `.settings-push.v4-banks-push` que monta **App** (11), no Ajustes: entra por la derecha, sale con ‹, atrás o arrastre (`useEdgePageClose` con `opaca`: sale solo con `transform`, sin fundido, para que no se lea Ajustes a través).
@@ -147,7 +155,8 @@ el orden devuelto por jsonb no cambia el consentimiento. La evidencia por ISIN e
 nueve alfanuméricos y un dígito de control ISO 6166 válido; un código mal formado o con control
 incorrecto aislado no acredita destino semántico.
 Solo los IDs cuya categoría cambia por este plan omiten la compra virtual del sync; la ruta
-legacy conserva sus efectos. El puente sigue aportando posiciones/cash; OB, los movimientos.
+legacy conserva sus efectos. El puente sigue aportando posiciones/cash; OB, los movimientos y, si
+el puente no ha leído el efectivo en 30 días, también el efectivo.
 
 El plazo de 10 s en Gastos retira la confirmación local, pero no puede deshacer un UPDATE ya
 enviado. Si termina tarde, la siguiente lectura de gastos vuelve a leer la nube y converge,
@@ -378,9 +387,10 @@ su propia compensación anterior. El cliente nuevo no puede impedir esa escritur
 que el móvil antiguo respete la marca de origen; conservar campos desconocidos no actualiza
 su lógica de reanudación. Esta protección exige reanudar desde un cliente actualizado y no
 repara datos que otro cliente ya haya escrito.
-TR manual sin puente sí puede
-ser elegible. El calendario compara días de Madrid; si el motor local está en otro día, falla
-prudente. `_savedAt` usa el reloj existente: no garantiza distinguir un cliente antiguo con
+TR manual sí puede ser elegible
+si el puente no ha leído en 30 días, aunque su baldosa esté tocada. El calendario compara días de
+Madrid; si el motor local está en otro día, falla prudente. `_savedAt` usa el reloj existente: no
+garantiza distinguir un cliente antiguo con
 timestamp exactamente coincidente o reloj revertido. Si un cliente elimina también la marca
 de origen del recibo, su estado resulta indistinguible del legado y rige la vía de base: la
 protección ante pérdida de prueba presupone que se conservan los campos desconocidos del
@@ -444,8 +454,8 @@ prueba trae el día, no la hora). `saldoLeidoDelBanco` da la lectura de cada cue
 queda con la MÁS VIEJA (una cuenta sin lectura → no se afirma nada). Fuentes de lectura: Open
 Banking (cuenta re-anclada por la sincronización + `obBalAt` de ese banco; `lastBankSync` no vale,
 se sella aunque el banco no diera saldo), el puente de Trade Republic (`applyTrCash` sella
-`saldoLeidoAt` en la cuenta; antes del sello, `lastTrSync`), el saldo corregido a mano (también
-sella `saldoLeidoAt`) y `balanceAt` de una cuenta adoptada. `bankTx` no es lectura. Sin lectura posterior, un aviso de Wallet o un BOOK sin fila siguen restando (lo fija
+`saldoLeidoAt` en la cuenta; sin ese sello, la hora del efectivo, `lastTrCash`), el saldo corregido a
+mano (también sella `saldoLeidoAt`) y `balanceAt` de una cuenta adoptada. `bankTx` no es lectura. Sin lectura posterior, un aviso de Wallet o un BOOK sin fila siguen restando (lo fija
 `fixed-ispaidin`) y la hoja los enseña en su fila «Pagado, aún sin restar del saldo».
 `saldoLeidoAt` viaja en la cuenta dentro de `app_state` (sin servidor); un cliente viejo lo ignora. Lo de hoy o vencido
 sin cobro es un cargo de HOY (decisión del dueño, 28/10/2026). Una frescura con una conexión
@@ -919,6 +929,9 @@ llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fil
 La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
 «Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
 conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/conversor.js` → `public/conversor.js`).
+Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
+usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
+Desde la 4.26.317, también las copias automáticas (`AutoBackupsPanel` → `src/lazy/copias.js` → `public/copias.js`).
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.
@@ -1028,8 +1041,10 @@ ventana, `bank-sync` lee además lo que falta, con estas reglas (`bank-sync/dema
   `back.html?confirm=` en la APK). `bank-confirm` (JWT) lo pasa a `active` solo si el enlace es
   del usuario que llama, dentro de la hora siguiente a emitir el state y sobre la misma
   generación. `bank-sync` solo lee `active`, así que hasta entonces no se descarga nada. Sin
-  `.c` todo sigue como antes. Las piezas de cliente (`back.html` y la vuelta en
-  `11-app-main.js`) están descritas en `docs/SETUP-SUPABASE.md` y aún no existen.
+  `.c` todo sigue como antes. En el cliente son `back.html` y `vueltaBancoConfirma`
+  (`11-app-main.js`), que solo confirma si este móvil salió a conectar. Repetir la vuelta del
+  banco no da falsa alarma (22/12/2026): del último token aceptado queda en el móvil su huella
+  (`mc_bk_hecho`), y con ella la vuelta repetida ni avisa ni llama al servidor.
 - Un cliente que no manda `recoverGaps` recibe solo la ventana; con hueco, su `last_sync` no sube
   para no quemar el tramo que un cliente nuevo sí puede guardar.
 - **Acuse (12/10).** El cursor se escribía al leer del banco, antes de que el móvil tuviera las
@@ -1294,12 +1309,56 @@ mismo hilo, así que mientras dura ese render la cortina no puede levantarse, y 
 Antes dependía de los huecos libres: medido con la CPU ×6, en la mitad de los arranques se entraba
 con 3 de 4 montadas y la que faltaba caía a la vista. Si la cortina ya no está
 (candado, alta), ese efecto no hace nada y sigue mandando el reparto en huecos libres.
-La animación del splash (tarjeta, dibujo y un halo que respira) es CSS puro y solo anima
-`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Las
-entradas van con `animation-fill-mode:backwards`; con `both`, la animación terminada seguía
-mandando sobre el estilo en línea con que el vigilante desvanece la marca al salir. Dentro de la
-APK el script del `<head>` marca `html[data-mc-nativo]` y el primer frame web arranca con el
-color del splash nativo (`colorPrimary`), fundiéndose al del tema.
+El splash es la ardilla saliendo de un salto por detrás de «Fuvy»: el trazo va dentro del HTML,
+sus dos capas son ficheros (`ardilla-cuerpo.webp` y `ardilla-cola.webp`) y un guion pegado a `#mc-load`,
+antes de los scripts pesados, la mueve con `Element.animate`. Solo
+`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Sin JS o
+con «reducir movimiento» ya está puesta y quieta. En la app de iPhone la página no se ve hasta después de
+montar React: allí espera escondida y salta en el tercer fotograma desde el primer hijo de `#root`. Si la cortina
+se levanta antes de que salte, no la espera: ella se va con la palabra sin saltar.
+Si va por el aire al ir a levantarse la cortina, se pregunta a `mcArdilla.puede` (`public/ardilla.js`, que la carga
+pide aparte) si la espera su botón: con él a la vista, la carga aguanta entera, palabra incluida, hasta que ella
+aterriza (0,66 s como mucho; en la app de iPhone es lo normal, porque allí salta más tarde), y mientras tanto Inicio ya
+se puede tocar. En el suelo, la figura sale de `#mc-load` a `<body>` y se le ofrece a `mcArdilla.vuela`: da una
+voltereta hasta ese botón, que lleva la misma figura
+(`ArdillaBoton`, 16-help-assistant.js), y luego gesticula allí (`mcArdilla.vive`). Si no hay voltereta (candado,
+bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto.
+
+**El color de la carga es el del tema (22/12/2026, #1185).** El script del `<head>` pone `data-theme` antes de que
+se pinte nada, y la cortina usa su `--bg`: antes era verde oscura en todos y en claro se pasaba de casi negro a
+blanco al abrir. También marca `html.mc-cargando`, que deja la página lisa, sin los brillos del tema, hasta que el
+vigilante empieza a levantar la cortina. En claro la ardilla es verde oscura: son otros dos ficheros
+(`ardilla-cuerpo-oscura.webp` y `ardilla-cola-oscura.webp`), no un filtro, que teñiría también lo que lleve puesto,
+y se aclara al llegar porque la de su botón es blanca. Si la nube trae otro tema con la carga puesta, `applyTheme`
+la cambia con `mcViste`. En la app de Android, lo que se ve antes de la web es de ese mismo color desde la APK 73:
+se lo dice `applyTheme` ([cómo](SETUP-ANDROID.md#abrir-del-color-del-tema-y-giro-de-la-pantalla-necesita-apk-73-1185)).
+En iPhone sigue siendo verde oscuro.
+
+Con «Decoración de temporada» ella lleva además el complemento de la elegida, igual en la carga, por el aire y en su
+botón. Es `.ard-comp`, dentro de `.ard-salto`: se mueve con el cuerpo sin que el motor sepa que existe. Va como fondo de
+CSS colgado de `html[data-season]`, no como `<img>`: sin temporada no hay caja ni descarga, y cambiarla en Ajustes la
+cambia al momento. El script del `<head>` pone `data-season` con la regla de `applySeason`; la carga espera ese fichero
+dentro del mismo tope que sus capas y, si no llega, sale sin él y así se queda hasta su botón. La caja del complemento
+tiene los mismos lados y los mismos pies que la del cuerpo: con otra, el navegador las redondea distinto y asoma una raya
+de fondo entre los dos. Los ocho ficheros los saca `scripts/ardilla-temporadas.mjs`, con lo que va detrás de ella ya
+recortado por su silueta, y los guarda el service worker.
+
+**Con la ardilla en el aire no entra nada pesado (22/12/2026).** Mientras vuela a su botón la app acaba de
+montarse, y justo entonces caían «Novedades», las notas, lo que se deja para un hueco libre y la respuesta de la
+nube: con la CPU ×4 la hoja salía unos 700 ms antes de que ella se posara, y si la nube tardaba se abría detrás
+de la cortina, le tapaba el botón y no había voltereta. `window.__mcVuelo` dice dónde está (sin definir con la
+cortina puesta, 1 desde que se levanta, 2 posada o sin voltereta) y `mc-posada` avisa de que ya está. En
+`00-core.js`, `mcAlPosarse` y `mcEnTierra` esperan a ese aviso; la nube y las notas se piden igual de pronto, y es
+su respuesta la que espera, también el acuse de lo que se sube: las notas llegan como texto y se leen y comprueban con ella posada, y «Novedades» sale ya
+con ellas (o a los 1,5 s, si no llegan). Sin ardilla, con «reducir movimiento» o con candado el aviso sale al irse la
+cortina; si ella no aterriza, a los 3,5 s.
+
+En ese tramo React no repinta nada, tampoco Inicio: sus tarjetas, la gráfica, el anillo y las barras de las metas son
+animaciones CSS que esperan paradas en su primer fotograma detrás de la cortina y arrancan al abrirse (`mcl-abre`, en
+shell.html); la cuenta del patrimonio y el globito, al posarse ella. La cortina se levanta en la primera vuelta del
+vigilante que llega a su hora, señal de que el hilo ya está libre (diez vueltas de espera como mucho), y no empieza a
+abrirse hasta que ella se agacha (600 ms como mucho), aunque deja pasar los toques desde el primer momento. Lo
+comprueba `e2e/ardilla-novedades.spec.mjs`.
 
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se
@@ -1318,7 +1377,7 @@ vigila que el trabajo no crezca con el histórico; esto vigila lo que hay que ba
 
 ### Consulta de copias (OPS-02, publicada4.26.56)
 
-`AutoBackupsPanel` valida la copia y la mantiene en su estado React propio. El visor compara
+`CopiasHoja` (`src/lazy/copias.js`, tras la puerta `AutoBackupsPanel`) valida la copia y la mantiene en su estado React propio. El visor compara
 UUID/campos e importes guardados con la cartera actual y pagina los registros. No llama al
 `set` de App, `mcSaveRaw` ni a escritores cloud; el pull ordinario de App continúa sobre la
 cartera activa, sin mezclar la copia. Legado/UUID repetidos de la cartera actual quedan sin
@@ -1452,9 +1511,20 @@ llegaría a casar ningún recibo sin subir movimientos a la nube.
 
 El sincronizador general también consulta el puente nativo de Trade Republic cuando existe. Su
 `availableCash` y la tarjeta específica de TR pasan por el mismo reanclaje (`applyTrCash`), para
-que dos botones equivalentes no dejen saldos distintos. En enlaces Open Banking multicuenta, los
-movimientos se leen desde cada `accounts[].transactions`; el bloque superior es solo la copia
-retrocompatible de la primera cuenta y no se suma dos veces.
+que dos botones equivalentes no dejen saldos distintos, y los dos sellan `lastTrSync` (posiciones) y
+`lastTrCash` (efectivo, también si es 0). El puente puede traer posiciones sin efectivo: entonces
+`lastTrCash` no se renueva y, si no existía, queda en 0 = «no lo trae». Un estado anterior sin ese campo
+usa `lastTrSync` hasta su primera lectura. Al juntar dos móviles queda la lectura más reciente. Con TR también
+por Open Banking, su efectivo lo da uno solo (`saldoLoMandaPuenteNativo`, 08): el puente, si está
+encendido (baldosa tocada o posición de TR) y ha leído el efectivo hace menos de 30 días; si no, el banco;
+y si tampoco él lo da, ese saldo falta (`saldosSinLeer`) y se enseña «—», no 0. Encendido
+sin haber leído (iPhone, web, Android sin conectar) no manda: hasta el 22/12/2026 sí, el saldo del banco
+se tiraba y el efectivo contaba 0. Cuando entra el efectivo del puente, las cuentas de TR salen de
+`obAccounts`, y un permiso caducado no las conserva si ese dinero ya está en su cuenta: sumaba dos
+veces. Un saldo del puente de hace un día o más no es «al día»: Conexiones y el resultado de sincronizar
+dicen de cuándo es (`lecturaVieja`). En enlaces Open Banking multicuenta, los movimientos se leen
+desde cada `accounts[].transactions`; el bloque superior es solo la copia retrocompatible de la
+primera cuenta y no se suma dos veces.
 
 Un fallo pasajero no equivale a un permiso caducado. Open Banking solo pone el enlace en
 `expired` ante un código de sesión terminada de Enable Banking (`EXPIRED_SESSION`,
@@ -1818,6 +1888,8 @@ Como es código común, el bloque de guardado forma parte del alcance de revisi�
 **Envío a la nube solo con cambio de estado (4.26.172).** El efecto que decide qué estado subir apunta `cloudUploadState` solo si el estado del render es otro que el del último efecto (`cloudEffectState.current!==state`) y no es un cambio de solo metadatos de Metas. Antes, `goalSyncMetadataOnly(Y,Y)` daba false con el mismo estado, y el primer re-render tras un ACK (un desliz entre pestañas, la barra al hacer scroll) contaba como edición: un `pushState`, otro ACK con un `_goalSync` nuevo y un repintado de las cuatro pestañas por cada gesto, desde la beta 141. Y el host de scroll (`.page.page-scroll-host`) lleva `touch-action:pan-y`, el mismo valor que `.page`: al quitarse y ponerse en cada desliz, el cambio de valor obligaba a Chromium a recalcular el subárbol entero de la página (unos 7.100 nodos con Gastos bajado).
 
 Se conserva lo demás: una escritura como mucho cada 400 ms, volcado inmediato en `pagehide` y al pasar a oculto, guardado partido (`micartera_v3`, `micartera_v3_exp` y `micartera_v3_balhist`), ninguna escritura al montar ni cuando un updater devuelve el mismo estado, y las salvaguardas del modo pruebas (`mcSkipPersist`, `mcRecargarSinVolcar`). Límite: una escritura pedida y aún no pintada cuando llega `pagehide` no se vuelca; antes tampoco estaba garantizado, salvo cuando React la calculaba por adelantado.
+
+**Cuando el histórico no cabe (22/12/2026).** Si la escritura de `_exp` falla por falta de sitio, `store.set` la deja en `_mem` y los guardados siguientes llegan con `expenses:false`, porque los gastos no han vuelto a cambiar: el apunte se perdía al cerrar la app. Mientras la marca siga en `_mem`, `mcSaveRaw` lo reintenta en cada guardado con los gastos del estado y devuelve si están en disco. `writeNow` avisa una vez por apertura y nunca al esconder la app. Sin un fallo antes, el histórico se sigue escribiendo solo cuando cambian los gastos.
 
 El historial por cuenta se guarda separado porque sus400 cierres no deben reescribirse al cambiar otro dato. `mcSaveRaw` conserva la referencia y el contenido de la última foto; una referencia nueva con el mismo contenido no escribe `_balhist` otra vez. La partición lleva `{schema:1,revision,history}`. Mientras falla esa escritura, la clave principal conserva la foto y `_balHistoryRevision`; si falla limpiar la principal después de guardar la partición, `mcLoadRaw` elige la revisión durable más reciente. No se borra la única copia cuando una escritura falla. El mismo contrato usa `micartera_sandbox_balhist` en modo pruebas y su reset no toca la partición real. Esta arquitectura llega con Inicio v4.2 (PR204) y está integrada en la candidata 4.26.121; publicación en beta y aceptación móvil pendientes.
 

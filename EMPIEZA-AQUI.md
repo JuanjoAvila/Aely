@@ -158,9 +158,12 @@ tus arreglos ya pueden estar hechos, y tu bump de versión le BAJARÍA la versi�
    Es la excepción por diseño («no hay código publicable sin subir VERSION»), no es tu commit.
 5. **En un portátil no se ven los problemas de rendimiento del móvil.** Cero tareas largas hasta
    estrangular la CPU x6 por CDP. Método completo y trampas en `AGENTS.md` §7 y §7 bis.
-6. **En `beta` los tests se recortan.** Un `e2e/*.spec.mjs` nuevo va a `E2E_MAP` o `CROSSCUTTING`
-   en `scripts/relevant-tests.mjs`; un unitario, a `steps` en `run-tests.mjs`. Si te olvidas, el
-   CI aborta (no se duerme). Promote y `main` siguen corriendo la suite entera.
+6. **Antes de `beta` corre muy poco** (orden de Juanjo, 22/12/2026: menos de 10 minutos): sintaxis y
+   build, un paquete fijo de datos y dinero y las pruebas que TÚ escribes en
+   `pruebas-beta/<VERSION>.json`. Sin esa lista el push sale rojo (`npm run beta:lista` la comprueba).
+   La suite entera se lanza aparte, a mano. Un `e2e/*.spec.mjs` nuevo va además a `E2E_MAP` o `CROSSCUTTING`
+   en `scripts/relevant-tests.mjs`, y un unitario a `steps` en `run-tests.mjs`: si te olvidas, la
+   suite entera sale roja. Promote y `main` siguen exigiendo la suite entera.
    ⚠ El guardián caza el spec **huérfano**, no el **mal colgado**: si `gastos-cajones` se pone
    bajo otro módulo, `beta` sale verde sin abrir Gastos. Un verde en `beta` no pesa lo mismo
    que un verde en `main`.
@@ -189,7 +192,8 @@ Circuito corto y trampas: **[`docs/RELEASE.md`](docs/RELEASE.md)**. Resumen:
 
 | Quieres… | Haces |
 |---|---|
-| Que lo pruebe él en su móvil | push a `beta` → el workflow publica el bundle en la release `beta` |
+| Que lo pruebe él en su móvil | `pruebas-beta/<VERSION>.json` + push a `beta` → si salen verdes, el workflow publica el bundle en la release `beta` |
+| La suite entera | Actions → «Publicar BETA» → Run workflow sobre la rama `beta` |
 | Subirlo a producción | workflow «Promocionar beta a producción» (`gh workflow run promote-beta.yml -f confirmar=SUBIR`) |
 | Cambiar algo NATIVO (iconos, Java, permisos) o APK alineada | **`npm run release:apk`** (WEBDEBUG off, firma, release GitHub, `apk.json` real) |
 

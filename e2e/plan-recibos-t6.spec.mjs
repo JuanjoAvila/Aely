@@ -67,6 +67,9 @@ test("mes cerrado: cifra, comparación y detalle en una línea; la × lo pliega 
   const linea = card.getByTestId("plan-cerrado-linea"), vs = card.getByTestId("plan-cerrado-vs");
   await expect(linea).toHaveText(await eurDe(page, 62.99) + " en recibos");
   await expect(vs).toHaveText("−" + await eurDe(page, 40) + " vs. sep");
+  // Una página premontada ya tiene contenido mientras se mueve el carrusel.
+  // Medir la tarjeta al quedar en su posición final, sin redondear las dianas.
+  await expect(page.locator(".track.scroll-host-park .page-scroll-host").getByTestId("plan-cerrado")).toBeVisible();
   // (revisión) Cada renglón en una sola línea a 393 px.
   for (const l of [linea, vs]) {
     const alto = await l.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight || "18"));

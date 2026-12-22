@@ -173,7 +173,7 @@ async function dosDeudasJuntas(cancelarSegunda){
   h.React.createElement=(type,props,...children)=>({type,props:props||{},children});
   h.React.useId=()=>"persona-test";h.ReactDOM.createPortal=x=>x;
   vm.createContext(h);vm.runInContext(source,h);
-  vm.runInContext(tramo('\nconst PE_VIAS=','\nfunction peViaTxt(')+tramo('\nfunction PersonaSheet(','\n/* Hoja «¿Te llega?»')+tramo('\nfunction rp4Raw(','\nfunction rp4DiasMes('),h);
+  vm.runInContext(tramo('\nfunction useFocoTitulo(','\n// El tic de')+tramo('\nconst PE_VIAS=','\nfunction peViaTxt(')+tramo('\nfunction PersonaSheet(','\n/* Hoja «¿Te llega?»')+tramo('\nfunction rp4Raw(','\nfunction rp4DiasMes('),h);
   let cerrar;const cerrado=new Promise(resolve=>{cerrar=resolve;});
   h.useSheetSwipe=()=>({close:cerrar,sheetRef:{current:null},sheetTouch:{}});h.useBackClose=()=>{};
   const preguntas=[],esperas=[];

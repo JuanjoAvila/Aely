@@ -57,6 +57,7 @@ function fakeDb(opts = {}) {
       insert(row) { q.op = "insert"; q.row = row; return api; },
       maybeSingle: async () => {
         if (name === "app_state") return { data: appRow&&q.filters.every(([,k,v])=>appRow[k]===v)?{...appRow}:null,error:null };
+        if (name === "ingest_tokens") return { data: q.filters.some(([, k, v]) => k === "token" && v === "token") ? { user_id: "user" } : null, error: null };
         return { data: null };
       },
       then(resolve, reject) { return Promise.resolve(run()).then(resolve, reject); },
@@ -143,11 +144,11 @@ function fakeDb(opts = {}) {
   return { db: { from: table, nativeTwins: opts.nativeTwins === true }, rows, events };
 }
 
-function makeHandler(db, classifier=logic, code=handlerJs) {
+function makeHandler(db, classifier=logic, code=handlerJs, secretos={}) {
   let handler;
   const Deno = { serve: (f) => { handler = f; }, env: { get: (k) => ({
     SUPABASE_URL: "https://db.invalid", SUPABASE_SERVICE_ROLE_KEY: "role",
-    INGEST_TOKEN: "token", INGEST_USER_ID: "user", INGEST_NATIVE_TWINS: db.nativeTwins ? "1" : "",
+    INGEST_NATIVE_TWINS: db.nativeTwins ? "1" : "", ...secretos,
   })[k] || "" } };
   const names = [
     "Deno", "createClient", "categorizar", "clasificarConMotivo", "extraerComercio",
@@ -155,7 +156,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     "claveEvento", "esGemeloIngest", "tieneGemeloAnterior", "ordinalIngest", "fechaEventoOrdinal", "sourceIngestOrdinal", "ordinalEvento", "bucketKey", "callerIp", "rateLimit",
     "bancosDeGastoDiario", "cuentaParaPresupuesto", "filasComoLaApp", "inicioDeMesMs", "statsDelMes",
     "alertaDePresupuesto", "widgetSnapshot", "widgetStart", "readWidgetRows", "snapshotConMotivo", "sinBloquear",
-    "INGEST_MAX_BODY", "INGEST_MAX_COMERCIO", "INGEST_MAX_NOTA", "INGEST_MAX_TEXTO", "INGEST_TOPE_DIA", "INGEST_IMPORTE_LIMITE", "cuerpoIngest", "leerCuerpoIngest", "recortar", "timingSafeEqual",
+    "INGEST_MAX_BODY", "INGEST_MAX_COMERCIO", "INGEST_MAX_NOTA", "INGEST_MAX_TEXTO", "INGEST_TOPE_DIA", "INGEST_IMPORTE_LIMITE", "cuerpoIngest", "leerCuerpoIngest", "recortar",
     "NOMBRE_RECOMPENSA", "recompensaTR", "nombreInversionTR", "planTR", "importePlanTR", "fondoMI", "NOMBRE_COMPRA_FONDO", "duenoDeIngest", "cabeceraWallet",
   ];
   new Function(...names, code)(
@@ -168,7 +169,7 @@ function makeHandler(db, classifier=logic, code=handlerJs) {
     budget.inicioDeMesMs, budget.statsDelMes,
     widgetBudget.alertaDePresupuesto, widgetBudget.widgetSnapshot, widgetBudget.widgetStart, widgetBudget.readWidgetRows, widgetBudget.snapshotConMotivo, widgetBudget.sinBloquear,
     entrada.INGEST_MAX_BODY, entrada.INGEST_MAX_COMERCIO, entrada.INGEST_MAX_NOTA,
-    entrada.INGEST_MAX_TEXTO, entrada.INGEST_TOPE_DIA, entrada.INGEST_IMPORTE_LIMITE, entrada.cuerpoIngest, entrada.leerCuerpoIngest, entrada.recortar, entrada.timingSafeEqual,
+    entrada.INGEST_MAX_TEXTO, entrada.INGEST_TOPE_DIA, entrada.INGEST_IMPORTE_LIMITE, entrada.cuerpoIngest, entrada.leerCuerpoIngest, entrada.recortar,
     logic.NOMBRE_RECOMPENSA, logic.recompensaTR, logic.nombreInversionTR, logic.planTR, logic.importePlanTR, logic.fondoMI, logic.NOMBRE_COMPRA_FONDO, datos.duenoDeIngest, logic.cabeceraWallet,
   );
   return handler;

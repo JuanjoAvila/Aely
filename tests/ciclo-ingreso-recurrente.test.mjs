@@ -36,7 +36,9 @@ caso("(a) con un flujo de ingreso de ese pagador en Plan, el alquiler devuelve m
   const b=c.dashboardBudgetStats(s);
   assert.equal(+b.against.toFixed(2),133,"833 − 700 (en la 264: 833)");
   assert.equal(Array.from(b.grandes).length,0,"no viaja al widget como «grande»");
-  assert.equal(c.planReparto(s,{}).gastado,13300,"el Plan netea lo mismo que Gastos");
+  // El alquiler da margen (133 de 833) pero no baja lo gastado: el Plan dice lo mismo que Gastos (21/12/2026).
+  assert.equal(c.planReparto(s,{}).gastado,Math.round(b.gastado*100),"el Plan gasta lo mismo que Gastos");
+  assert.equal(Math.round(b.gastado*100),83300);
 });
 caso("(b) el mismo concepto e importe en dos meses anteriores devuelve margen",()=>{
   assert.equal(usado(estado([antes("09",700),antes("10",700),NOMINA,...COMPRAS,ALQUILER])),133);

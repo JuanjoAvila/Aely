@@ -220,7 +220,8 @@ for(const action of ['activate','empty','deactivate']) test(`INC171001 window fe
       await page.getByRole('button',{name:/Reducir animaciones/}).click();
       // This edit must be durable locally but still pending its normal 1200ms cloud push.
       await expect.poll(()=>page.evaluate(()=>JSON.parse(localStorage.getItem('micartera_v3')).settings.reduceMotion)).toBe(true);
-      expect((await snap()).events.some(e=>e.kind==='write'&&e.payload?.data?.settings?.reduceMotion===true)).toBe(false);
+      // Only app_state: the daily copy (state_backups, 4s after boot) carries it too and may land right here on a slow machine.
+      expect((await snap()).events.some(e=>e.kind==='write'&&e.table==='app_state'&&e.payload?.data?.settings?.reduceMotion===true)).toBe(false);
     }
     await page.getByRole('button',{name:new RegExp(action==='empty'?'Vaciar la cartera de pruebas':action==='activate'?'Banco de pruebas':'Banco de pruebas: DENTRO')}).click();
     const ok=action==='activate'?'Entrar a probar':action==='empty'?'Vaciar':'Salir a mi cartera real';

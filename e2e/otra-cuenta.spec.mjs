@@ -44,13 +44,16 @@ async function perfil(page) {
   await raiz(page).locator(".v4-avatar").first().click();
 }
 const sesiones = (page) => page.evaluate(() => Object.keys(localStorage).filter((k) => /auth-token$/.test(k)).length);
+// Ajustes recuerda sus apartados abiertos mientras dura la sesión de la app: a la segunda vez «Tu cuenta» ya está
+// desplegada y tocarla la pliega. Solo se toca si está plegada (14/12/2026).
+async function abreTuCuenta(page) {
+  const cuenta = page.locator("button.set-row:visible", { hasText: "Tu cuenta" }).last();
+  if (!await cuenta.evaluate((b) => b.nextElementSibling.classList.contains("open"))) await cuenta.click();
+}
 async function salir(page) { // Perfil → Ajustes → Tu cuenta → Cerrar sesión, y confirmar
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
-  // Ajustes recuerda sus apartados abiertos mientras dura la sesión de la app: a la segunda salida «Tu cuenta» ya está
-  // desplegada y tocarla la pliega. Solo se toca si está plegada (14/12/2026).
-  const cuenta = page.locator("button.set-row:visible", { hasText: "Tu cuenta" }).last();
-  if (!await cuenta.evaluate((b) => b.nextElementSibling.classList.contains("open"))) await cuenta.click();
+  await abreTuCuenta(page);
   await page.locator("button:visible", { hasText: "Cerrar sesión" }).last().click();
   await page.locator(".tabsheet button", { hasText: "Cerrar sesión" }).click();
   await expect.poll(() => sesiones(page)).toBe(0);
@@ -339,7 +342,7 @@ for (const primero of [0, 1]) test("5 y 10 en dos móviles que estrenan la cuent
 
 /* Brókers: la sesión vive en el móvil y no en la cuenta. Con otra cuenta dentro ni se usa ni se enseña, y
  * tampoco se cierra ni se borra: al volver su dueño sigue donde estaba (13/12/2026). */
-const TEL1 = "+34600111222", DISP1 = "disp-de-la-uno";
+const TEL1 = "+34600000000", DISP1 = "disp-de-la-uno";
 async function conBrokers(page, context, conectado) {
   await context.addInitScript((conectado) => {
     const pide = (k, r) => async (a) => { const l = JSON.parse(localStorage.getItem("_e2e_puente") || "[]"); l.push(k); localStorage.setItem("_e2e_puente", JSON.stringify(l)); return typeof r === "function" ? r(a) : r; };
@@ -399,7 +402,7 @@ test("con la 2 dentro, nada del bróker de la 1 llega a su pantalla ni a su nube
   const suyo = JSON.stringify([nube.edge, Object.values(nube.tablas).flat().filter((f) => f.user_id === ID2)]);
   for (const x of [TEL1.slice(3), DISP1, "token-de-la-uno", "SECRETO", "777"]) expect(suyo, x).not.toContain(x);
   // Si la 2 conecta su propio Trade Republic, la sesión del móvil pasa a ser suya y la 1 no la usa al volver.
-  await tr.locator('input[type="tel"]').fill("600333444"); await tr.locator('input[type="password"]').fill("1234");
+  await tr.locator('input[type="tel"]').fill("600000001"); await tr.locator('input[type="password"]').fill("1234");
   await tr.getByRole("button", { name: "Conectar", exact: true }).click();
   await tr.locator("input").last().fill("1234"); await tr.locator("button.btn-primary").first().click();
   await expect.poll(async () => (await puente(page)).slice(antes)).toEqual(["tr.login", "tr.verify", "tr.sync"]);
@@ -419,7 +422,7 @@ test("borrar la cuenta borra también su copia apartada del móvil, y no vuelve 
   await salir(page); await entrar(page, UNO);
   await perfil(page);
   await page.getByRole("button", { name: /Ajustes/ }).first().click();
-  await page.locator("button:visible", { hasText: "Tu cuenta" }).last().click();
+  await abreTuCuenta(page);
   await page.locator("button:visible", { hasText: "Borrar mi cuenta" }).last().click();
   await page.getByText("Sí, borrar todo").last().click();
   await page.locator('.tabsheet input[type="password"]').fill(CLAVE);

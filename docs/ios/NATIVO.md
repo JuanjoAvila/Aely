@@ -3,14 +3,36 @@
 ## Qué hay
 - `ios/`: proyecto Xcode de Capacitor 6 con CocoaPods (`ios/App/App.xcworkspace`, esquema `App`).
   Lo generó `@capacitor/cli` 6.2.1. La CLI del repo es la 8 (plantilla SPM de Capacitor 8), que no
-  casa con `@capacitor/core` 6.2.1. Por eso los pasos de iOS usan
-  `npx -y -p @capacitor/cli@6.2.1 cap …`. Android sigue con su CLI y no cambia.
-- `@capacitor/ios` 6.2.1, la misma versión que el core del lock. Plugins iOS: `@capacitor/app`
-  y @capgo/capacitor-updater. FuvyViewController registra MiCartera y AelyHaptics al cargar
-  Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
+  casa con `@capacitor/core` 6.2.4. Por eso los pasos de iOS usan
+  `npx -y -p @capacitor/cli@6.2.4 cap …`. Android sigue con su CLI y no cambia.
+- `@capacitor/ios` 6.2.4, la misma versión que el core y el Android del lock; `tests/ios-nativa.test.mjs`
+  corta si el `cap sync` del workflow o el de esta guía usan otra. Único plugin iOS de
+  npm: `@capacitor/app`. FuvyViewController registra MiCartera y AelyHaptics al cargar
+  Capacitor. TradeRepublic sigue solo en Android.
+- Lo que cambia en iOS de Capacitor 6.2.1 a 6.2.4 (los plugins y la configuración siguen igual):
+  - [6.2.2](https://github.com/ionic-team/capacitor/releases/tag/6.2.2): el WebView ya no navega a las
+    rutas internas del proxy HTTP, tampoco dentro de un marco.
+  - [6.2.3](https://github.com/ionic-team/capacitor/releases/tag/6.2.3): nada en iOS, solo la CLI.
+  - [6.2.4](https://github.com/ionic-team/capacitor/releases/tag/6.2.4): tampoco navega a las de ficheros
+    locales, no sirve rutas con `..` y el proxy HTTP solo responde con `CapacitorHttp.enabled`. Aquí no
+    está activado: la app llama al plugin `CapacitorHttp` directamente, que no pasa por ese proxy.
+- El OTA está desactivado en iOS y `@capgo/capacitor-updater` no entra en su binario, ni las
+  librerías que solo traía él (ZIPFoundation, Alamofire, BigInt, Version). Lo decide `ios.includePlugins` de
+  `capacitor.config.json`, no el Podfile: `cap sync ios` reescribe los pods. Es una lista cerrada:
+  un plugin nuevo se añade ahí o a `SIN_IOS` en `tests/ios-nativa.test.mjs` con su motivo, y el
+  test falla si falta en los dos. Android no lee esa lista y conserva el actualizador.
 - Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
   banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
-- El AppIcon de 1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
+- El AppIcon es la ardilla, en tres PNG de 1024 dentro de `AppIcon.appiconset`: normal (sin alfa),
+  oscuro (fondo transparente: el fondo lo pone el sistema) y tintado (escala de grises). iOS 15-17
+  usa solo el normal. `tests/ios-nativa.test.mjs` vigila medidas, alfa y `Contents.json`.
+- La pantalla de arranque nativa es fondo liso #0B140F, sin dibujo: la ardilla sale de un salto en la
+  carga de la web (`#mc-load`) y, si ya estuviera aquí, se apagaría y volvería a entrar. Salta en el tercer
+  fotograma desde que monta React: antes la página no se ve (medido en simulador, nueve tomas).
+  `ios.backgroundColor` de `capacitor.config.json` pone el mismo color al WebView hasta que pinta la
+  web. La carga de la web ya es del color del tema (#1185), así que con otro se ve el cambio (en claro, de casi
+  negro a blanco): el nativo no conoce el tema. Si el plugin `MiCartera` de aquí añade `setTheme({theme})`, como
+  el de Android, `applyTheme` ya lo llama solo.
 - `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
@@ -28,7 +50,7 @@
 ## Compilar (en un Mac o en el runner)
 ```
 npm ci && npm run build && node scripts/build-www.mjs
-npx -y -p @capacitor/cli@6.2.1 cap sync ios      # corre pod install
+npx -y -p @capacitor/cli@6.2.4 cap sync ios      # corre pod install
 xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Debug \
   -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
   CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
@@ -64,7 +86,7 @@ aprovisionamiento. La firma iría en el CI con secrets y se subiría a TestFligh
   consumeGoto entrega uno cada vez y da prioridad al banco.
   gotoReady avisa de una llegada tardía, sin llevar datos bancarios en el evento.
 - El esquema ReceiptTests ejecuta las mismas fuentes puras que App, sin anfitrión.
-  Incluye el calendario, los destinos pendientes y las ondas de vibración.
+  Incluye el calendario, los destinos pendientes, la cola de exportaciones y las ondas de vibración.
   Ver docs/TESTING.md y el informe de integración para distinguir pruebas en Windows y Apple.
 - El origen local es capacitor://localhost. CapacitorHttp está disponible. Las versiones
   se instalan con un binario nuevo.
