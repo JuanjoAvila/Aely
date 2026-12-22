@@ -8,7 +8,7 @@
 Existe porque una captura suelta no enseña un destello ni un salto entre el arranque del sistema y
 el de la web. No mide fluidez: el simulador va a 60 y en una máquina compartida.
 """
-import glob, json, os, re, shutil, signal, subprocess, sys, time
+import glob, json, os, re, shutil, signal, subprocess, sys, threading, time
 
 ID = "com.micartera.app"
 FONDO = (11, 20, 15)  # #0B140F, el liso del arranque nativo y de la cortina
@@ -29,6 +29,8 @@ GIRO = "/tmp/aely-girar"  # el mismo camino que en AelyGirar.swift: el simulador
 # no cuentan como primer pintado «con contenido» ni obligan a repintar la página.
 SONDA = """<script>(function(){var ido=null,alPintar=null,d=document.documentElement;
 var ya=function(){return Math.round(performance.now()*10)/10;},r={vis0:document.visibilityState,vis:[],raf:[],rafTs:[]};
+// Un latido cada 50 ms: si uno llega tarde, el hilo de la página ha estado parado. Se guarda desde cuándo y cuánto.
+r.origen=performance.timeOrigin;r.parones=[];var late=ya();setInterval(function(){var a=ya();if(a-late>250)r.parones.push([late,Math.round(a-late)]);late=a;},50);
 document.addEventListener("visibilitychange",function(){r.vis.push([document.visibilityState,ya()]);});
 document.addEventListener("DOMContentLoaded",function(){r.dcl=ya();
 requestAnimationFrame(function(){r.dclRaf=ya();requestAnimationFrame(function(){r.dclRaf2=ya();});});});addEventListener("load",function(){r.load=ya();});
@@ -193,7 +195,70 @@ def leer(log, espera):
         time.sleep(1)
 
 
+def segundos(t):
+    """«1-02:03:04.56», «3:04.56» o «0:00.01» de `ps`, en segundos."""
+    dias, _, resto = t.rpartition("-")
+    total = 0.0
+    for parte in resto.split(":"):
+        total = total * 60 + float(parte)
+    return total + 86400 * int(dias or 0)
+
+
+def leer_ps(texto):
+    gasto = {}
+    for linea in texto.splitlines():
+        m = re.match(r"\s*(\d+)\s+([\d:.-]+)\s+(.+)", linea)
+        if m:
+            gasto["%s %s" % (os.path.basename(m[3].strip()), m[1])] = segundos(m[2])
+    return gasto
+
+
+def vigilar_cpu(parar, muestras):
+    """La CPU gastada por cada proceso del Mac, dos veces por segundo: el simulador usa su mismo reloj."""
+    while not parar.wait(.5):
+        try:
+            texto = subprocess.run(["ps", "-Axo", "pid=,time=,comm="], capture_output=True, text=True, timeout=5).stdout
+            muestras.append((time.time(), leer_ps(texto)))
+        except Exception as ex:
+            print("::warning::ps: %s" % ex, flush=True)
+            return
+
+
+def quien_gasta(muestras, desde, hasta):
+    """Núcleos ocupados entre dos momentos, por proceso y en total. Dice si un parón es de la app o de un Mac ahogado."""
+    antes = [m for m in muestras if m[0] <= desde][-1:] or muestras[:1]
+    luego = [m for m in muestras if m[0] >= hasta][:1] or muestras[-1:]
+    if not antes or luego[0][0] <= antes[0][0]:
+        return None
+    (t0, a), (t1, b) = antes[0], luego[0]
+    usa = {k: (v - a.get(k, 0)) / (t1 - t0) for k, v in b.items()}
+    orden = sorted(usa.items(), key=lambda x: -x[1])[:8]
+    return {"nucleos": os.cpu_count(), "ocupados": round(sum(usa.values()), 2), "ventana_s": round(t1 - t0, 2),
+            "procesos": [[k, round(v, 2)] for k, v in orden if v >= .02]}
+
+
+# Un parón de 4,4 s en ipad-inicio-2 (run 51002420532) dejó «Fuvy» clavado y no se supo si era la app o el Mac.
 def toma(udid, base):
+    parar, muestras = threading.Event(), []
+    vigia = threading.Thread(target=vigilar_cpu, args=(parar, muestras), daemon=True)
+    vigia.start()
+    try:
+        estado = grabar_toma(udid, base)
+    finally:
+        parar.set()
+        vigia.join(6)
+    if estado:
+        r = estado["reloj"]
+        estado["parones"] = [{"ms": ini, "dura": dura, "cpu": quien_gasta(
+            muestras, (r["origen"] + ini) / 1000, (r["origen"] + ini + dura) / 1000)} for ini, dura in r["parones"]]
+        for x in estado["parones"]:
+            if x["dura"] >= 1500:
+                print("::warning::%s: la página, parada %d ms desde %d ms · %s" % (
+                    os.path.basename(base), x["dura"], x["ms"], json.dumps(x["cpu"])), flush=True)
+    return estado
+
+
+def grabar_toma(udid, base):
     video, aviso = base + ".mp4", base + ".grabadora.log"
     with open(aviso, "w") as f:
         rec = subprocess.Popen(["xcrun", "simctl", "io", udid, "recordVideo", "--codec=h264", "--force", video],
