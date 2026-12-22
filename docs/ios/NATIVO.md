@@ -10,7 +10,10 @@
   Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
 - Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
   banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
-- El AppIcon de 1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.
+- El AppIcon es la ardilla, en tres PNG de 1024 dentro de `AppIcon.appiconset`: normal (sin alfa),
+  oscuro (fondo transparente: el fondo lo pone el sistema) y tintado (escala de grises). iOS 15-17
+  usa solo el normal. `tests/ios-nativa.test.mjs` vigila medidas, alfa y `Contents.json`.
+- La pantalla de arranque nativa (`Splash.imageset`) sigue siendo la de serie de Capacitor.
 - `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube
