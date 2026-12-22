@@ -5,9 +5,14 @@
   Lo generó `@capacitor/cli` 6.2.1. La CLI del repo es la 8 (plantilla SPM de Capacitor 8), que no
   casa con `@capacitor/core` 6.2.1. Por eso los pasos de iOS usan
   `npx -y -p @capacitor/cli@6.2.1 cap …`. Android sigue con su CLI y no cambia.
-- `@capacitor/ios` 6.2.1, la misma versión que el core del lock. Plugins iOS: `@capacitor/app`
-  y @capgo/capacitor-updater. FuvyViewController registra MiCartera y AelyHaptics al cargar
-  Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
+- `@capacitor/ios` 6.2.1, la misma versión que el core del lock. Único plugin iOS de
+  npm: `@capacitor/app`. FuvyViewController registra MiCartera y AelyHaptics al cargar
+  Capacitor. TradeRepublic sigue solo en Android.
+- El OTA está desactivado en iOS y `@capgo/capacitor-updater` no entra en su binario, ni las
+  librerías que solo traía él (ZIPFoundation, Alamofire, BigInt, Version). Lo decide `ios.includePlugins` de
+  `capacitor.config.json`, no el Podfile: `cap sync ios` reescribe los pods. Es una lista cerrada:
+  un plugin nuevo se añade ahí o a `SIN_IOS` en `tests/ios-nativa.test.mjs` con su motivo, y el
+  test falla si falta en los dos. Android no lee esa lista y conserva el actualizador.
 - Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
   banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
 - El AppIcon de 1024 sale de `public/icon-512.png`: se escala y se aplana sobre su fondo, porque iOS no admite alfa.

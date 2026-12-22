@@ -547,6 +547,73 @@ for(const platform of ["ios","android","web"]){
   }
 }
 
+/* QUÉ PLUGINS LLEVA iOS (22/12/2026). El actualizador (Capgo) no entra en el binario: el OTA está
+   apagado allí y solo aportaba su pod, sus dependencias y su cifrado. `cap sync ios` reescribe los
+   pods del Podfile, así que la exclusión vive en `ios.includePlugins` de capacitor.config.json. Esa
+   lista es CERRADA: un plugin nuevo se quedaría fuera de iOS sin ningún aviso, y por eso todo
+   plugin de package.json tiene que estar en ella o aquí, con su motivo. */
+const SIN_IOS={"@capgo/capacitor-updater":"iOS se actualiza instalando una versión nueva; el OTA es de Android"};
+{
+  const pkg=JSON.parse(read("package.json")), lock=JSON.parse(read("package-lock.json")).packages;
+  const cap=JSON.parse(read("capacitor.config.json"));
+  const deps=Object.keys({...pkg.dependencies,...pkg.devDependencies});
+  // Un plugin de Capacitor se reconoce por pedir el núcleo; las dos plataformas también lo piden.
+  const plugins=deps.filter(d=>lock["node_modules/"+d]?.peerDependencies?.["@capacitor/core"]&&!/^@capacitor\/(ios|android)$/.test(d));
+  assert.ok(plugins.includes("@capacitor/app")&&plugins.includes("@capgo/capacitor-updater"),"se reconocen los plugins del lock");
+  const enIOS=cap.ios?.includePlugins;
+  assert.ok(Array.isArray(enIOS),"capacitor.config.json declara ios.includePlugins; sin ella cap sync mete todos en iOS");
+  for(const p of plugins) assert.ok(enIOS.includes(p)!==!!SIN_IOS[p],p+": va en ios.includePlugins o en SIN_IOS con motivo, y no en los dos");
+  for(const p of [...enIOS,...Object.keys(SIN_IOS)]) assert.ok(plugins.includes(p),p+" ya no es un plugin de package.json");
+
+  // El Podfile guardado es lo que escribiría cap sync: ni un pod de más ni uno de menos.
+  const pods=Array.from(slice(read("ios/App/Podfile"),"def capacitor_pods","\nend").matchAll(/^\s*pod '[^']+', :path => '\.\.\/\.\.\/node_modules\/([^']+)'/gm),m=>m[1]);
+  assert.deepEqual(pods,["@capacitor/ios","@capacitor/ios",...enIOS],"pods de iOS");
+  assert.doesNotMatch(read("ios/App/Podfile"),/^\s*pod '(Capgo\w*|ZIPFoundation|Alamofire|BigInt|Version)'/m);
+
+  // Android se actualiza con ese plugin: ninguna lista puede quitárselo.
+  assert.equal(cap.includePlugins,undefined,"una lista global también recortaría Android");
+  assert.equal(cap.android?.includePlugins,undefined,"Android lleva todos los plugins");
+  assert.equal(cap.plugins.CapacitorUpdater.autoUpdate,false);
+  assert.ok(read("android/app/capacitor.build.gradle").includes("implementation project(':capgo-capacitor-updater')"));
+  assert.ok(read("android/capacitor.settings.gradle").includes("../node_modules/@capgo/capacitor-updater/android"));
+}
+
+/* El arranque REAL de 12-boot sin el plugin registrado (así queda iOS): ni lanza, ni deja promesas
+   abiertas, ni pide manifiestos, ni avisa. En Android, con él, sigue confirmando el bundle. */
+for(const platform of ["ios","android"]){
+  const ctx=env(platform),pedidas=[],avisos=[],timers=[],confirmado=[],datos=new Map([["_otaPending","99.0.0"],["_mcChannel","beta"]]);
+  if(platform==="android") ctx.window.Capacitor.Plugins.CapacitorUpdater={
+    notifyAppReady:()=>{confirmado.push(1);return Promise.resolve();},getNext:()=>Promise.resolve(null)};
+  Object.assign(ctx,{CONFIG:{APP_VERSION:"4.26.0",CHANNEL:"stable"},cloud:{logEvent(){}},t:k=>k,tf:k=>k,Promise,
+    localStorage:{getItem:k=>datos.has(k)?datos.get(k):null,setItem:(k,v)=>datos.set(k,String(v)),removeItem:k=>datos.delete(k)},
+    fetch:url=>{pedidas.push(url);return Promise.resolve({ok:false,status:404,json:async()=>null,text:async()=>""});},
+    CustomEvent:function(type){this.type=type;},clearTimeout(){},setTimeout:fn=>timers.push(fn)});
+  ctx.window.dispatchEvent=e=>avisos.push(e.type);
+  ctx.window.addEventListener=()=>{};
+  // El arranque se traga sus excepciones: aquí se dejan salir para que un fallo no pase por bueno.
+  const arranque=slice(read("src/modules/12-boot.js"),"var _mcNative=false;","if('serviceWorker' in navigator");
+  const fin=arranque.lastIndexOf("}catch(e){}\n})();");
+  assert.ok(fin>0,"final del arranque");
+  vm.runInContext(arranque.slice(0,fin)+"}catch(e){ throw e; }\n})();",ctx);
+  if(platform==="android"){
+    await new Promise(r=>setTimeout(r,20));
+    assert.equal(confirmado.length,1,"Android confirma el bundle que lleva");
+    continue;
+  }
+  for(const fn of timers.splice(0)) fn();
+  const w=ctx.window;
+  for(const [name,call] of Object.entries({
+    sync:()=>w._mcSyncOtaNative(),ota:()=>w._mcCheckOtaUpdates({manual:true,showToast:m=>avisos.push(m)}),
+    apk:()=>w._mcCheckApkUpdate(),canal:()=>w._mcApplyChannelBundle({showToast:m=>avisos.push(m)}),
+    pendiente:()=>w._mcRestoreOtaPending()})){
+    let reloj;
+    const r=await Promise.race([Promise.resolve(call()),new Promise((_,no)=>{reloj=setTimeout(()=>no(Error(name+" se queda colgado en iOS")),2000);})]);
+    clearTimeout(reloj);
+    assert.ok(!r,name+" no actualiza nada en iOS");
+  }
+  assert.deepEqual([pedidas,avisos,w.__mcApplyOta,ctx.calls.filter(([m])=>m==="showNotification")],[[],[],undefined,[]],"iOS arranca sin buscar ni avisar");
+}
+
 inTarget("PrivacyInfo.xcprivacy","Resources");
 const privacy=read(ios+"PrivacyInfo.xcprivacy");
 const profile=vm.runInNewContext(slice(core,"function perfilSinDatosBanco(","/* Para el push FRECUENTE")+
