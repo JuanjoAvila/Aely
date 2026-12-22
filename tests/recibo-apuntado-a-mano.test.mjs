@@ -107,3 +107,43 @@ test("apuntado antes de que llegue el día del recibo, con la nómina retrasada,
   const s=estado("2026-11-27T11:00:00Z",[alq("a1","2026-10-28"),alq("a2","2026-11-26")],{fixed:[Object.assign({},ALQ,{day:28})]});
   assert.deepEqual(rep(s),[1000,60,440,0]);
 });
+
+test("una compra que se llama como el recibo no desaparece: su categoría o su nota lo contradicen (23/12/2026)",()=>{
+  const ve=(mas,fijo,ajustes)=>cajon(estado(HOY,[alq("a2","2026-11-26",mas)],Object.assign({fixed:[Object.assign({},ALQ,fijo)]},ajustes)),"a2");
+  const at=Date.parse(HOY), nota="Compra de entradas, no alquiler";
+  assert.equal(ve({category:"ocio",catAckAt:at,note:nota}),"cuenta");
+  assert.equal(ve({category:"ocio",catAckAt:at}),"cuenta","solo la categoría");
+  assert.equal(ve({note:nota}),"cuenta","solo la nota");
+  assert.equal(ve({note:"No es el Alquiler Ejemplo"}),"cuenta","la nota nombra el recibo para negarlo");
+  assert.equal(ve({note:"octubre"}),"cuenta","es de otro mes");
+  assert.equal(ve({merchant:"ALQUILER EJEMPLO COMPRA MOBILIARIO"}),"cuenta","el nombre dice algo más");
+  assert.equal(ve({category:"ocio"},null,{settings:{expenseBanks:["sabadell"],budgetCycle:false}}),"cuenta","mes natural");
+  assert.equal(ve({category:"ocio"},{category:undefined}),"cuenta","recibo sin categoría, como los que crea la app");
+  // Lo que no contradice nada sigue siendo el recibo.
+  [{note:"Recibo de noviembre 2026"},{note:"novembre"},{note:"  "},{category:"otros"},{category:"recibos"},{category:undefined},{merchant:"alquiler ejémplo"}].forEach(mas=>assert.equal(ve(mas),"recibo",JSON.stringify(mas)));
+  assert.equal(ve({},{category:undefined}),"recibo"); assert.equal(ve({},{category:"recibos"}),"recibo");
+  assert.equal(ve({category:"ocio"},{category:"recibos"}),"cuenta");
+  assert.deepEqual(cuatro(estado(HOY,[alq("a1","2026-10-26"),alq("a2","2026-11-26",{category:"ocio",note:nota})])),[560,560,560,560]);
+  // Y si de verdad era el recibo, lo dice él desde la ficha, y se puede deshacer.
+  const s=estado(HOY,[alq("a2","2026-11-26",{category:"ocio"})]), l=c.linkFixedPayment(s,"a2","r1",2026,11,28);
+  assert.deepEqual([cajon(l,"a2"),cajon(c.linkFixedPayment(l,"a2",null,2026,11,28),"a2")],["recibo","cuenta"]);
+});
+
+test("la copia del banco marcada como repetida, sin extracto, no devuelve el apunte a Gastos, y lo que él diga se conserva",()=>{
+  const copia=mas=>alq("b","2026-11-26",Object.assign(ob("b"),{possibleDup:true,possibleDupOf:"a2"},mas));
+  const s=estado(HOY,[alq("a1","2026-10-26"),alq("a2","2026-11-26"),copia()]);
+  assert.equal(cajon(s,"a2"),"recibo"); assert.deepEqual(cuatro(s),[60,60,60,60]);
+  assert.equal(c.fixedPaymentState(s,s.fixed[0],2026,11,28).paid,false,"una fila dudosa no da el recibo por pagado");
+  // «No es este recibo», al reabrir y mezclado con el otro móvil en los dos órdenes; y su vuelta atrás.
+  const x=s.expenses.find(e=>e.id==="a2"), r=c.reciboSinMarca(x,s), u=c.quitarPagoDelExtracto(s,s.fixed[0],x,r.y,r.m,r.today,reloj.t).state;
+  const v=c.reponerCargoDeRecibo(u,"a2","r1",2026,11,28,null,reloj.t+1000); assert.ok(v);
+  const viaja=(de,cajonDe)=>[json(de),c.fusionarEstado3(s,de,s).estado,c.fusionarEstado3(s,s,de).estado].forEach((q,i)=>assert.equal(cajon(q,"a2"),cajonDe,cajonDe+" "+i));
+  viaja(u,"cuenta"); viaja(v.state,"recibo");
+  assert.deepEqual(cuatro(u),[560,560,560,560]);
+  // Enlazado por él, la copia que llega después no le quita la confirmación.
+  const otro=estado(HOY,[fila("a2","2026-11-26",480,"Casa","vivienda")]), l=c.linkFixedPayment(otro,"a2","r1",2026,11,28);
+  const con=Object.assign({},l,{expenses:l.expenses.concat(fila("b","2026-11-26",480,"Casa","vivienda",Object.assign(ob("b"),{possibleDup:true,possibleDupOf:"a2"})))});
+  assert.equal(cajon(con,"a2"),"recibo"); viaja(con,"recibo");
+  // Si él dice que no es una copia, son dos cargos: los dos se ven y el apunte cuenta.
+  assert.equal(cajon(estado(HOY,[alq("a2","2026-11-26"),copia({possibleDup:undefined,possibleDupOf:undefined})]),"a2"),"cuenta");
+});

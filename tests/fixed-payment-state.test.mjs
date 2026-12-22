@@ -581,7 +581,7 @@ const paymentGuards=[
     assert.equal(ctx.fixedPaymentAutoOwner(state,bill,2026,9,"sabadell","GAS SA",42,"otros",false),false,"nombre corto no identifica automáticamente");
   }},
   {id:"fuente-manual",from:'["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0',to:'["ob","ob-hist","wallet","macrodroid","tr","manual:sabadell"].indexOf(x.source)<0',all:true,check(ctx){
-    const state=Object.assign({},recordedState,{expenses:[Object.assign({},recorded,{source:"manual:sabadell"})]});
+    const state=Object.assign({},recordedState,{expenses:[Object.assign({},recorded,{source:"manual:sabadell",merchant:fixed.name,category:"otros"})]});
     assert.equal(ctx.fixedPaymentState(state,fixed,2026,9,30).paid,false,"apunte manual necesita confirmación expresa");
   }},
   {id:"dos-book",from:'&&matches.length<2&&',to:'&&true&&',check(ctx){

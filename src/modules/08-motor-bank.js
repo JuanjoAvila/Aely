@@ -892,6 +892,7 @@ function fixedPaymentProof(s,e,y,m,today){
     // Sin fila local la prueba viaja entre móviles; si sí está, una edición o nueva
     // atribución de deuda no debe conservar la confirmación del cargo anterior.
     var index=fixedPaymentExpenses(s,String(p.date).slice(0,7)),rows=Array.from(new Set((index.key.get(p.key)||[]).concat(p.expenseId?index.id.get(p.expenseId)||[]:[],index.identity.get(p.identity)||[])));
+    rows=fixedPaymentSinCopias(rows,rows.find(function(x){ return x.id===p.expenseId; }));
     if(rows.length>1||rows.some(function(x){ return !fixedExpenseEligible(s,x,e,y,m,today)||fixedPaymentIdentity(expenseBankOf(x),x)!==p.identity; })) return null;
   } else {
     var target=fixedBancoIn(e,m,y);
@@ -924,12 +925,24 @@ function fixedPaymentProof(s,e,y,m,today){
   })) return null;
   return p;
 }
+/* La copia del banco marcada como repetida no le discute el recibo a lo que él apuntó a mano: esa copia ya no suma en ningún
+   sitio, y contándola como rival el apunte volvía a Gastos con el recibo aún por pagar (23/12/2026). */
+function fixedPaymentSinCopias(rows,x){ return rows.filter(function(r){ return r===x||!r.possibleDup||!x||!isManualExpenseSource(x.source); }); }
+/* ¿Lo apuntado a mano dice que es ESE recibo? El banco cobra lo que cobra, pero a mano se escribe cualquier cosa: una compra de
+   500 en Ocio, o con la nota «no es el alquiler», desaparecía de Gastos por llamarse igual (23/12/2026). Su categoría tiene que
+   ser la del recibo; si el recibo no la tiene (al crearlo no se pide), una de recibos o la que dice su nombre. El nombre y la nota
+   solo pueden decir el recibo, «recibo», «pago» o su mes. Cualquier otra palabra es una duda, y con duda cuenta en Gastos. */
+function reciboDichoAMano(x,e,ym){
+  var c=x.category||"otros",suya=/^(otros|recibos)?$/,vale=" "+recNorm([e.name,"recibo pago mes de del",ym].concat(Object.values(MON_I18N).map(function(l){ return l.long[ym.slice(5)-1]; })).join(" "))+" ";
+  return (suya.test(c)||c===e.category||suya.test(e.category||"")&&(/^(vivienda|luz|gas|agua|telefonia|seguros|suscripciones|tasas)$/.test(c)||c===autoCategoryKw(recNorm(e.name))))&&
+    recNorm([x.merchant,x.note,x.concept].join(" ")).split(" ").every(function(w){ return vale.indexOf(" "+w+" ")>=0; });
+}
 function fixedExpenseEligible(s,x,e,y,m,today){
   var target=fixedBancoIn(e,m,y);
   return !!x&&fixedPaymentUnique(s,e)&&!x.possibleDup&&!x.debtId&&!metaDeGasto(x)&&(!x.status||String(x.status).toUpperCase()==="BOOK")&&!!expenseBankOf(x)&&!CAT_NEUTRAS[x.category]&&x.category!=="ingreso"&&
     Number.isFinite(Number(x.amount))&&Number.isFinite(Number(target))&&Number(x.amount)>0&&target>0&&occursIn(e,m,y)&&
     fixedPaymentDate(x.date,y,m,today)&&!expenseIsTombstoned(x,expenseDeletedSet(s))&&fixedPaymentFeedClear(s,fixedPaymentIdentity(expenseBankOf(x),x))&&
-    (fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[]).length===1&&
+    fixedPaymentSinCopias(fixedPaymentExpenses(s,String(x.date||"").slice(0,7)).identity.get(fixedPaymentIdentity(expenseBankOf(x),x))||[],x).length===1&&
     !fixedPaymentChargeOwner(s,x,e,y,m,today);
 }
 /* El BOOK de ESTE cargo aunque su identidad no case: misma ref, banco y céntimos, contabilizado de
@@ -1263,7 +1276,7 @@ function fixedPaymentState(s,e,y,m,today,aMano){
   var name=recNorm(e.name);
   if((aMano||!proof&&!persisted&&!tx&&matches.length<2&&!fixedPaymentStoredProof(s,e,y,m))&&name.length>=4){
     var rows=fixedPaymentExpenseRows(s,name,ym,target).filter(function(x){
-      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source))||String(x.date||"").slice(0,7)!==ym) return false;
+      if(!x||["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0&&!(aMano&&isManualExpenseSource(x.source)&&reciboDichoAMano(x,e,ym))||String(x.date||"").slice(0,7)!==ym) return false;
       if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR"||expenseBankOf(x)==="efectivo") return false;
       if(Math.round(Number(x.amount)*100)!==Math.round(Number(target)*100)) return false;
       var merchant=recNorm(x.obName!=null?x.obName:x.merchant);
@@ -4871,7 +4884,7 @@ const RECIBOS_SIN_MARCA=new WeakMap();
    contaba en Recibos y otra vez en Gastos: «faltan 750» cuando sobraban 250. La regla es la del cargo del banco
    (`fixedPaymentState`: nombre completo, céntimos exactos, mismo mes, un solo candidato, sin veto), y el recibo
    sigue por pagar hasta que lo cobre el banco: aquí solo se decide que la fila no suma en Gastos.
-   Ante la duda NO se descarta el gasto, cuenta como siempre: dos iguales, otro importe, otro mes, otro banco o efectivo,
+   Ante la duda NO se descarta el gasto, cuenta como siempre: otra categoría, otra cosa en el nombre o la nota (`reciboDichoAMano`), dos iguales, otro importe, otro mes, otro banco o efectivo,
    apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
    sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
 function reciboApuntadoAMano(s, f, y, m, today, st, filas){
