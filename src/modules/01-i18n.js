@@ -4789,6 +4789,12 @@ function applyTheme(t){
     const bg=getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
     const meta=document.querySelector('meta[name="theme-color"]');
     if(meta && bg) meta.setAttribute("content", bg);
+    // La copia de la nube puede traer otro tema con la carga aún puesta: el fondo cambia solo, la ardilla hay que pedírselo.
+    const l=document.getElementById("mc-load");
+    if(l && l.mcViste) l.mcViste();
+    // Lo primero que se ve al abrir lo pinta Android antes que la web: se le deja dicho el color. Las APK de antes no saben.
+    const nat=natPlugin();
+    if(nat && nat.setTheme) nat.setTheme({theme:t||"green"}).catch(function(){});
   }catch(e){}
 }
 // Nivel de letra (accesibilidad). Antes era un booleano (bigText); ahora 3 niveles en
