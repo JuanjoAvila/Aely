@@ -1,0 +1,24 @@
+{
+  "comercios": {
+    "comercios": {
+      "crudo": 108940,
+      "gzip": 20872
+    },
+    "marcas": 2054,
+    "tipos": 174,
+    "zonasDesconocidas": 10
+  },
+  "iconos": {
+    "tipos": {
+      "crudo": 11181,
+      "gzip": 1994
+    },
+    "iconosTrazos": {
+      "crudo": 10955,
+      "gzip": 3462
+    },
+    "sinCategoria": 130,
+    "sinIcono": 134,
+    "iconos": 41
+  }
+}
