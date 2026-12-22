@@ -53,8 +53,6 @@ import com.getcapacitor.annotation.PermissionCallback;
  *   - syncOtaState({version, markNotifiedVer?}) -> alinea versión web con el worker de fondo
  *                                y evita doble noti (nativo ya avisó ↔ JS al abrir).
  *   - setEdgeBackEnabled({enabled}) -> progreso de Atrás nativo para pantallas hijas
- *   - setTheme({theme})       -> el tema de la web, para que la próxima vez la app abra de su color
- *                                (LaunchTheme). Desde la APK 73; antes abría siempre en verde.
  *   - setNotifPrefs({expenseConfirm, bankSyncOnNotif}) -> prefs del lector de notis
  *   - consumeBankSyncPing()   -> { ping } si una noti de banco pidió sync (app en frío)
  *   - setAlertData({ym, charges, fired}) -> calendario de recibos del mes para las notis
@@ -130,14 +128,6 @@ public class MiCarteraPlugin extends Plugin {
             r.put("supported", Build.VERSION.SDK_INT >= 34);
             call.resolve(r);
         });
-    }
-
-    @PluginMethod
-    public void setTheme(PluginCall call) {
-        final AppCompatActivity act = getActivity();
-        if (!(act instanceof MainActivity)) { call.reject("sin actividad"); return; }
-        final String theme = call.getString("theme");
-        act.runOnUiThread(() -> { ((MainActivity) act).ponTema(theme); call.resolve(); });
     }
 
     @PluginMethod

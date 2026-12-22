@@ -121,9 +121,7 @@ test("Tus recibos: chip relleno, el banco filtra avisos y personas, cuota en una
 // El ojo ya no está en Plan (24/11): se alterna tocando el total de Inicio y Plan respeta el ajuste guardado.
 const alternaOjo = async (page) => {
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
-  // Toque crudo: con la pestaña aún deslizándose, Playwright reintenta y a la cuarta alinea la cifra arriba del todo;
-  // eso baja Inicio, la barra se esconde y Plan ya no se puede tocar. Y el aviso dura 2,2 s: no sobra tiempo que esperar.
-  await page.locator('.page-live .v4-inicio .v4-hero-amt').evaluate((b) => b.click());
+  await page.locator('.page-live .v4-inicio .v4-hero-amt').click();
   await page.locator('.botnav-tab[data-tour="plan"]').click();
 };
 

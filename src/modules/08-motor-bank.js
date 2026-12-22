@@ -2789,7 +2789,7 @@ function promoteObAccount(s, totals, key, role, id){
   // Una de inversión no carga el neto de recibos de su banco: entra con el saldo tal cual.
   const inversion=role==="inversion";
   const lleva=!inversion&&!cuentaDelNetoDeBanco(s.accounts, o.ent);
-  const base=+((bal - (lleva ? monthNetForAccount(s, o.ent, now.getFullYear(), now.getMonth()+1, now.getDate()) : 0)).toFixed(2));
+  const base=+((bal - (lleva ? monthNetForAccount(s, o.ent, now.getFullYear(), now.getMonth()+1, now.getDate(), lecturaDelAncla(o)) : 0)).toFixed(2));
   const name=((s.obLabels||{})[o.key]) || niceObName(o);
   /* Conserva la clave de orden de la fila OB: elegir un rol no debe mandar de golpe la cuenta al
      final de Cartera justo después de haberla colocado (rechazo CaixaBank 2026-09-16). */
@@ -2982,7 +2982,9 @@ function applyBankBalances(s, links){
         const role=accRole(a);
         // El neto del banco solo lo pinta la cuenta que lo carga (`cuentaDelNetoDeBanco`); las
         // demás del mismo banco enseñan su `value` y se anclan al saldo tal cual (ronda 238).
-        const netoMes=llevaNetoDeBanco(accounts, a) ? monthNetForAccount(s, ent, cy, cm, td) : 0;
+        // Con la hora de ESTA lectura, no con la del ancla que se va a sustituir (`ultimaCuotaLeida`, 07).
+        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
+        const netoMes=llevaNetoDeBanco(accounts, a) ? monthNetForAccount(s, ent, cy, cm, td, lecturaDelAncla(Object.assign({}, a, { anclaReglas:{ t:leidaAt } }))) : 0;
         let newBase;
         // Una de inversión (o el «extra» viejo) también: no lleva neto (`llevaNetoDeBanco`), base = saldo.
         if(!accDaily(a)){
@@ -3012,7 +3014,6 @@ function applyBankBalances(s, links){
         // Y la marca de anclaje (`anclaConReglas`, 07): esta lectura ancla con las reglas de esta versión,
         // a la hora en que el servidor leyó ESTA cuenta (`balanceAt` por cuenta). Si no la trae, vale la del
         // enlace, que el servidor solo manda si leyó TODAS sus cuentas en ese momento; sin ninguna, sin hora.
-        const leidaAt = ac.balanceAt || (lk && lk.balanceAt) || null;
         const sinMarca = !anclaConReglas(Object.assign({}, a, { value:newBase })) || (a.anclaReglas.t||null)!==leidaAt;
         if(!(Math.abs((a.value||0)-newBase)>0.005 || (ac.iban && a.bankIban!==ac.iban) || rastroCambia || uidCambia) && sinMarca){
           // Solo falta (o cambia) la marca: se pone sin reescribir lo demás (el rastro sigue tal cual).

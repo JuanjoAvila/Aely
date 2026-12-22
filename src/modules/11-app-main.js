@@ -3172,7 +3172,7 @@ function App(){
   // Traemos el catálogo completo del proveedor actual, sin descartar tipos por un selector corto.
   const refreshFx=function(){
     const url="https://api.frankfurter.dev/v1/latest?from=EUR";
-    return fetch(url).then(function(r){ if(!r||!r.ok) return null; return r.json(); }).then(mcEnTierra).then(function(d){
+    return fetch(url).then(function(r){ if(!r||!r.ok) return null; return r.json(); }).then(function(d){
       const rates=d&&d.rates;
       if(!rates) return null;
       const fxRates={};
@@ -3433,15 +3433,12 @@ function App(){
   const [,setRnTick]=useState(0);
   useEffect(function(){
     if(typeof ensureReleaseNotes!=="function") return;
-    // Se piden ya; repintar la app con ellas espera a que la ardilla de la carga se pose.
-    ensureReleaseNotes().then(mcEnTierra).then(function(){ setRnTick(function(n){ return n+1; }); });
+    ensureReleaseNotes().then(function(){ setRnTick(function(n){ return n+1; }); });
   },[]);
-  // Se mira al programarla y otra vez al ir a abrirla: mientras espera puede salir el recorrido o el candado.
-  const newsLibre=useRef(false); newsLibre.current=!(state.onboarded===false||locked||showAuth||tourOpen);
   useEffect(function(){
     if(newsDone.current) return;
     // Espera a que la app esté lista (no encima del onboarding/candado/login/tour).
-    if(!newsLibre.current) return;
+    if(state.onboarded===false || locked || showAuth || tourOpen) return;
     var seen=null; try{ seen=localStorage.getItem("_seenVersion"); }catch(e){}
     /* SE COMPARA POR VERSIÓN BASE, NO por el sello exacto (bug 2026-08-05: «me sale en beta
        todo el rato para actualizar, no sé porqué»). En beta el sello lleva sufijo de compilación
@@ -3457,19 +3454,11 @@ function App(){
     // OJO: NO sellamos aquí ni devolvemos cleanup que mate el timer — un re-render que cambie las
     // deps cancelaría el popup y, al re-entrar ya sellado, no volvería a disparar (bug 2026-07-12).
     // Sellamos al DISPARAR. Los usuarios nuevos ya vienen sellados por el onboarding (finish).
-    // Y no sale hasta que la ardilla de la carga se posa (22/12): si la nube tardaba, se abría DETRÁS de la
-    // cortina, le tapaba el botón y no había voltereta; si no, le salía debajo en pleno vuelo.
-    // Ni hasta que sus notas están leídas, que se leen en ese momento: abierta antes, entraba vacía y a tirones.
-    // Segundo y medio como mucho, por si la red no contesta.
-    newsTimer.current=setTimeout(function(){ mcAlPosarse(function(){
-      Promise.race([ensureReleaseNotes(),new Promise(function(ok){ setTimeout(ok,1500); })]).then(function(){
-        newsTimer.current=null;
-        if(newsDone.current||!newsLibre.current) return;
-        newsDone.current=true;
-        try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
-        setWhatsNew(true);
-      });
-    }); },420);
+    newsTimer.current=setTimeout(function(){
+      newsDone.current=true;
+      try{ localStorage.setItem("_seenVersion",mcVerBase(CONFIG.APP_VERSION)); }catch(e){}
+      setWhatsNew(true);
+    },420);
   },[state.onboarded,locked,showAuth,tourOpen]);
   // El calendario pertenece a la sesión que lo envió. No borrarlo durante el arranque
   // mientras se restaura la sesión, ni dejar importes del titular anterior tras salir.
@@ -4830,10 +4819,10 @@ function App(){
   // se pagan ahí, todas.
   // TODAS EN UNA SOLA TANDA, A PROPÓSITO, y no una por hueco como arriba: el vigilante que
   // retira la cortina (final de shell.html) corre en este mismo hilo, así que mientras dura este
-  // render NO puede levantarla, y después espera a que el hilo quede libre (una vuelta suya a su
-  // hora). La cortina no se levanta con las pestañas a medio montar sin que haga falta ninguna
-  // señal nueva entre la app y el vigilante. Repartido en huecos, el vigilante se colaría entre
-  // dos pestañas y se entraría con el trabajo a medias.
+  // render NO puede levantarla, y cuando por fin puede todavía deja pasar dos frames antes de
+  // empezar el fundido. La cortina no se levanta con las pestañas a medio montar sin que haga
+  // falta ninguna señal nueva entre la app y el vigilante. Repartido en huecos, el vigilante se
+  // colaría entre dos pestañas y se entraría con el trabajo a medias.
   // Va en un efecto y no en el estado inicial: así el primer commit sigue siendo solo Inicio y
   // los efectos de arranque (la primera lectura de la nube) salen ANTES de este trabajo, que
   // corre mientras la red contesta en vez de retrasarla.

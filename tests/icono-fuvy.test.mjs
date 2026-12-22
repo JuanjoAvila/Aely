@@ -10,7 +10,6 @@
  * Si alguien vuelve a generar los logos anteriores, o vuelven en una mezcla, esto se pone rojo. Los
  * mutantes del final comprueban que de verdad se pone. El arranque de
  * Android es liso, de un solo color hasta que pinta la web. El dibujo de la carga lo mira `aely-logo-unico`.
- * De la ardilla que se mueve se miran sus ficheros: las capas del salto y el complemento de cada temporada.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -88,35 +87,12 @@ function revisa(lee, viejos = VIEJOS) {
 
   // Las dos capas de la ardilla que salta en la carga: sin una de ellas, o sin red y sin copia, sale la plana.
   for (const f of ["ardilla-cuerpo", "ardilla-cola"]) {
+    const b = lee(`public/${f}.webp`);
+    exige(b, `falta public/${f}.webp`);
+    exige(!b || b.length <= 8192, `public/${f}.webp pesa ${b && b.length} bytes y el tope son 8192`);
     exige(shell.includes(`src="${f}.webp"`), `shell.html no pide ${f}.webp con ruta relativa: la beta vive en una subcarpeta`);
-    // La oscura, para el tema claro: la pide el guion del salto componiendo su nombre, y si falta sale la plana.
-    for (const n of [f, f + "-oscura"]) {
-      const b = lee(`public/${n}.webp`);
-      exige(b, `falta public/${n}.webp`);
-      exige(!b || b.length <= 8192, `public/${n}.webp pesa ${b && b.length} bytes y el tope son 8192`);
-      exige(sw.includes(`"./${n}.webp"`), `sw.js no guarda ${n}.webp para abrir sin conexión`);
-    }
+    exige(sw.includes(`"./${f}.webp"`), `sw.js no guarda ${f}.webp para abrir sin conexión`);
   }
-
-  // Lo que lleva puesto cada temporada. La lista es la de Ajustes: una temporada nueva sin su dibujo es ella sin nada.
-  const temporadas = [...((String(lee("src/modules/01-i18n.js")).match(/const SEASONS=\[(.*?)\];/) || [])[1] || "").matchAll(/\["([a-z]+)"/g)].map((m) => m[1]).filter((t) => t !== "none");
-  exige(temporadas.length, "no encuentro la lista de temporadas (SEASONS)");
-  // Su caja en pantalla es el marco con que se dibujó, hasta la milésima: si no casan, el gorro no cae en la cabeza.
-  const [, sube, ancho, alto] = (String(lee("scripts/ardilla-temporadas.mjs")).match(/MARCO = \{ x: 0, y: (-\d+), ancho: (\d+), alto: (\d+) \}/) || []).map(Number);
-  const caja = Number((shell.match(/\.ard-comp\{[^}]*inset:(-[\d.]+)% 0 0;/) || [])[1]);
-  exige(alto === ancho - sube && Math.abs(caja - sube * 100 / ancho) < 0.001, `shell.html: la caja del complemento sube un ${caja} % y su marco pide un ${(sube * 100 / ancho).toFixed(3)} %`);
-  let pesan = 0;
-  for (const t of temporadas) {
-    const f = `ardilla-${t}.webp`, b = lee("public/" + f), mide = b && b.length > 30 && `${b.readUIntLE(24, 3) + 1}x${b.readUIntLE(27, 3) + 1}`;
-    pesan += b ? b.length : 0;
-    exige(b, `falta public/${f}`);
-    exige(!b || mide === `${ancho}x${alto}`, `public/${f} mide ${mide} y su marco ${ancho}x${alto}`);
-    exige(!b || b.length <= 7168, `public/${f} pesa ${b && b.length} bytes y el tope son 7168`);
-    exige(shell.includes(`html[data-season="${t}"] .ard-comp{background-image:url(${f});}`), `shell.html no pide ${f} con ruta relativa: la beta vive en una subcarpeta`);
-    exige(sw.includes(`"./${f}"`), `sw.js no guarda ${f} para abrir sin conexión`);
-  }
-  // Se guardan todos en cada móvil, se use la temporada que se use: por eso hay también un tope a la suma.
-  exige(pesan <= 40000, `los complementos pesan ${pesan} bytes entre todos y el tope son 40000`);
 
   // Android: las tres capas, los dos clásicos (Android 7) y el de los avisos, en las cinco densidades.
   const mono = png(MIP + "xxxhdpi/ic_launcher_monochrome.png", 432), aviso = png(RES + "drawable-xxxhdpi/ic_stat_micartera.png", 96);
@@ -179,18 +155,7 @@ for (const [nombre, lee, re, viejos] of [
   ["falta una capa de la carga", con("public/ardilla-cola.webp", null), /falta public\/ardilla-cola/],
   ["una capa de la carga engorda", con("public/ardilla-cuerpo.webp", Buffer.alloc(8193)), /ardilla-cuerpo\.webp pesa 8193/],
   ["una capa se pide desde la raíz del dominio", cambia("src/shell.html", 'src="ardilla-cola.webp"', 'src="/ardilla-cola.webp"'), /shell\.html no pide ardilla-cola/],
-  ["una capa no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cuerpo.webp", ', ""), /sw\.js no guarda ardilla-cuerpo\.webp/],
-  ["falta una capa oscura", con("public/ardilla-cola-oscura.webp", null), /falta public\/ardilla-cola-oscura/],
-  ["una capa oscura engorda", con("public/ardilla-cuerpo-oscura.webp", Buffer.alloc(8193)), /ardilla-cuerpo-oscura\.webp pesa 8193/],
-  ["una capa oscura no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cola-oscura.webp", ', ""), /sw\.js no guarda ardilla-cola-oscura/],
-  ["una temporada sin su dibujo", con("public/ardilla-pascua.webp", null), /falta public\/ardilla-pascua/],
-  ["una temporada nueva sin dibujo", cambia("src/modules/01-i18n.js", '["primavera","🌸"]]', '["primavera","🌸"],["carnaval","🎭"]]'), /falta public\/ardilla-carnaval/],
-  ["un complemento engorda", con("public/ardilla-otono.webp", Buffer.alloc(7169)), /ardilla-otono\.webp pesa 7169/],
-  ["los complementos engordan entre todos", (g) => /ardilla-(otono|verano)\.webp/.test(g) ? Buffer.alloc(7168) : disco(g), /pesan \d+ bytes entre todos/],
-  ["un complemento con otro recorte", con("public/ardilla-verano.webp", disco("public/ardilla-cuerpo.webp")), /ardilla-verano\.webp mide 348x348/],
-  ["la caja del complemento se mueve", cambia("src/shell.html", "inset:-13.793% 0 0", "inset:-13.7% 0 0"), /la caja del complemento sube/],
-  ["un complemento se pide desde la raíz del dominio", cambia("src/shell.html", "url(ardilla-mundial.webp)", "url(/ardilla-mundial.webp)"), /shell\.html no pide ardilla-mundial/],
-  ["un complemento no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-invierno.webp", ', ""), /sw\.js no guarda ardilla-invierno/],
+  ["una capa no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cuerpo.webp", ', ""), /sw\.js no guarda ardilla-cuerpo/],
 ]) {
   assert.ok(revisa(lee, viejos).some((x) => re.test(x)), `el mutante «${nombre}» pasa sin que nadie lo vea`);
   console.log(`  \u2713 mutante cazado: ${nombre}`);

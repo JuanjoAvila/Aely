@@ -225,13 +225,13 @@ for (const lang of ["es", "en", "ca"]) test(`a 320 px y con la letra al 130 % no
    con nombre. De la gráfica se guarda una huella de cada trazo. */
 const LO_DE_ANTES = {
   "sin histórico": [cuenta(1234.56, "sabadell"), "1.234,56 €", [
-    '<div class="v4-hero v42-net" data-tour="hero" data-testid="inicio-net-current">',
+    '<div class="v4-hero v42-net" data-tour="hero" data-testid="inicio-net-current" style="--v42-play: running;">',
     '<div class="v4-net-current-head"><div class="v4-micro">Patrimonio neto</div></div>',
     '<div class="v4-hero-amt num" data-tour="hero-amt">1.234<span>,56 €</span></div>',
     '<div class="hint">Tu histórico empieza hoy</div></div>',
   ]],
   "con gráfica, inversiones, un bien y deudas": [{ ...conHistorico(1234.56), investments: [{ ...FONDO.investments[0], value: 500.4 }], ...COCHE, ...deuda(2400) }, "4.334,96 €", [
-    '<div class="v4-hero v42-net" data-tour="hero" data-testid="inicio-net-current">',
+    '<div class="v4-hero v42-net" data-tour="hero" data-testid="inicio-net-current" style="--v42-play: running;">',
     '<div class="v4-net-current-head"><div class="v4-micro">Patrimonio neto</div><button type="button" class="v42-net-info" aria-label="Cómo se calcula" aria-haspopup="dialog">i</button></div>',
     '<div class="v4-hero-amt num" data-tour="hero-amt">4.334<span>,96 €</span></div>',
     '<div class="v42-net-delta" data-testid="inicio-net-delta" data-verdict="up" style="color: var(--mint);">34 € más que el mes pasado</div>',

@@ -30,9 +30,7 @@
   carga de la web (`#mc-load`) y, si ya estuviera aquí, se apagaría y volvería a entrar. Salta en el tercer
   fotograma desde que monta React: antes la página no se ve (medido en simulador, nueve tomas).
   `ios.backgroundColor` de `capacitor.config.json` pone el mismo color al WebView hasta que pinta la
-  web. La carga de la web ya es del color del tema (#1185), así que con otro se ve el cambio (en claro, de casi
-  negro a blanco): el nativo no conoce el tema. Si el plugin `MiCartera` de aquí añade `setTheme({theme})`, como
-  el de Android, `applyTheme` ya lo llama solo.
+  web. Con el tema claro se pasa de ese oscuro al claro: el nativo no conoce el tema de la app.
 - `.github/workflows/ios-build.yml`: corre en `macos-26` (Xcode 26) con push a `ios/**` o a mano, sin
   ningún secret. Tres jobs, los tres sin firmar:
   - `ipa`: compila para dispositivo real (Release, arm64, iPhone + iPad) y sube

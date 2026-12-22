@@ -58,15 +58,10 @@ test("se ve de verdad: sigue en pantalla después de que React monte, y luego se
  * cargar ocurre DETRÁS, para que al entrar nada vaya a tirones. Lo que no se ve leyendo el diff:
  *   · que sin una línea de JS, o con «reducir movimiento», ya esté puesta y quieta,
  *   · que solo mueva lo que anima el compositor (el hilo principal está ocupado justo entonces),
- *   · que si la app está lista a mitad del salto, ella acabe de caer sobre la carga y no sobre Inicio,
+ *   · que no retrase la entrada: si la app está lista a mitad del salto, ella aterriza por encima,
  *   · y que al levantarse la cortina las cuatro pestañas estén ya montadas.
  */
-/* Fondo y palabra de cada tema (#1185, 22/12): hasta entonces era verde oscura para todos. */
-const TEMAS = {
-  green: { fondo: "rgb(11, 20, 15)", palabra: "rgb(232, 238, 236)" }, dark: { fondo: "rgb(10, 10, 12)", palabra: "rgb(236, 236, 239)" },
-  light: { fondo: "rgb(242, 246, 242)", palabra: "rgb(20, 31, 24)" }, blue: { fondo: "rgb(10, 19, 32)", palabra: "rgb(230, 238, 248)" },
-  cyber: { fondo: "rgb(10, 6, 18)", palabra: "rgb(244, 240, 255)" },
-};
+const OSCURO = "rgb(11, 20, 15)"; // #0B140F, el del arranque del sistema
 
 /** Apunta la salida fotograma a fotograma. Dónde pilla a la ardilla depende de lo que tarde en arrancar este
  *  ordenador, así que se fija: con `ms` antes de aterrizar (657), el salto se para ahí y sigue al empezar la
@@ -96,15 +91,13 @@ async function apuntaSalida(page, { ms, vuela } = {}) {
       v.fotos.push({ palabra: opaca(".mcl-name"), fondo: opaca("#mc-load"), ardilla: opaca(".mcl-tapa"), alto: alto(), toca: !!(debajo && debajo.closest("#root")) });
       if (q("#mc-load") || n) requestAnimationFrame(mira);
     };
-    new MutationObserver((_, ojo) => {
-      if (!q("#mc-load") || document.documentElement.classList.contains("mc-cargando")) return;
-      ojo.disconnect(); v.anims.forEach((a) => { if (a.playState === "paused") a.play(); }); requestAnimationFrame(mira);
-    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
-    new MutationObserver((_, ojo) => {
-      if (q("#root")) { // el guion del salto va justo antes de #root: ya ha corrido
-        ojo.disconnect();
+    let saliendo = false;
+    new MutationObserver(() => {
+      if (!v.antes && q("#root")) { // el guion del salto va justo antes de #root: ya ha corrido
         v.antes = { ardilla: opaca(".mcl-tapa"), palabra: opaca(".mcl-name"), alto: alto(), animando: document.getAnimations().filter((a) => a.effect.target.closest("#mc-load")).length };
       }
+      if (saliendo || !q("body > .mcl-tapa")) return;
+      saliendo = true; v.anims.forEach((a) => { if (a.playState === "paused") a.play(); }); requestAnimationFrame(mira);
     }).observe(document, { subtree: true, childList: true });
   }, { ms, vuela });
 }
@@ -198,15 +191,13 @@ test("al levantarse la cortina las cuatro pestañas ya están montadas, y la mar
   expect(fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05), "la ardilla del suelo no se queda encima de Inicio").toEqual([]);
 });
 
-/* Se enseñaba Inicio con ella en el aire y aterrizaba encima: en la app de iPhone, siempre (22/12). */
-test("si la app está lista a mitad del salto, la carga aguanta entera hasta que ella aterriza, e Inicio ya se puede tocar", async ({ page }) => {
+test("si la app está lista a mitad del salto, Inicio se enseña ya y ella aterriza por encima sin tapar toques", async ({ page }) => {
   await apuntaSalida(page, { ms: 130 });
   const { fotos } = await entra(page);
-  const aire = fotos.filter((f) => f.ardilla && Math.abs(f.alto) > 5);
-  expect(aire.length, "se la ve caer").toBeGreaterThan(0);
-  expect(aire.filter((f) => f.fondo < 1 || f.palabra < 1), "con ella en el aire, ni el fondo ni la palabra se van").toEqual([]);
-  expect(aire.at(-1).toca, "y debajo ya se puede tocar").toBe(true);
-  expect(fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05), "no se queda encima de Inicio").toEqual([]);
+  const encima = fotos.filter((f) => f.fondo === 0 && f.ardilla === 1);
+  expect(encima.length, "la cortina no espera a la ardilla: " + JSON.stringify(fotos.slice(-12))).toBeGreaterThan(0);
+  expect(Math.abs(encima[0].alto), "aún va por el aire").toBeGreaterThan(5);
+  expect(encima.filter((f) => !f.toca), "debajo de ella se puede tocar").toEqual([]);
   const seVa = fotos.find((f) => f.ardilla < 1);
   expect(Math.abs(seVa.alto), "no se va hasta que aterriza").toBeLessThan(1);
 });
@@ -253,17 +244,15 @@ async function carga(page, plataforma, prisa = false) {
     };
     let levanta = () => {};
     if (prisa) {
-      let mira = null, reloj = 0;
-      const para = window.clearInterval; // cuando el vigilante se para es que ha dado el paso: en qué vuelta
-      window.clearInterval = (id) => { if (id && id === reloj && v.abre === undefined) v.abre = v.vueltas; return para(id); };
+      let mira = null;
       const cada = window.setInterval, manda = MessagePort.prototype.postMessage, cola = [];
-      window.setInterval = (fn, ms, ...a) => { if (ms === 60) { mira = fn; cola.forEach((f) => f()); return (reloj = cada(fn, ms, ...a)); } return cada(fn, ms, ...a); };
+      window.setInterval = (fn, ms, ...a) => { if (ms === 60) { mira = fn; cola.forEach((f) => f()); } return cada(fn, ms, ...a); };
       // React monta en una tarea aparte, que unas veces le gana al vigilante (va detrás en el HTML) y otras no: aquí, nunca.
       MessagePort.prototype.postMessage = function (...a) { if (mira) manda.apply(this, a); else cola.push(() => manda.apply(this, a)); };
-      levanta = () => { // como si su mínimo ya hubiera pasado, la nube hubiera contestado y el hilo estuviera libre: tres vueltas, la segunda y la tercera a su hora (en la segunda cierra el paso y en la tercera se va)
-        const ahora = Date.now, lista = window.__mcBootReady, ya = ahora() + 1_000;
-        window.__mcBootReady = true;
-        for (const ms of [0, 60, 120]) { Date.now = () => ya + ms; v.vueltas = (v.vueltas || 0) + 1; mira(); }
+      levanta = () => { // como si su mínimo ya hubiera pasado y la nube hubiera contestado
+        const ahora = Date.now, lista = window.__mcBootReady;
+        Date.now = () => ahora() + 1_000; window.__mcBootReady = true;
+        mira();
         Date.now = ahora; window.__mcBootReady = lista;
       };
     }
@@ -316,7 +305,6 @@ for (const [donde, plataforma, que] of [
     suelta();
     const v = await hastaElFinal(page);
     expect(v.seVa - v.monta, "fotogramas desde que monta React hasta que la palabra empieza a irse").toBe(2);
-    expect(v.abre, "vueltas de 60 ms que da con todo listo: una para ver el hilo libre, otra para cerrar el paso y se va").toBe(3);
     if (plataforma === "ios") expect([v.salta, v.anims], "ni salto a medias ni vaivén sin dueño").toEqual([null, []]);
   });
 }
@@ -338,7 +326,7 @@ for (const [caso, prepara, clase] of [
   });
 }
 
-test("es del color de cada tema, también antes de que haya cortina", async ({ page }) => {
+test("es oscura en todos los temas, y en claro la página no asoma blanca antes que ella", async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem("micartera_v3")) localStorage.setItem("micartera_v3", JSON.stringify({ settings: { theme: "light" } })); });
   const fondo = () => page.evaluate(() => [document.documentElement, document.body].map((n) => { const c = getComputedStyle(n); return c.backgroundColor + " " + c.backgroundImage; }));
   // Lo peor que puede pasar con una red lenta: que el navegador pinte con el HTML llegado solo hasta `<body>`.
@@ -348,19 +336,19 @@ test("es del color de cada tema, también antes de que haya cortina", async ({ p
   await page.goto("/");
   await expect(page.locator("#mc-load")).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await fondo(), "antes de la cortina").toEqual([TEMAS.light.fondo + " none", TEMAS.light.fondo + " none"]);
+  expect(await fondo(), "antes de la cortina").toEqual([OSCURO + " none", OSCURO + " none"]);
 
   await page.unroute(soloCabeza);
   await page.route("**/vendor/supabase.min.js", () => {});
   await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#mc-load .mcl-name")).toBeVisible();
-  for (const [tema, colores] of Object.entries(TEMAS)) {
+  for (const tema of ["green", "dark", "light", "blue", "cyber"]) {
     const visto = await page.evaluate((t) => {
       document.documentElement.setAttribute("data-theme", t);
       const color = (s, k) => getComputedStyle(document.querySelector(s))[k];
       return { fondo: color("#mc-load", "backgroundColor"), palabra: color("#mc-load .mcl-name", "fill") };
     }, tema);
-    expect(visto, "en " + tema).toEqual(colores);
+    expect(visto, "en " + tema).toEqual({ fondo: OSCURO, palabra: "rgb(232, 238, 236)" });
   }
 });
 

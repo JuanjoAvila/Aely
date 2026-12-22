@@ -117833,10 +117833,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcAlPosarse"
       }
     ],
     "unidades": true
@@ -121323,10 +121319,6 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
-      },
-      {
-        "file": "src/modules/00-core.js",
-        "function": "mcAlPosarse"
       }
     ],
     "unidades": true
