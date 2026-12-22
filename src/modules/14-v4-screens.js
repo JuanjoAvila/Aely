@@ -773,7 +773,6 @@ function reponerBases(accounts, cuentas){
 }
 function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setManageOpen, manageEdit, setManageEdit, showToast, onGoDebts, activo, onEditDebtDay, foco, clearFoco, tabs, onAbrirReparto}){
   const [revOpen,setRevOpen]=useState(false);
-  const ancho=useAncho();
   const [dueOpen,setDueOpen]=useState(false);
   const [paidOpen,setPaidOpen]=useState(false);
   const [entOpen,setEntOpen]=useState(false), [inOpen,setInOpen]=useState(false), [trOpen,setTrOpen]=useState(false);
@@ -1274,7 +1273,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     !sig&&v.review.length>0&&React.createElement("section",{className:"pr6-sec","data-testid":"plan-review","aria-label":t("pr6_revisar")},
       React.createElement("div",{className:"pr6-sec-h"},
         React.createElement("span",null, t("pr6_revisar"),React.createElement("span",{className:"pr6-n"}, v.review.length))),
-      pr6Tres(v.review,revRow,revOpen,setRevOpen,"pr6-rev-more",null,ancho?8:3)),
+      pr6Tres(v.review,revRow,revOpen,setRevOpen,"pr6-rev-more")),
     React.createElement("section",{className:"pr6-sec","data-testid":"plan-due","data-vista":vista,"aria-label":sig?pr6EnMes(sigM):t("pr6_por_pagar")},
       React.createElement("div",{className:"pr6-sec-h v4-section-h"},
         /* «Por pagar», como la SPEC (§2.4) y el prototipo. El «Pendiente» del 26/10 fue cosa nuestra al
@@ -1286,11 +1285,10 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       sig
         ? (sigN===0
           ? React.createElement("div",{className:"pr6-empty"}, tf("pr6_nada_sig",{month:monthLong(sigM-1)}))
-          // En tableta van de dos en dos (con un número impar quedaba un hueco al desplegar) y hasta ocho: con tres, media pantalla vacía.
-          : pr6Tres(sigPack.pendingBills,dueRow,dueOpen,setDueOpen,"pr6-due-more",null,ancho?8:3))
+          : pr6Tres(sigPack.pendingBills,dueRow,dueOpen,setDueOpen,"pr6-due-more"))
         : (v.due.length===0
           ? React.createElement("div",{className:"pr6-empty"}, t("pr6_nada"))
-          : pr6Tres(v.due,dueRow,dueOpen,setDueOpen,"pr6-due-more",null,ancho?8:3))),
+          : pr6Tres(v.due,dueRow,dueOpen,setDueOpen,"pr6-due-more"))),
     !sig&&(v.paid.length>0||pausados.length>0)&&React.createElement("section",{className:"pr6-paid pr6-paid-in"+(paidOpen?" open":""),ref:paidRef,"data-testid":"plan-paid","aria-label":t("pr6_ya_pagados")},
       React.createElement("button",{type:"button",className:"pr6-paid-h","aria-expanded":paidOpen?"true":"false","aria-controls":"pr6-paid-list",
         onClick:function(){ pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
@@ -1539,11 +1537,10 @@ function pr6Chev(){
    «Ver menos» la desplazaba sola, a destiempo, y le incomodaba, 12/11); al plegar una lista LARGA con su
    título ya fuera por arriba, la vista sube con el pliegue (`pr6VerMenosSube`, petición suya del 13/11).
    `more` añade atributos al botón (los e2e lo buscan). */
-function pr6Tres(items,render,open,setOpen,id,more,n){
-  n=n||3;
-  const rest=items.slice(n);
+function pr6Tres(items,render,open,setOpen,id,more){
+  const rest=items.slice(3);
   return React.createElement(React.Fragment,null,
-    items.slice(0,n).map(render),
+    items.slice(0,3).map(render),
     rest.length>0&&React.createElement("div",{className:"pr6-fold pr6-fold-l"+(open?" open":""),id:id},
       // Las filas plegadas siguen en el DOM (se despliegan con transición), pero fuera del foco.
       React.createElement("div",Object.assign({className:"pr6-fold-in"},open?null:{"aria-hidden":"true",inert:""}), rest.map(render))),
@@ -5046,10 +5043,9 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
       ) }
     ].filter(function(i){ return i && i.el; });
       const byId={}; items.forEach(function(i){ byId[i.id]=i; });
-      // Los envoltorios solo pintan caja en tableta (dos columnas, `mc-ancho`).
-      return React.createElement("div",{className:"v4-cartera-cols"},secOrderOf(state,"cartera",items.map(function(i){ return i.id; })).map(function(id){
-        return React.createElement("div",{key:id,"data-bloque":id},byId[id].el);
-      }));
+      return secOrderOf(state,"cartera",items.map(function(i){ return i.id; })).map(function(id){
+        return React.createElement(React.Fragment,{key:id},byId[id].el);
+      });
     })(),
     altaManual&&React.createElement(AltaCuentaManual,{state:state,set:set,onClose:function(){ setAltaManual(false); }}),
     // La hija vive FUERA de los bloques: es un portal, no una sección, y meterla dentro la

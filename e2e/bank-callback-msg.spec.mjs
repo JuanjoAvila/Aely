@@ -174,42 +174,6 @@ test("★ en la APK, `bank|ok` de otra app sin conexión en marcha no hace nada"
   expect(await invocadas(page, "bank-sync")).toHaveLength(0);
 });
 
-/* La misma vuelta puede llegar dos veces: `back.html` abre la app solo y deja además un botón. Decía
- * «no cuadra» con el banco recién conectado (22/12/2026). Un token ajeno sigue siendo un error. */
-test("★ en la app, la misma vuelta dos veces: una confirmación, una lectura y ninguna falsa alarma", async ({ page }) => {
-  await marca(page);
-  await page.addInitScript((g) => {
-    window.__gotos = sessionStorage.getItem("_e2eGoto") ? [] : [g];
-    sessionStorage.setItem("_e2eGoto", "1");
-    window.Capacitor = { isNativePlatform: () => false, Plugins: { MiCartera: new Proxy({
-      consumeGoto: async () => ({ goto: window.__gotos.shift() }),
-      addListener: async () => ({ remove() {} }),
-    }, { get: (t, k) => t[k] || (() => Promise.resolve({})) }) } };
-  }, "bank|error|confirm:" + TOKEN);
-  const vuelve = (token) => page.evaluate((g) => { window.__gotos.push(g); document.dispatchEvent(new Event("visibilitychange")); }, "bank|error|confirm:" + token);
-  // [confirmaciones, lecturas del banco, avisos de que la conexión falló]
-  const cuenta = async () => [(await invocadas(page, "bank-confirm")).length, (await invocadas(page, "bank-sync")).length,
-    await page.evaluate(() => window.__avisos.filter((a) => /no cuadra|No se pudo conectar/.test(a)).length)];
-
-  await abre(page, "/", { "bank-confirm": { data: { ok: true, aspsp_name: "CaixaBank" }, error: null } });
-  await conectado(page);
-  await expect.poll(cuenta).toEqual([1, 1, 0]);
-  await vuelve(TOKEN);
-  await page.waitForTimeout(1000);
-  expect(await cuenta()).toEqual([1, 1, 0]);
-
-  // Y con la app cerrada y vuelta a abrir. En el móvil queda la huella, nunca el token.
-  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(TOKEN);
-  await page.reload();
-  await page.waitForFunction(() => !document.getElementById("mc-load"), null, { timeout: 30_000 });
-  await vuelve(TOKEN);
-  await page.waitForTimeout(1000);
-  expect(await cuenta()).toEqual([0, 0, 0]);
-  await vuelve("z".repeat(43));
-  await expect(page.locator(".toast")).toContainText(/no cuadra/, { timeout: 5_000 });
-  expect(await cuenta()).toEqual([0, 0, 1]);
-});
-
 test("★ back.html reenvía el token de confirmar dentro de msg y lo quita de la barra", async ({ page }) => {
   // `/back` y no `/back.html`: el `serve` de las pruebas redirige a la URL limpia y pierde la query.
   await page.goto("/back?confirm=" + TOKEN, { waitUntil: "domcontentloaded" });

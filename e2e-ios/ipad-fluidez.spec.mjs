@@ -11,9 +11,6 @@ import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "../e2e/fixtu
 const HOY = "2026-10-14";
 const { defaultBrowserType, ...IPAD } = devices["iPad (gen 7)"];
 test.use(IPAD);
-/* Dos maquetas (22/12/2026): entero, a todo el ancho y Ajustes pegado a la izquierda; en pantalla
-   partida de menos de 720 px, la columna de 520 con sus márgenes. */
-const MAQUETAS = [["entero", 810], ["pantalla partida", 700]];
 
 async function arranca(page) {
   const b = estadoHeredado(HOY);
@@ -52,10 +49,9 @@ const desliza = (page, x0, x1, y) => page.evaluate(([x0, x1, y]) => new Promise(
 
 const activa = (page) => page.evaluate(() => document.querySelector(".botnav-tab.active").getAttribute("data-tour"));
 
-for (const [maqueta, vw] of MAQUETAS) test("iPad " + maqueta + ": ramas de fluidez encendidas y gestos hasta el borde", async ({ page }) => {
-  await page.setViewportSize({ width: vw, height: 1080 });
+test("iPad: ramas de fluidez encendidas y gestos en los márgenes", async ({ page }) => {
   await arranca(page);
-  const ancho = vw >= 720, col = ancho ? 0 : (vw - 520) / 2;
+  const vw = page.viewportSize().width, col = (vw - 520) / 2;
 
   const base = await page.evaluate(() => ({
     ios: document.documentElement.classList.contains("mc-ios"),
@@ -69,9 +65,8 @@ for (const [maqueta, vw] of MAQUETAS) test("iPad " + maqueta + ": ramas de fluid
   const espera = await page.evaluate(() => window.__idleT - window.__splashT);
   expect(espera).toBeGreaterThanOrEqual(1000);
 
-  // Junto al borde derecho (en columna, su margen): deslizar a la izquierda cambia de pestaña.
-  const tocado = await desliza(page, vw - 20, vw - 260, 500);
-  if (!ancho) expect(tocado).toContain("mc-margen");
+  // Margen derecho: deslizar a la izquierda cambia de pestaña.
+  expect(await desliza(page, vw - 20, vw - 150, 500)).toContain("mc-margen");
   await expect.poll(() => activa(page), { timeout: 5_000 }).toBe("gastos");
 
   // Asiento con WAAPI en el track (en Android es rAF).
@@ -88,7 +83,7 @@ for (const [maqueta, vw] of MAQUETAS) test("iPad " + maqueta + ": ramas de fluid
   await desliza(page, 4, 300, 500);
   await expect(page.locator(".settings-push.aj-cajon.open")).toHaveCount(1, { timeout: 5_000 });
 
-  // Al cerrar, lo visible del cajón nunca sale de su sitio (a lo ancho, se mira a su derecha).
+  // Al cerrar, lo visible del cajón nunca sale de la columna.
   // `clip-path` también recorta el toque: si en el margen se «toca» el cajón, es que asoma ahí.
   const enMargen = await page.evaluate(async (x) => {
     const d = document.querySelector(".settings-push.aj-cajon");
@@ -100,7 +95,7 @@ for (const [maqueta, vw] of MAQUETAS) test("iPad " + maqueta + ": ramas de fluid
       if (hit && d.contains(hit)) asoma++;
     }
     return asoma;
-  }, ancho ? 560 : col - 30);
+  }, Math.max(2, col - 30));
   expect(enMargen).toBe(0);
 
   // Velo del perfil: sin blur mientras funde, con blur en reposo.

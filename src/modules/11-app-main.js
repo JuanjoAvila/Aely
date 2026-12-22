@@ -8,7 +8,7 @@ function receiptEveProducer(state,totals,now){
   const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
-  const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
+  const futureRead=function(v){ const at=Date.parse(v); return isFinite(at)&&at>readNow; };
   const byBank=Object.create(null);
   let pending=null;
   return function(charge,bank){
@@ -32,7 +32,7 @@ function receiptEveProducer(state,totals,now){
         ||(state.obAccounts||[]).some(function(a){ return a&&a.ent===bank&&a.stale; });
       // Una lectura futura no se vuelve fiable porque otra cuenta o conexion tenga un sello anterior.
       if(bankOB&&!future) future=Object.keys(state.obBalAt||{}).some(function(asp){ return entFromAspsp(asp)===bank&&futureRead(state.obBalAt[asp]); });
-      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(trEfectivoAt(state));
+      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(state.lastTrSync);
       const readAt=saldoLeidoDelBanco(state,bank);
       let min=null;
       if(typeof bal==="number"&&isFinite(bal)&&!stale&&readAt>0&&readAt>=readSince&&readAt<=readNow&&!future){
@@ -393,11 +393,7 @@ function App(){
        acababa de sembrar, y la cartera de pruebas volvía a estar llena. Ver `mcRecargarSinVolcar`
        en 00-core. Hallazgo de Cursor al revisar la tanda. */
     if(typeof mcSkipPersist==="function" && mcSkipPersist()) return;
-    // Sin sitio en el móvil los gastos no entran y en pantalla no se notaba. Se dice una vez por apertura
-    // (el reintento va en cada guardado) y nunca al esconder la app, que ahí no lo lee nadie.
-    if(v!=null && mcSaveRaw(mcStateKey(), v, {expenses:withExp})===false && !p.aviso && document.visibilityState!=="hidden"){
-      p.aviso=true; showToast("⚠ "+t("st_exp_nosave"));
-    }
+    if(v!=null) mcSaveRaw(mcStateKey(), v, {expenses:withExp});
   };
   const flushPersist=useCallback(function(){
     const p=persistRef.current;
@@ -1028,8 +1024,6 @@ function App(){
             /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
-            // Ni con la hora del efectivo de TR de esa otra cuenta: mandaría un puente que aquí no ha leído.
-            if(cloudState.lastTrCash===undefined&&!sameOwner) delete baseObj.lastTrCash;
           }
           /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
              las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
@@ -1520,8 +1514,7 @@ function App(){
       let next=Object.assign({},s,{investments:inv},stamp);
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
-      // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
-      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
+      if(stampKey==="lastTrSync" && cash!=null) next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -1584,7 +1577,7 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
@@ -2038,10 +2031,8 @@ function App(){
   const vueltaBancoConfirma=function(raw){
     const tok=bankConfirmToken(raw);
     if(!tok){ showToast("⚠ "+t("bank_err_state")); return; }
-    if(!bankConfirmEmpieza(tok)) return;   // la misma vuelta, repetida: ni aviso ni servidor
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
-      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_err_state")); return;
     }
     const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
@@ -2049,11 +2040,9 @@ function App(){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
     }).then(function(){
-      bankConfirmAcaba(tok,true);
       bankVueltaCierra();
       bancoConectado();
     },function(e){
-      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
@@ -2533,28 +2522,17 @@ function App(){
   const drawerRecorrido=function(){
     const w=window.innerWidth||360;
     if(w<=520) return 0;
-    // Tableta a lo ancho: el cajón sale del borde izquierdo y viaja solo su ancho.
-    if(mcEsAncho()) return (drawerRef.current&&drawerRef.current.offsetWidth)||520;
     return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
   };
-  const drawerRec=useRef(0), ajVeloRef=useRef(null);
+  const drawerRec=useRef(0);
   /* El cajón no sale de la columna en pantalla ancha (08/12/2026): sin esto, en el iPad Ajustes
      cruzaba el margen izquierdo mientras entraba y salía, con Inicio todavía quieto en la columna.
      Durante el arrastre el `clip-path` acompaña al `transform` escrito a mano (lo que asoma por la
      izquierda de la columna es justo lo que se ha desplazado); en reposo y al soltar lo lleva
-     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca.
-     A lo ancho no hay margen que tapar y recortar repinta el panel entero en cada movimiento del
-     dedo (22/12/2026): ahí solo va el velo. */
+     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca. */
   const cajonRecorte=function(px){
     const el=drawerRef.current; if(!el||!drawerRec.current) return;
-    el.style.clipPath=px==null||mcEsAncho()?"":"inset(0 -40px 0 "+px+"px)";
-    // El velo de tableta va con el dedo: es un color liso en su capa, solo cambia la opacidad.
-    const velo=ajVeloRef.current;
-    if(velo){
-      velo.style.transition=px==null?"":"none";
-      velo.style.visibility=px==null?"":"visible";
-      velo.style.opacity=px==null?"":String(1-px/drawerRec.current);
-    }
+    el.style.clipPath=px==null?"":"inset(0 -40px 0 "+px+"px)";
   };
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
@@ -2681,7 +2659,7 @@ function App(){
       const w=el.offsetWidth||window.innerWidth||360;
       const L=el.offsetLeft||0;   // panel fixed centrado (max-width 520): su borde izquierdo real
       el.style.setProperty("--pp-ox",Math.round(a.left+a.width/2-L)+"px");
-      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2-(el.offsetTop||0))+"px");   // en tableta es una tarjeta: no empieza arriba
+      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2)+"px");
       el.style.setProperty("--pp-s0",String(Math.max(0.06,a.width/Math.max(1,w))));
     }catch(e){}
   };
@@ -2793,12 +2771,6 @@ function App(){
     setDrawerOpen(!(closeProg>0.35 || flick));
     setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
     dAx.current=null;
-  };
-  // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
-  // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
-  const cierraAjustes=function(){
-    if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
-    setDrawerOpen(false);
   };
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
   const drawerCancel=function(){
@@ -3168,7 +3140,7 @@ function App(){
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
        toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
-       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn; quién da el efectivo de TR → lastTrCash o, antes, lastTrSync). */
+       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn). */
     return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
@@ -3177,7 +3149,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
-     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
+     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
@@ -3577,7 +3549,7 @@ function App(){
     return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-     state.obBalAt,state.lastTrSync,state.lastTrCash,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
+     state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
   const alertCalendarOf=function(){ return alertCalendar; };
   // Recordatorio de recibos: TODOS avisan LA VÍSPERA (petición 2026-07-18: «el banco no te
   // avisa, la app podría»); los gordos además con 2–3 días de antelación como hasta ahora.
@@ -4499,7 +4471,7 @@ function App(){
         const dist=dx.current;
         const dt=Math.max(1,Date.now()-startT.current);
         const vel=dist/dt;
-        const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
+        const distTh=Math.max(50, w*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
         let nt=tab;
         if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;
@@ -4752,12 +4724,6 @@ function App(){
     window.addEventListener("orientationchange",alRedimensionar);
     return function(){ window.removeEventListener("resize",alRedimensionar); window.removeEventListener("orientationchange",alRedimensionar); };
   },[tab]);
-  /* La letra también cambia el ancho, y sin `resize`: con el viejo guardado el siguiente cambio de
-     pestaña deslizaba hasta donde ya no era (22/12/2026). El aparcado va en px: se recoloca igual. */
-  useEffect(function(){
-    trackW.current=0;
-    if(scrollHostOn.current&&trackRef.current) trackRef.current.style.left=-(tabRef.current*trackAnchoAhora())+"px";
-  },[state.settings&&state.settings.textSize, state.settings&&state.settings.bigText]);
   // `data-noswipe` además del stopPropagation: los toques de las pestañas van por listener nativo
   // y ese se dispara antes que los de React (ver `onStart`).
   const stopSwipe={ "data-noswipe":"1", onTouchStart:(e)=>e.stopPropagation(), onTouchMove:(e)=>e.stopPropagation() };
@@ -5080,10 +5046,6 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
-    // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
-    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
-      onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
-      onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
       className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
@@ -5095,19 +5057,25 @@ function App(){
       onTouchCancel:drawerOpen?drawerCancel:undefined
     },
       React.createElement("div",{className:"settings-push-h"},
-        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:cierraAjustes},"‹"),
+        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:function(){
+          // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
+          // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
+          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
+          setDrawerOpen(false);
+        }},"‹"),
         React.createElement("h1",null, t("settings"))
       ),
       /* «Sincronizar bancos» de Ajustes ahora sincroniza TAMBIÉN Trade Republic, como ya hacía el
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:function(){
+          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
+          setDrawerOpen(false);
+        },showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
-    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
-      // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.
-      onClick:function(){ setProfileOpen(false); }}),
+    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true"}),
     /* Los gestos NO van por props de React (ver el efecto `profileOpen` de arriba): React registra
        `onTouchMove` como pasivo y ahí `preventDefault()` no hace nada. */
     React.createElement("div",{

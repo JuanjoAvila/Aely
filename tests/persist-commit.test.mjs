@@ -13,8 +13,7 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
-import { createLogicSandbox, extractPureLogicSource, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const ctx = loadPureLogicFromFile();
 let failed = 0;
@@ -112,72 +111,6 @@ t("mantenimiento conserva el sello y las referencias; editar sigue sellando y pe
   set(s=>Object.assign({},s,{_savedAt:90,remoteUnknown:{keep:17}}),false);
   assert.equal(state._savedAt,90);
   assert.equal(state.remoteUnknown.keep,17);
-});
-
-/* SIN SITIO EN EL MÓVIL (22/12/2026). El histórico de gastos no entraba, la parte ligera sí, y el
-   guardado siguiente ya venía con `expenses:false`: el apunte se veía en pantalla, no llegaba nunca
-   al disco y nadie lo decía. Aquí corren el escritor real y el `writeNow` real contra un disco que
-   se llena y se vacía. */
-function movil() {
-  const m = { datos: new Map(), lleno: false, intentos: 0, escritos: 0, avisos: [], document: { visibilityState: "visible" } };
-  const esGastos = k => k.endsWith("_exp");
-  const logic = createLogicSandbox({ localStorage: {
-    getItem: k => (m.datos.has(k) ? m.datos.get(k) : null),
-    setItem: (k, v) => {
-      if (esGastos(k)) { m.intentos++; if (m.lleno) throw new Error("QuotaExceededError"); m.escritos++; }
-      m.datos.set(k, String(v));
-    },
-    removeItem: k => { m.datos.delete(k); },
-  } });
-  vm.runInNewContext(extractPureLogicSource(fs.readFileSync(new URL("../public/index.html", import.meta.url), "utf8")), logic);
-  const src = fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  const a = src.indexOf("const persistRef=useRef("), b = src.indexOf("const flushPersist=useCallback(", a);
-  assert.ok(a > 0 && b > a, "no se encontró writeNow() en 11-app-main.js");
-  const { persistRef, writeNow } = new Function("useRef", "mcSkipPersist", "mcStateKey", "mcSaveRaw", "showToast", "t", "document",
-    src.slice(a, b) + "return {persistRef,writeNow};")(v => ({ current: v }), () => false, () => "micartera_v3",
-    logic.mcSaveRaw, x => m.avisos.push(x), k => k, m.document);
-  let antes = { accounts: [], expenses: [] };
-  // Un guardado como los de la app: tras un commit, y con la marca de gastos que ponga `mcPersistCommit`.
-  m.guarda = cambio => {
-    const s = Object.assign({}, antes, cambio), p = persistRef.current;
-    logic.mcPersistCommit(p, antes, s, () => 1);
-    antes = s; writeNow(p);
-  };
-  m.reabre = () => Array.from(logic.mcLoadRaw("micartera_v3").expenses, e => e.id).join();
-  m.guarda({ expenses: [{ id: "e1" }] });
-  return m;
-}
-const dosGastos = [{ id: "e2" }, { id: "e1" }];
-
-t("★ un gasto que no cupo llega al disco en cuanto hay sitio, aunque ese guardado no traiga gastos", () => {
-  const m = movil();
-  m.lleno = true; m.guarda({ expenses: dosGastos });
-  assert.equal(m.reabre(), "e1", "el disco sigue con lo de antes");
-  m.guarda({ budget: 400 });
-  m.lleno = false; m.guarda({ budget: 500 });
-  assert.equal(m.reabre(), "e2,e1");
-  assert.equal(JSON.parse(m.datos.get("micartera_v3")).budget, 500);
-  // Ya está en disco: se acabó el reintento (AGENTS §7 bis).
-  const n = m.intentos; m.guarda({ budget: 600 }); m.guarda({ budget: 700 });
-  assert.equal(m.intentos, n);
-});
-
-t("sin ningún fallo, el histórico solo se escribe cuando cambian los gastos", () => {
-  const m = movil();
-  for (const budget of [1, 2, 3]) m.guarda({ budget });
-  assert.equal(m.intentos, 1);
-  m.guarda({ expenses: dosGastos }); m.guarda({ budget: 4 });
-  assert.deepEqual([m.intentos, m.escritos, m.avisos.length], [2, 2, 0]);
-});
-
-t("★ se avisa una vez por apertura, y no con la app escondida", () => {
-  const m = movil();
-  m.lleno = true; m.document.visibilityState = "hidden"; m.guarda({ expenses: dosGastos });
-  assert.deepEqual(m.avisos, [], "al esconderse no lo ve nadie");
-  m.document.visibilityState = "visible"; m.guarda({ budget: 1 });
-  assert.deepEqual(m.avisos, ["⚠ st_exp_nosave"]);
-  m.guarda({ budget: 2 }); m.guarda({ expenses: [{ id: "e3" }].concat(dosGastos) });
-  assert.equal(m.avisos.length, 1);
 });
 
 console.log(failed ? "\npersist-commit: FALLA" : "\npersist-commit: OK");
