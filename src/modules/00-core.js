@@ -147,6 +147,21 @@ function mcMuelle(v0, rebote){
 })();
 
 /* ---------- Rendimiento: trabajo no urgente tras el primer pintado ---------- */
+/* CON LA ARDILLA DE LA CARGA EN EL AIRE NO ENTRA NADA PESADO (22/12/2026, la primera apertura tras
+   actualizar). `__mcVuelo` la lleva el final de shell.html: 1 desde que la carga empieza a irse y 2 al
+   posarse, o al irse sin voltereta; tiene su propio tope, así que lo que espera aquí siempre acaba entrando. */
+function mcAlPosarse(fn){
+  if(window.__mcVuelo===2||(!window.__mcVuelo&&!document.getElementById("mc-load"))) fn();
+  else window.addEventListener("mc-posada",fn,{once:true});
+}
+// Para la cadena de una promesa. Un fotograma después de posarse: a ella se la ve ya quieta en su botón antes
+// de que los datos repinten la app entera. El reloj es por si no hay fotogramas (segundo plano).
+function mcEnTierra(v){
+  if(window.__mcVuelo!==1) return v;
+  return new Promise(function(ok){ mcAlPosarse(function(){
+    requestAnimationFrame(function(){ setTimeout(ok,0,v); }); setTimeout(ok,250,v);
+  }); });
+}
 /* Sin `requestIdleCallback` (Safari y la WebView de iOS no lo traen, medido 08/12) esto era un
    `setTimeout(fn,16)`: las ~28 tareas «para cuando haya hueco» salían todas a la vez al arrancar,
    encima de los primeros gestos. En el banco, el reposo de Inicio recién abierto daba frames de
@@ -160,6 +175,9 @@ function _mcIdleBombea(){
   _mcIdleEnCurso=true;
   setTimeout(function(){
     _mcIdleEnCurso=false;
+    // El tope de 6 s puede abrir la cola con la carga aún puesta: lo que quede sigue al posarse la ardilla. En WebKit
+    // se montaban Apuntar, Deudas y Metas con ella en el aire (22/12).
+    if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleBombea); return; }
     var fn=_mcIdleCola.shift();
     // Un fallo de una tarea no puede atascar a las que vienen detrás; se relanza aparte para que
     // siga llegando al registro de errores como antes.
@@ -167,7 +185,11 @@ function _mcIdleBombea(){
     _mcIdleBombea();
   }, 60);
 }
-function _mcIdleAbre(){ if(_mcIdleAbierta) return; _mcIdleAbierta=true; _mcIdleBombea(); }
+function _mcIdleAbre(){
+  if(_mcIdleAbierta) return;
+  if(window.__mcVuelo===1){ mcAlPosarse(_mcIdleAbre); return; }
+  _mcIdleAbierta=true; _mcIdleBombea();
+}
 // Los relojes se arman con la PRIMERA tarea, no al cargar: así no hay temporizadores sueltos donde
 // nadie encola nada.
 function _mcIdleArma(){
@@ -189,7 +211,14 @@ function _mcIdleArma(){
 function mcScheduleIdle(fn, timeoutMs, modo){
   timeoutMs=timeoutMs||2500;
   try{
-    if(typeof requestIdleCallback==="function"){ requestIdleCallback(fn,{timeout:timeoutMs}); return; }
+    if(typeof requestIdleCallback==="function"){
+      // El hueco puede tocar (o vencer su plazo) en plena voltereta: entonces se pide otro al posarse.
+      // La primera lectura de la nube no: se pide ya, y es su respuesta la que espera (`mcEnTierra`).
+      requestIdleCallback(modo==="arranque"?fn:function(d){
+        if(window.__mcVuelo===1) mcAlPosarse(function(){ mcScheduleIdle(fn,timeoutMs); }); else fn(d);
+      },{timeout:timeoutMs});
+      return;
+    }
   }catch(e){ setTimeout(fn, 16); return; }
   // Lo que el splash ESPERA no puede ir a una cola que solo se abre después de quitarlo (08/12): el
   // primer pull de la nube caía aquí, el splash lo aguardaba hasta su tope de 1,8 s y se iba sin
@@ -3901,6 +3930,16 @@ const CLOUD_READS_QUE_LLENAN=[
     const real=cloud[name];
     if(typeof real!=="function"||CLOUD_WRITES_IDENTIDAD.indexOf(name)>=0) return;
     cloud[name]=function(){ return mcDatosSinSaber?Promise.resolve(null):real.apply(cloud, arguments); };
+  });
+})();
+
+// Lo que contesta la nube repinta la app entera: con la ardilla de la carga en el aire, espera a que se pose. También
+// el acuse de lo subido, que llega algo más de un segundo después de lo bajado, y la lista de bancos, que lee Ajustes.
+(function(){
+  ["pullState","pullExpenses","pushState","bankLinks"].forEach(function(name){
+    const real=cloud[name];
+    if(typeof real!=="function") return;
+    cloud[name]=function(){ return Promise.resolve(real.apply(cloud, arguments)).then(mcEnTierra); };
   });
 })();
 
