@@ -1,7 +1,54 @@
 [
  {
+  "v": "4.26.314",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La app abre del color de tu tema",
+   "en": "The app opens in your theme’s colour",
+   "ca": "L’app s’obre del color del teu tema"
+  },
+  "items": {
+   "es": [
+    "Al abrir, la pantalla de carga sale del color de tu tema. En Android, también lo primero que se ve, al instalar la actualización de la app que se ofrece; la primera vez tras instalarla aún sale verde.",
+    "La ardilla lleva el complemento de la decoración de temporada que tengas puesta en Ajustes. El icono del móvil no cambia.",
+    "La ardilla va directa a su botón, sin pararse encima de Inicio, y las novedades esperan a que llegue.",
+    "En Android, con esa actualización, la app se queda en vertical en el móvil y gira en la tableta. Con el tema claro, la hora y la batería se leen bien."
+   ],
+   "en": [
+    "When you open the app, the loading screen takes your theme’s colour. On Android, so does the very first thing you see, once you install the app update you are offered; the first time after installing it, it is still green.",
+    "The squirrel wears the accessory of the seasonal decoration you have chosen in Settings. The icon on your phone does not change.",
+    "The squirrel goes straight to its button, without stopping on top of Home, and the news waits until it gets there.",
+    "On Android, with that update, the app stays upright on phones and rotates on tablets. With the light theme, the time and battery are easy to read."
+   ],
+   "ca": [
+    "En obrir, la pantalla de càrrega surt del color del teu tema. A Android, també el primer que es veu, en instal·lar l’actualització de l’app que s’ofereix; el primer cop després d’instal·lar-la encara surt verda.",
+    "L’esquirol porta el complement de la decoració de temporada que tinguis posada a Configuració. La icona del mòbil no canvia.",
+    "L’esquirol va directe al seu botó, sense aturar-se a sobre d’Inici, i les novetats esperen que hi arribi.",
+    "A Android, amb aquesta actualització, l’app es queda en vertical al mòbil i gira a la tauleta. Amb el tema clar, l’hora i la bateria es llegeixen bé."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el tema claro, cierra la app del todo y ábrela. BIEN: la carga es clara y la ardilla salta a su botón sin pararse. MAL: se ve verde u oscura en la carga, o la ardilla se queda un momento encima de Inicio.",
+    "Pon la decoración de Navidad en Ajustes, cierra la app y ábrela. BIEN: la ardilla lleva el gorro todo el camino y en su botón. MAL: el gorro se despega, se pierde o tarda en salir.",
+    "En Android, con la actualización instalada, abre la app dos veces. BIEN: la segunda sale del color de tu tema desde el principio y, en el móvil, no gira al tumbarlo. MAL: sigue saliendo verde con otro tema, o gira."
+   ],
+   "en": [
+    "With the light theme, close the app completely and open it. RIGHT: the loading screen is light and the squirrel jumps to its button without stopping. WRONG: the loading screen is green or dark, or the squirrel stays on top of Home for a moment.",
+    "Choose the Christmas decoration in Settings, close the app and open it. RIGHT: the squirrel wears the hat all the way and on its button. WRONG: the hat comes off, disappears or shows up late.",
+    "On Android, with the update installed, open the app twice. RIGHT: the second time it takes your theme’s colour from the start and, on a phone, it does not rotate. WRONG: it is still green with another theme, or it rotates."
+   ],
+   "ca": [
+    "Amb el tema clar, tanca l’app del tot i obre-la. BÉ: la càrrega és clara i l’esquirol salta al seu botó sense aturar-se. MALAMENT: la càrrega es veu verda o fosca, o l’esquirol es queda un moment a sobre d’Inici.",
+    "Posa la decoració de Nadal a Configuració, tanca l’app i obre-la. BÉ: l’esquirol porta el barret tot el camí i al seu botó. MALAMENT: el barret es desenganxa, es perd o triga a sortir.",
+    "A Android, amb l’actualització instal·lada, obre l’app dues vegades. BÉ: la segona surt del color del teu tema des del principi i, al mòbil, no gira en tombar-lo. MALAMENT: continua sortint verda amb un altre tema, o gira."
+   ]
+  }
+ },
+ {
   "v": "4.26.313",
-  "d": "2026-12-23",
+  "d": "2026-12-22",
   "t": {
    "es": "Icono nuevo y una ardilla que saluda al abrir",
    "en": "A new icon and a squirrel that greets you",
@@ -48,7 +95,7 @@
  },
  {
   "v": "4.26.312",
-  "d": "2026-12-23",
+  "d": "2026-12-22",
   "t": {
    "es": "Inicio explica un total en negativo y avisa si falta un saldo",
    "en": "Home explains a negative total and says when a balance is missing",
