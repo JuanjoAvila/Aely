@@ -10,7 +10,7 @@
  *
  * DESDE EL 22/12/2026 EL PUSH A BETA NO USA ESTE RECORTE (orden de Juanjo: menos de 10 minutos). Con
  * `--ci`, un push va por la vía rápida (scripts/beta-rapida.mjs: paquete fijo + lista a mano) y a mano
- * o de noche corre la suite entera. El mapa por carpetas queda para uso local (`--git`, `--files`):
+ * corre la suite entera. El mapa por carpetas queda para uso local (`--git`, `--files`):
  * es la ayuda para escribir esa lista. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera en beta.
  *
  * AGUJERO QUE QUEDA (a propósito, 2026-08-17): el guardián caza un spec HUÉRFANO, no uno
@@ -1312,7 +1312,7 @@ async function runsVerdes({ repo, token, api = "https://api.github.com", headSha
  * `event.before` (el push anterior), y si ese push había salido rojo el siguiente se saltaba sus e2e,
  * salía verde y publicaba con el rojo tapado (13/12/2026, runs 49108004142 → 49109899805). Ante
  * cualquier duda (API, permisos, un commit que no está en el clon) no hay base: el push sale rojo y no
- * publica (22/12/2026; antes corría la suite entera, que ya solo va de noche o a mano).
+ * publica (22/12/2026; antes corría la suite entera, que ya solo va a mano).
  * @returns {Promise<{base: string|null, motivo: string}>}
  */
 export async function baseVerde({ sha, before, repo, token, api = "https://api.github.com" }) {

@@ -2,7 +2,7 @@
 /**
  * VÍA RÁPIDA DE BETA (orden de Juanjo, 22/12/2026): un push a `beta` corre solo sintaxis y build, las
  * pruebas asociadas al cambio y el paquete fijo de datos y dinero. Tope: 10 minutos. La suite entera
- * va de noche (scripts/suite-noche.mjs) y PROD la sigue exigiendo (scripts/suite-verificada.mjs).
+ * se lanza aparte (`workflow_dispatch` de beta.yml) y PROD la sigue exigiendo (scripts/suite-verificada.mjs).
  *
  * Las asociadas las escribe A MANO quien sube, en `pruebas-beta/<VERSION>.json`:
  *   { "que": "qué cambia", "e2e": ["gastos-cajones"], "node": ["saldos-240"], "deno": false }
@@ -97,7 +97,7 @@ export function cambiaApp(f) {
   return !HERRAMIENTAS.includes(f);
 }
 /** Scripts que solo prueban o publican: no entran en el bundle. */
-export const HERRAMIENTAS = ["beta-rapida", "beta-atras", "suite-noche", "suite-verificada", "relevant-tests", "run-tests",
+export const HERRAMIENTAS = ["beta-rapida", "suite-verificada", "relevant-tests", "run-tests",
   "unit-shards", "e2e-shards", "paso-con-plazo"].map((n) => "scripts/" + n + ".mjs");
 
 function gitDe(raiz) {
@@ -121,7 +121,7 @@ export function leerLista(texto, nombre) {
     if (!Array.isArray(j[k]) || j[k].some((x) => typeof x !== "string" || !x.trim())) throw new ErrorLista(nombre + ": «" + k + "» tiene que ser una lista de nombres (vacía si no hay)");
   }
   if (j.deno !== undefined && typeof j.deno !== "boolean") throw new ErrorLista(nombre + ": «deno» es true o false");
-  if (j.vueltaA !== undefined && !/^[0-9a-f]{40}$/.test(j.vueltaA)) throw new ErrorLista(nombre + ": «vueltaA» es un commit entero (lo escribe beta-atras.mjs)");
+  if (j.vueltaA !== undefined && !/^[0-9a-f]{40}$/.test(j.vueltaA)) throw new ErrorLista(nombre + ": «vueltaA» es un commit entero (lo escribe la vuelta atrás)");
   if (!j.e2e.length && !j.node.length && !j.deno && !(typeof j.motivo === "string" && j.motivo.trim()))
     throw new ErrorLista(nombre + ": no nombra ninguna prueba; si de verdad no hay, di por qué en «motivo»");
   const spec = (s) => { const x = s.replace(/^e2e\//, "").replace(/\.spec\.mjs$/, ""); return "e2e/" + x + ".spec.mjs"; };
@@ -213,14 +213,14 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
     catch (e) { if (vigente) throw e; avisos.push(e.message + " (ya corregida)"); continue; }
     deno ||= l.deno;
     for (const s of l.e2e) {
-      if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre de noche, no antes de beta");
+      if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
       if (enDisco(s)) { e2e.add(s); continue; }
       // Una errata frena; un spec que existía cuando se escribió y se borró después, no.
       if (vigente && !existiaEn(commit, s)) throw new ErrorLista(ruta + " nombra " + s + " y no existe");
       avisos.push(ruta + ": " + s + " ya no existe, no se corre");
     }
     for (const p of l.node) {
-      if (p === "beta-sources") throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre de noche, no antes de beta");
+      if (p === "beta-sources") throw new ErrorLista(ruta + ": beta-sources (el registro de huellas) corre con la suite entera, no antes de beta");
       if (pasos.includes(p)) { node.add(p); continue; }
       if (vigente) throw new ErrorLista(ruta + " nombra el paso «" + p + "» y no está en run-tests.mjs");
       avisos.push(ruta + ": el paso «" + p + "» ya no existe, no se corre");
@@ -235,7 +235,7 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
     if (s > TOPE_TROZO_S) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
-      " s y el tope es " + TOPE_TROZO_S + ". Deja en " + actual + " solo las del cambio; el resto corre de noche");
+      " s y el tope es " + TOPE_TROZO_S + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
   return { plan, avisos, listas };
 }
 

@@ -58,7 +58,7 @@ Antes de dar una tanda por terminada, repasa que no dejas:
 - **Un test que nadie ejecuta.** Si escribes `tests/x.test.mjs`, va a `steps` en
   `scripts/run-tests.mjs`. Si escribes `e2e/x.spec.mjs`, va a `E2E_MAP` o `CROSSCUTTING` en
   `scripts/relevant-tests.mjs`, y además a la lista de esa versión en `pruebas-beta/` (§6): si no, no
-  corre antes de publicar en beta, solo de noche. Si escribes un
+  corre antes de publicar en beta, solo con la suite entera. Si escribes un
   `*.test.ts` de Deno, va a `denoTests` en el runner. Los tres los comprueba el disco y **abortan**
   si falta uno (pasó con `widget-coherente` y `ob-renombrar`: dos guardianes de bugs de dinero
   publicados sin que nadie los corriera; el verde de Actions decía que vigilaban y no vigilaban nada).
@@ -155,10 +155,9 @@ Manda sobre cualquier otra frase de esta guía sobre qué se prueba **antes de b
   qué falta. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera.
 - **Un push rojo o cancelado no se olvida**: el siguiente corre también sus listas, porque se compara
   con el último verde.
-- **La suite entera corre de noche** (02:30, `npm run beta:noche`) o a mano. Nadie la lanza antes de beta.
+- **La suite entera se lanza aparte**: Actions → «Publicar BETA» → Run workflow sobre `beta`. Nadie la espera para publicar en beta.
 - **PROD no cambia: suite ENTERA en verde sobre ese mismo SHA y su OK.** Un verde de la vía rápida no
   cuenta (`scripts/suite-verificada.mjs`); lo vigila `tests/beta-rapida.test.mjs`.
-- **Si una beta sale mala**: `npm run beta:atras -- --ya` vuelve a poner la anterior (`docs/TESTING.md`).
 
 ### El canal `beta` no es opcional
 
@@ -281,7 +280,7 @@ VIEJO: **un solo push de una de ellas vuelve a subir esos datos.**
 
 ## 7. Verificar de verdad (no «debería funcionar»)
 
-- **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 22/12/2026, por orden de Juanjo, un push a `beta` corre solo sintaxis y build, el paquete fijo de datos y dinero y las pruebas que quien sube escribe en `pruebas-beta/<VERSION>.json` (§6), y publica solo si salen verdes. La suite entera va de noche. Así que **un verde en `beta` no dice que lo demás funcione**: dice que no se pierden datos ni dinero y que lo tocado va; el resultado de la noche se mira cada mañana. El mapa por carpetas (`scripts/relevant-tests.mjs`) ya no decide qué corre en un push: sirve para escribir la lista (`npm run test:relevant`), y el test `relevant-tests` sigue abortando si un spec o un módulo nuevo de `src/` queda sin apuntar. **No caza un spec mal colgado** (gastos-cajones bajo Hogar).
+- **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 22/12/2026, por orden de Juanjo, un push a `beta` corre solo sintaxis y build, el paquete fijo de datos y dinero y las pruebas que quien sube escribe en `pruebas-beta/<VERSION>.json` (§6), y publica solo si salen verdes. La suite entera se lanza aparte, a mano. Así que **un verde en `beta` no dice que lo demás funcione**: dice que no se pierden datos ni dinero y que lo tocado va; el resultado de la suite entera hay que mirarlo aparte. El mapa por carpetas (`scripts/relevant-tests.mjs`) ya no decide qué corre en un push: sirve para escribir la lista (`npm run test:relevant`), y el test `relevant-tests` sigue abortando si un spec o un módulo nuevo de `src/` queda sin apuntar. **No caza un spec mal colgado** (gastos-cajones bajo Hogar).
 - Sintaxis del monolito: extrae los `<script>` y pásalos por `new vm.Script(...)`. Un `node --check`
   del HTML no vale.
 - Pruébalo **en el navegador** con datos reales antes de cantar victoria. En la v3.100.0, el parser

@@ -102,8 +102,8 @@ try {
     ["sin «que»", { e2e: ["uno"], node: [] }, /falta «que»/],
     ["la suite entera por la puerta de atrás", { que: "x", e2e: "all", node: [] }, /tiene que ser una lista/],
     ["«all» como spec", lista(["all"]), /all\.spec\.mjs y no existe/],
-    ["una de rendimiento", lista(["rendimiento"]), /corre de noche/],
-    ["el registro de huellas", lista([], ["beta-sources"]), /corre de noche/],
+    ["una de rendimiento", lista(["rendimiento"]), /corre con la suite entera/],
+    ["el registro de huellas", lista([], ["beta-sources"]), /corre con la suite entera/],
   ]) await t("error claro: " + nombre, async () => { nueva(l); await assert.rejects(plan(BASE), error); });
 
   await t("vacía con motivo vale, y corre solo el fijo", async () => {
@@ -217,7 +217,7 @@ try {
   nueva(lista(["uno"]));
   const rapido = (await plan(BASE)).plan;
 
-  await t("control: la suite entera a mano o de noche SÍ vale para PROD", async () => {
+  await t("control: la suite entera a mano SÍ vale para PROD", async () => {
     const r = await juez(jobsDe("workflow_dispatch", ENTERA));
     assert.equal(r.verificada, true, r.motivo);
   });
@@ -255,7 +255,7 @@ try {
     assert.match(bloque("beta"), /\n    needs: tests\n[\s\S]*\n    if: always\(\) && needs\.tests\.result == 'success'\n/);
     assert.match(bloque("tests"), /needs: \[plan, unit, beta-sources, e2e\]/);
   });
-  await t("la suite de la noche no publica encima de una beta más nueva, ni un push la cancela", () => {
+  await t("la suite entera no publica encima de una beta más nueva, ni un push la cancela", () => {
     const pack = bloque("beta");
     const guarda = pack.indexOf('if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]');
     assert.ok(guarda > 0 && guarda < pack.indexOf("HUELLA=$("), "se mira antes de empaquetar");

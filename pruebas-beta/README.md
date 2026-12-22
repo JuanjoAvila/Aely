@@ -16,7 +16,6 @@ Sin él, un push a `beta` que cambie la app sale rojo y no se publica.
   `deno: true` si toca el servidor.
 - Solo lo que el cambio puede romper. El paquete fijo de datos y dinero (`PAQUETE_FIJO` en
   `scripts/beta-rapida.mjs`) corre siempre y no hace falta repetirlo.
-- Rendimiento y `beta-sources` no se admiten: corren de noche con la suite entera.
+- Rendimiento y `beta-sources` no se admiten: corren con la suite entera.
 - Si de verdad no hay ninguna, listas vacías y `"motivo"` con el porqué.
 - Compruébala antes de subir: `npm run beta:lista`.
-- `vueltaA` lo escribe `scripts/beta-atras.mjs`; no se pone a mano.

@@ -1288,18 +1288,6 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
     de cada matriz, rendimiento incluido, y ni un job omitido, y un push no cumple ninguna de las tres.
     Si para un SHA solo hay verde rápido, el promote corre él la suite entera antes de mezclar.
     Si durante la pasada entra un push, no publica: la punta de `beta` ya es otra.
-- **La suite de la noche** (`scripts/suite-noche.mjs`, `npm run beta:noche`). `schedule` solo arranca desde
-  la rama por defecto (`main`), así que la hora la pone el PC: tarea a las **02:30 locales** (el reloj de
-  Windows ya sigue el cambio de hora de Madrid; en UTC serían las 01:30 en invierno y las 00:30 en verano, y
-  la noche del cambio de marzo esa hora no existe: se lanza a mano). Lanza `beta.yml` sobre
-  `refs/heads/beta`, espera y deja escrito qué salió rojo en `--out <fichero>` (por defecto
-  `test-results/suite-noche.json` y su `.md`). Si ese SHA ya tiene la suite entera en verde, lo dice y no la repite.
-- **Volver a la beta anterior** (`scripts/beta-atras.mjs`): `npm run beta:atras` enseña qué haría sin tocar
-  nada; `npm run beta:atras -- --ya` lo sube. Es un commit nuevo encima de `beta` con la app de la última
-  beta verde distinta de la actual (o la de `--a <commit>`), sin reescribir la historia, y pasa por la vía rápida con el paquete
-  fijo. **El móvil no baja de número** (`_mcNewerVer` solo ofrece uno mayor): verá una actualización más,
-  `<VERSION actual>.<N+1>`, con la app de antes y una nota que lo dice. No vuelven atrás los datos, el
-  servidor ni la APK instalada.
 - El mapa por carpetas de `relevant-tests` (`E2E_MAP`, `CORE`, `CROSSCUTTING`) ya no decide un push: queda
   para uso local, como ayuda para escribir la lista. En él, docs → sin Chromium; ingest → Deno, sin e2e;
   Gastos → sus specs + transversales; núcleo o un workflow → todo.

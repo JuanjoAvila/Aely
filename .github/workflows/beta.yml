@@ -12,7 +12,7 @@ name: Publicar BETA (solo el móvil del dueño)
 #   · push a `beta` = VÍA RÁPIDA, tope 10 minutos: sintaxis y build, las pruebas asociadas que quien
 #     sube escribe en `pruebas-beta/<VERSION>.json` y el paquete fijo de datos y dinero
 #     (scripts/beta-rapida.mjs). Si algo de eso sale rojo, no se publica.
-#   · a mano o de noche (`workflow_dispatch`, scripts/suite-noche.mjs) = la SUITE ENTERA. Es la única
+#   · a mano (`workflow_dispatch`) = la SUITE ENTERA. Es la única
 #     que vale para PROD: el promote y el deploy la exigen (scripts/suite-verificada.mjs), y un push no
 #     se puede hacer pasar por ella (tests/beta-rapida.test.mjs).
 # Para promocionar una beta a producción: mergea esa rama a `main` como siempre.
@@ -226,7 +226,7 @@ jobs:
   # Cada job tiene su propio grupo de concurrencia: un push nuevo cancela el mismo trozo del push
   # anterior (sus pruebas las arrastra el nuevo, que se compara con el último verde), sin cancelar
   # nunca la publicación del job `beta` de arriba. El evento va en el grupo para que un push no corte
-  # la suite de la noche a medias, ni ella a un push.
+  # la suite entera a medias, ni ella a un push.
   #
   # En un push los trozos se llaman «rapida …»: scripts/suite-verificada.mjs busca «unit (i/N)»,
   # «beta-sources (i/N)» y «e2e i/N», y así un verde rápido no puede contar como la suite entera.
@@ -262,7 +262,7 @@ jobs:
       # En un push: paquete fijo + las listas de `pruebas-beta/` de todo lo que haya desde el último run
       # VERDE (no desde el push anterior: si aquel salió rojo o se canceló, este lo tapaba). Sin lista,
       # con un spec que no existe o sin poder leer ese verde, sale rojo y no se publica.
-      # A mano o de noche: la suite entera. Promote y test.yml de main no usan esto.
+      # A mano: la suite entera. Promote y test.yml de main no usan esto.
       - name: Plan de tests
         id: plan
         env:

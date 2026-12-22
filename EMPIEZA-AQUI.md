@@ -161,9 +161,9 @@ tus arreglos ya pueden estar hechos, y tu bump de versión le BAJARÍA la versi�
 6. **Antes de `beta` corre muy poco** (orden de Juanjo, 22/12/2026: menos de 10 minutos): sintaxis y
    build, un paquete fijo de datos y dinero y las pruebas que TÚ escribes en
    `pruebas-beta/<VERSION>.json`. Sin esa lista el push sale rojo (`npm run beta:lista` la comprueba).
-   La suite entera corre de noche. Un `e2e/*.spec.mjs` nuevo va además a `E2E_MAP` o `CROSSCUTTING`
+   La suite entera se lanza aparte, a mano. Un `e2e/*.spec.mjs` nuevo va además a `E2E_MAP` o `CROSSCUTTING`
    en `scripts/relevant-tests.mjs`, y un unitario a `steps` en `run-tests.mjs`: si te olvidas, la
-   noche sale roja. Promote y `main` siguen exigiendo la suite entera.
+   suite entera sale roja. Promote y `main` siguen exigiendo la suite entera.
    ⚠ El guardián caza el spec **huérfano**, no el **mal colgado**: si `gastos-cajones` se pone
    bajo otro módulo, `beta` sale verde sin abrir Gastos. Un verde en `beta` no pesa lo mismo
    que un verde en `main`.
@@ -193,8 +193,7 @@ Circuito corto y trampas: **[`docs/RELEASE.md`](docs/RELEASE.md)**. Resumen:
 | Quieres… | Haces |
 |---|---|
 | Que lo pruebe él en su móvil | `pruebas-beta/<VERSION>.json` + push a `beta` → si salen verdes, el workflow publica el bundle en la release `beta` |
-| Quitar una beta mala | `npm run beta:atras` (enseña qué haría) y `npm run beta:atras -- --ya` |
-| La suite entera (de noche o a mano) | `npm run beta:noche` |
+| La suite entera | Actions → «Publicar BETA» → Run workflow sobre la rama `beta` |
 | Subirlo a producción | workflow «Promocionar beta a producción» (`gh workflow run promote-beta.yml -f confirmar=SUBIR`) |
 | Cambiar algo NATIVO (iconos, Java, permisos) o APK alineada | **`npm run release:apk`** (WEBDEBUG off, firma, release GitHub, `apk.json` real) |
 
