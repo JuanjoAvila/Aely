@@ -3390,8 +3390,17 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   useBackClose(!!open, swipe.close);
   const [qCat,setQCat]=useState("");
   const [filterCatsOpen,setFilterCatsOpen]=useState(false);
+  const [filConSesion,setFilConSesion]=useState(false);
   useEffect(function(){
     if(open){ setQCat(""); setFilterCatsOpen(false); }
+  },[open]);
+  /* Sin sesión Fuvy no hay pull de nube: el pie de la hoja usa copy local (tarea sin-cuenta). */
+  useEffect(function(){
+    if(!open){ return; }
+    let vivo=true;
+    if(!cloud.enabled()){ setFilConSesion(false); return function(){ vivo=false; }; }
+    cloud.session().then(function(s){ if(vivo) setFilConSesion(!!(s&&s.user)); }).catch(function(){ if(vivo) setFilConSesion(false); });
+    return function(){ vivo=false; };
   },[open]);
   /* Las categorías en las que MÁS SE HA GASTADO en el periodo que se ve, en el orden de la vista
      Categorías (`masGastadas` sale de su mismo desglose). Hasta la t5 se contaban por número de
@@ -3517,7 +3526,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
            abrir y al volver a la app, así que el botón ya no hacía nada que no pasara solo. Lo que
            sí se conserva es saber de cuándo son los gastos y que eso no pregunta al banco (UX-15). */
         React.createElement(SyncHora,{lastSync:lastSync}),
-        React.createElement("p",{className:"hint gx-fil-nube"},t("gv5_fil_nube"))
+        React.createElement("p",{className:"hint gx-fil-nube"},t(filConSesion?"gv5_fil_nube":"gv5_fil_local"))
       )
     ), document.body);
 }
