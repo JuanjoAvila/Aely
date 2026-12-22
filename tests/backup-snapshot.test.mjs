@@ -1,8 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import fs from "node:fs";
+import vm from "node:vm";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const c=loadPureLogicFromFile();
+// La comparación viaja con el visor, fuera del index.
+vm.runInContext(fs.readFileSync(new URL("../src/lazy/copias.js",import.meta.url),"utf8"),c);
 const id="550e8400-e29b-41d4-a716-446655440001";
 const expense={id,date:"2026-09-20T12:00:00.000Z",amount:10,merchant:"OPS02 tienda",source:"ob",
   category:"otros",possibleDup:true,possibleDupOf:"550e8400-e29b-41d4-a716-446655440002"};
