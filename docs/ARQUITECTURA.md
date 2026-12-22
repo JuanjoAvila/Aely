@@ -1322,6 +1322,15 @@ bienvenida), se va con la palabra, también en el aire: no aterriza encima del t
 verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
 tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
 
+Con «Decoración de temporada» ella lleva además el complemento de la elegida, igual en la carga, por el aire y en su
+botón. Es `.ard-comp`, dentro de `.ard-salto`: se mueve con el cuerpo sin que el motor sepa que existe. Va como fondo de
+CSS colgado de `html[data-season]`, no como `<img>`: sin temporada no hay caja ni descarga, y cambiarla en Ajustes la
+cambia al momento. El script del `<head>` pone `data-season` con la regla de `applySeason`; la carga espera ese fichero
+dentro del mismo tope que sus capas y, si no llega, sale sin él y así se queda hasta su botón. La caja del complemento
+tiene los mismos lados y los mismos pies que la del cuerpo: con otra, el navegador las redondea distinto y asoma una raya
+de fondo entre los dos. Los ocho ficheros los saca `scripts/ardilla-temporadas.mjs`, con lo que va detrás de ella ya
+recortado por su silueta, y los guarda el service worker.
+
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se
 mantiene el margen para evitar el salto de cifras. Ajustes guarda `_mcAdminProfile` únicamente con
