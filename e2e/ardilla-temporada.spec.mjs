@@ -34,12 +34,18 @@ const posada = (page) => page.waitForFunction((s) => {
   v.veces = v.donde === donde ? v.veces + 1 : 0; v.donde = donde;
   return v.veces > 9;
 }, BOTON);
-/** En cuanto despega hacia su botón la deja parada: `__aire(ms)` la lleva a ese instante y `__aire()` la suelta. */
+/** En cuanto despega hacia su botón la deja parada: `__aire(ms)` la lleva a ese instante y `__aire()` la suelta. Mientras, no la
+ *  retira nadie: a los 3,5 s la carga da el vuelo por atascado y se la lleva, y en una máquina lenta las seis fotos tardan más (22/12). */
 const paraEnElAire = (page) => page.addInitScript(() => {
   const mira = () => {
     const f = document.querySelector("body > .ard"), va = f ? [f, document.querySelector(".ardilla")].flatMap((n) => n.getAnimations({ subtree: true })) : [];
     if (!va.some((a) => a.effect.target === f)) { requestAnimationFrame(mira); return; }
-    window.__aire = (ms) => va.forEach((a) => { if (ms == null) a.play(); else { a.pause(); a.currentTime = ms; } });
+    const motor = window.mcArdilla, retira = motor.suelta;
+    motor.suelta = f.remove = () => {};
+    window.__aire = (ms) => {
+      if (ms == null) { motor.suelta = retira; delete f.remove; }
+      va.forEach((a) => { if (ms == null) a.play(); else { a.pause(); a.currentTime = ms; } });
+    };
     window.__aire(0);
   };
   requestAnimationFrame(mira);
