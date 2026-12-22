@@ -6269,7 +6269,76 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
-function goalSyncReserves(s){ return {rules:(s.settings||{}).reservaRules||[],log:s.reservaLog||[]}; }
+/* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
+   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
+   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
+   `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
+function esDespensa(x){ return !!x&&typeof x.despensa==="number"&&isFinite(x.despensa); }
+// Los que son un toque; los que llevan `de` los escribe `despensaCon`.
+function despensaToques(log){ return (log||[]).filter(function(x){ return esDespensa(x)&&!x.de&&typeof x.id==="string"&&isFinite(x.amount); }); }
+function despensaMes(ms){ return madridYmdParts(ms).ym; }
+/* El inicio de «Mi ciclo» puede moverse (otra nómina, un cobro corregido) y sigue siendo el mismo periodo: hasta lo que separa a
+   las nóminas de un grupo. El medio día de más es por el cambio de hora: con uno entero, dos ciclos a 11 días justos eran uno. */
+function despensaMismo(a, b){ return Math.abs(a-b)<(NOMINAS_VENTANA_DIAS+0.5)*864e5; }
+// ¿Se hizo uno sabiendo ya del otro? Entonces son dos toques, tengan el número que tengan.
+function despensaVisto(a, b){ return (a.vio||[]).indexOf(b.id)>=0||(b.vio||[]).indexOf(a.id)>=0; }
+/* ¿Es el mismo toque, anotado en dos móviles? La misma vez, sin haberse visto, y el más antiguo cae en el periodo del más nuevo:
+   de haberlo conocido llevaría el número siguiente. Así da igual que uno esté en «mes» y el otro en «Mi ciclo». Antes de ese
+   inicio son dos toques, salvo que el inicio sea el mismo movido unos días. */
+function despensaPar(a, b){
+  if(a.id===b.id) return true;
+  if(a.n!==b.n||despensaVisto(a,b)) return false;
+  const ta=new Date(a.date).getTime(), tb=new Date(b.date).getTime();
+  return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
+}
+function despensaUne(g, x){
+  const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
+  // En orden: los dos móviles tienen que escribir lo mismo.
+  const vio=(g.vio||[]).concat(x.vio||[]).filter(function(i,k,l){ return l.indexOf(i)===k; }).sort();
+  if(vio.length) extra.vio=vio;
+  /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
+     ese móvil pudo contar con el resto para otra vez. */
+  if(vg!==vx){
+    const baja=queda===g?x:g;
+    return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
+  }
+  const f=function(y){ return new Date(y.date).getTime(); }, mg=despensaMes(f(g)), mx=despensaMes(f(x));
+  // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
+  const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
+  extra.amount=Math.max(g.amount,x.amount);
+  if(suya) extra.date=x.date;
+  if(x.cerrada||g.cerrada) extra.cerrada=true;
+  if(x.q||g.q){ const q=extra.q=Object.assign({},g.q); Object.keys(x.q||{}).forEach(function(k){ q[k]=Math.max(q[k]||0,x.q[k]); }); }
+  return Object.assign({},g,extra);
+}
+/* El registro con lo que se ha quitado a un toque de un mes que ya pasó (`q`, en céntimos por mes): ese mes no se toca, y la baja
+   va en un asiento positivo en el mes en que se quitó. Se rehace desde el toque, así que no puede quedar suelto. */
+function despensaCon(log){
+  const out=(log||[]).filter(function(x){ return !esDespensa(x)||!x.de; });
+  despensaToques(out).forEach(function(x){
+    let hay=Math.round(-x.amount*100);
+    Object.keys(x.q||{}).sort().forEach(function(mes){
+      const c=Math.min(hay,x.q[mes]);
+      if(!(c>0)||mes<=despensaMes(new Date(x.date).getTime())) return;
+      hay-=c;
+      out.push({id:x.id+"|"+mes,amount:c/100,date:new Date(inicioDeMesMs(Date.parse(mes+"-15T12:00:00Z"))).toISOString(),despensa:x.despensa,de:x.id});
+    });
+  });
+  return out;
+}
+// El registro `log` con los asientos de la despensa de las dos partes, uno por toque.
+function despensaJunta(log, a, b){
+  const suyas=[], f=function(x){ return new Date(x.date).getTime(); };
+  despensaToques((a||[]).concat(b||[])).sort(function(x,y){ return f(x)-f(y)||x.despensa-y.despensa||(x.id<y.id?-1:x.id>y.id?1:0); }).forEach(function(x){
+    let i=suyas.findIndex(function(g){ return g.id===x.id; });
+    if(i<0) i=suyas.findIndex(function(g){ return despensaPar(g,x); });
+    if(i<0) suyas.push(Object.assign({},x)); else suyas[i]=despensaUne(suyas[i],x);
+  });
+  return despensaCon((log||[]).filter(function(x){ return !esDespensa(x); }).concat(suyas));
+}
+/* Sin los asientos de la despensa: se unen solos (`despensaJunta`) y no son de ninguna meta. Contándolos, usarla en un móvil
+   mientras el otro aparta para una meta era un conflicto y se perdía una de las dos cosas. */
+function goalSyncReserves(s){ return {rules:(s.settings||{}).reservaRules||[],log:(s.reservaLog||[]).filter(function(x){ return !esDespensa(x); })}; }
 function goalSyncSnapshot(s){
   // La copia recuperable conserva también cuentas/deudas y campos desconocidos, sin duplicar históricos.
   const prune=function(v){
@@ -6366,7 +6435,7 @@ function goalSyncReserveGoalConflict(base,local,conflicts){
 }
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
-  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves||reserves;
+  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?{rules:kept.reserves.rules,log:(kept.reserves.log||[]).filter(function(x){ return !esDespensa(x); })}:reserves;
   const newer=localNewer===undefined?(prev._savedAt||0)>(remote._savedAt||0):localNewer;
   const localReserves=goalSyncReserves(prev),localChanged=!goalSyncEqual(localReserves,baseReserves),remoteChanged=!goalSyncEqual(reserves,baseReserves);
   // Una reserva local no puede quedar aplicada si el conflicto de su meta descarta el dinero.
