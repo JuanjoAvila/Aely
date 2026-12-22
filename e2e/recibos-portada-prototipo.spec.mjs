@@ -87,6 +87,61 @@ for (const vp of [{ width: 412, height: 915 }, { width: 360, height: 780 }]) {
   });
 }
 
+/* La cabecera de «Ya pagados» dice qué hay dentro con la frase de la «i»: «2 recibos · +1 cuota en Deudas» (dueño,
+   21/12/2026). Decía «· 3» a secas y no cuadraba con los 2 recibos de la hoja. La cuota que enlazó la persona
+   (`debtManual`) cuenta lo que cobró el banco, 84,25, aunque la prevista fuera 120,50. Sin cuotas, la línea de siempre. */
+const deuda = (id, name, monthly, day) => ({ id, name, value: 3000, monthly, months: 30, day, asOf: YM - 3, account: "sabadell" });
+const cuotaDe = (debtId, date, amount) => Object.assign(cargo("q-" + debtId, date, amount, "FINANCIERA SINTETICA"), { category: "deudas", debtId, debtManual: true });
+const conCuotas = (n, lang) => ({
+  fixed: fixed.filter((f) => f.id === "alq" || f.id === "agua"), flows: [], bankTx: [],
+  debts: [deuda("d1", "Préstamo sintético", 120.50, 5), deuda("d2", "Moto sintética", 60, 6)].slice(0, n),
+  expenses: [cargo("alq", "2026-11-01", 998, "ALQUILER SINTETICO"), cargo("agua", "2026-11-04", 28.15, "AGUA SINTETICA"),
+    ...[cuotaDe("d1", "2026-11-05", 84.25), cuotaDe("d2", "2026-11-06", 60)].slice(0, n)],
+  settings: Object.assign({}, settings, { lang: lang || "es" }),
+});
+for (const [n, lang, texto, total] of [
+  [0, "es", "Ya pagados · 2", 1026.15],
+  [1, "es", "Ya pagados 2 recibos · +1 cuota en Deudas", 1110.40],
+  [2, "es", "Ya pagados 2 recibos · +2 cuotas en Deudas", 1170.40],
+  [2, "en", "Already paid 2 bills · +2 instalments in Debts", 1170.40],
+  [2, "ca", "Ja pagats 2 rebuts · +2 quotes a Deutes", 1170.40],
+]) {
+  test("«Ya pagados» con " + n + " cuotas (" + lang + "): dice qué cuenta y el importe es el de sus filas, a 360 px", async ({ page }) => {
+    const recibos = await abre(page, { width: 360, height: 780 }, conCuotas(n, lang));
+    const paid = recibos.getByTestId("plan-paid"), h = paid.locator(".pr6-paid-h");
+    const plano = (s) => s.replace(/\s+/g, " ").trim();
+    const cts = (s) => Math.round(Number(plano(s).match(/[\d.,]*\d/)[0].replace(/[.,](?=\d{3})/g, "").replace(",", ".")) * 100);
+    await expect(h).toBeVisible();
+    const importe = await h.locator(".pr6-paid-amt").innerText();
+    expect(plano(await h.innerText())).toBe(texto + " " + plano(importe));
+    expect(cts(importe)).toBe(Math.round(total * 100));
+    for (const grande of [false, true]) {
+      if (grande) await letraGrande(page);
+      const m = await h.evaluate((e) => {
+        const caja = (s) => { const b = e.querySelector(s).getBoundingClientRect(); return { x: b.left, r: b.right, c: (b.top + b.bottom) / 2 }; };
+        const cortado = [".pr6-paid-l", ".pr6-n", ".pr6-paid-amt"].filter((s) => { const x = e.querySelector(s); return x.scrollWidth > x.clientWidth + 1; });
+        return { l: caja(".pr6-paid-l"), n: caja(".pr6-n"), a: caja(".pr6-paid-amt"), v: caja(".pr6-chev"), h: caja("*"), r: e.getBoundingClientRect().right, cortado };
+      });
+      expect(m.cortado, "nada cortado").toEqual([]);
+      // El importe no se mueve: en el renglón del título y pegado a la flecha, con cuotas y sin ellas.
+      expect(Math.abs(m.a.c - m.l.c), "importe en el renglón del título").toBeLessThanOrEqual(2);
+      expect(Math.abs(m.v.x - m.a.r - 12), "importe junto a la flecha").toBeLessThanOrEqual(1);
+      expect(m.l.r, "título e importe no se pisan").toBeLessThan(m.a.x);
+      expect(m.n.r, "la cuenta no se sale").toBeLessThanOrEqual(m.r - 15);
+      expect(await renglones(h.locator(".pr6-n"))).toBeLessThan(1.5);
+    }
+    // Lo que dice la cabecera son sus filas: tantos recibos, tantas cuotas y la suma de lo cobrado (si no fue lo
+    // previsto, la fila lo dice en su línea de abajo: «Cargo 84,25 €»).
+    await h.click();
+    const filas = await paid.locator(".pr6-prow").evaluateAll((els) => els.map((e) => {
+      const imp = /\d[\d.,]*[.,]\d{2}(?!\d)/;
+      return { id: e.dataset.recibo, am: (e.querySelector(".sub").textContent.match(imp) || e.querySelector(".am").textContent.match(imp))[0] };
+    }));
+    expect(filas.map((f) => f.id).sort()).toEqual(["debt_d1", "debt_d2"].slice(0, n).concat(["fixed_agua", "fixed_alq"]));
+    expect(filas.reduce((s, f) => s + cts(f.am), 0)).toBe(Math.round(total * 100));
+  });
+}
+
 test("portada: tres en «Para revisar», «Todos ›» abre la gestión y «Por pagar» en dos líneas", async ({ page }) => {
   const recibos = await abre(page, { width: 360, height: 780 });
   const review = recibos.getByTestId("plan-review");

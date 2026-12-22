@@ -6,14 +6,16 @@ import {createLogicSandbox,extractPureLogicSource} from "../../scripts/load-pure
 
 const read=f=>fs.readFileSync(new URL("../../"+f,import.meta.url),"utf8");
 export const AHORA=Date.parse("2026-11-21T11:00:00Z");
-export function cargarMotor(mutar){
+// `ahora`: otro reloj (ms) para casos de otro mes; sin él, el sábado 21/11.
+export function cargarMotor(mutar,ahora){
+  const T=ahora||AHORA;
   const order=JSON.parse(read("src/build-order.json"));
   const js=order.map(f=>{
     const t=read("src/modules/"+f);
     return f==="17-plan-reparto.js"&&mutar?mutar(t):t;
   }).join("\n");
   const html=read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js);
-  class Reloj extends Date{constructor(...a){super(...(a.length?a:[AHORA]));}static now(){return AHORA;}}
+  class Reloj extends Date{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}}
   const c=createLogicSandbox({Date:Reloj});
   vm.runInNewContext(extractPureLogicSource(html),c);
   return c;

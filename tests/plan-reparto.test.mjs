@@ -7,7 +7,8 @@ import fs from "node:fs";
 import {cargarMotor,base,NOV,mov,dia,escenariosApagado} from "./helpers/plan-reparto-fixture.mjs";
 
 // Lo que dieron monthBudgetStats/dashboardBudgetStats/reservedSince en la rama de antes (73e202963), sin interruptor.
-const ORACULO_APAGADO=[{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":440.5,"income":3000,"balance":2559.5,"budget":900,"reserved":0,"remaining":459.5,"against":440.5,"shown":440.5,"cycle":false,"nomina":3000},"dash":{"spent":440.5,"income":3000,"balance":2559.5,"budget":900,"reserved":0,"remaining":459.5,"against":440.5,"shown":440.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":440.5,"income":3000,"balance":2559.5,"budget":900,"reserved":0,"remaining":3459.5,"against":-2559.5,"shown":2559.5,"cycle":false,"nomina":3000}},{"mes":{"spent":440.5,"income":3000,"balance":2559.5,"budget":750,"reserved":150,"remaining":309.5,"against":440.5,"shown":440.5,"cycle":false,"nomina":3000},"dash":{"spent":440.5,"income":3000,"balance":2559.5,"budget":750,"reserved":150,"remaining":309.5,"against":440.5,"shown":440.5,"cycle":false,"nomina":3000},"res":150,"modo":{"spent":440.5,"income":3000,"balance":2559.5,"budget":750,"reserved":150,"remaining":3309.5,"against":-2559.5,"shown":2559.5,"cycle":false,"nomina":3000}},{"mes":{"spent":440.5,"income":0,"balance":-440.5,"budget":900,"reserved":0,"remaining":459.5,"against":440.5,"shown":440.5,"cycle":true,"nomina":0},"dash":{"spent":440.5,"income":0,"balance":-440.5,"budget":900,"reserved":0,"remaining":459.5,"against":440.5,"shown":440.5,"cycle":true,"nomina":0},"res":0,"modo":{"spent":440.5,"income":0,"balance":-440.5,"budget":900,"reserved":0,"remaining":459.5,"against":440.5,"shown":440.5,"cycle":true,"nomina":0}}];
+// Escenarios 5-7: la cuota sin enlazar ya no cuenta como gastado (bug 3, 21/12/2026: el Plan nunca la contaba).
+const ORACULO_APAGADO=[{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":0,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":900,"reserved":0,"remaining":3719.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":3000,"balance":2819.5,"budget":750,"reserved":150,"remaining":569.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"dash":{"spent":180.5,"income":3000,"balance":2819.5,"budget":750,"reserved":150,"remaining":569.5,"against":180.5,"shown":180.5,"cycle":false,"nomina":3000},"res":150,"modo":{"spent":180.5,"income":3000,"balance":2819.5,"budget":750,"reserved":150,"remaining":3569.5,"against":-2819.5,"shown":2819.5,"cycle":false,"nomina":3000}},{"mes":{"spent":180.5,"income":0,"balance":-180.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":true,"nomina":0},"dash":{"spent":180.5,"income":0,"balance":-180.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":true,"nomina":0},"res":0,"modo":{"spent":180.5,"income":0,"balance":-180.5,"budget":900,"reserved":0,"remaining":719.5,"against":180.5,"shown":180.5,"cycle":true,"nomina":0}}];
 
 const deuda=extra=>Object.assign({id:"d1",name:"Préstamo sintético",value:12000,monthly:260,months:40,day:5,asOf:NOV-6,account:"sabadell"},extra||{});
 const reciboAna={id:"r2",name:"Fibra sintética",amount:50,bankAmount:90,day:12,freq:"mes",account:"sabadell",
@@ -26,16 +27,25 @@ const SUITE=[
     mov("v1",9,-30,{merchant:"Devolución pedido"}),
     mov("b1",10,-25,{category:"bizum"})]);
   const r=c.planReparto(base({expenses:e}),{});
-  assert.equal(r.entra,300000,"nómina 3000: ventas, devoluciones y Bizums recibidos (10.500) ya bajan lo gastado, como en Gastos; con la fila = lo gastado (26/11) sumarlos también a «Entran» los contaría dos veces");
-  assert.equal(r.devolucion,0,"todo lo que Gastos resta va como otro ingreso");
-  assert.equal(r.neteo,10500);assert.equal(r.neteoEntra,10500);
-  assert.equal(r.gastado,18050-10500,"y devuelven margen a lo gastado, como en Gastos");
+  /* Regla única de lo gastado (directiva del dueño, 21/12/2026): solo la devolución de una compra lo baja; la venta y el
+     Bizum recibido (75) son dinero que entra, enteros en «Entran», y no tocan lo gastado. */
+  assert.equal(r.entra,300000+7500,"nómina 3000 + venta 50 + Bizum 25; la devolución no es dinero nuevo");
+  assert.equal(r.devolucion,3000,"la devolución del pedido baja lo gastado");
+  assert.equal(r.otros,7500);
+  assert.equal(r.gastado,18050-3000,"lo gastado es el de Gastos: menos la devolución, no menos los ingresos");
   assert.equal(r.libre,r.entra-r.total);
 }],
 ["Una devolución en un banco que NO es del día a día no es ingreso (misma regla que Gastos)",c=>{
   const b=base({expenses:base().expenses.concat([mov("dv9",12,-80,{merchant:"Devolución pedido",ent:"bbva"})]),accounts:base().accounts.concat([{ent:"bbva",role:"ahorro",value:10}])});
   const r=c.planReparto(b,{});
   assert.equal(r.entra,300000,"no suma a lo que entra");assert.equal(r.devolucion,8000);assert.equal(r.otros,0);
+}],
+["El aviso de pasarte del interruptor cuenta el margen de lo que ha entrado aparte, como Gastos",c=>{
+  // Presupuesto 900, cuota 260: quedan 640. Gastado 700 y un Bizum de 100: contra el límite van 600, no se pasa.
+  // Con lo gastado entero avisaba de 60 € de más (21/12/2026).
+  const s=extra=>base({debts:[deuda()],expenses:[mov("n",1,-3000,{merchant:"Nómina"}),mov("g",5,700,{category:"super"})].concat(extra)});
+  assert.equal(c.rptRestarNums(s([mov("b",6,-100,{category:"bizum"})]),deuda()).w,"");
+  assert.notEqual(c.rptRestarNums(s([]),deuda()).w,"","sin el Bizum sí se pasa 60 €");
 }],
 ["Sin nómina todavía: sin porcentajes ni Libre",c=>{
   const e=[mov("g1",5,120.5,{category:"super"}),mov("i2",6,-500,{merchant:"Venta sintética"})];
@@ -48,7 +58,7 @@ const SUITE=[
   assert.equal(c.planReparto(previa,{}).st,"wait");
   // Quien no cobra nómina nunca no se queda en «—»: entra lo que entra.
   const libre=base({expenses:[mov("g1",5,120.5,{category:"super"}),mov("i2",6,-500,{merchant:"Factura cliente"})]});
-  assert.equal(c.planReparto(libre,{}).entra,50000-12050,"entra lo que entra, menos lo que ya ha bajado lo gastado (no cuenta dos veces)");
+  assert.equal(c.planReparto(libre,{}).entra,50000,"entra lo que entra: la factura cobrada no baja lo gastado, así que cuenta entera");
 }],
 ["Recibos: tu parte, sin deudas",c=>{
   const s=base({fixed:[{id:"r1",name:"Comunidad",amount:95,day:1,freq:"mes",account:"sabadell"},
@@ -261,17 +271,20 @@ const SUITE=[
   assert.equal(r.deu,32000+4550+12040,"las tres cuotas, cada una una vez");
   // Vía 1, el motor. Vía 2, independiente: lo que dice Gastos/Inicio (monthBudgetStats) y las sumas a mano.
   const mb=c.monthBudgetStats(st(true));
-  const gastadoGastos=Math.round(mb.spent*100)-Math.round(mb.income*100);
-  assert.equal(gastadoGastos,45025-4000,"Gastos: lo gastado menos el Bizum recibido");
+  // Desde el 21/12/2026 el Bizum recibido no baja lo gastado: entra en «Entran» (el libre no cambia, solo de fila).
+  const gastadoGastos=Math.round(mb.gastado*100);
+  assert.equal(gastadoGastos,45025,"Gastos: lo gastado, sin restar el Bizum recibido");
   assert.equal(r.gas,gastadoGastos,"la fila Gastos es lo gastado de verdad, el mismo número que Gastos");
-  const aMano=300000-(6000+3500)-(32000+4550+12040)-40000-gastadoGastos;
+  const aMano=300000+4000-(6000+3500)-(32000+4550+12040)-40000-gastadoGastos;
   assert.equal(r.libre,aMano,"Te sobran = entra − recibos − cuotas − ahorro − lo gastado");
   assert.equal(r.libre,160885);
   // La cuota con el interruptor no se cuenta otra vez dentro de Gastos: lo que sobra HOY es igual con o sin él.
   assert.equal(off.libre,r.libre,"el interruptor no mueve «Te sobran»");
   // La previsión: lo que queda del presupuesto que Inicio enseña («libres de»), que ya no incluye la cuota.
   assert.equal(Math.round(mb.budget*100),120000-12040);
-  assert.equal(r.previsto,Math.round(mb.budget*100)-gastadoGastos);
+  // El Bizum recibido (40) da margen: lo que queda es lo que dice Gastos («X € por debajo»).
+  assert.equal(r.previsto,Math.round(mb.budget*100)-gastadoGastos+4000);
+  assert.equal(r.previsto,Math.round(mb.remaining*100));
   assert.equal(r.libreSiGastas,aMano-r.previsto);
 }],
 ["Icono de deuda: «casa» en el nombre no fuerza la casa",c=>{
@@ -306,9 +319,10 @@ const SUITE=[
   assert.equal(r.presupuesto,90000-26000);
   const mb=c.monthBudgetStats(s);
   assert.equal(mb.spent,180.5,"Inicio tampoco lo cuenta dos veces");assert.equal(mb.budget,640);assert.equal(mb.reserved,260);
-  // Con el interruptor apagado Inicio sigue contándolo como siempre (cifra de antes).
+  // Con el interruptor apagado tampoco cuenta (bug 3, 21/12/2026): la cuota sin enlazar va en Deudas, no en
+  // lo gastado; antes Inicio la contaba (440,50) y el Plan no, y no casaban. El límite no baja.
   const off=c.monthBudgetStats(base({debts:[deuda()],expenses:base().expenses.concat([cargoCuota])}));
-  assert.equal(off.spent,440.5);assert.equal(off.budget,900);
+  assert.equal(off.spent,180.5);assert.equal(off.budget,900);
   // Enlazado (debtId) o no: una sola resta.
   const enlazado=base({debts:[deuda({restarPres:true})],expenses:base().expenses.concat([Object.assign({},cargoCuota,{debtId:"d1",category:"deudas"})])});
   assert.equal(c.monthBudgetStats(enlazado).spent,180.5);assert.equal(c.monthBudgetStats(enlazado).budget,640);
@@ -341,7 +355,7 @@ const SUITE=[
         mov("dv",8,-30,{merchant:"Devolución pedido"}),
         mov("tr",7,500,{category:"traspaso"}),mov("tr2",7,-500,{category:"traspaso"})])});
     const bs=c.monthBudgetStats(s), r=c.planReparto(s,{});
-    assert.equal(r.gastado,Math.round(bs.spent*100)-r.devolucion-r.neteo,"ciclo="+ciclo+": Plan = Gastos menos devoluciones (que Gastos cuenta como ingreso)");
+    assert.equal(r.gastado,Math.round(bs.gastado*100),"ciclo="+ciclo+": Plan = lo gastado de Gastos (`gastadoDeSumas`)");
     assert.equal(r.gastado,18050-3000,"solo super+ocio, sin otro banco, cuota, recibo ni traspaso");
   }
 }],
@@ -358,6 +372,31 @@ const SUITE=[
   const mov1=base({goals:g,reservaLog:[{id:"x",goalId:"g1",amount:40,date:dia(4)}]});
   assert.equal(c.planReparto(mov1,{}).met,4000,"un movimiento real del periodo sí cuenta");
   assert.equal(c.goalEta(g[0],c.metaRitmoMensual(base({goals:g}),g[0])).text!=="",true,"la previsión sigue usando el importe de la meta");
+}],
+["Cuadre con «Ya pagados»: Σ cargos de lo pagado = recibos pagados + cuotas pagadas (bug 1, 21/12/2026)",c=>{
+  // Cuota de 118,60 enlazada a mano a un cargo de 82,35 y un recibo de 50 cobrado a 50,30: el Plan pinta lo cobrado.
+  const d={id:"d1",name:"Préstamo sintético",value:5000,monthly:118.6,months:40,day:5,asOf:NOV-6,account:"sabadell"};
+  const f={id:"r1",name:"Gimnasio sintético",amount:50,day:4,freq:"mes",account:"sabadell"};
+  const e=base().expenses.concat([mov("q1",5,82.35,{category:"deudas",source:"ob",merchant:"Préstamo sintético",debtId:"d1",debtManual:true}),
+    mov("p1",4,50.3,{category:"recibos",source:"ob",merchant:"Gimnasio sintético"})]);
+  const s=base({fixed:[f],debts:[d],expenses:e});
+  const pack=c.planChargesMonth(s,11,2026,21);
+  const cargo=pack.paidBills.reduce((a,x)=>a+Math.round((x.amount+(c.planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0))*100),0);
+  const r=c.planReparto(s,{});
+  const deuPag=r.deudas.reduce((a,x)=>a+x.pagadoC,0);
+  assert.equal(r.recPagado+deuPag,cargo,"lo pagado del reparto es lo que salió del banco");
+  assert.equal(r.deu,deuPag,"la cuota pagada a otra cifra cuenta lo cobrado (regla 4.26.200)");
+  assert.equal(r.nCuotasPag,1,"la hoja dice que «Ya pagados» lleva una cuota que va en Deudas");
+}],
+["Ahorro sin aportación configurada: lo dice y enseña lo invertido que cuenta (bug 2)",c=>{
+  const inv=(id,d,a,x)=>mov(id,d,a,Object.assign({category:"inversion",merchant:"Bróker sintético"},x||{}));
+  const s=base({expenses:base().expenses.concat([inv("v1",2,50),inv("v2",16,3.36),inv("v3",16,50,{possibleDup:true})])});
+  const r=c.planReparto(s,{});
+  assert.equal(r.ahoPlan,0);assert.equal(r.sinAportacion,true,"sin aportaciones, la hoja no dice «0,00 €» a secas");
+  assert.equal(r.inversion,5336);
+  assert.deepEqual(Array.from(r.inversionIds).sort(),["v1","v2"],"los movimientos que suma «Invertido», sin el repetido");
+  const con=c.planReparto(base({aportaciones:[{id:"a1",name:"Plan",amount:100}],expenses:s.expenses}),{});
+  assert.equal(con.sinAportacion,false);
 }],
 ];
 
@@ -378,8 +417,9 @@ if(fallos){ console.log("FALLOS: "+fallos); process.exit(1); }
 const MUTANTES=[
   ["Gastos resta el presupuesto entero en vez de lo gastado (26/11)","const gasC=gastado;","const gasC=lim==null?gastado:Math.max(lim,gastado);"],
   ["Gastos ignora lo gastado por encima del presupuesto","const gasC=gastado;","const gasC=lim==null?gastado:lim;"],
-  ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-gastado);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-gastado);"],
-  ["Los otros ingresos cuentan en Entran y en lo gastado","const neteoEntra=Math.max(0,gastadoBruto-gasC);","const neteoEntra=0;"],
+  ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-contra);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-contra);"],
+  ["Los otros ingresos no dan margen al límite","const contra=Math.max(0,gastado-otrosDia);","const contra=gastado;"],
+  ["Un Bizum o una venta bajan lo gastado","if(esDevolucionDeCompra(e)){ devolucion+=c; return; }","if(true){ devolucion+=c; return; }"],
   ["Recibos cuenta también las deudas","if(x.kind===\"debt\"||x.kind===\"balloon\"||","if(x.kind===\"balloon\"||"],
   ["Deudas resta el descuento en vez de sumarlo","propia:a+desc}","propia:Math.max(0,a-desc)}"],
   ["Una devolución cuenta como ingreso","else if(repEsDevolucion(e)) devolucion+=c;","else if(false) devolucion+=c;"],

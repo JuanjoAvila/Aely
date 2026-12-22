@@ -37,11 +37,11 @@ assert.match(shell,/useMemo:function\(a,b\)\{var c=Fa\(\);b=void 0===b\?null:b;a
 assert.match(shell,/function Yh\(a,b\)\{var c=sa\(\);[\s\S]*?a=a\(\);c\.memoizedState=\[a,b\];return a\}/);
 assert.ok(instrumentDashboard(html,"memo").html.includes("return window.__dashProfile.portada(state); }"),"instrumento conserva la clausura sobre el state del render dentro del callback");
 for(const expenses of [undefined,null,[],[{date:"2026-09-28"},{date:"2026-09-27"}], [{date:Symbol("synthetic")},{date:null},{date:0}]]){
- const state={expenses,deleted:[],obAbsorbedPending:[],obAbsorbedConfirmed:[],_historyOwner:"synthetic-owner",accounts:[],settings:{},fixed:[],oneoffs:[],reciboNo:[],reciboBorrado:[]};let args=null;
+ const state={expenses,deleted:[],obAbsorbedPending:[],obAbsorbedConfirmed:[],_historyOwner:"synthetic-owner",accounts:[],settings:{},fixed:[],oneoffs:[],reciboNo:[],reciboBorrado:[],bankTx:[],debts:[],cuotaAlias:{},flows:[],catOverrides:{}};let args=null;
  const ctx={state,gastosDePortada:(s,n)=>{assert.equal(s,state);assert.equal(n,3);return ["fila"];},useMemo:(create,deps)=>{args=deps;return create();}};
  const real=vm.runInNewContext(MEMO+"recent",{...ctx});
  const medido=vm.runInNewContext(instrumentDashboard(html,"memo").html.match(/const recent=useMemo\(function\(\)\{ return window\.__dashProfile\.portada[\s\S]*?\]\);/)[0]+"recent",{...ctx,window:{__dashProfile:{portada:s=>ctx.gastosDePortada(s,3)}}});
  assert.deepEqual([...medido],[...real]);
- assert.deepEqual([...args],[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
+ assert.deepEqual([...args],[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.bankTx,state.debts,state.cuotaAlias,state.flows,state.catOverrides,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
 }
 console.log("Dashboard memo alias: React fijado mount/update create() sinargs; deps y resultado del memo medido iguales al real");

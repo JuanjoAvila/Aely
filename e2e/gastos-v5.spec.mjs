@@ -9,7 +9,7 @@ import { seedLoggedInDashboard, dismissNews, installFixtureClock, gastosTocaMes,
    · un mes cerrado nunca se compara con el límite de hoy;
    · los recibos salen sueltos y atenuados; cuotas, metas e inversiones, en su fila gris; nada de eso suma al día;
    · reagrupar no pierde ninguna fila de las que la lista enseñaba;
-   · Mi ciclo sigue elegible y su cifra es la de Inicio en modo ciclo.
+   · Mi ciclo sigue elegible: su cifra es lo gastado y su margen, el de Inicio en modo ciclo.
    El reloj es el de las fixtures: 26/9/2026 a mediodía. */
 
 test.beforeEach(async ({ page }) => { await installFixtureClock(page); });
@@ -227,7 +227,7 @@ test("Mi ciclo al bajar hasta el final: cabecera encogida sin franja vacía deba
   }), { timeout: 3_000 }).toEqual({ franja: 0 });
 });
 
-test("Mi ciclo sigue elegible y su cifra es la de Inicio en modo ciclo", async ({ page }) => {
+test("Mi ciclo sigue elegible: su cifra es lo gastado y su margen, el de Inicio en modo ciclo", async ({ page }) => {
   // Presupuesto por ciclo: Inicio mira desde la nómina del 24; Gastos arranca ahí.
   const cycle = [
     e("Antes de cobrar", "2026-09-20", 200, "super"),
@@ -236,14 +236,15 @@ test("Mi ciclo sigue elegible y su cifra es la de Inicio en modo ciclo", async (
     e("Bizum recibido", "2026-09-25", -40, "ingreso"),
   ];
   await abre(page, { expenses: cycle, settings: { ...base.settings, budgetCycle: true } });
-  // Inicio en ciclo: neto 100 − 40 = 60 → quedan 940 de 1000.
+  /* El Bizum de 40 no baja lo gastado: sube el margen (regla del 21/12, la 311). Gastos dice los 100 de la cena,
+     no 60, y en los dos sitios quedan 940 de 1000 (1000 − 100 + 40). */
   await expect(page.locator(".v42-cycle-head>span")).toHaveText("Este ciclo");
   await expect(page.locator(".v4-budget .v42-cycle-amount>.serif")).toHaveText("940 €");
   await aGastos(page);
   await expect(gastosRoot(page)).toHaveAttribute("data-periodo", "cycle");
-  await expect(gastosCifra(page)).toHaveText("60,00 €");
+  await expect(gastosCifra(page)).toHaveText("100,00 €");
   await expect(gastosEstado(page)).toHaveText("24 sep – 23 oct · 940 € por debajo");
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("gastos 100,00 € · otros ingresos 40,00 €");
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toHaveText("Han entrado 40,00 €");
   // Su ayuda vive con el periodo, en Filtros (tanda 2): encima de la lista tapaba los movimientos.
   await expect(page.getByTestId("gastos-cycle-help")).toHaveCount(0);
   await gastosAbreFiltros(page);
@@ -255,6 +256,6 @@ test("Mi ciclo sigue elegible y su cifra es la de Inicio en modo ciclo", async (
   await expect(page.getByTestId("gastos-cycle-help")).toHaveCount(0);
   await gastosCierraFiltros(page);
   await gastosPeriodo(page, "cycle");
-  await expect(gastosCifra(page)).toHaveText("60,00 €");
+  await expect(gastosCifra(page)).toHaveText("100,00 €");
   await expect(gastosEstado(page)).toHaveText("24 sep – 23 oct · 940 € por debajo");
 });

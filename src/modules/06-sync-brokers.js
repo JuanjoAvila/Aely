@@ -1379,7 +1379,7 @@ function InvestmentRewards({state,set,ent}){
   const numOrNull=function(v){ v=String(v).trim(); return v===""?null:(parseFloat(v.replace(',','.'))||0); };
   const mult=trAcc.roundup||0;
   const ruAuto=rewardsAuto.ru, sbAuto=rewardsAuto.sb;
-  const ru=(trAcc.roundupManual!=null&&!rewardsAuto.hay.roundup)?trAcc.roundupManual:ruAuto, sb=(trAcc.savebackManual!=null&&!rewardsAuto.hay.saveback)?trAcc.savebackManual:sbAuto, tot=state.trRewardsTotal||0;
+  const tot=state.trRewardsTotal||0;
   const iv=state.investments.find(function(i){ return i.id===trAcc.rewardInv; });
   const invName=iv?iv.name:t("ru_pick");
   /* La cabecera dice adónde va: «desactivado» con un destino elegido se contradecía (filtro de

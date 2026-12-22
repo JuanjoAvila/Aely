@@ -482,7 +482,8 @@ function shareMonthReport(state, tt, showToast, opt){
       :monthBudgetStats(state,winStart+12*864e5);
     // La barra mide lo mismo que Inicio y la tarjeta del mes cerrado (`limiteDeStats`, 26/10/2026).
     if(winEnd==null) bs.against=limiteDeStats(bs,state).against;
-    const spentShown=bs.shown!=null?bs.shown:Math.max(0,bs.against||0);
+    // La cifra lleva el rótulo «Gastado»: la misma que en Gastos y el Plan (21/12/2026).
+    const spentShown=bs.gastado;
     g.fillStyle=text;  g.font="700 96px Manrope, sans-serif"; g.fillText(eur0(spentShown), 112, 300);
     const bud=bs.budget!=null?bs.budget:0;
     if(bud>0){
@@ -1395,11 +1396,12 @@ function mcSinNada(s){
   const vacio=function(k){ return !(s&&s[k]&&s[k].length); };
   return vacio("accounts")&&vacio("obAccounts")&&vacio("investments")&&vacio("assets")&&vacio("debts");
 }
+function abrirBancos(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }
 function PrimeraCuentaHero(){
   return React.createElement("div",{className:"v4-first-acc","data-testid":"hero-first-acc"},
     React.createElement("div",{className:"v4-first-acc-t serif","data-tour":"hero-amt"}, t("v4_net_first_acc")),
     React.createElement("button",{type:"button",className:"btn btn-primary",onClick:function(){
-      try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
+      abrirBancos();
     }}, t("v4_noup_cta")));
 }
 
@@ -1645,6 +1647,8 @@ function settingsDeps(settings, keys){
    (`traspasoPropioDerivado`), que mira si él marcó «otros» para ese comercio. */
 const NET_WORTH_STATE=["_historyOwner","accounts","aportaciones","assetValueHistory","assets","bankDismissed","bankTx","catOverrides","cuotaAlias","debts","deleted","expenses","fixed","flows","fx","fxRates","invHistory","investments","obAbsorbedConfirmed","obAbsorbedPending","obAccounts","oneoffs","reciboBorrado","reciboNo","shared","trRecompensas","trasAbonoDesde"];
 const BUDGET_STATE=["_historyOwner","accounts","bankTx","budget","catOverrides","cuotaAlias","cuotaNo","debts","deleted","expenses","fixed","flows","obAbsorbedConfirmed","obAbsorbedPending","oneoffs","reciboBorrado","reciboNo","reservaLog"];
+// Lo que además de gastos y cuentas lee quien pregunta si un cargo es de un recibo (`expenseBucket`, `expenseCountsBudget`): va en los memos que llegan ahí.
+const RECIBO_STATE=["bankTx","catOverrides","cuotaAlias","debts","fixed","flows","oneoffs","reciboBorrado","reciboNo"];
 function stateDeps(state, keys){
   const s=state||{};
   return keys.map(function(k){ return s[k]; });

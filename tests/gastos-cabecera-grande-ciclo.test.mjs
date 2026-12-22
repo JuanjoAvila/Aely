@@ -58,7 +58,7 @@ caso("la cabecera: 103,94 € de gasto, no «+496,06 € a tu favor»",()=>{
   const b=c.dashboardBudgetStats(estado(FILAS));
   assert.equal(r2(b.income),20.82,"«otros ingresos» = solo los 20,82 € que sí devuelven margen (antes 620,82)");
   assert.equal(r2(b.balance),-103.94,"neto de gasto (antes +496,06)");
-  assert.equal(r2(b.shown),103.94);
+  assert.equal(r2(b.against),103.94); assert.equal(r2(b.shown),124.76,"lo gastado no baja con lo que entra (21/12/2026)");
   assert.ok(b.balance<=0,"un ingreso apartado nunca deja el titular «a tu favor»");
 });
 caso("«Hoy» y los días suman con la misma regla: 58,48 € de gasto, no «+541,52»",()=>{
