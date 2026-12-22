@@ -1666,7 +1666,7 @@ function planChargesMonth(s,m,y,today){
   });
   (s.debts||[]).forEach(function(d){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
-    if(!debtCuentaEnMes(d,y,m)) return;
+    if(!debtCuentaEnMes(d,y,m,s,today)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
@@ -5952,7 +5952,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // La cifra de «gastado» es la misma en todas las vistas (`gastadoDeSumas`); el Balance sigue en su neto.
   if(mode!=="net") out.shown=g.gastado;
   return Object.assign(out,g,
-    {devol:+devol.toFixed(2),despensa:despensa,apartado:+(reserved+despensa).toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
+    {devol:+devol.toFixed(2),despensa:despensa,apartado:+(reserved+despensa).toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas,previas:resDeu.previas||[]});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -5990,6 +5990,8 @@ function widgetPeriodOf(stats,anchor,scope){
   if(stats.cycle&&stats.grandes&&stats.grandes.length) w.grandes=stats.grandes.slice();
   // Fuera del alcance a propósito: un ingest anterior la ignora y responde igual que hoy.
   if(stats.cycle&&stats.noAnclas&&stats.noAnclas.length) w.noAnclas=stats.noAnclas.slice();
+  // Va también vacía: dice que esta web no resta la cuota de antes de la primera (H4), e ingest responde a cada una con su regla.
+  if(stats.cycle) w.previas=(stats.previas||[]).slice();
   return w;
 }
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto

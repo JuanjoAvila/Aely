@@ -908,7 +908,10 @@ Europe/Madrid), `readAt` (instante anterior al SELECT), `eventKey` (identidad pe
 fabricar un total cero. Desde el 22/12/2026 `widget` lleva además `gastado` y `entrado` (las cifras de Gastos,
 Inicio y Plan) con `gastadoDelta` y `entradoDelta`. `spent` sigue siendo lo comparado con el límite, así que las
 APK anteriores no cambian. La app puede mandar en `widgetPeriod.devoluciones` las claves de las devoluciones que
-solo ella reconoce por la nota o el concepto; no entran en el alcance. El 26/9 se desplegó expresamente solo `ingest` desde `beta` en
+solo ella reconoce por la nota o el concepto; no entran en el alcance. En «Mi ciclo» manda también
+`widgetPeriod.previas` (rama `tanda/dinero-h4`): las cuotas de antes de la primera que un cargo sí pagó. Con la lista,
+aunque vaya vacía, `ingest` no resta ninguna otra anterior a la primera; sin ella responde como antes. **Necesita
+desplegar `ingest`**, sin SQL, y antes que la app. El 26/9 se desplegó expresamente solo `ingest` desde `beta` en
 `581c34e0` ([Action 36196554737](https://github.com/JuanjoAvila/Aely/actions/runs/36196554737));
 no se ejecutaron migraciones nuevas. Aún falta verificar por separado la revisión activa que
 responde y probar el circuito completo con la APK nueva en el móvil.

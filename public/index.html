@@ -27086,12 +27086,16 @@ function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
    tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
    «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
-   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
+   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2).
+   Con plazo, un mes anterior al ancla no tiene cuota: «Mi ciclo» toca dos meses de calendario y, al llegar el
+   día 1 del mes de la primera, apartaba también la del mes de antes (auditoría 22/12/2026, H4). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
+  if(!d||!d.monthly||d.months==null) return debtActive(d);
   const ym=y*12+(m-1);
-  return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
+  if(ym<anchor&&typeof d.asOf==="number") return false;   // sin ancla guardada, `anchor` es hoy y no dice cuándo empezó
+  if(anchor<=ymNow()) return debtActive(d);
+  return ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
    desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
@@ -27099,7 +27103,15 @@ function debtActiveIn(d, y, m){
    que acaba ESTE mes sigue contando en él (pendiente hasta que case el cargo real, `debtPaymentState`) y
    se va solo el mes siguiente. Liquidada o archivada a mano, manda lo que dijo la persona: como siempre. */
 function debtUltimaViva(d, y, m){ return !!d&&!d.settledAt&&!d.archivedAt&&debtUltimaCuotaEn(d,y,m); }
-function debtCuentaEnMes(d, y, m){ return debtActiveIn(d,y,m)||debtUltimaViva(d,y,m); }
+/* Con el estado (`s`, y el «hoy» de ese mes) cuenta también la cuota de un mes anterior al ancla si hay un cargo
+   que la pagó: al reanclar la deuda, la cuota ya cobrada se iba de Recibos del mes pasado (22/12/2026). Que haya
+   pasado su día no basta (`expense`): así volvería la cuota inventada de antes de la primera (H4). */
+function debtCuentaEnMes(d, y, m, s, today){
+  if(debtActiveIn(d,y,m)||debtUltimaViva(d,y,m)) return true;
+  if(!s||!d||typeof d.asOf!=="number"||y*12+(m-1)>=d.asOf||!debtActive(d)) return false;
+  const st=debtPaymentState(s,d,y,m,today);
+  return !!(st.paid&&st.expense);
+}
 // cuotas que quedan de una financiación (null si no tiene plazo)
 function debtLeft(d){ if(!d || d.months==null) return null; return Math.max(0, d.months - debtPaidCount(d)); }
 // Movimientos netos de un banco en un mes (m 1-12): +ingresos −fijos −cuotas −puntuales −traspasos
@@ -28795,7 +28807,7 @@ function planChargesMonth(s,m,y,today){
   });
   (s.debts||[]).forEach(function(d){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
-    if(!debtCuentaEnMes(d,y,m)) return;
+    if(!debtCuentaEnMes(d,y,m,s,today)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
@@ -33081,7 +33093,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // La cifra de «gastado» es la misma en todas las vistas (`gastadoDeSumas`); el Balance sigue en su neto.
   if(mode!=="net") out.shown=g.gastado;
   return Object.assign(out,g,
-    {devol:+devol.toFixed(2),despensa:despensa,apartado:+(reserved+despensa).toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
+    {devol:+devol.toFixed(2),despensa:despensa,apartado:+(reserved+despensa).toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas,previas:resDeu.previas||[]});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -33119,6 +33131,8 @@ function widgetPeriodOf(stats,anchor,scope){
   if(stats.cycle&&stats.grandes&&stats.grandes.length) w.grandes=stats.grandes.slice();
   // Fuera del alcance a propósito: un ingest anterior la ignora y responde igual que hoy.
   if(stats.cycle&&stats.noAnclas&&stats.noAnclas.length) w.noAnclas=stats.noAnclas.slice();
+  // Va también vacía: dice que esta web no resta la cuota de antes de la primera (H4), e ingest responde a cada una con su regla.
+  if(stats.cycle) w.previas=(stats.previas||[]).slice();
   return w;
 }
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto
@@ -36766,16 +36780,18 @@ function repHayInterruptor(state){ return (state&&state.debts||[]).some(function
    el pago final no entra: no es una cuota que un presupuesto mensual vaya a incluir.
    → {total, porDeuda:{id:céntimos}} */
 function reservaDeudasPeriodo(state, P){
-  const out={total:0,porDeuda:{}};
+  const out={total:0,porDeuda:{},previas:[]};
   if(!repHayInterruptor(state)) return out;
   (state.debts||[]).forEach(function(d){
     if(!d||d.restarPres!==true) return;
     let c=0;
     P.meses.forEach(function(mm){
-      if(!debtCuentaEnMes(d,mm.y,mm.m)) return;
+      if(!debtCuentaEnMes(d,mm.y,mm.m,state,repHoyDe(P,mm.y,mm.m))) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       c+=repCuotaPropia(state,d,mm.y,mm.m,repHoyDe(P,mm.y,mm.m)).propia;
+      // Que un cargo pagó la cuota de antes del ancla solo lo sabe la app: viaja al widget (`widgetPeriodOf`).
+      const k=mm.y*12+mm.m-1; if(d.months!=null&&k<d.asOf) out.previas.push(d.id+"|"+k);
     });
     if(c>0){ out.porDeuda[d.id]=c; out.total+=c; }
   });
@@ -36795,7 +36811,7 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
   if(P.endMs<=Date.now()) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
-  return {euros:r.total>0?r.total/100:0};
+  return {euros:r.total>0?r.total/100:0,previas:r.previas};
 }
 
 const REP_DEVOLUCION_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal|rechazo)\b/;
@@ -36894,7 +36910,7 @@ function planReparto(state, o){
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
   P.meses.forEach(function(mm){
     (state.debts||[]).forEach(function(d){
-      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
+      if(!d||!debtCuentaEnMes(d,mm.y,mm.m,state,repHoyDe(P,mm.y,mm.m))) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
@@ -39998,7 +40014,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="c7c10b4197c365fb9603c852316b950b97a6ee041521a68973660a23c3d214af";
+var _rnSha="8597deffee89e7ff254fdc6d8e21639e2311a6c40d238029e5350706ec66f6aa";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -51434,14 +51450,15 @@ function App(){
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
   // el alcance (uno recurrente) no llegaría a la nube y el widget volvería a quedarse sin foto (#996).
-  const wNoAnclas=wV2?JSON.stringify(budW.noAnclas||[]):"";
+  // `previas` tampoco: la primera vez que falta hay que subirla aunque el límite no cambie (H4, 22/12/2026).
+  const wNoAnclas=wV2?JSON.stringify([budW.noAnclas||[],budW.cycle?budW.previas:null]):"";
   // Se prepara el alcance compartido para la entrega propia de ingest; el activo sigue legacy.
   useEffect(function(){
     if(!wV2) return;
     // La nómina que abre el ciclo no cuenta en su neto; su identidad debe viajar con la ventana.
     // En el mes natural viajan las nóminas y los ingresos grandes que no lo son (ver `widgetScopeOf`).
     const w=state.widgetPeriod;
-    if(w && w.v===2 && w.scope===wScope && JSON.stringify(w.noAnclas||[])===wNoAnclas) return;
+    if(w && w.v===2 && w.scope===wScope && JSON.stringify([w.noAnclas||[],w.previas||null])===wNoAnclas) return;
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
   },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
