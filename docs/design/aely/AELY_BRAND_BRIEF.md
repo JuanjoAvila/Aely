@@ -18,7 +18,7 @@ No inventes otra identidad: aplica exactamente esto.
 ### Logo / icono (definitivo)
 - Concepto: **ardilla** de perfil; maestro en `scripts/recursos/ardilla.svg`
 - Icono: ardilla blanca sobre fondo oscuro (`public/icon-512.png`)
-- En la pantalla de carga y el arranque: ardilla en menta sobre fondo oscuro forestal
+- En la pantalla de carga y el arranque: ardilla en menta sobre fondo oscuro forestal (en la web de iPhone y iPad, el arranque va liso)
 
 ### Wordmark (definitivo)
 - Estilo: **Lockup** = icono de la ardilla + nombre a la derecha

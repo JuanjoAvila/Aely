@@ -5,27 +5,19 @@ import { PNG } from "pngjs";
 /* Pantallas de arranque de la PWA en iPhone e iPad (2026-12-03). Safari no saca la pantalla de arranque
    del manifest: sin `apple-touch-startup-image` se veía blanco al abrir desde el icono. Comprueba
    que las metas están, que cada PNG responde 200 con las dimensiones que declara su `media`
-   (iOS solo la usa si casa exacta), que dentro está la ardilla sin cuadrado alrededor y donde la
-   pinta `#mc-load` (si no, salta al entrar la web), y que el SW no las precachea (no hacen falta sin conexión).
+   (iOS solo la usa si casa exacta), que es entero del color de
+   `#mc-load` (la ardilla entra animada en la web: si ya saliera aquí, se apagaría y volvería a
+   entrar) y que el SW no las precachea (no hacen falta sin conexión).
    Que iOS la ENSEÑE de verdad solo se ve en un iPhone real. */
 
 const FONDO = [0x0b, 0x14, 0x0f];
 
-// Qué hay dibujado sobre el fondo, en px CSS: caja, centro respecto al de la pantalla y blancos.
-function dibujo(png, r) {
-  const W = png.width, H = png.height, d = png.data;
-  const distinto = (x, y, tol) => { const i = (y * W + x) * 4; return FONDO.some((f, n) => Math.abs(d[i + n] - f) > tol) || d[i + 3] !== 255; };
-  let x0 = W, y0 = H, x1 = 0, y1 = 0, blancos = 0;
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    if (!distinto(x, y, 0)) continue;
-    x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
-    if (d[(y * W + x) * 4] > 200) blancos++;
-  }
-  const esquina = (a, b, c, e) => [[a, b], [c, b], [a, e], [c, e]].every(([x, y]) => !distinto(x, y, 0));
-  return {
-    pantalla: esquina(0, 0, W - 1, H - 1), caja: x1 > x0 && esquina(x0, y0, x1 - 1, y1 - 1),
-    alto: (y1 - y0) / r, cx: ((x0 + x1) - W) / 2 / r, cy: ((y0 + y1) - H) / 2 / r, blancos: blancos / ((x1 - x0) * (y1 - y0)),
-  };
+// Píxeles que no son el fondo opaco.
+function distintos(png) {
+  const d = png.data;
+  let n = 0;
+  for (let i = 0; i < d.length; i += 4) if (d[i] !== FONDO[0] || d[i + 1] !== FONDO[1] || d[i + 2] !== FONDO[2] || d[i + 3] !== 255) n++;
+  return n;
 }
 
 test("metas de arranque iOS y PNG con las dimensiones declaradas", async ({ page, request }) => {
@@ -46,14 +38,7 @@ test("metas de arranque iOS y PNG con las dimensiones declaradas", async ({ page
     const w = Number(m[1]) * Number(m[3]), h = Number(m[2]) * Number(m[3]);
     if (m[4] === "landscape") tumbadas++;
     expect([png.width, png.height], l.href).toEqual(m[4] === "landscape" ? [h, w] : [w, h]);
-    const dib = dibujo(png, Number(m[3]));
-    expect(dib.pantalla, "esquinas de la pantalla del color de fondo: " + l.href).toBe(true);
-    expect(dib.caja, "ardilla recortada, sin cuadrado: " + l.href).toBe(true);
-    expect(Math.abs(dib.alto - 56), "alto de la ardilla " + dib.alto + ": " + l.href).toBeLessThanOrEqual(1);
-    expect(Math.abs(dib.cx), "centrada a lo ancho " + dib.cx + ": " + l.href).toBeLessThanOrEqual(1);
-    expect(Math.abs(dib.cy + 29), "29 px sobre el centro " + dib.cy + ": " + l.href).toBeLessThanOrEqual(1);
-    expect(dib.blancos, "ardilla blanca: " + l.href).toBeGreaterThan(0.4);
-    expect(dib.blancos, "silueta, no un bloque: " + l.href).toBeLessThan(0.85);
+    expect(distintos(png), "píxeles fuera del color de fondo: " + l.href).toBe(0);
   }
   expect(tumbadas, "metas del iPad tumbado").toBeGreaterThanOrEqual(1);
   const sw = fs.readFileSync("public/sw.js", "utf8");
