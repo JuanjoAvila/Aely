@@ -2,7 +2,7 @@
 // ingresos se dicen aparte y siguen dando margen al límite. Cada diferencia entre vistas es una partida con nombre.
 // Cifras inventadas: el repo es público.
 import assert from "node:assert/strict";
-import {cargarMotor,base,mov} from "./helpers/plan-reparto-fixture.mjs";
+import {cargarMotor,base,mov,dia} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
 const CX={ent:"caixabank",source:"ob"};
@@ -96,5 +96,75 @@ const caso80=(ciclo,modo)=>base({budget:800,settings:Object.assign({expenseBanks
     assert.equal(ct(p.entra)-ct(p.sale),ct(m.balance));
     assert.equal(ct(m.gastado),8000);
   });
+  // DINERO QUE VUELVE SIN DESHACER UNA COMPRA (22/12/2026): 800 € de Hacienda dejaban lo gastado en 0 €, y un recibo o una
+  // transferencia devueltos restaban lo que nunca había sumado. No baja lo gastado, lo diga la categoría o el concepto.
+  [["AEAT DEVOLUCION IRPF",-150,"ingreso"],["AEAT DEVOLUCION IRPF",-800,"tasas"],["Agencia Tributaria devolución",-800,"ingreso"],["DEVOLUCION RENTA",-150,"otros"],
+    ["DEVOLUCION RECIBO COMPAÑIA EJEMPLO",-40,"ingreso"],["DEVOLUCION ADEUDO COMPAÑIA EJEMPLO",-40,"luz"],["DEVOLUCION TRANSFERENCIA",-50,"ingreso"],
+    ["Devolución fianza piso",-900,"vivienda"],["DEVOLUCION PRESTAMO",-60,"otros"]].forEach(([texto,x,cat])=>{
+    caso(nombre+": «"+texto+"» ("+cat+") no baja lo gastado",()=>{
+      const s=caso80(ciclo); s.expenses=s.expenses.concat([mov("v1",10,x,{category:cat,merchant:texto,ent:"caixabank"})]);
+      const m=c.monthBudgetStats(s), d=c.dashboardBudgetStats(s);
+      assert.equal(ct(m.gastado),8000,"Gastos"); assert.equal(ct(d.gastado),8000,"Inicio"); assert.equal(c.planReparto(s,{}).gastado,8000,"Plan");
+    });
+  });
+  // Si el cargo que deshace contó como gasto, sí lo baja: cobrado y devuelto, 0. Si ese cargo es un recibo del Plan, no contó.
+  [["luz",null,8000],["recibos","r1",8000]].forEach(([cat,recibo,espera])=>{
+    caso(nombre+": un recibo cobrado y devuelto deja lo gastado como estaba"+(recibo?" (recibo del Plan)":""),()=>{
+      const s=caso80(ciclo); s.fixed=[{id:"r1",name:"Compañía Ejemplo",amount:40,day:8,freq:"mes",account:"caixabank"}];
+      s.expenses=s.expenses.concat([mov("r",8,40,Object.assign({category:cat,merchant:"RECIBO COMPAÑIA EJEMPLO",ent:"caixabank"},recibo?{reciboId:recibo}:{})),
+        mov("rd",10,-40,{category:"ingreso",merchant:"DEVOLUCION RECIBO COMPAÑIA EJEMPLO",ent:"caixabank"})]);
+      const m=c.monthBudgetStats(s);
+      assert.equal(ct(m.gastado),espera,"Gastos"); assert.equal(c.planReparto(s,{}).gastado,espera,"Plan");
+    });
+  });
+  caso(nombre+": la nota dice que es de Hacienda y el comercio parece una tienda: no baja",()=>{
+    const s=caso80(ciclo); s.expenses=s.expenses.concat([mov("v2",10,-90,{category:"ropa",merchant:"Tienda inventada",note:"AEAT devolución",ent:"caixabank"})]);
+    const m=c.monthBudgetStats(s);
+    assert.equal(ct(m.gastado),8000);
+  });
+  // La nómina que trae los gastos de un viaje es la nómina: con «reembolso» en el concepto dejaba lo gastado en 0 €.
+  [["NOMINA EMPRESA REEMBOLSO GASTOS","ingreso"],["EMPRESA EJEMPLO","ingreso","Sueldo y reembolso de gastos"],["ACME SL REEMBOLSO GASTOS","ingreso"]].forEach(([texto,cat,nota],i)=>{
+    caso(nombre+": «"+texto+"»"+(nota?" con la nota «"+nota+"»":"")+" es la nómina, no una devolución",()=>{
+      const s=caso80(ciclo); s.flows=[{id:"f1",name:"Acme SL",amount:900,to:"caixabank",day:10,kind:"income"}];
+      s.expenses=s.expenses.concat([mov("nx",10,-900,{category:cat,merchant:texto,note:nota,ent:"caixabank"})]);
+      const m=c.monthBudgetStats(s), r=c.planReparto(s,{});
+      assert.equal(ct(m.gastado),8000,"Gastos"); assert.equal(r.gastado,8000,"Plan"); assert.ok(r.entra>=240000,"la nómina entra en el Plan: "+r.entra);
+    });
+  });
+  /* EN OTRO BANCO (22/12/2026). Un Bizum o una devolución que llegaba a un banco que no es el del día a día bajaba lo
+     gastado en el Plan y no en Gastos ni en Inicio: 100 € en dos sitios y 80 € en el tercero. Su compra tampoco cuenta. */
+  [["Tienda inventada devolución",-20,"ropa",0],["Devolución pedido",-20,"otros",0],["Bizum de Ana",-20,"bizum",2000],["Bizum de Ana",-300,"bizum",30000],["Bizum devolución de la cena",-20,"bizum",2000],
+    ["AEAT DEVOLUCION IRPF",-800,"ingreso",80000],["DEVOLUCION RECIBO COMPAÑIA EJEMPLO",-40,"ingreso",0]].forEach(([texto,x,cat,entra])=>{
+    caso(nombre+", otro banco: «"+texto+"» de "+(-x)+" € da el mismo gastado en Gastos, Inicio y Plan",()=>{
+      const s=caso80(ciclo); s.accounts=s.accounts.concat([{ent:"sabadell",role:"fijos",value:500}]);
+      const antes=c.planReparto(s,{});
+      s.expenses=s.expenses.concat([mov("o1",10,x,{category:cat,merchant:texto,ent:"sabadell"})]);
+      const m=c.monthBudgetStats(s), r=c.planReparto(s,{});
+      assert.equal(r.gastado,ct(m.gastado),"Plan = Gastos"); assert.equal(ct(c.dashboardBudgetStats(s).gastado),ct(m.gastado),"Inicio = Gastos");
+      if(!ciclo){ assert.equal(r.gastado,8000); assert.equal(r.entra-antes.entra,entra,"Entran"); }
+    });
+  });
 });
+/* LA NÓMINA QUE SE RETRASA (22/12/2026). «Mi ciclo» sigue abierto hasta que llega la siguiente, aunque pase del mes: el Plan
+   cortaba lo gastado y lo reservado en su fin nominal, y con 150 € en Gastos e Inicio decía 100. */
+{
+  const tarde=cargarMotor(null,Date.parse("2026-11-29T11:00:00Z"));
+  const s=base({budget:800,settings:{expenseBanks:["sabadell"],budgetCycle:true},fixed:[],debts:[],goals:[],aportaciones:[],
+    reservaLog:[{date:dia(5),amount:30,goalId:"g"},{date:dia(28),amount:20,goalId:"g"}],
+    expenses:[mov("n",0,-1500,{merchant:"Nómina Empresa SL",date:dia(27,10)}),mov("a",5,100,{category:"super"}),mov("b",28,50,{category:"super"}),
+      mov("z",28,-30,{category:"bizum",merchant:"Bizum de Ana"})]});
+  const m=tarde.monthBudgetStats(s), r=tarde.planReparto(s,{});
+  caso("Mi ciclo, dos días después de su fin y sin nómina nueva: lo gastado es el mismo en las tres pantallas",()=>{
+    assert.equal(r.periodo.fin.d+"/"+r.periodo.fin.m,"27/11","el ciclo ya ha pasado su fin");
+    assert.equal(ct(m.gastado),15000,"Gastos"); assert.equal(ct(tarde.dashboardBudgetStats(s).gastado),15000,"Inicio"); assert.equal(r.gastado,15000,"Plan");
+    assert.equal(r.otros,3000,"el Bizum de esos días también entra");
+  });
+  caso("Mi ciclo, dos días después de su fin: lo apartado para metas baja el mismo límite",()=>{
+    assert.equal(r.reservasC,5000); assert.equal(r.presupuesto,ct(m.budget)); assert.equal(ct(m.budget),75000);
+  });
+  caso("Mi ciclo: un gasto con fecha de mañana no cuenta hoy en ninguna",()=>{
+    const f=Object.assign({},s,{expenses:s.expenses.concat([mov("f",30,70,{category:"super"})])});
+    assert.equal(ct(tarde.monthBudgetStats(f).gastado),15000); assert.equal(tarde.planReparto(f,{}).gastado,15000);
+  });
+}
 if(fallos){ console.log("FALLOS: "+fallos); process.exit(1); }

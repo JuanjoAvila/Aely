@@ -105,12 +105,12 @@ const LANG = {
     v42_net_info_title:"Cómo se calcula", v42_net_chart:"Evolución del patrimonio",
     v42_net_i_flows:"Un traspaso resta sin entrada igual a otra cuenta propia en 3 días, enlace a bróker o aporte periódico coincidente. El cajero resta sin cuenta o bolsillo de efectivo.",
     v42_this_month:"Este mes", v42_remaining:"Te quedan", v42_cycle_under_one:"<1\u00a0%",
-    v42_net_missing:"Todavía no hay gráfica: los datos empiezan hoy. Mañana ya aparecerá.",
+    v42_net_missing:"Todavía no hay gráfica: los datos empiezan hoy. Mañana ya aparecerá.", v42_net_falta:"Falta el saldo de {bank}.", v42_net_falta_n:"{n} bancos", v42_net_bien:"Añade tu piso o tu coche", v42_net_nobien:"No tengo",
     v42_net_i_accounts:"Cuentas", v42_net_i_accounts_v:"movimientos reales desde {day}", v42_net_i_accounts_later:" (alguna desde más tarde)",
     v42_net_i_kept_inv:"Inversiones", v42_net_i_kept_assets:"Bienes", v42_net_i_kept_manual:"Cuentas manuales", v42_net_i_and:" y ", v42_net_i_kept_v:"valor conocido mantenido", v42_net_i_bridge:"Desde el {day}", v42_net_i_bridge_v:"{what}: sin datos hasta hoy, la línea va recta",
     v42_net_i_debts:"Deudas", v42_net_i_debts_est:"según sus cuotas", v42_net_i_debts_kept:"saldo actual mantenido", v42_net_i_debts_mixed:"según sus cuotas; alguna, saldo actual", v42_net_i_debts_norate:"; las cuotas sin tipo de interés se cuentan enteras como capital", v42_net_i_debts_badrate:"; un tipo de interés que no cuadra con su cuota se ignora", v42_net_i_ok:"Entendido", v42_net_i_share:"Cuentas compartidas", v42_net_i_share_v:"solo tu parte del saldo y de sus movimientos", v42_net_i_share_legacy:"; los antiguos de {bank}, como dijiste en la ficha de la cuenta", v42_net_i_share_unsplit:"; los movimientos antiguos de {bank} no dicen de qué cuenta salieron y cuentan enteros",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1A", v42_range_all:"Todo",
-    v42_net_cmp_up:"{x} más que {when}", v42_net_cmp_down:"{x} menos que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Aún sin datos para comparar",
+    v42_net_cmp_up:"{x} más que {when}", v42_net_cmp_down:"{x} menos que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Aún sin datos para comparar", v42_net_tap:"Toca para verlos",
     v42_net_when_1:"el mes pasado", v42_net_when_n:"hace {n} meses", v42_net_when_12:"hace un año", v42_net_i_cmp:"Comparación", v42_net_i_cmp_1m:"frente al mismo día del mes pasado", v42_net_i_cmp_n:"frente al mismo día de hace {n} meses", v42_net_i_cmp_12:"frente al mismo día de hace un año", v42_net_i_cmp_all:"desde el principio",
     v42_this_cycle:"Este ciclo", v42_cycle_over:"Te has pasado {x}", v42_cycle_start:"Ciclo recién empezado", v42_cycle_comfort:"Vas sobrado", v42_cycle_good:"Vas bien", v42_cycle_tight:"Vas justito", v42_cycle_slow:"Toca frenar un poco", v42_cycle_of:"libres de {x}", v42_cycle_excess_of:"de más · límite {x}", v42_cycle_daily:"{x} al día", v42_cycle_day:"durante 1 día", v42_cycle_days:"durante {n} días",
     // INC-0810 es: fin del patrimonio de ahora.
@@ -452,12 +452,12 @@ const LANG = {
     v42_net_info_title:"How it's worked out", v42_net_chart:"Net worth history",
     v42_net_i_flows:"A transfer is an outflow without an equal inflow in another own account within three days, a broker link or a matching regular contribution. ATM withdrawals reduce net worth without a cash account or pocket.",
     v42_this_month:"This month", v42_remaining:"Left to spend", v42_cycle_under_one:"<1%",
-    v42_net_missing:"No chart yet: your data starts today. It will appear tomorrow.",
+    v42_net_missing:"No chart yet: your data starts today. It will appear tomorrow.", v42_net_falta:"Missing the balance from {bank}.", v42_net_falta_n:"{n} banks", v42_net_bien:"Add your home or your car", v42_net_nobien:"I don’t have any",
     v42_net_i_accounts:"Accounts", v42_net_i_accounts_v:"real transactions from {day}", v42_net_i_accounts_later:" (some from later)",
     v42_net_i_kept_inv:"Investments", v42_net_i_kept_assets:"Property", v42_net_i_kept_manual:"Manual accounts", v42_net_i_and:" and ", v42_net_i_kept_v:"known value kept", v42_net_i_bridge:"Since {day}", v42_net_i_bridge_v:"{what}: no data until today, so the line goes straight",
     v42_net_i_debts:"Debts", v42_net_i_debts_est:"by their payment schedule", v42_net_i_debts_kept:"current balance kept", v42_net_i_debts_mixed:"by their payment schedule; some, current balance", v42_net_i_debts_norate:"; payments with no interest rate count in full as capital", v42_net_i_debts_badrate:"; an interest rate that doesn't fit its payment is ignored", v42_net_i_ok:"Got it", v42_net_i_share:"Shared accounts", v42_net_i_share_v:"only your share of the balance and its movements", v42_net_i_share_legacy:"; older {bank} ones, as you said on the account card", v42_net_i_share_unsplit:"; older {bank} movements don't say which account they came from and count in full",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1Y", v42_range_all:"All",
-    v42_net_cmp_up:"{x} more than {when}", v42_net_cmp_down:"{x} less than {when}", v42_net_cmp_same:"Same as {when}", v42_net_cmp_none:"Not enough data to compare yet",
+    v42_net_cmp_up:"{x} more than {when}", v42_net_cmp_down:"{x} less than {when}", v42_net_cmp_same:"Same as {when}", v42_net_cmp_none:"Not enough data to compare yet", v42_net_tap:"Tap to show",
     v42_net_when_1:"last month", v42_net_when_n:"{n} months ago", v42_net_when_12:"a year ago", v42_net_i_cmp:"Comparison", v42_net_i_cmp_1m:"against the same day last month", v42_net_i_cmp_n:"against the same day {n} months ago", v42_net_i_cmp_12:"against the same day a year ago", v42_net_i_cmp_all:"since the start",
     v42_this_cycle:"This cycle", v42_cycle_over:"You are {x} over budget", v42_cycle_start:"Cycle just started", v42_cycle_comfort:"Plenty of room", v42_cycle_good:"On track", v42_cycle_tight:"Getting tight", v42_cycle_slow:"Time to slow down", v42_cycle_of:"left of {x}", v42_cycle_excess_of:"over · limit {x}", v42_cycle_daily:"{x} a day", v42_cycle_day:"for 1 day", v42_cycle_days:"for {n} days",
     // INC-0810 en: fin del patrimonio de ahora.
@@ -785,12 +785,12 @@ const LANG = {
     v42_net_info_title:"Com es calcula", v42_net_chart:"Evolució del patrimoni",
     v42_net_i_flows:"Un traspàs resta sense entrada igual en un altre compte propi en tres dies, enllaç a broker o aportació periòdica coincident. El caixer resta patrimoni sense compte o butxaca d'efectiu.",
     v42_this_month:"Aquest mes", v42_remaining:"Et queden", v42_cycle_under_one:"<1\u00a0%",
-    v42_net_missing:"Encara no hi ha gràfica: les dades comencen avui. Demà ja apareixerà.",
+    v42_net_missing:"Encara no hi ha gràfica: les dades comencen avui. Demà ja apareixerà.", v42_net_falta:"Falta el saldo de {bank}.", v42_net_falta_n:"{n} bancs", v42_net_bien:"Afegeix el teu pis o el teu cotxe", v42_net_nobien:"No en tinc",
     v42_net_i_accounts:"Comptes", v42_net_i_accounts_v:"moviments reals des de {day}", v42_net_i_accounts_later:" (algun des de més tard)",
     v42_net_i_kept_inv:"Inversions", v42_net_i_kept_assets:"Béns", v42_net_i_kept_manual:"Comptes manuals", v42_net_i_and:" i ", v42_net_i_kept_v:"valor conegut mantingut", v42_net_i_bridge:"Des del {day}", v42_net_i_bridge_v:"{what}: sense dades fins avui, la línia va recta",
     v42_net_i_debts:"Deutes", v42_net_i_debts_est:"segons les seves quotes", v42_net_i_debts_kept:"saldo actual mantingut", v42_net_i_debts_mixed:"segons les seves quotes; algun, saldo actual", v42_net_i_debts_norate:"; les quotes sense tipus d'interès es compten senceres com a capital", v42_net_i_debts_badrate:"; un tipus d'interès que no quadra amb la quota s'ignora", v42_net_i_ok:"Entesos", v42_net_i_share:"Comptes compartits", v42_net_i_share_v:"només la teva part del saldo i dels seus moviments", v42_net_i_share_legacy:"; els antics de {bank}, com vas dir a la fitxa del compte", v42_net_i_share_unsplit:"; els moviments antics de {bank} no diuen de quin compte van sortir i compten sencers",
     v42_range_1m:"1M", v42_range_3m:"3M", v42_range_6m:"6M", v42_range_1y:"1A", v42_range_all:"Tot",
-    v42_net_cmp_up:"{x} més que {when}", v42_net_cmp_down:"{x} menys que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Encara sense dades per comparar",
+    v42_net_cmp_up:"{x} més que {when}", v42_net_cmp_down:"{x} menys que {when}", v42_net_cmp_same:"Igual que {when}", v42_net_cmp_none:"Encara sense dades per comparar", v42_net_tap:"Toca per veure’ls",
     v42_net_when_1:"el mes passat", v42_net_when_n:"fa {n} mesos", v42_net_when_12:"fa un any", v42_net_i_cmp:"Comparació", v42_net_i_cmp_1m:"davant del mateix dia del mes passat", v42_net_i_cmp_n:"davant del mateix dia de fa {n} mesos", v42_net_i_cmp_12:"davant del mateix dia de fa un any", v42_net_i_cmp_all:"des del principi",
     v42_this_cycle:"Aquest cicle", v42_cycle_over:"T'has passat {x}", v42_cycle_start:"Cicle acabat de començar", v42_cycle_comfort:"Vas sobrat", v42_cycle_good:"Vas bé", v42_cycle_tight:"Vas justet", v42_cycle_slow:"Toca frenar una mica", v42_cycle_of:"lliures de {x}", v42_cycle_excess_of:"de més · límit {x}", v42_cycle_daily:"{x} al dia", v42_cycle_day:"durant 1 dia", v42_cycle_days:"durant {n} dies",
     // INC-0810 ca: fin del patrimonio de ahora.
@@ -1120,9 +1120,6 @@ Object.assign(LANG.es,{
   tour_7:"👆 Desliza entre pestañas con el dedo. ¡Ya estás listo!",
   tour_next:"Siguiente", tour_skip:"Saltar", tour_done:"¡Listo!",
   h_ok:"Entendido",
-  // INC-0410 es: la ayuda de la tarjeta promete lo mismo que el reparto.
-  h_reserva:"Cada regla aparta su importe del presupuesto y lo suma a la meta: al guardarla y cada mes. Las antiguas reparten cada ingreso si lo confirmas.",
-  // INC-0410 es: límite de la ayuda del reparto.
   ru_interest:"Interés anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el día 1; la app lo suma al cerrar cada mes.",
   h_ru:"Round up: tu banco redondea cada compra con tarjeta al euro y lo invierte. Saveback: un % de regalo por pagar con ella.",
@@ -1140,9 +1137,6 @@ Object.assign(LANG.en,{
   tour_7:"👆 Swipe between tabs with your finger. You're all set!",
   tour_next:"Next", tour_skip:"Skip", tour_done:"Done!",
   h_ok:"Got it",
-  // INC-0410 en: la ayuda de la tarjeta promete lo mismo que el reparto.
-  h_reserva:"Each rule takes its amount from the budget and adds it to the goal: on save and every month. Older rules split each income if you confirm.",
-  // INC-0410 en: límite de la ayuda del reparto.
   ru_interest:"Annual interest (%)",
   ru_interest_hint:"TR pays {p}% p.a. on the 1st; the app adds it at each month close.",
   h_ru:"Round up: your bank rounds each card purchase up to the euro and invests it. Saveback: a % reward for paying by card.",
@@ -1160,9 +1154,6 @@ Object.assign(LANG.ca,{
   tour_7:"👆 Llisca entre pestanyes amb el dit. Ja estàs a punt!",
   tour_next:"Següent", tour_skip:"Omet", tour_done:"Fet!",
   h_ok:"Entesos",
-  // INC-0410 ca: la ayuda de la tarjeta promete lo mismo que el reparto.
-  h_reserva:"Cada regla aparta el seu import del pressupost i el suma a la meta: en desar-la i cada mes. Les antigues reparteixen cada ingrés si ho confirmes.",
-  // INC-0410 ca: límite de la ayuda del reparto.
   ru_interest:"Interès anual (%)",
   ru_interest_hint:"TR paga un {p}% anual el dia 1; l'app el suma en tancar cada mes.",
   h_ru:"Round up: el teu banc arrodoneix cada compra amb targeta a l'euro i ho inverteix. Saveback: un % de regal per pagar-hi.",
@@ -1219,7 +1210,7 @@ Object.assign(LANG.es,{
   hh_create:"Crear hogar", hh_join:"Unirme con código", hh_name_ph:"Nombre (ej. Casa Avila)", hh_code_ph:"Código de invitación",
   hh_create_go:"Crear y obtener código", hh_join_go:"Unirme", hh_default_name:"Mi hogar",
   hh_created:"✓ Hogar creado · comparte el código", hh_joined:"✓ Te has unido al hogar", hh_code_short:"Escribe el código completo",
-  hh_code_bad:"Código no encontrado", hh_code_wait:"Demasiados intentos seguidos · espera unos minutos", hh_code_show:"Código invitación: {c}", hh_fused_net:"Patrimonio del hogar",
+  hh_code_bad:"Código no encontrado", hh_code_wait:"Demasiados intentos seguidos · espera unos minutos", hh_code_show:"Código invitación: {c}", hh_fused_net:"Patrimonio del hogar", hh_falta:"Falta algún saldo.",
   hh_members_n:"{n} miembros con vista publicada", hh_members_one:"1 miembro con vista publicada", hh_publish:"Actualizar mi vista en el hogar", hh_pub_ok:"✓ Vista publicada",
   hh_pub_busy:"Publicando…", hh_pub_hint:"Los demás solo ven lo que publicas; nunca editan tus datos.",
   hh_updated:"Actualizado", hh_leave:"Salir", hh_leave_q:"¿Salir del hogar?", hh_leave_sub:"Tu vista dejará de mostrarse. Tus datos locales no se borran.",
@@ -1261,7 +1252,7 @@ Object.assign(LANG.en,{
   hh_create:"Create household", hh_join:"Join with code", hh_name_ph:"Name (e.g. Home)", hh_code_ph:"Invite code",
   hh_create_go:"Create & get code", hh_join_go:"Join", hh_default_name:"My household",
   hh_created:"✓ Household created · share the code", hh_joined:"✓ You joined the household", hh_code_short:"Enter the full code",
-  hh_code_bad:"Code not found", hh_code_wait:"Too many attempts in a row · wait a few minutes", hh_code_show:"Invite code: {c}", hh_fused_net:"Household net worth",
+  hh_code_bad:"Code not found", hh_code_wait:"Too many attempts in a row · wait a few minutes", hh_code_show:"Invite code: {c}", hh_fused_net:"Household net worth", hh_falta:"A balance is missing.",
   hh_members_n:"{n} members published", hh_members_one:"1 member published", hh_publish:"Update my household view", hh_pub_ok:"✓ View published",
   hh_pub_busy:"Publishing…", hh_pub_hint:"Others only see what you publish; they never edit your data.",
   hh_updated:"Updated", hh_leave:"Leave", hh_leave_q:"Leave household?", hh_leave_sub:"Your view will disappear. Local data stays yours.",
@@ -1303,7 +1294,7 @@ Object.assign(LANG.ca,{
   hh_create:"Crear llar", hh_join:"Unir-me amb codi", hh_name_ph:"Nom (ex. Casa)", hh_code_ph:"Codi d'invitació",
   hh_create_go:"Crear i obtenir codi", hh_join_go:"Unir-me", hh_default_name:"La meva llar",
   hh_created:"✓ Llar creada · comparteix el codi", hh_joined:"✓ T'has unit a la llar", hh_code_short:"Escriu el codi complet",
-  hh_code_bad:"Codi no trobat", hh_code_wait:"Massa intents seguits · espera uns minuts", hh_code_show:"Codi invitació: {c}", hh_fused_net:"Patrimoni de la llar",
+  hh_code_bad:"Codi no trobat", hh_code_wait:"Massa intents seguits · espera uns minuts", hh_code_show:"Codi invitació: {c}", hh_fused_net:"Patrimoni de la llar", hh_falta:"Falta algun saldo.",
   hh_members_n:"{n} membres amb vista publicada", hh_members_one:"1 membre amb vista publicada", hh_publish:"Actualitzar la meva vista", hh_pub_ok:"✓ Vista publicada",
   hh_pub_busy:"Publicant…", hh_pub_hint:"Els altres només veuen el que publiques; mai editen les teves dades.",
   hh_updated:"Actualitzat", hh_leave:"Sortir", hh_leave_q:"Sortir de la llar?", hh_leave_sub:"La teva vista deixarà de mostrar-se. Les dades locals no s'esborren.",
@@ -2610,41 +2601,11 @@ Object.assign(LANG.es,{
   sh_expenses:"Gastos del grupo", sh_noexp:"Aún no hay gastos. Añade el primero.", sh_paidby:"Pagó {who}", sh_addexp:"Añadir gasto", sh_exp:"Gasto", sh_exp_ph:"Concepto (ej. Cena)", sh_split:"¿Entre quién se reparte?",
   sh_back:"Grupos", sh_delgroup:"Borrar grupo", sh_delgroup_q:"¿Borrar este grupo y sus gastos?",
   gl_empty_t:"Aún no tienes metas", gl_first:"Crear mi primera meta", gl_empty_d:"Crea tu primera meta de ahorro y mira cómo se acerca cada mes.",
-  rr_add:"Añadir ahorro", rr_save:"Guardar regla",
-  // INC-0810 es: textos propios de edición de reglas, sin cambiar el contrato de alta.
-  rr_edit:"Editar regla",
-  rr_edit_monthly_hint:"Lo ya aportado no cambia. Si esta regla ya se aplicó este mes, los cambios se aplicarán el próximo mes.",
-  rr_edit_income_hint:"Lo ya repartido no cambia. Los cambios se aplicarán al siguiente ingreso que se reparta.",
-  rr_err_changed:"Esta regla cambió o se borró. Cancela y vuelve a abrirla para editar la versión actual.",
-  // INC-0810 es: límite de textos de edición.
-  // INC-0310-01 es: el texto de confirmación también debe invalidar su revisión.
-  rr_delete:"Borrar regla", rr_delete_q:"¿Borrar esta regla?", rr_delete_sub:"Se libera del presupuesto lo que siga reservado por esta regla y pueda comprobarse. Las aportaciones ya guardadas en la meta y su historial se conservan; no se mueve dinero.",
-  // INC-0310-01 es: límite para no invalidar textos ajenos al borrado.
-  rr_name_ph:"Nombre (opcional, ej. Parking recibos)",
   // INC-0410 es: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Ahorro mensual", rr_sub:"{n} reglas", rr_sub_one:"1 regla", rr_sub_empty:"sin reglas",
-  rr_kind_fixed:"Importe fijo €", rr_kind_pct:"% del ingreso",
-  rr_row_fixed:"{v} fijos", rr_row_pct:"{v} %",
-  rr_goal_gone:"(meta borrada)",
   rr_detect_t:"💰 Ingreso detectado: {x}", rr_detect_sub:"Recibido el {d}. Según tus reglas, este es el reparto:",
   rr_remainder:"Y te quedan {x} para gasto diario, sin tocar.",
   rr_apply:"Aplicar reparto", rr_dismiss:"Ahora no",
   rr_applied_ok:"✓ Reparto aplicado a tus metas",
-  rr_err_amount:"Escribe un importe mayor que 0, por ejemplo 1200 o 1200,50.",
-  rr_err_pct:"El porcentaje tiene que ser mayor que 0 y como máximo 100.",
-  rr_err_goal:"Elige una meta que siga activa.",
-  rr_st_pending:"Hay un ingreso del {d} pendiente de repartir: confírmalo en el aviso de arriba.",
-  rr_st_applied:"El ingreso del {d} ya se repartió. Las reglas que añadas ahora no cambian ese reparto: entran en el siguiente que se detecte.",
-  rr_st_dismissed:"Dijiste «Ahora no» al reparto del ingreso del {d}. Las reglas se aplicarán al siguiente que se detecte.",
-  rr_st_none:"Ahora mismo no hay ningún ingreso detectado para repartir. Las reglas esperan al siguiente.",
-  rr_st_noplan:"Con estas reglas no hay ningún importe que repartir. Revisa las reglas y sus metas.",
-  rr_kind_pct_m:"% del presupuesto mensual",
-  rr_row_fixed_m:"{v} cada mes", rr_row_pct_m:"{v} % del presupuesto, cada mes",
-  rr_m_ok:"Este mes: {x} aportados",
-  rr_m_base:"Este mes: —. Sin presupuesto mensual no se puede calcular el porcentaje.",
-  rr_m_meta:"Este mes: —. La meta ya no está activa.",
-  rr_m_none:"Este mes: —. Aún no se ha aplicado.",
-  rr_m_hint:"Cada mes, al abrir la app, se descuenta del presupuesto y va a la meta.",
   // INC-0410 es: límite para no invalidar textos ajenos al alta de reglas.
 });
 Object.assign(LANG.en,{
@@ -2669,41 +2630,11 @@ Object.assign(LANG.en,{
   sh_expenses:"Group expenses", sh_noexp:"No expenses yet. Add the first one.", sh_paidby:"Paid by {who}", sh_addexp:"Add expense", sh_exp:"Expense", sh_exp_ph:"What (e.g. Dinner)", sh_split:"Split between whom?",
   sh_back:"Groups", sh_delgroup:"Delete group", sh_delgroup_q:"Delete this group and its expenses?",
   gl_empty_t:"No goals yet", gl_first:"Create my first goal", gl_empty_d:"Create your first savings goal and watch it get closer each month.",
-  rr_add:"Add saving", rr_save:"Save rule",
-  // INC-0810 en: textos propios de edición de reglas, sin cambiar el contrato de alta.
-  rr_edit:"Edit rule",
-  rr_edit_monthly_hint:"Past contributions stay unchanged. If this rule has already been applied this month, changes will apply next month.",
-  rr_edit_income_hint:"Past distributions stay unchanged. Changes will apply to the next income you distribute.",
-  rr_err_changed:"This rule changed or was deleted. Cancel and reopen it to edit the current version.",
-  // INC-0810 en: límite de textos de edición.
-  // INC-0310-01 en: el texto de confirmación también debe invalidar su revisión.
-  rr_delete:"Delete rule", rr_delete_q:"Delete this rule?", rr_delete_sub:"Any remaining reservation that can be verified is released from the budget. Contributions already saved towards the goal and their history are kept; no money moves.",
-  // INC-0310-01 en: límite para no invalidar textos ajenos al borrado.
-  rr_name_ph:"Name (optional, e.g. Bill parking)",
   // INC-0410 en: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Monthly saving", rr_sub:"{n} rules", rr_sub_one:"1 rule", rr_sub_empty:"no rules",
-  rr_kind_fixed:"Fixed amount €", rr_kind_pct:"% of income",
-  rr_row_fixed:"{v} fixed", rr_row_pct:"{v}%",
-  rr_goal_gone:"(deleted goal)",
   rr_detect_t:"💰 Income detected: {x}", rr_detect_sub:"Received on {d}. Based on your rules, here's the split:",
   rr_remainder:"And {x} is left for daily spending, untouched.",
   rr_apply:"Apply split", rr_dismiss:"Not now",
   rr_applied_ok:"✓ Split applied to your goals",
-  rr_err_amount:"Enter an amount above 0, for example 1200 or 1200.50.",
-  rr_err_pct:"The percentage must be above 0 and no more than 100.",
-  rr_err_goal:"Choose a goal that is still active.",
-  rr_st_pending:"There's income from {d} waiting to be split: confirm it in the notice above.",
-  rr_st_applied:"The income from {d} has already been split. Rules you add now don't change that split: they apply to the next one detected.",
-  rr_st_dismissed:"You chose “Not now” for splitting the income from {d}. Your rules will apply to the next one detected.",
-  rr_st_none:"There's no detected income to split right now. Your rules are waiting for the next one.",
-  rr_st_noplan:"These rules have no amount to split. Check the rules and their goals.",
-  rr_kind_pct_m:"% of monthly budget",
-  rr_row_fixed_m:"{v} every month", rr_row_pct_m:"{v}% of the budget, every month",
-  rr_m_ok:"This month: {x} added",
-  rr_m_base:"This month: —. Without a monthly budget the percentage can't be worked out.",
-  rr_m_meta:"This month: —. The goal is no longer active.",
-  rr_m_none:"This month: —. Not applied yet.",
-  rr_m_hint:"Each month, when you open the app, it comes off the budget and goes to the goal.",
   // INC-0410 en: límite para no invalidar textos ajenos al alta de reglas.
 });
 Object.assign(LANG.ca,{
@@ -2728,41 +2659,11 @@ Object.assign(LANG.ca,{
   sh_expenses:"Despeses del grup", sh_noexp:"Encara no hi ha despeses. Afegeix la primera.", sh_paidby:"Va pagar {who}", sh_addexp:"Afegeix despesa", sh_exp:"Despesa", sh_exp_ph:"Concepte (ex. Sopar)", sh_split:"Entre qui es reparteix?",
   sh_back:"Grups", sh_delgroup:"Esborra grup", sh_delgroup_q:"Esborrar aquest grup i les seves despeses?",
   gl_empty_t:"Encara no tens metes", gl_first:"Crea la meva primera meta", gl_empty_d:"Crea la teva primera meta d'estalvi i mira com s'acosta cada mes.",
-  rr_add:"Afegeix estalvi", rr_save:"Desar regla",
-  // INC-0810 ca: textos propios de edición de reglas, sin cambiar el contrato de alta.
-  rr_edit:"Edita la regla",
-  rr_edit_monthly_hint:"Les aportacions fetes no canvien. Si aquesta regla ja s'ha aplicat aquest mes, els canvis s'aplicaran el mes vinent.",
-  rr_edit_income_hint:"El que ja s'ha repartit no canvia. Els canvis s'aplicaran al següent ingrés que es reparteixi.",
-  rr_err_changed:"Aquesta regla ha canviat o s'ha esborrat. Cancel·la i torna-la a obrir per editar la versió actual.",
-  // INC-0810 ca: límite de textos de edición.
-  // INC-0310-01 ca: el texto de confirmación también debe invalidar su revisión.
-  rr_delete:"Esborrar regla", rr_delete_q:"Vols esborrar aquesta regla?", rr_delete_sub:"S’allibera del pressupost el que segueixi reservat per aquesta regla i es pugui comprovar. Es conserven les aportacions ja desades a la meta i el seu historial; no es mouen diners.",
-  // INC-0310-01 ca: límite para no invalidar textos ajenos al borrado.
-  rr_name_ph:"Nom (opcional, ex. Aparcament de rebuts)",
   // INC-0410 ca: los avisos del alta y el estado del reparto también deben invalidar su revisión.
-  rr_title:"Estalvi mensual", rr_sub:"{n} regles", rr_sub_one:"1 regla", rr_sub_empty:"sense regles",
-  rr_kind_fixed:"Import fix €", rr_kind_pct:"% de l'ingrés",
-  rr_row_fixed:"{v} fixos", rr_row_pct:"{v} %",
-  rr_goal_gone:"(meta esborrada)",
   rr_detect_t:"💰 Ingrés detectat: {x}", rr_detect_sub:"Rebut el {d}. Segons les teves regles, aquest és el repartiment:",
   rr_remainder:"I et queden {x} per a despesa diària, sense tocar.",
   rr_apply:"Aplicar repartiment", rr_dismiss:"Ara no",
   rr_applied_ok:"✓ Repartiment aplicat a les teves metes",
-  rr_err_amount:"Escriu un import més gran que 0, per exemple 1200 o 1200,50.",
-  rr_err_pct:"El percentatge ha de ser més gran que 0 i com a màxim 100.",
-  rr_err_goal:"Tria una meta que encara estigui activa.",
-  rr_st_pending:"Hi ha un ingrés del {d} pendent de repartir: confirma'l a l'avís de dalt.",
-  rr_st_applied:"L'ingrés del {d} ja es va repartir. Les regles que afegeixis ara no canvien aquest repartiment: entren en el següent que es detecti.",
-  rr_st_dismissed:"Vas dir «Ara no» al repartiment de l'ingrés del {d}. Les regles s'aplicaran al següent que es detecti.",
-  rr_st_none:"Ara mateix no hi ha cap ingrés detectat per repartir. Les regles esperen el següent.",
-  rr_st_noplan:"Amb aquestes regles no hi ha cap import per repartir. Revisa les regles i les seves metes.",
-  rr_kind_pct_m:"% del pressupost mensual",
-  rr_row_fixed_m:"{v} cada mes", rr_row_pct_m:"{v} % del pressupost, cada mes",
-  rr_m_ok:"Aquest mes: {x} aportats",
-  rr_m_base:"Aquest mes: —. Sense pressupost mensual no es pot calcular el percentatge.",
-  rr_m_meta:"Aquest mes: —. La meta ja no està activa.",
-  rr_m_none:"Aquest mes: —. Encara no s'ha aplicat.",
-  rr_m_hint:"Cada mes, en obrir l'app, es descompta del pressupost i va a la meta.",
   // INC-0410 ca: límite para no invalidar textos ajenos al alta de reglas.
 });
 // --- Open Banking (Capa 2: el saldo real del banco) ---

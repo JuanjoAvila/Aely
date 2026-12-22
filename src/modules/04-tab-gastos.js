@@ -163,7 +163,7 @@ function gastosCifraDias(state, expenses, period, fromMs, toMs, porMes, fila){
     const info=gastosDia(ms), key=info.k+"|"+info.ym;
     let day=days[key];
     if(!day) day=days[key]={k:info.k, ym:info.ym, sp:0, inc:0, dev:0, n:0};
-    if(v>0) day.sp+=v; else{ day.inc-=v; if(esDevolucionDeCompra(e)) day.dev-=v; }
+    if(v>0) day.sp+=v; else{ day.inc-=v; if(esDevolucionDeCompra(e,st)) day.dev-=v; }
     day.n++;
   });
   const keys=Object.keys(days).map(function(x){ return days[x]; }).sort(function(a,b){ return a.k-b.k || (a.ym<b.ym?-1:a.ym>b.ym?1:0); });

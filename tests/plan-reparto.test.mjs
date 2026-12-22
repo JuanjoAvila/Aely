@@ -38,7 +38,9 @@ const SUITE=[
 ["Una devolución en un banco que NO es del día a día no es ingreso (misma regla que Gastos)",c=>{
   const b=base({expenses:base().expenses.concat([mov("dv9",12,-80,{merchant:"Devolución pedido",ent:"bbva"})]),accounts:base().accounts.concat([{ent:"bbva",role:"ahorro",value:10}])});
   const r=c.planReparto(b,{});
-  assert.equal(r.entra,300000,"no suma a lo que entra");assert.equal(r.devolucion,8000);assert.equal(r.otros,0);
+  assert.equal(r.entra,300000,"no suma a lo que entra");assert.equal(r.otros,0);
+  // Hasta el 22/12/2026 aquí bajaba lo gastado del Plan y no el de Gastos: la compra de ese banco no cuenta en ninguno.
+  assert.equal(r.gastado,Math.round(c.monthBudgetStats(b).gastado*100),"ni baja lo gastado");assert.equal(r.gastado,18050);
 }],
 ["El aviso de pasarte del interruptor cuenta el margen de lo que ha entrado aparte, como Gastos",c=>{
   // Presupuesto 900, cuota 260: quedan 640. Gastado 700 y un Bizum de 100: contra el límite van 600, no se pasa.
@@ -419,10 +421,10 @@ const MUTANTES=[
   ["Gastos ignora lo gastado por encima del presupuesto","const gasC=gastado;","const gasC=lim==null?gastado:lim;"],
   ["La previsión no descuenta la cuota del presupuesto","const gasQ=lim==null?0:Math.max(0,lim-contra);","const gasQ=bud==null?0:Math.max(0,bud-reservasC-contra);"],
   ["Los otros ingresos no dan margen al límite","const contra=Math.max(0,gastado-otrosDia);","const contra=gastado;"],
-  ["Un Bizum o una venta bajan lo gastado","if(esDevolucionDeCompra(e)){ devolucion+=c; return; }","if(true){ devolucion+=c; return; }"],
+  ["Un Bizum o una venta bajan lo gastado","if(esDevolucionDeCompra(e,state)){ devolucion+=c; return; }","if(true){ devolucion+=c; return; }"],
   ["Recibos cuenta también las deudas","if(x.kind===\"debt\"||x.kind===\"balloon\"||","if(x.kind===\"balloon\"||"],
   ["Deudas resta el descuento en vez de sumarlo","propia:a+desc}","propia:Math.max(0,a-desc)}"],
-  ["Una devolución cuenta como ingreso","else if(repEsDevolucion(e)) devolucion+=c;","else if(false) devolucion+=c;"],
+  ["Una devolución cuenta como ingreso","if(nom||!repEsDevolucion(e)) entra+=c;","entra+=c;"],
   ["Sin nómina no se esconde el Libre","const esperaNomina=!nominaLlego&&nominaAntes;","const esperaNomina=false;"],
   ["Metas ignora lo ya movido","metC+=Math.max(ritmo,h);","metC+=ritmo;"],
   ["Ahorro cuenta lo que va a una meta","metaGastos[id]=(metaGastos[id]||0)+c; }","metaGastos[id]=(metaGastos[id]||0)+c; if(e.category===\"inversion\") inversion+=c; }"],

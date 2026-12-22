@@ -21,9 +21,10 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { transformSync } from "esbuild";
 import { loadPureLogic, loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
+import { conRetirado } from "./helpers/retirado-i312.mjs";
 import * as H from "./helpers/banco-sintetico.mjs";
 
-const ctx = loadPureLogicFromFile();
+const ctx = conRetirado(loadPureLogicFromFile());
 const srvJs = transformSync(H.read("supabase/functions/_shared/presupuesto.ts"), { loader: "ts", format: "esm" }).code;
 const SRV = await import("data:text/javascript;base64," + Buffer.from(srvJs).toString("base64"));
 
@@ -494,7 +495,7 @@ t("un vínculo en `gemelos` sin su lápida (la lápida va por último-que-escrib
   assert.equal(h.rows[0].status, "dup"); assert.equal(h.rows[0].reason, "existing");
 });
 t("la pantalla del histórico (el bloque REAL de BankHistoryImport) guarda los vínculos de los «puede que ya lo tengas» marcados", () => {
-  const compSrc = H.read("public/index.html");
+  const compSrc = H.read("public/import-banco.js");
   const m = compSrc.match(/const vinculos=gemelosDeImportacion\(keepLocal, s\.expenses\);\s*if\(vinculos\.length\) next\.gemelos=pushGemelos\(s\.gemelos, vinculos\);/);
   assert.ok(m, "no se encuentra el bloque de vínculos en BankHistoryImport");
   const guarda = new Function("keepLocal", "s", "next", "gemelosDeImportacion", "pushGemelos", m[0] + "\nreturn next;");

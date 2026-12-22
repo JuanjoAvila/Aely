@@ -11,7 +11,9 @@ const repCts=function(x){ return Math.round((Number(x)||0)*100); };
 const repDiasDe=function(y,m){ return new Date(y,m,0).getDate(); };
 /* La ventana del periodo. Mes natural: día 1 de Madrid → día 1 siguiente. «Mi ciclo»: del cobro de la
    nómina al mismo día del mes siguiente. `meses` son los meses de calendario que toca: los recibos y
-   las cuotas son de calendario, y en un ciclo caen en dos. */
+   las cuotas son de calendario, y en un ciclo caen en dos.
+   Lo gastado y lo reservado llegan hasta hoy (`gastoEndMs`), no hasta ese fin: si la nómina se retrasa, el ciclo sigue
+   abierto en Gastos e Inicio, y cortarlo aquí daba 100 € en el Plan y 150 en Gastos (22/12/2026). */
 function repPeriodoDe(startMs, cycleStart, nowMs){
   const now=nowMs!=null?nowMs:Date.now(), hoy=madridYmdParts(now);
   if(cycleStart){
@@ -19,7 +21,7 @@ function repPeriodoDe(startMs, cycleStart, nowMs){
     const em0=sm%12, ey=sy+(sm===12?1:0), em=em0+1, ed=Math.min(sd,repDiasDe(ey,em));
     const endMs=new Date(ey,em-1,ed).getTime();
     const tomorrow=new Date(now); tomorrow.setHours(24,0,0,0);
-    return {cycle:true,startMs:startMs,endMs:endMs,gastoEndMs:Math.min(endMs,tomorrow.getTime()),hoy:hoy,
+    return {cycle:true,startMs:startMs,endMs:endMs,gastoEndMs:tomorrow.getTime(),hoy:hoy,
       meses:[{y:sy,m:sm},{y:ey,m:em}],ini:{y:sy,m:sm,d:sd},fin:{y:ey,m:em,d:ed}};
   }
   const p=madridYmdParts(startMs+12*3600000), endMs=inicioDeMesMs(startMs+35*864e5);
@@ -111,10 +113,12 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
 }
 
 const REP_DEVOLUCION_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal|rechazo)\b/;
-// Una devolución, o un Bizum recibido: el dinero vuelve a lo que gastaste, no es ingreso (misma idea que el límite de Gastos).
+const REP_CARGO_RE=/\b(recibos?|adeudos?|domiciliacion|transferencias?|transf|traspasos?)\b/;
+/* La devolución de algo que Gastos no cuenta (una compra de otro banco, un recibo): el Plan tampoco lo sumó, así que ni baja
+   lo gastado ni es dinero nuevo. Lo que devuelve Hacienda, una fianza o un Bizum recibido, sí entra. */
 function repEsDevolucion(e){
-  if(e.category==="bizum") return true;
-  return REP_DEVOLUCION_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].join(" ")));
+  const x=recNorm([e.merchant,e.note,e.concept,e.obName].join(" "));
+  return e.category!=="bizum"&&REP_DEVOLUCION_RE.test(x)&&(!DEVOLUCION_AJENA_RE.test(x)||REP_CARGO_RE.test(x));
 }
 /* Los porcentajes del reparto: enteros que SIEMPRE suman 100, repartiendo los restos a los trozos con más
    decimales. La base es lo que entra; si falta dinero, la base es lo que hay que pagar (el total asignado):
@@ -160,13 +164,13 @@ function planReparto(state, o){
          «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
          `gastadoDeSumas`): así la fila Gastos es el número de Gastos e Inicio (directiva del dueño, 21/12/2026). */
       if(esOtroIngresoDeGastos(e,state,flows,P.cycle?cicloInc:null,P.cycle?(cicloPay||true):false)){
-        if(esDevolucionDeCompra(e)){ devolucion+=c; return; }
+        if(esDevolucionDeCompra(e,state)){ devolucion+=c; return; }
         otrosDia+=c;
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
-      }else if(repEsDevolucion(e)) devolucion+=c;
-      else{
-        entra+=c;
-        if(e.amount<=-200&&esNomina(e,flows)) nominaLlego=true;
+      }else{
+        const nom=e.amount<=-200&&esNomina(e,flows);
+        if(nom||!repEsDevolucion(e)) entra+=c;
+        if(nom) nominaLlego=true;
       }
       return;
     }
@@ -233,7 +237,7 @@ function planReparto(state, o){
   let reservasC=0;
   (state.reservaLog||[]).forEach(function(x){
     const ms=new Date(x&&x.date).getTime();
-    if(!isFinite(ms)||ms<P.startMs||ms>=P.endMs) return;
+    if(!isFinite(ms)||ms<P.startMs||ms>=P.gastoEndMs) return;
     const c=repCts(x.amount);
     reservasC+=c;
     const id=x.goalId||"?"; hecho[id]=(hecho[id]||0)+c;

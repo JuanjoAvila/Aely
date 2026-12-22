@@ -426,6 +426,9 @@ export const E2E_MAP = [
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-portada-prototipo.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/recibos-portada-prototipo.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recibos-portada-prototipo.spec.mjs"] },
+  // El mes del día pintado es el del cargo (22/12/2026).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-mes-del-cargo.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibos-mes-del-cargo.spec.mjs"] },
   // Recibos y Cartera sin nada cortado a 360/393/412 px (auditoría de diseño 237): subfilas por
   // trozos (`mcTrozos`, 07), cuándo bajo el importe, píldoras en fila, leyenda y bienes de Cartera.
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-cartera-sin-cortes.spec.mjs"] },
@@ -525,6 +528,17 @@ export const E2E_MAP = [
   // Recibos como el prototipo (auditoría 216): «Por pagar», chips y filtros de Tus recibos, el ojo
   // (formateadores de 00/01 y su clave en 11), la tecla de borrar dibujada (02) y el tema claro.
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibos-prototipo.spec.mjs"] },
+  // El ojo de Ajustes y el total de Inicio, que tapa y enseña los importes (22/12/2026).
+  { file: "src/modules/03-tab-dash.js", specs: ["e2e/importes-tapados.spec.mjs"] },
+  { file: "src/modules/10-app-components.js", specs: ["e2e/importes-tapados.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/importes-tapados.spec.mjs"] },
+  // El total de Inicio dice qué saldo falta y de qué sale si es negativo (22/12/2026): lo pinta 03, la hoja del
+  // bien la abre 07 y los saldos que faltan salen de 08 y 11.
+  { file: "src/modules/02-ui-shared.js", specs: ["e2e/total-explicado.spec.mjs"] },
+  { file: "src/modules/03-tab-dash.js", specs: ["e2e/total-explicado.spec.mjs"] },
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/total-explicado.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/total-explicado.spec.mjs"] },
+  { file: "src/modules/11-app-main.js", specs: ["e2e/total-explicado.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/recibos-prototipo.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recibos-prototipo.spec.mjs"] },
   { file: "src/modules/02-ui-shared.js", specs: ["e2e/recibos-prototipo.spec.mjs"] },
@@ -654,6 +668,8 @@ export const E2E_MAP = [
   ...["src/modules/19-compartir-datos.js", "src/lazy/compartir-datos.js", "src/modules/15-import-hoja.js", "public/sw.js"].map((file) => ({ file, specs: ["e2e/diseno-240-plan-ajustes.spec.mjs", "e2e/compartir-perezoso.spec.mjs"] })),
   // Conversor de monedas (i307): también va aparte; `compartir-perezoso` lo abre sin red y `divisas-sin-cambio` hace cuentas.
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
+  // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
+  { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -702,6 +718,10 @@ export const E2E_MAP = [
   ...["src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js", "src/modules/16-help-assistant.js", "src/modules/11-app-main.js",
     "src/modules/04-tab-gastos.js", "src/modules/05-dialogs-inv.js", "src/modules/08-motor-bank.js", "src/modules/01-i18n.js", "src/shell.html"]
     .map(function (file) { return { file, specs: ["e2e/asistente-ordenes.spec.mjs", "e2e/help-assistant.spec.mjs"] }; }),
+  // El total cuando falta un saldo, fuera de Inicio (22/12/2026): Cartera, imagen de compartir, hogar y asistente.
+  ...["src/modules/02-ui-shared.js", "src/modules/03-tab-dash.js", "src/modules/07-tab-patri-fijos.js", "src/modules/08-motor-bank.js", "src/modules/13-hogar.js", "src/modules/14-v4-screens.js",
+    "src/modules/16-help-assistant.js", "src/lazy/asistente.js", "src/lazy/asistente-ejecutor.js"]
+    .map(function (file) { return { file, specs: ["e2e/patrimonio-otros-sitios.spec.mjs"] }; }),
   // App vacía (08/12/2026): el vacío de Inicio, Gastos, Plan, Cartera y Apuntar, y que con datos no cambia nada.
   ...["02-ui-shared", "03-tab-dash", "04-tab-gastos", "14-v4-screens", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/app-vacia.spec.mjs"] })),
   ...["02-ui-shared", "03-tab-dash", "10-app-components", "11-app-main", "14-v4-screens"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/primer-dia.spec.mjs"] })),

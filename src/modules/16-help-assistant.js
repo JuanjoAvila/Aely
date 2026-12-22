@@ -158,13 +158,18 @@ function helpSnap(state, totals){
   try{ if(mainKey&&typeof entOf==="function") mainLabel=(entOf(mainKey).label)||mainKey; }catch(e4){}
   var projected=mainKey&&totals.projectedByBank&&isFinite(Number(totals.projectedByBank[mainKey]))
     ? Number(totals.projectedByBank[mainKey]) : null;
+  // Una cuenta de ese banco sin leer entra en la previsión como cero: no se sabe cómo acaba el mes.
+  var mainSinLeer=!!mainKey&&typeof cuentaSinLeer==="function"
+    &&(state.accounts||[]).some(function(a){ return a&&a.ent===mainKey&&cuentaSinLeer(a); });
   return {
     budget:budAmt, spent:spent, remaining:rem,
     pendingCount:pendN, pendingTotal:pendTot,
     mainProjected:projected,
     mainBank:mainLabel||"",
+    mainSinLeer:mainSinLeer,
     balances:bals,
-    balanceCounts:balsCount
+    balanceCounts:balsCount,
+    sinLeer:totals.sinLeer
   };
 }
 function helpOpenDetail(state, totals, opts){
@@ -217,6 +222,8 @@ function helpAnswerFromSnap(intent, snap, bank){
   if(intent==="end_of_month"){
     var proj=snap.mainProjected;
     var bankName=snap.mainBank||"";
+    // Decía «Ojo: Sabadell acabaría en -300 €». La frase es la de `saldosFaltaTexto`.
+    if(snap.mainSinLeer) return {cue:"v42_net_falta",action:"accounts",vars:{bank:bankName}};
     if(proj==null||!isFinite(Number(proj))) return {cue:"help_cue_end_unknown",action:"receipts",vars:null};
     var ok=Number(proj)>=0;
     return {cue:ok?"help_cue_end_ok":"help_cue_end_warn",action:"receipts",vars:{x:Number(proj),bank:bankName,money:true,aprox:true}};
@@ -227,6 +234,9 @@ function helpAnswerFromSnap(intent, snap, bank){
     var key=bank&&HELP_BANKS.indexOf(bank)>=0?bank:null;
     if(!key||key==="other") return {cue:"help_cue_balance_miss",action:"accounts",vars:null};
     var label=helpBankLabel(key);
+    // El banco no ha dado su saldo: decía «En Sabadell tienes 0,00 €».
+    if((snap.sinLeer||[]).some(function(b){ return b.ent===key; }))
+      return {cue:"v42_net_falta",action:"accounts",vars:{bank:label}};
     if((counts[key]||0)>1)
       return {cue:"help_cue_balance_many",action:"accounts",vars:{bank:label,n:String(counts[key])}};
     if(bals[key]==null||!isFinite(Number(bals[key])))

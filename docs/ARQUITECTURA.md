@@ -66,6 +66,14 @@ Diseño completo y riesgos en `docs/ios/CARTERA-COMPARTIDA.md`. Aquí, el flujo 
 
 Candidata de entrada propia: writer singular setIncomeOwnTransfer en CLOUD_WRITES, CAS/ACK por fila y resultado parcial en operación secuencial. No incorpora marcas a source ni cambia schema; inversa individual. [Contrato y concurrencia](briefs/own-transfer-income-manual.md).
 
+## Saldos sin leer: `obSinSaldo`, `cuentaSinLeer` y `saldosSinLeer` (4.26.312, 23/12/2026)
+
+- **El problema**: una cuenta recién conectada llega sin saldo y su `value` es 0. Restarle los gastos y los recibos del mes daba miles de euros en negativo con aspecto de dato bueno.
+- **`cuentaSinLeer(a)`** (`00-core.js`): conectada y sin ninguna huella de lectura. Vale 0 en las sumas, no se le resta nada y en pantalla es «—». Una cuenta leída alguna vez, aunque su saldo sea viejo, no entra aquí.
+- **`state.obSinSaldo`** (`08-motor-bank.js`): las cuentas que el banco anunció sin saldo y la app aún no ha creado, como `{aspsp,ent,key}` y sin importes. Se rehace en cada lectura, viaja en la copia y en la fusión entre móviles la decide `obAccounts`.
+- **`saldosSinLeer(state)`** junta las dos cosas por banco y es la única fuente de «Falta el saldo de X». `ningunSaldoLeido(state)`: no hay ni un saldo conocido, y entonces el total es «—», también con deudas o inversiones.
+- **En `totals`** (`11-app-main.js`), un banco con una cuenta sin leer no aparece en `bankBal`, `projectedByBank` ni `minByBank`: quien pregunta por él encuentra que no hay dato, no un 0. Así «¿Te llega?» puede decir «—», o lo que falta en otro banco que sí se conoce.
+
 ## Mis bancos: pantalla hija y vuelta al origen (ronda R2 de bancos, 18/11/2026; entrada de antes desde el 19/11)
 
 - `BankPanel` (10) es un `.settings-push.v4-banks-push` que monta **App** (11), no Ajustes: entra por la derecha, sale con ‹, atrás o arrastre (`useEdgePageClose` con `opaca`: sale solo con `transform`, sin fundido, para que no se lea Ajustes a través).
@@ -919,6 +927,8 @@ llevan dentro, así que abre sin conexión; si no llega en 8 s se avisa y la fil
 La carga (`trozoCarga`) y la puerta (`PuertaTrozo`) son comunes: desde i307 (20/12/2026) también van así
 «Compartir cartera» (`19-compartir-datos.js` → `src/lazy/compartir-datos.js` → `public/compartir-datos.js`) y el
 conversor de monedas (`CurConverterPanel` en 10-app-components → `src/lazy/conversor.js` → `public/conversor.js`).
+Desde recorte-312 (22/12/2026), también importar el histórico del banco (`BankHistoryImport` y las `hist*` que solo
+usa ella → `src/lazy/import-banco.js` → `public/import-banco.js`); lo que comparte con el sync diario sigue en 08.
 Cada trozo nuevo: línea en `build-app`, en el `SHELL` de `public/sw.js`, en `check-syntax` y en `E2E_MAP`
 (`e2e/compartir-perezoso` los abre sin red y sin copia). ReservaRules/bolsasAplica no se movieron aunque la app
 no los llama: los anclan tandas de `scripts/beta-sources.json` y moverlos cambia su huella de revisión.

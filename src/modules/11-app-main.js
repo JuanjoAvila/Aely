@@ -3033,6 +3033,8 @@ function App(){
     const debtTotal=state.debts.reduce((a,d)=>a+debtBalance(d),0);   // saldo proyectado (baja solo cada mes)
     const activos=liquid+invested+assetsTotal;
     const netWorth=activos-debtTotal;
+    // Lo que `liquid` y `netWorth` no llevan porque el banco aún no lo ha dado, para decirlo donde salgan.
+    const sinLeer=saldosSinLeer(state), ningunSaldo=ningunSaldoLeido(state);
     // La mensualidad de cada recibo sale de `fixedMonthlyOf`, la misma que los grupos de «Tus
     // recibos»: con `amount×FREQ_M` un recibo de importe distinto por cobro (seguro 172,05 + 166,94)
     // ignoraba su `schedule` y la cabecera no cuadraba con la suma de sus grupos (beta 4.26.150).
@@ -3046,8 +3048,12 @@ function App(){
     const fijosEsteMes=state.fixed.reduce((a,e)=> fijoDelMes(e) ? a+occAmountIn(e,curMonth,curYear) : a, 0);
     const cargosMes=fijosEsteMes+cuotas;                 // fijos del mes + cuotas de deuda (todos los bancos)
     // saldo disponible por banco (la cuenta de gasto descuenta el gasto del mes)
+    // Un banco con una cuenta sin leer no tiene saldo: sin su propiedad, quien pregunta enseña «—». Con un 0,
+    // Plan decía «Falta 300 €» de un banco del que no se sabe nada (22/12/2026).
     const bankBal={};
-    state.accounts.forEach(a=>{ bankBal[a.ent]=(bankBal[a.ent]||0)+dynBal(a); });
+    const mudo={};
+    state.accounts.forEach(a=>{ if(cuentaSinLeer(a)) mudo[a.ent]=1; bankBal[a.ent]=(bankBal[a.ent]||0)+dynBal(a); });
+    Object.keys(mudo).forEach(b=>{ delete bankBal[b]; });
     // cargos del mes por banco, separando lo YA PAGADO (día ya pasado) de lo PENDIENTE.
     // El saldo del banco ya refleja lo pagado; para "lo que te queda" solo cuenta lo pendiente.
     const chargesByBank={}, pendingByBank={};
@@ -3103,7 +3109,7 @@ function App(){
     // disponible proyectado a fin de mes por banco = saldo + ingresos pend + traspasos que llegan − traspasos que salen − fijos pend
     const allBanks={}; [bankBal,incomeInByBank,transferOutByBank,transferInByBank,pendingByBank].forEach(o=>Object.keys(o).forEach(b=>allBanks[b]=1));
     const projectedByBank={};
-    Object.keys(allBanks).forEach(b=>{ projectedByBank[b]=(bankBal[b]||0)+(incomeInByBank[b]||0)+(transferInByBank[b]||0)-(transferOutByBank[b]||0)-(pendingByBank[b]||0); });
+    Object.keys(allBanks).forEach(b=>{ if(!mudo[b]) projectedByBank[b]=(bankBal[b]||0)+(incomeInByBank[b]||0)+(transferInByBank[b]||0)-(transferOutByBank[b]||0)-(pendingByBank[b]||0); });
     // --- SIMULACIÓN INTRA-MES: recorre el resto del mes por día y busca el saldo MÍNIMO.
     // Importa el ORDEN: si los fijos se cobran antes de que entre la nómina, puedes quedarte
     // en negativo a mitad de mes aunque a fin de mes cuadres. Sin día: cargos al principio
@@ -3115,7 +3121,7 @@ function App(){
     const minByBank={}, minDayByBank={};
     // Un banco con solo recibos vencidos sin cobrar no está en `pendingByBank` (que va por fecha):
     // también se recorre, o «¿Te llega?» lo pintaría como banco sin saldo.
-    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
+    Object.keys(Object.assign({},allBanks,evsByBank)).forEach(b=>{ if(mudo[b]) return; const r=minWalk(bankBal[b]||0, evsByBank[b]); minByBank[b]=r.min; minDayByBank[b]=r.minDay; });
     // foco en el banco principal de gastos fijos (Sabadell)
     const mainBank="sabadell";
     const mainBal=bankBal[mainBank]||0;
@@ -3133,8 +3139,9 @@ function App(){
     /* DEPENDENCIAS: ojo al tocar este bloque — la lista de abajo tiene que incluir TODO
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
-       toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt). */
-    return {fxMissing:fxMissingOf(state),rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
+       toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
+       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn). */
+    return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
   // fijos, deudas, flujos y simula el mes día a día) se rehacía al abrir una ficha, al escribir en
@@ -3142,6 +3149,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
+     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
@@ -3317,7 +3325,12 @@ function App(){
     const next=widgetPeriodOf(budW,wAnchor,wScope);
     set(function(s){ return Object.assign({},s,{widgetPeriod:next}); },false);
   },[wV2,wScope,wNoAnclas,state.widgetPeriod]);
-  const widgetCash=trAccW ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
+  /* CON UNA CUENTA DE ESE BANCO SIN LEER NO HAY SALDO QUE MANDAR (22/12/2026): el widget suma las de
+     ese banco y daría por bueno un cero o una suma a medias, también con la app cerrada. Sin `cash` ni
+     `safeLiq` quita la línea del saldo y «Puedes gastar» es lo que deja el presupuesto, como cuando no
+     hay banco elegido. Al llegar el saldo cambian las dos piezas y se vuelve a mandar. */
+  const widgetSinLeer=!!trAccW&&state.accounts.some(function(a){ return a.ent===trAccW.ent&&cuentaSinLeer(a); });
+  const widgetCash=trAccW&&!widgetSinLeer ? Math.round((totals.bankBal[trAccW.ent]||0)*100)/100 : null;
   // El límite combina presupuesto global y liquidez del banco elegido. Se mandan las piezas
   // por separado para que el nativo las actualice con la app cerrada (FIN-05).
   const widgetBudgetLeft=(function(){
@@ -3327,7 +3340,7 @@ function App(){
   })();
   const widgetSafeLiq=(function(){
     const dailyEnt = trAccW && trAccW.ent;
-    if(dailyEnt==null) return null;
+    if(dailyEnt==null||widgetSinLeer) return null;
     const sl = Math.max(0, (totals.minByBank && totals.minByBank[dailyEnt]!=null) ? totals.minByBank[dailyEnt] : (totals.bankBal[dailyEnt]||0));
     return Math.round(sl*100)/100;
   })();

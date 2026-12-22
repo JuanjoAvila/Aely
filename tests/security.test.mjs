@@ -311,11 +311,12 @@ console.log("security");
   if (!leak) ok("no se publica ninguna clave de servicio (solo la anon, que es pública por diseño)");
 }
 
-/* ---- 5. El ingest compara el token en tiempo constante ---- */
+/* ---- 5. Al ingest solo se entra con una clave registrada en ingest_tokens ---- */
 {
   const ingest = read("supabase/functions/ingest/index.ts");
-  if (/timingSafeEqual\(token, legacyToken\)/.test(ingest)) ok("el ingest compara el token en tiempo constante");
-  else bad("el ingest compara el token en tiempo constante", "`token === legacyToken` filtra por tiempo cuántos bytes has acertado");
+  const secretos = [...ingest.matchAll(/Deno\.env\.get\("([A-Z_]+)"\)/g)].map((m) => m[1]).filter((n) => !["SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "INGEST_NATIVE_TWINS"].includes(n));
+  if (!secretos.length && /\.from\("ingest_tokens"\)\.select\("user_id"\)\.eq\("token", token\)/.test(ingest)) ok("al ingest solo se entra con una clave de ingest_tokens");
+  else bad("al ingest solo se entra con una clave de ingest_tokens", "lee otros secretos del servidor: " + (secretos.join(", ") || "ninguno, pero no consulta la tabla"));
   if (/token\.slice\(0,\s*\d+\)/.test(ingest)) bad("el ingest no apunta trozos del token en la telemetría");
   else ok("el ingest no apunta trozos del token en la telemetría");
 }
