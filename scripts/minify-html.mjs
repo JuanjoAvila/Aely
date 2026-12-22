@@ -66,6 +66,7 @@ function referenciasApp() {
   const nativas = {
     "Object.assign": "_a", "Object.keys": "_o", "Array.isArray": "_i", "Number.isFinite": "_f",
     "Math.round": "_r", "Math.abs": "_b", "Math.min": "_m", "Math.max": "_x", "Math.floor": "_t",
+    "React.Fragment": "_F",   // constante de React: 97 usos, −1,1 KB (22/12)
   };
   for (const [metodo, nombre] of Object.entries(nativas)) {
     if (!libre(nombre)) continue;

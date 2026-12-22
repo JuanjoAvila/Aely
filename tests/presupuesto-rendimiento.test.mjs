@@ -30,6 +30,7 @@ import path from "node:path";
 import zlib from "node:zlib";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { sellarCsp } from "../scripts/csp-sellar.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -735,6 +736,9 @@ try {
   empaquetado = empaquetado.replace(/APP_VERSION:"([^"]*)"/, function(full, actual) {
     return !artifact && actual.length < version.length ? "APP_VERSION:" + JSON.stringify(version) : full;
   });
+  // Las huellas de la CSP son ~300 B que el publicador añade al final. Sin contarlas, la 4.26.311 pasó aquí y la CI la
+  // paró al publicarla por 136 B (22/12/2026).
+  if (!artifact) empaquetado = sellarCsp(empaquetado).html;
   const min = Buffer.from(empaquetado);
   const gz = zlib.gzipSync(min, { level: 9 });
 
