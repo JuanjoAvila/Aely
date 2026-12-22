@@ -32,6 +32,7 @@ const cats = page => gastosRoot(page).locator(".v4-gastos-cat");
 // Gastos v5 (tanda 2): el desglose se mira en su sección y se vuelve a Movimientos.
 // En inglés las cifras van en formato inglés («1,000.50 €»): la misma cifra, con los separadores cambiados.
 const cifra=(lang,txt)=>lang==="en"?txt.replace(/[.,]/g,(c)=>c==="."?",":"."):txt;
+// `spent` es lo gastado de arriba: menos la devolución de octubre (5), que no tiene categoría de la que restarse (regla única, 21/12/2026).
 async function check(page, expected, spent, lang){
   await gastosSeccion(page,"cats");
   await expect(cats(page)).toHaveCount(Object.keys(expected).length);
@@ -69,7 +70,7 @@ for(const lang of ["es","en","ca"]){
     await expect(gastosEstado(page)).toContainText(/940 €/);
 
     await gastosPeriodo(page,"months");
-    await check(page,{super:25},25,lang);
+    await check(page,{super:25},20,lang);
     await gastosSeccion(page,"cats");
     await expect(gastosEstado(page)).toContainText(w.cats1);
     await expect(gastosRoot(page).locator('.v4-gastos-cat[data-cat="super"] [role="progressbar"]')).toHaveAttribute("aria-valuenow","25");
@@ -93,7 +94,7 @@ for(const lang of ["es","en","ca"]){
     await expect(gastosRoot(page).locator(".gx-cats-barra")).toHaveCount(0);
 
     await gastosPeriodo(page,"all");
-    await check(page,{compras:70,bares:40,super:25,salud:23,transporte:11,ocio:9},178,lang);
+    await check(page,{compras:70,bares:40,super:25,salud:23,transporte:11,ocio:9},173,lang);
     await checkBudgetAbsent(page);
     await gastosPeriodo(page,"cycle");
     await check(page,{bares:40,super:25},60,lang);
@@ -138,12 +139,12 @@ test("categoría y banco cambian la cifra de Movimientos (no la de Categorías);
     settings:{autoPrices:false,lang:"es",theme:"green",expenseBanks:["sabadell"],budgetCycle:true,gTotalMode:"split"}});
   await page.goto("/"); await dismissNews(page);
   await page.locator('.botnav-tab[data-tour="gastos"]').click(); await gastosPeriodo(page,"months");
-  await check(page,{super:25},25);
+  await check(page,{super:25},20);
   await gastosRoot(page).locator('.filters button[title="Filtros"]').click();
   await page.locator('.v4-filter-cats-toggle').click(); await page.getByTestId('gastos-filter-cat-compras').click();
   await page.locator('.v4-gastos-filter-sheet .btn-primary').click();
   // Compras en octubre: nada (la única es de septiembre, y sale en su mes de la lista).
-  await expect(rows(page)).toHaveCount(1); await checkFiltrado(page,{super:25},25,"0,00 €");
+  await expect(rows(page)).toHaveCount(1); await checkFiltrado(page,{super:25},20,"0,00 €");
   await expect(gastosEstado(page)).toHaveText("0 movimientos · igual que en septiembre a estas alturas");
   await gastosRoot(page).locator('.filters button[title="Filtros"]').click();
   await page.locator('.v4-gastos-filter-sheet .gx-fil-reset').click();
@@ -154,9 +155,9 @@ test("categoría y banco cambian la cifra de Movimientos (no la de Categorías);
   await page.locator('.v4-gastos-filter-sheet .btn-primary').click();
   // Solo Revolut: su único cargo es de un banco que no es de gasto diario («no cuenta»), así que no suma.
   await expect(rows(page)).toHaveCount(1); await expect(rows(page)).toContainText('Septiembre otro banco');
-  await checkFiltrado(page,{super:25},25,"0,00 €");
+  await checkFiltrado(page,{super:25},20,"0,00 €");
   await gastosRoot(page).locator('input.searchbar-in[type="search"]').first().fill('no existe');
-  await expect(rows(page)).toHaveCount(0); await checkFiltrado(page,{super:25},25,"0,00 €");
+  await expect(rows(page)).toHaveCount(0); await checkFiltrado(page,{super:25},20,"0,00 €");
   // Sin filtros (Limpiar vuelve también al periodo de entrada, Mi ciclo), la búsqueda sola no cambia la cifra.
   await gastosRoot(page).getByRole("button",{name:"Limpiar"}).click();
   await expect(rows(page)).toHaveCount(0); await check(page,{bares:40,super:25},60);

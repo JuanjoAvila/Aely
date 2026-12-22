@@ -486,24 +486,25 @@ function fixedPaymentExpenses(s,ym){
   // a recorrer veinte mil gastos. El guardado partido ya cambia su referencia al editar.
   var expenses=s.expenses;
   if(!Array.isArray(expenses)) return {identity:new Map(),key:new Map(),id:new Map(),names:new Map(),queries:new Map()};
-  var cache=fixedPaymentExpenses.cache||(fixedPaymentExpenses.cache=new WeakMap()),index=cache.get(expenses);
-  if(index&&index.ym===ym) return index;
-  var ids=index&&index.id;
+  var cache=fixedPaymentExpenses.cache||(fixedPaymentExpenses.cache=new WeakMap()),c=cache.get(expenses);
+  var add=function(map,key,x){ var rows=map.get(key);if(rows) rows.push(x);else map.set(key,[x]); };
   // Sólo el mes consultado necesita nombres y claves; los ids globales conservan
   // el veto de un id reutilizado en otro mes sin indexar todos sus textos (12/10).
-  index={ym:ym,identity:new Map(),key:new Map(),id:ids||new Map(),names:new Map(),queries:new Map()};
-  var add=function(map,key,x){ var rows=map.get(key);if(rows) rows.push(x);else map.set(key,[x]); };
-  expenses.forEach(function(x){
-    if(!x) return;
-    if(x.id&&!ids) add(index.id,x.id,x);
-    if(String(x.date||"").slice(0,7)!==ym) return;
+  if(!c){
+    c={id:new Map(),filas:new Map(),meses:new Map()};cache.set(expenses,c);
+    expenses.forEach(function(x){ if(!x) return; if(x.id) add(c.id,x.id,x); add(c.filas,String(x.date||"").slice(0,7),x); });
+  }
+  var index=c.meses.get(ym);
+  if(index) return index;
+  index={identity:new Map(),key:new Map(),id:c.id,names:new Map(),queries:new Map()};c.meses.set(ym,index);
+  (c.filas.get(ym)||[]).forEach(function(x){
     var bank=expenseBankOf(x);
     add(index.identity,fixedPaymentIdentity(bank,x),x);add(index.key,fixedExpenseKey(x),x);
     if(["ob","ob-hist","wallet","macrodroid","tr"].indexOf(x.source)<0||!bank||bank==="efectivo"||
       (x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return;
     add(index.names,Math.round(Number(x.amount)*100),{row:x,name:" "+recNorm(x.obName!=null?x.obName:x.merchant)+" "});
   });
-  cache.set(expenses,index);return index;
+  return index;
 }
 function fixedPaymentExpenseRows(s,name,ym,target){
   var index=fixedPaymentExpenses(s,ym),amount=Math.round(Number(target)*100),key=amount+"|"+name;
@@ -526,18 +527,38 @@ function fixedPaymentExpenseChoice(rows,s){
   return book&&notice&&expenseBankOf(book)===expenseBankOf(notice)&&
     Number(book.amount)===Number(notice.amount)&&Math.abs(dateMs(book.date)-dateMs(notice.date))<=DUP_DIAS_MS?book:null;
 }
+/* Los movimientos del extracto con esa identidad o esa referencia («banco|id»), indexados una vez por extracto: buscarlos
+   recorriéndolo entero por cada cargo y cada recibo congelaba Gastos en «Meses» (22/12/2026: 700 ms con dos años). */
+const FIXED_PAYMENT_TXS=new WeakMap();
+function fixedPaymentTxs(s,clave){
+  var txs=s.bankTx||[],c=FIXED_PAYMENT_TXS.get(txs);
+  if(!c||c.n!==txs.length){
+    c={n:txs.length,m:new Map()};FIXED_PAYMENT_TXS.set(txs,c);
+    txs.forEach(function(tx){ [fixedPaymentIdentity(tx.ent,tx),tx.ent+"|"+tx.id].forEach(function(k){ var l=c.m.get(k);if(l) l.push(tx);else c.m.set(k,[tx]); }); });
+  }
+  return c.m.get(clave)||[];
+}
 function fixedPaymentFeedClear(s,identity){
-  var rows=(s.bankTx||[]).filter(function(tx){ return fixedPaymentIdentity(tx.ent,tx)===identity; });
+  var rows=fixedPaymentTxs(s,identity);
   return rows.length<=1&&!rows.some(function(tx){ return tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK"; });
 }
+/* `recibosSinMarcaDeMes` pregunta por muchos recibos y meses del MISMO estado: mientras lo hace, los cargos del mes y
+   los rivales, que no dependen del recibo, se calculan una vez. Fuera de ahí, o con otro estado, se calcula siempre. */
+var fixedPaymentMemo=null;
+function fixedPaymentUna(s,clave,calcula){
+  if(!fixedPaymentMemo||fixedPaymentMemo.s!==s) return calcula();
+  var m=fixedPaymentMemo.m;
+  if(!m.has(clave)) m.set(clave,calcula());
+  return m.get(clave);
+}
 function fixedPaymentContenders(s,y,m){
-  return (s.fixed||[]).filter(function(f){ return occursIn(f,m,y); }).map(function(f){
+  return fixedPaymentUna(s,y+"-"+m,function(){ return (s.fixed||[]).filter(function(f){ return occursIn(f,m,y); }).map(function(f){
     return fixedPaymentContender(f,y,m);
   }).concat((s.debts||[]).filter(function(d){ return debtActive(d)||debtUltimaCuotaEn(d,y,m); }).map(function(d){
     return {name:d.name,bank:d.account||"sabadell",amount:d.bankAmount>0?d.bankAmount:debtCuotaIn(d,y,m)+debtBalloonIn(d,y,m),day:diaDelMes(cleanDay(dayOf(d)),y,m),debt:d};
   }), (s.oneoffs||[]).filter(function(o){ return oneoffOccurs(o,y,m); }).map(function(o){
     return {name:o.name,bank:o.account||"sabadell",amount:o.bankAmount>0?o.bankAmount:o.amount,day:cleanDay(o.day)};
-  }));
+  })); });
 }
 /* EL MES EN QUE ACABA LA PRUEBA GRATIS el recibo tiene DOS días posibles (revisión de la 223, P2-1):
    `dayIn` pone el de fin de la prueba (el prototipo cobra ahí), pero hay bancos que cobran el primer
@@ -919,7 +940,7 @@ function fixedPaymentBookSameRef(s,p,x){
   var dia=function(v){ return Date.parse(String(v||"").slice(0,10)+"T00:00:00Z")/864e5; },lag=dia(p.date)-dia(x.date);
   return !!x.extId&&p.key===p.bank+"|"+x.extId&&expenseBankOf(x)===p.bank&&lag>=0&&lag<=7&&
     Math.round(Number(x.amount)*100)===Math.round(Number(p.amount)*100)&&
-    !(s.bankTx||[]).some(function(t){ return t.ent===p.bank&&String(t.id)===String(x.extId)&&x.obAcc&&t.acc&&String(t.acc)!==String(x.obAcc); });
+    !(x.obAcc&&fixedPaymentTxs(s,p.key).some(function(t){ return t.acc&&String(t.acc)!==String(x.obAcc); }));
 }
 function fixedPaymentBookRecord(tx){ return {bank:tx.ent,key:tx.id==null||String(tx.id)===""?null:tx.ent+"|"+tx.id,date:tx.date,amount:tx.amount,identity:fixedPaymentIdentity(tx.ent,tx)}; }
 /* FIN-27: el asiento mantiene su fecha bancaria; SOLO su cargo inequívoco con la misma ref
@@ -952,7 +973,8 @@ function fixedPaymentBookDate(s,p){
         fixedPaymentBookSameRef(s,p,{extId:String(p.key||"").slice(p.bank.length+1),ent:p.bank,date:q.chargeDate,amount:p.amount})) dates.add(q.chargeDate);
     };
     add(p);(s.fixed||[]).forEach(function(f){
-      if(!fixedPaymentUnique(s,f)||p.receiptId!=null&&p.receiptId!==f.id) return;
+      // Sin pruebas guardadas no aporta nada: mirar antes si su id es único costaba recibos x recibos por movimiento.
+      if(!f.paymentProofs||!fixedPaymentUnique(s,f)||p.receiptId!=null&&p.receiptId!==f.id) return;
       Object.keys(f.paymentProofs||{}).forEach(function(k){
         var q=f.paymentProofs[k],M=Number(String(q&&q.chargeDate||"").slice(5,7)),name=q&&q.modelVersion===2?q.receiptName:f.name;
         // No usar fixedPaymentProof aquí: vuelve a pedir esta fecha. El aporte ajeno necesita
@@ -986,8 +1008,8 @@ var fixedPaymentOwnerDepth=0;
 function fixedPaymentChargeOwner(s,x,e,y,m,today){
   if(fixedPaymentOwnerDepth||!x.extId) return null;
   var bank=expenseBankOf(x),ref=bank+"|"+x.extId,now=new Date(),cur=now.getFullYear()*12+now.getMonth()+1,owner=null;
-  var txs=(s.bankTx||[]).filter(function(tx){
-    return tx&&tx.ent===bank&&String(tx.id)===String(x.extId)&&String(tx.status||"").toUpperCase()==="BOOK"&&!tx.possibleDup&&
+  var txs=fixedPaymentTxs(s,ref).filter(function(tx){
+    return String(tx.status||"").toUpperCase()==="BOOK"&&!tx.possibleDup&&
       fixedPaymentBookSameRef(s,{bank:tx.ent,key:tx.ent+"|"+tx.id,date:tx.date,amount:tx.amount},x);
   });
   fixedPaymentOwnerDepth++;
@@ -1001,8 +1023,9 @@ function fixedPaymentChargeOwner(s,x,e,y,m,today){
         if(q&&q.kind==="book"&&q.key===ref&&fixedPaymentBookSameRef(s,q,x)&&fixedPaymentProof(s,f,Y,M,T)===q) return true;
         // El extracto solo cuenta si es lo que acredita ese recibo: con su propia prueba, el BOOK
         // que además casa por nombre (o por importe y día) no le suma otro pago.
+        if(accOf(f)!==bank||!txs.length) return false;
         var c=fixedPaymentContender(f,Y,M);
-        if(accOf(f)!==bank||!txs.some(function(tx){ return fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)).slice(0,7)===Y+"-"+String(M).padStart(2,"0")&&(recNameMatch(f.name,tx.merchant)||fixedPaymentPorImporte(s,c,tx)); })) return false;
+        if(!txs.some(function(tx){ return fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)).slice(0,7)===Y+"-"+String(M).padStart(2,"0")&&(recNameMatch(f.name,tx.merchant)||fixedPaymentPorImporte(s,c,tx)); })) return false;
         var st=fixedPaymentState(s,f,Y,M,T);
         return !st.proof&&txs.indexOf(st.bankTx)>=0;
       })||null;
@@ -1198,12 +1221,18 @@ function fixedPaymentPersistedDay(s,e,y,m,today){
 function fixedPaymentState(s,e,y,m,today){
   var day=dayIn(e,m,y),ym=y+"-"+String(m).padStart(2,"0");
   var target=fixedBancoIn(e,m,y);
-  var bank=accOf(e),delMes=(s.bankTx||[]).filter(function(tx){
-    if(!tx||tx.ent!==bank||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK") return false;
-    var ds=fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)),d=recDay(ds);
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(ds)||ds.slice(0,7)!==ym||d==null||d>today||d>new Date(y,m,0).getDate()) return false;
-    return Number(tx.amount)>0&&!reciboVetado(s,e.id,fixedPaymentIdentity(tx.ent,tx));
+  var bank=accOf(e),delMes=fixedPaymentUna(s,bank+"|"+ym+"|"+today,function(){
+    // `fixedPaymentBookDate` lleva la fecha como mucho 7 días atrás: fuera de esa ventana ni se pregunta (con años de extracto se notaba).
+    var desde=ym+"-01",tope=new Date(Date.UTC(y,m,7)).toISOString().slice(0,10);
+    return (s.bankTx||[]).filter(function(tx){
+      if(!tx||tx.ent!==bank||!(Number(tx.amount)>0)) return false;
+      var crudo=String(tx.date||"").slice(0,10);
+      if(crudo<desde||crudo>tope||tx.possibleDup||String(tx.status||"").toUpperCase()!=="BOOK") return false;
+      var ds=fixedPaymentBookDate(s,fixedPaymentBookRecord(tx)),d=recDay(ds);
+      return /^\d{4}-\d{2}-\d{2}$/.test(ds)&&ds.slice(0,7)===ym&&d!=null&&d<=today&&d<=new Date(y,m,0).getDate();
+    });
   });
+  if((s.reciboNo||[]).length) delMes=delMes.filter(function(tx){ return !reciboVetado(s,e.id,fixedPaymentIdentity(tx.ent,tx)); });
   var matches=delMes.filter(function(tx){ return recNameMatch(e.name,tx.merchant)&&recAmtClose(target,Number(tx.amount)); });
   // Por importe y día solo si ningún cargo del mes lleva su nombre: con nombre e importe
   // distinto, ese es su cargo (factura que sube) y no otro que cuadre por casualidad.
@@ -1244,8 +1273,8 @@ function fixedPaymentState(s,e,y,m,today){
       if(!fixedExpenseEligible(s,x,e,y,m,today)||reciboVetado(s,e.id,reciboNoIdentidad(x),x.id)) return false;
       // El BOOK admite tolerancia de importe; su copia en Gastos no puede eliminar
       // a ese ganador y adjudicar el mismo cargo a otro recibo con céntimos exactos.
-      var identity=fixedPaymentIdentity(expenseBankOf(x),x),book=(s.bankTx||[]).some(function(tx){
-        return String(tx.status||"").toUpperCase()==="BOOK"&&fixedPaymentIdentity(tx.ent,tx)===identity;
+      var identity=fixedPaymentIdentity(expenseBankOf(x),x),book=fixedPaymentTxs(s,identity).some(function(tx){
+        return String(tx.status||"").toUpperCase()==="BOOK";
       });
       book=book&&fixedPaymentContenders(s,y,m).some(function(f){
         return f.bank===expenseBankOf(x)&&recNameMatch(f.name,merchant)&&recAmtClose(f.amount,Number(x.amount));
@@ -1317,9 +1346,10 @@ function fixedPaymentAdelantado(s,e,y,m,today,conEmisor){
     (idx.get(bank+"|"+Y+"-"+String(M).padStart(2,"0"))||[]).forEach(function(x){ filas.push(x); });
   });
   var cands=filas.filter(function(x){
-    var ds=String(x.date).slice(0,10),d=Date.parse(ds+"T00:00:00Z")/DIA,amount=Number(x.amount);
+    // El importe primero: descarta casi todo sin tener que leer la fecha.
+    if(Math.abs(Number(x.amount)-target)>RECIBO_VAR_PCT*target) return false;
+    var d=Date.parse(String(x.date).slice(0,10)+"T00:00:00Z")/DIA;
     if(d<due-RECIBO_VAR_DIAS||d>due+RECIBO_VAR_DIAS||d>hoy) return false;
-    if(Math.abs(amount-target)>RECIBO_VAR_PCT*target) return false;
     if(x.possibleDup||x.obPending||x.debtId||metaDeGasto(x)||CAT_NEUTRAS[x.category]||x.category==="ingreso") return false;
     if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
     if(x.reciboId&&x.reciboId!==e.id||expenseIsTombstoned(x,del)) return false;
@@ -1609,6 +1639,9 @@ function fixedEstadoMes(s,e,y,m,today){
   var aMano=fixedPaymentEvidence(status)?null:fixedMarcadoAMano(e,y,m);
   return aMano!=null?Object.assign({},status,{paid:true,day:aMano,overdue:false,paidBank:null,paidAmount:null,aMano:true}):status;
 }
+/* El cargo del banco no es lo previsto: «Ya pagados» y el reparto del Plan cuentan lo que salió (vive aquí, en
+   la lógica pura, para que el reparto lea la MISMA regla que la lista; bug 1 del 21/12/2026: 540,20 frente a 480,75). */
+function planChargeChanged(x){ return !!(x.paid&&x.paidAmount>0&&Math.abs(x.paidAmount-x.plannedBankAmount)>=0.005); }
 function planChargesMonth(s,m,y,today){
   s=s||{};
   var r=[], debenMes=null;
@@ -3191,7 +3224,18 @@ function minWalk(startBal, evs){
    modelados del mes (fixed + cuotas + puntuales) por NOMBRE y/o IMPORTE.
    ============================================================ */
 // normaliza un nombre para casar ("Mamá"→"mama", "COMUNIDAD PROPIETARIOS"→tokens)
-function recNorm(s){ return String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(); }
+// Los mismos nombres se comparan miles de veces por pantalla: cada texto se normaliza una sola.
+const REC_NORM=new Map();
+function recNorm(s){
+  s=String(s||"");
+  let n=REC_NORM.get(s);
+  if(n===undefined){
+    n=s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim();
+    if(REC_NORM.size>5000) REC_NORM.clear();
+    REC_NORM.set(s,n);
+  }
+  return n;
+}
 function recTokens(s){ return recNorm(s).split(" ").filter(function(w){ return w.length>=4; }); }
 // Un nombre ya normalizado, entero y por palabras completas dentro de otro. Con menos de cuatro
 // letras no identifica a nadie. Una sola regla para el motor de pagos y la etiqueta del cargo.
@@ -3202,8 +3246,9 @@ function recNameMatch(a,b){
   if(!na||!nb) return false;
   if(na.length>=4 && nb.indexOf(na)>=0) return true;
   if(nb.length>=4 && na.indexOf(nb)>=0) return true;
-  const ta=recTokens(a), tb=recTokens(b);
-  return ta.some(function(w){ return tb.indexOf(w)>=0; });
+  // Una palabra de cuatro letras o más en común.
+  const tb=" "+nb+" ";
+  return na.split(" ").some(function(w){ return w.length>=4 && tb.indexOf(" "+w+" ")>=0; });
 }
 // igual importe si difiere < max(0,50€, 2%)
 /* EL REDONDEO DEL BANCO (feedback 1/12/2026): la hipoteca de 660,85 se cobró en 195,00 + 465,90 (cinco
@@ -4627,7 +4672,8 @@ function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
   const fijo=f && (s.fixed||[]).find(function(r){ return r && r.id===f.id; });
   if(!fijo || !x) return null;
   const st=fixedPaymentState(s, fijo, y, m, today), identidad=reciboPagadoCon(st);
-  if(!identidad || !(st.bankTx || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
+  // También el que casó por su nombre o cobrado antes (`expense`): no cuenta en Gastos, así que tiene que poder soltarse.
+  if(!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
   const claves=reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id);
   if(claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
   const ym=y*12+m;
@@ -4705,6 +4751,53 @@ function marcarCargosEnlazados(s, y, m, today, soloId){
   if(!subir.length) return { state:s, subir:subir };
   const con=Object.assign({}, s, { expenses:s.expenses.map(function(r){ return r && porId[r.id] || r; }) });
   return { state:conSaldoMostrado(s, con), subir:subir };
+}
+/* Los cargos del mes `ym` («2026-12», el de la fila) con los que el Plan da un recibo por pagado él solo: por el
+   extracto, su prueba o el nombre. Pagan un recibo de su mes o, cobrados antes, uno del siguiente. La regla es
+   `fixedPaymentState`, la que pinta «Ya pagados»: así Gastos y Recibos no pueden separarse. Lo enlazado a mano no
+   entra, que lleva su marca. Se calcula una vez por mes y estado: con años de histórico se notaba. */
+const RECIBOS_SIN_MARCA=new WeakMap();
+function recibosSinMarcaDeMes(s, ym){
+  // La clave es lo que lee el presupuesto, que lo vigila su prueba (inicio-deps-ajustes): con un campo fuera, Gastos se quedaba con lo de antes.
+  const clave=[Math.floor(Date.now()/36e5),USER_CAT_RULES].concat(stateDeps(s,BUDGET_STATE),settingsDeps(s.settings,BUDGET_SETTINGS));
+  let c=RECIBOS_SIN_MARCA.get(s.expenses);
+  if(!c || clave.some(function(v,i){ return v!==c.clave[i]; })){
+    c={clave:clave,meses:new Map(),estados:new Map(),memo:new Map(),filas:null};
+    RECIBOS_SIN_MARCA.set(s.expenses,c);
+  }
+  let out=c.meses.get(ym);
+  if(out) return out;
+  out=new Map(); c.meses.set(ym,out);
+  if(!c.filas){
+    c.filas=new Map();
+    s.expenses.forEach(function(x){
+      if(!x || x.reciboId || x.debtId || x.possibleDup || !(x.amount>0) || !esFilaDeBanco(x)) return;
+      const k=String(x.date||"").slice(0,7), l=c.filas.get(k);
+      if(l) l.push(x); else c.filas.set(k,[x]);
+    });
+  }
+  const y=Number(ym.slice(0,4)), m=Number(ym.slice(5,7)), bancos=expenseBankEnts(s), del=expenseDeletedSet(s), now=new Date(), cur=now.getFullYear()*12+now.getMonth()+1;
+  const filas=(c.filas.get(ym)||[]).filter(function(x){ return bancos.indexOf(expenseBankOf(x))>=0; });
+  if(!filas.length || !(y>0) || !(m>=1 && m<=12)) return out;
+  const previo=fixedPaymentMemo; fixedPaymentMemo={s:s,m:c.memo};
+  try{ [y*12+m,y*12+m+1].forEach(function(t){
+    if(t>cur) return;
+    const Y=Math.floor((t-1)/12), M=t-Y*12, today=t===cur ? now.getDate() : new Date(Y,M,0).getDate();
+    s.fixed.forEach(function(f){
+      if(!f || !f.id || !occursIn(f,M,Y)) return;
+      // Cada mes se mira desde él y desde el anterior: el estado del recibo es el mismo, se calcula una vez.
+      let porMes=c.estados.get(f); if(!porMes) c.estados.set(f,porMes=new Map());
+      let st=porMes.get(t); if(!st) porMes.set(t,st=fixedPaymentState(s,f,Y,M,today));
+      if(st.proof && st.proof.kind==="expense") return;
+      const id=reciboPagadoCon(st);
+      const x=id==null ? null : filas.indexOf(st.expense)>=0 ? st.expense : (fixedPaymentExpenses(s,ym).identity.get(id)||[]).find(function(r){ return filas.indexOf(r)>=0; });
+      if(!x || out.has(x) || !admiteMarcaDe(x,f)) return;
+      // Solo lo que si no contaría dos veces (lo mismo que mira `expenseCountsBudget`, que pregunta aquí).
+      if(CAT_NEUTRAS[x.category] || traspasoPropioDerivado(x,s) || expenseIsTombstoned(x,del) || !expenseCountsCash(x,s)) return;
+      out.set(x,{f:f,y:Y,m:M,today:today});
+    });
+  }); } finally { fixedPaymentMemo=previo; }
+  return out;
 }
 /* «Ya llegó: es este cargo» (#937): la marca del recibo en la fila basta, porque `fixedPaymentAdelantado`
    la lee aunque el cargo sea del mes de antes o de otra cifra, y viaja a la nube con la fila. Se
@@ -5604,7 +5697,7 @@ function planMesDeCiclo(state, totals){
    separándose de Inicio, como ya pasó con las copias del gastado del mes en `totals`. */
 function budgetRowSigned(e, state, period, delSet){
   // La nómina abre el ciclo; en modo balance no añade otro presupuesto encima del elegido.
-  if(period.cycle && e===period.cycle.inc) return 0;
+  if(esNominaDelCiclo(e,period.cycle)) return 0;
   // Los ingresos reales del ciclo pueden llegar a otro banco: cuentan para el
   // balance elegido por el dueño, incluso si superan las compras del período.
   if(period.cycle && e.amount<0){
@@ -5658,11 +5751,12 @@ function ingresoRecurrenteDeCiclo(e, state, cicloInc){
 function esIngresoGrandeDeCiclo(e, state, cicloInc){
   return e.amount<=-200&&e.category==="ingreso"&&!e.possibleDup&&!ingresoRecurrenteDeCiclo(e,state,cicloInc);
 }
+// `ciclo` es true o, mejor, el ciclo entero: con varias nóminas ninguna del grupo es «otro ingreso».
 function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
   if(!(e.amount<0)) return false;
   // Mi ciclo: como `budgetRowSigned`, cualquier ingreso real de cualquier banco (menos el que abre el ciclo
   // y los grandes genéricos, que no devuelven margen).
-  if(ciclo) return e!==cicloInc&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc);
+  if(ciclo) return !(ciclo.incs?esNominaDelCiclo(e,ciclo):e===cicloInc)&&!CAT_NEUTRAS[e.category]&&!traspasoPropioDerivado(e,state)&&!esIngresoGrandeDeCiclo(e,state,cicloInc);
   if(!expenseCountsBudget(e,state)) return false;
   return !(e.amount<=-200 && e.category!=="bizum" && esNomina(e,flows));
 }
@@ -5670,7 +5764,7 @@ function esOtroIngresoDeGastos(e, state, flows, cicloInc, ciclo){
    `totals.thisMonthSpent` suma TODO
    (ingresos en negativo + inversión/traspaso): sirve para el efectivo de TR, NO para «has gastado
    X de tus Y». Aquí se excluyen neutras, se resta lo reservado al presupuesto, y `shown` es lo
-   que pinta la cabecera de Gastos (balance en el ciclo; gasto bruto o balance según gTotalMode en el mes). */
+   que pinta la cabecera de Gastos (lo gastado, o el balance si gTotalMode lo pide). */
 function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // Gastos puede explorar otras fechas; los lectores sin ventana explícita conservan su contrato.
   const period=selectedPeriod||budgetPeriodOf(state,nowMs);
@@ -5678,7 +5772,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // `hastaMs` acota un informe cerrado; solo el ciclo actual termina mañana para que un
   // apunte futuro no gaste hoy. El mes natural conserva la misma cifra que el widget.
   const endMs=(hastaMs!=null && isFinite(hastaMs)) ? Number(hastaMs) : period.todayEndMs;
-  let spent=0, income=0, nomina=0;
+  let spent=0, income=0, nomina=0, devol=0;
   const delSet=period.cycle?expenseDeletedSet(state):null;
   // Fuera del ciclo la nómina se aparta del ingreso que devuelve margen (modo "mes"). En el ciclo
   // ya la aparta `budgetRowSigned`: es la que lo abre. `nominas`/`noNominas` son las claves de los
@@ -5688,7 +5782,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // «Restar del presupuesto» (Plan › Deudas): la cuota de cada deuda con el interruptor puesto baja el límite
   // y su cargo sin enlazar no cuenta además como gastado. Sin ningún interruptor, nada cambia.
   const resDeu=reservaDeudasParaPresupuesto(state,startMs,period.cycle?period.cycle.start:null,nowMs);
-  const exps=state.expenses||[], marcas=gastosMs(exps);
+  const exps=state.expenses||[], marcas=gastosMs(exps), sinEnlazar=repCuotasSinEnlazar(state);
   exps.forEach(function(e,i){
     const ms=marcas[i];
     if(ms<startMs) return;
@@ -5702,18 +5796,28 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     // La aportación del hogar: el servidor no conoce esa categoría y la contaría como ingreso.
     // Viaja como traspaso (neutra allí también), sin tocar el servidor (01/12/2026).
     else if(CAT_HOGAR_IN[e.category]) traspasos.push(keyOfExpense(e));
-    if(resDeu.sinContar&&resDeu.sinContar.has(e)) return;
+    /* La cuota de una deuda que aún no lleva su marca no es gasto diario, con o sin «Restar del
+       presupuesto»: el Plan ya la cuenta en Deudas y la fila Gastos del reparto la deja fuera
+       (`repCuotasSinEnlazar`). Si aquí contaba, Gastos y el Plan no casaban justo esa cuota
+       (bug 3, 21/12/2026). Viaja con los traspasos para que el widget la deje fuera también. */
+    // El cargo de un recibo que casó solo, igual: sube a la nube sin marca y el widget solo lo sabe por esta lista.
+    if(sinEnlazar.has(e)||reciboSinMarca(e,state)){ traspasos.push(keyOfExpense(e)); return; }
     /* En el ciclo, un ingreso grande de categoría genérica que no es el que lo abre no reembolsa
        ningún gasto del ciclo: es otra nómina o un traspaso propio sin reconocer (feedback
        2026-11-28). `budgetRowSigned` ya no lo suma (ni al margen ni a la cifra); sus claves
        viajan al widget para que ingest decida lo mismo sin adivinar. Una devolución que queda en
        la categoría del gasto («super», «ropa»…) sí devuelve margen aunque pase de 200 €. */
+    /* Las otras nóminas del grupo que abre el ciclo (varios sueldos, 21/12/2026) tampoco devuelven
+       margen, y viajan en la misma lista: ingest ya las resta y no las toma por un ancla nueva, así que
+       el servidor decide igual sin cambiar su regla. */
+    if(period.cycle && e!==period.cycle.inc && esNominaDelCiclo(e,period.cycle) && !expenseIsTombstoned(e,delSet)){ grandes.push(keyOfExpense(e)); return; }
     if(period.cycle && e.amount<0 && e!==period.cycle.inc && !CAT_NEUTRAS[e.category] && !expenseIsTombstoned(e,delSet)
       && !traspasoPropioDerivado(e,state) && esIngresoGrandeDeCiclo(e,state,period.cycle.inc)){ grandes.push(keyOfExpense(e)); return; }
     const v=budgetRowSigned(e, state, period, delSet);
     if(v>0) spent+=v;
     else if(v<0){
       income-=v;
+      if(esDevolucionDeCompra(e)) devol-=v;
       // El mismo umbral que el cobro de Mi ciclo (≥200 €, sin posibles duplicados): una nómina
       // anticipada al 28 cae en SU mes de banco y allí se aparta; dos en un mes, las dos.
       if(flows && v<=-200 && e.category!=="bizum" && !e.possibleDup){
@@ -5724,11 +5828,17 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;
   const budgetRaw=typeof state.budget==="number" ? state.budget : 0;
-  // El ciclo usa el neto aunque el mes natural prefiera gasto bruto: si adelantas una cena,
-  // los Bizums recibidos devuelven margen al límite elegido (feedback 28/9).
-  const mode=period.cycle?"net":(budgetMode||(state.settings&&state.settings.gTotalMode)||"split");
-  return Object.assign(budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina,!!period.cycle),
-    {periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
+  // En el ciclo el margen sale siempre del neto: si adelantas una cena, los Bizums recibidos
+  // devuelven margen al límite elegido (feedback 28/9). Eso lo hace "mes"; forzar "net" pintaba
+  // además el neto como cifra de Gastos: 50 donde el Plan decía 80 (21/12/2026).
+  const pref=budgetMode||(state.settings&&state.settings.gTotalMode)||"split";
+  const mode=period.cycle&&pref!=="net"?"mes":pref;
+  const g=gastadoDeSumas(spent,income,nomina,devol);
+  const out=budgetStatsFromAmounts(spent,income,budgetRaw,reserved,mode,nomina,!!period.cycle);
+  // La cifra de «gastado» es la misma en todas las vistas (`gastadoDeSumas`); el Balance sigue en su neto.
+  if(mode!=="net") out.shown=g.gastado;
+  return Object.assign(out,g,
+    {devol:+devol.toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.
@@ -5771,6 +5881,26 @@ function widgetPeriodOf(stats,anchor,scope){
 // Inicio, Gastos (margen) y el widget v2 comparan con el límite lo mismo: en el mes natural, gasto
 // menos ingresos sin la nómina (modo "mes", 26/10/2026); en Mi ciclo, el neto. Una nómina no puede
 // borrar el uso del presupuesto (INC-2909-02), pero un Bizum recibido sí lo devuelve.
+/* UNA CIFRA DE GASTADO (directiva del dueño, 21/12/2026). Gastos, Inicio, la imagen del mes, el mes cerrado y el reparto enseñaban cuatro números del
+   mismo mes: bruto, bruto − todos los ingresos, bruto − ingresos sin la nómina y, en el Plan, eso menos las
+   cuotas sin enlazar. Ahora lo gastado es el gasto del día a día (sin recibos, cuotas, traspasos ni inversión,
+   que ya deja fuera `monthBudgetStats`) MENOS lo que te devuelven de una compra. Un Bizum, una venta o cualquier
+   otro ingreso NO baja lo gastado: se dice aparte («Han entrado X €») y SIGUE dando margen al límite
+   (`against` no cambia), porque es dinero que entra para gastar, no un gasto que no fue. */
+function gastadoDeSumas(spent,income,nomina,devol){
+  return {gastado:+Math.max(0,spent-devol).toFixed(2),
+    otrosIngresos:+Math.max(0,income-(nomina||0)-devol).toFixed(2)};
+}
+/* Una devolución de compra: entra dinero con la categoría de un gasto («super», «ropa»: la tienda que lo
+   devuelve) o con el concepto que lo dice. La categoría «ingreso», un Bizum, «otros» o una sin catálogo no
+   lo son: no sabemos qué compra deshacen, y restar a ciegas es inventar lo gastado. */
+const DEVOLUCION_CONCEPTO_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal)\b/;
+function esDevolucionDeCompra(e){
+  if(!(e&&Number(e.amount)<0)) return false;
+  const c=e.category;
+  if(c&&c!=="ingreso"&&c!=="bizum"&&c!=="otros"&&!CAT_NEUTRAS[c]&&!CAT_HOGAR_IN[c]&&CAT[c]) return true;
+  return DEVOLUCION_CONCEPTO_RE.test(recNorm([e.merchant,e.note,e.concept,e.obName].filter(Boolean).join(" ")));
+}
 function dashboardBudgetStats(state){
   return monthBudgetStats(state,null,null,"mes");
 }

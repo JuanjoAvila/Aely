@@ -1343,6 +1343,7 @@
   .pr6-chev{flex:none;transition:transform .3s var(--ease);}
   .pr6-more[aria-expanded="true"] .pr6-chev{transform:rotate(180deg);}
   .pr6-empty{padding:14px 16px;border-radius:20px;background:var(--surface);border:1px solid var(--line-soft);font-size:15px;font-weight:700;}
+  .pr6-mg-hueco{display:block;width:100%;text-align:left;color:inherit;font-family:inherit;cursor:pointer;}
   .pr6-paid{margin-top:14px;background:var(--surface);border:1px solid var(--line-soft);border-radius:20px;overflow:hidden;}
   .pr6-paid-h{width:100%;display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;min-height:56px;padding:6px 16px;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer;}
   .pr6-tick{width:28px;height:28px;flex:none;border-radius:14px;background:var(--surface-2);color:var(--mint-bright);display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;}
@@ -1351,6 +1352,8 @@
   .pr6-paid-t{flex:1 0 auto;display:flex;align-items:baseline;font-size:15px;font-weight:800;}
   .pr6-paid-l{white-space:nowrap;}
   .pr6-paid-t .pr6-n{flex:none;margin-left:4px;}
+  /* Va antes en el DOM (se lee tras el título) y se pinta debajo, a lo ancho: el importe y la flecha no se mueven. */
+  .pr6-paid-h .pr6-paid-q{order:1;flex:0 0 100%;margin:0;padding-left:40px;white-space:normal;}
   .pr6-paid-amt{flex:none;margin-left:auto;white-space:nowrap;font-family:'Fraunces',Georgia,serif;font-size:var(--fs-row-amt);font-weight:550;font-variant-numeric:tabular-nums;color:var(--muted);}
   .pr6-paid-h .pr6-chev{display:block;color:var(--mint-bright);}
   .pr6-paid-h[aria-expanded="true"] .pr6-chev{transform:rotate(180deg);}

@@ -67,9 +67,11 @@ caso("el Plan netea lo mismo que Gastos: una entrada grande que no es la nómina
   const s=estado([NOMINA,...COMPRAS,LLEGA]);
   const p=c.planReparto(s,{});
   assert.equal(p.gastado,83300,"el Plan gasta lo mismo que Gastos (833 €), no 0");
-  assert.equal(p.neteo,0);
+  /* Desde el 21/12/2026 ningún otro ingreso baja lo gastado (regla única, `gastadoDeSumas`): el Bizum da margen al
+     límite, pero el Plan y Gastos siguen diciendo 833 € gastados. */
   const biz=estado([NOMINA,...COMPRAS,fila("z1","bancob","2026-11-26",-100,"Bizum recibido","bizum",{source:"macrodroid"})]);
-  assert.equal(c.planReparto(biz,{}).gastado,73300,"un Bizum sí netea, en el Plan igual que en Gastos");
+  assert.equal(c.planReparto(biz,{}).gastado,83300,"un Bizum no baja lo gastado, en el Plan igual que en Gastos");
+  assert.equal(Math.round(c.dashboardBudgetStats(biz).gastado*100),83300);
 });
 // Borde de la regla (revisión de Grok, 28/11): 199,99 € de `ingreso` todavía devuelve margen; 200 € ya no.
 caso("borde: una entrada de 199,99 € devuelve margen y una de 200 € no",()=>{

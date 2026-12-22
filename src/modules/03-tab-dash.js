@@ -387,7 +387,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // traspaso ni la fila del banco de una pareja automática. Deps: lo que leen el filtro de bancos
   // y el cajón (`expenseBucket` → cuentas, ajustes y recibos).
   const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-    state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
+    state.bankTx,state.debts,state.cuotaAlias,state.flows,state.catOverrides,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);
   /* El anillo cuenta SIEMPRE lo USADO del límite: de 0 % a 100 % según se gasta y, pasado el límite,
      sigue subiendo (127 %). Entre ba53ca571 y la 4.26.186 pintaba lo que QUEDA por debajo
      del límite y saltaba de 0 % a 100 % al agotarlo; el dueño lo rechazó (26/10/2026: con 1.436,47
@@ -460,7 +460,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           set(function(s){ return dismissClosedMonthCard(s, closedCard.ym); });
         }}, t("mr_later"))
       ),
-      React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:26,marginTop:10}}, eur0(closedCard.stats.shown)),
+      React.createElement("div",{className:"num",style:{fontWeight:800,fontSize:26,marginTop:10}}, eur0(closedCard.stats.gastado)),
       React.createElement("div",{style:{fontSize:12,color:"var(--muted)"}}, t("rp_spent")),
       closedCard.stats.budget!=null && closedCard.stats.budget>0 && React.createElement("div",{style:{fontSize:12.5,marginTop:6}},
         tf("rp_of_budget",{b:eur0(closedCard.stats.budget),p:Math.round(Math.min(100,(closedCard.stats.against/(closedCard.stats.budget||1))*100))})),

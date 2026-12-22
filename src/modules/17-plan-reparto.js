@@ -57,8 +57,8 @@ function repCuotaPropia(state, d, y, m, today){
   return {cuota:a,desc:desc,propia:a+desc};
 }
 /* Los cargos del banco que SON la cuota de una deuda pero siguen sin enlazar (`cuotasDeDeudaPorMarcar`
-   es la misma regla que los enlaza). Cuentan como gastado hasta que alguien los marque; si además la
-   cuota resta del presupuesto, restaría dos veces. Se guarda por referencia de gastos y deudas. */
+   es la misma regla que los enlaza). No son gasto diario aunque nadie los marque: el Plan ya cuenta la
+   cuota en Deudas (bug 3, 21/12/2026). Se guarda por referencia de gastos y deudas. */
 const _repSinEnlazarMemo=new WeakMap();
 function repCuotasSinEnlazar(state){
   const exps=(state&&state.expenses)||[];
@@ -93,24 +93,21 @@ function reservaDeudasPeriodo(state, P){
   });
   return out;
 }
-/* Lo que `monthBudgetStats` necesita de todo esto: euros que restan del límite y las filas que no deben
-   contar dos veces. Sin ningún interruptor encendido no toca nada (misma cifra que siempre). */
+/* Lo que `monthBudgetStats` necesita de todo esto: los euros que restan del límite. Las cuotas sin
+   enlazar las deja fuera él siempre, con o sin interruptor. Sin ningún interruptor no toca nada. */
 function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
-  if(!repHayInterruptor(state)) return {euros:0,sinContar:null};
+  if(!repHayInterruptor(state)) return {euros:0};
   /* Una ventana sin principio (Gastos → «Todo», que empieza en −Infinity) no es un periodo de
      presupuesto: no tiene mes del que reservar. Antes se le pedía su mes de Madrid y la app entera
      caía con «Invalid time value» (QA 4.26.272, 1/12/2026). */
-  if(!isFinite(startMs)) return {euros:0,sinContar:null};
+  if(!isFinite(startMs)) return {euros:0};
   const P=repPeriodoDe(startMs,cycleStart||null,nowMs);
   // Solo el periodo en curso o futuro: uno ya cerrado (meses pasados, racha, imagen de mes cerrado)
   // queda como sin el interruptor, porque las deudas de HOY no dicen lo que pasó entonces.
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
-  if(P.endMs<=Date.now()) return {euros:0,sinContar:null};
+  if(P.endMs<=Date.now()) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
-  if(!(r.total>0)) return {euros:0,sinContar:null};
-  const sin=new Set();
-  repCuotasSinEnlazar(state).forEach(function(debtId,e){ if(r.porDeuda[debtId]>0) sin.add(e); });
-  return {euros:r.total/100,sinContar:sin.size?sin:null};
+  return {euros:r.total>0?r.total/100:0};
 }
 
 const REP_DEVOLUCION_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal|rechazo)\b/;
@@ -143,8 +140,10 @@ function planReparto(state, o){
   const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0;
-  const cicloInc=P.cycle&&state.settings&&state.settings.budgetCycle?(budgetPaydayOf(state,now)||{}).inc:null;
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[];
+  // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
+  const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
+  const cicloInc=cicloPay&&cicloPay.inc;
   const desdePrevio=P.startMs-REP_DIAS_ENTRADA_PREVIA*864e5;
   let nominaAntes=flows.length>0;
   (state.expenses||[]).forEach(function(e){
@@ -157,10 +156,11 @@ function planReparto(state, o){
       if(CAT_HOGAR_IN[e.category]){ entra+=repCts(-e.amount); return; }
       if(CAT_NEUTRAS[e.category]){ if(e.category==="traspaso") traspaso+=repCts(-e.amount); return; }
       const c=repCts(-e.amount);
-      /* Lo que Gastos resta de lo gastado (`esOtroIngresoDeGastos`, LA MISMA regla: Bizums, devoluciones y otros ingresos del
-         banco del día a día que no son la nómina) es dinero que ha entrado: cuenta en «Entran», y su efecto sobre lo gastado se
-         descuenta de ahí más abajo (`neteoEntra`) para no contarlo dos veces. */
-      if(esOtroIngresoDeGastos(e,state,flows,P.cycle?cicloInc:null,!!P.cycle)){
+      /* Los otros ingresos del día a día (`esOtroIngresoDeGastos`, la regla de Gastos) son dinero que ha entrado: van a
+         «Entran» enteros y NO bajan lo gastado. Solo lo baja la devolución de una compra (`esDevolucionDeCompra`, la misma de
+         `gastadoDeSumas`): así la fila Gastos es el número de Gastos e Inicio (directiva del dueño, 21/12/2026). */
+      if(esOtroIngresoDeGastos(e,state,flows,P.cycle?cicloInc:null,P.cycle?(cicloPay||true):false)){
+        if(esDevolucionDeCompra(e)){ devolucion+=c; return; }
         otrosDia+=c;
         if(e.amount<=-200&&e.category!=="bizum"&&esNomina(e,flows)) nominaLlego=true;
       }else if(repEsDevolucion(e)) devolucion+=c;
@@ -178,27 +178,24 @@ function planReparto(state, o){
        dos veces (22/11: 814 € en Gastos y 1.527 € en el Plan). */
     if(b==="cuenta"&&expenseCountsBudget(e,state)){ if(!sinEnlazar.has(e)) gastado+=c; }
     else if(b==="meta"){ const id=metaDeGasto(e); metaGastos[id]=(metaGastos[id]||0)+c; }
-    else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback") inversion+=c;
+    else if(b==="neutra"&&e.category==="inversion"&&recompensaDe(e)!=="saveback"){ inversion+=c; inversionIds.push(e.id); }
   });
+  /* Lo devuelto que no cabe en lo gastado (una compra del periodo anterior) es dinero que ha entrado: queda en «Entran».
+     Sin esto desaparecía del Plan. */
+  const devolSobra=Math.max(0,devolucion-gastado);
   gastado=Math.max(0,gastado-devolucion);
-  const gastadoBruto=gastado;
-  /* NETO, como Gastos (`monthBudgetStats`: gasto − otros ingresos): lo gastado del Plan es el MISMO número que el de Gastos.
-     Nunca netea más de lo gastado. Los otros ingresos SÍ son dinero que entra («Entran este mes» = sueldo + ingresos reales
-     del mes, 25/11), pero para no contarlos dos veces solo se quita de «Entran» lo que el neteo ha ahorrado en la fila Gastos
-     (más abajo, `neteoEntra`): con el gasto por debajo del presupuesto la fila vale el presupuesto con o sin neteo y el ingreso
-     cuenta entero; por encima, el neteo ya bajó la fila y ese trozo no vuelve a sumar a lo que entra. */
-  const neteo=Math.min(gastado,otrosDia);
-  gastado-=neteo;
   // Con nómina esperada y sin llegar, nada de % ni de Libre. Sin nómina de ninguna clase, lo que haya entrado.
   const esperaNomina=!nominaLlego&&nominaAntes;
   /* ---- Recibos (tu parte, sin deudas) ---- */
-  let recC=0, recQ=0, nRec=0;
+  let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   P.meses.forEach(function(mm){
     const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
       if(!repEnPeriodo(P,mm.y,mm.m,x.day)) return;
-      const c=repCts(x.amount);
+      /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
+         hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
+      const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
       recC+=c; nRec++;
       if(!x.paid) recQ+=c;
     });
@@ -213,15 +210,20 @@ function planReparto(state, o){
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
       if(!(q.cuota>0)&&!(bl>0)) return;
       const st=debtPaymentState(state,d,mm.y,mm.m,hoyM), pagada=!!st.paid;
-      deuC+=q.propia+bl; nDeu++;
+      nDeu++;
       /* Lo pagado y lo que falta, con la regla de Recibos (`cuotaFaltaDe`): a trozos falta lo que no ha salido aún
          del banco, y cobrada entera cuenta lo que cobró (660,90 por 660,85). Deudas leía solo «pagada sí/no» y con
          195 cobrados decía «0,00 pagados» (cuadre de la 4.26.273). Con «Lo descuento» manda la cuota: el cargo del
          banco no lleva la parte que sale dentro del recibo. */
       const todo=q.propia+bl, pagadoC=pagada?(st.paidAmount>0&&!(q.desc>0)?repCts(st.paidAmount):todo):(st.parcial?Math.min(todo,repCts(st.parcial.pagado)):0);
       const faltaC=pagada?0:repCts(cuotaFaltaDe(todo/100,st.parcial));
+      /* Pagada, el trozo es lo cobrado (`pagadoC`), no la cuota prevista: con una cuota de 120 enlazada a un cargo
+         de 80 el reparto restaba 40 € que no han salido (bug 1, 21/12/2026). Con «Lo descuento», `pagadoC` ya es
+         la cuota entera. */
+      deuC+=pagada?pagadoC:todo;
+      if(pagada) nCuotasPag++;
       deuQ+=faltaC;
-      deudas.push({id:d.id,c:q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
+      deudas.push({id:d.id,c:pagada?Math.max(0,pagadoC-bl):q.propia,finalC:bl,pagada:pagada,restar:d.restarPres===true,pagadoC:pagadoC,faltaC:faltaC,
         parcial:!pagada&&st.parcial?{pagado:st.parcial.pagado,falta:faltaC/100,cuota:todo/100}:null});
     });
   });
@@ -277,10 +279,11 @@ function planReparto(state, o){
   const bud=typeof state.budget==="number"&&state.budget>0?repCts(state.budget):null;
   const limRaw=bud==null?null:bud-reservasC-resD.total, lim=limRaw==null?null:Math.max(0,limRaw);
   const gasC=gastado;
-  const gasQ=lim==null?0:Math.max(0,lim-gastado);
-  /* Lo que el neteo ha bajado la fila Gastos: con la fila = lo gastado neto, es el neteo entero. */
-  const neteoEntra=Math.max(0,gastadoBruto-gasC);
-  const entraTotal=entra+otrosDia-neteoEntra;
+  /* Contra el límite, los otros ingresos dan margen, como en Gastos e Inicio (`against`): sin esto la hoja decía «De más
+     55,56 €» con Gastos en «84,79 € por debajo» (21/12/2026). Lo gastado que se enseña sigue siendo el entero. */
+  const contra=Math.max(0,gastado-otrosDia);
+  const gasQ=lim==null?0:Math.max(0,lim-contra);
+  const entraTotal=entra+otrosDia+devolSobra;
   const entraC=esperaNomina||!(entraTotal>0)?null:entraTotal;
   const total=recC+deuC+metC+ahoC+gasC;
   const libre=entraC==null?null:entraC-total, falta=libre!=null&&libre<0?-libre:0;
@@ -292,19 +295,19 @@ function planReparto(state, o){
   /* ---- Lo que QUEDA por pagar este mes y si tu saldo lo cubre ---- */
   const quedaC=recQ+deuQ+gasQ+metQ+ahoQ;
   const saldoC=o.saldo==null||!isFinite(o.saldo)?null:repCts(o.saldo);
-  const pasa=resD.total>0&&limRaw!=null&&gastado>limRaw;
+  const pasa=resD.total>0&&limRaw!=null&&contra>limRaw;
   let st="normal";
   if(entraC==null) st="wait";
   else if(falta>0) st=saldoC==null?"faltan":(saldoC>=quedaC?"cubre":"nollega");
   else if(libre===0) st="todo";
   else if(bud==null) st="nobud";
   return {periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
-    siGastasTodo:lim!=null&&gastado<lim,sinPresupuesto:bud==null,
-    faltaP:faltaP,rec:recC,deu:deuC,met:metC,aho:ahoC,gas:gasC,gastado:gastado,presupuesto:lim,presupuestoRaw:limRaw,presupuestoBruto:bud,reservasC:reservasC,inversion:inversion,ahoPlan:ahoPlan,bolsas:bolsas,ahoExtra:ahoExtra,
+    siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,
+    faltaP:faltaP,rec:recC,deu:deuC,met:metC,aho:ahoC,gas:gasC,gastado:gastado,contra:contra,presupuesto:lim,presupuestoRaw:limRaw,presupuestoBruto:bud,reservasC:reservasC,inversion:inversion,ahoPlan:ahoPlan,bolsas:bolsas,ahoExtra:ahoExtra,
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
-    reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?gastado-limRaw:0,
+    reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
-    nRec:nRec,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,neteo:neteo,neteoEntra:neteoEntra,otros:otrosDia,quedaPagar:recQ+deuQ};
+    nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
 }
 
 /* MES DE LA ÚLTIMA CUOTA de una deuda (año*12+mes0), o null sin plazo ni saldo. UNA sola fuente: la usan la

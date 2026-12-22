@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 
 /* Sólo altera la respuesta local del test. Ningún byte de producto se escribe.
    Las tres anclas completas fallan cerradas si cambia el contrato observado. */
-export const RECENT = 'const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,\n    state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);';
+export const RECENT = 'const recent=useMemo(function(){ return gastosDePortada(state,3); },[state.expenses,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,\n    state.bankTx,state.debts,state.cuotaAlias,state.flows,state.catOverrides,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,state.reciboBorrado]);';
 export const DASH = 'function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){';
 export const SYNC = 'const syncCloudExpenses=function(){';
 

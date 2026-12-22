@@ -2,7 +2,7 @@
 // Aquí la del motor: Gastos → Filtros → «Todo» con una deuda que tiene «Restar del presupuesto».
 // La de Apuntar (+) es de medida en pantalla y la vigila e2e/caidas-273.spec.mjs.
 import assert from "node:assert/strict";
-import {cargarMotor,base,NOV} from "./helpers/plan-reparto-fixture.mjs";
+import {cargarMotor,base,mov,NOV} from "./helpers/plan-reparto-fixture.mjs";
 
 const c=cargarMotor();
 const deuda=extra=>Object.assign({id:"d1",name:"Préstamo sintético",value:12000,monthly:260,months:40,day:5,asOf:NOV-6,account:"sabadell"},extra||{});
@@ -23,8 +23,16 @@ caso("«Todo» con una deuda VIVA que resta tampoco cae: sin principio no hay pe
   const s=base({debts:[deuda({restarPres:true})]});
   const r=c.reservaDeudasParaPresupuesto(s,-Infinity,null,null);
   assert.equal(r.euros,0);
-  assert.equal(r.sinContar,null);
   assert.doesNotThrow(()=>c.monthBudgetStats(s,null,null,null,TODO));
+});
+
+/* Aquí se miraba el campo `sinContar`, que ya no existe: la cuota cobrada y sin enlazar la deja fuera siempre
+   `monthBudgetStats`, reste o no la deuda. Lo que guardaba se comprueba ahora en la cifra. */
+caso("En «Todo», la cuota cobrada y sin enlazar no es gasto, reste o no del presupuesto",()=>{
+  const cuota=mov("q1",5,260,{merchant:"Préstamo sintético",source:"ob"});
+  const gastado=(debts,extra)=>{ const s=base({debts}); return c.monthBudgetStats(Object.assign({},s,{expenses:s.expenses.concat(extra)}),null,null,null,TODO).spent; };
+  assert.equal(gastado([],[cuota]),gastado([],[])+260,"sin la deuda, ese cargo sí es gasto");
+  [true,false].forEach(restarPres=>assert.equal(gastado([deuda({restarPres})],[cuota]),gastado([deuda({restarPres})],[]),"restarPres "+restarPres));
 });
 
 if(fallos){ console.error(fallos+" fallo(s)"); process.exit(1); }

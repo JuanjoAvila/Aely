@@ -110,6 +110,10 @@ export const E2E_MAP = [
   { file: "src/modules/19-viaje.js", specs: ["e2e/viaje.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/viaje.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-reparto.spec.mjs"] },
+  // Varios sueldos (21/12/2026): el ciclo empieza en la nómina más antigua y el reparto las suma.
+  { file: "src/modules/17-plan-reparto.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/ciclo-varios-sueldos.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-cabecera-cifras.spec.mjs", "e2e/plan-cabecera-limpia.spec.mjs"] },
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/plan-cabecera-limpia.spec.mjs"] },
@@ -282,6 +286,10 @@ export const E2E_MAP = [
   { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-homonimo.spec.mjs"] },
+  // Soltar o cambiar un recibo que casó solo: aguanta la recarga y Gastos cuadra con el Plan (21/12/2026).
+  { file: "src/modules/04-tab-gastos.js", specs: ["e2e/recibo-soltar.spec.mjs"] },
+  { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-soltar.spec.mjs"] },
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-soltar.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/recibo-adelantado.spec.mjs"] },
@@ -304,6 +312,9 @@ export const E2E_MAP = [
   // Quitar cualquier cuenta conectada desde su ficha (30/11/2026): el botón vive en 07 y el aviso de reconectar en 10.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/cartera-quitar-cuenta.spec.mjs"] },
+  // Alta manual (#1128, 21/12/2026): todos los bancos en el selector y los que ya tiene en gris.
+  { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-alta-manual-bancos.spec.mjs"] },
+  { file: "src/modules/00-core.js", specs: ["e2e/cartera-alta-manual-bancos.spec.mjs"] },
   // «Para inversiones» en la ficha de cuenta (2/12/2026): la opción vive en 07 y el rol en 01; 08 promociona las de Open Banking.
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/cartera-uso-inversion.spec.mjs"] },
@@ -750,6 +761,8 @@ export const E2E_MAP = [
     "e2e/gastos-v5.spec.mjs",
     // El exceso sobre el límite: el mismo en Gastos (también en Balance), Inicio y el widget.
     "e2e/cifras-coherentes.spec.mjs",
+    // Gastado: 80 en Gastos, Inicio y Plan, también en Mi ciclo.
+    "e2e/gastado-paridad.spec.mjs",
     // Gastos v5 tanda 2: secciones, tirón con un solo toque, Categorías y Suscripciones como antes.
     "e2e/gastos-v5-secciones.spec.mjs",
     // Diseño 235 (lote de menores): secciones otra vez en iconos (16/11), «hasta el N» en menta, Categorías con

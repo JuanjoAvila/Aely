@@ -4,7 +4,14 @@
 // «Mi ciclo» (petición pareja 2026-07-11): su nómina no cae en día fijo (23, 24…), así que el mes
 // natural le descuadra el ahorro. El ciclo se ancla al ÚLTIMO COBRO REAL apuntado: el ingreso
 // más reciente ≥200 € de los últimos 45 días (los bizums pequeños no cuentan). Sin cobro → mes.
-function lastPaydayOf(expenses, nowMs, delSet, eligible){
+/* VARIAS NÓMINAS (petición del dueño, 21/12/2026): con dos sueldos —dos pagadores, en una cuenta
+   compartida o no— el ciclo empieza en la nómina MÁS ANTIGUA del grupo y el presupuesto y el reparto
+   cuentan todas. Antes se anclaba a la más reciente: con nóminas el 28 y el 2, el día 10 el ciclo
+   empezaba el 2 y la del 28 se quedaba fuera, en un «ciclo» de cinco días. Forman grupo las nóminas a
+   ≤ NOMINAS_VENTANA_DIAS de la última. Diez días porque la nómina del mes anterior está siempre a ≥25
+   (un anticipo al 28 frente al último laborable): nunca entra en el grupo de la siguiente. */
+const NOMINAS_VENTANA_DIAS=10;
+function lastPaydayOf(expenses, nowMs, delSet, eligible, agrupa){
   const now=nowMs!=null?nowMs:Date.now();
   const todayEnd=new Date(now); todayEnd.setHours(23,59,59,999);
   const cut=now-45*86400000;
@@ -12,6 +19,7 @@ function lastPaydayOf(expenses, nowMs, delSet, eligible){
   // Un apunte fechado mañana no puede adelantar ese reinicio. Se recorre sin ordenar/copiar
   // el histórico porque Inicio consulta el presupuesto en cada render.
   let best=null, bestMs=-Infinity;
+  const cand=agrupa?[]:null;
   (expenses||[]).forEach(function(e){
     // Un posible duplicado no confirma que haya entrado dinero; no puede reiniciar el límite.
     if(!e || e.possibleDup || !(e.amount<=-200) || eligible && !eligible(e)) return;
@@ -20,18 +28,36 @@ function lastPaydayOf(expenses, nowMs, delSet, eligible){
     if(expenseIsTombstoned(e,delSet)) return;
     if(!isFinite(new Date(e.date).getTime())) return;
     const ms=dateMs(e.date);
-    if(ms>=cut && ms<=todayEnd.getTime() && ms>bestMs){ best=e; bestMs=ms; }
+    if(!(ms>=cut && ms<=todayEnd.getTime())) return;
+    if(cand) cand.push(e);
+    if(ms>bestMs){ best=e; bestMs=ms; }
   });
   if(!best) return null;
-  const d=parseDate(best.date);
-  return { start:new Date(d.getFullYear(),d.getMonth(),d.getDate()), inc:best };   // desde las 00:00 del día del cobro
+  // Solo se agrupan nóminas (`agrupa` lo pide `budgetPaydayOf`): el filtro informativo acepta
+  // cualquier ingreso ≥200 € y juntaría Bizums y traspasos al cobro.
+  let first=best, firstMs=bestMs;
+  const incs=cand?cand.filter(function(e){ const ms=dateMs(e.date); return bestMs-ms<=NOMINAS_VENTANA_DIAS*86400000; }):[best];
+  incs.forEach(function(e){ const ms=dateMs(e.date); if(ms<firstMs){ first=e; firstMs=ms; } });
+  const d=parseDate(first.date);
+  // `inc` es la que abre el ciclo (la más antigua) y quien solo lee una fila sigue igual; `incs`, todas.
+  return { start:new Date(d.getFullYear(),d.getMonth(),d.getDate()), inc:first, incs:incs };   // desde las 00:00 del día del cobro
+}
+// Lo que se cobró al abrir el ciclo: con varias nóminas, la suma (un solo pagador ya no lo describe).
+function gxCobroDeCiclo(cycle){
+  const incs=cycle.incs||[cycle.inc], m=cycle.inc.merchant;
+  const tot=incs.reduce(function(s,e){ return s+Math.abs(e.amount); },0);
+  return "+"+eur0(tot)+(incs.length===1&&m&&m!=="Ingreso"?" · "+m:"");
+}
+// ¿Es esta fila una de las nóminas que abren el ciclo? Un ciclo antiguo sin `incs` solo tiene `inc`.
+function esNominaDelCiclo(e, cycle){
+  return !!cycle && (cycle.incs ? cycle.incs.indexOf(e)!==-1 : e===cycle.inc);
 }
 // Al usar «Mi ciclo» como presupuesto, un traspaso o un Bizum grande no puede fingir
 // que se ha cobrado la nómina. El filtro informativo antiguo conserva su ancla histórica;
 // el límite solo se reinicia con un ingreso identificado por nombre o flujo periódico.
 function budgetPaydayOf(state, nowMs, expenses){
   const flows=nominaFlowsOf(state);
-  return lastPaydayOf(expenses||state.expenses, nowMs, expenseDeletedSet(state), function(e){ return esNomina(e,flows); });
+  return lastPaydayOf(expenses||state.expenses, nowMs, expenseDeletedSet(state), function(e){ return esNomina(e,flows); }, true);
 }
 // Los ingresos periódicos de Plan que pueden ser una nómina. Se calculan una vez por recorrido.
 function nominaFlowsOf(state){
@@ -120,6 +146,9 @@ function gastosDia(ms){
 function gastosCifraDias(state, expenses, period, fromMs, toMs, porMes, fila){
   const delSet=period.cycle?expenseDeletedSet(state):null;
   const st=Object.assign({},state,{expenses:expenses});
+  /* La cuota sin enlazar no es gasto diario (`monthBudgetStats`, bug 3): sin quitarla aquí, al bajar se leía la cifra
+     de arriba más esa cuota (21/12/2026). Solo con la regla del presupuesto; un filtro trae la suya. */
+  const sinEnlazar=fila?null:repCuotasSinEnlazar(st);
   const days=Object.create(null), months=Object.create(null);
   let earliest=Infinity;
   (expenses||[]).forEach(function(e){
@@ -127,26 +156,26 @@ function gastosCifraDias(state, expenses, period, fromMs, toMs, porMes, fila){
     const ms=dateMs(e.date);
     if(ms<earliest) earliest=ms;
     if(ms<fromMs || ms>=toMs) return;
-    const v=fila?fila(e, st):budgetRowSigned(e, st, period, delSet);
+    const v=fila?fila(e, st):sinEnlazar.has(e)?0:budgetRowSigned(e, st, period, delSet);
     if(!v) return;
     // Día del dispositivo Y mes de Madrid: fuera de España un mismo día local puede caer en dos
     // meses de Madrid, y cada parte suma en el suyo (como en la lista).
     const info=gastosDia(ms), key=info.k+"|"+info.ym;
     let day=days[key];
-    if(!day) day=days[key]={k:info.k, ym:info.ym, sp:0, inc:0, n:0};
-    if(v>0) day.sp+=v; else day.inc-=v;
+    if(!day) day=days[key]={k:info.k, ym:info.ym, sp:0, inc:0, dev:0, n:0};
+    if(v>0) day.sp+=v; else{ day.inc-=v; if(esDevolucionDeCompra(e)) day.dev-=v; }
     day.n++;
   });
   const keys=Object.keys(days).map(function(x){ return days[x]; }).sort(function(a,b){ return a.k-b.k || (a.ym<b.ym?-1:a.ym>b.ym?1:0); });
-  let run={sp:0,inc:0}, lastYm=null;
-  const tot={sp:0,inc:0,n:0};
+  let run={sp:0,inc:0,dev:0}, lastYm=null;
+  const tot={sp:0,inc:0,dev:0,n:0};
   keys.forEach(function(day){
-    if(porMes && day.ym!==lastYm){ run={sp:0,inc:0}; lastYm=day.ym; }
-    run={sp:run.sp+day.sp, inc:run.inc+day.inc};
+    if(porMes && day.ym!==lastYm){ run={sp:0,inc:0,dev:0}; lastYm=day.ym; }
+    run={sp:run.sp+day.sp, inc:run.inc+day.inc, dev:run.dev+day.dev};
     day.cum=run;
-    const m=months[day.ym]||(months[day.ym]={sp:0,inc:0,n:0});
-    m.sp+=day.sp; m.inc+=day.inc; m.n+=day.n;
-    tot.sp+=day.sp; tot.inc+=day.inc; tot.n+=day.n;
+    const m=months[day.ym]||(months[day.ym]={sp:0,inc:0,dev:0,n:0});
+    m.sp+=day.sp; m.inc+=day.inc; m.dev+=day.dev; m.n+=day.n;
+    tot.sp+=day.sp; tot.inc+=day.inc; tot.dev+=day.dev; tot.n+=day.n;
   });
   return {days:days, keys:keys, months:months, earliest:earliest, porMes:!!porMes, tot:tot};
 }
@@ -185,13 +214,21 @@ function gastosCumDia(cifra, k, ym){
   const antes=function(d){ return d.k<k || d.k===k && (!ym || d.ym<=ym); };
   let lo=0, hi=keys.length-1, at=-1;
   while(lo<=hi){ const mid=(lo+hi)>>1; if(antes(keys[mid])){ at=mid; lo=mid+1; } else hi=mid-1; }
-  if(at<0) return {sp:0,inc:0};
+  if(at<0) return {sp:0,inc:0,dev:0};
   const day=keys[at];
-  if(cifra.porMes && ym && day.ym!==ym) return {sp:0,inc:0};
+  if(cifra.porMes && ym && day.ym!==ym) return {sp:0,inc:0,dev:0};
   return day.cum;
 }
 function gastosDiaDe(cifra, k, ym){ return cifra.days[k+"|"+ym]||null; }
-function gastosValor(x, mode){ return mode==="net" ? x.sp-x.inc : x.sp; }
+// Fuera del Balance, lo gastado menos lo devuelto de una compra: la cifra de `gastadoDeSumas` (21/12/2026).
+function gastosValor(x, mode){ return mode==="net" ? x.sp-x.inc : Math.max(0, x.sp-(x.dev||0)); }
+// Lo de un día suelto, sin tope en 0: el día de una devolución sale en positivo y la suma de los días da la cifra.
+function gastosDiaValor(d, mode){
+  if(!(d.sp>0) && !(d.dev>0) && !(mode==="net"&&d.inc>0)) return null;
+  return mode==="net" ? d.sp-d.inc : d.sp-(d.dev||0);
+}
+// «Entra» y «sale» de un balance: lo devuelto de una compra resta de lo que sale, no es un ingreso (21/12/2026).
+function gastosEntraSale(x){ const d=Math.min(x.dev||0,x.sp); return {entra:x.inc-d, sale:x.sp-d}; }
 // «2026-09» ↔ índice de mes: con aritmética de enteros, sin `Date`.
 function gastosYmPrev(ym){
   const y=+ym.slice(0,4), m=+ym.slice(5,7);
@@ -1017,7 +1054,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const today=y===now.getFullYear()&&m===now.getMonth()+1?now.getDate():new Date(y,m,0).getDate();
     const cambia=function(s){
       const from=(s.fixed||[]).find(function(f){ return f.id===fromId; }),x=(s.expenses||[]).find(function(e){ return e&&e.id===ex.id; });
-      const u=from&&x&&reciboDesenlazar(s,from,x,y,m,today);
+      // El mes que paga, que no siempre es el del cargo: el agua del 30/11 paga diciembre.
+      const solo=x&&reciboSinMarca(x,s), u=from&&x&&(solo&&solo.f.id===fromId?reciboDesenlazar(s,from,x,solo.y,solo.m,solo.today):reciboDesenlazar(s,from,x,y,m,today));
       if(!u) return null;
       if(toId==null) return {state:u.state,subir:u.e?[u.e]:[]};
       const l=linkFixedPayment(u.state,ex.id,toId,y,m,today);
@@ -1445,7 +1483,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return sortExpensesForDisplay(out,stateDef);
     // `state.settings`/`state.accounts` van en las dependencias porque `expenseBucket` los lee
     // (qué bancos son de gasto diario): cambiar eso tiene que re-filtrar la lista.
-  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.fixed,state.oneoffs,state.reciboNo,state.merchantAlias,state.subcats]);
+  },[lapidasDef,bounds,sel,bankSel,bucketSel,q,catFil,preset,madridDay,state.settings,state.accounts,state.merchantAlias,state.subcats].concat(stateDeps(state,RECIBO_STATE)));
 
   /* El asa reclamaba el dedo para ordenar y se fue: le robaba ancho al comercio en cada fila
      (DIS-14). Ahora se REORDENA CON PULSACIÓN LARGA sobre la fila entera (petición del dueño,
@@ -1496,11 +1534,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       : cicloPas ? cicloTxt(cicloRango.fin) : t("g_"+preset);
     return {
       spent:bs.spent, income:bs.income, balance:bs.balance, mode:bs.mode, against:bs.against, shown:bs.shown,
+      otrosIngresos:bs.otrosIngresos, devol:bs.devol, gastado:bs.gastado,
       budget:bs.budget, reserved:bs.reserved, remaining:bs.remaining,
       cycle:!!selectedPeriod.cycle,
       periodLabel:periodLabel, budgetApplies:budgetApplies
     };
-  },[lapidasDef,state.budget,state.reservaLog,state.debts,state.cuotaNo,state.cuotaAlias,state.accounts,state.settings,state.flows,state.catOverrides,state.fixed,state.oneoffs,state.reciboNo,selectedPeriod,preset,range,budgetApplies,todayKey,madridDay]);
+  },[lapidasDef,state.budget,state.reservaLog,state.cuotaNo,state.accounts,state.settings,selectedPeriod,preset,range,budgetApplies,todayKey,madridDay].concat(stateDeps(state,RECIBO_STATE)));
   /* Sumas por día para la cifra viva. Mismas porciones del estado que la cabecera (las lee
      `expenseCountsBudget`); NO depende de la búsqueda ni de los filtros: la cifra es la del
      presupuesto, igual que antes la tarjeta («buscar no redefine el límite»). */
@@ -1508,7 +1547,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const months=preset==="months";
     const to=months||bounds.to===Infinity?Infinity:bounds.to+1;
     return gastosCifraDias(stateDef, expensesDef, months?{cycle:null}:selectedPeriod, months?-Infinity:bounds.from, to, months);
-  },[lapidasDef,state.accounts,state.settings,state.flows,state.catOverrides,state.fixed,state.oneoffs,state.reciboNo,selectedPeriod,preset,bounds,todayKey,madridDay]);
+  },[lapidasDef,state.accounts,state.settings,selectedPeriod,preset,bounds,todayKey,madridDay].concat(stateDeps(state,RECIBO_STATE)));
   /* Lo mismo para el filtro de categoría: sus sumas por día con la regla del desglose. En «meses»
      se acumula por mes sobre el histórico entero (para comparar con la misma categoría el mes
      anterior); en Mi ciclo / Rango / Todo, dentro de la ventana. Solo existe con filtro puesto. */
@@ -1518,7 +1557,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     const months=preset==="months";
     const to=months||bounds.to===Infinity?Infinity:bounds.to+1;
     return gastosCifraDias(stateDef, expensesDef, {cycle:null}, months?-Infinity:bounds.from, to, months, gastosFilaCat(catFilId,catFilSub));
-  },[catFilId,catFilSub,state.subcats,lapidasDef,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,preset,bounds,todayKey,madridDay]);
+  },[catFilId,catFilSub,state.subcats,lapidasDef,state.accounts,state.settings,preset,bounds,todayKey,madridDay].concat(stateDeps(state,RECIBO_STATE)));
   /* Las sumas de LO QUE SE VE con los filtros de la hoja (tanda 6: categorías, bancos o «Qué
      contar»): las mismas filas que la lista (`filtered`, misma referencia de cada gasto; si además
      hay búsqueda, también la cuenta) y, de ellas, las que la tarjeta no marca como «no cuenta» —
@@ -1559,7 +1598,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       return String(a.id).localeCompare(String(b.id));
     });
     return catsBudget?rows:rows.filter(function(row){ return row.spent>0; }).map(function(row){ return {id:row.id,spent:row.spent,limit:null}; });
-  },[lapidasDef,state.categoryBudgets,state.accounts,state.settings,state.fixed,state.oneoffs,state.reciboNo,catsPeriod,catsBudget,todayKey,madridDay]);
+  },[lapidasDef,state.categoryBudgets,state.accounts,state.settings,catsPeriod,catsBudget,todayKey,madridDay].concat(stateDeps(state,RECIBO_STATE)));
   /* Las categorías de la hoja de Filtros: las de MÁS GASTO del periodo que se ve, sacadas de este
      mismo desglose (no de otra cuenta): así las cinco de la hoja son las cinco primeras de
      Categorías. Sin las que no han gastado nada (las de límite a 0). */
@@ -1821,7 +1860,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // En balance la cifra es un neto: debajo se dice de qué sale, como hacía la tarjeta de antes
     // («Mi ciclo explica el margen», 28/9). Con gasto bruto no hace falta: la cifra ES el gasto.
     // En Mi ciclo la nómina que lo abre no suma aquí (`budgetRowSigned`): «ingresos» a secas haría creer que no ha entrado.
-    const subDe=function(x){ return mode==="net"?tf(monthSummary.cycle?"gv5_net_sub_ciclo":"gv5_net_sub",{g:gxEur(x.sp),i:gxEur(x.inc)}):null; };
+    /* Fuera del Balance, lo que ha entrado (Bizums, ventas…) no baja lo gastado pero da margen al límite: se dice aquí
+       para que «X € por debajo» cuadre a la vista (directiva del dueño, 21/12/2026). */
+    const subDe=function(x){
+      const p=gastosEntraSale(x);
+      if(mode==="net") return tf(monthSummary.cycle?"gv5_net_sub_ciclo":"gv5_net_sub",{g:gxEur(p.sale),i:gxEur(p.entra)});
+      // Bajando en Mi ciclo todo lo que entra es «otro» (la nómina no suma aquí); en el mes no se sabe por día.
+      const otros=x.otros!=null?x.otros:monthSummary.cycle?p.entra:0;
+      return otros>=0.005?tf("gv5_han_entrado",{x:gxEur(otros)}):null;
+    };
     const cubre=function(ym){ return cifra.earliest<gastosYmInicioMs(ym); };
     const vsBudget=function(){
       const r=monthSummary.remaining;
@@ -1873,7 +1920,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const pym=gastosYmPrev(mad.ym);
       if(!st && cubre(pym)){
         const prevK=+pym.slice(0,4)*10000+(+pym.slice(5,7))*100+mad.d;
-        st=vsPrev(monthSummary.against, gastosValor(gastosCumDia(cifra,prevK,pym),mode), pym, true);
+        st=vsPrev(mode==="net"?monthSummary.against:monthSummary.gastado, gastosValor(gastosCumDia(cifra,prevK,pym),mode), pym, true);
       }
       top={n:monthSummary.shown, pre:tf(mode==="net"?"gv5_net_in":"gv5_spent_in",{mes:mesDe(mad.ym)}), tail:st&&st.tail, tone:st&&st.tone, ym:mad.ym};
     } else if(preset==="cycle"){
@@ -1881,7 +1928,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       // Su rango, en curso o pasado; «en tu ciclo» solo si no hay cobro que lo marque.
       top={n:monthSummary.shown, pre:cicloRango?cicloTxt(cicloRango.fin):t("gv5_cycle"), tail:st&&st.tail, tone:st&&st.tone, ym:cicloYm};
     } else top={n:monthSummary.shown, pre:monthSummary.periodLabel, ym:null};
-    top.sub=subDe({sp:monthSummary.spent, inc:monthSummary.income});
+    top.sub=subDe({sp:monthSummary.spent, inc:monthSummary.income, dev:monthSummary.devol, otros:monthSummary.otrosIngresos});
     conFavor(top, mode==="net"?monthSummary.spent-monthSummary.income:monthSummary.spent);
     /* CON FILTROS DE LA HOJA (categorías, bancos o qué contar; tanda 6, su «cuando
        tocas un filtro el número de arriba no cambia»): el MISMO camino que el filtro de categoría,
@@ -1894,7 +1941,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       const nTxt=function(n){ return tf(n===1?"gv5_fil_n1":"gv5_fil_n",{n:n}); };
       // Con el filtro de categoría `inc` es siempre 0 (solo suma gasto): su cifra no cambia.
       const val=function(x){ return x.sp-x.inc; };
-      const subF=function(x){ return x.inc>0?tf("gv5_net_sub",{g:gxEur(x.sp),i:gxEur(x.inc)}):null; };
+      const subF=function(x){ const p=gastosEntraSale(x); return p.entra>=0.005?tf("gv5_net_sub",{g:gxEur(p.sale),i:gxEur(p.entra)}):null; };
       let ftop;
       if(months){
         const m=fc.months[fym]||{sp:0,inc:0,n:0}, pym=gastosYmPrev(fym);
@@ -1913,7 +1960,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         if(k===mesesLista.newestK && ym===mesesLista.newestYm) return ftop;
         const c=gastosCumDia(fc,k,months?ym:undefined), d=(k%100)+" "+monthShort(Math.floor(k/100)%100-1).toLowerCase();
         return conFavor(Object.assign({n:Math.abs(val(c)), ym:months?ym:null, sub:subF(c)},
-          months?{pre:tf(val(c)<0?"gv5_net_in":"gv5_spent_in",{mes:mesDe(ym)}),hasta:tf("gv5_hasta_dia",{d:k%100})}:preset==="cycle"?cicloHasta(k,d):{pre:monthSummary.periodLabel,hasta:tf("gv5_hasta",{d:d})}),val(c));
+          months?{pre:tf(gastosEntraSale(c).entra>=0.005?"gv5_net_in":"gv5_spent_in",{mes:mesDe(ym)}),hasta:tf("gv5_hasta_dia",{d:k%100})}:preset==="cycle"?cicloHasta(k,d):{pre:monthSummary.periodLabel,hasta:tf("gv5_hasta",{d:d})}),val(c));
       };
       if(catFil){
         const fmeses=ciclosFila||mesesPres;
@@ -1951,9 +1998,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     let top;
     if(secc==="cats" && !catsActual){
       // Un mes cerrado: su total con la regla de la cifra y sin margen (no hay límite del pasado).
-      const mode=monthSummary.mode, m=cifra.months[catsYm]||{sp:0,inc:0}, v=gastosValor(m,mode);
+      const mode=monthSummary.mode, m=cifra.months[catsYm]||{sp:0,inc:0}, v=gastosValor(m,mode), es=gastosEntraSale(m);
       top={n:mode==="net"?Math.abs(v):v, favor:gxCifraOk(v)&&Math.round(v*100)<0, ym:catsYm, pre:tf("gv5_cats_pre",{period:cab.etiquetaMes(catsYm)}),
-        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(m.sp),i:gxEur(m.inc)}):null};
+        sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):null};
     } else if(secc==="cats"){
       const per=preset==="months"?monthLong(mad.m-1):preset==="cycle"&&!cicloPas?t("g_cycle"):monthSummary.periodLabel;
       const r=gxCifraOk(monthSummary.remaining)?monthSummary.remaining:null, x=r==null?null:Math.abs(r)<1?eur(Math.abs(r)):eur0(Math.abs(r));
@@ -2212,7 +2259,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         React.createElement("div",{className:"v4-cycle-main"},
           React.createElement("strong",null,cycle?"📅 "+t("g_cycle"):t("g_cycle_none_t")),
           React.createElement("div",null,cycle
-            ? tf("g_cycle_from",{d:cycle.start.toLocaleDateString(loc(),{day:'2-digit',month:'2-digit'}), x:"+"+eur0(Math.abs(cycle.inc.amount))+((cycle.inc.merchant&&cycle.inc.merchant!=="Ingreso")?" · "+cycle.inc.merchant:"")})
+            ? tf("g_cycle_from",{d:cycle.start.toLocaleDateString(loc(),{day:'2-digit',month:'2-digit'}), x:gxCobroDeCiclo(cycle)})
             : t("g_cycle_fallback"))),
         React.createElement("button",{type:"button",className:"v4-chip",onClick:toggleCycleHelp,
           "aria-expanded":cycleHelpOpen,"aria-controls":cycleHelpOpen?"gastos-cycle-explanation":undefined},
@@ -2521,8 +2568,8 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
   // Lo que cuenta ese día, con la misma regla que la cifra de arriba: sumados, dan la cifra.
   const totalDia=function(k,ym){
     const d=gastosDiaDe(cifra,k,ym);
-    if(!d || !(d.sp>0) && !(mode==="net"&&d.inc>0)) return null;
-    const v=gastosValor(d,mode);
+    const v=d?gastosDiaValor(d,mode):null;
+    if(v==null) return null;
     return (v<0?"+":"")+eur(Math.abs(v));
   };
   return (
@@ -2550,7 +2597,7 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"gastos-vacio-apuntar",
                     onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){} }},t("g_empty_add")),
                   sinBancos && React.createElement("button",{type:"button",className:"link","data-testid":"gastos-vacio-banco",
-                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},t("v4_noup_cta"))));
+                    onClick:abrirBancos},t("v4_noup_cta"))));
               return React.createElement("div",{className:"empty","data-testid":"gastos-vacio"},
                 React.createElement("div",{className:"ttl"}, esVacioNormal?t("g_empty_period_t"):t("g_empty_t")),
                 esVacioNormal?t("g_empty_period_d"):t("g_empty_d"),
@@ -2558,7 +2605,7 @@ const GastosLista=React.memo(function GastosLista({filtered, visible, state, cif
                   React.createElement("button",{type:"button",className:"btn btn-primary","data-testid":"gastos-vacio-apuntar",
                     onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-apuntar")); }catch(e){} }},t("g_empty_add")),
                   sinBancos && React.createElement("button",{type:"button",className:"btn btn-ghost","data-testid":"gastos-vacio-banco",
-                    onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},t("v4_noup_cta"))));
+                    onClick:abrirBancos},t("v4_noup_cta"))));
             })()
           : dias.map(function(d){
               const tot=totalDia(d.k,d.ym);
@@ -3719,8 +3766,10 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   /* El recibo que el extracto da por pagado con ESTE cargo sin marca ni enlace a mano. Se enseña
      marcado y, al lado, los demás recibos que lo aceptarían si no fuera suyo: con dos recibos del
      mismo nombre la ficha solo ofrecía una cuota y el cargo no se podía pasar al otro (#937). */
-  const reciboAuto=paymentRelation&&paymentRelation.kind==="fixed"&&!receiptLinked&&!reciboDe?(state.fixed||[]).find(function(f){ return f.id===paymentRelation.id; })||null:null;
-  const reciboLibre=reciboAuto&&reciboDesenlazar(state,reciboAuto,exp,receiptYear,receiptMonth,receiptToday);
+  // Cobrado a final del mes anterior, el recibo que paga es del siguiente: el mes sale de ahí y no de la fecha del cargo.
+  const reciboSolo=receiptLinked||reciboDe?null:reciboSinMarca(exp,state);
+  const reciboAuto=reciboSolo?reciboSolo.f:paymentRelation&&paymentRelation.kind==="fixed"&&!receiptLinked&&!reciboDe?(state.fixed||[]).find(function(f){ return f.id===paymentRelation.id; })||null:null;
+  const reciboLibre=reciboAuto&&(reciboSolo?reciboDesenlazar(state,reciboAuto,exp,reciboSolo.y,reciboSolo.m,reciboSolo.today):reciboDesenlazar(state,reciboAuto,exp,receiptYear,receiptMonth,receiptToday));
   const reciboOtros=reciboLibre?(reciboLibre.state.fixed||[]).filter(function(f){
     return f.id!==reciboAuto.id&&fixedExpenseEligible(reciboLibre.state,exp,f,receiptYear,receiptMonth,receiptToday)&&
       !fixedPaymentEvidence(fixedPaymentState(reciboLibre.state,f,receiptYear,receiptMonth,receiptToday));

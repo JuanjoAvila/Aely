@@ -33,7 +33,7 @@ test("★ la llegada del traspaso no es ingreso y un neto a favor lleva «+»", 
   await expect.poll(async () => limpio(await gastosCifra(page).textContent())).toBe("+909,10 €");
   await expect(gastosEstado(page)).toContainText("a tu favor");
   const desglose = gastosRoot(page).getByTestId("gastos-desglose");
-  await expect.poll(async () => limpio(await desglose.textContent())).toBe("gastos 3,20 € · ingresos 912,30 €");
+  await expect.poll(async () => limpio(await desglose.textContent())).toBe("entra 912,30 € − sale 3,20 €");
   // Las filas siguen ahí, sin reescribirse: solo cambia cómo cuentan.
   const guardadas = await page.evaluate(() => loadState().expenses);
   expect(guardadas.find((e) => e.id === "entra").category).toBe("ingreso");
@@ -42,7 +42,7 @@ test("★ la llegada del traspaso no es ingreso y un neto a favor lleva «+»", 
 test("★ en Mi ciclo la línea no dice «ingresos» a secas: la nómina va aparte", async ({ page }) => {
   await abreGastos(page, { expenses: [NOMINA, SALE, ENTRA, CAFE], settings: Object.assign({}, settings, { budgetCycle: true }) });
   await expect.poll(async () => limpio(await gastosCifra(page).textContent())).toBe("3,20 €");
-  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText("otros ingresos 0,00 €");
+  await expect(gastosRoot(page).getByTestId("gastos-desglose")).toContainText("entran otros 0,00 €");
 });
 
 test("★ una cifra imposible se enseña como «—», nunca el número", async ({ page }) => {

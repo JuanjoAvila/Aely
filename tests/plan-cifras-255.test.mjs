@@ -1,6 +1,7 @@
 // CIFRAS DEL PLAN vs GASTOS (beta 4.26.255, capturas del dueño del 24/11/2026): tres fallos de dinero.
 //  1) «Queda por pagar» de la hoja ≠ tarjeta de Recibos (1.173,40 vs 247,81): solo recibos y cuotas sin pagar.
-//  2) El Plan gastaba el BRUTO (881,08) y Gastos el NETO (881,08 − otros ingresos 140,35 = 740,73).
+//  2) El Plan y Gastos decían un gastado distinto. Desde el 21/12/2026 los dos dicen 881,08: los Bizums (140,35) no bajan
+//     lo gastado (regla única, `gastadoDeSumas`), entran aparte y dan margen al límite.
 //  3) «Restar del presupuesto»: Gastos no bajaba el límite igual que el Plan (259 en vez de 84,79 «por debajo»).
 // Motor real, reloj 21/11/2026; sus cifras, con nombres inventados. TZ=Europe/Madrid y TZ=UTC.
 import assert from "node:assert/strict";
@@ -30,33 +31,37 @@ const SUITE=[
   assert.equal(r.rec+r.deu,34603+108533,"cascada: recibos 346,03 y deudas 1.085,33 (7 recibos... 3 cuotas del reparto)");
   assert.ok(r.queda>r.quedaPagar,"el total con ahorro y metas existe aparte y NO se llama «por pagar»");
 }],
-["Fallo 2: el Plan gasta el NETO de Gastos (881,08 − 140,35 = 740,73), sin contar los otros ingresos como sueldo",()=>{
+["Fallo 2: el Plan gasta lo mismo que Gastos (881,08) y los Bizums (140,35) entran aparte, una sola vez",()=>{
   const s=escenario(),r=c.planReparto(s,{});
-  assert.equal(r.gastado,74073);
-  assert.equal(r.neteo,14035);
-  // La fila Gastos es lo gastado neto (26/11): los Bizums de las comidas ya bajaron esa fila, así que no suman otra vez a lo que entra.
-  assert.equal(r.neteoEntra,14035,"el neteo ya está en la fila Gastos");
-  assert.equal(r.entra,333300,"entra la nómina; los Bizums cuentan una vez, restando de lo gastado");
+  assert.equal(r.gastado,88108);
+  assert.equal(r.otros,14035);
+  assert.equal(r.entra,333300+14035,"la nómina y los Bizums, que cuentan una vez: en lo que entra");
   const mb=c.monthBudgetStats(s,null,null,"mes");
-  assert.equal(mb.spent,881.08);assert.equal(mb.against,740.73,"Gastos: el mismo neto");
-  assert.equal(Math.round(mb.against*100),r.gastado,"UNA cifra en las dos pantallas");
+  assert.equal(mb.spent,881.08);assert.equal(mb.against,740.73,"contra el límite, los Bizums siguen dando margen");
+  assert.equal(Math.round(mb.gastado*100),r.gastado,"UNA cifra en las dos pantallas");
   assert.equal(r.libre,r.entra-r.total,"y la cuenta sigue cuadrando al céntimo");
 }],
-["Fallo 2b: lo neteado no pasa de lo gastado; el resto queda en lo que entra",()=>{
+["Fallo 2b: una venta mayor que lo gastado no lo baja; entra entera",()=>{
   const s=escenario({extra:[mov("i3",20,-900,{merchant:"Venta de un mueble"})]});
   const r=c.planReparto(s,{});
-  assert.equal(r.gastado,0);assert.equal(r.neteo,88108,"solo hasta lo gastado");
-  assert.equal(r.entra,333300+14035+90000-88108,"lo que no cabe en lo gastado (151,27) queda en lo que entra");
+  assert.equal(r.gastado,88108,"vender un mueble no deshace ninguna compra");
+  assert.equal(r.entra,333300+14035+90000);
 }],
-["Ingresos del mes: por encima del límite el neteo ya bajó la fila y no vuelve a contar en lo que entra (sin doble conteo)",()=>{
+["Fallo 2b, con una devolución: lo gastado no baja de 0 y lo que no cabe queda en lo que entra",()=>{
+  // Lo que se devuelve puede ser de una compra del mes anterior: ese dinero ha entrado y no puede desaparecer del Plan.
+  const s=escenario({extra:[mov("dv",20,-900,{merchant:"Devolución Tienda sintética"})]});
+  const r=c.planReparto(s,{});
+  assert.equal(r.gastado,0);
+  assert.equal(r.entra,333300+14035+90000-88108,"lo que no cabe en lo gastado (18,92) queda en lo que entra");
+}],
+["Ingresos del mes: por encima del límite, lo gastado y lo que entra van enteros y la cuenta no cambia (sin doble conteo)",()=>{
   const s=Object.assign(escenario(),{budget:500});
   const r=c.planReparto(s,{});
-  assert.equal(r.gastado,74073,"neto, como Gastos");
-  // fila Gastos = lo gastado neto, 740,73; con el bruto sería 881,08 (140,35 más): esos 140,35 ya están en la fila.
-  assert.equal(r.gas,74073);assert.equal(r.neteoEntra,14035);
-  assert.equal(r.entra,333300,"sueldo + ingresos − lo que el neteo ya ahorró en Gastos");
-  // la cuenta con el bruto da lo mismo: entra 3.473,35 − 881,08 en Gastos
-  assert.equal(r.entra-r.gas,333300+14035-88108);
+  assert.equal(r.gastado,88108,"como Gastos");
+  assert.equal(r.gas,88108);
+  assert.equal(r.entra,333300+14035,"sueldo + ingresos");
+  // Con la regla anterior era 3.333 − 740,73: lo que sobra tras Gastos es lo mismo, solo cambia de fila.
+  assert.equal(r.entra-r.gas,333300-74073);
 }],
 ["Fallo 3: con «Restar del presupuesto» Plan y Gastos bajan el límite igual (84,79 por debajo)",()=>{
   const s=escenario({restar:true}),r=c.planReparto(s,{});
@@ -65,18 +70,18 @@ const SUITE=[
   const mb=c.monthBudgetStats(s,null,null,"mes");
   assert.equal(mb.budget,825.52);assert.equal(mb.reserved,174.48);
   assert.equal(+mb.remaining.toFixed(2),84.79,"Gastos: 825,52 − 740,73");
-  assert.equal(Math.round(mb.remaining*100),r.presupuesto-r.gastado,"y el Plan dice lo mismo");
+  assert.equal(Math.round(mb.remaining*100),r.previsto,"y el Plan dice lo mismo: quedan 84,79");assert.equal(r.siGastasTodo,true);
   const ds=c.dashboardBudgetStats(s);assert.equal(+ds.remaining.toFixed(2),84.79,"Inicio también");
 }],
-["Un ingreso en un banco que no es del día a día no netea (mes natural); en Mi ciclo sí, como Gastos",()=>{
+["Un ingreso en un banco que no es del día a día cuenta en lo que entra; da margen solo en Mi ciclo, y nunca baja lo gastado",()=>{
   const otro=mov("o1",20,-500,{merchant:"Venta de un mueble",ent:"bbva"});
   const b=base({expenses:base().expenses.concat([otro]),accounts:base().accounts.concat([{ent:"bbva",role:"ahorro",value:10}])});
   const r=c.planReparto(b,{});
-  assert.equal(r.neteo,0);assert.equal(r.gastado,18050);assert.equal(r.entra,300000+50000);
+  assert.equal(r.gastado,18050);assert.equal(r.entra,300000+50000);
   const cy=Object.assign({},b,{settings:{expenseBanks:["sabadell"],budgetCycle:true},expenses:[mov("n1",14,-3000,{merchant:"Nómina Empresa SL"}),mov("gh",16,400,{category:"super"}),mov("o1",18,-150,{merchant:"Venta",ent:"bbva"})]});
   const rc=c.planReparto(cy,{}),mb=c.monthBudgetStats(cy);
-  assert.equal(rc.neteo,15000,"neteo hasta lo gastado");assert.equal(rc.gastado,25000);
-  assert.equal(mb.against,250,"Gastos ciclo: el ingreso de otro banco también devuelve margen, y es el mismo gastado que el Plan");
+  assert.equal(rc.gastado,40000);assert.equal(Math.round(mb.gastado*100),40000,"el mismo gastado en el Plan y en Gastos");
+  assert.equal(mb.against,250,"Gastos ciclo: el ingreso de otro banco también devuelve margen");
   // Un ingreso grande genérico no devuelve margen ni en Gastos ni en el Plan (feedback 2026-11-28): mismo gastado.
   const gr=Object.assign({},cy,{expenses:cy.expenses.slice(0,2).concat([mov("o1",18,-500,{merchant:"Venta",ent:"bbva"})])});
   assert.equal(c.planReparto(gr,{}).gastado,40000);assert.equal(c.monthBudgetStats(gr).against,400);

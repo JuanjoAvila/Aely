@@ -1,5 +1,58 @@
 [
  {
+  "v": "4.26.311",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Lo gastado es la misma cifra en Gastos y en el Plan",
+   "en": "What you have spent is the same figure in Spending and in Plan",
+   "ca": "El que has gastat és la mateixa xifra a Despeses i al Pla"
+  },
+  "items": {
+   "es": [
+    "Lo gastado es una sola cifra en Gastos, en el Plan y en el resumen del mes, también con «Mi ciclo». Si te devuelven una compra, baja; el resto del dinero que entra se ve aparte.",
+    "Si en casa entran dos nóminas con pocos días de diferencia, las dos cuentan en el mismo ciclo.",
+    "En el Plan, la cuota pagada de una deuda cuenta lo que se cobró (si el cobro fue muy distinto, enlázalo a su cuota), y «Ya pagados» separa los recibos de las cuotas.",
+    "En Tus recibos, «Lo que entra» se ve siempre, con un hueco para añadir la nómina si aún no está.",
+    "Al añadir una cuenta a mano salen todos los bancos; los que ya tienes aparecen marcados.",
+    "Más tiendas de ropa se reconocen solas en las compras nuevas."
+   ],
+   "en": [
+    "What you have spent is one single figure in Spending, Plan and the monthly summary, also with “My cycle”. A refunded purchase lowers it; any other money coming in is shown separately.",
+    "If two paychecks arrive a few days apart, both count in the same cycle.",
+    "In Plan, a paid debt instalment counts what was charged (if the charge was very different, link it to its instalment), and “Already paid” separates bills from instalments.",
+    "In Your bills, “What comes in” is always visible, with a spot to add your paycheck if it is not there yet.",
+    "When you add an account by hand, every bank is listed; the ones you already have are marked.",
+    "More clothing shops are recognised automatically in new purchases."
+   ],
+   "ca": [
+    "El que has gastat és una sola xifra a Despeses, al Pla i al resum del mes, també amb «El meu cicle». Si et tornen una compra, baixa; la resta dels diners que entren es veu a part.",
+    "Si a casa entren dues nòmines amb pocs dies de diferència, totes dues compten en el mateix cicle.",
+    "Al Pla, la quota pagada d’un deute compta el que s’ha cobrat (si el cobrament va ser molt diferent, enllaça’l a la seva quota), i «Ja pagats» separa els rebuts de les quotes.",
+    "A Els teus rebuts, «El que entra» es veu sempre, amb un espai per afegir la nòmina si encara no hi és.",
+    "En afegir un compte a mà surten tots els bancs; els que ja tens apareixen marcats.",
+    "Més botigues de roba es reconeixen soles a les compres noves."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Mira lo gastado en Gastos (sin la vista de balance) y en Plan > Tus recibos > «i». BIEN: es la misma cifra. MAL: no coincide.",
+    "Plan > Tus recibos. BIEN: se ve «Lo que entra» aunque no haya nada puesto. MAL: la sección no sale.",
+    "Cartera > Añadir cuenta manual. BIEN: salen todos los bancos y los que ya tienes van marcados. MAL: falta alguno."
+   ],
+   "en": [
+    "Check what you have spent in Spending (not in balance view) and in Plan > Your bills > “i”. RIGHT: the same figure. WRONG: they differ.",
+    "Plan > Your bills. RIGHT: “What comes in” shows even when it is empty. WRONG: the section is missing.",
+    "Portfolio > Add manual account. RIGHT: every bank is listed and the ones you have are marked. WRONG: one is missing."
+   ],
+   "ca": [
+    "Mira el que has gastat a Despeses (sense la vista de balanç) i a Pla > Els teus rebuts > «i». BÉ: és la mateixa xifra. MALAMENT: no coincideix.",
+    "Pla > Els teus rebuts. BÉ: es veu «El que entra» encara que no hi hagi res. MALAMENT: la secció no surt.",
+    "Cartera > Afegir compte manual. BÉ: surten tots els bancs i els que ja tens van marcats. MALAMENT: en falta algun."
+   ]
+  }
+ },
+ {
   "v": "4.26.310",
   "d": "2026-12-21",
   "t": {

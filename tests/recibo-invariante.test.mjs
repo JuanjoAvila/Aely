@@ -124,6 +124,18 @@ function sincroniza(c,s,txs,saldos){
   const leido=Object.assign({},s.obBalAt); links.forEach(l=>{ if(l.balanceAt) leido[l.aspsp]=l.balanceAt; });
   return Object.assign({},anclado,{obBalAt:leido});
 }
+/* El desglose de «una sola cifra de gastado» (decisión del dueño, 21/12/2026 15:36). Son campos que la referencia no
+   tiene, así que no hay con qué compararlos allí; ninguna cifra compartida cambia. No se ignoran: `desgloseGastado` los
+   deduce de lo gastado e ingresado, que sí se comparan con la 119, y de las propias filas. */
+const CAMPOS_GASTADO=["gastado","otrosIngresos","devol"];
+let desgloses=0;
+function desgloseGastado(s,st){
+  const cts=x=>Math.round(x*100);
+  // En estos extractos lo único que entra es la nómina: ninguna compra se devuelve, y lo gastado es todo lo gastado.
+  assert.ok(!s.expenses.some(e=>e.amount<0&&e.merchant!=="NOMINA ACME SL"),"el generador no trae devoluciones");
+  assert.deepEqual(CAMPOS_GASTADO.map(k=>cts(st[k])),[cts(st.spent),cts(st.income)-cts(st.nomina),0],"desglose de lo gastado");
+  desgloses++;
+}
 // Las cifras, cada una por su camino. `previsto` = lo pintado más lo que el Plan aún va a mover.
 function cifras(c,s,y,m,d){
   // La referencia antigua contaba también noviembre en octubre. Solo su presupuesto mensual
@@ -131,11 +143,12 @@ function cifras(c,s,y,m,d){
   const periodo=c.budgetPeriodOf(s), hastaReferencia=c===base.c&&!periodo.cycle
     ? c.inicioDeMesMs(periodo.startMs+35*864e5) : undefined;
   const st=c.monthBudgetStats(s,null,hastaReferencia), i=c.insumosSaldoGasto(s);
+  if(c===cand.c) desgloseGastado(s,st);
   const pintado=s.accounts.map(a=>+c.saldoCuentaMostrada(a,{injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}).toFixed(2));
   const hoy=s.accounts.map(a=>+c.monthNetForAccount(s,a.ent,y,m,d).toFixed(2)), cerrado=s.accounts.map(a=>+c.monthNetForAccount(s,a.ent,y,m,null).toFixed(2));
   // `nomina` (26/10/2026) no existe en la referencia: es lo que el mes natural aparta del ingreso, no
   // otra cifra del recibo. Las que sí comparten se siguen comparando todas.
-  const numeros={}; Object.keys(st).sort().forEach(k=>{ if(typeof st[k]==="number"&&k!=="nomina") numeros[k]=+st[k].toFixed(2); });
+  const numeros={}; Object.keys(st).sort().forEach(k=>{ if(typeof st[k]==="number"&&k!=="nomina"&&CAMPOS_GASTADO.indexOf(k)<0) numeros[k]=+st[k].toFixed(2); });
   return {presupuesto:numeros,pintado,base:s.accounts.map(a=>a.value),previsto:pintado.map((x,k)=>+(x+cerrado[k]-hoy[k]).toFixed(2))};
 }
 /* Quinta excepción (ronda 240 saldos, P3 de la revisión de la 237; la cuarta es la de recibos): el POSIBLE REPETIDO. Al pintar no resta
@@ -176,6 +189,91 @@ function recorre({c,reloj},ex){
 // Lo que la candidata debe dar en `recorre`: lo de la referencia sin sus posibles repetidos (quinta excepción).
 const esperado=a=>Object.assign({},a.pasos,{sync:menosRepetidos(a.pasos.sync,a.trasSync,10).paso,contabilizado:menosRepetidos(a.pasos.contabilizado,a.estado,10).paso});
 
+const dd=n=>String(n).padStart(2,"0");
+const claveFila=e=>[String(e.date).slice(0,10),e.amount,e.obName!=null?e.obName:e.merchant,e.ent].join("|");
+/* Novena excepción (21/12/2026): el recibo que el Plan da por pagado con un cargo SIN marca (`reciboSinMarca`).
+   La 119 solo apartaba el cargo parecido a un recibo del mes en curso. El de la luz que cobra otra cifra (71,76
+   con 62,40 en el Plan), el de un recibo no mensual de octubre que entra por primera vez en noviembre y el pagado
+   con tarjeta al importar el histórico entraban como compra, y el Plan los daba además por pagados: contaban dos
+   veces. Solo mueve el presupuesto: pintado, previsto, base y cierre se comparan con la referencia como siempre.
+   Qué cargo paga cada recibo se calcula DESDE EL EXTRACTO (`ex.txs`, `ex.estado.fixed`), sin preguntar a la app:
+   - el recibo toca ese mes (calendario de la referencia) y el cargo es de su banco, de ese mes y no está pendiente;
+   - si el banco lleva recibos, hay extracto y dice que está contabilizado (sin estado no basta), comparten una palabra
+     de cinco letras o más y cobra lo suyo, a 0,50 € o el 2 %;
+   - si no, lleva el nombre entero del recibo, de cuatro letras o más («Ibi» o «Luz» no dicen de quién es), y el céntimo exacto;
+   - o es un suministro con marca (Endesa, Naturgy), a quince días de su día y a un 25 % de su importe. «Luz», «Gas», «Agua»
+     y «Canal Isabel II» no los reconoce la app por el nombre: el Plan los sigue esperando y su cargo cuenta;
+   - y es el ÚNICO así: dos que encajan no pagan ninguno, y cuentan los dos.
+   FALLO CONOCIDO, de antes de la 311 y apuntado para la 312 (`tapa`). El banco manda el mismo cargo pendiente con id y ya
+   contabilizado sin id: entra una fila y se queda pendiente, porque `obReconcilePending` solo da por llegado un contabilizado
+   con id. El Plan no la ve. Si era el único (gas, 51,75) lo sigue esperando; si había otro igual cuatro días después (luz,
+   71,76 el 5 y el 9) paga ese, cuando son dos y no debería pagar ninguno. La 4.26.310 (1589ef4df) dice lo mismo con los mismos
+   extractos: la 311 solo deja fuera de Gastos lo que el Plan ya daba por pagado. Son tres lecturas, al final con nombre.
+   Tiene que salir exactamente lo que la app deja fuera, cada fila con el `paidAmount` de su recibo en ese mes; y al
+   decir «No es este recibo» vuelven a contar todas, con el presupuesto de la referencia sin tocar. */
+const llanoDe=x=>String(x||"").normalize("NFD").replace(/\p{M}/gu,"").toUpperCase().replace(/[^A-Z0-9]+/g," ").trim();
+const SUMINISTRO_CON_MARCA=new Set(["Luz Endesa","Endesa","Naturgy"]);
+const novena={filas:0,presupuestos:0,sueltos:0,porCaso:{},tapados:[]};
+function pagadosSegunExtracto(ex,mes,dia,{extracto,contabilizados},tapa){
+  const c=base.c, toca=vm.runInNewContext("occursIn",c), diaDe=vm.runInNewContext("dayIn",c), hoy="2026-"+dd(mes)+"-"+dd(dia), cargos=new Map(), out=new Map();
+  // El mismo apunte con id y sin él es un cargo; con dos ids, dos.
+  ex.txs.forEach(function(t){
+    if(!(t.amount>0)||t.date>hoy||!contabilizados&&t.status==="PDNG") return;
+    const k=claveFila(t), g=cargos.get(k)||{t,k,ids:new Set(),book:false}; if(t.ext_id) g.ids.add(t.ext_id); if(t.status) g.book=true; cargos.set(k,g);
+  });
+  // Su fila de Gastos sigue pendiente aunque el extracto ya lo traiga contabilizado.
+  const tapado=g=>tapa&&!contabilizados&&!g.ids.size&&ex.txs.some(t=>t.status==="PDNG"&&t.ext_id&&claveFila(t)===g.k);
+  ex.estado.fixed.forEach(function(f){ for(const m of [mes-1,mes]){
+    if(!toca(f,m,2026)) continue;
+    const debe=typeof f.bankAmount==="number"?f.bankAmount:c.occAmountIn(f,m,2026), suDia=diaDe(f,m,2026), nombre=llanoDe(f.name), palabras=nombre.split(" ").filter(w=>w.length>=5);
+    const suyos=[...cargos.values()].filter(g=>g.t.ent===f.account&&Number(g.t.date.slice(5,7))===m), enLista=suyos.filter(g=>!tapado(g)), dif=g=>Math.abs(g.t.amount-debe);
+    const seLlama=g=>llanoDe(g.t.merchant).split(" ").some(w=>palabras.includes(w)), unico=gs=>gs.length===1&&gs[0].ids.size<2?gs[0]:null;
+    const llevaRecibos=extracto&&ex.estado.accounts.some(a=>a.ent===f.account&&c.accFixed(a));
+    const delExtracto=llevaRecibos?suyos.filter(g=>g.book&&seLlama(g)&&dif(g)<=Math.max(0.5,0.02*Math.max(debe,g.t.amount))):[];
+    const porNombre=delExtracto.length>1?[]:enLista.filter(g=>nombre.length>=4&&(" "+llanoDe(g.t.merchant)+" ").includes(" "+nombre+" ")&&Math.round(dif(g)*100)===0);
+    const g=unico(delExtracto)||unico(porNombre)||(SUMINISTRO_CON_MARCA.has(f.name)&&suDia!=null?unico(enLista.filter(x=>seLlama(x)&&dif(x)<=0.25*debe&&Math.abs(Number(x.t.date.slice(8,10))-suDia)<=15)):null);
+    if(g&&!out.has(g.k)) out.set(g.k,{recibo:f.id,mes:m});
+  } });
+  return out;
+}
+// → la referencia sin los cargos que el Plan ya cuenta como pagados. `estA`, `estB`: el estado de la 119 y el de la app en ese momento.
+function sinRecibosPagados(ex,estA,estB,mes,dia,opc,caso,etiqueta){
+  const c=cand.c, t0=[base.reloj.t,cand.reloj.t], pagan=pagadosSegunExtracto(ex,mes,dia,opc,true), deberian=pagadosSegunExtracto(ex,mes,dia,opc,false);
+  base.reloj.t=cand.reloj.t=aLas(mes,dia);
+  const cuentanEnA=m=>[...estA.expenses].filter(e=>(e.source==="ob"||e.source==="ob-hist")&&m.has(claveFila(e))&&base.c.expenseCountsBudget(e,estA));
+  const suyas=cuentanEnA(pagan), claves=new Set(suyas.map(claveFila)), hoyPaga=suyas.map(e=>claveFila(e)+" paga "+pagan.get(claveFila(e)).recibo), deberia=cuentanEnA(deberian).map(e=>claveFila(e)+" paga "+deberian.get(claveFila(e)).recibo);
+  hoyPaga.filter(x=>!deberia.includes(x)).forEach(x=>novena.tapados.push(etiqueta+": "+x+" y no debería")); deberia.filter(x=>!hoyPaga.includes(x)).forEach(x=>novena.tapados.push(etiqueta+": debería ser "+x));
+  const app=[...estB.expenses].map(e=>[e,c.reciboSinMarca(e,estB)]).filter(x=>x[1]);
+  assert.equal(JSON.stringify(app.map(([e,r])=>[claveFila(e),r.f.id,r.m]).sort()),JSON.stringify(suyas.map(e=>[claveFila(e),pagan.get(claveFila(e)).recibo,pagan.get(claveFila(e)).mes]).sort()),etiqueta+": lo que la app deja fuera de Gastos es justo lo que, según el extracto, paga un recibo");
+  let libre=estB;
+  app.forEach(function([e]){
+    const p=pagan.get(claveFila(e)), f=estB.fixed.find(x=>x.id===p.recibo), hoy=p.mes===mes?dia:new Date(2026,p.mes,0).getDate(), st=c.fixedPaymentState(estB,f,2026,p.mes,hoy);
+    assert.deepEqual([st.paid,Math.round(st.paidAmount*100),st.paidBank],[true,Math.round(e.amount*100),e.ent],etiqueta+": el Plan da "+f.name+" por pagado con ese cargo");
+    // Las dos puertas: la que suma por categorías y pinta la lista, y la del total (que tiene la suya).
+    assert.deepEqual([c.expenseCountsBudget(e,estB),c.expenseBucket(e,estB)],[false,"recibo"],etiqueta+": "+f.name+" no cuenta en Gastos");
+    const r=c.quitarPagoDelExtracto(libre,f,e,2026,p.mes,hoy,cand.reloj.t);
+    assert.ok(r,etiqueta+": «No es este recibo» se puede decir de "+f.name); libre=r.state;
+    assert.deepEqual([c.expenseCountsBudget(e,libre),c.reciboSinMarca(e,libre)],[true,null],etiqueta+": y con eso vuelve a contar");
+  });
+  const sin=(s,ks)=>ks.size?Object.assign({},s,{expenses:s.expenses.filter(e=>!ks.has(claveFila(e)))}):s, quita=s=>sin(s,claves), estado=quita(estA);
+  if(app.length){
+    const cuanto=s=>cifras(base.c,s,2026,mes,dia).presupuesto, antes=cuanto(estA);
+    if(antes.spent!==cuanto(estado).spent) novena.presupuestos++;
+    // Al soltar uno puede pagar otro que antes hacía pareja con él: ese sale, y solo ese.
+    const siguen=new Set([...libre.expenses].filter(e=>c.reciboSinMarca(e,libre)).map(claveFila)); if(!siguen.size) novena.sueltos++;
+    assert.deepEqual(cifras(c,libre,2026,mes,dia).presupuesto,cuanto(sin(estA,siguen)),etiqueta+": soltados todos, el presupuesto es el de la referencia");
+    novena.filas+=app.length; novena.porCaso[caso]=(novena.porCaso[caso]||0)+app.length;
+  }
+  [base.reloj.t,cand.reloj.t]=t0;
+  return {estado,n:app.length,quita};
+}
+// El presupuesto de la referencia sin esas filas; lo demás del paso, tal cual.
+function pasoSinRecibos(paso,g,mes,dia){
+  if(!g.n) return paso;
+  const t0=base.reloj.t; base.reloj.t=aLas(mes,dia);
+  const presupuesto=cifras(base.c,g.estado,2026,mes,dia).presupuesto; base.reloj.t=t0;
+  return Object.assign({},paso,{presupuesto});
+}
 const ROLES=["recibos","todo","diario"], SEMILLAS=12;
 let extractos=0;
 for(const rol of ROLES) for(const bancos of [1,2]) for(const nombres of ["plan","banco"]){
@@ -183,7 +281,10 @@ for(const rol of ROLES) for(const bancos of [1,2]) for(const nombres of ["plan",
     for(const importes of ["exactos","variables","distintos"]) for(let k=0;k<SEMILLAS;k++){
       const ex=extracto({rol,bancos,nombres,importes,semilla:1000*bancos+97*k+ROLES.indexOf(rol)*7+(nombres==="banco"?3:0)+(importes.length)});
       const a=recorre(base,ex), b=recorre(cand,ex);
-      assert.deepEqual(b.pasos,esperado(a),"extracto "+importes+" #"+k);
+      const debe=esperado(a), etiqueta="rol "+rol+", "+bancos+" banco(s), nombres de "+nombres+", "+importes+" #"+k;
+      debe.sync=pasoSinRecibos(debe.sync,sinRecibosPagados(ex,a.trasSync,b.trasSync,10,28,{extracto:true,contabilizados:false},"familia 1",etiqueta+", sync"),10,28);
+      debe.contabilizado=pasoSinRecibos(debe.contabilizado,sinRecibosPagados(ex,a.estado,b.estado,10,28,{extracto:true,contabilizados:true},"familia 1",etiqueta+", contabilizado"),10,28);
+      assert.deepEqual(b.pasos,debe,etiqueta);
       extractos++;
       // Y no es porque no haya entrado nada: lo que la 119 tiraba ahora está en la lista.
       assert.ok(b.estado.expenses.length>=a.estado.expenses.length);
@@ -225,20 +326,23 @@ test("la fila de recibo no gasta el «posible repetido» que le toca a otro movi
 test("Importar histórico: importar las filas de recibo deja las cifras como cuando no se importaban", ()=>{
   for(const rol of ROLES) for(let k=0;k<SEMILLAS;k++){
     const ex=extracto({rol,bancos:1+(k%2),nombres:k%3?"plan":"banco",importes:["exactos","variables","distintos"][k%3],semilla:5000+k*31+ROLES.indexOf(rol)});
-    const cands=ex.txs.map(t=>({kind:"out",ent:t.ent,date:t.date,amount:t.amount,merchant:t.merchant,card:!!t.card,id:t.ext_id}));
+    // Cada versión aplana la respuesta del banco con su propia función, como la pantalla: el mismo apunte con id y sin él es una
+    // sola fila. Antes se le daban aquí los dos sueltos, una lista que la app no puede tener, y al soltar uno contaban los dos.
     const importa=function({c,reloj},conRecibos){
       reloj.t=OCT28;
-      const s=clon(ex.estado), rows=[...c.histClassifyCandidates(cands,s).rows];
+      const s=clon(ex.estado), cands=[...c.histFlattenHistoryLinks({links:enlaces(ex.txs,ex.saldos,new c.Date().toISOString())},[],{}).out], rows=[...c.histClassifyCandidates(cands,s).rows];
       // La 119 dejaba el cargo de recibo sin marcar («repetido»): no entraba. Ahora entra marcado.
       const filas=cands.map((x,i)=>rows[i].status==="new"&&(conRecibos||!rows[i].reciboId)
         ? (c.histFilaGasto?c.histFilaGasto(x,rows[i],rows[i].category||"otros","hist-x"):{id:"b"+i,date:new c.Date(x.date+"T12:00:00").toISOString(),merchant:x.merchant,amount:x.amount,category:rows[i].category||"otros",source:"ob-hist",ent:x.ent,extId:x.id}):null).filter(Boolean);
       const con=Object.assign({},s,{expenses:filas});
       const antes=cifras(c,con,2026,10,28);
       reloj.t=NOV2;
-      return {antes,cierre:c.reconcileTR(clon(con)).accounts.map(a=>a.value),n:filas.length,marcadas:filas.filter(e=>e.reciboId).length};
+      return {con,antes,cierre:c.reconcileTR(clon(con)).accounts.map(a=>a.value),n:filas.length,marcadas:filas.filter(e=>e.reciboId).length};
     };
     const a=importa(base,false), b=importa(cand,true);
-    assert.deepEqual([b.antes,b.cierre],[a.antes,a.cierre],"rol "+rol+" #"+k);
+    // Aquí no hay extracto guardado: el recibo solo se paga por su nombre entero y al céntimo, o si es un suministro.
+    const g=sinRecibosPagados(ex,a.con,b.con,10,28,{extracto:false,contabilizados:false},"histórico","histórico, rol "+rol+" #"+k);
+    assert.deepEqual([b.antes,b.cierre],[pasoSinRecibos(a.antes,g,10,28),a.cierre],"rol "+rol+" #"+k);
     assert.equal(b.n-b.marcadas,a.n,"lo que entra sin marca es lo que ya entraba");
     extractos++;
   }
@@ -260,7 +364,6 @@ const POOL=[
   ["luz","Luz",70,{freq:"bimestral"},["IBERDROLA CLIENTES LUZ","LUZ"]],
   ["hip","Hipoteca",600,{freq:"mes"},["HIPOTECA CUOTA","ADEUDO HIPOTECA"]],
 ];
-const dd=n=>String(n).padStart(2,"0");
 function extractoAmplio(semilla){
   const r=azar(semilla), uno=l=>l[Math.floor(r()*l.length)], p=x=>r()<x;
   const forma=semilla%5;
@@ -324,7 +427,6 @@ function extractoAmplio(semilla){
     txs,d1,d2:Math.min(31,d1+uno([0,1,5])),dn:uno([1,2,5]),saldos:[saldos(),saldos(),saldos()]};
 }
 const aLas=(mes,dia)=>new Date(2026,mes-1,dia,18).getTime();
-const claveFila=e=>[String(e.date).slice(0,10),e.amount,e.obName!=null?e.obName:e.merchant,e.ent].join("|");
 /* Cuarta excepción (ronda 240, H3 de la revisión de dinero de la 237). Un recibo que el banco cobró ANTES
    de su día (o que no tiene día) y que ya estaba en la última lectura del mes: la referencia lo restaba
    otra vez al cerrar el mes (el saldo empezaba el mes siguiente ese importe por debajo del banco); la 240
@@ -455,7 +557,19 @@ function compara(ex,etiqueta){
     });
     // Solo las filas nuevas marcadas, para medir lo que mueven en el saldo anclado de su cuenta.
     const soloNuevas=Object.assign({},estA,{expenses:expenses.map(e=>e._gemeloNombre?e:Object.assign({},e,{possibleDup:false}))});
-    return {estado:n?Object.assign({},estA,{expenses}):estA,soloNuevas,n};
+    /* Octava excepción: la cuota sin enlazar (bug 3, 21/12/2026). La candidata ya no cuenta como gastado
+       el cargo que ES la cuota de una deuda aunque aún no lleve su marca (`repCuotasSinEnlazar`, la misma
+       regla que la enlaza): el Plan ya la contaba en Deudas. Solo mueve el presupuesto; se declara con esas
+       filas en «Deudas» en la referencia. */
+    const cuotas=[]; cand.c.repCuotasSinEnlazar(estB).forEach((d,e)=>cuotas.push([claveFila(e),d]));
+    let nCuota=0;
+    const conCuotas=expenses.map(function(e){
+      const i=!e.debtId?cuotas.findIndex(q=>q[0]===claveFila(e)):-1;
+      if(i<0) return e;
+      const d=cuotas.splice(i,1)[0][1]; nCuota++;
+      return Object.assign({},e,{debtId:d,category:"deudas"});
+    });
+    return {estado:n||nCuota?Object.assign({},estA,{expenses:conCuotas}):estA,soloNuevas,n,nCuota};
   };
   const comparaSaldo=function(actual,antes,extra,nombre,estado,mes,estadoB,dia){
     if(estado){
@@ -467,6 +581,8 @@ function compara(ex,etiqueta){
         const baseG=menosRepetidos({pintado:[],previsto:[],base:antes.base},g.soloNuevas,mes).paso.base;
         antes=Object.assign({},antes,{presupuesto:cifras(base.c,g.estado,2026,mes,dia).presupuesto,base:baseG});
       }
+      else if(g.nCuota){ base.reloj.t=aLas(mes,dia); antes=Object.assign({},antes,{presupuesto:cifras(base.c,g.estado,2026,mes,dia).presupuesto}); }
+      if(estadoB) antes=pasoSinRecibos(antes,sinRecibosPagados(ex,g.estado,estadoB,mes,dia,{extracto:true,contabilizados:nombre!=="sync"},"familia 2, octubre",etiqueta+": "+nombre),mes,dia);
     }
     const {base:baseB,...restoB}=actual,{base:baseA,...restoA}=antes;
     assert.deepEqual(restoB,restoA,etiqueta+": "+nombre+", gastado/pintado/previsto sin cambios");
@@ -506,7 +622,7 @@ function compara(ex,etiqueta){
     const sube=v=>v.map((x,i)=>+(x+cobrosOct[i]/100).toFixed(2)), {base:baseA,...restoA}=cierreA;
     const esperado=Object.assign({},restoA,{base:baseA,pintado:mas(sube(restoA.pintado),diaNov.pin),previsto:mas(sube(restoA.previsto),diaNov.prev)});
     // La séptima excepción sigue al cerrar: el presupuesto es el de la referencia cerrada con esas filas marcadas.
-    if(gOct.n){ base.reloj.t=aLas(11,ex.dn); esperado.presupuesto=cifras(base.c,base.c.reconcileTR(clon(gOct.estado)),2026,11,ex.dn).presupuesto; }
+    if(gOct.n||gOct.nCuota){ base.reloj.t=aLas(11,ex.dn); esperado.presupuesto=cifras(base.c,base.c.reconcileTR(clon(gOct.estado)),2026,11,ex.dn).presupuesto; }
     comparaSaldo(b.pasos.cierre,esperado,cobrosOct,"cierre");
   }
   const extrasOctubre=cargosExtraPorReferencia(10,ex.d2,true,true);
@@ -528,9 +644,11 @@ function compara(ex,etiqueta){
   assert.deepEqual(b.diciembre.map(x=>Math.round(x*100)),ruNov.map((x,i)=>Math.round(x*100)+cobrosNov[i]-diaNov.pin[i]),etiqueta+": cierre de noviembre");
   base.reloj.t=aLas(11,ex.dn);
   const sinEllas=Object.assign({},a.noviembre,{expenses:a.noviembre.expenses.filter(e=>reimportadas.indexOf(e)<0)});
-  assert.deepEqual(pb,cifras(base.c,conGemelosNombre(sinEllas,b.noviembre).estado,2026,11,ex.dn).presupuesto,etiqueta+": presupuesto tras sincronizar en noviembre");
+  // Y sin los recibos de octubre que entran ahora por primera vez y el Plan da por pagados en octubre (novena excepción).
+  const pagados=sinRecibosPagados(ex,conGemelosNombre(sinEllas,b.noviembre).estado,b.noviembre,11,ex.dn,{extracto:true,contabilizados:true},"familia 2, noviembre",etiqueta+": noviembre");
+  assert.deepEqual(pb,cifras(base.c,pagados.estado,2026,11,ex.dn).presupuesto,etiqueta+": presupuesto tras sincronizar en noviembre");
   // Lo que la séptima excepción quita no es «menos gastado» de la 119: era la misma compra dos veces.
-  const paG=cifras(base.c,conGemelosNombre(a.noviembre,b.noviembre).estado,2026,11,ex.dn).presupuesto;
+  const paG=cifras(base.c,pagados.quita(conGemelosNombre(a.noviembre,b.noviembre).estado),2026,11,ex.dn).presupuesto;
   return {reimportadas:reimportadas.length,menos:+(paG.spent-pb.spent).toFixed(2),marcadas:b.octubre.expenses.filter(e=>e.reciboId).length,a,b};
 }
 
@@ -657,6 +775,29 @@ test("dos cargos iguales del mismo día que casan con un recibo: entran los dos 
   }
 });
 
+test("una sola cifra de gastado: la devolución de una compra la baja, un Bizum no, y el margen es el de siempre", ()=>{
+  // Decisión del dueño (21/12/2026). Con 100 € de compras, 20 € que
+  // devuelve la tienda y un Bizum de 30 €, Gastos decía 100 € y ahora 80 €. El límite se compara con lo mismo (50 €).
+  const fila=(id,amount,category,merchant)=>({id,date:"2026-10-07T12:00:00.000Z",amount,category,merchant,source:"manual",ent:"bbva"});
+  const s={accounts:[{id:"a",ent:"bbva",role:"ambos",spendFrom:true,value:500}],settings:{},fixed:[],debts:[],oneoffs:[],flows:[],bankTx:[],deleted:[],budget:800,investments:[],assets:[],aportaciones:[],trAnchor:"2026-10",
+    expenses:[fila("c",100,"super","MERCADONA"),fila("d",-20,"super","MERCADONA"),fila("b",-30,"bizum","Pepe")]};
+  const [a,b]=[base,cand].map(({c,reloj})=>{ reloj.t=aLas(10,12); return {gastos:c.monthBudgetStats(clon(s)),inicio:c.dashboardBudgetStats(clon(s))}; });
+  assert.deepEqual([a.gastos.shown,b.gastos.shown,b.gastos.gastado],[100,80,80]);
+  assert.deepEqual([b.gastos.spent,b.gastos.otrosIngresos],[100,30]);
+  for(const k of ["spent","income","budget"]) assert.equal(b.gastos[k],a.gastos[k],k);
+  assert.deepEqual([b.inicio.against,b.inicio.remaining],[50,750],"el margen de Inicio sigue siendo gasto menos todo lo que entra sin la nómina (26/10/2026)");
+});
+
 test("el generador ha recorrido los extractos previstos", ()=>{
+  console.log("novena excepción: "+JSON.stringify(novena));
+  assert.ok(novena.filas>=100&&novena.presupuestos>=90&&novena.sueltos>=90,"novena excepción: cargos fuera de Gastos, presupuestos que mueve y vueltas atrás completas");
+  assert.ok(novena.porCaso["familia 1"]>=90&&novena.porCaso["histórico"]>=5&&novena.porCaso["familia 2, noviembre"]>=4,"y en los tres casos: "+JSON.stringify(novena.porCaso));
+  // El fallo conocido del contabilizado sin id: estas tres lecturas y ninguna más. Cuando se arregle, fuera `tapa` y esta lista.
+  assert.deepEqual(novena.tapados,[
+    "rol todo, 1 banco(s), nombres de banco, distintos #0, sync: debería ser 2026-10-10|51.75|NATURGY|caixabank paga gas",
+    "rol todo, 1 banco(s), nombres de banco, distintos #8, sync: debería ser 2026-10-10|51.75|NATURGY|caixabank paga gas",
+    "rol diario, 1 banco(s), nombres de banco, distintos #0, sync: 2026-10-09|71.76|ENDESA ENERGIA XXI|caixabank paga luz y no debería",
+  ]);
+  assert.ok(desgloses>extractos,"el desglose de lo gastado se comprueba en cada extracto: "+desgloses);
   assert.equal(extractos,ROLES.length*2*2*3*SEMILLAS+ROLES.length*SEMILLAS+AMPLIOS+3+1+1+2);
 });

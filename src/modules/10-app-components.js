@@ -1034,7 +1034,6 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   const ql=q.trim().toLowerCase();
   // Lo ya conectado no se repite en «Otro banco»: ya sale con ✓ en las baldosas y en la lista.
   const shown=(aspsps||[]).filter(function(a){ const n=(a.name||"").toLowerCase(); return !connected[n] && (!ql || n.indexOf(ql)>=0 || bankLabel(a.name).toLowerCase().indexOf(ql)>=0); });
-  const inp={width:"100%",padding:"12px 14px",borderRadius:12,border:"1px solid var(--line-soft)",background:"var(--sur)",color:"var(--text)",fontSize:16,boxSizing:"border-box"};
   const logoBox=function(a){
     const ent=entFromAspsp(a.name);
     if(a.logo) return React.createElement("img",{src:a.logo,alt:"",style:{width:36,height:36,borderRadius:9,objectFit:"contain",background:"#fff",flexShrink:0},onError:function(e){ e.target.style.display="none"; }});

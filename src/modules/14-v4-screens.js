@@ -467,7 +467,6 @@ function PlanBills({state, set, totals, charges, evidence, manageOpen, setManage
 /* La factura variable acredita su bruto real, pero no permite inventar la parte propia de un
    compartido: se conserva la previsión y se nombra aparte del cargo bancario. Lo usan las dos
    portadas (sencilla y v6) para que digan lo mismo. */
-function planChargeChanged(x){ return !!(x.paid&&x.paidAmount>0&&Math.abs(x.paidAmount-x.plannedBankAmount)>=0.005); }
 function planChargeAmount(x){
   const amt=eur(Math.abs(x.amount));
   return planChargeChanged(x)?React.createElement(React.Fragment,null,
@@ -661,7 +660,12 @@ function planRecibosVista(pack, proof, today, avisos, pospuesto){
   // lo previsto (auditoría 226, P2-8). La diferencia se suma a tu parte; sin cargo del banco
   // (marcado a mano) cuenta lo previsto.
   const paidTotal=Math.round(paid.reduce(function(sum,x){ return sum+Math.abs(x.amount)+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0); },0)*100)/100;
-  return {review:review, due:due, paid:paid, week:week, paidTotal:paidTotal, paidChanged:paid.some(planChargeChanged)};
+  /* Cuántos son recibos y cuántas cuotas de Deudas, contado sobre lo mismo que suma `paidTotal`. El pago final va con la
+     cuota de su deuda: es una, como en la hoja del reparto (`nCuotasPag`). */
+  const deudas=new Set();
+  paid.forEach(function(x){ if(x.kind==="debt"||x.kind==="balloon") deudas.add(x.id.slice(x.kind.length+1)); });
+  const paidRec=paid.filter(function(x){ return x.kind!=="debt"&&x.kind!=="balloon"; }).length;
+  return {review:review, due:due, paid:paid, week:week, paidTotal:paidTotal, paidRec:paidRec, paidCuotas:deudas.size, paidChanged:paid.some(planChargeChanged)};
 }
 /* En qué sección cae un recibo con el estado de después: el aviso dice dónde queda de verdad, no
    «vuelve a Pendiente» cuando cae en «Para revisar» (auditoría 9/11, P1-6). */
@@ -1278,14 +1282,14 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     !sig&&(v.paid.length>0||pausados.length>0)&&React.createElement("section",{className:"pr6-paid pr6-paid-in"+(paidOpen?" open":""),ref:paidRef,"data-testid":"plan-paid","aria-label":t("pr6_ya_pagados")},
       React.createElement("button",{type:"button",className:"pr6-paid-h","aria-expanded":paidOpen?"true":"false","aria-controls":"pr6-paid-list",
         onClick:function(){ pr6FoldDur("pr6-paid-list"); setPaidOpen(function(o){ return !o; }); }},
-        React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},
-          React.createElement("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:3,strokeLinecap:"round",strokeLinejoin:"round"},
-            React.createElement("path",{d:"M5 12.5l4.5 4.5L19 7.5"}))),
+        pr6Tic(),
         /* Una sola línea, como el prototipo: «Previsto» y el chevron la partían en dos con la letra
            del sistema al 110 % (su captura del 9/11). Lo que se cobró distinto ya lo dice su fila.
            Solo la flecha, sin «Ver»/«Ocultar»: como «Ver los 5 ⌄», y esos 52 px eran los que cortaban
            «Ya ha entra…» a 393 (auditoría de diseño 237, P1-1). */
-        React.createElement("span",{className:"pr6-paid-t"}, React.createElement("span",{className:"pr6-paid-l"}, t("pr6_ya_pagados")),React.createElement("span",{className:"pr6-n"},"· "+v.paid.length)),
+        React.createElement("span",{className:"pr6-paid-t"}, React.createElement("span",{className:"pr6-paid-l"}, t("pr6_ya_pagados")),!v.paidCuotas&&React.createElement("span",{className:"pr6-n"},"· "+v.paid.length)),
+        // Con cuotas cobradas se dice qué hay dentro (dueño, 21/12/2026), en un renglón propio: al lado del título echaba abajo el importe.
+        v.paidCuotas>0&&React.createElement("span",{className:"pr6-n pr6-paid-q"}, rptRecibosTxt(v.paidRec,v.paidCuotas)),
         React.createElement("span",{className:"pr6-paid-amt num"}, eur(v.paidTotal)),
         pr6Chev()),
       React.createElement("div",{className:"pr6-fold"+(paidOpen?" open":""),id:"pr6-paid-list"},
@@ -1304,9 +1308,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     !sig&&flowsDone.length>0&&React.createElement("section",{className:"pr6-paid pr6-paid-in"+(entOpen?" open":""),ref:entRef,"data-testid":"plan-entrado","aria-label":t("fl_ya_entrado")},
       React.createElement("button",{type:"button",className:"pr6-paid-h","aria-expanded":entOpen?"true":"false","aria-controls":"pr6-ent-list",
         onClick:function(){ pr6FoldDur("pr6-ent-list"); setEntOpen(function(o){ return !o; }); }},
-        React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},
-          React.createElement("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:3,strokeLinecap:"round",strokeLinejoin:"round"},
-            React.createElement("path",{d:"M5 12.5l4.5 4.5L19 7.5"}))),
+        pr6Tic(),
         React.createElement("span",{className:"pr6-paid-t"}, React.createElement("span",{className:"pr6-paid-l"}, t("fl_ya_entrado")),React.createElement("span",{className:"pr6-n"},"· "+flowsDone.length)),
         React.createElement("span",{className:"pr6-paid-amt num","data-testid":"plan-entrado-total"}, entTotal>0?"+"+eur(entTotal):""),
         pr6Chev()),
@@ -1422,7 +1424,7 @@ function RecibosImportSheet({items, set, showToast, onClose}){
   const swipe=useSheetSwipe(true,alCerrar);
   useBackClose(true,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const lista=useMemo(function(){ return items.slice().sort(function(a,b){ return a.day-b.day; }); },[items]);
   const [off,setOff]=useState({});
   const n=lista.filter(function(d,i){ return !off[i]; }).length;
@@ -1495,6 +1497,25 @@ function pr6Mes(ym){ const s=monthShort((ym-1)%12); return CURLANG==="en"?s:s.to
 function pr6PausaTxt(r,cur){
   // La misma regla que deja fuera de la cifra (`billsPausado`): lo atenuado es lo que no suma.
   return r&&r.kind==="fixed"&&r.item&&billsPausado(r.item,(cur-1)%12+1,Math.floor((cur-1)/12))?tf("pr6_pausado_hasta",{m:pr6Mes(Number(r.item.pausedUntil))}):"";
+}
+// Al abrirse una hoja, el lector de pantalla empieza por su título.
+function useFocoTitulo(ref){ useEffect(function(){ if(ref.current) ref.current.focus({preventScroll:true}); },[]); }
+// El tic de «Ya pagados» y de «Ya ha entrado».
+function pr6Tic(){
+  return React.createElement("span",{className:"pr6-tick","aria-hidden":"true"},
+    React.createElement("svg",{width:15,height:15,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:3,strokeLinecap:"round",strokeLinejoin:"round"},
+      React.createElement("path",{d:"M5 12.5l4.5 4.5L19 7.5"})));
+}
+function pr6Lupa(){
+  return React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
+    React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"}));
+}
+// El buscador de «¿Cuál es?», el mismo para un recibo y para lo que entra. Con la lupa, como el de Tus recibos y el
+// prototipo: sin ella parecía un campo de texto más.
+function pr6BuscaCargo(q,setQ){
+  return React.createElement("label",{className:"pr6-mg-q pr6-pick-q"}, pr6Lupa(),
+    React.createElement("input",{className:"pr6-mg-qi",type:"search",value:q,placeholder:t("pr6_buscar_cargo"),"aria-label":t("pr6_buscar_cargo"),
+      onChange:function(e){ setQ(e.target.value); }}));
 }
 function pr6Chev(){
   return React.createElement("svg",{className:"pr6-chev",width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round","aria-hidden":"true"},
@@ -1597,7 +1618,7 @@ function TeDebenSheet({state, set, totals, deben, onClose}){
   const swipe=useSheetSwipe(true,onClose,{soloVelo:true});
   useBackClose(true,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const [persona,setPersona]=useState(null);
   const y=totals.curYear, m=totals.curMonth, today=totals.today;
   const todos=deben.length>0&&deben.every(function(p){ return p.pagado; });
@@ -1659,7 +1680,7 @@ function PersonaSheet({pid, draft, mensual:draftMensual, sinBorrar, state, set, 
   const swipe=useSheetSwipe(true,onClose);
   useBackClose(true,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const y=totals.curYear, m=totals.curMonth, today=totals.today;
   const edit=pid!=null;
   const p=edit?personasDe(state).find(function(x){ return x.id===pid; })||null:null;
@@ -1769,7 +1790,7 @@ function LlegaSheet({state, set, totals, pack, onClose, ensayo}){
   const swipe=useSheetSwipe(!ensayo,onClose,{soloVelo:true});
   useBackClose(!ensayo,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const today=totals.today;
   const base=useMemo(function(){ return planRecibosBancos(totals,pack,null); },[totals,pack]);
   const conSaldo=base.filter(function(b){ return b.known; });
@@ -2130,7 +2151,7 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
   const swipe=useSheetSwipe(true,onClose);
   useBackClose(true,swipe.close);
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const y=totals.curYear, m=totals.curMonth, today=totals.today;
   const id=String(row.id).replace(/^(debt|balloon)_/,"");
   const d=(state.debts||[]).find(function(o){ return String(o.id)===id; })||null;
@@ -2214,7 +2235,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
   const [q,setQ]=useState("");
   useBackClose(paso===1,function(){ setPaso(0); });
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const y=totals.curYear, m=totals.curMonth, today=totals.today;
   const fixedId=/^fixed_/.test(String(row.id))?String(row.id).slice(6):null;
   const oneoffId=/^oneoff_/.test(String(row.id))?String(row.id).slice(7):null;
@@ -2612,12 +2633,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement("span",{className:"pr6-ficha-t"},
         React.createElement("span",{className:"serif pr6-pick-t"}, rechazo?t("pr6_con_cual"):t("pr6_cual_cargo")),
         React.createElement("span",{className:"pr6-ficha-s"}, row.name+" · "+eur(Math.abs(row.amount))))),
-    // Con la lupa, como el buscador de Tus recibos y el prototipo: sin ella parecía un campo de texto más.
-    React.createElement("label",{className:"pr6-mg-q pr6-pick-q"},
-      React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
-        React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
-      React.createElement("input",{className:"pr6-mg-qi",type:"search",value:q,placeholder:t("pr6_buscar_cargo"),"aria-label":t("pr6_buscar_cargo"),
-        onChange:function(e){ setQ(e.target.value); }})),
+    pr6BuscaCargo(q,setQ),
     !qq&&!cands.length&&recientes.length>0&&React.createElement("div",{className:"pr6-lbl"}, tf("pr6_otros_cargos",{bank:entOf(bank).label})),
     React.createElement("div",{className:"pr6-cands","data-testid":"recibo-cargos"}, lista.map(cargoRow)),
     !qq&&porConfirmar.length>0&&React.createElement("div",{className:"pr6-cands","data-testid":"recibo-cargos-pend"}, porConfirmar.map(pendRow)),
@@ -2655,7 +2671,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
   const [q,setQ]=useState("");
   useBackClose(paso===1,function(){ setPaso(0); });
   const titleRef=useRef(null), titleId=React.useId();
-  useEffect(function(){ if(titleRef.current) titleRef.current.focus({preventScroll:true}); },[]);
+  useFocoTitulo(titleRef);
   const y=totals.curYear, m=totals.curMonth, today=totals.today;
   const flowId=String(row.id).replace(/^flow_/,"");
   const f=(state.flows||[]).find(function(o){ return o&&String(o.id)===flowId; })||null;
@@ -2796,11 +2812,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
       React.createElement("span",{className:"pr6-ficha-t"},
         React.createElement("span",{className:"serif pr6-pick-t"}, t(tr?"fl_cual_tr":"fl_cual")),
         React.createElement("span",{className:"pr6-ficha-s"}, row.name+" · "+eur(target)))),
-    React.createElement("label",{className:"pr6-mg-q pr6-pick-q"},
-      React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
-        React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
-      React.createElement("input",{className:"pr6-mg-qi",type:"search",value:q,placeholder:t("pr6_buscar_cargo"),"aria-label":t("pr6_buscar_cargo"),
-        onChange:function(e){ setQ(e.target.value); }})),
+    pr6BuscaCargo(q,setQ),
     !qq&&!cands.length&&recientes.length>0&&verOtros&&React.createElement("div",{className:"pr6-lbl"}, tr?t("fl_mas"):tf("fl_otros",{bank:entOf(bank).label})),
     React.createElement("div",{className:"pr6-cands","data-testid":"flujo-movs"}, lista.map(movRow)),
     !lista.length&&React.createElement("div",{className:"pr6-empty"}, qq?tf("pr6_sin_resultados",{q:q.trim()}):tr&&recientes.length?t("fl_sin_parecidos"):tf("fl_sin_movs",{bank:entOf(bank).label})),
@@ -3206,6 +3218,27 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     return {serv:de("serv").sort(function(a,b){ return (cleanDay(a.item.day)||32)-(cleanDay(b.item.day)||32); }),
       debt:de("debt").sort(function(a,b){ return (cleanDay(a.item.day)||32)-(cleanDay(b.item.day)||32); }),once:de("prox"),"in":de("in")};
   },[open,state,cm,cy]);
+  /* El último cargo casado de cada recibo, si fue otra cifra que la prevista (bug 5, C1: p. ej. Agua 64,50
+     con 60,00 previstos y nadie lo veía). Solo se enseña: el previsto no se reescribe desde el banco,
+     que pelearía con la nube y pisaría lo que él puso (AGENTS §9). Tres meses atrás bastan: lo que no
+     se cobró en ese tiempo no tiene «último cargo» que decir. */
+  const ultCargo=React.useMemo(function(){
+    if(!open) return null;
+    const out={};
+    (state.fixed||[]).forEach(function(e){
+      if(!e||e.id==null) return;
+      for(let i=0;i<3;i++){
+        const m=(cm-1-i+12)%12+1, y=cy-(cm-1-i<0?1:0);
+        if(!occursIn(e,m,y)) continue;
+        const st=fixedEstadoMes(state,e,y,m,i===0?totals.today:31);
+        if(!st.paid) continue;
+        const prev=e.bankAmount>0?Number(e.bankAmount):occAmountIn(e,m,y), x=Math.abs(Number(st.paidAmount)||0);
+        if(x>0&&Math.abs(x-prev)>=0.5) out[e.id]={x:x,day:st.day,m:m};
+        return;
+      }
+    });
+    return out;
+  },[open,state,cm,cy,totals.today]);
   const mg=todas?(function(){
     const pasa=function(r){ return !banco||r.bank===banco; };
     const bancos=[];
@@ -3314,6 +3347,13 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     }
     return {m:cm,y:cy,day:cleanDay(e.day),amt:Number(e.amount)||0};
   };
+  const diaCobroFlujo=function(f){
+    const est=flowEstadoMes(state,f,cy,cm,totals.today);
+    if(est&&est.llego&&est.day) return est.day;
+    const ll=f.llegadas||{}, k=Object.keys(ll).map(Number).filter(function(x){ return x<=cy*12+cm; }).sort(function(a,b){ return b-a; })[0];
+    const l=k!=null&&ll[k];
+    return l?(recDay(l.date)||cleanDay(l.mano)||null):null;
+  };
   const fila=function(r){
     const e=r.item||{};
     if(r.kind==="fixed"){
@@ -3322,9 +3362,10 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
       // «Sabadell · Once a year» (auditoría 4.26.218).
       const fr=sch?pr6Lista(e.schedule.slice().sort(function(a,b){ return a.m-b.m; }).map(function(x){ return (cleanDay(x.day)||"—")+" "+lower(monthShort(x.m-1)); }))
         :(e.freq&&e.freq!=="mes"&&e.freq!=="mensual"?gbTxt((RP4_FREQS.find(function(f){ return f[0]===e.freq; })||[0,"gb_freq_y"])[1]).toLowerCase():"");
-      const pausa=pr6PausaTxt(r,cy*12+cm);
+      const pausa=pr6PausaTxt(r,cy*12+cm), uc=ultCargo&&ultCargo[e.id];
       return {d1:nx.day||"—",d2:sch||anualF?monthShort(nx.m-1):t("mg_dia"),paused:!!pausa,
-        sub:pausa||[e.category&&CAT[e.category]?pr6CatDe(catName(e.category),e.name):"",entOf(r.bank).label,fr,repartoVigente(e)?t("mg_compartido"):""].filter(Boolean).join(" · "),
+        sub:pausa||[e.category&&CAT[e.category]?pr6CatDe(catName(e.category),e.name):"",entOf(r.bank).label,fr,repartoVigente(e)?t("mg_compartido"):"",
+          uc?tf("mg_ult_cargo",{x:eur(uc.x),d:(uc.day?uc.day+" ":"")+lower(monthShort(uc.m-1))}):""].filter(Boolean).join(" · "),
         amt:amt(anual?r.anual:nx.amt,e.variable)};
     }
     if(r.kind==="debt"){
@@ -3337,8 +3378,11 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
     }
     if(r.kind==="oneoff") return {d1:cleanDay(e.day)||"—",d2:monthShort((Number(e.month)||cm)-1),
       sub:[e.category&&CAT[e.category]?pr6CatDe(catName(e.category),e.name):"",entOf(r.bank).label].filter(Boolean).join(" · "),amt:eur(Math.abs(Number(r.monthly)||0))};
-    return {d1:cleanDay(e.day)||"—",d2:t("mg_dia"),income:r.income,
-      sub:t(r.income?"fj_income_tag":"fj_transfer_tag")+" · "+entOf(r.bank).label,
+    /* La nómina de «último/primer laborable» se guarda con `when` y sin `day`: leer solo `day` la dejaba
+       en «— DÍA» (bug 5, B). Sin día ni `when`, el del último cobro que la acredita; sin nada, se dice. */
+    const dF=flowDay(e,cy,cm)||diaCobroFlujo(e);
+    return {d1:dF||"—",d2:dF?t("mg_dia"):"",income:r.income,
+      sub:(dF?"":t("mg_sin_dia")+" · ")+t(r.income?"fj_income_tag":"fj_transfer_tag")+" · "+entOf(r.bank).label,
       amt:(r.income?"+":"")+eur(Math.abs(Number(r.monthly)||0))};
   };
   const tocarFila=function(r){
@@ -3369,7 +3413,11 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
   const abrirSec=function(id){ return function(fn){ setAbiertos(function(o){ return Object.assign({},o,{[id]:fn(!!o[id])}); }); }; };
   const seccion=function(id,titulo,derecha,add){
     const rows=mg.filas[id].filter(casa);
-    if(!rows.length&&(qq||id!=="serv")) return null;
+    /* «Lo que entra» se pinta también vacía: es la única puerta de alta de la nómina, y quien no tenía
+       ningún flujo guardado (los padres) se quedaba sin sección y sin «Añadir» (bug 5, 21/12/2026). */
+    if(!rows.length&&(qq||(id!=="serv"&&id!=="in"))) return null;
+    const hueco=!rows.length&&id==="in"&&add?React.createElement("button",{type:"button",className:"pr6-empty pr6-mg-hueco","data-mg-hueco":id,
+      "data-act":add.act,onClick:add.go}, t("mg_in_vacio")):null;
     return React.createElement("section",{className:"pr6-sec pr6-mg-sec",key:id,"data-mg-sec":id,"aria-label":titulo},
       React.createElement("div",{className:"pr6-sec-h"},
         React.createElement("span",{className:"pr6-mg-st"},
@@ -3377,7 +3425,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
           React.createElement("span",{className:"pr6-mg-ss num","data-mg-sum":id}, derecha)),
         add&&React.createElement("button",{type:"button",className:"link pr6-mg-add","data-act":add.act,"aria-label":add.label,onClick:add.go}, plus,t("mg_anadir"))),
       // Buscando, todas las que casan: plegadas no se encontrarían.
-      qq?rows.map(filaEl):pr6Tres(rows,filaEl,!!abiertos[id],abrirSec(id),"mg-mas-"+id,{"data-mg-more":id}));
+      hueco||(qq?rows.map(filaEl):pr6Tres(rows,filaEl,!!abiertos[id],abrirSec(id),"mg-mas-"+id,{"data-mg-more":id})));
   };
   const porMes=function(x){ return tf(anual?"mg_por_ano":"mg_por_mes",{x:eur(x)}); };
   const secciones=[
@@ -3468,8 +3516,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
       mg.suma.debt>0&&mg.suma.serv>0&&React.createElement("span",{className:"pr6-count num","data-bills-desglose":"1"},
         tf("mg_desglose",{a:eur(mg.suma.serv),b:eur(mg.suma.debt)}))),
     React.createElement("label",{className:"pr6-mg-q"},
-      React.createElement("svg",{width:18,height:18,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round","aria-hidden":"true"},
-        React.createElement("circle",{cx:11,cy:11,r:7}),React.createElement("path",{d:"M20 20l-3.5-3.5"})),
+      pr6Lupa(),
       React.createElement("input",{type:"search",className:"pr6-mg-qi","data-bills-search":"1",value:q,placeholder:gbTxt("gb_search"),"aria-label":gbTxt("gb_search"),
         onChange:function(e){ setQ(e.target.value); }})),
     mg.bancos.length>0&&React.createElement("div",{className:"v4-chips pr6-mg-chips",role:"radiogroup","aria-label":t("mg_cuenta")},
@@ -4956,7 +5003,7 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
                sigue en el aria-label. */
             React.createElement("button",{type:"button",className:"link","data-act":"bank-add",
               "aria-label":t("v4_connect_accounts"),
-              onClick:function(){ try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){} }},
+              onClick:abrirBancos},
               t("pf_add"))
           )}),
         !sinNada&&aMano

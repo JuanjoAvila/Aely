@@ -1169,17 +1169,17 @@ Object.assign(LANG.ca,{
 });
 // Cartera sin vincular el banco.
 Object.assign(LANG.es,{
-  ac_add_manual:"Añadir cuenta manual", ac_choose_bank:"Elige tu banco", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nombre de la cuenta (opcional)",
+  ac_add_manual:"Añadir cuenta manual", ac_choose_bank:"Elige tu banco", ac_bank_have:"ya la tienes", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nombre de la cuenta (opcional)",
   ac_manual_help:"Apunta el saldo de hoy sin conectar tu banco. Podrás actualizarlo en la ficha de la cuenta.",
   ac_manual_bad:"Escribe el saldo sin separadores de miles y con dos decimales como máximo."
 });
 Object.assign(LANG.en,{
-  ac_add_manual:"Add manual account", ac_choose_bank:"Choose your bank", ac_manual_amount:"Current balance (€)", ac_manual_name:"Account name (optional)",
+  ac_add_manual:"Add manual account", ac_choose_bank:"Choose your bank", ac_bank_have:"already added", ac_manual_amount:"Current balance (€)", ac_manual_name:"Account name (optional)",
   ac_manual_help:"Enter today’s balance without connecting your bank. You can update it in the account details.",
   ac_manual_bad:"Enter the balance without thousands separators and with up to two decimal places."
 });
 Object.assign(LANG.ca,{
-  ac_add_manual:"Afegir compte manual", ac_choose_bank:"Tria el teu banc", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nom del compte (opcional)",
+  ac_add_manual:"Afegir compte manual", ac_choose_bank:"Tria el teu banc", ac_bank_have:"ja la tens", ac_manual_amount:"Saldo actual (€)", ac_manual_name:"Nom del compte (opcional)",
   ac_manual_help:"Anota el saldo d’avui sense connectar el banc. El podràs actualitzar a la fitxa del compte.",
   ac_manual_bad:"Escriu el saldo sense separadors de milers i amb dos decimals com a màxim."
 });
@@ -2144,7 +2144,7 @@ Object.assign(LANG.es,{gv5_spent_in:"gastado en {mes}", gv5_net_in:"balance de {
   gv5_more_sd:"{x} más que en {mes} a estas alturas", gv5_less_sd:"{x} menos que en {mes} a estas alturas", gv5_same_sd:"igual que en {mes} a estas alturas",
   gv5_cycle:"en tu ciclo", gv5_all:"todo el histórico",
   gv5_no_cuentan:"{x} · no cuentan", gv5_traspasos:"Traspasos", gv5_plan_open:"Abrir en Plan · {x}", gv5_end:"Hasta aquí: {d}",
-  gv5_net_sub:"gastos {g} · ingresos {i}", gv5_net_sub_ciclo:"gastos {g} · otros ingresos {i}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
+  gv5_net_sub:"entra {i} − sale {g}", gv5_net_sub_ciclo:"entran otros {i} − sale {g}", gv5_han_entrado:"Han entrado {x}", gv5_favor:"a tu favor", gv5_meses:"Meses", gv5_periodo:"Periodo", gv5_p_months:"Meses", gv5_p_range:"Rango"});
 Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {mes}",
   gv5_hasta_dia:"through day {d}", gv5_hasta:"through {d}",
   gv5_closed:"{mes} · closed", gv5_over:"{x} over", gv5_under:"{x} under",
@@ -2152,7 +2152,7 @@ Object.assign(LANG.en,{gv5_spent_in:"spent in {mes}", gv5_net_in:"balance for {m
   gv5_more_sd:"{x} more than {mes} at this point", gv5_less_sd:"{x} less than {mes} at this point", gv5_same_sd:"same as {mes} at this point",
   gv5_cycle:"in your cycle", gv5_all:"all history",
   gv5_no_cuentan:"{x} · don't count", gv5_traspasos:"Transfers", gv5_plan_open:"Open in Plan · {x}", gv5_end:"That's everything: {d}",
-  gv5_net_sub:"spent {g} · income {i}", gv5_net_sub_ciclo:"spent {g} · other income {i}", gv5_favor:"in your favour", gv5_meses:"Months", gv5_periodo:"Period", gv5_p_months:"Months", gv5_p_range:"Range"});
+  gv5_net_sub:"in {i} − out {g}", gv5_net_sub_ciclo:"other income {i} − out {g}", gv5_han_entrado:"{x} came in", gv5_favor:"in your favour", gv5_meses:"Months", gv5_periodo:"Period", gv5_p_months:"Months", gv5_p_range:"Range"});
 Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {mes}",
   gv5_hasta_dia:"fins al dia {d}", gv5_hasta:"fins al {d}",
   gv5_closed:"{mes} · tancat", gv5_over:"{x} per sobre", gv5_under:"{x} per sota",
@@ -2160,7 +2160,7 @@ Object.assign(LANG.ca,{gv5_spent_in:"gastat al {mes}", gv5_net_in:"balanç al {m
   gv5_more_sd:"{x} més que al {mes} a aquestes alçades", gv5_less_sd:"{x} menys que al {mes} a aquestes alçades", gv5_same_sd:"igual que al {mes} a aquestes alçades",
   gv5_cycle:"al teu cicle", gv5_all:"tot l'historial",
   gv5_no_cuentan:"{x} · no compten", gv5_traspasos:"Traspassos", gv5_plan_open:"Obre al Pla · {x}", gv5_end:"Fins aquí: {d}",
-  gv5_net_sub:"despeses {g} · ingressos {i}", gv5_net_sub_ciclo:"despeses {g} · altres ingressos {i}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
+  gv5_net_sub:"entra {i} − surt {g}", gv5_net_sub_ciclo:"entren altres {i} − surt {g}", gv5_han_entrado:"Han entrat {x}", gv5_favor:"a favor teu", gv5_meses:"Mesos", gv5_periodo:"Període", gv5_p_months:"Mesos", gv5_p_range:"Rang"});
 // «Es aportación a la meta X» en la ficha de un gasto y su fila gris de Metas (24/10/2026).
 Object.assign(LANG.es,{f_meta_row:"Es aportación a una meta", f_meta_hint:"Elige la meta: el cargo deja de contar como gasto y suma a lo ahorrado.",
   f_meta_quitar:"No es una aportación", f_meta_otra:"Este cargo ya cuenta en el Plan como cuota o recibo. Cada gasto lleva una sola marca.",
@@ -3485,7 +3485,8 @@ function expenseCountsBudget(e, s){
   // restándolo (mismo motivo que la cuota de deuda). Solo la marca, igual que el servidor
   // (`esAportacionAMeta`), que no sabe qué metas existen: así los dos dan la misma cifra.
   if(metaDeGasto(e)) return false;
-  return expenseCountsCash(e, s);
+  // Ni el cargo que el Plan ya cuenta en Recibos aunque la fila no lleve marca (bug 3, 21/12/2026).
+  return expenseCountsCash(e, s) && !reciboSinMarca(e, s);
 }
 /* ¿Este gasto es una aportación a una meta? → el id de la meta, o null. La marca vale sola: con
    cuota o recibo la fila es de ellos (una marca por gasto), igual que al subirla a la nube. */
@@ -3529,7 +3530,7 @@ function expenseBucket(e, s){
   if(metaDeGasto(e)) return "meta";
   if(CAT_NEUTRAS[e.category]||traspasoPropioDerivado(e,s)) return "neutra";
   if(!expenseCountsCash(e, s)) return "otrobanco";
-  return "cuenta";
+  return reciboSinMarca(e, s) ? "recibo" : "cuenta";
 }
 /* ¿ESTE CARGO ES EL DE UN RECIBO DEL PLAN? → el recibo (o puntual), o null (12/10/2026).
    LA puerta única: la usan las cifras (`expenseCountsCash`), el cajón, el anclaje del saldo, el
@@ -3552,11 +3553,22 @@ function cargoDeRecibo(e, s){
   }
   return reciboVetado(s, id, reciboNoIdentidad(e), e.id) ? null : f;
 }
+/* EL RECIBO QUE EL PLAN DA POR PAGADO CON ESTE CARGO SIN QUE LA FILA LLEVE MARCA (21/12/2026). Se deduce al
+   leer y no se guarda: con `reciboId` puesto a lo que casó solo, la ficha dejaba de ofrecer el otro recibo
+   del mismo nombre y el Plan de preguntar por el «cobró distinto», como si lo hubiera enlazado la persona.
+   Deducido, «No es este recibo» (`reciboNo`) lo devuelve a Gastos en el acto y en los dos móviles.
+   → {f, y, m, today}: el recibo y el mes que paga, o null. */
+function reciboSinMarca(e, s){
+  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e)) return null;
+  return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
+}
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si
    solo lo parece (`cargoDeReciboFirme`); "" si no es de ninguno. Texto y no objeto: va de prop
    a filas con `React.memo`. */
 function reciboEtiqueta(s, e){
-  const f=cargoDeRecibo(e, s);
+  const f=cargoDeRecibo(e, s), solo=f ? null : reciboSinMarca(e, s);
+  // Sin marca, el motor ya lo da por pagado con este cargo: es seguro solo si además lleva su nombre.
+  if(solo && solo.f.name) return tf(reciboNombreCasa(solo.f.name, e.obName!=null ? e.obName : (e.merchant||"")) ? "g_recibo_de" : "g_recibo_quiza", { name:solo.f.name });
   if(!f) return "";
   if(!f.name) return t("bp_hist_recibo");
   return tf(cargoDeReciboFirme(e, s) ? "g_recibo_de" : "g_recibo_quiza", { name:f.name });
@@ -5365,7 +5377,7 @@ Object.assign(LANG.ca,{
 Object.assign(LANG.es,{
   mg_al_ano:"SE TE VAN AL AÑO", mg_desglose:"recibos {a} + cuotas {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/año",
   mg_cuenta:"Cuenta", mg_todas:"Todas", mg_recibos:"Recibos", mg_anadir:"Añadir", mg_dia:"DÍA", mg_compartido:"compartido",
-  mg_add_recibo:"Añadir un recibo", mg_add_once:"Añadir un cargo de una sola vez", mg_add_flow:"Añadir lo que entra o lo que mueves",
+  mg_add_recibo:"Añadir un recibo", mg_add_once:"Añadir un cargo de una sola vez", mg_add_flow:"Añadir lo que entra o lo que mueves", mg_in_vacio:"Añade tu nómina para que el Plan sepa lo que entra", mg_sin_dia:"sin día fijo", mg_ult_cargo:"último cargo {x} ({d})",
   mg_una_vez:"De una sola vez", mg_no_repiten:"no se repiten", mg_mas:"{a} + {b} de {from}",
   mg_personas_sub:"con quien compartes recibos", mg_persona_sub:"{list} · {x} al mes", mg_se_descuenta:"se descuenta de {x}",
   mg_nada:"Nada con «{q}»", mg_anadir_q:"Añadir «{q}» como recibo",
@@ -5376,7 +5388,7 @@ Object.assign(LANG.es,{
 Object.assign(LANG.en,{
   mg_al_ano:"GOES OUT EVERY YEAR", mg_desglose:"bills {a} + instalments {b}", mg_por_mes:"{x}/month", mg_por_ano:"{x}/year",
   mg_cuenta:"Account", mg_todas:"All", mg_recibos:"Bills", mg_anadir:"Add", mg_dia:"DAY", mg_compartido:"shared",
-  mg_add_recibo:"Add a bill", mg_add_once:"Add a one-off charge", mg_add_flow:"Add what comes in or what you move",
+  mg_add_recibo:"Add a bill", mg_add_once:"Add a one-off charge", mg_add_flow:"Add what comes in or what you move", mg_in_vacio:"Add your paycheck so the Plan knows what comes in", mg_sin_dia:"no fixed day", mg_ult_cargo:"last charge {x} ({d})",
   mg_una_vez:"One-off", mg_no_repiten:"they don't repeat", mg_mas:"{a} + {b} from {from}",
   mg_personas_sub:"who you share bills with", mg_persona_sub:"{list} · {x} a month", mg_se_descuenta:"deducted from {x}",
   mg_nada:"Nothing matching “{q}”", mg_anadir_q:"Add “{q}” as a bill",
@@ -5387,7 +5399,7 @@ Object.assign(LANG.en,{
 Object.assign(LANG.ca,{
   mg_al_ano:"SE'T VAN A L'ANY", mg_desglose:"rebuts {a} + quotes {b}", mg_por_mes:"{x}/mes", mg_por_ano:"{x}/any",
   mg_cuenta:"Compte", mg_todas:"Tots", mg_recibos:"Rebuts", mg_anadir:"Afegir", mg_dia:"DIA", mg_compartido:"compartit",
-  mg_add_recibo:"Afegir un rebut", mg_add_once:"Afegir un càrrec d'una sola vegada", mg_add_flow:"Afegir el que entra o el que mous",
+  mg_add_recibo:"Afegir un rebut", mg_add_once:"Afegir un càrrec d'una sola vegada", mg_add_flow:"Afegir el que entra o el que mous", mg_in_vacio:"Afegeix la teva nòmina perquè el Pla sàpiga el que entra", mg_sin_dia:"sense dia fix", mg_ult_cargo:"últim càrrec {x} ({d})",
   mg_una_vez:"D'una sola vegada", mg_no_repiten:"no es repeteixen", mg_mas:"{a} + {b} de {from}",
   mg_personas_sub:"amb qui comparteixes rebuts", mg_persona_sub:"{list} · {x} al mes", mg_se_descuenta:"es descompta de {x}",
   mg_nada:"Res amb «{q}»", mg_anadir_q:"Afegir «{q}» com a rebut",
@@ -5467,6 +5479,10 @@ Object.assign(LANG.es,{
   rpt_gas:"Gastos",
   rpt_n_rec:"{n} recibos",
   rpt_n_rec_1:"1 recibo",
+  rpt_mas_cuota_1:"+1 cuota en Deudas",
+  rpt_mas_cuotas:"+{n} cuotas en Deudas",
+  rpt_sin_aportacion:"Sin aportación configurada",
+  rpt_aho_detectado:"Este mes has invertido {x}: puedes ponerlo como aportación.",
   rpt_n_cuotas:"{n} cuotas",
   rpt_n_cuotas_1:"1 cuota",
   rpt_n_ritmo:"{n} con ritmo",
@@ -5484,6 +5500,7 @@ Object.assign(LANG.es,{
   rpt_apartado:"Apartado para metas y deudas",
   rpt_limite:"Límite para gastar",
   rpt_quedan:"Quedan",
+  rpt_han_entrado:"Han entrado aparte",
   rpt_invertido:"Invertido este mes",
   rpt_traspaso:"Traspaso propio · no suma",
   rpt_ver_reparto:"Ver reparto",
@@ -5567,6 +5584,10 @@ Object.assign(LANG.en,{
   rpt_gas:"Spending",
   rpt_n_rec:"{n} bills",
   rpt_n_rec_1:"1 bill",
+  rpt_mas_cuota_1:"+1 instalment in Debts",
+  rpt_mas_cuotas:"+{n} instalments in Debts",
+  rpt_sin_aportacion:"No contribution set",
+  rpt_aho_detectado:"You invested {x} this month: you can set it as a contribution.",
   rpt_n_cuotas:"{n} instalments",
   rpt_n_cuotas_1:"1 instalment",
   rpt_n_ritmo:"{n} with a pace",
@@ -5584,6 +5605,7 @@ Object.assign(LANG.en,{
   rpt_apartado:"Set aside for goals and debts",
   rpt_limite:"Spending limit",
   rpt_quedan:"Left",
+  rpt_han_entrado:"Also came in",
   rpt_invertido:"Invested this month",
   rpt_traspaso:"Own transfer · not counted",
   rpt_ver_reparto:"See breakdown",
@@ -5667,6 +5689,10 @@ Object.assign(LANG.ca,{
   rpt_gas:"Despeses",
   rpt_n_rec:"{n} rebuts",
   rpt_n_rec_1:"1 rebut",
+  rpt_mas_cuota_1:"+1 quota a Deutes",
+  rpt_mas_cuotas:"+{n} quotes a Deutes",
+  rpt_sin_aportacion:"Sense aportació configurada",
+  rpt_aho_detectado:"Aquest mes has invertit {x}: pots posar-ho com a aportació.",
   rpt_n_cuotas:"{n} quotes",
   rpt_n_cuotas_1:"1 quota",
   rpt_n_ritmo:"{n} amb ritme",
@@ -5684,6 +5710,7 @@ Object.assign(LANG.ca,{
   rpt_apartado:"Apartat per a metes i deutes",
   rpt_limite:"Límit per gastar",
   rpt_quedan:"Queden",
+  rpt_han_entrado:"Han entrat a part",
   rpt_invertido:"Invertit aquest mes",
   rpt_traspaso:"Traspàs propi · no suma",
   rpt_ver_reparto:"Veure repartiment",

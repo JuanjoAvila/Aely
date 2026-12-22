@@ -646,7 +646,6 @@ function AmortAdvisor({state, onEdit}){
   const savedYr=(apr>0&&leftNew==null)?amt*(apr/100):null;
   const waitCost=(apr>0)?bal*r:null;
   const cashApr=(state.accounts||[]).reduce(function(mx,a){ return Math.max(mx,a.interestApr||0); },0);
-  const ranked=debts.filter(function(x){ return x.apr>0; }).sort(function(a,b){ return b.apr-a.apr; });
   // Cada lectura del simulador lleva su punto de color (ahorro = menta, espera/aviso = ocre): sin emojis, que cambian de
   // dibujo según el móvil y no casan con los iconos de la casa.
   const res=function(txt,tono){ return React.createElement("div",{className:"dbx-res-row"},React.createElement("i",{className:"rpt-dot"+(tono==="ok"?" ok":tono==="mute"?" mute":"")}),React.createElement("span",null,txt)); };
@@ -730,7 +729,6 @@ function Debts({state, set, showToast,editDayRequest,onEditDayClose,editorOnly,t
     return diaria&&diaria.ent||((state.accounts||[]).length?DEBT_BLANK.account:"sin_banco");
   };
   const total=state.debts.reduce((a,d)=>a+debtBalance(d),0);
-  const monthly=state.debts.reduce((a,d)=>a+(debtActive(d)?debtCuotaIn(d):0),0);
   const addDebt=()=>{
     // La hoja baja animada con el formulario aún vivo: un segundo toque daba otra deuda igual
     // (revisión de dinero 235, M1). Desde el primer alta hasta que se desmonta, no se vuelve a crear.
@@ -1264,7 +1262,6 @@ function SavingsPlanCard({state, set, totals, showToast}){
 
 
 function Goals({state, set, totals, showToast, abrir, tabs, onAbrirReparto}){
-  const tt=totals||{};
   const goals=state.goals||[];
   const [adding,setAdding]=useState(false);
   const [editingGoal,setEditingGoal]=useState(null);
@@ -1491,24 +1488,20 @@ function gastoRealMedio(state, nowMs){
   const meses=mesesCerradosConDatos(state, nowMs, GRM_MESES);
   const recibos=((state&&state.fixed)||[]).reduce(function(a,e){ return a+Math.round(fixedMonthlyOf(e)*100); },0);
   const debts=(state&&state.debts)||[];
-  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») ya está en el día a día, y
-     la cuota se suma aparte: contaba dos veces (1.520 en vez de 1.260, rev-metas-dinero H2). Se
-     saca del día a día lo que el motor de cuotas ya casa con una deuda, solo el mes en que esa deuda
-     tiene cuota (si no, no hay nada que se repita). */
-  const porMarcar=new Map();
-  cuotasDeDeudaPorMarcar(state).forEach(function(a){ porMarcar.set(a.e, debts.find(function(d){ return d.id===a.debtId; })); });
+  /* El cargo de una cuota que el banco trajo sin enlazar (aún en «otros») no cuenta dos veces
+     (rev-metas-dinero H2): `closedMonthBudgetStats` ya lo deja fuera del gastado (bug 3, 21/12/2026,
+     `repCuotasSinEnlazar`) y la cuota se suma aparte. Restarlo también aquí lo quitaba dos veces
+     (740 de día a día en vez de 1.000). */
   const bankEnts=expenseBankEnts(state), del=expenseDeletedSet(state), fuera={};
   const vacios=[];
   const filas=[];
   const exps=(state&&state.expenses)||[], marcas=gastosMs(exps);
   meses.forEach(function(w){
     const bruto=Math.round(((closedMonthBudgetStats(state,w.startMs,w.endMs).spent)||0)*100);
-    let diario=bruto;
+    const diario=bruto;
     exps.forEach(function(e,i){
       const ms=e&&e.date?marcas[i]:NaN;
       if(!(ms>=w.startMs&&ms<w.endMs)||!(e.amount>0)) return;
-      const d=porMarcar.get(e);
-      if(d&&grmCuotaEn(d,w.y,w.m)>0&&expenseCountsBudget(e,state)) diario-=Math.round(e.amount*100);
       /* Bancos que NO son de gasto diario: fuera, con el mismo criterio que Gastos, Presupuesto y el
          cierre de mes (`expenseCountsBudget`). Él elige qué bancos son su gasto (17/8): un banco
          «de patrimonio» mueve sobre todo traspasos, recibos y cuotas, que ya entran por su lado, y

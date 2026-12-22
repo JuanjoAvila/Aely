@@ -990,8 +990,9 @@ function categoriaNuevaDeAlta(c,cat){
     /\b(seguros?|segur|asegurador[a-z]*|poliza|polissa|mapfre|allianz|axa|pelayo|zurich|genesis|direct seguros|mutua madrilena|linea directa|reale|helvetia|catalana occidente|generali|santalucia|santa lucia|verti|insurance)\b/.test(c)) return "seguros";
   if((cat==="ocio"||cat==="compras"||cat==="otros") &&
     /\b(gym|gimnasio|gimnas|fitness|basic ?fit|synergym|crossfit|vivagym|viva gym|altafit|holmes place|go ?fit|dreamfit|mcfit|decathlon|sprinter|polideportivo|poliesportiu|club deportivo|club esportiu|piscina municipal|yoga|pilates)\b/.test(c)) return "deporte";
+  // Benetton y las otras marcas de ropa de la lista: caían en «otros» (#1107).
   if((cat==="compras"||cat==="otros") && !/\bzara home\b/.test(c) &&
-    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
+    /\b(zara|mango|primark|stradivarius|bershka|pull ?& ?bear|pull and bear|lefties|kiabi|springfield|cortefiel|massimo dutti|oysho|uniqlo|desigual|h ?& ?m|c ?& ?a|deichmann|skechers|foot locker|calzedonia|intimissimi|tezenis|womens? ?secret|benetton|sisley|pepe jeans|tommy hilfiger|jack ?& ?jones|sfera|celio|pimkie|zapateria|sabateria|zapatos|calzado|ropa|roba|boutique|clothing|shoes)\b/.test(c)) return "ropa";
   // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
   if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
   /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
@@ -1144,6 +1145,14 @@ const ENT = {
   unicaja:        { label:"Unicaja",        mono:"Un", color:"#5FA0C0" },
   cajamar:        { label:"Cajamar",        mono:"Cj", color:"#6FB08A" },
   imagin:         { label:"imagin",         mono:"im", color:"#3FC0A8" },
+  // Para el alta manual (#1128): faltaban bancos de aquí tan
+  // comunes como Ibercaja. Monograma y colores que ya usa la app, sin logo dibujado.
+  ibercaja:       { label:"Ibercaja",       mono:"Ib", color:"#5F90D0" },
+  caja_rural:     { label:"Caja Rural",     mono:"CR", color:"#6FB08A" },
+  laboral_kutxa:  { label:"Laboral Kutxa",  mono:"LK", color:"#5FB0D0" },
+  cajasur:        { label:"Cajasur",        mono:"Cs", color:"#3FB8A0" },
+  deutsche_bank:  { label:"Deutsche Bank",  mono:"DB", color:"#4B7FD6" },
+  targobank:      { label:"Targobank",      mono:"Tg", color:"#5FA0C0" },
   familia:        { label:"Familia",        mono:"Fa", color:"#E2705F" },
   // Sobre de billetes (tanda 6): nunca Open Banking, no es gasto diario.
   efectivo:       { label:"Efectivo",       mono:"€",  color:"#8FA89A" },

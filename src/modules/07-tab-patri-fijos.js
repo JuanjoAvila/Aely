@@ -108,7 +108,7 @@ function AccountSheet({open, cuenta, state, set, totals, onClose, onRemove, onSa
   const accionBanco=function(){
     if(!conectada){
       cerrar();
-      try{ window.dispatchEvent(new CustomEvent("mc-open-banks",{detail:{focus:null}})); }catch(e){}
+      abrirBancos();
       return;
     }
     if(issue&&typeof onReconnectBank==="function"){ onReconnectBank(issue.aspsp); return; }
@@ -382,7 +382,10 @@ function bancosParaAlta(s){
 function AltaCuentaManual({state,set,onClose}){
   const [ent,setEnt]=useState(""), [raw,setRaw]=useState(""), [nombre,setNombre]=useState("");
   const closer=useRef(null), guardando=useRef(false);
-  const bancos=bancosParaAlta(state).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
+  const bancos=bancosParaAlta(state);
+  // El banco que ya tiene se queda en la lista, en gris y diciendo por qué: quitarlo sin más hacía
+  // creer que la lista estaba rota (#1128: el banco que ya tenía cuenta «no salía»).
+  const lista=Object.keys(ENT).filter(entidadParaRecibos).sort(function(a,b){ return ENT[a].label.localeCompare(ENT[b].label); });
   const falta=!!ent&&bancos.indexOf(ent)<0;
   const txt=raw.trim(), saldo=Number(txt.replace(",","."));
   const valido=/^-?(?:\d+(?:[.,]\d{1,2})?|[.,]\d{1,2})$/.test(txt)&&Number.isSafeInteger(Math.round(saldo*100));
@@ -412,7 +415,8 @@ function AltaCuentaManual({state,set,onClose}){
       React.createElement("label",null,t("ap_bank"),
         React.createElement("select",{className:"af-in",value:falta?"":ent,onChange:function(e){ setEnt(e.target.value); }},
           React.createElement("option",{value:"",disabled:true},t("ac_choose_bank")),
-          bancos.map(function(k){ return React.createElement("option",{key:k,value:k},ENT[k].label); }))),
+          lista.map(function(k){ const ya=bancos.indexOf(k)<0;
+            return React.createElement("option",{key:k,value:k,disabled:ya},ya?ENT[k].label+" · "+t("ac_bank_have"):ENT[k].label); }))),
       falta&&React.createElement("div",{role:"alert"},t("plan_edit_changed")),
       React.createElement("label",null,t("ac_manual_name"),
         React.createElement("input",{className:"af-in",maxLength:60,autoComplete:"off",value:nombre,onChange:function(e){ setNombre(e.target.value); }})),
