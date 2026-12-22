@@ -272,6 +272,14 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
+  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
+     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
+  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
+  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
+  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
+  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
@@ -22184,6 +22192,37 @@ function AskHost(){
       });
     };
   },[cur]);
+  /* En iPhone y en Chrome sin APK el teclado va ENCIMA de la página: no encoge la ventana, solo
+     `visualViewport`, y «Cancelar» y «Aceptar» quedaban detrás (22/12/2026). El hueco va como relleno del
+     velo, que sigue tapando la pantalla entera. En la APK encoge la ventana y el hueco es 0. */
+  useLayoutEffect(function(){
+    const vv=window.visualViewport, sheet=sheetRef.current, velo=sheet&&sheet.parentElement;
+    if(!cur||!cur.input||!vv||!velo) return undefined;
+    let puesto=0;
+    const quita=function(){
+      velo.removeAttribute("data-kb"); velo.style.removeProperty("--ask-kb"); velo.style.removeProperty("--ask-vt");
+    };
+    const sync=function(){
+      const tapa=Math.round(window.innerHeight-(vv.height+vv.offsetTop));
+      // Menos de 80 px son barras del navegador; con la página ampliada con los dedos no se sabe qué tapa.
+      const kb=tapa>80&&Math.abs(vv.scale-1)<.05?tapa:0;
+      if(kb){
+        velo.style.setProperty("--ask-kb",kb+"px"); velo.style.setProperty("--ask-vt",Math.max(0,Math.round(vv.offsetTop))+"px");
+        velo.setAttribute("data-kb",vv.height<=520?"bajo":"1");
+      } else quita();
+      /* Safari avisa una sola vez y la hoja saltaba 300 px: ese salto se anima. Si el aviso llega por
+         pasos, cada paso ya es pequeño y otra transición encima rebota (como en la ayuda). */
+      const salto=kb-puesto; puesto=kb;
+      if(Math.abs(salto)>120&&sheet.animate&&!mcReduced())
+        sheet.animate([{transform:"translateY(calc("+salto+"px / var(--zoom,1)))"},{transform:"none"}],{duration:240,easing:"cubic-bezier(.22,.61,.36,1)"});
+    };
+    sync();
+    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync); window.addEventListener("resize",sync);
+    return function(){
+      vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); window.removeEventListener("resize",sync);
+      quita();
+    };
+  },[cur]);
   if(!cur) return React.createElement(HelpHost,null);
   return React.createElement(React.Fragment,null,
     React.createElement(HelpHost,null),
@@ -39630,7 +39669,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="21edc2d5ae6472011ccfa9d1177bee043dfd681ab22463eda394e8fee39d8b6e";
+var _rnSha="d33216d7cb95152ee416b21c053b7f8cd7812529ae610076ea77a79c3502f19c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
