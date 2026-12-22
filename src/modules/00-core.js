@@ -6183,7 +6183,31 @@ function goalSyncEqual(a,b){
   return ak.length===bk.length && ak.every(function(k){ return Object.prototype.hasOwnProperty.call(b,k) && goalSyncEqual(a[k],b[k]); });
 }
 function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringify(v)); }
-function goalSyncReserves(s){ return {rules:(s.settings||{}).reservaRules||[],log:s.reservaLog||[]}; }
+/* Asientos de la despensa (`usarDespensa`, 17-plan-reparto) en `reservaLog`.
+   Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
+   delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio. */
+function esDespensa(x){ return !!x&&typeof x.despensa==="number"&&isFinite(x.despensa); }
+/* El inicio de «Mi ciclo» puede moverse unos días (otra nómina, un cobro corregido): sigue siendo el mismo periodo. Dos
+   seguidos distan mucho más de una semana. */
+function despensaMismo(a, b){ return Math.abs(a-b)<7*864e5; }
+// El registro `log` con los asientos de la despensa de las dos partes, uno por periodo y vez.
+function despensaJunta(log, a, b){
+  const suyas=[];
+  (a||[]).concat(b||[]).filter(function(x){ return esDespensa(x)&&typeof x.id==="string"&&isFinite(x.amount); })
+    .sort(function(x,y){ return x.despensa-y.despensa||(x.id<y.id?-1:x.id>y.id?1:0); }).forEach(function(x){
+      const g=suyas.find(function(g){ return g.n===x.n&&despensaMismo(g.despensa,x.despensa); });
+      if(!g){ suyas.push(Object.assign({},x)); return; }
+      g.amount=Math.max(g.amount,x.amount);
+      // Cerrada en su periodo, no vuelve al siguiente; si no, vale la fecha más nueva (la del inicio que se movió).
+      const f=function(y){ return new Date(y.date).getTime(); };
+      if(!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):x.cerrada) g.date=x.date;
+      if(x.cerrada) g.cerrada=true;
+    });
+  return (log||[]).filter(function(x){ return !esDespensa(x); }).concat(suyas);
+}
+/* Sin los asientos de la despensa: se unen solos (`despensaJunta`) y no son de ninguna meta. Contándolos, usarla en un móvil
+   mientras el otro aparta para una meta era un conflicto y se perdía una de las dos cosas. */
+function goalSyncReserves(s){ return {rules:(s.settings||{}).reservaRules||[],log:(s.reservaLog||[]).filter(function(x){ return !esDespensa(x); })}; }
 function goalSyncSnapshot(s){
   // La copia recuperable conserva también cuentas/deudas y campos desconocidos, sin duplicar históricos.
   const prune=function(v){
@@ -6280,7 +6304,7 @@ function goalSyncReserveGoalConflict(base,local,conflicts){
 }
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
-  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves||reserves;
+  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?{rules:kept.reserves.rules,log:(kept.reserves.log||[]).filter(function(x){ return !esDespensa(x); })}:reserves;
   const newer=localNewer===undefined?(prev._savedAt||0)>(remote._savedAt||0):localNewer;
   const localReserves=goalSyncReserves(prev),localChanged=!goalSyncEqual(localReserves,baseReserves),remoteChanged=!goalSyncEqual(reserves,baseReserves);
   // Una reserva local no puede quedar aplicada si el conflicto de su meta descarta el dinero.

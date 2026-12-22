@@ -1,0 +1,13 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+const sal = path.resolve(process.argv[2]), tmp = path.resolve(process.env.RUNNER_TEMP, "cap"); fs.mkdirSync(tmp, { recursive: true });
+fs.copyFileSync(".github/nube/cap.spec.mjs", "e2e/zz-cap.spec.mjs");
+const a = spawnSync("npx", ["playwright", "test", "e2e/zz-cap.spec.mjs", "--project=chromium", "--workers=1", "--retries=0"], { env: { ...process.env, SALIDA: tmp }, encoding: "utf8" });
+fs.writeFileSync(tmp + "/cap.txt", a.stdout + a.stderr);
+fs.unlinkSync("e2e/zz-cap.spec.mjs");
+const b = spawnSync("npm", ["test"], { encoding: "utf8", maxBuffer: 1 << 28 });
+fs.writeFileSync(tmp + "/npm-test.txt", b.stdout + b.stderr);
+fs.mkdirSync(sal, { recursive: true }); fs.cpSync(tmp, sal, { recursive: true });
+console.log("capturas", a.status, "npm test", b.status);
+process.exit(a.status || b.status || 0);
