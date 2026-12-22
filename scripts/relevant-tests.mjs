@@ -679,6 +679,8 @@ export const E2E_MAP = [
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
+  // Copias automáticas (4.26.317): también van aparte; se listan, se abren y se comparan.
+  { file: "src/lazy/copias.js", specs: ["e2e/backup-restauracion.spec.mjs", "e2e/fecha-y-cifra-pintadas.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
@@ -689,6 +691,8 @@ export const E2E_MAP = [
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/ardilla-novedades.spec.mjs"] })),
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
+  // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
+  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
