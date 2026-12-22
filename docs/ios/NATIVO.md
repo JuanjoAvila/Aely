@@ -22,6 +22,8 @@
     cable y quita el límite de 60 de WebKit con una preferencia privada. **No es publicable.** De fábrica
     el límite sigue puesto; se cambia en Ajustes del sistema > Fuvy y cuenta al reabrir la app. Lleva el
     mismo identificador que la normal, así que se instala encima. Código: `Prueba120.swift`.
+    `ios-prueba120.yml` (solo esa rama) la arranca en un iPad simulado y comprueba que el límite se
+    apaga y se vuelve a poner; no mide los 120, porque el simulador va a 60.
   - `simulador`: compila para simulador, ejecuta el esquema ReceiptTests, abre la app en un iPad simulado y sube dos capturas
     (vertical y horizontal, 7 días) y `Aely-simulador.zip`.
   - `recorrido`: crea en el runner un target de pruebas de interfaz (`ios/UITests/`, que no está

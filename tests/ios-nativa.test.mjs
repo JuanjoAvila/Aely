@@ -678,5 +678,10 @@ for(const platform of ["ios","android","web"]){
   // Se mira el .ipa normal antes de subirlo.
   const revisa=workflow.indexOf('comprobar-ipa.sh "$IPA" normal'), sube=workflow.indexOf("name: aely-ios-ipa");
   assert.ok(revisa>0 && revisa<sube && sube<workflow.indexOf("FUVY_CONDICIONES"));
+  // El arranque en simulador también compila con la condición: solo en su rama y sin sacar ningún .ipa.
+  const humo=read(".github/workflows/ios-prueba120.yml");
+  assert.match(humo,/\n    branches: \['ios\/prueba-120'\]\n/);
+  assert.match(humo,/\n    if: github\.ref == 'refs\/heads\/ios\/prueba-120'\n/);
+  assert.doesNotMatch(humo,/iphoneos|\.ipa"/);
 }
 console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
