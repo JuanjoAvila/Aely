@@ -1,2 +1,4 @@
 # La guarda pre-push la ejecuta sh: con CRLF falla en Linux y en Git Bash.
 scripts/hooks/pre-push text eol=lf
+# Igual con el que corre en el Mac de Actions.
+ios/Prueba120/comprobar-ipa.sh text eol=lf
