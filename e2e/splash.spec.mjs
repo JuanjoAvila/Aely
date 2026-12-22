@@ -61,7 +61,12 @@ test("se ve de verdad: sigue en pantalla después de que React monte, y luego se
  *   · que no retrase la entrada: si la app está lista a mitad del salto, ella aterriza por encima,
  *   · y que al levantarse la cortina las cuatro pestañas estén ya montadas.
  */
-const OSCURO = "rgb(11, 20, 15)"; // #0B140F, el del arranque del sistema
+/* Fondo y palabra de cada tema (#1185, 22/12): hasta entonces era verde oscura para todos. */
+const TEMAS = {
+  green: { fondo: "rgb(11, 20, 15)", palabra: "rgb(232, 238, 236)" }, dark: { fondo: "rgb(10, 10, 12)", palabra: "rgb(236, 236, 239)" },
+  light: { fondo: "rgb(242, 246, 242)", palabra: "rgb(20, 31, 24)" }, blue: { fondo: "rgb(10, 19, 32)", palabra: "rgb(230, 238, 248)" },
+  cyber: { fondo: "rgb(10, 6, 18)", palabra: "rgb(244, 240, 255)" },
+};
 
 /** Apunta la salida fotograma a fotograma. Dónde pilla a la ardilla depende de lo que tarde en arrancar este
  *  ordenador, así que se fija: con `ms` antes de aterrizar (657), el salto se para ahí y sigue al empezar la
@@ -326,7 +331,7 @@ for (const [caso, prepara, clase] of [
   });
 }
 
-test("es oscura en todos los temas, y en claro la página no asoma blanca antes que ella", async ({ page }) => {
+test("es del color de cada tema, también antes de que haya cortina", async ({ page }) => {
   await page.addInitScript(() => { if (!localStorage.getItem("micartera_v3")) localStorage.setItem("micartera_v3", JSON.stringify({ settings: { theme: "light" } })); });
   const fondo = () => page.evaluate(() => [document.documentElement, document.body].map((n) => { const c = getComputedStyle(n); return c.backgroundColor + " " + c.backgroundImage; }));
   // Lo peor que puede pasar con una red lenta: que el navegador pinte con el HTML llegado solo hasta `<body>`.
@@ -336,19 +341,19 @@ test("es oscura en todos los temas, y en claro la página no asoma blanca antes 
   await page.goto("/");
   await expect(page.locator("#mc-load")).toHaveCount(0);
   await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
-  expect(await fondo(), "antes de la cortina").toEqual([OSCURO + " none", OSCURO + " none"]);
+  expect(await fondo(), "antes de la cortina").toEqual([TEMAS.light.fondo + " none", TEMAS.light.fondo + " none"]);
 
   await page.unroute(soloCabeza);
   await page.route("**/vendor/supabase.min.js", () => {});
   await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator("#mc-load .mcl-name")).toBeVisible();
-  for (const tema of ["green", "dark", "light", "blue", "cyber"]) {
+  for (const [tema, colores] of Object.entries(TEMAS)) {
     const visto = await page.evaluate((t) => {
       document.documentElement.setAttribute("data-theme", t);
       const color = (s, k) => getComputedStyle(document.querySelector(s))[k];
       return { fondo: color("#mc-load", "backgroundColor"), palabra: color("#mc-load .mcl-name", "fill") };
     }, tema);
-    expect(visto, "en " + tema).toEqual({ fondo: OSCURO, palabra: "rgb(232, 238, 236)" });
+    expect(visto, "en " + tema).toEqual(colores);
   }
 });
 
