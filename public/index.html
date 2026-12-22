@@ -36915,6 +36915,23 @@ function PlanMesTap({state,totals,onOpen,children}){
     "aria-label":t("rpt_ver_reparto")+(r.falta>0?". "+t("rpt_faltan")+" "+rptC(r.falta):""),onClick:onOpen},
     children);
 }
+// El título de la cifra. En catalán, «a l'octubre» con los meses que empiezan por vocal; en los otros idiomas no toca nada.
+function planQuedaTxt(m){ return tf("v4_plan_left",{month:monthLong(m-1)}).replace(/ al (?=[aeiou])/," a l'"); }
+/* Recibos sin nada apuntado: sin la tarjeta del mes no había por dónde abrir la hoja, ni llegar desde ella a Ahorro (22/12/2026).
+   Solo sale si hay sueldo o ahorro que repartir: con la app recién estrenada la pantalla se queda con su única acción. Con cargos
+   repetidos sin importar la cifra es «—»: un «0,00 €» por pagar sería mentira. */
+function PlanSueldoVacio({state,totals,month,cifra,onOpen}){
+  const r=useReparto(state,totals);
+  if(!(r.entra>0||r.ahoPlan>0)) return null;
+  return React.createElement("div",{className:"v4-card v4-card-hero pr6-sum pr6-flat rise","data-testid":"plan-summary"},
+    React.createElement("div",{className:"pr6-vista"},
+      React.createElement("div",{className:"pr6-sum-h"},
+        React.createElement("div",{className:"plan-tit"},
+          React.createElement("div",{className:"v4-micro"}, planQuedaTxt(month)),
+          RptInfo({onClick:onOpen}))),
+      React.createElement(PlanMesTap,{state:state,totals:totals,onOpen:onOpen},
+        React.createElement("div",{className:"serif num pr6-big"}, cifra))));
+}
 /* La «i» que abre «A dónde va tu sueldo», pegada al título: es LA MISMA de «Patrimonio neto» en Inicio. La propia, en
    verde y suelta a la derecha de la cifra, se veía a media pantalla y llamaba la atención (feedback 26/11). */
 function RptInfo({onClick,testid}){
@@ -39679,7 +39696,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="de3adce945a12cf4ee2fdb906536a190d03e58463cd53c4fdeb2ae180e5e8ec0";
+var _rnSha="3eea931345ca85ba63f918985dc275c6b75a7112252b5c5d33dde769d2c42a14";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -42675,7 +42692,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     React.createElement("div",{className:"pr6-vista"},
       React.createElement("div",{className:"pr6-sum-h"},
         React.createElement("div",{className:"plan-tit"},
-          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):tf("v4_plan_left",{month:monthLong(month-1)})),
+          React.createElement("div",{className:"v4-micro"}, sig?tf("pr6_se_van",{month:monthLong(sigM-1)}):planQuedaTxt(month)),
           // La hoja es del mes en curso: en la vista del siguiente no hay «i».
           !sig&&RptInfo({onClick:onAbrirReparto})),
         React.createElement("button",{type:"button",className:"pr6-mes-nav","data-testid":"plan-mes-nav",onClick:cambiarVista,
@@ -42723,6 +42740,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     };
     const bancos=Array.from(new Set(importables.map(function(d){ return entOf(d.bank).label; })));
     return React.createElement(React.Fragment,null,
+      React.createElement(PlanSueldoVacio,{state:state,totals:totals,month:month,onOpen:onAbrirReparto,cifra:importables.length?"—":eur(pack.pendingBillsTotal)}),
       tabs,
       React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"plan-onb"},
         // La flecha que da la vuelta es de «cargos que se repiten»; sin ninguno, el «+» de empezar uno.

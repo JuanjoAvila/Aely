@@ -158,6 +158,9 @@ export const E2E_MAP = [
   { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/dia-cobro-real.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-cascada.spec.mjs"] },
+  // Recibos vacío: la tarjeta que abre «A dónde va tu sueldo» (22/12/2026).
+  { file: "src/modules/14-v4-screens.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
+  { file: "src/modules/18-plan-deudas-metas.js", specs: ["e2e/plan-ahorro-sin-recibos.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/shell.html", specs: ["e2e/plan-cascada.spec.mjs"] },
   { file: "src/modules/17-plan-reparto.js", specs: ["e2e/plan-cifras-255.spec.mjs"] },
