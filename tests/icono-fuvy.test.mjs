@@ -137,7 +137,7 @@ for (const [nombre, lee, re, viejos] of [
   ["Android 12+ vuelve a poner icono", cambia(RES + "values/styles.xml", ICONO_12 + "@android:color/transparent", ICONO_12 + "@mipmap/ic_launcher_foreground"), /^styles\.xml/],
   ["Android antiguo vuelve a llevar dibujo", cambia(RES + "drawable/splash.xml", "</layer-list>", '<item><bitmap android:src="@mipmap/ic_launcher" /></item></layer-list>'), /^splash\.xml/],
   ["el arranque de otro color", cambia(RES + "values/colors.xml", '"colorPrimary">#0B140F', '"colorPrimary">#0A1310'), /^colors\.xml/],
-  ["la WebView vuelve a nacer blanca", cambia("capacitor.config.json", '"backgroundColor"', '"otra"'), /^capacitor\.config/],
+  ["la WebView vuelve a nacer blanca", cambia("capacitor.config.json", '"android": {', '"otra": {'), /^capacitor\.config/],
   ["vuelve la cartera del arranque", con(RES + "drawable-port-xxhdpi/splash.png", cuadro(9)), /drawable-port-xxhdpi\/splash\.png/],
   ["otro dibujo en el clásico", con(MIP + "xhdpi/ic_launcher.png", cuadro(96)), /no es la misma ardilla/],
   ["medida cambiada", con(MIP + "mdpi/ic_launcher_round.png", disco(MIP + "hdpi/ic_launcher_round.png")), /mide 72x72/],
