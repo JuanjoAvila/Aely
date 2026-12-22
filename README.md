@@ -120,6 +120,7 @@ mi-cartera/
 ├── scripts/beta-source-code.mjs # Guardia de funciones/datos transitivos y delimitación por sintaxis, sin dependencias
 ├── scripts/beta-sources.json # Alcances explícitos de revisión; beta-revisions.mjs genera digests/recibo
 ├── scripts/beta-archives.json # Pins nominativos para referencias históricas de sólo lectura
+├── tests/arranque-android.test.mjs · e2e/splash-temas.spec.mjs # Abrir del color del tema: la carga de la web y, desde la APK 73, la pantalla de Android; y el móvil, siempre de pie (#1185)
 ├── tests/deudas-mes-madrid.test.mjs · e2e/deudas-mes-madrid.spec.mjs # Mes mostrado en Madrid: tarjeta y asesor, LA/Tokio, tres idiomas
 ├── tests/fin04-rename-note-ack.test.mjs · e2e/fin04-rename-note-ack.spec.mjs # Nota concurrente, UUID local y ACK; candidata cliente
 ├── tests/goals-*.test.mjs # Metas: tres vías, ACK, reservas acopladas y conflictos privados (cuatro ficheros)
@@ -188,6 +189,7 @@ mi-cartera/
 │   ├── run-tests.mjs       # build + unit + Deno + E2E; tiempos por etapa en test-results/
 │   ├── jarvis-resumen.mjs  # `npm run jarvis-resumen`: gasto del mes, próximos cobros y saldos a %LOCALAPPDATA%/Aely/jarvis-resumen.json (solo lectura; .env.local con SUPABASE_SERVICE_ROLE_KEY y AELY_JARVIS_USER=<correo>)
 │   ├── ardilla.mjs         # La ardilla de la pantalla de carga web y del arranque de Android, del mismo maestro (scripts/recursos/ardilla.svg)
+│   ├── ardilla-temporadas.mjs # Lo que ella lleva puesto en cada temporada (public/ardilla-<temporada>.webp), de los dibujos de scripts/recursos/ardilla-temporadas/; usa el Chromium de Playwright
 │   ├── splash-ios.mjs      # Genera las pantallas de arranque de la PWA en iPhone (vertical) e iPad (vertical y tumbado) (public/splash-ios/), lisas en #0B140F, e imprime sus <link>
 │   └── stamp-version.mjs
 ├── tests/state-merge-3way.test.mjs · tests/sondeo-estado.test.mjs · e2e/dos-moviles-convergen.spec.mjs # Dos móviles con la misma cuenta: fusión a tres vías del estado, sondeo de la revisión y el recorrido entero

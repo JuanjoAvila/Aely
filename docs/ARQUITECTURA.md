@@ -1309,18 +1309,51 @@ sus dos capas son ficheros (`ardilla-cuerpo.webp` y `ardilla-cola.webp`) y un gu
 antes de los scripts pesados, la mueve con `Element.animate`. Solo
 `transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Sin JS o
 con «reducir movimiento» ya está puesta y quieta. En la app de iPhone la página no se ve hasta después de
-montar React: allí espera escondida y salta en el tercer fotograma desde el primer hijo de `#root`. La cortina
-no la espera: si se levanta antes, ella se va con la palabra sin saltar.
-Al levantarse la cortina la figura sale de `#mc-load`
-a `<body>`. Si va por el aire, antes de nada se pregunta a `mcArdilla.puede` (`public/ardilla.js`, que la carga
-pide aparte) si la espera su botón: con él a la vista, Inicio se enseña ya y ella aterriza por encima sin tapar
-toques. Mientras cae, `body` lleva la clase `mcl-aire`, que esconde la de su botón para que no se vean dos; no es un
-`body:has(…)` porque ese selector rehacía los estilos de la página entera con cada fila que entraba o salía. En
-el suelo se le ofrece a `mcArdilla.vuela`: da una voltereta hasta ese botón, que lleva la misma figura
+montar React: allí espera escondida y salta en el tercer fotograma desde el primer hijo de `#root`. Si la cortina
+se levanta antes de que salte, no la espera: ella se va con la palabra sin saltar.
+Si va por el aire al ir a levantarse la cortina, se pregunta a `mcArdilla.puede` (`public/ardilla.js`, que la carga
+pide aparte) si la espera su botón: con él a la vista, la carga aguanta entera, palabra incluida, hasta que ella
+aterriza (0,66 s como mucho; en la app de iPhone es lo normal, porque allí salta más tarde), y mientras tanto Inicio ya
+se puede tocar. En el suelo, la figura sale de `#mc-load` a `<body>` y se le ofrece a `mcArdilla.vuela`: da una
+voltereta hasta ese botón, que lleva la misma figura
 (`ArdillaBoton`, 16-help-assistant.js), y luego gesticula allí (`mcArdilla.vive`). Si no hay voltereta (candado,
-bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto. El fondo es el mismo
-verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
-tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
+bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto.
+
+**El color de la carga es el del tema (22/12/2026, #1185).** El script del `<head>` pone `data-theme` antes de que
+se pinte nada, y la cortina usa su `--bg`: antes era verde oscura en todos y en claro se pasaba de casi negro a
+blanco al abrir. También marca `html.mc-cargando`, que deja la página lisa, sin los brillos del tema, hasta que el
+vigilante empieza a levantar la cortina. En claro la ardilla es verde oscura: son otros dos ficheros
+(`ardilla-cuerpo-oscura.webp` y `ardilla-cola-oscura.webp`), no un filtro, que teñiría también lo que lleve puesto,
+y se aclara al llegar porque la de su botón es blanca. Si la nube trae otro tema con la carga puesta, `applyTheme`
+la cambia con `mcViste`. En la app de Android, lo que se ve antes de la web es de ese mismo color desde la APK 73:
+se lo dice `applyTheme` ([cómo](SETUP-ANDROID.md#abrir-del-color-del-tema-y-giro-de-la-pantalla-necesita-apk-73-1185)).
+En iPhone sigue siendo verde oscuro.
+
+Con «Decoración de temporada» ella lleva además el complemento de la elegida, igual en la carga, por el aire y en su
+botón. Es `.ard-comp`, dentro de `.ard-salto`: se mueve con el cuerpo sin que el motor sepa que existe. Va como fondo de
+CSS colgado de `html[data-season]`, no como `<img>`: sin temporada no hay caja ni descarga, y cambiarla en Ajustes la
+cambia al momento. El script del `<head>` pone `data-season` con la regla de `applySeason`; la carga espera ese fichero
+dentro del mismo tope que sus capas y, si no llega, sale sin él y así se queda hasta su botón. La caja del complemento
+tiene los mismos lados y los mismos pies que la del cuerpo: con otra, el navegador las redondea distinto y asoma una raya
+de fondo entre los dos. Los ocho ficheros los saca `scripts/ardilla-temporadas.mjs`, con lo que va detrás de ella ya
+recortado por su silueta, y los guarda el service worker.
+
+**Con la ardilla en el aire no entra nada pesado (22/12/2026).** Mientras vuela a su botón la app acaba de
+montarse, y justo entonces caían «Novedades», las notas, lo que se deja para un hueco libre y la respuesta de la
+nube: con la CPU ×4 la hoja salía unos 700 ms antes de que ella se posara, y si la nube tardaba se abría detrás
+de la cortina, le tapaba el botón y no había voltereta. `window.__mcVuelo` dice dónde está (sin definir con la
+cortina puesta, 1 desde que se levanta, 2 posada o sin voltereta) y `mc-posada` avisa de que ya está. En
+`00-core.js`, `mcAlPosarse` y `mcEnTierra` esperan a ese aviso; la nube y las notas se piden igual de pronto, y es
+su respuesta la que espera, también el acuse de lo que se sube: las notas llegan como texto y se leen y comprueban con ella posada, y «Novedades» sale ya
+con ellas (o a los 1,5 s, si no llegan). Sin ardilla, con «reducir movimiento» o con candado el aviso sale al irse la
+cortina; si ella no aterriza, a los 3,5 s.
+
+En ese tramo React no repinta nada, tampoco Inicio: sus tarjetas, la gráfica, el anillo y las barras de las metas son
+animaciones CSS que esperan paradas en su primer fotograma detrás de la cortina y arrancan al abrirse (`mcl-abre`, en
+shell.html); la cuenta del patrimonio y el globito, al posarse ella. La cortina se levanta en la primera vuelta del
+vigilante que llega a su hora, señal de que el hilo ya está libre (diez vueltas de espera como mucho), y no empieza a
+abrirse hasta que ella se agacha (600 ms como mucho), aunque deja pasar los toques desde el primer momento. Lo
+comprueba `e2e/ardilla-novedades.spec.mjs`.
 
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se

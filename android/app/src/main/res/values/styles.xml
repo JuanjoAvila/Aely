@@ -54,4 +54,28 @@
              siendo la animación propia del selector de apps de MIUI/HyperOS, ajena a esta app. -->
         <item name="android:windowDisablePreview">true</item>
     </style>
+
+    <!-- La app abre del color de su tema (#1185, 22/12/2026). El de arriba es el verde; los demás solo
+         cambian el fondo, y MainActivity le dice a Android 12+ cuál toca la próxima vez.
+         ⚠ NO RENOMBRARLOS: Android guarda el NOMBRE del elegido y lo busca en la APK que haya
+         entonces. Con otro nombre, quien actualice abriría en verde. -->
+    <style name="AppTheme.NoActionBarLaunch.Oscuro">
+        <item name="android:background">@color/arranque_oscuro</item>
+        <item name="windowSplashScreenBackground">@color/arranque_oscuro</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunch.Azul">
+        <item name="android:background">@color/arranque_azul</item>
+        <item name="windowSplashScreenBackground">@color/arranque_azul</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunch.Cyber">
+        <item name="android:background">@color/arranque_cyber</item>
+        <item name="windowSplashScreenBackground">@color/arranque_cyber</item>
+    </style>
+    <style name="AppTheme.NoActionBarLaunch.Claro">
+        <item name="android:background">@color/arranque_claro</item>
+        <item name="windowSplashScreenBackground">@color/arranque_claro</item>
+        <!-- La hora y la batería, oscuras: en blanco no se leen sobre este fondo. -->
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
 </resources>
