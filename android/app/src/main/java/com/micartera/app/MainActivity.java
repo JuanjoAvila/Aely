@@ -2,7 +2,10 @@ package com.micartera.app;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -13,6 +16,7 @@ import android.window.OnBackAnimationCallback;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
 
+import androidx.core.content.ContextCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -21,6 +25,7 @@ import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     private Object edgeBackCallback;
+    private LaunchTheme tema = LaunchTheme.VERDE;
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
@@ -37,6 +42,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(DegiroPlugin.class);          // DEGIRO: login nativo + keepalive (pieza 7)
         registerPlugin(AelyHapticsPlugin.class);     // UX16: ajuste táctil del sistema
         super.onCreate(savedInstanceState);
+        ponOrientacion();
         /* La barra fina que Android dibuja en el borde pertenece a la WebView, no a los scrollers
            CSS: `scrollbar-width:none` y `::-webkit-scrollbar` ya estaban aplicados a toda la app
            y aun así seguía visible en cada pantalla (feedback real 2026-09-23). Desactivar solo
@@ -90,12 +96,9 @@ public class MainActivity extends BridgeActivity {
                 | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
-            WindowInsetsControllerCompat ctrl = WindowCompat.getInsetsController(w, decor);
-            if (ctrl != null) {
-                ctrl.setAppearanceLightStatusBars(false);
-                ctrl.setAppearanceLightNavigationBars(false);
-            }
         } catch (Exception ignored) {}
+        tema = LaunchTheme.de(getSharedPreferences("micartera_tema", Context.MODE_PRIVATE).getString("tema", null));
+        pintaTema();
         stashGoto(getIntent());                      // punto 5: la app se ABRIÓ tocando una noti de gasto
         // Chequeo OTA/APK en background (app cerrada) — sin esto la noti solo salta al abrir.
         OtaCheckScheduler.ensure(this);
@@ -104,6 +107,61 @@ public class MainActivity extends BridgeActivity {
         // Keepalive de Trade Republic con la app cerrada (pieza 3, 01/12/2026). Solo si TR está conectado.
         TrKeepaliveScheduler.ensure(this);
         DegiroKeepaliveWorker.ensure(this);
+    }
+
+    /* Aquí y no en onCreate: Android busca la actividad por su token y, si aún no la tiene apuntada,
+       se calla y no guarda nada. */
+    @Override
+    protected void onPostCreate(Bundle savedInstanceState) {
+        super.onPostCreate(savedInstanceState);
+        avisaArranque();
+    }
+
+    /* El tema que acaba de aplicar la web (#1185). Lo dice en cada arranque, así que casi siempre es
+       el que ya está puesto. */
+    void ponTema(String id) {
+        LaunchTheme nuevo = LaunchTheme.de(id);
+        if (nuevo == tema) return;
+        tema = nuevo;
+        getSharedPreferences("micartera_tema", Context.MODE_PRIVATE).edit().putString("tema", tema.id).apply();
+        pintaTema();
+        avisaArranque();
+    }
+
+    /* Entre el arranque de Android y el primer dibujo de la web se ve la WebView vacía y, detrás, la
+       ventana. Capacitor pone la primera siempre en verde y la segunda sale del modo claro u oscuro
+       del móvil: las dos, del color del tema. */
+    private void pintaTema() {
+        try {
+            int color = ContextCompat.getColor(this, tema.color);
+            getWindow().setBackgroundDrawable(new ColorDrawable(color));
+            if (getBridge() != null && getBridge().getWebView() != null) getBridge().getWebView().setBackgroundColor(color);
+            WindowInsetsControllerCompat barras = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+            barras.setAppearanceLightStatusBars(tema.claro);
+            barras.setAppearanceLightNavigationBars(tema.claro);
+        } catch (Exception ignored) {}
+    }
+
+    /* Con qué estilo abre Android 12+ la PRÓXIMA vez. Se repite en cada arranque porque lo guarda el
+       sistema, no la app: si lo pierde, se arregla solo. */
+    private void avisaArranque() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return;
+        try { getSplashScreen().setSplashScreenTheme(tema.estilo); } catch (Exception ignored) {}
+    }
+
+    /* Orden del 22/12/2026: el móvil no gira y la tableta sí. El manifiesto bloquea a todos y aquí se
+       suelta la tableta. */
+    private void ponOrientacion() {
+        boolean partida = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode();
+        setRequestedOrientation(ScreenRotation.soloVertical(getResources().getConfiguration().smallestScreenWidthDp, partida)
+                ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+    }
+
+    // Un plegable pasa de móvil a tableta (y al revés) sin volver a abrir la app.
+    @Override
+    public void onConfigurationChanged(Configuration nueva) {
+        super.onConfigurationChanged(nueva);
+        ponOrientacion();
     }
 
     @Override
