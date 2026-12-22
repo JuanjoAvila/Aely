@@ -277,14 +277,11 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
     React.createElement(NetWorthInfoSheet,{open:info,rows:infoRows,onClose:function(){ setInfo(false); }})
   );
 }
-/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad (`despensaOferta`), la ardilla ofrece
-   lo guardado debajo de la tarjeta del mes. El dinero se guarda al tocar; la animación (public/despensa.js) va después y aparte:
-   sin ella —sin red la primera vez, o si falla— la franja funciona igual. */
+/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad, la ardilla ofrece lo guardado
+   debajo de la tarjeta del mes. */
 function despensaPartes(clave,trozos){
   return t(clave).split(/(\{\w+\})/).map(function(p,i){ const k=p.slice(1,-1); return trozos[k]?React.createElement(React.Fragment,{key:i},trozos[k]):p; });
 }
-// Sin céntimos cuando no los hay; al contar se fijan, para que no aparezcan y desaparezcan.
-function despensaTexto(c,centimos){ return centimos?eur(Math.abs(c)/100):cycleMoney(Math.abs(c)/100); }
 /* El trozo del anillo que pone la despensa, al final de lo gastado y separado por el mismo hueco a los dos lados. Nunca menos de
    6,4: con menos se veía un punto. Sin sitio, no se pinta. */
 function despensaArco(pct,parte){
@@ -294,54 +291,15 @@ function despensaArco(pct,parte){
 /* El límite partido en lo suyo y lo de la despensa. Bajado luego por debajo de lo añadido no hay partes que enseñar: salía
    «-50 € + 80 € de la despensa». */
 function despensaLinea(limite, despensa){ const b=+(limite-despensa).toFixed(2); return despensa>0&&b>0?{b:b,x:despensa}:null; }
-function Despensa({state, set, agotado, hoy}){
-  const of=useMemo(function(){ return agotado?despensaOferta(state,Date.now()):null; },[agotado,hoy].concat(RPT_DEPS_REPARTO(state)));
-  const [hecho,setHecho]=useState(null), [avisa,setAvisa]=useState(false);
-  const ard=useRef(null), tocada=useRef(null), mueve=useRef(null), id=of&&of.id;
+// La franja, la cuenta de la oferta y la animación bajan juntas (public/despensa.js) y solo con el límite agotado: el index va
+// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando.
+function DespensaPuerta(p){
+  const [esta,setEsta]=useState(!!window.mcDespensa);
   useEffect(function(){
-    if(!id) return undefined;
-    let vivo=true;
-    trozoCarga("despensa.js","mcDespensa").then(function(){ if(vivo) mcDespensa.pinta(ard.current); },function(){});
-    return function(){ vivo=false; };
-  },[id]);
-  useLayoutEffect(function(){ if(hecho&&mueve.current) mueve.current.arranca(); },[hecho]);
-  useEffect(function(){
-    if(!hecho) return undefined;
-    const sale=setTimeout(function(){ setAvisa(true); },hecho.aviso), quita=setTimeout(function(){ setHecho(null); },hecho.aviso+5000);
-    return function(){ clearTimeout(sale); clearTimeout(quita); setAvisa(false); };
-  },[hecho]);
-  useEffect(function(){ return function(){ if(mueve.current) mueve.current.corta(); }; },[]);
-  const usar=function(){
-    // El segundo toque llega antes que la pantalla nueva: se cierra aquí y no solo en la cuenta.
-    if(!of||tocada.current===of.id) return;
-    const o={n:of.n,inicio:of.inicio,c:of.c,ms:Date.now()}, c=despensaMetido(usarDespensa(state,o),o);
-    if(!(c>0)) return;
-    tocada.current=of.id;
-    if(mueve.current) mueve.current.corta();
-    mueve.current=null;
-    // Lo que se ve no puede parar lo que se guarda.
-    try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(ard.current.closest(".v42-cycle-section"),{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
-    set(function(s){ return usarDespensa(s,o); });
-    setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
-  };
-  const deshacer=function(){
-    if(mueve.current) mueve.current.corta();
-    const h=hecho; setHecho(null);
-    set(function(s){ return deshacerDespensa(s,h); });
-  };
-  // Lo que de verdad quedó puesto, y no lo que se iba a poner: si entre medias llega un recibo, el aviso anunciaba de más.
-  const puesto=hecho?despensaMetido(state,hecho):0;
-  return React.createElement(React.Fragment,null,
-    of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},
-      React.createElement("div",{className:"desp-t"}, despensaPartes("desp_t",{x:React.createElement("b",null,despensaTexto(of.c))})),
-      React.createElement("div",{className:"desp-s"}, t("desp_s")),
-      React.createElement("button",{type:"button",className:"btn btn-primary",onClick:usar}, t("desp_usar")),
-      React.createElement("span",{className:"ard","aria-hidden":true,ref:ard})),
-    puesto>0&&avisa&&ReactDOM.createPortal(React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"despensa-deshacer"},
-      React.createElement("span",null, tf("desp_hecho",{x:despensaTexto(puesto)})),
-      React.createElement("button",{type:"button",onClick:deshacer}, t("f_undo"))),document.body));
+    if(!esta&&p.agotado) trozoCarga("despensa.js","mcDespensa").then(function(){ setEsta(true); },function(){});
+  },[esta,p.agotado]);
+  return esta?React.createElement(Despensa,p):null;
 }
-
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
@@ -538,7 +496,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // «llevo 912 € gastados de 1.000» (auditoría 14/11/2026).
   const amountOf=tf(over?"v42_cycle_excess_of":"v42_cycle_of",{x:cycleMoney(budAmt)});
   // Con algo de la despensa, la tarjeta dice de dónde sale: lo que queda y, debajo, el límite de siempre más lo añadido.
-  const despLin=despensaLinea(budAmt,bud.despensa), despOn=!!despLin, arco=despOn?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100;
+  const despLin=despensaLinea(budAmt,bud.despensa), arco=despLin?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100;
   /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce el
      movimiento. Para no gastarla detrás de la cortina, la pausa el CSS (`mcl-abre`, shell.html). */
   const monthName=monthLong(new Date().getMonth());
@@ -630,7 +588,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
-      React.createElement("div",{className:"v4-card desp"},
+      // La franja de la despensa va dentro de la tarjeta: el relleno lo pone cada parte.
+      React.createElement("div",{className:"v4-card desp",style:{padding:0,overflow:"hidden"}},
       React.createElement("div",{className:"v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
         "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+amountOf+
           (dailyMoney!=null?". "+tf("v42_cycle_daily",{x:dailyMoney})+" "+tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}):""),
@@ -647,17 +606,17 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           React.createElement("div",{className:"v42-cycle-percent num"},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
         React.createElement("div",{className:"v4-budget-txt"},
           React.createElement("div",{className:"ph v42-cycle-amount"},
-            despOn&&!over&&React.createElement("span",{key:"q",className:"v42-cycle-of"},t("v42_remaining")),
-            React.createElement("span",{key:"n",className:"serif num",style:{color:"var(--text)"}},amountTxt),
-            (!despOn||over)&&React.createElement("span",{key:"l",className:"v42-cycle-of"},amountOf)),
-          despOn?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},
+            despLin&&!over&&React.createElement("span",{className:"v42-cycle-of"},t("v42_remaining")),
+            React.createElement("span",{className:"serif num",style:{color:"var(--text)"}},amountTxt),
+            (!despLin||over)&&React.createElement("span",{className:"v42-cycle-of"},amountOf)),
+          despLin?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},
             despensaPartes("desp_linea",{b:cycleMoney(despLin.b),x:React.createElement("b",{style:{color:"var(--bellota)"}},cycleMoney(despLin.x))}))
           :dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
             React.createElement("b",null,tf("v42_cycle_daily",{x:dailyMoney})),
             " ",tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}))
         )
       ),
-      React.createElement(Despensa,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
+      React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
     React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,apartado:bud.apartado,despensa:bud.despensa,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){

@@ -1134,14 +1134,6 @@
   .v42-net-ranges button:before{content:"";position:absolute;inset:-9px 0;}
   .v42-net-ranges button[aria-pressed="true"]{background:color-mix(in srgb,var(--mint) 14%,transparent);color:var(--mint);}
   .v42-cycle-section{margin-top:22px;position:relative;}
-  /* La despensa: la franja va dentro de la tarjeta del mes, que por eso ya no lleva relleno propio. */
-  .v4-card.desp{padding:0;overflow:hidden;}
-  .desp-franja{position:relative;padding:14px 16px 16px;border-top:1px solid color-mix(in srgb,var(--bellota) 30%,transparent);background:color-mix(in srgb,var(--bellota) 9%,transparent);}
-  .desp-t{font-size:16px;font-weight:700;line-height:1.35;color:var(--text);}
-  .desp-t b{color:var(--bellota);font-weight:800;white-space:nowrap;}
-  .desp-s{font-size:12.5px;line-height:1.4;color:var(--muted);margin:3px 118px 0 0;}
-  .desp-franja .btn{width:auto;margin-top:12px;height:44px;padding:0 18px;}
-  .desp-franja .ard{position:absolute;right:6px;bottom:-6.5px;width:108px;height:108px;}
   .desp-arco{animation:v4fade .3s calc(var(--v42-cycle-ms,1.1s) + .1s) both;}
   .v42-cycle-head{display:flex;align-items:center;justify-content:space-between;margin:0 2px 10px;font-size:14px;font-weight:700;}
   /* 48 px de dedo en CSS como `.v4-section-h button.link` (44 de pantalla con «Normal»); el margen
@@ -10865,28 +10857,29 @@ function goalSyncCopy(v){ return v===undefined?undefined:JSON.parse(JSON.stringi
    Un asiento solo puede BAJAR: deshacer lo deja a 0 y no se borra. Por eso dos móviles se unen sin preguntar quién va
    delante: gana el importe menor, y lo deshecho en uno no lo resucita el que aún no lo vio.
    `n` es la vez que se usa en el periodo y `v` cuántas se ha vuelto a usar esa misma vez tras deshacerla. */
-function esDespensa(x){ return !!x&&typeof x.despensa==="number"&&isFinite(x.despensa); }
+function esDespensa(x){ return !!x&&Number.isFinite(x.despensa); }
 // Los que son un toque; los que llevan `de` los escribe `despensaCon`.
 function despensaToques(log){ return (log||[]).filter(function(x){ return esDespensa(x)&&!x.de&&typeof x.id==="string"&&isFinite(x.amount); }); }
+function despensaMs(x){ return Date.parse(x.date); }
 function despensaMes(ms){ return madridYmdParts(ms).ym; }
 /* El inicio de «Mi ciclo» puede moverse (otra nómina, un cobro corregido) y sigue siendo el mismo periodo: hasta lo que separa a
    las nóminas de un grupo. El medio día de más es por el cambio de hora: con uno entero, dos ciclos a 11 días justos eran uno. */
 function despensaMismo(a, b){ return Math.abs(a-b)<(NOMINAS_VENTANA_DIAS+0.5)*864e5; }
 // ¿Se hizo uno sabiendo ya del otro? Entonces son dos toques, tengan el número que tengan.
-function despensaVisto(a, b){ return (a.vio||[]).indexOf(b.id)>=0||(b.vio||[]).indexOf(a.id)>=0; }
+function despensaVisto(a, b){ return (a.vio||[]).includes(b.id)||(b.vio||[]).includes(a.id); }
 /* ¿Es el mismo toque, anotado en dos móviles? La misma vez, sin haberse visto, y el más antiguo cae en el periodo del más nuevo:
    de haberlo conocido llevaría el número siguiente. Así da igual que uno esté en «mes» y el otro en «Mi ciclo». Antes de ese
    inicio son dos toques, salvo que el inicio sea el mismo movido unos días. */
 function despensaPar(a, b){
   if(a.id===b.id) return true;
   if(a.n!==b.n||despensaVisto(a,b)) return false;
-  const ta=new Date(a.date).getTime(), tb=new Date(b.date).getTime();
+  const ta=despensaMs(a), tb=despensaMs(b);
   return Math.min(ta,tb)>=(ta<=tb?b:a).despensa||!!a.ciclo===!!b.ciclo&&despensaMismo(a.despensa,b.despensa);
 }
 function despensaUne(g, x){
   const vg=g.v||1, vx=x.v||1, queda=vx>vg?x:g, extra={};
   // En orden: los dos móviles tienen que escribir lo mismo.
-  const vio=(g.vio||[]).concat(x.vio||[]).filter(function(i,k,l){ return l.indexOf(i)===k; }).sort();
+  const vio=Array.from(new Set((g.vio||[]).concat(x.vio||[]))).sort();
   if(vio.length) extra.vio=vio;
   /* Vuelta a usar tras deshacerla, manda la última. Pero si en el otro móvil la anterior seguía puesta con menos, no la pasa:
      ese móvil pudo contar con el resto para otra vez. */
@@ -10894,7 +10887,7 @@ function despensaUne(g, x){
     const baja=queda===g?x:g;
     return Object.assign({},queda,extra,baja.amount<0?{amount:Math.max(queda.amount,baja.amount)}:null);
   }
-  const f=function(y){ return new Date(y.date).getTime(); }, mg=despensaMes(f(g)), mx=despensaMes(f(x));
+  const f=despensaMs, mg=despensaMes(f(g)), mx=despensaMes(f(x));
   // En el mes del primero. Dentro de él, cerrada en su periodo no vuelve al siguiente; si no, la fecha del inicio que se movió.
   const suya=mg!==mx?mx<mg:!!x.cerrada===!!g.cerrada?(x.cerrada?f(x)<f(g):f(x)>f(g)):!!x.cerrada;
   extra.amount=Math.max(g.amount,x.amount);
@@ -10911,7 +10904,7 @@ function despensaCon(log){
     let hay=Math.round(-x.amount*100);
     Object.keys(x.q||{}).sort().forEach(function(mes){
       const c=Math.min(hay,x.q[mes]);
-      if(!(c>0)||mes<=despensaMes(new Date(x.date).getTime())) return;
+      if(!(c>0)||mes<=despensaMes(despensaMs(x))) return;
       hay-=c;
       out.push({id:x.id+"|"+mes,amount:c/100,date:new Date(inicioDeMesMs(Date.parse(mes+"-15T12:00:00Z"))).toISOString(),despensa:x.despensa,de:x.id});
     });
@@ -10920,7 +10913,7 @@ function despensaCon(log){
 }
 // El registro `log` con los asientos de la despensa de las dos partes, uno por toque.
 function despensaJunta(log, a, b){
-  const suyas=[], f=function(x){ return new Date(x.date).getTime(); };
+  const suyas=[], f=despensaMs;
   despensaToques((a||[]).concat(b||[])).sort(function(x,y){ return f(x)-f(y)||x.despensa-y.despensa||(x.id<y.id?-1:x.id>y.id?1:0); }).forEach(function(x){
     let i=suyas.findIndex(function(g){ return g.id===x.id; });
     if(i<0) i=suyas.findIndex(function(g){ return despensaPar(g,x); });
@@ -11027,7 +11020,7 @@ function goalSyncReserveGoalConflict(base,local,conflicts){
 }
 function goalSyncPull(prev,remote,owner,revision,dropLocal,localNewer){
   const kept=!dropLocal && prev._goalSync && prev._goalSync.owner===owner?prev._goalSync:null;
-  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?{rules:kept.reserves.rules,log:(kept.reserves.log||[]).filter(function(x){ return !esDespensa(x); })}:reserves;
+  const reserves=goalSyncReserves(remote),baseReserves=kept&&kept.reserves?goalSyncReserves({settings:{reservaRules:kept.reserves.rules},reservaLog:kept.reserves.log}):reserves;
   const newer=localNewer===undefined?(prev._savedAt||0)>(remote._savedAt||0):localNewer;
   const localReserves=goalSyncReserves(prev),localChanged=!goalSyncEqual(localReserves,baseReserves),remoteChanged=!goalSyncEqual(reserves,baseReserves);
   // Una reserva local no puede quedar aplicada si el conflicto de su meta descarta el dinero.
@@ -17814,14 +17807,11 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
     React.createElement(NetWorthInfoSheet,{open:info,rows:infoRows,onClose:function(){ setInfo(false); }})
   );
 }
-/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad (`despensaOferta`), la ardilla ofrece
-   lo guardado debajo de la tarjeta del mes. El dinero se guarda al tocar; la animación (public/despensa.js) va después y aparte:
-   sin ella —sin red la primera vez, o si falla— la franja funciona igual. */
+/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad, la ardilla ofrece lo guardado
+   debajo de la tarjeta del mes. */
 function despensaPartes(clave,trozos){
   return t(clave).split(/(\{\w+\})/).map(function(p,i){ const k=p.slice(1,-1); return trozos[k]?React.createElement(React.Fragment,{key:i},trozos[k]):p; });
 }
-// Sin céntimos cuando no los hay; al contar se fijan, para que no aparezcan y desaparezcan.
-function despensaTexto(c,centimos){ return centimos?eur(Math.abs(c)/100):cycleMoney(Math.abs(c)/100); }
 /* El trozo del anillo que pone la despensa, al final de lo gastado y separado por el mismo hueco a los dos lados. Nunca menos de
    6,4: con menos se veía un punto. Sin sitio, no se pinta. */
 function despensaArco(pct,parte){
@@ -17831,54 +17821,15 @@ function despensaArco(pct,parte){
 /* El límite partido en lo suyo y lo de la despensa. Bajado luego por debajo de lo añadido no hay partes que enseñar: salía
    «-50 € + 80 € de la despensa». */
 function despensaLinea(limite, despensa){ const b=+(limite-despensa).toFixed(2); return despensa>0&&b>0?{b:b,x:despensa}:null; }
-function Despensa({state, set, agotado, hoy}){
-  const of=useMemo(function(){ return agotado?despensaOferta(state,Date.now()):null; },[agotado,hoy].concat(RPT_DEPS_REPARTO(state)));
-  const [hecho,setHecho]=useState(null), [avisa,setAvisa]=useState(false);
-  const ard=useRef(null), tocada=useRef(null), mueve=useRef(null), id=of&&of.id;
+// La franja, la cuenta de la oferta y la animación bajan juntas (public/despensa.js) y solo con el límite agotado: el index va
+// justo de peso. Si no llegan, no se ofrece nada y lo ya añadido sigue contando.
+function DespensaPuerta(p){
+  const [esta,setEsta]=useState(!!window.mcDespensa);
   useEffect(function(){
-    if(!id) return undefined;
-    let vivo=true;
-    trozoCarga("despensa.js","mcDespensa").then(function(){ if(vivo) mcDespensa.pinta(ard.current); },function(){});
-    return function(){ vivo=false; };
-  },[id]);
-  useLayoutEffect(function(){ if(hecho&&mueve.current) mueve.current.arranca(); },[hecho]);
-  useEffect(function(){
-    if(!hecho) return undefined;
-    const sale=setTimeout(function(){ setAvisa(true); },hecho.aviso), quita=setTimeout(function(){ setHecho(null); },hecho.aviso+5000);
-    return function(){ clearTimeout(sale); clearTimeout(quita); setAvisa(false); };
-  },[hecho]);
-  useEffect(function(){ return function(){ if(mueve.current) mueve.current.corta(); }; },[]);
-  const usar=function(){
-    // El segundo toque llega antes que la pantalla nueva: se cierra aquí y no solo en la cuenta.
-    if(!of||tocada.current===of.id) return;
-    const o={n:of.n,inicio:of.inicio,c:of.c,ms:Date.now()}, c=despensaMetido(usarDespensa(state,o),o);
-    if(!(c>0)) return;
-    tocada.current=of.id;
-    if(mueve.current) mueve.current.corta();
-    mueve.current=null;
-    // Lo que se ve no puede parar lo que se guarda.
-    try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(ard.current.closest(".v42-cycle-section"),{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
-    set(function(s){ return usarDespensa(s,o); });
-    setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
-  };
-  const deshacer=function(){
-    if(mueve.current) mueve.current.corta();
-    const h=hecho; setHecho(null);
-    set(function(s){ return deshacerDespensa(s,h); });
-  };
-  // Lo que de verdad quedó puesto, y no lo que se iba a poner: si entre medias llega un recibo, el aviso anunciaba de más.
-  const puesto=hecho?despensaMetido(state,hecho):0;
-  return React.createElement(React.Fragment,null,
-    of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},
-      React.createElement("div",{className:"desp-t"}, despensaPartes("desp_t",{x:React.createElement("b",null,despensaTexto(of.c))})),
-      React.createElement("div",{className:"desp-s"}, t("desp_s")),
-      React.createElement("button",{type:"button",className:"btn btn-primary",onClick:usar}, t("desp_usar")),
-      React.createElement("span",{className:"ard","aria-hidden":true,ref:ard})),
-    puesto>0&&avisa&&ReactDOM.createPortal(React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"despensa-deshacer"},
-      React.createElement("span",null, tf("desp_hecho",{x:despensaTexto(puesto)})),
-      React.createElement("button",{type:"button",onClick:deshacer}, t("f_undo"))),document.body));
+    if(!esta&&p.agotado) trozoCarga("despensa.js","mcDespensa").then(function(){ setEsta(true); },function(){});
+  },[esta,p.agotado]);
+  return esta?React.createElement(Despensa,p):null;
 }
-
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
@@ -18075,7 +18026,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // «llevo 912 € gastados de 1.000» (auditoría 14/11/2026).
   const amountOf=tf(over?"v42_cycle_excess_of":"v42_cycle_of",{x:cycleMoney(budAmt)});
   // Con algo de la despensa, la tarjeta dice de dónde sale: lo que queda y, debajo, el límite de siempre más lo añadido.
-  const despLin=despensaLinea(budAmt,bud.despensa), despOn=!!despLin, arco=despOn?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100;
+  const despLin=despensaLinea(budAmt,bud.despensa), arco=despLin?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100;
   /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce el
      movimiento. Para no gastarla detrás de la cortina, la pausa el CSS (`mcl-abre`, shell.html). */
   const monthName=monthLong(new Date().getMonth());
@@ -18167,7 +18118,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
-      React.createElement("div",{className:"v4-card desp"},
+      // La franja de la despensa va dentro de la tarjeta: el relleno lo pone cada parte.
+      React.createElement("div",{className:"v4-card desp",style:{padding:0,overflow:"hidden"}},
       React.createElement("div",{className:"v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
         "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+amountOf+
           (dailyMoney!=null?". "+tf("v42_cycle_daily",{x:dailyMoney})+" "+tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}):""),
@@ -18184,17 +18136,17 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           React.createElement("div",{className:"v42-cycle-percent num"},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
         React.createElement("div",{className:"v4-budget-txt"},
           React.createElement("div",{className:"ph v42-cycle-amount"},
-            despOn&&!over&&React.createElement("span",{key:"q",className:"v42-cycle-of"},t("v42_remaining")),
-            React.createElement("span",{key:"n",className:"serif num",style:{color:"var(--text)"}},amountTxt),
-            (!despOn||over)&&React.createElement("span",{key:"l",className:"v42-cycle-of"},amountOf)),
-          despOn?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},
+            despLin&&!over&&React.createElement("span",{className:"v42-cycle-of"},t("v42_remaining")),
+            React.createElement("span",{className:"serif num",style:{color:"var(--text)"}},amountTxt),
+            (!despLin||over)&&React.createElement("span",{className:"v42-cycle-of"},amountOf)),
+          despLin?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},
             despensaPartes("desp_linea",{b:cycleMoney(despLin.b),x:React.createElement("b",{style:{color:"var(--bellota)"}},cycleMoney(despLin.x))}))
           :dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
             React.createElement("b",null,tf("v42_cycle_daily",{x:dailyMoney})),
             " ",tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}))
         )
       ),
-      React.createElement(Despensa,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
+      React.createElement(DespensaPuerta,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday}))
     ),
     React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,apartado:bud.apartado,despensa:bud.despensa,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
@@ -22316,6 +22268,7 @@ function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -22329,10 +22282,8 @@ function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
         ),
         /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
            1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
-        apartado>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
-        despensa>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-despensa",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);
@@ -37032,119 +36983,8 @@ function planReparto(state, o){
 /* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
    Se guarda como un asiento NEGATIVO y sin meta en `reservaLog`, el registro que ya restan del límite la app, el servidor y las
    versiones anteriores: así suben a la vez Inicio, Gastos, Plan, el mes cerrado, la racha, el widget y los avisos, sin tocar
-   `state.budget`. `despensa` es el inicio del periodo y `n` la vez que se usa en él. La unión entre móviles, en `despensaJunta`. */
-/* Lo que hay guardado, en céntimos, o null si no hay aviso que dar. `libre` ya lleva restado TODO lo gastado, también lo que
-   pasa del límite: se le devuelve ese exceso para no restarlo dos veces. */
-function despensaGuardado(r){
-  if(r.sinPresupuesto||r.libre==null||r.presupuestoRaw<0) return null;
-  return r.contra<r.presupuesto?null:Math.max(0,r.libre+r.contra-r.presupuestoRaw);
-}
-function despensaOferta(state, nowMs){
-  if(!(state&&state.budget>0)||(state.accounts||[]).some(cuentaSinLeer)) return null;
-  const r=planReparto(state,{nowMs:nowMs}), c=despensaGuardado(r);
-  if(!(c>0)) return null;
-  // El aviso sale en la tarjeta de Inicio: si Plan e Inicio no ven lo mismo, no se ofrece dinero.
-  const b=dashboardBudgetStats(state), P=r.periodo;
-  if(b.budget==null||b.periodStart!==P.startMs||!!b.cycle!==!!P.cycle||repCts(b.budget)!==r.presupuesto||repCts(b.against)!==r.contra) return null;
-  const suyos=despensaToques(state.reservaLog).filter(function(x){ return despensaDe(x,P); });
-  let n=suyos.reduce(function(a,x){ return Math.max(a,x.n||0); },0), v=1;
-  /* Deshecha la última, volver a usarla es esa misma vez y no la siguiente: el otro móvil, que no vio nada de esto, la tiene con
-     ese número. Con el siguiente, al juntarse caía sobre su segunda vez y se perdía una de las dos. */
-  const ult=suyos.filter(function(x){ return x.n===n; }), otra=n>0&&ult.every(function(x){ return !(x.amount<0)&&despensaEn(x,P); });
-  if(otra) v=1+ult.reduce(function(a,x){ return Math.max(a,x.v||1); },1); else n++;
-  return {c:c,masC:r.contra-r.presupuesto,n:n,v:v,ciclo:P.cycle,inicio:P.startMs,sobra:otra?ult:[],id:"despensa|"+P.startMs+"|"+n+(v>1?"|"+v:"")};
-}
-function despensaCuenta(x, P){ const ms=new Date(x.date).getTime(); return ms>=P.startMs&&ms<P.gastoEndMs; }
-// ¿Se usó en este mismo periodo, aunque su inicio se haya movido unos días?
-function despensaEn(x, P){ return !!x.ciclo===P.cycle&&despensaMismo(x.despensa,P.startMs); }
-// ¿Es de este periodo? Porque resta en él o porque se usó en él.
-function despensaDe(x, P){ return despensaCuenta(x,P)||!x.cerrada&&despensaEn(x,P); }
-// Lo que queda puesto de un toque, en céntimos.
-function despensaQueda(x){ return Math.max(0,Object.keys(x.q||{}).reduce(function(a,m){ return a-x.q[m]; },repCts(-x.amount))); }
-/* El asiento del toque `o`. Por el periodo también: otro móvil pudo anotarlo antes con otro inicio y quedarse el suyo. */
-function despensaToque(state, o){
-  const P=repPeriodo(state,o.ms), de=despensaToques(state.reservaLog).filter(function(x){ return x.n===o.n; });
-  let g=de.filter(function(x){ return x.despensa===o.inicio; });
-  if(!g.length) g=de.filter(function(x){ return despensaMismo(x.despensa,o.inicio); });
-  if(!g.length) g=de.filter(function(x){ return despensaCuenta(x,P); });
-  return g.reduce(function(a,x){ return !a||(x.v||1)>(a.v||1)||(x.v||1)===(a.v||1)&&new Date(x.date)>new Date(a.date)?x:a; },null);
-}
-// Lo que mantiene puesto el toque `o`, en céntimos.
-function despensaMetido(state, o){ const x=despensaToque(state,o); return x?despensaQueda(x):0; }
-/* `o` es la oferta que se veía al tocar, con la hora del toque (`ms`). Se recalcula sobre el estado de ahora: un segundo toque
-   ya no la encuentra, y nunca entra más de lo que decía la franja ni de lo que hay. PURA. */
-function usarDespensa(state, o){
-  const of=despensaOferta(state,o.ms);
-  if(!of||of.n!==o.n||!despensaMismo(of.inicio,o.inicio)) return state;
-  const c=Math.min(of.c,o.c);
-  if(!(c>0)) return state;
-  const x={id:of.id,amount:-c/100,date:new Date(o.ms).toISOString(),despensa:of.inicio,n:of.n};
-  if(of.v>1) x.v=of.v;
-  if(of.ciclo) x.ciclo=true;
-  const log=(state.reservaLog||[]).filter(function(y){ return of.sobra.indexOf(y)<0; });
-  // Los que ya conocía este móvil: con ellos no se puede confundir nunca (`despensaPar`). Dos meses bastan.
-  const vio=despensaToques(log).filter(function(y){ return y.despensa>of.inicio-62*864e5; }).map(function(y){ return y.id; });
-  if(vio.length) x.vio=vio;
-  return Object.assign({},state,{reservaLog:despensaCon(log.concat([x]))});
-}
-function deshacerDespensa(state, o){
-  const x=despensaToque(state,o);
-  if(!x||!(x.amount<0)) return state;
-  return Object.assign({},state,{reservaLog:despensaCon(state.reservaLog.map(function(y){ return y===x?Object.assign({},x,{amount:0}):y; }))});
-}
-/* Lo añadido, al día. PURA; sin nada que cambiar devuelve el MISMO estado.
-   · Periodo: si la nómina se adelanta a antes del toque, el asiento caería en el ciclo nuevo; se cierra en el suyo. Si es el
-     mismo ciclo el que empieza unos días más tarde, se trae a su inicio para que siga contando. Solo entre ciclos y sin salir de
-     su mes: al pasar de «Mi ciclo» a «mes», o a los 45 días sin nómina, octubre ya cerrado perdía lo suyo y lo ganaba noviembre.
-   · Una vez por toque: con nóminas encadenadas, dos móviles que no conocen las mismas pueden anotarlo con inicios más separados
-     de lo que mira `despensaPar`. Aquí ya se sabe cuál es el ciclo: dentro de él manda `n`.
-   · Tope: lo añadido no pasa de lo que de verdad sobra, también con más gastado que el límite (un recibo nuevo se lleva su
-     parte). Baja lo justo y no vuelve a subir solo (dos móviles se lo quitarían y pondrían): si vuelve a sobrar, se ofrece
-     otra vez al agotarse. Lo usado en un mes que ya pasó no se toca: la baja va en el mes de hoy (`despensaCon`). */
-function despensaAlDia(state, nowMs){
-  if(!(state&&state.reservaLog||[]).some(function(x){ return esDespensa(x)&&x.amount<0; })) return state;
-  const P=repPeriodo(state,nowMs), hoy=despensaMes(nowMs), f=function(x){ return new Date(x.date).getTime(); };
-  let cambia=false, log=state.reservaLog;
-  if(P.cycle){
-    log=log.map(function(x){
-      if(!esDespensa(x)||!x.ciclo||!(x.amount<0)||x.cerrada) return x;
-      const ms=f(x), mismo=despensaMismo(x.despensa,P.startMs), va=mismo?P.startMs:P.startMs-1;
-      if(mismo?ms>=P.startMs:!(P.startMs>x.despensa&&ms>=P.startMs)) return x;
-      if(despensaMes(va)!==despensaMes(ms)) return x;
-      cambia=true;
-      return Object.assign({},x,{date:new Date(va).toISOString()},mismo?null:{cerrada:true});
-    });
-    const usos=[];
-    despensaToques(log).filter(function(x){ return x.ciclo&&despensaDe(x,P); }).sort(function(a,b){ return f(a)-f(b)||(a.id<b.id?-1:1); }).forEach(function(x){
-      const g=usos.find(function(g){ return g.x.n===x.n&&!despensaVisto(g.x,x); });
-      if(!g){ usos.push({x:x,de:[x]}); return; }
-      g.x=despensaUne(g.x,x); g.de.push(x);
-    });
-    usos.forEach(function(g){
-      if(g.de.length<2) return;
-      cambia=true;
-      log=log.map(function(y){ return y===g.de[0]?g.x:y; }).filter(function(y){ return g.de.indexOf(y)<0; });
-    });
-  }
-  let out=cambia?Object.assign({},state,{reservaLog:despensaCon(log)}):state;
-  const r=planReparto(out,{nowMs:nowMs});
-  if(r.libre==null||r.sinPresupuesto||!(r.despensa>0)) return out;
-  // `libre` ya lleva restado lo gastado: con eso de vuelta, es el límite que el dinero respalda.
-  const baja=Math.min(r.despensa,Math.max(0,r.presupuestoRaw-r.libre-r.contra));
-  if(!(baja>0)) return out;
-  let resta=baja;
-  log=out.reservaLog.slice();
-  for(let i=log.length-1;i>=0&&resta>0;i--){
-    const x=log[i];
-    if(!esDespensa(x)||x.de||!(x.amount<0)||!despensaCuenta(x,P)) continue;
-    const c=Math.min(resta,despensaQueda(x)); resta-=c;
-    if(!(c>0)) continue;
-    log[i]=Object.assign({},x,despensaMes(f(x))===hoy?{amount:-(repCts(-x.amount)-c)/100||0}
-      :{q:Object.assign({},x.q,{[hoy]:(x.q&&x.q[hoy]||0)+c})});
-  }
-  return Object.assign({},out,{reservaLog:despensaCon(log)});
-}
-
+   `state.budget`. `despensa` es el inicio del periodo y `n` la vez que se usa en él. La unión entre móviles, en `despensaJunta`.
+   Ofrecerla, usarla, deshacerla y mantenerla al día va aparte (src/lazy/despensa-oferta.js); aquí queda contarla. */
 /* MES DE LA ÚLTIMA CUOTA de una deuda (año*12+mes0), o null sin plazo ni saldo. UNA sola fuente: la usan la
    fecha «acabas en» de la ficha y la escalera. Con plazo, `debtLeft` solo descuenta la cuota de ESTE mes si su
    día ya pasó: si aún está por cobrar sigue contando y la última cae en mes actual + n − 1. Una compra con
@@ -40226,7 +40066,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="319b5354775f7da7ce9986553ebb7fe92e63ce1f8ffea61a3d2d639052c230dd";
+var _rnSha="4e2b130b5a8566a8a56af17b56e813a52b3f75ca062b1769665ffb8bea837c2a";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -48950,7 +48790,7 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
-  /* Lo añadido desde la despensa, al día (`despensaAlDia`, 17) cada vez que cambia el estado. Escribe solo, así que espera a la
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
      lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
      sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
      solo tras una edición de aquí, que ya hizo este estado más nuevo. */
@@ -48962,7 +48802,11 @@ function App(){
       const leida=cloudReadRef.current;
       if(ok) despensaLectura.current=leida;
       if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
-      if(despensaAlDia(state,Date.now())!==state) set(function(s){ return despensaAlDia(s,Date.now()); });
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
+      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) despensaPon(state,set);
+      },function(){});
     });
     return function(){ vivo=false; };
   },[state]);

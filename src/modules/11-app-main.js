@@ -650,7 +650,7 @@ function App(){
       if(sub) sub.then(function(h){ if(h&&h.remove) return h.remove(); }).catch(function(){});
     };
   },[]);
-  /* Lo añadido desde la despensa, al día (`despensaAlDia`, 17) cada vez que cambia el estado. Escribe solo, así que espera a la
+  /* Lo añadido desde la despensa, al día (`despensaAlDia`, src/lazy/despensa-oferta.js) cada vez que cambia el estado. Escribe solo, así que espera a la
      lectura de la nube en curso, gastos incluidos: con el asiento del otro móvil pero sin su nómina todavía parecería que no
      sobra nada, y lo que baja no vuelve a subir. Si esa lectura falla, vale lo que hubiera desde la última buena; y sin ninguna,
      solo tras una edición de aquí, que ya hizo este estado más nuevo. */
@@ -662,7 +662,11 @@ function App(){
       const leida=cloudReadRef.current;
       if(ok) despensaLectura.current=leida;
       if(cloud.enabled()&&(leida?leida!==despensaLectura.current:!planSyncEditToken(state))) return;
-      if(despensaAlDia(state,Date.now())!==state) set(function(s){ return despensaAlDia(s,Date.now()); });
+      if(!despensaToques(state.reservaLog).some(function(x){ return x.amount<0; })) return;
+      // Va aparte del index (precacheado). Si no llega, lo añadido sigue contando igual y se pone al día en cuanto llegue.
+      trozoCarga("despensa.js","mcDespensa").then(function(){
+        if(vivo) despensaPon(state,set);
+      },function(){});
     });
     return function(){ vivo=false; };
   },[state]);

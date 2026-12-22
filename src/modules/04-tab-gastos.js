@@ -3961,6 +3961,7 @@ function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -3974,10 +3975,8 @@ function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
         ),
         /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
            1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
-        apartado>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
-        despensa>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-despensa",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

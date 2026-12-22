@@ -36,7 +36,7 @@ const MUT=[
   ["{amount:Math.max(queda.amount,baja.amount)}","null","00-core.js"],
   ["q[k]=Math.max(q[k]||0,x.q[k]);","q[k]=(q[k]||0)+x.q[k];","00-core.js"],
   ["return despensa>0&&b>0?","return despensa>0?","03-tab-dash.js"],
-  ["const puesto=hecho?despensaMetido(state,hecho):0;","const puesto=hecho?hecho.c:0;","03-tab-dash.js"],
+  ["const puesto=hecho?despensaMetido(state,hecho):0;","const puesto=hecho?hecho.c:0;","despensa-oferta.js"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
 const mutar=nMut===""?null:t=>{ const [a,b]=MUT[+nMut]; assert.ok(t.includes(a),"el mutante "+nMut+" no encuentra su línea"); return t.split(a).join(b); };
@@ -410,8 +410,8 @@ caso("12. Con el límite por debajo de lo añadido no se parte la línea",()=>{
   for(const [b,x] of [[30,80],[80,80],[930,0],[0,0]]) assert.equal(c.despensaLinea(b,x),null,b+" y "+x);
 });
 caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
-  const f="03-tab-dash.js"; let src=fs.readFileSync(new URL("../src/modules/"+f,import.meta.url),"utf8"); if(mutar&&mutar.modulo===f) src=mutar(src);
-  const trozo=src.slice(src.indexOf("function despensaPartes("),src.indexOf("function Dashboard("));
+  const f="despensa-oferta.js", dash=fs.readFileSync(new URL("../src/modules/03-tab-dash.js",import.meta.url),"utf8"); let src=fs.readFileSync(new URL("../src/lazy/"+f,import.meta.url),"utf8"); if(mutar&&mutar.modulo===f) src=mutar(src);
+  const trozo=dash.slice(dash.indexOf("function despensaPartes("),dash.indexOf("function DespensaPuerta("))+src.slice(src.indexOf("function despensaTexto("));
   const RECIBO=x=>s=>Object.assign({},s,{fixed:[{id:"r9",name:"Seguro sintético",amount:x,day:25,freq:"mes",account:"sabadell"}]});
   for(const [recibo,antes,dice] of [[0,true,"30"],[22,true,"8"],[45,true,null],[22,false,"8"],[45,false,null]]){
     // Un React mínimo: lo que devuelve el componente, sin navegador.

@@ -103,8 +103,8 @@ console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
 console.log(`  · public/ardilla.js (${(ardilla.length / 1024).toFixed(0)} KB, aparte del bundle)`);
-/* La despensa: su figura con la bellota y la animación de «Usarlos». Se pide solo cuando Inicio la ofrece (Despensa, 03-tab-dash). */
-const despensa = fs.readFileSync(path.join(root, "src", "lazy", "despensa.js"), "utf8").trimEnd() + "\n";
+/* La despensa: la oferta con su franja y la animación de «Usarlos». Se pide solo con el límite agotado (DespensaPuerta, 03-tab-dash). */
+const despensa = ["despensa-oferta.js", "despensa.js"].map((f) => fs.readFileSync(path.join(root, "src", "lazy", f), "utf8").trimEnd() + "\n").join("");
 fs.writeFileSync(path.join(root, "public", "despensa.js"), despensa);
 console.log(`  · public/despensa.js (${(despensa.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 

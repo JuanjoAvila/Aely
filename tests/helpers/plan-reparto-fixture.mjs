@@ -11,7 +11,8 @@ export function cargarMotor(mutar,ahora){
   const T=ahora||AHORA;
   const order=JSON.parse(read("src/build-order.json"));
   const js=order.map(f=>{
-    const t=read("src/modules/"+f);
+    // Ofrecer y usar la despensa va aparte del index; en la app comparten ámbito global, y aquí también.
+    const t=read("src/modules/"+f)+(f==="17-plan-reparto.js"?"\n"+read("src/lazy/despensa-oferta.js"):"");
     return mutar&&f===(mutar.modulo||"17-plan-reparto.js")?mutar(t):t;
   }).join("\n");
   const html=read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js);

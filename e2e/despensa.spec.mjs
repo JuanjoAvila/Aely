@@ -162,13 +162,26 @@ test("Con «reducir movimiento» la tarjeta no se mueve ni cuenta, y el aviso es
   expect(v.cifras.length).toBeLessThanOrEqual(2);
 });
 
-test("Sin la pieza de la animación, el dinero se guarda igual", async ({ page }) => {
-  await page.route("**/despensa.js*", (r) => r.abort());
+test("Si la animación falla, el dinero se guarda igual", async ({ page }) => {
   await abre(page, cartera(910));
+  await expect(franja(page)).toBeVisible();
+  await page.evaluate(() => { const p = window.mcDespensa.pinta; window.mcDespensa = () => { throw new Error("rota"); }; window.mcDespensa.pinta = p; });
   await usar(page).tap();
   await expect(cifra(page)).toHaveText(/^20\s€$/);
   await expect(aviso(page)).toBeVisible();
   expect(await guardado(page)).toEqual([3000]);
+});
+
+test("Si su fichero no llega, no se ofrece nada y lo ya añadido sigue contando", async ({ page }) => {
+  await page.route("**/despensa.js*", (r) => r.abort());
+  // 30 € ya añadidos y 940 gastados: el límite es 930, está agotado y se pide el fichero.
+  const fallos = await abre(page, cartera(940, { reservaLog: [{ id: "despensa|1793487600000|1", amount: -30, date: "2026-11-21T10:00:00.000Z", despensa: 1793487600000, n: 1 }] }));
+  await expect(cifra(page)).toHaveText(/^10\s€$/);
+  await expect(tarjeta(page).getByTestId("inicio-despensa")).toHaveText(/^900\s€ \+ 30\s€ de la despensa$/);
+  await page.waitForTimeout(1000);
+  await expect(page.getByTestId("despensa-franja")).toHaveCount(0);
+  expect(await guardado(page)).toEqual([3000]);
+  expect(fallos).toEqual([]);
 });
 
 for (const [lang, titulo, boton, linea, hecho] of [
