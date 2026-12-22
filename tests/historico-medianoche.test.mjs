@@ -84,6 +84,24 @@ for(const [corte,ancla,sig,antes,despues] of [["mes","2026-11","2026-12",new Dat
     let s=uno;
     for(let i=0;i<3;i++){ s=cierra(s,+antes); assert.deepEqual(s,uno,"el atrasado no toca nada"); s=cierra(s,+despues); assert.deepEqual(s,uno,"y el adelantado no lo cierra otra vez"); }
   });
+// Con el mes ya cerrado por el otro, el atrasado pinta y corrige con la cuenta del que lo cerró: si volvía a sumar
+// la nómina y a restar el gasto del mes viejo, lo que él tecleaba acababa siendo otra cifra en los dos.
+const pinta=(s,t)=>conReloj(t,()=>{ const i=c.insumosSaldoGasto(s); return plano(s.accounts.map(a=>+c.saldoCuentaMostrada(a,i).toFixed(2))); });
+for(const [corte,ancla,antes,despues] of [["mes","2026-11",new Date(2026,10,30,23,55),new Date(2026,11,1,0,5)],["año","2026-12",new Date(2026,11,31,23,55),new Date(2027,0,1,0,5)]])
+  test("cambio de "+corte+": con el mes cerrado por el otro, los dos móviles enseñan y guardan lo mismo",()=>{
+    const s0={...sinCerrar(ancla),fixed:[{id:"f",name:"Recibo inventado",amount:300,day:5,account:"bbva",freq:"mes"}]};
+    const s=cierra(s0,+despues);
+    assert.notDeepEqual(pinta(s0,+antes),[1000,800],"el mes tiene nómina, gasto y recibo que contar: si no, esto no prueba nada");
+    assert.deepEqual(pinta(s,+antes),pinta(s,+despues));
+    const corregido=plano(conReloj(+antes,()=>c.manualBalanceWrite(s,["d","r"].map((id,i)=>({id,typed:[5678,432][i],expected:c.manualBalanceTarget(s.accounts[i])})))));
+    assert.deepEqual(pinta(corregido,+antes),[5678,432]);
+    assert.deepEqual(pinta(cierra(corregido,+despues),+despues),[5678,432],"corregido a mano desde el atrasado");
+    const leido=plano(conReloj(+antes,()=>c.applyBankBalances(s,[["Banco Sabadell","sab",1234.56],["BBVA","bb",654.32]].map(([aspsp,uid,amount])=>({aspsp,ok:true,accounts:[{uid,ok:true,balances:[{type:"ITAV",amount,currency:"EUR"}],transactions:[]}]}))).state));
+    assert.deepEqual(pinta(leido,+antes),[1234.56,654.32]);
+    assert.deepEqual(pinta(cierra(leido,+despues),+despues),[1234.56,654.32],"leído del banco desde el atrasado");
+    // El gasto del mes que se enseña sigue siendo el de su calendario: solo cambia la cuenta del saldo.
+    assert.equal(conReloj(+antes,()=>c.insumosSaldoGasto(s).thisMonthExp.length),1);
+  });
 test("un ancla más de un mes adelantada (reloj mal puesto) sigue volviendo a su sitio",()=>{
   assert.equal(cierra(sinCerrar("2027-03"),+new Date(2026,11,10)).trAnchor,"2026-12");
   assert.equal(cierra(sinCerrar("2027-01"),+new Date(2026,10,10)).trAnchor,"2026-11");
