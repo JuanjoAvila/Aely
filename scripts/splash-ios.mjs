@@ -12,8 +12,9 @@
  * vertical) y el PNG girado. Sin ella, abierto tumbado se veía vacío hasta que pintaba. El iPhone
  * se queda solo en vertical: el manifest fija `portrait` y serían nueve PNG más para nada.
  *
- * Qué hace: solo el fondo `#0B140F`, el de `#mc-load` (el `background_color` del manifest es un punto
- * más azul y se notaría el cambio). Liso a propósito (22/12/2026): en la carga animada la ardilla
+ * Qué hace: solo el fondo `#0B140F`, el de `#mc-load` con el tema verde (el `background_color` del manifest es un
+ * punto más azul y se notaría el cambio). Con otro tema el cambio se ve: iOS elige la imagen por el tamaño de la
+ * pantalla y no sabe qué tema lleva la app. Liso a propósito (22/12/2026): en la carga animada la ardilla
  * entra saltando por detrás de «Fuvy», y con ella ya puesta aquí se apagaría y volvería a entrar.
  * La imagen sigue haciendo falta aunque no lleve nada: sin ella iOS enseña blanco.
  * PNG en RGB plano: comprimen muy bien. Cero dependencias nuevas (`pngjs` ya estaba en
