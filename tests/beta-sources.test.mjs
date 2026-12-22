@@ -1134,8 +1134,8 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
     ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
-    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:var(--bg);}','html.mc-cargando,html.mc-cargando body{background:#0B140F;}'],
-    ["src/shell.html",'width:90px;height:41px;fill:var(--nombre,#E8EEEC);}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:#0B140F;}','html.mc-cargando,html.mc-cargando body{background:#0B1410;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:#E8EEEC;}','width:90px;height:41px;fill:#FFFFFF;}'],
     ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
@@ -7727,29 +7727,6 @@ test("Integra 4.26.313: el registro solo corrige el final de un trozo y se mueve
     const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
     assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
     for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
-});
-// 4.26.314 (22/12/2026): la carga del color del tema, la ardilla de temporada, nada pesado mientras vuela y, en Android, el arranque del color del
-// tema y el giro. Entra en el registro lo único que la raíz de la app lee de más, `mcAlPosarse`: ni una regla de dinero.
-const sourceAntes314=sourceAt("2e4e3431a"),sourceRama314=sourceAt("e85084532");
-test("Integra 4.26.314: dos alcances ganan mcAlPosarse y se mueven 31 alcances web y 13 nativos, ninguno de servidor",()=>{
-  const lee=f=>nl(sourceAntes314(f)),source=f=>nl(sourceRama314(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
-  const esperado=JSON.parse(JSON.stringify(viejo)),ganan=["recibos-cifra-cuadra","cartera-sin-lagazo"];
-  for(const id of ganan)esperado[id].web.push({file:"src/modules/00-core.js",function:"mcAlPosarse"});
-  assert.deepEqual(registro,esperado,"solo entra mcAlPosarse, al final de esos dos");
-  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
-  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web"),nativo=cambian("native");
-  assert.deepEqual(web,["beta-panel-veredictos","inc-2709-01-arranque-red","inc-2909-02-inicio-natural","inc-2709-14-preguntar","inc-3009-nomina-anticipada","ops-0410-panel-cola","inicio-grafica-vuelve","splash-animado","inicio-patrimonio-flujos","inicio-tarjeta-ciclo-limpia","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","vibracion-suave-ronda-3","vibracion-ajustador","renombrar-y-notas-seguras","vibracion-ajustador-r2","recibos-cifra-cuadra","cartera-sin-lagazo","vibracion-r4","vibracion-r6","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","auditorias-233","diseno-235","remate-236","dinero-238","diseno-240","beta-243","beta-245","beta-248"],"web: la lista exacta");
-  assert.deepEqual(nativo,["fin05-widget-reentrada","fin05-pago-cerrada","widget-banco","widget-app-cerrada","inc-2909-01-widget-periodo","widget-pago-app-cerrada","widget-ciclo-puente","vibracion-borde-y-mi-ciclo","vibracion-suave-ronda-2","vibracion-suave-ronda-3","vibracion-ajustador","vibracion-ajustador-r2","vibracion-r4"],"nativo: la lista exacta");
-  assert.deepEqual(cambian("edge"),[],"servidor intacto");
-  // Vienen de estos sitios y de ninguno más: con ellos como estaban, vuelven las huellas de la 313.
-  const sitios=["src/modules/00-core.js","src/modules/01-i18n.js","src/modules/03-tab-dash.js","src/modules/10-app-components.js","src/modules/11-app-main.js","src/modules/16-help-assistant.js","src/shell.html",
-    "android/app/src/main/java/com/micartera/app/MainActivity.java","android/app/src/main/java/com/micartera/app/MiCarteraPlugin.java","android/app/src/main/AndroidManifest.xml"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
-  for(const [c,ids] of [["web",web],["native",nativo]])for(const id of ids)assert.equal(capa(id,deshecho,viejo,c),capa(id,lee,viejo,c),id+": se mueve por algo que no es de esta tanda");
-  // Los mutantes: romper la espera, el tema o las notas de la versión mueve la huella de quien los cita.
-  for(const [f,file,citan] of [["mcAlPosarse","src/modules/00-core.js",ganan],["applyTheme","src/modules/01-i18n.js",null],["ensureReleaseNotes","src/modules/10-app-components.js",["beta-panel-veredictos","ops-0410-panel-cola"]]]){
-    const s=source(file),i=s.indexOf("function "+f+"("),j=s.indexOf("{\n",i),mala=s.slice(0,j+1)+"var roto=1;"+s.slice(j+1),quien=Object.keys(registro).filter(id=>(registro[id].web||[]).some(u=>u.file===file&&u.function===f));
-    assert.ok(i>=0&&j>i,f);if(citan)assert.deepEqual(quien,citan,f);else assert.equal(quien.length,15,f);
-    for(const id of quien)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.

@@ -1,7 +1,7 @@
 {
-  "versionCode": 73,
-  "versionName": "4.26.314",
-  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.314/Aely-4.26.314.apk",
-  "sha256": "3a929df7927ecb2e1007e8bd0881e7416abf8933af0fa1c82634c6ae5eeb2dd1",
-  "notes": "APK 4.26.314 (73): se instala encima sin desinstalar ni perder datos. Abre del color de tu tema desde el segundo arranque, y en el móvil se queda en vertical."
+  "versionCode": 72,
+  "versionName": "4.26.313",
+  "url": "https://github.com/JuanjoAvila/Aely/releases/download/v4.26.313/Aely-4.26.313.apk",
+  "sha256": "865cde901ebce15cdac009a5ccc58dfbf2f5335e394bbfc0fcdd992ae35edaa2",
+  "notes": "APK 4.26.313 (72): se instala encima sin desinstalar ni perder datos. Trae el icono nuevo de la ardilla, también en los avisos, y un arranque liso."
 }

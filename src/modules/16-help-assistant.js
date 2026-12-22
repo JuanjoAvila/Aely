@@ -514,7 +514,7 @@ function ArdillaBoton({onClick}){
       React.createElement("span",{className:"ard-hueco"}, React.createElement("span",{className:"ard-cola"}, React.createElement("span",{className:"ard-mece"},
         React.createElement("img",{alt:"",decoding:"sync",src:"ardilla-cola.webp"})))),
       React.createElement("img",{className:"ard-cuerpo",alt:"",decoding:"sync",src:"ardilla-cuerpo.webp"}),
-      React.createElement("i",{className:"ard-ojo"}), React.createElement("i",{className:"ard-comp"}))));
+      React.createElement("i",{className:"ard-ojo"}))));
 }
 
 function HelpHost(){

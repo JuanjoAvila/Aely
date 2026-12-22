@@ -1175,7 +1175,7 @@ function useProdVersion(){
     let vivo=true;
     const refresh=function(){
       if(document.visibilityState==="hidden") return;
-      window._mcProdVersion({refresh:mcChannel()==="beta"}).then(mcEnTierra).then(function(v){ if(vivo){ setProd(v||null); setRevision(function(n){ return n+1; }); } });
+      window._mcProdVersion({refresh:mcChannel()==="beta"}).then(function(v){ if(vivo){ setProd(v||null); setRevision(function(n){ return n+1; }); } });
     };
     refresh();
     // La revisión se refresca en beta; Ajustes estable conserva una consulta por sesión.
@@ -1959,10 +1959,7 @@ function ensureReleaseNotes(){
   if(RELEASE_NOTES && RELEASE_NOTES.length) return Promise.resolve(RELEASE_NOTES);
   if(_rnLoad) return _rnLoad;
   _rnLoad=fetch(releaseNotesUrl(),{credentials:"same-origin"})
-    // Se bajan ya, pero como texto: leerlas y comprobar su huella (700 KB) ocupa el hilo 200-400 ms en un móvil lento,
-    // lo más largo de la primera apertura tras actualizar. Espera a que la ardilla de la carga se pose (22/12).
-    .then(function(r){ if(!r||!r.ok) throw new Error("release-notes HTTP "+(r&&r.status)); return r.text(); })
-    .then(mcEnTierra).then(JSON.parse)
+    .then(function(r){ if(!r||!r.ok) throw new Error("release-notes HTTP "+(r&&r.status)); return r.json(); })
     .then(betaNotesVerified)
     .then(function(arr){
       if(!Array.isArray(arr)||!arr.length) throw new Error("release-notes vacío");
@@ -2196,9 +2193,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
     const cached=adminCached(uid);
     setIsAdmin(cached);
     if(!cloud.enabled()||!uid){ return; }
-    // Ajustes se monta cerrado al arrancar: lo que le contesta la nube no se pinta con la ardilla de la carga en el aire.
-    cloud.session().then(mcEnTierra).then(function(s){ setMeEmail((s&&s.user&&s.user.email)||null); }).catch(function(){});
-    cloud.fetchProfile().then(mcEnTierra).then(function(p){
+    cloud.session().then(function(s){ setMeEmail((s&&s.user&&s.user.email)||null); }).catch(function(){});
+    cloud.fetchProfile().then(function(p){
       const on=!!(p&&p.is_admin);
       saveAdminCached(uid,on);
       setIsAdmin(on);

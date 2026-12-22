@@ -76,6 +76,8 @@ export const TEST_REGISTRY_SPECS = [
  * (mejor un minuto de más que un verde ciego).
  */
 export const E2E_MAP = [
+  // El mes que cambia con la app abierta (22/12/2026): el cierre vive en 01 y quien lo dispara, en 11.
+  ...["01-i18n", "11-app-main"].map((m) => ({ file: `src/modules/${m}.js`, specs: ["e2e/mes-en-caliente.spec.mjs"] })),
   // Lo que trae el banco sube al momento, ya guardado (14/12/2026): el efecto vive en 11, lo que apunta en 08
   // y las puertas de la nube (`subirGasto`, `setExpenseRecibo`) en 00.
   // La cuota y la meta, una sola vez por toque: las puertas de la ficha, en 04.
@@ -672,14 +674,6 @@ export const E2E_MAP = [
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
-  // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
-  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/01-i18n.js"].map((file) => ({ file, specs: ["e2e/splash-temas.spec.mjs"] })),
-  // La ardilla vestida de temporada: la temporada se pone en el shell, la cambian Ajustes y la nube, y vuela con el motor.
-  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/01-i18n.js", "src/modules/10-app-components.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-temporada.spec.mjs"] })),
-  // Y mientras vuela no entra nada pesado: «Novedades», la nube y lo que se deja para un hueco esperan a que se pose (22/12).
-  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/02-ui-shared.js", "src/modules/11-app-main.js"].map((file) => ({ file, specs: ["e2e/ardilla-novedades.spec.mjs"] })),
-  // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
-  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -1050,7 +1044,7 @@ export const CROSSCUTTING = [
 ];
 
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
-const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "arranque-android", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
+const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
   "traspaso-propio-derivado",
   "sec02-edge-limits-replay",

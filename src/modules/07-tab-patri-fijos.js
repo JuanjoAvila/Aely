@@ -1417,12 +1417,16 @@ function debtActive(d){ if(!d || !d.monthly) return false; const bal=debtBalance
 /* ¿Se cobra la cuota en el mes (y, m 1-12) que se mira? Con el ancla en este mes o antes es `debtActive`
    tal cual (mira hoy, como siempre). Solo una compra a plazos que aún no ha empezado (ancla futura,
    «¿Y si gasto…?») se mira por el mes pedido: su 1.ª cuota tiene que salir en la vista del mes que viene
-   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2). */
+   de Recibos, que antes la daba en 0 (revisión de dinero 229, ronda 2).
+   Con plazo, un mes anterior al ancla no tiene cuota: «Mi ciclo» toca dos meses de calendario y, al llegar el
+   día 1 del mes de la primera, apartaba también la del mes de antes (auditoría 22/12/2026, H4). */
 function debtActiveIn(d, y, m){
   const anchor=d&&typeof d.asOf==="number"?d.asOf:ymNow();
-  if(!d||!d.monthly||d.months==null||anchor<=ymNow()) return debtActive(d);
+  if(!d||!d.monthly||d.months==null) return debtActive(d);
   const ym=y*12+(m-1);
-  return ym>=anchor && ym<anchor+d.months && Number(d.value)>0.005;
+  if(ym<anchor&&typeof d.asOf==="number") return false;   // sin ancla guardada, `anchor` es hoy y no dice cuándo empezó
+  if(anchor<=ymNow()) return debtActive(d);
+  return ym<anchor+d.months && Number(d.value)>0.005;
 }
 /* EL MES DE LA ÚLTIMA CUOTA NO SE VA DEL PLAN (feedback 29/11/2026, la deuda del gimnasio: 175 € que
    desaparecieron de Plan, de «A dónde va tu sueldo» y de «Te sobran» sin cobrarse). Pasado su día,
