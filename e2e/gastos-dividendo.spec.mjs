@@ -1,0 +1,83 @@
+import { test, expect } from "@playwright/test";
+import { seedLoggedInDashboard, dismissNews, gastosCifra, gastosRoot } from "./fixtures.mjs";
+
+/* EL DIVIDENDO REINVERTIDO, EN LA PANTALLA (22/12/2026): Trade Republic lo manda como dos «Movimiento», entra y
+   sale el mismo importe, y la entrada contaba como ingreso del mes. Importes inventados. */
+const now = new Date("2026-12-22T12:00:00Z");
+const accounts = [
+  { id: "cx", ent: "caixabank", name: "Cuenta", value: 1000, role: "fijos" },
+  { id: "tr", ent: "trade_republic", name: "Efectivo", value: 900, role: "diario", spendFrom: true, rewardInv: "f1" },
+];
+const investments = [{ id: "f1", ent: "trade_republic", name: "Fondo ficticio", cur: "EUR", shares: 10, value: 1000, cost: 800 }];
+const settings = { autoPrices: false, theme: "green", gTotalMode: "net", expenseBanks: ["caixabank", "trade_republic"] };
+const fila = (n, ent, day, amount, merchant, category, source = "ob") => ({ id: "00000000-0000-4000-8000-" + String(n).padStart(12, "0"),
+  ent, date: `2026-12-${day}T12:00:00.000Z`, amount, merchant, obName: merchant, category, source, status: "BOOK" });
+const NOMINA = fila(1, "caixabank", "01", -912.3, "NOMINA ACME SL", "ingreso");
+const CAFE = fila(2, "trade_republic", 20, 3.2, "Panaderia Ejemplo", "super");
+const AVISO = fila(3, "trade_republic", 19, 10, "Libreria Ejemplo", "ocio", "macrodroid");
+// Los céntimos los marca la sincronización; lo de más de un euro cuenta hasta que la persona dice que es un dividendo.
+const MARCADO = [fila(4, "trade_republic", 22, -0.47, "Movimiento", "inversion"), fila(5, "trade_republic", 22, 0.47, "Movimiento", "inversion")];
+const DUDA = [fila(4, "trade_republic", 22, -7.31, "Movimiento", "ingreso"), fila(5, "trade_republic", 22, 7.31, "Movimiento", "otros")];
+const limpio = (s) => String(s || "").replace(/\s+/g, " ").trim();
+const desglose = async (page) => limpio(await gastosRoot(page).getByTestId("gastos-desglose").textContent());
+
+// Lo que se ve en 360 px, el ancho donde el rótulo se cortaba detrás de la categoría y el banco.
+const enteroEnTitulo = async (loc) => {
+  await expect(loc).toHaveText("Dividendo reinvertido");
+  expect(await loc.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+};
+
+const abre = async (page, par) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.clock.install({ time: now });
+  await seedLoggedInDashboard(page, { accounts, investments, settings, budget: 0, expenses: [NOMINA, CAFE, AVISO, ...par] });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await expect(gastosCifra(page)).toBeVisible();
+  return gastosRoot(page).locator(`button.v4-mov[data-expense-id="${par[0].id}"]`);
+};
+// Nada se borra, ningún importe cambia y no se compran participaciones.
+const intacto = async (page, par, cats) => {
+  // La app guarda 400 ms después de cada cambio: se espera a que la decisión esté en disco.
+  await expect.poll(() => page.evaluate((ids) => { const e = loadState().expenses; return ids.map((id) => e.find((x) => x.id === id).category); }, par.map((p) => p.id))).toEqual(cats);
+  const s = await page.evaluate(() => { const s = loadState(); return { e: s.expenses, i: s.investments }; });
+  expect(s.e.map((e) => [e.id, e.amount]).sort()).toEqual([NOMINA, CAFE, AVISO, ...par].map((e) => [e.id, e.amount]).sort());
+  expect(s.i[0]).toMatchObject({ shares: 10, cost: 800 });
+};
+
+test("★ el dividendo de céntimos no cuenta, se ve lo que es y «No es un dividendo» lo devuelve", async ({ page }) => {
+  const suelta = await abre(page, MARCADO);
+  await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
+  await enteroEnTitulo(suelta.locator(".nm-title"));
+  await expect(suelta.locator(".nm-sub")).not.toContainText("Dividendo");
+  await expect(gastosRoot(page).locator(`.gx-gris-it[data-gris-id="${MARCADO[1].id}"] .gx-gris-it-nm`)).toHaveText("Dividendo reinvertido");
+  await suelta.click();
+  const ficha = page.locator(".v4-exp-sheet");
+  await expect(ficha.getByTestId("exp-traspaso-derivado")).toContainText("ividendo reinvertido");
+  await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(0);
+  // El botón no va pegado al rótulo «CATEGORÍA» que tiene debajo.
+  const no = ficha.getByTestId("exp-traspaso-no");
+  expect(await no.evaluate((el) => parseFloat(getComputedStyle(el).marginBottom))).toBeGreaterThanOrEqual(12);
+  await no.click();
+  await expect(page.locator(".toast")).toHaveText(/^Vuelve a contar en .*Ingreso/);
+  await expect.poll(() => desglose(page)).toBe("entra 912,77 € − sale 13,67 €");
+  await expect(ficha.getByTestId("exp-dividendo-si")).toHaveCount(0);   // ya contestó: no se le vuelve a preguntar
+  await intacto(page, MARCADO, ["ingreso", "otros"]);
+});
+
+test("★ de más de un euro cuenta hasta que él dice que es un dividendo", async ({ page }) => {
+  const suelta = await abre(page, DUDA);
+  await expect.poll(() => desglose(page)).toBe("entra 919,61 € − sale 20,51 €");
+  await expect(suelta.locator(".nm-title")).toHaveText("Movimiento");
+  await suelta.click();
+  const ficha = page.locator(".v4-exp-sheet"), si = ficha.getByTestId("exp-dividendo-si");
+  await expect(ficha.getByTestId("exp-traspaso-no")).toHaveCount(0);
+  await si.click();
+  await expect.poll(() => desglose(page)).toBe("entra 912,30 € − sale 13,20 €");
+  await enteroEnTitulo(suelta.locator(".nm-title"));
+  await expect(si).toHaveCount(0);
+  await expect(ficha.getByTestId("exp-traspaso-no")).toBeVisible();
+  await intacto(page, DUDA, ["inversion", "inversion"]);
+});
