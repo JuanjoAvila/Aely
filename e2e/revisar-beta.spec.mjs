@@ -405,6 +405,10 @@ test("no se puede aprobar con cosas sin probar ni con fallos marcados", async ({
  * Por eso aquí se FIJA la versión de producción con un doble, en vez de depender de la red: así
  * el caso se prueba igual en el portátil que en CI. */
 async function conProduccionEn(page, version, delayMs = 0) {
+  // Con la ardilla en el aire el panel guarda la versión de producción hasta que se pose (`mcEnTierra`, 4.26.314).
+  // Al llegar, cada tanda pasa de «id» a «versión/id» y se repliega: si se había desplegado antes, su botón
+  // desaparecía para siempre (22/12/2026, solo con la máquina cargada).
+  await page.waitForFunction(() => !document.getElementById("mc-load") && window.__mcVuelo !== 1);
   // La app pide versión web y APK estable a la vez. Salvo que el test fije la APK, se da por
   // entregada: si no, las tandas nativas reales se colarían en las rondas sintéticas.
   await page.evaluate(({ v, delayMs }) => {
