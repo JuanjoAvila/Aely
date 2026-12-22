@@ -3756,8 +3756,14 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
-  const acc=s.accounts.find(a=>a.spendFrom);
-  if(!acc) return s;
+  /* SIN CUENTA DE GASTO DIARIO TAMBIÉN SE CIERRA (H2, 22/12/2026). Aquí se salía sin más, y el neto de las
+     de recibos no se arrastraba nunca: 5.000 mes tras mes con 4.500 y 4.000 en el banco. En su lugar va una
+     cuenta de paso que no está en la lista: el gasto que se le resta no lo pinta ni lo guarda nadie.
+     `_mesCerrado` repite el mes de `trAnchor` y dice que quien lo dejó ahí cerraba estos estados. Si no casa
+     (guardado de antes, u otro cliente movió uno de los dos), no se sabe qué meses lleva ya cada saldo: esta
+     vez solo se pone al día el mes, sin restar de golpe lo atrasado. */
+  const diaria=s.accounts.find(a=>a.spendFrom), acc=diaria||{role:"diario",value:0};
+  if(!diaria && s._mesCerrado!==s.trAnchor){ s.trAnchor=s._mesCerrado=mkOf(new Date()); return s; }
   // Las que llegan con la marca de anclaje válida (`anclaConReglas`, 07) la conservan tras cerrar: el
   // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
   const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
@@ -3777,6 +3783,12 @@ function reconcileTR(s){
      restarlo. */
   const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
+  /* Una cuenta leída del banco en un mes POSTERIOR al que se cierra ya lleva ese mes en su `value`: se
+     ancló con la app abierta desde el mes anterior (o en un cliente que aún no cierra en caliente) y
+     cerrarlo encima lo restaba dos veces (22/12/2026). La hora la dice la marca de anclaje. */
+  const leidaEnMes=new Map();
+  // El saldo que lee el móvil de Trade Republic no lleva hora en la marca: la suya es `saldoLeidoAt`.
+  conMarca.forEach(function(a){ const t=Date.parse(a.anclaReglas.t||a.saldoLeidoAt); if(isFinite(t)) leidaEnMes.set(a, mkOf(new Date(t))); });
   const now=new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
@@ -3788,6 +3800,8 @@ function reconcileTR(s){
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
+    const yaCerradas=conMarca.filter(function(a){ return leidaEnMes.get(a)>key; }).map(function(a){ return [a, a.value]; });
+    const accLeida=leidaEnMes.get(acc)>key;
     const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
     const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
     acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
@@ -3808,8 +3822,8 @@ function reconcileTR(s){
     if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
     // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
     // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
+    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`) ni una lectura posterior al mes.
+    if(!cierre.obFed && !accLeida){
       const ru = cierre.ru, sb = cierre.sb;
       if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
       const contrib = ru + sb;                                       // total que entra a la inversión (€)
@@ -3865,13 +3879,26 @@ function reconcileTR(s){
       if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
+    yaCerradas.forEach(function(x){ x[0].value=x[1]; });
     am++; if(am>11){am=0;ay++;}
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
-  s.trAnchor=cmKey;
+  s.trAnchor=s._mesCerrado=cmKey;
   return s;
+}
+/* EL MES TAMBIÉN SE CIERRA CON LA APP ABIERTA (22/12/2026). `reconcileTR` solo corría al arrancar en
+   frío y al bajar de la nube. Con la app viva el día 1, el saldo pintado ya restaba solo el mes nuevo
+   sobre un `value` del viejo: subía de golpe lo gastado el mes anterior. Y si ahí se leía el banco, el
+   `value` quedaba anclado al mes nuevo con `trAnchor` en el viejo, y el siguiente arranque lo cerraba
+   otra vez: bajaba lo mismo. `set` (11) pasa por aquí antes de cada cambio, así que nadie ancla sobre
+   un mes sin cerrar. Copia lo que el cierre muta: el estado de React no se toca en el sitio. */
+function cierraMesEnCaliente(s){
+  if(!s||!s.accounts||!s.expenses||!s.trAnchor||s.trAnchor>=mkOf(new Date())) return s;
+  const copia=function(x){ return x&&typeof x==="object"?Object.assign({},x):x; };
+  return reconcileTR(Object.assign({},s,{accounts:s.accounts.map(copia)},
+    Array.isArray(s.investments)?{investments:s.investments.map(copia)}:null));
 }
 
 const uid=()=> Math.random().toString(36).slice(2,10);
@@ -4514,7 +4541,7 @@ function buildEmpty(){
     settings: { autoPrices:false },
     categoryBudgets: {},
     lastSync: null, lastPriceSync: null,
-    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()),
+    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()), _mesCerrado: mkOf(new Date()),
     _netoUnaCuenta: true,   // nace con la regla de una cuenta por banco: nada que migrar (238)
   };
 }
@@ -4865,7 +4892,8 @@ function loadState(){
     if(uuidChanged)saved.expenses=unique;
     // Capturar ANTES de seedFlows (muta in-place): evita stringify de toda la cartera en cada
     // apertura fría — feedback 2026-07-16.
-    var writeBack=uuidChanged || !(saved._dataVer>=6) || !saved._dynBalAnchored || !saved._netoUnaCuenta || saved.trasAbonoDesde==null;
+    var writeBack=uuidChanged || !(saved._dataVer>=6) || !saved._dynBalAnchored || !saved._netoUnaCuenta || saved.trasAbonoDesde==null
+      || saved._mesCerrado!==mkOf(new Date());   // el mes que cierra este arranque se guarda ya
     // Antes de cerrar meses: el sello decide qué traspasos abonan en su destino (`flowAbonaEn`, 08).
     if(saved.trasAbonoDesde==null) saved.trasAbonoDesde=sellarAbonoTraspasos({}).trasAbonoDesde;
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
