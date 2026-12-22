@@ -124,7 +124,13 @@ export function leerLista(texto, nombre) {
   if (j.vueltaA !== undefined && !/^[0-9a-f]{40}$/.test(j.vueltaA)) throw new ErrorLista(nombre + ": «vueltaA» es un commit entero (lo escribe la vuelta atrás)");
   if (!j.e2e.length && !j.node.length && !j.deno && !(typeof j.motivo === "string" && j.motivo.trim()))
     throw new ErrorLista(nombre + ": no nombra ninguna prueba; si de verdad no hay, di por qué en «motivo»");
-  const spec = (s) => { const x = s.replace(/^e2e\//, "").replace(/\.spec\.mjs$/, ""); return "e2e/" + x + ".spec.mjs"; };
+  /* Solo el nombre a secas: «./gastos» existe para el disco, pero Playwright usa el argumento como filtro,
+     no casa con nada y el trozo sale verde sin haberlo corrido (repaso del 22/12/2026). */
+  const spec = (s) => {
+    const x = s.replace(/^e2e\//, "").replace(/\.spec\.mjs$/, "");
+    if (!/^[\w-]+$/.test(x)) throw new ErrorLista(nombre + ": «" + s + "» no es un nombre de spec (va a secas, como «gastos-cajones»)");
+    return "e2e/" + x + ".spec.mjs";
+  };
   return { e2e: j.e2e.map(spec), node: j.node, deno: j.deno === true, vueltaA: j.vueltaA || null };
 }
 
@@ -202,11 +208,12 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   if (enHead.has(actual) && !vistas.has(enHead.get(actual))) vistas.set(enHead.get(actual), { ruta: actual, commit: sha });
   const e2e = new Set(PAQUETE_FIJO.e2e), node = new Set(PAQUETE_FIJO.node);
   let deno = false;
-  const enDisco = (f) => fs.existsSync(path.join(raiz, f));
-  const existiaEn = (c, f) => { try { return lineas(git("ls-tree", c, "--", f)).length > 0; } catch { return false; } };
+  // Del listado y no con existsSync: en Windows «Gastos» existe y en Actions no.
+  const enE2e = new Set(fs.readdirSync(path.join(raiz, "e2e")).map((f) => "e2e/" + f));
+  const enDisco = (f) => enE2e.has(f);
   for (const f of PAQUETE_FIJO.e2e) if (!enDisco(f)) throw new ErrorLista("el paquete fijo nombra " + f + " y no existe (scripts/beta-rapida.mjs)");
   for (const p of PAQUETE_FIJO.node) if (!pasos.includes(p)) throw new ErrorLista("el paquete fijo nombra el paso «" + p + "» y no está en run-tests.mjs");
-  for (const [blob, { ruta, commit }] of vistas) {
+  for (const [blob, { ruta }] of vistas) {
     const vigente = enHead.get(ruta) === blob;
     let l;
     try { l = contenido(blob, ruta); }
@@ -215,8 +222,8 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
     for (const s of l.e2e) {
       if (esPerf(s)) throw new ErrorLista(ruta + ": " + s + " es de rendimiento y corre con la suite entera, no antes de beta");
       if (enDisco(s)) { e2e.add(s); continue; }
-      // Una errata frena; un spec que existía cuando se escribió y se borró después, no.
-      if (vigente && !existiaEn(commit, s)) throw new ErrorLista(ruta + " nombra " + s + " y no existe");
+      // También si se borró o se renombró después: la lista vigente promete una prueba que nadie corre.
+      if (vigente) throw new ErrorLista(ruta + " nombra " + s + " y no existe: si se borró o cambió de nombre, corrige esa lista");
       avisos.push(ruta + ": " + s + " ya no existe, no se corre");
     }
     for (const p of l.node) {

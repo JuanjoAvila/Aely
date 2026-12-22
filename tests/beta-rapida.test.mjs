@@ -106,6 +106,34 @@ try {
     ["el registro de huellas", lista([], ["beta-sources"]), /corre con la suite entera/],
   ]) await t("error claro: " + nombre, async () => { nueva(l); await assert.rejects(plan(BASE), error); });
 
+  for (const malo of ["./uno", "/uno", "helpers/../uno", "e2e/./uno", "../e2e/uno", "uno ", "un.", "e2e/uno.spec.mjs:3"])
+    await t("Playwright no correría «" + malo + "»: error, no un verde", async () => { nueva(lista([malo])); await assert.rejects(plan(BASE), /no es un nombre de spec/); });
+
+  await t("el nombre vale a secas o con su ruta entera, y con las mayúsculas del disco", async () => {
+    nueva(lista(["uno", "e2e/dos.spec.mjs"]));
+    assert.deepEqual(extras(await plan(BASE)), ["dos", "uno"]);
+    nueva(lista(["Uno"]));
+    await assert.rejects(plan(BASE), /nombra e2e\/Uno\.spec\.mjs y no existe/);
+  });
+
+  await t("un spec citado que se borra o se renombra después frena, hasta que se corrige la lista", async () => {
+    nueva(lista(["uno"]));
+    commit({ "e2e/uno.spec.mjs": null });
+    await assert.rejects(plan(BASE), /1\.0\.1\.json nombra e2e\/uno\.spec\.mjs y no existe/);
+    nueva(lista(["uno"]));
+    commit({ "e2e/uno.spec.mjs": null, "e2e/uno-nuevo.spec.mjs": "//" });
+    await assert.rejects(plan(BASE), /nombra e2e\/uno\.spec\.mjs y no existe/);
+    // También si la lista vigente es de una versión anterior que aún no llegó a verde.
+    commit({ VERSION: "1.0.2\n", "pruebas-beta/1.0.2.json": lista(["dos"]) });
+    await assert.rejects(plan(BASE), /1\.0\.1\.json nombra e2e\/uno\.spec\.mjs y no existe/);
+    commit({ "pruebas-beta/1.0.1.json": lista(["uno-nuevo"]) });
+    assert.deepEqual(extras(await plan(BASE)), ["dos", "uno-nuevo"]);
+  });
+
+  await t("un test.only olvidado sale rojo en CI en vez de callar a los demás", () => {
+    assert.match(lee("playwright.config.mjs"), /\n  forbidOnly: !!process\.env\.CI,\n/);
+  });
+
   await t("vacía con motivo vale, y corre solo el fijo", async () => {
     nueva(lista([], [], { motivo: "solo textos" }));
     assert.deepEqual(extras(await plan(BASE)), []);
