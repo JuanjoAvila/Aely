@@ -8,6 +8,9 @@
   "android": {
     "backgroundColor": "#0B140F"
   },
+  "ios": {
+    "backgroundColor": "#0B140F"
+  },
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": false,
