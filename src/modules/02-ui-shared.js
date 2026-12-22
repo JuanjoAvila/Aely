@@ -3653,6 +3653,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
        app no recibe toques y no aparecería). */
     let peor=null;
     const mira=function(el){
+      // Un envoltorio sin caja (`display:contents`: las columnas de tableta, en el móvil) mide 0, pero lo de dentro sí se ve.
+      if(!el.getClientRects().length&&getComputedStyle(el).display==="contents"){ for(let c=el.firstElementChild;c;c=c.nextElementSibling) mira(c); return; }
       const r=el.getBoundingClientRect();
       if(r.height<=0||y<r.top||y>r.bottom||r.right<=0||r.left>=window.innerWidth) return;
       // Un buscador también es letra: su texto de ayuda no está en `textContent` (el de Gastos, partido
