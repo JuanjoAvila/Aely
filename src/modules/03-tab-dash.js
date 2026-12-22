@@ -216,7 +216,7 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
   // Tapados, la línea de debajo sigue ocupando su sitio sin verse y encima va el aviso: al tocar no
   // salta nada, tampoco cuando esa línea son dos renglones («Todavía no hay gráfica…»).
   const toca=DISP.oculto&&React.createElement("span",{className:"v42-net-toca",onClick:alterna},t("v42_net_tap"));
-  return React.createElement("div",{className:"v4-hero v42-net"+(toca?" tapado":""),"data-tour":"hero","data-testid":"inicio-net-current",style:{"--v42-play":splashGone===false?"paused":"running"}},
+  return React.createElement("div",{className:"v4-hero v42-net"+(toca?" tapado":""),"data-tour":"hero","data-testid":"inicio-net-current"},
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth")),
       // Sin nada que explicar (usuario nuevo, un solo punto) la «i» no se enseña.
@@ -287,9 +287,11 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   });
   useEffect(function(){
     if(splashGone) return undefined;
-    const on=function(){ setSplashGone(true); };
-    window.addEventListener("mc-splash-gone", on);
-    return function(){ window.removeEventListener("mc-splash-gone", on); };
+    // Al posarse la ardilla, y las dos puertas a la vez: un solo repintado, con ella ya en su botón. Al irse la
+    // cortina y una detrás de otra, Inicio se desmontaba y se volvía a montar en pleno vuelo (22/12).
+    const on=function(){ setSplashGone(true); if(window.__mcBootReady||window.__mcSplashTimedOut) setBootReady(true); };
+    window.addEventListener("mc-posada", on);
+    return function(){ window.removeEventListener("mc-posada", on); };
   },[splashGone]);
   useEffect(function(){
     if(bootReady || !splashGone) return undefined;
@@ -462,8 +464,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // «libres de»: la cifra es lo que QUEDA y el anillo lo gastado; con «de» a secas se leía
   // «llevo 912 € gastados de 1.000» (auditoría 14/11/2026).
   const amountOf=tf(over?"v42_cycle_excess_of":"v42_cycle_of",{x:cycleMoney(budAmt)});
-  /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce
-     el movimiento. Pausarla hasta que salga el splash evita gastarla detrás de la cortina. */
+  /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce el
+     movimiento. Para no gastarla detrás de la cortina, la pausa el CSS (`mcl-abre`, shell.html). */
   const monthName=monthLong(new Date().getMonth());
   const closedCard=closedMonthCardOf(state);
   /* TOCAR UNA FILA LLEVA A SU SITIO Y LA ABRE (dueño, 19/11/2026). Antes un cargo, un movimiento o
@@ -553,7 +555,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       React.createElement("div",{className:"v4-card v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
         "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+amountOf+
           (dailyMoney!=null?". "+tf("v42_cycle_daily",{x:dailyMoney})+" "+tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}):""),
-        style:{color:"var(--"+paceState.tone+")","--cycle-color":"var(--"+paceState.tone+")","--v42-play":splashGone?"running":"paused"},onClick:function(){ setBudgetOpen(true); },
+        style:{color:"var(--"+paceState.tone+")","--cycle-color":"var(--"+paceState.tone+")"},onClick:function(){ setBudgetOpen(true); },
         onKeyDown:function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); setBudgetOpen(true); } }},
         React.createElement("div",{className:"v4-ring v42-cycle-ring","aria-hidden":true},
           React.createElement("svg",{width:76,height:76,viewBox:"0 0 76 76"},
