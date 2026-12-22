@@ -114,6 +114,33 @@ function suite(c){
   nada("el alquiler a un tercero no es la otra pata",[fila("o","caixabank","2026-11-18",IMPORTE,"TRANSFERENCIA A CASERO EJEMPLO SL","otros"),ENTRA]);
   nada("un gasto con categoría real no es la otra pata",[fila("o","caixabank","2026-11-18",IMPORTE,"TRANSFERENCIA A "+TITULAR.toUpperCase(),"hogar"),ENTRA]);
   nada("una retirada de cajero no es la otra pata",[fila("o","caixabank","2026-11-18",IMPORTE,"Reintegro cajero","traspaso"),ENTRA]);
+  // La categoría «traspaso» no dice a quién fue: si la salida nombra a otro, el cobro del mismo importe sigue siendo
+  // un ingreso (revisión de dinero del 22/12/2026: 150 € menos en «Entran» y en «Libre»).
+  const sale=(n,extra)=>fila("o","caixabank","2026-11-18",IMPORTE,n,"traspaso",extra);
+  nada("cajero sin nombre en el perfil",[sale("Reintegro cajero"),ENTRA],{settings:{expenseBanks:["caixabank","trade_republic"]}});
+  nada("traspaso a un tercero",[sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA]);
+  nada("traspaso a un tercero, solo su nombre",[sale("Marta Vidal"),ENTRA]);
+  nada("traspaso a un tercero que comparte apellidos",[sale("TRANSFERENCIA A LUIS PRUEBA EJEMPLO"),ENTRA]);
+  nada("traspaso a un tercero con tu nombre de ordenante",[sale("TRANSFERENCIA A MARTA VIDAL DE "+TITULAR.toUpperCase()),ENTRA]);
+  nada("traspaso renombrado que el banco mandó a un tercero",[sale("Transferencia",{obName:"Marta Vidal"}),ENTRA]);
+  nada("sin beneficiario, el tercero va en el concepto",[sale("Movimiento",{concept:"Alquiler a Marta Vidal"}),ENTRA]);
+  nada("sin beneficiario, el tercero va en la nota",[sale("TRANSFERENCIA",{note:"Marta Vidal · Transferencia emitida"}),ENTRA]);
+  nada("traspaso a un tercer banco",[sale("Transferencia a Revolut"),ENTRA]);
+  nada("a un tercero aunque la llegada venga a tu nombre",[sale("TRANSFERENCIA A MARTA VIDAL"),Object.assign({},ENTRA,{merchant:TITULAR,obName:TITULAR})]);
+  caso("la pareja verdadera sigue: a ti, a tu banco, sin nombre o con tu nombre a medias",()=>{
+    for(const [n,extra] of [["Movimiento"],["TRANSFERENCIA"],["Traspaso entre cuentas propias"],["Transferencia a Trade Republic"],["TRANSFERENCIA A NADIA PRUEBA"],["Movimiento",{concept:TITULAR+" ahorro y extra"}],["TRANSFERENCIA A "+TITULAR+" Segundo"],["Movimiento",{note:"Issued credit transfer"}],["Traspaso a TR"],["TRANSF. INMEDIATA A NADIA PRUEBA EJEM"],["Transferencia a mi cuenta de ahorro",{note:"Traspaso · Transferencia SEPA emitida"}],["TRANSFERENCIA A "+TITULAR,{concept:"Vacaciones con Marta"}]])
+      assert.deepEqual(pares(estado([sale(n,extra),ENTRA])),["entra","o"],n);
+    const mia=Object.assign({},ENTRA,{merchant:TITULAR,obName:TITULAR});
+    assert.deepEqual(pares(estado([sale("Movimiento",{concept:"Vacaciones"}),mia])),["entra","o"],"tu concepto no desmiente una llegada a tu nombre");
+    assert.deepEqual(pares(estado([sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA],{settings:{expenseBanks:["caixabank","trade_republic"]}})),["entra","o"],"sin nombre en el perfil manda la categoría, como siempre");
+  });
+  caso("un cobro ajeno por lo mismo que un traspaso a un tercero cuenta entero en Gastos, Inicio y Plan",()=>{
+    const s=estado([NOMINA,sale("TRANSFERENCIA A MARTA VIDAL"),ENTRA,CAFE]);
+    assert.equal(+c.monthBudgetStats(s,AHORA,null,"net").income.toFixed(2),+(912.3+IMPORTE).toFixed(2));
+    assert.equal(c.expenseBucket(s.expenses[2],s),"ingreso");
+    assert.equal(c.dashboardBudgetStats(s).traspasos.length,0,"el widget no lo aparta");
+    assert.equal(c.planReparto(s,{}).entra,Math.round((912.3+IMPORTE)*100));
+  });
   nada("banco que no es tuyo",[SALE,ENTRA],{accounts:[{id:"cx",ent:"caixabank",value:1},{id:"rv",ent:"revolut",value:1}]});
   nada("posible repetido",[SALE,Object.assign({},ENTRA,{possibleDup:true})]);
   nada("apunte pendiente",[SALE,Object.assign({},ENTRA,{status:"PDNG"})]);
@@ -222,7 +249,13 @@ const MUTANTES=[
   ["08-motor-bank.js","return !(s.flows||[]).some(function(f){ return f&&f.kind===\"income\"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });","return true;"],
   ["08-motor-bank.js","if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;",""],
   ["08-motor-bank.js","if(o.category!==\"otros\"||o.catAckAt!=null) return false;","if(o.catAckAt!=null) return false;"],
-  ["08-motor-bank.js","return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+\" \")===0);","return true;"],
+  ["08-motor-bank.js","||sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+\" \")===0);","||true;"],
+  ["08-motor-bank.js","return aTi||![o.obName,o.merchant]","return true||![o.obName,o.merchant]"],
+  ["08-motor-bank.js","?[]:o.concept||String(o.note||\"\").split(\" · \")[0])","?[]:[])"],
+  ["08-motor-bank.js","?[]:o.concept||","?o.concept:o.concept||"],
+  ["08-motor-bank.js","!(t.indexOf(w[0])>=0&&t.every(","!(t.every("],
+  ["08-motor-bank.js","return !!titular&&!(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&","return !!titular&&"],
+  ["08-motor-bank.js","return !!titular&&!(t.indexOf","return !(t.indexOf"],
   ["08-motor-bank.js","if(e.category===\"ingreso\"&&e.catAckAt!=null) return false;",""],
   ["08-motor-bank.js","if(!esFilaDeBanco(x)||x.obPending||","if(x.obPending||"],
   ["08-motor-bank.js","||!propios.has(expenseBankOf(x))) return false;",") return false;"],
@@ -239,7 +272,7 @@ const MUTANTES=[
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if(x.reciboId||x.debtId||x.metaPend||"],
   ["08-motor-bank.js","if(x.reciboId||x.debtId||x.goalId||x.metaPend||","if(x.reciboId||x.debtId||x.goalId||"],
   ["08-motor-bank.js","].concat(tras.length?[tras]:[]);","];"],
-  ["08-motor-bank.js","&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });","&&true;"],
+  ["08-motor-bank.js","benef===\"movimiento\"&&deTi","benef===\"movimiento\""],
   ["08-motor-bank.js","k.indexOf(\"traspasoNo|\")===0; }","false; }"],
   ["13-hogar.js","if(parseDate(e.date)>=monthStart&&expenseCountsCash(e,state)&&traspasoPropioDerivado(e,state)) gastadoHogar-=Number(e.amount)||0;",""],
   ["13-hogar.js","gastadoHogar=Math.max(0,gastadoHogar);",""],
