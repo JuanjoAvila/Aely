@@ -1,3 +1,13 @@
+## [4.26.319] — 2026-12-22 · Candidata de beta: la despensa dice la misma cifra que Plan
+
+- **Por qué**: con el límite pasado, la franja enseñaba todo lo guardado, incluido lo que solo tapa el exceso, y «Te sobran» de Plan decía menos. La cuenta estaba bien; la cifra enseñada, no. El motor no cambia.
+- **Franja y aviso (`despensaLibre`)**: enseñan lo guardado menos lo pasado, que es el `libre` de Plan. Si no llega a sobrar nada, dicen cuánto tapan y cuánto se sigue por encima.
+- **Tarjeta de Inicio**: debajo de «Te quedan» ya no va el desglose «límite + despensa»; queda en la hoja que abre la tarjeta. El lector de pantalla dice lo mismo que se ve.
+- **Anillo**: «>100 %» baja de cuerpo para no tocar los bordes.
+- **Pruebas**: `despensa` (unitaria y e2e) compara al céntimo la franja, Plan antes y después y «Te quedan», también con otros ingresos en el mes, y entra en el paquete fijo de la vía rápida.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: solo web, sin APK nueva: `versionCode` sigue en la 73.
+
 ## [4.26.318] — 2026-12-22 · Candidata de beta: ingresos del banco editables y textos sin cuenta
 
 - **Por qué**: la ficha de un ingreso del banco no dejaba cambiarle la categoría; y sin cuenta la app hablaba de nube, de sincronizar y de gastos que llegan solos.

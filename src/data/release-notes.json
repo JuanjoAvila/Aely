@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.319",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La despensa dice lo que podrás gastar",
+   "en": "The stash shows what you can spend",
+   "ca": "El rebost diu el que podràs gastar"
+  },
+  "items": {
+   "es": [
+    "Cuando te has pasado del presupuesto, la despensa enseña lo que te quedará para gastar, con lo de más ya descontado: la misma cifra que «Te sobran» en Plan.",
+    "Si lo guardado no llega a cubrirlo todo, lo dice claro y cuánto seguirás por encima.",
+    "El «>100 %» ya cabe dentro del círculo."
+   ],
+   "en": [
+    "When you've gone over budget, the stash shows what you'll have left to spend, with the excess already taken off: the same figure Plan gives as left over.",
+    "If what's saved doesn't cover it all, it says so clearly, and how far over you'll still be.",
+    "“>100%” now fits inside the circle."
+   ],
+   "ca": [
+    "Quan t'has passat del pressupost, el rebost ensenya el que et quedarà per gastar, amb el que hi ha de més ja descomptat: la mateixa xifra que el que et sobra a Pla.",
+    "Si el que hi ha guardat no arriba a cobrir-ho tot, ho diu clar i quant continuaràs per sobre.",
+    "El «>100 %» ja cap dins del cercle."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, con el presupuesto agotado y la franja de la ardilla a la vista, compara su cifra con «Te sobran» en Plan > Recibos > Tu sueldo. BIEN: es la misma, y al tocar «Usarlos» también lo es «Te quedan». MAL: sale otra cifra."
+   ],
+   "en": [
+    "On Home, with the budget used up and the squirrel's strip showing, compare its figure with what's left over in Plan > Bills > Your salary. RIGHT: they match, and so does what's left to spend after tapping “Use it”. WRONG: a different figure shows."
+   ],
+   "ca": [
+    "A Inici, amb el pressupost esgotat i la franja de l'esquirol a la vista, compara la seva xifra amb el que et sobra a Pla > Rebuts > El teu sou. BÉ: és la mateixa, i en tocar «Fes-los servir» també ho és el que et queda. MALAMENT: surt una altra xifra."
+   ]
+  }
+ },
+ {
   "v": "4.26.318",
   "d": "2026-12-22",
   "t": {
