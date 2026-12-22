@@ -249,10 +249,10 @@ async function carga(page, plataforma, prisa = false) {
       window.setInterval = (fn, ms, ...a) => { if (ms === 60) { mira = fn; cola.forEach((f) => f()); } return cada(fn, ms, ...a); };
       // React monta en una tarea aparte, que unas veces le gana al vigilante (va detrás en el HTML) y otras no: aquí, nunca.
       MessagePort.prototype.postMessage = function (...a) { if (mira) manda.apply(this, a); else cola.push(() => manda.apply(this, a)); };
-      levanta = () => { // como si su mínimo ya hubiera pasado y la nube hubiera contestado
-        const ahora = Date.now, lista = window.__mcBootReady;
-        Date.now = () => ahora() + 1_000; window.__mcBootReady = true;
-        mira();
+      levanta = () => { // como si su mínimo ya hubiera pasado, la nube hubiera contestado y el hilo estuviera libre: dos vueltas, la segunda a su hora
+        const ahora = Date.now, lista = window.__mcBootReady, ya = ahora() + 1_000;
+        window.__mcBootReady = true;
+        for (const ms of [0, 60]) { Date.now = () => ya + ms; mira(); }
         Date.now = ahora; window.__mcBootReady = lista;
       };
     }
