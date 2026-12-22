@@ -1225,6 +1225,15 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     const bancos=Array.from(new Set(importables.map(function(d){ return entOf(d.bank).label; })));
     return React.createElement(React.Fragment,null,
       tabs,
+      /* Sin recibos la vista de primer uso saltaba la tarjeta resumen: la «i» de «A dónde va tu sueldo»
+         solo salía con lista, y desde ahí no se abría Ahorro (recibos vacíos, 22/12/2026). */
+      React.createElement("div",{className:"v4-card v4-card-hero pr6-sum pr6-flat rise","data-testid":"plan-summary"},
+        React.createElement("div",{className:"pr6-sum-h"},
+          React.createElement("div",{className:"plan-tit"},
+            React.createElement("div",{className:"v4-micro"}, tf("v4_plan_left",{month:monthLong(month-1)})),
+            RptInfo({onClick:onAbrirReparto})),
+          React.createElement(PlanMesTap,{state:state,totals:totals,onOpen:onAbrirReparto},
+            React.createElement("div",{className:"serif num pr6-big"}, eur(pack.pendingBillsTotal))))),
       React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"plan-onb"},
         // La flecha que da la vuelta es de «cargos que se repiten»; sin ninguno, el «+» de empezar uno.
         React.createElement("span",{className:"pr6-onb-ico","aria-hidden":"true"},
