@@ -39,3 +39,12 @@ test("nómina retrasada: el alquiler y la cuota que ya han caído salen en la ho
   await expect(hoja.locator('.cas-row[data-k="deu"] .cas-am')).toContainText(/190,00/);
   await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/250,00/);
 });
+
+test("el alquiler apuntado a mano no sale otra vez como gasto, tampoco con la nómina retrasada",async({page})=>{
+  const mano=(id,d)=>fila(id,d,500,"Alquiler Ejemplo","vivienda",{source:"manual",extId:undefined});
+  const hoja=await abreHoja(page,"2026-11-28T11:00:00Z",estado({
+    fixed:[{id:"r1",name:"Alquiler Ejemplo",amount:500,day:26,freq:"mes",account:"sabadell",category:"vivienda"}],
+    expenses:[fila("n1","2026-10-23",-1500,"Nómina Empresa SL","ingreso"),fila("g1","2026-11-26",60,"Super Ejemplo","super"),mano("a1","2026-10-26"),mano("a2","2026-11-26")]}));
+  await expect(hoja.locator('.cas-row[data-k="rec"] .cas-am')).toContainText(/1\.000,00/);
+  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/440,00/);
+});

@@ -202,10 +202,12 @@ function planReparto(state, o){
   /* ---- Recibos (tu parte, sin deudas) ---- */
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   repMesesDeCargos(P).forEach(function(mm){
-    const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
+    const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m)), aMano={};
+    // El que él apuntó a mano sale el día que lo apuntó, como el que cobra el banco: si no, entre ese día y el del recibo no estaba en ningún trozo.
+    if((state.fixed||[]).length&&Array.isArray(state.expenses)) recibosSinMarcaDeMes(state,mm.y+"-"+String(mm.m).padStart(2,"0")).forEach(function(r,e){ if(isManualExpenseSource(e.source)) aMano["fixed_"+r.f.id]=recDay(e.date); });
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!repEnPeriodo(P,mm.y,mm.m,x.day,true)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,aMano[x.id]||x.day,true)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
