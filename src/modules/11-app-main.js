@@ -406,9 +406,12 @@ function App(){
   },[]);
   // El updater solo calcula: ni apunta el volcado ni arma el temporizador (ver `mcPersistCommit`).
   const set=useCallback((updater,edited=true)=>{ setStateRaw(prev=>{
+    prev=cierraMesEnCaliente(prev);   // si el mes cambió con la app abierta, se cierra antes de tocar nada
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    // Un gasto del mes viejo que llega con el mes ya cerrado aquí: se vuelve a cerrar contándolo.
+    next=cierraMesEnCaliente(next.expenses!==prev.expenses?reabreMesEnCaliente(next):next);
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -986,6 +989,7 @@ function App(){
           // Cerrar sesión mientras llega el pull no autoriza aplicar una cartera vieja
           // ni sustituir los 400 cierres locales por la ventana corta de nube.
           if(cloudPullRef.current!==read||sessionRef.current!==readSession)return prev;
+          prev=reabreMesEnCaliente(prev,true);   // el mes que cerró solo este móvil no compite con la nube; abajo se cierra lo fusionado
           /* Lo local solo es de este titular si lleva su marca, o si no la lleva y el titular es quien entra.
              Una invitada que ya traía cartera propia (marca suya o ninguna) y se une a X sin nada apuntado
              en `mc_datos_dueno` no hacía fresh login: si su `_savedAt` era más nuevo que la fila de X, lo
@@ -1882,7 +1886,7 @@ function App(){
     if(!uid) return;
     const onVis=function(){
       if(document.visibilityState!=="visible") return;
-      setCalendarDay(madridDay());
+      pasaDia();
       // Un ingest puede escribir mientras la app está oculta incluso tras un pull reciente.
       // Releer antes de dejar que el widget reciba el snapshot local de reentrada (FIN-05).
       const read=cloudReadRef.current;
@@ -3005,15 +3009,20 @@ function App(){
 
   const madridDay=function(){ return netWorthDay(); };
   const [calendarDay,setCalendarDay]=useState(madridDay);
+  // El día y el cierre del mes en el mismo pintado: si no, el día 1 se veía un instante el saldo sin cerrar.
+  const pasaDia=function(){ setCalendarDay(madridDay()); set(function(s){ return s; },false); };
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.
   // Contador y no la hora: dos lecturas en el mismo milisegundo tienen que contar como dos.
   const [lecturaNube,setLecturaNube]=useState(0);
   useEffect(function(){ return mcOnLecturaNube(function(){ setLecturaNube(function(n){ return n+1; }); }); },[]);
   useEffect(function(){
-    const onVis=function(){ if(document.visibilityState==="visible") setCalendarDay(madridDay()); };
+    const onVis=function(){ if(document.visibilityState==="visible") pasaDia(); };
     document.addEventListener("visibilitychange",onVis);
-    return function(){ document.removeEventListener("visibilitychange",onVis); };
+    // Y si la medianoche pilla la app delante, sin volver a ella.
+    let reloj=0;
+    (function arma(){ reloj=setTimeout(function(){ pasaDia(); arma(); }, new Date().setHours(24,0,0,500)-Date.now()); })();
+    return function(){ clearTimeout(reloj); document.removeEventListener("visibilitychange",onVis); };
   },[]);
   const totals=useMemo(()=>{
     // Solo lo que sale de bancos de gasto diario (y a mano): si no, un cargo de Sabadell
@@ -3422,7 +3431,7 @@ function App(){
     let sub=null, disposed=false;
     if(A&&A.addListener){
       try{
-        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ setCalendarDay(madridDay()); if(!cloud.enabled()) push(); } }));
+        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ pasaDia(); if(!cloud.enabled()) push(); } }));
         sub.catch(function(){});
       }catch(e){}
     }

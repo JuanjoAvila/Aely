@@ -1132,9 +1132,8 @@ el siguiente bump. **Antes de activar el canal beta, comprueba que la release `b
 
 ### Cómo se prueba una versión antes que nadie (el flujo completo)
 
-1. El cambio se empuja a la rama **`beta`** (no a `main`) con su lista `pruebas-beta/<VERSION>.json`.
-   `beta.yml` pasa la vía rápida (menos de 10 minutos, ver «CI») y, si sale verde, publica `bundle.zip` +
-   `version.json` en la release fija `beta`.
+1. El cambio se empuja a la rama **`beta`** (no a `main`). `beta.yml` publica `bundle.zip` + `version.json`
+   en la release fija `beta`.
 2. En el móvil: **Ajustes → Dev → Pruebas → Canal → Activar beta**. Solo ESE móvil la recibe.
 3. Aparece **«🔍 Revisar esta beta»**: la checklist sale sola de las `RELEASE_NOTES` de esa versión. Cada
    punto se marca ✓ o ✗ (con ✗ te pide decir qué pasa). **No se puede aprobar con cosas sin probar ni con
@@ -1232,8 +1231,7 @@ npx playwright install chromium
 
 ```powershell
 npm test          # build + unit + E2E (suite entera; lo que corre main y el promote)
-npm run test:relevant  # lo que el mapa por carpetas asocia al último commit (ayuda para la lista de beta)
-npm run beta:lista     # qué correrá el push a beta con tu lista, y cuánto tarda el trozo más largo
+npm run test:relevant  # como la rama beta: solo lo que toca el último commit
 npm run test:e2e  # solo Playwright (más rápido)
 npm run build     # solo ensamblar src → public/index.html
 # Sueltos, cuando solo tocas una zona:
@@ -1270,29 +1268,20 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   se deja anotado, no hecho.
 - `tests/wait-promote-deploy.test.mjs` — reproduce un deploy cuya suite supera diez minutos,
   un fallo real y la comprobación del sello de Pages; se ejecuta desde `scripts/run-tests.mjs`.
-- `.github/workflows/beta.yml` tiene **dos vías** (22/12/2026, orden de Juanjo: a beta en menos de 10
-  minutos). En las dos, el job `plan` (`scripts/relevant-tests.mjs --ci`) escribe el plan y el reparto
-  en `GITHUB_OUTPUT`, los trozos corren a la vez, `tests` sale rojo si cualquiera de los que tocaban
-  falla o se cancela (`skipped` = el plan no lo pedía) y `beta` **solo publica si `tests` sale verde**.
-  - **Push a `beta` = vía rápida** (`scripts/beta-rapida.mjs`): sintaxis y build + `PAQUETE_FIJO` (cuentas
-    en Node, abrir y cerrar sin perder, dos móviles, otra cuenta, sin red) + las asociadas de
-    `pruebas-beta/<VERSION>.json`. Los trozos se llaman `rapida unit (i/N)` y `rapida e2e i/N`, sin
-    beta-sources ni rendimiento, con 7 minutos de tope cada uno.
-    Se corren las listas de **todo** lo que hay desde el **último run verde** que sea ancestro, no solo la
-    de ese push: lo que llevaba un push rojo o cancelado se arrastra hasta que salga verde, aunque se borre
-    o se edite su lista. Sale rojo y no publica si falta la lista de alguna versión, si nombra algo que no
-    existe, si el trozo más largo pasaría de 270 s o si no se puede saber cuál fue el último verde (API,
-    permisos): se relanza. Lo prueban `tests/beta-rapida.test.mjs` y `tests/ci-base-verde.test.mjs`.
-  - **`workflow_dispatch` = la suite entera**, con los nombres de siempre. Es la única que vale para PROD:
-    `scripts/suite-verificada.mjs` (promote y deploy) pide el paso «Plan: suite entera», todos los trozos
-    de cada matriz, rendimiento incluido, y ni un job omitido, y un push no cumple ninguna de las tres.
-    Si para un SHA solo hay verde rápido, el promote corre él la suite entera antes de mezclar.
-    Si durante la pasada entra un push, no publica: la punta de `beta` ya es otra.
-- El mapa por carpetas de `relevant-tests` (`E2E_MAP`, `CORE`, `CROSSCUTTING`) ya no decide un push: queda
-  para uso local, como ayuda para escribir la lista. En él, docs → sin Chromium; ingest → Deno, sin e2e;
-  Gastos → sus specs + transversales; núcleo o un workflow → todo.
+- `.github/workflows/beta.yml` — push a **beta**: desde el 4/12/2026 el job `beta` **solo publica si
+  `tests` sale verde**. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
+  (`scripts/relevant-tests.mjs --ci`, que escribe el plan y el reparto en `GITHUB_OUTPUT`) y a la
+  vez corren `unit`, `beta-sources (i/4)` y la matriz `e2e i/N` + `e2e-perf`; `tests` sale rojo si
+  cualquiera de los que tocaban falla o se cancela (`skipped` = el plan no lo pedía).
+  El recorte sale del diff contra el **último run verde** de `beta.yml` que sea ancestro del commit,
+  no contra el push anterior: así, lo que tocó un push rojo se vuelve a probar hasta que salga verde.
+  El plan imprime la base y el porqué; si no puede saberla (API, permisos, commit ausente), corre la
+  suite entera. Lo prueba `tests/ci-base-verde.test.mjs`.
+  Docs → sin Chromium. Ingest → Deno, sin e2e. Gastos → sus specs + transversales (persistencia,
+  swipe, frames). Núcleo (motor, i18n, shell, runner) o un workflow → todo.
   Los **registros de tests** del panel (`scripts/beta-sources.json`, `scripts/beta-archives.json`,
-  lista `TEST_REGISTRY`) no son núcleo en ese mapa. Lanzan todos los unitarios (beta-revisions los lee al importarse) y los e2e del panel
+  lista `TEST_REGISTRY`) ya no son núcleo: casi cada tanda los toca y cada beta salía con los 2005
+  e2e. Lanzan todos los unitarios (beta-revisions los lee al importarse) y los e2e del panel
   (`TEST_REGISTRY_SPECS`: revisar-beta, beta-panel-reopen, inicio-offline, ajustes-versiones). El
   código que el build usa para sellar el panel (`beta-revisions.mjs`, `beta-source-code.mjs`,
   `build-app.mjs`) sigue en `CORE`.
@@ -1335,7 +1324,7 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   El guardián `beta-veredictos` también exige la suite completa: corregir su fixture tras
   un publicador fallido no permite servir una unión pendiente sin abrir sus pantallas.
   **Si añades un e2e o un módulo de `src/`**, una línea en `E2E_MAP` / `CROSSCUTTING` / `CORE`
-  en el mismo commit, y el spec en `pruebas-beta/<VERSION>.json`: el test `relevant-tests` recorre el disco y aborta si falta. Un unitario
+  en el mismo commit: el test `relevant-tests` recorre el disco y aborta si falta. Un unitario
   nuevo va a `steps` en `run-tests.mjs` (igual: aborta). Un `*.test.ts` de Deno, a `denoTests`.
 
 ## Playwright en modo visual (opcional)
@@ -1419,7 +1408,8 @@ inicio. Contra la build de antes falla por 10 px (9,2 con 0,92). Android no tien
 usan `playwright.config.mjs` y solo leen `e2e/`. Lo único que vigila la carpeta es
 `tests/relevant-tests.test.mjs`: todo spec de `e2e-ios/` tiene que estar en `E2E_IOS`
 (`scripts/relevant-tests.mjs`) o falla — no lo hace correr, pero no queda uno sin apuntar. Y el planificador no clasifica ni
-`e2e-ios/` ni `playwright.ios.config.mjs`, y la lista de `pruebas-beta/` tampoco los admite. Un verde de Actions no dice nada de esta carpeta.
+`e2e-ios/` ni `playwright.ios.config.mjs`: tocarlos en `beta` pide la suite entera de Chromium
+sin correr estos specs. Un verde de Actions no dice nada de esta carpeta.
 
 Specs a mano de cartera compartida con dos correos (CARTERA-COMPARTIDA.md): `e2e-ios/compartir-datos.spec.mjs` (la hoja
 Ajustes › Compartir cartera: invitar, código malo, salir, sin la 0035; nube simulada, nunca la BD real) y
@@ -1441,7 +1431,7 @@ Por eso la beta no va por Pages, sino como assets de una **release fija con la e
 
 ```
 rama `beta`  ──push──►  .github/workflows/beta.yml
-                          ├─ paquete fijo + pruebas-beta/<VERSION>.json (rojo = no se publica)
+                          ├─ relevant-tests (docs/ingest se saltan Chromium; núcleo = todo)
                           ├─ build + stamp + minify
                           └─ sube bundle.zip + version.json a la release `beta`
                                      │

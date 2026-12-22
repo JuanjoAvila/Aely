@@ -1666,7 +1666,7 @@ function planChargesMonth(s,m,y,today){
   });
   (s.debts||[]).forEach(function(d){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
-    if(!debtCuentaEnMes(d,y,m)) return;
+    if(!debtCuentaEnMes(d,y,m,s,today)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).

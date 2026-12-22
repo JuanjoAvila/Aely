@@ -3780,6 +3780,12 @@ function reconcileTR(s){
      restarlo. */
   const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
+  /* Una cuenta leída del banco en un mes POSTERIOR al que se cierra ya lleva ese mes en su `value`: se
+     ancló con la app abierta desde el mes anterior (o en un cliente que aún no cierra en caliente) y
+     cerrarlo encima lo restaba dos veces (22/12/2026). La hora la dice la marca de anclaje. */
+  const leidaEnMes=new Map();
+  // El saldo que lee el móvil de Trade Republic no lleva hora en la marca: la suya es `saldoLeidoAt`.
+  conMarca.forEach(function(a){ const t=Date.parse(a.anclaReglas.t||a.saldoLeidoAt); if(isFinite(t)) leidaEnMes.set(a, mkOf(new Date(t))); });
   const now=new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
@@ -3791,6 +3797,8 @@ function reconcileTR(s){
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
+    const yaCerradas=conMarca.filter(function(a){ return leidaEnMes.get(a)>key; }).map(function(a){ return [a, a.value]; });
+    const accLeida=leidaEnMes.get(acc)>key;
     const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
     const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
     acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
@@ -3811,8 +3819,8 @@ function reconcileTR(s){
     if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
     // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
     // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
+    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`) ni una lectura posterior al mes.
+    if(!cierre.obFed && !accLeida){
       const ru = cierre.ru, sb = cierre.sb;
       if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
       const contrib = ru + sb;                                       // total que entra a la inversión (€)
@@ -3868,6 +3876,7 @@ function reconcileTR(s){
       if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
+    yaCerradas.forEach(function(x){ x[0].value=x[1]; });
     am++; if(am>11){am=0;ay++;}
     guard++;
   }
@@ -3875,6 +3884,39 @@ function reconcileTR(s){
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
   s.trAnchor=cmKey;
   return s;
+}
+/* EL MES TAMBIÉN SE CIERRA CON LA APP ABIERTA (22/12/2026). `reconcileTR` solo corría al arrancar en
+   frío y al bajar de la nube. Con la app viva el día 1, el saldo pintado ya restaba solo el mes nuevo
+   sobre un `value` del viejo: subía de golpe lo gastado el mes anterior. Y si ahí se leía el banco, el
+   `value` quedaba anclado al mes nuevo con `trAnchor` en el viejo, y el siguiente arranque lo cerraba
+   otra vez: bajaba lo mismo. `set` (11) pasa por aquí antes de cada cambio, así que nadie ancla sobre
+   un mes sin cerrar. Copia lo que el cierre muta: el estado de React no se toca en el sitio. */
+function cierraMesEnCaliente(s){
+  // Sin cuenta de gasto diario `reconcileTR` no cierra ni mueve `trAnchor`: la copia saldría nueva en cada `set`.
+  if(!s||!s.accounts||!s.expenses||!s.trAnchor||s.trAnchor>=mkOf(new Date())||!s.accounts.some(function(a){ return a&&a.spendFrom; })) return s;
+  s=reabreMesEnCaliente(s,true);   // dos meses seguidos sin subir se cierran de una vez, desde el mismo punto
+  const r=reconcileTR(mesFilasCopia(s));
+  // Sin aporte del mes las posiciones son las de antes: un precio nuevo no debe impedir rehacer el cierre.
+  if(JSON.stringify(r.investments)===JSON.stringify(s.investments)) r.investments=s.investments;
+  _mesCaliente.set(r.accounts,[s,r]);
+  return r;
+}
+function mesFilasCopia(s){
+  const copia=function(l){ return l&&l.map(function(x){ return x&&Object.assign({},x); }); };
+  return Object.assign({},s,{accounts:copia(s.accounts),investments:copia(s.investments)});
+}
+/* El cierre en caliente es una cuenta de este móvil, no algo que él haya cambiado, y corre antes de bajar
+   la nube: tal cual, la fusión cogía el mes cerrado de aquí y la cuenta sin cerrar que tecleó el otro móvil
+   (2.000 en vez de 1.968,89), y un gasto del mes viejo que llegaba después no se restaba nunca. Mientras
+   nadie toque los saldos se puede deshacer y repetir con lo que haya llegado. `sinSubir`: solo si la nube
+   no lo tiene ya (la base de la fusión), que entonces es lo acordado. */
+const _mesCaliente=new WeakMap();
+function reabreMesEnCaliente(s,sinSubir){
+  const m=_mesCaliente.get(s.accounts);
+  const a=m&&m[0], inv=m&&m[1].investments;
+  if(!m||sinSubir&&((s._stateSync||{}).base||{}).trAnchor>=s.trAnchor||s.investments!==inv&&a.investments!==inv) return s;   // el cierre aportó y luego cambiaron las posiciones
+  // En copia: `reconcileTR` escribe en las filas. Es todo lo que cambia un cierre.
+  return mesFilasCopia(Object.assign({},s,{accounts:a.accounts,trAnchor:a.trAnchor,trRewardsTotal:a.trRewardsTotal,investments:s.investments===inv?a.investments:s.investments}));
 }
 
 const uid=()=> Math.random().toString(36).slice(2,10);
