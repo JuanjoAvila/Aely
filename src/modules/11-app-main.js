@@ -240,6 +240,9 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
+    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
+    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
+    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -5029,7 +5032,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
