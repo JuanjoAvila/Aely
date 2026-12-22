@@ -36,6 +36,7 @@ const MUT=[
   ["{amount:Math.max(queda.amount,baja.amount)}","null","00-core.js"],
   ["q[k]=Math.max(q[k]||0,x.q[k]);","q[k]=(q[k]||0)+x.q[k];","00-core.js"],
   ["return despensa>0&&b>0?","return despensa>0?","03-tab-dash.js"],
+  ["return c-mas;","return c;","despensa-oferta.js"],
   ["const puesto=hecho?despensaMetido(state,hecho):0;","const puesto=hecho?hecho.c:0;","despensa-oferta.js"],
 ];
 const nMut=(process.argv.find(a=>a.startsWith("--mutante="))||"").slice(10);
@@ -409,6 +410,17 @@ caso("12. Con el límite por debajo de lo añadido no se parte la línea",()=>{
   assert.deepEqual(copia(c.despensaLinea(930,30)),{b:900,x:30}); assert.deepEqual(copia(c.despensaLinea(80.07,80)),{b:.07,x:80});
   for(const [b,x] of [[30,80],[80,80],[930,0],[0,0]]) assert.equal(c.despensaLinea(b,x),null,b+" y "+x);
 });
+caso("13. Lo que ofrece Inicio, lo que sobra en Plan y lo que queda al usarlo son la misma cifra",()=>{
+  let vistos=0;
+  for(const extra of [0,12.05,41.2,300]) for(const gasto of [900,900.01,911.06,929.99,930,930.01,950,1200]){
+    const s=st(+(gasto+extra).toFixed(2)); if(extra) s.expenses.push(mov("x1",7,-extra,{merchant:"Venta inventada"}));
+    const o=oferta(s); if(!o) continue;
+    const libre=c.despensaLibre(o.c,o.masC), u=usar(s,o), h="gasto "+gasto+", otros ingresos "+extra; vistos++;
+    assert.equal(libre,c.planReparto(s,{}).libre,h+": Plan antes"); assert.equal(c.planReparto(u,{}).libre,libre,h+": Plan después");
+    assert.equal(quedan(u),libre,h+": Inicio después");
+  }
+  assert.ok(vistos>=20,"casos con oferta: "+vistos);
+});
 caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
   const f="despensa-oferta.js", dash=fs.readFileSync(new URL("../src/modules/03-tab-dash.js",import.meta.url),"utf8"); let src=fs.readFileSync(new URL("../src/lazy/"+f,import.meta.url),"utf8"); if(mutar&&mutar.modulo===f) src=mutar(src);
   const trozo=dash.slice(dash.indexOf("function despensaPartes("),dash.indexOf("function DespensaPuerta("))+src.slice(src.indexOf("function despensaTexto("));
@@ -418,7 +430,7 @@ caso("12. El aviso de después dice lo que de verdad quedó puesto",()=>{
     let s=st(900), ranuras=[], i=0; const h=v=>{ const k=i++; if(!(k in ranuras)) ranuras[k]=v; return k; };
     const dobles={React:{createElement:(t,p,...h)=>({t,p:p||{},h}),Fragment:"f"},ReactDOM:{createPortal:x=>x},document:{body:{}},useMemo:fn=>fn(),useState:v=>{ const k=h(v); return [ranuras[k],n=>{ ranuras[k]=n; }]; },
       useRef:v=>ranuras[h({current:v})],useEffect:()=>{},useLayoutEffect:()=>{},trozoCarga:()=>Promise.resolve(),t:k=>k==="desp_t"?"{x}":k,tf:(k,o)=>k+" "+o.x};
-    const Des=new Function(...Object.keys(dobles),"despensaOferta","despensaMetido","usarDespensa","deshacerDespensa","RPT_DEPS_REPARTO","eur","cycleMoney","Date",trozo+";return Despensa;")(...Object.values(dobles),c.despensaOferta,c.despensaMetido,c.usarDespensa,c.deshacerDespensa,()=>[],x=>String(x),x=>String(x),c.Date);
+    const Des=new Function(...Object.keys(dobles),"despensaOferta","despensaMetido","usarDespensa","deshacerDespensa","despensaLibre","RPT_DEPS_REPARTO","eur","cycleMoney","Date",trozo+";return Despensa;")(...Object.values(dobles),c.despensaOferta,c.despensaMetido,c.usarDespensa,c.deshacerDespensa,c.despensaLibre,()=>[],x=>String(x),x=>String(x),c.Date);
     const set=fn=>{ s=c.despensaAlDia(fn(s),c.Date.now()); }, pinta=()=>{ i=0; return Des({state:s,set,agotado:true,hoy:21}); };
     const nodos=(n,f)=>Array.isArray(n)?n.flatMap(x=>nodos(x,f)):n&&typeof n==="object"?(f(n)?[n]:[]).concat(nodos(n.h,f)):[], texto=n=>Array.isArray(n)?n.map(texto).join(""):n&&typeof n==="object"?texto(n.h):n==null||n===false?"":String(n);
     const boton=nodos(pinta(),n=>n.t==="button")[0];

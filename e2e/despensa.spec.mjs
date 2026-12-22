@@ -39,23 +39,25 @@ async function abre(page, estado) {
   return fallos;
 }
 
-for (const [nombre, gastado, sigue, dice] of [
-  ["justo en el límite: quedan los 30", 900, "Te quedan", /^30\s€$/],
-  ["10 de más: quedan 20", 910, "Te quedan", /^20\s€$/],
-  ["30 de más: quedan 0", 930, "Te quedan", /^0\s€$/],
-  ["un céntimo que no llega: se dice el céntimo", 930.01, "de más", /^0,01\s€$/],
-  ["50 de más: pone los 30 y siguen 20 de más", 950, "de más", /^20\s€$/],
+// La cifra de la franja es la que queda después: lo guardado entero, con algo de más, no era lo que se podía gastar.
+for (const [nombre, gastado, sigue, dice, titulo, debajo, hecho] of [
+  ["justo en el límite: quedan los 30", 900, "Te quedan", /^30\s€$/, /^Te he guardado 30\s€$/, /^Te sobran con recibos/, /^30\s€ más para gastar/],
+  ["10 de más: quedan 20", 910, "Te quedan", /^20\s€$/, /^Te he guardado 20\s€$/, /^Ya descontados los 10\s€ de más$/, /^20\s€ más para gastar/],
+  ["30 de más: quedan 0", 930, "Te quedan", /^0\s€$/, /^Puedo tapar 30\s€$/, /^Te quedas justo en el límite$/, /^30\s€ tapados/],
+  ["un céntimo que no llega: se dice el céntimo", 930.01, "de más", /^0,01\s€$/, /^Puedo tapar 30\s€$/, /^Seguirás 0,01\s€ por encima$/, /^30\s€ tapados/],
+  ["50 de más: pone los 30 y siguen 20 de más", 950, "de más", /^20\s€$/, /^Puedo tapar 30\s€$/, /^Seguirás 20\s€ por encima$/, /^30\s€ tapados/],
 ]) test(nombre, async ({ page }) => {
   const fallos = await abre(page, cartera(gastado));
-  await expect(franja(page).locator(".desp-t")).toHaveText(/^Te he guardado 30\s€$/);
+  await expect(franja(page).locator(".desp-t")).toHaveText(titulo);
+  await expect(franja(page).locator(".desp-s")).toHaveText(debajo);
   await usar(page).tap();
   // El dinero no espera a la animación.
   await expect.poll(() => guardado(page), { timeout: 1500 }).toEqual([3000]);
-  await expect(aviso(page)).toContainText(/^30\s€ añadidos/, { timeout: 6000 });
+  await expect(aviso(page)).toContainText(hecho, { timeout: 6000 });
   await expect.poll(() => recogido(page)).toBe(true);
   await expect(cifra(page)).toHaveText(dice);
   await expect(tarjeta(page).locator(".v4-budget-txt")).toContainText(sigue);
-  await expect(tarjeta(page).getByTestId("inicio-despensa")).toHaveText(/^900\s€ \+ 30\s€ de la despensa$/);
+  await expect(tarjeta(page).getByTestId("inicio-despensa")).toHaveText("Con lo de la despensa");
   await expect(franja(page)).toHaveCount(0);
   expect(fallos).toEqual([]);
 });
@@ -74,7 +76,7 @@ test("Sin límite agotado, o sin nada guardado, no se ofrece nada", async ({ pag
 
 test("Si luego se baja el límite por debajo de lo añadido, la tarjeta no enseña una parte en negativo", async ({ page, browser }) => {
   // Con 80 € de la despensa y 100 € apartados para una meta: 120 € dejan 20 + 80; 50 € dejan un límite de 30.
-  for (const [budget, linea] of [[120, /^20\s€ \+ 80\s€ de la despensa$/], [50, null]]) {
+  for (const [budget, linea] of [[120, "Con lo de la despensa"], [50, null]]) {
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, timezoneId: "Europe/Madrid", locale: "es-ES", baseURL: test.info().project.use.baseURL });
     const p = await ctx.newPage(), estado = cartera(880, { budget, reservaLog: [{ id: "meta1", amount: 100, date: "2026-11-04T11:00:00.000Z" },
       { id: "despensa|1793487600000|1", amount: -80, date: "2026-11-21T10:00:00.000Z", despensa: 1793487600000, n: 1 }] });
@@ -87,6 +89,49 @@ test("Si luego se baja el límite por debajo de lo añadido, la tarjeta no ense�
     expect(fallos).toEqual([]);
     await ctx.close();
   }
+});
+
+/* Su captura del 22/12/2026: Inicio ofrecía una cifra y Plan decía que sobraba otra. Con ingresos de más en el mes, la franja,
+   «Te sobran» de Plan antes y después, y «Te quedan» tienen que decir lo mismo al céntimo. */
+test("La franja, «Te sobran» de Plan y «Te quedan» dicen la misma cifra", async ({ page }) => {
+  // Con un recibo: sin ninguno, la hoja del sueldo no tiene puerta en Plan.
+  const estado = cartera(964.31, { fixed: [{ id: "r1", name: "Seguro sintético", amount: 20, day: 25, freq: "mes", account: "sabadell" }] });
+  estado.expenses[0].amount = -950;
+  estado.expenses.push(mov(3, "07", -41.2, { category: "ingreso", merchant: "Devolución inventada" }), mov(4, "09", -12.05, { category: "ingreso", merchant: "Venta inventada" }));
+  const fallos = await abre(page, estado);
+  const cts = (s) => { const m = s.match(/-?[\d.]+(?:,\d{2})?(?=\s*€)/); return m && Math.round(parseFloat(m[0].replace(/\./g, "").replace(",", ".")) * 100); };
+  const plan = async () => {
+    await page.locator('.botnav-tab[data-tour="plan"]').click();
+    await page.locator('.v4-seg-btn[data-seg="recibos"]').click();
+    await page.getByTestId("plan-reparto-chip").click();
+    await expect(page.getByTestId("plan-reparto-res")).toContainText("Te sobran");
+    const x = cts(await page.getByTestId("plan-reparto-res").innerText());
+    await page.keyboard.press("Escape");
+    await expect(page.getByTestId("plan-reparto-hoja")).toHaveCount(0);
+    await page.locator('.botnav-tab[data-tour="inicio"]').click();
+    return x;
+  };
+  await expect(franja(page)).toBeVisible();
+  const ofrece = cts(await franja(page).locator(".desp-t").innerText());
+  expect(ofrece).toBeGreaterThan(0);
+  expect(await plan()).toBe(ofrece);
+  await usar(page).tap();
+  await expect(aviso(page)).toBeVisible({ timeout: 6000 });
+  expect(cts(await aviso(page).innerText())).toBe(ofrece);
+  await expect.poll(() => recogido(page)).toBe(true);
+  expect(cts(await cifra(page).innerText())).toBe(ofrece);
+  await expect(tarjeta(page).locator(".v42-cycle")).toHaveAttribute("aria-label", /Con lo de la despensa/);
+  expect(await plan()).toBe(ofrece);
+  expect(fallos).toEqual([]);
+});
+
+test("«>100 %» cabe dentro del anillo", async ({ page }) => {
+  await abre(page, cartera(904));
+  const n = tarjeta(page).locator(".v42-cycle-percent");
+  await expect(n).toHaveText(">100%");
+  // Hueco del anillo a la altura del texto, medido con el texto y no con su caja.
+  const ancho = await n.evaluate((el) => { const g = document.createRange(); g.selectNodeContents(el); return g.getBoundingClientRect().width / (el.getBoundingClientRect().width / el.offsetWidth); });
+  expect(ancho).toBeLessThan(54);
 });
 
 test("Dos toques seguidos lo añaden una sola vez", async ({ page }) => {
@@ -154,7 +199,7 @@ test("Con «reducir movimiento» la tarjeta no se mueve ni cuenta, y el aviso es
     }).observe(s, { childList: true, subtree: true, characterData: true });
   });
   await usar(page).tap();
-  await expect(aviso(page)).toContainText(/^30\s€ añadidos/, { timeout: 2000 });
+  await expect(aviso(page)).toContainText(/^20\s€ más para gastar/, { timeout: 2000 });
   await expect.poll(() => recogido(page)).toBe(true);
   await expect(cifra(page)).toHaveText(/^20\s€$/);
   const v = await page.evaluate(() => window.__v);
@@ -197,7 +242,7 @@ test("Si su fichero no llega, no se ofrece nada y lo ya añadido sigue contando"
   // 30 € ya añadidos y 940 gastados: el límite es 930, está agotado y se pide el fichero.
   const fallos = await abre(page, cartera(940, { reservaLog: [{ id: "despensa|1793487600000|1", amount: -30, date: "2026-11-21T10:00:00.000Z", despensa: 1793487600000, n: 1 }] }));
   await expect(cifra(page)).toHaveText(/^10\s€$/);
-  await expect(tarjeta(page).getByTestId("inicio-despensa")).toHaveText(/^900\s€ \+ 30\s€ de la despensa$/);
+  await expect(tarjeta(page).getByTestId("inicio-despensa")).toHaveText("Con lo de la despensa");
   await page.waitForTimeout(1000);
   await expect(page.getByTestId("despensa-franja")).toHaveCount(0);
   expect(await guardado(page)).toEqual([3000]);
@@ -205,8 +250,8 @@ test("Si su fichero no llega, no se ofrece nada y lo ya añadido sigue contando"
 });
 
 for (const [lang, titulo, boton, linea, hecho] of [
-  ["en", /^I've saved you €?30/, "Use it", /from the stash$/, /added/],
-  ["ca", /^T'he guardat 30\s€$/, "Fes-los servir", /del rebost$/, /afegits/],
+  ["en", /^I've saved you €?20/, "Use it", /^Including the stash$/, /20.* more to spend/],
+  ["ca", /^T'he guardat 20\s€$/, "Fes-los servir", /^Amb el del rebost$/, /^20\s€ més per gastar/],
 ]) test("En " + lang, async ({ page }) => {
   await abre(page, cartera(910, { settings: { lang } }));
   await expect(franja(page).locator(".desp-t")).toHaveText(titulo);
