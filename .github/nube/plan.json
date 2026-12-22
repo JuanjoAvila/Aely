@@ -1,0 +1,1 @@
+{"rojos":[],"verdes":["e2e/ardilla-novedades.spec.mjs --repeat-each=4","e2e/ardilla-inicio.spec.mjs e2e/ardilla-motor.spec.mjs e2e/lifecycle-listeners.spec.mjs e2e/fluidez-android-intacta.spec.mjs e2e/smoke.spec.mjs e2e/splash*.spec.mjs"]}
