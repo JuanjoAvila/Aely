@@ -18118,8 +18118,8 @@ test("una entrega ajena no cambia funciones, métodos ni ficheros vecinos de una
   const scope=structuredClone(scopes[inicio]);
   const fn=scope.web.find(s=>s.function==="reservedSince");
   scope.web.push({...fn});
-  // El rango acaba en limiteDeStats (4.26.184): hasta widgetCoveredEvents entraba también esa función nueva, que Inicio no lee, y el reanclado ya no cubría solo lo suyo.
-  Object.assign(fn,{from:"function reservedSince(",to:"function limiteDeStats("});delete fn.function;
+  // El rango acaba donde empieza la función siguiente, despensaSince (4.26.317; antes limiteDeStats, 4.26.184): más allá entraría otra función y el reanclado ya no cubriría solo lo suyo.
+  Object.assign(fn,{from:"function reservedSince(",to:"function despensaSince("});delete fn.function;
   assert.equal(betaRevision(inicio,read,undefined,scope).codigo,betaRevision(inicio).codigo,"reanclar y duplicar cobertura no crea revisión");
 });
 test("los métodos realmente leídos quedan dentro del alcance y sus cambios lo invalidan",()=>{
