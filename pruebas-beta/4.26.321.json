@@ -1,0 +1,5 @@
+{
+  "que": "La barra de abajo vuelve en Plan, diálogos por encima del teclado en iPhone, cuatro hojas que bajan aparte y fondo bajo la barra de estado en Inicio",
+  "e2e": ["botnav-esconder", "despensa-banco-pruebas", "dialogo-teclado", "tour-tutorial", "app-vacia", "inicio-barra-estado", "despensa", "inicio-v42", "ux01-layout-shift", "tableta-ancho", "ardilla-inicio", "atras-y-bienvenida", "backclose-handover", "logs-privacidad", "sin-candados", "compartir-perezoso"],
+  "node": ["i18n-keys", "i18n-bundle", "security", "widget-inicio-paridad", "despensa", "sin-cuenta-textos"]
+}
