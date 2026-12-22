@@ -1277,7 +1277,9 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   - **Push a `beta` = vía rápida** (`scripts/beta-rapida.mjs`): sintaxis y build + `PAQUETE_FIJO` (cuentas
     en Node, abrir y cerrar sin perder, dos móviles, otra cuenta, sin red) + las asociadas de
     `pruebas-beta/<VERSION>.json`. Los trozos se llaman `rapida unit (i/N)` y `rapida e2e i/N`, sin
-    beta-sources ni rendimiento, con 7 minutos de tope cada uno.
+    beta-sources ni rendimiento. Cada trabajo tiene 12 minutos (con aviso si pasa de 7) y sus pruebas, 330 s:
+    si se cortan por tiempo se repiten una vez, y dos cortes son rojo. Un rojo no se repite. Chromium sale de
+    la caché y sin apt: la imagen de GitHub ya trae sus librerías.
     Se corren las listas de **todo** lo que hay desde el **último run verde** que sea ancestro, no solo la
     de ese push: lo que llevaba un push rojo o cancelado se arrastra hasta que salga verde, aunque se borre
     o se edite su lista. Sale rojo y no publica si falta la lista de alguna versión, si nombra algo que no

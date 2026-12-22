@@ -278,6 +278,21 @@ try {
     assert.deepEqual(j.bs, []);
     assert.ok(j.e2e.every((x) => x.part === "e2e"));
   });
+  await t("un montaje lento no corta las pruebas, y un trozo cortado se repite una sola vez y nunca sale verde", () => {
+    const beta = lee(".github/workflows/beta.yml");
+    assert.doesNotMatch(beta, /install chromium --with-deps/, "apt otra vez en el camino");
+    assert.equal(beta.split("github.event_name == 'push' && 12 || 45").length, 4);
+    const bucles = beta.match(/          for vez in 1 2; do\n[\s\S]*?          done\n          exit 1\n/g);
+    assert.equal(bucles.length, 2, "unit y e2e");
+    for (const b of bucles) {
+      assert.match(b, /timeout -k 10 "\$TOPE_S" node scripts\/run-tests\.mjs .*\| tee trozo\.log \|\| e=\$\?\n\s+\[ \$e = 124 \] \|\| \[ \$e = 137 \] \|\| exit \$e\n/);
+      assert.match(b, /! grep -qE "FAILED\|✘" trozo\.log \|\| exit 1/, "con un rojo dentro no se repite");
+    }
+    const topes = [...beta.matchAll(/TOPE_S: "(\d+)"/g)].map((m) => +m[1]);
+    assert.equal(topes.length, 2);
+    for (const s of topes) assert.ok(s > TOPE_TROZO_S && 2 * s + 60 <= 12 * 60, "dos intentos y el montaje caben en los 12 minutos");
+  });
+
   await t("beta.yml solo tiene esas dos puertas, y publica solo con las pruebas en verde", () => {
     assert.match(beta, /\non:\n  push:\n    branches: \[beta\]\n  workflow_dispatch: \{\}\n/);
     assert.match(bloque("beta"), /\n    needs: tests\n[\s\S]*\n    if: always\(\) && needs\.tests\.result == 'success'\n/);
