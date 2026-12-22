@@ -670,6 +670,8 @@ export const E2E_MAP = [
   { file: "src/lazy/conversor.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/divisas-sin-cambio.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs"] },
   // Importar el histórico del banco (recorte-312): también va aparte; `compartir-perezoso` lo abre sin red y sin copia.
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
+  // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
+  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
@@ -725,12 +727,14 @@ export const E2E_MAP = [
   // App vacía (08/12/2026): el vacío de Inicio, Gastos, Plan, Cartera y Apuntar, y que con datos no cambia nada.
   ...["02-ui-shared", "03-tab-dash", "04-tab-gastos", "14-v4-screens", "18-plan-deudas-metas"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/app-vacia.spec.mjs"] })),
   ...["02-ui-shared", "03-tab-dash", "10-app-components", "11-app-main", "14-v4-screens"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/primer-dia.spec.mjs"] })),
-  // Menores de diseño de Inicio (235): «?» y enlaces de 44 px, movimientos planos, fila de metas,
+  // Menores de diseño de Inicio (235): ardilla y enlaces de 44 px, movimientos planos, fila de metas,
   // iniciales únicas (Inicio, Perfil, Ajustes), letra de «Pregúntame» y la primera cuenta en vacío.
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
   { file: "src/modules/14-v4-screens.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
   { file: "src/modules/10-app-components.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
   { file: "src/modules/16-help-assistant.js", specs: ["e2e/inicio-menores-235.spec.mjs"] },
+  // La ardilla de Inicio y su globito de la primera vez (22/12/2026): tamaño, sitio, cuándo sale y cuándo no vuelve.
+  ...["03-tab-dash", "16-help-assistant"].map((m) => ({ file: "src/modules/" + m + ".js", specs: ["e2e/ardilla-inicio.spec.mjs"] })),
   { file: "src/modules/03-tab-dash.js", specs: ["e2e/inicio-grafica-reservas.spec.mjs", "e2e/inicio-grafica-1m.spec.mjs", "e2e/inicio-v42.spec.mjs", "e2e/inicio-v42-rendimiento.spec.mjs", "e2e/inicio-grafica-feedback.spec.mjs", "e2e/dashboard-memo-profile.spec.mjs", "e2e/help-assistant.spec.mjs",
     "e2e/listas-render.spec.mjs",
     "e2e/plan-cuota-contabilizada.spec.mjs",
@@ -1038,7 +1042,7 @@ export const CROSSCUTTING = [
 ];
 
 const STEPS_DOCS = ["guard-privacy", "docs-frescura", "memoria-espejo", "retencion"];
-const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
+const STEPS_ANDROID = ["guard-privacy", "webdebug-guard", "icono-fuvy", "widget-coherente", "widget-app-misma-fila", "widget-arbitraje", "widget-offline", "widget-unknown-loss", "widget-unknown-journal", "widget-notificacion-render", "widget-inicio-paridad", "widget-puente-ciclo", "ingest-identity", "ingest-handler", "tr-login-v2"];
 const STEPS_SUPABASE = [
   "traspaso-propio-derivado",
   "sec02-edge-limits-replay",

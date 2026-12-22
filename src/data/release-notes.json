@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.313",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Icono nuevo y una ardilla que saluda al abrir",
+   "en": "A new icon and a squirrel that greets you",
+   "ca": "Icona nova i un esquirol que saluda en obrir"
+  },
+  "items": {
+   "es": [
+    "La app estrena icono: una ardilla. En el móvil cambia al instalar la actualización de la app que se ofrece.",
+    "Al abrir, la ardilla sale de un salto por detrás de «Fuvy» y, al entrar en Inicio, da una voltereta hasta su botón.",
+    "En Inicio, el botón de la ardilla abre «Pregúntame» en lugar de la «?».",
+    "La pantalla de carga es oscura con todos los temas: se acabó el destello blanco al abrir."
+   ],
+   "en": [
+    "The app has a new icon: a squirrel. On your phone it changes when you install the app update you are offered.",
+    "When you open the app, the squirrel jumps out from behind “Fuvy” and, once you are on Home, somersaults to its button.",
+    "On Home, the squirrel button opens “Ask me” instead of the “?”.",
+    "The loading screen is dark with every theme: no more white flash when opening."
+   ],
+   "ca": [
+    "L’app estrena icona: un esquirol. Al mòbil canvia en instal·lar l’actualització de l’app que s’ofereix.",
+    "En obrir, l’esquirol surt d’un salt per darrere de «Fuvy» i, en entrar a Inici, fa una tombarella fins al seu botó.",
+    "A Inici, el botó de l’esquirol obre «Pregunta’m» en lloc de la «?».",
+    "La pantalla de càrrega és fosca amb tots els temes: s’ha acabat el centelleig blanc en obrir."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Cierra la app del todo y ábrela. BIEN: la ardilla sale por detrás de «Fuvy» y acaba en su botón de Inicio. MAL: no sale, se ven dos o se queda encima de un texto.",
+    "Toca la ardilla de Inicio. BIEN: se abre «Pregúntame». MAL: no pasa nada o sigue la «?».",
+    "Abre la app con el tema claro. BIEN: la carga es oscura, sin destello blanco. MAL: se ve blanco un momento."
+   ],
+   "en": [
+    "Close the app completely and open it. RIGHT: the squirrel comes out from behind “Fuvy” and ends on its Home button. WRONG: it does not appear, there are two or it stays on top of some text.",
+    "Tap the squirrel on Home. RIGHT: “Ask me” opens. WRONG: nothing happens or the “?” is still there.",
+    "Open the app with the light theme. RIGHT: the loading screen is dark, with no white flash. WRONG: you see white for a moment."
+   ],
+   "ca": [
+    "Tanca l’app del tot i obre-la. BÉ: l’esquirol surt per darrere de «Fuvy» i acaba al seu botó d’Inici. MALAMENT: no surt, se’n veuen dos o es queda sobre un text.",
+    "Toca l’esquirol d’Inici. BÉ: s’obre «Pregunta’m». MALAMENT: no passa res o encara hi ha la «?».",
+    "Obre l’app amb el tema clar. BÉ: la càrrega és fosca, sense cap centelleig blanc. MALAMENT: es veu blanc un moment."
+   ]
+  }
+ },
+ {
   "v": "4.26.312",
   "d": "2026-12-23",
   "t": {

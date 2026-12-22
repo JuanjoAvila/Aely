@@ -55,8 +55,11 @@ const pliega = (page, id) => page.evaluate((id) => new Promise((ok) => {
   const out = [], t0 = performance.now();
   window.__espia = true; window.__scrolls = [];
   b.click();
-  const paso = () => {
-    out.push({ t: performance.now() - t0, h: f.getBoundingClientRect().height, s: p.scrollTop, head: h.getBoundingClientRect().top - arriba });
+  // El alto animado y el scroll corresponden al fotograma de CSS. Si un callback
+  // se despacha tarde, performance.now() puede acercar dos lecturas separadas
+  // por varios fotogramas. Usar la marca del propio rAF para calcular la velocidad.
+  const paso = (t) => {
+    out.push({ t, h: f.getBoundingClientRect().height, s: p.scrollTop, head: h.getBoundingClientRect().top - arriba });
     if (performance.now() - t0 < 1700) requestAnimationFrame(paso); else { window.__espia = false; ok({ out, escrituras: window.__scrolls.length }); }
   };
   requestAnimationFrame(paso);

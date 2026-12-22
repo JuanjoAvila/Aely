@@ -14,6 +14,17 @@ const dos = (marcaSabadell = {}, settings = {}) => ({
   expenses: [],
 });
 
+// La hoja puede irse antes de que se vuelque el estado. Comprobar el primer
+// apunte persistido con ese concepto, sin dar por bueno un banco transitorio.
+async function apunteGuardado(page, concepto) {
+  let fila;
+  await expect.poll(async () => {
+    fila = await page.evaluate((nombre) => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").find((x) => x.merchant === nombre), concepto);
+    return fila;
+  }, "el apunte se ha escrito en disco").toBeDefined();
+  return fila;
+}
+
 async function abreApuntar(page, estado) {
   await page.setViewportSize({ width: 390, height: 844 });
   await seedLoggedInDashboard(page, estado);
@@ -35,6 +46,7 @@ test("sin banco diario: la baldosa trae el banco del widget y el gasto cuenta en
   await hoja.locator(".v4-ficha-concept").press("Enter");
   await hoja.locator(".v4-cta").click();
   await expect(hoja).toHaveCount(0, { timeout: 5_000 });
+  await apunteGuardado(page, "Compra reserva");
   const r = await page.evaluate(() => {
     const s = JSON.parse(localStorage.getItem("micartera_v3"));
     s.expenses = JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]");
@@ -74,6 +86,7 @@ async function guardaYMira(page, hoja, concepto) {
   await hoja.locator(".v4-ficha-concept").press("Enter");
   await hoja.locator(".v4-cta").click();
   await expect(hoja).toHaveCount(0, { timeout: 5_000 });
+  await apunteGuardado(page, concepto);
   return page.evaluate((concepto) => {
     const s = JSON.parse(localStorage.getItem("micartera_v3"));
     s.expenses = JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]");
@@ -122,7 +135,7 @@ test("con el sobre como diario y ningún banco que cuente, Tarjeta no baja el so
   await hoja.locator(".v4-ficha-concept").press("Enter");
   await hoja.locator(".v4-cta").click();
   await expect(hoja).toHaveCount(0, { timeout: 5_000 });
-  const e = await page.evaluate(() => JSON.parse(localStorage.getItem("micartera_v3_exp") || "[]").find((x) => x.merchant === "Tarjeta con sobre diario"));
+  const e = await apunteGuardado(page, "Tarjeta con sobre diario");
   expect(e && e.ent).toBe("sabadell");
   expect(await sobre()).toBe(antes);
 });

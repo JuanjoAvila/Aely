@@ -30,6 +30,28 @@ assert.ok(disco.length > 300 && trozos.every((x) => x.length), "ningún trozo va
 assert.deepEqual(trozos.flat().sort(), disco, "cada spec, en un trozo y solo en uno");
 jobs.forEach((j, i) => assert.ok(trozos[i].every((p) => esPerf(p) === (j.part === "e2e-perf")), "rendimiento, solo en los trozos de un worker"));
 assert.deepEqual(Object.keys(PESOS_PERF).sort(), disco.filter(esPerf), "PESOS_PERF al día");
+assert.ok(trozos.some((t, i) => jobs[i].part === "e2e-perf" && t.includes("e2e/plan-velo-fundido.spec.mjs")),
+  "los fotogramas de Plan se miden en el grupo de un worker");
+assert.ok(trozos.some((t, i) => jobs[i].part === "e2e-perf" && t.includes("e2e/recibos-ver-menos-sube.spec.mjs")),
+  "la velocidad de Ver menos se mide en el grupo de un worker");
+for (const spec of ["recibos-suave", "recibos-despliegue-personas"]) {
+  assert.ok(trozos.some((t, i) => jobs[i].part === "e2e-perf" && t.includes("e2e/" + spec + ".spec.mjs")),
+    spec + " mide el movimiento a CPU ×6 en el grupo de un worker");
+}
+// El mismo caso debe aislarse en los dos sistemas, incluso si se pasa la ruta completa.
+for (const p of disco) {
+  assert.equal(esPerf("pruebas\\" + p.replaceAll("/", "\\")), esPerf(p), p);
+  assert.equal(esPerf("/pruebas/" + p), esPerf(p), p);
+  assert.equal(esPerf(p + ".old"), false, p);
+}
+// Si los demás ficheros caben en la segunda máquina, mover medidas de
+// fotogramas no debe añadir ni un fichero a la más cargada.
+const cargas = trozos.filter((_, i) => jobs[i].part === "e2e-perf")
+  .map((grupo) => grupo.reduce((total, p) => total + PESOS_PERF[p], 0));
+const mayor = Math.max(...Object.values(PESOS_PERF));
+if (cargas.length === 2 && cargas[0] + cargas[1] <= 2 * mayor) {
+  assert.equal(Math.max(...cargas), mayor, "el fichero más largo debe ir solo");
+}
 console.log("  ✓ " + jobs.length + " trozos = " + disco.length + " specs, sin huecos ni repetidos");
 
 const union = (f, n, l) => Array.from({ length: n }, (_, i) => f(l, (i + 1) + "/" + n)).flat().sort();

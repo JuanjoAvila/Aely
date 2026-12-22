@@ -43,7 +43,15 @@ for(const door of ['gastos','plan'])for(const lang of ['es','en','ca'])test(door
  await expect(ask).toContainText(labels[lang].warning);await ask.getByRole('button',{name:labels[lang].other,exact:true}).click();await expect.poll(()=>linked(page)).toBe(true);
  const after=await snapshot(page);expect(after.expenses).toEqual(before.expenses);expect(after.bankTx).toEqual(before.bankTx);expect(after.accounts).toEqual(before.accounts);expect(after.spent).toBe(before.spent);expect(after.net).toBe(before.net);
  expect(after.fixed.find(f=>f.id==='netflix')).toEqual(before.fixed.find(f=>f.id==='netflix'));
- await expect(page.locator('.askback')).toHaveCount(0);if(door==='plan')await expect(page.locator('[data-sheet="recibo"]')).toHaveCount(0);
+ await expect(page.locator('.askback')).toHaveCount(0);
+ if(door==='plan'){
+  await expect(page.locator('[data-sheet="recibo"]')).toHaveCount(0);
+  // El aviso y la ficha ya han desaparecido, pero cada capa devuelve una entrada
+  // de historial. Si el segundo popstate llega durante la recarga, Chromium la cancela.
+  await expect.poll(()=>page.evaluate(()=>({
+   capas:_mcBackStack.length,pendiente:_mcIgnorePop||_mcBackScheduled,entrada:!!history.state?.mcBack,
+  }))).toEqual({capas:0,pendiente:false,entrada:false});
+ }
  await page.reload();await expect(page.locator('.botnav')).toBeVisible();await page.waitForFunction(()=>!document.getElementById('mc-load'));await dismissNews(page);expect(await linked(page)).toBe(true);await expect(page.locator('.askback')).toHaveCount(0);
  await page.evaluate(()=>document.querySelector('.botnav-tab[data-tour="gastos"]').click());await page.locator('.v4-gastos-list-body button.v4-mov').filter({hasText:'Cargo sintético'}).click();await page.getByTestId('exp-receipt').click();await page.getByTestId('exp-receipt-unlink').click();await expect.poll(()=>linked(page)).toBe(false);
 });

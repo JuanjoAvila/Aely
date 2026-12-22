@@ -1,6 +1,16 @@
 /* ============================================================
    ICONOS
    ============================================================ */
+/* EL TRAZO DE LA ARDILLA SE LEE DE LA PANTALLA DE CARGA (`#mc-load`, shell.html), que es el único
+   sitio donde está escrito: con copias, el 11/9 acabó habiendo dos logos distintos.
+   ⚠ Se lee AQUÍ, al cargar el fichero, y no al pintar: cuando la app ya se ve, ese nodo se ha
+   borrado. El `catch` es para los tests, que cargan este módulo sin documento. */
+const ARDILLA=(function(){
+  try{
+    const p=document.querySelector("#mc-load path");
+    return {caja:p.parentNode.getAttribute("viewBox"),d:p.getAttribute("d")};
+  }catch(e){ return {caja:"0 0 1 1",d:""}; }
+})();
 const I = {
   // v4 nav: casa / lista / calendario / tendencia (stroke 2.1, ~22 px)
   home:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.1",width:22,height:22},p),React.createElement("path",{d:"M3 10.5L12 3l9 7.5"}),React.createElement("path",{d:"M5 10v10h14V10"}),React.createElement("path",{d:"M10 20v-6h4v6"})),
@@ -10,46 +20,8 @@ const I = {
   sync:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.2"},p),React.createElement("path",{d:"M21 12a9 9 0 1 1-2.6-6.4M21 4v4h-4"})),
   plus:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.4"},p),React.createElement("path",{d:"M12 5v14M5 12h14"})),
   chev:(p)=>React.createElement("svg",Object.assign({viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:"2.4",width:"18",height:"18"},p),React.createElement("path",{d:"M6 9l6 6 6-6"})),
-  /* A-DOT BADGE — el logo de Aely (brief), rehecho el 10/9 contra la referencia de verdad.
-     La primera versión era una A de trazo fino nadando en un marco vacío y él la despachó en dos
-     palabras: «esto es un mierdón, la foto original es la chula». Tenía razón, y la diferencia se
-     ve en tres cosas concretas:
-       · la A es MACIZA y llena el badge de arriba abajo — no un trazo de 4 px, dos patas anchas
-         que se estrechan hacia el vértice;
-       · el badge lleva borde FINO y brillante, no un marco gordo;
-       · las dos cosas van con glow, que es lo que le da el aire premium de la referencia.
-     Se dibuja con `path` relleno (no `stroke`) para poder engordar las patas sin que el vértice
-     se redondee como una gota. El punto va entre las patas, más abajo del centro, donde estaría
-     el travesaño de la A. */
-  logo:(p)=>{
-    const id="aelyGlow"+(I._n=(I._n||0)+1);
-    return React.createElement("svg",Object.assign({viewBox:"0 0 64 64",fill:"none","aria-hidden":"true"},p),
-      React.createElement("defs",null,
-        React.createElement("filter",{id:id,x:"-30%",y:"-30%",width:"160%",height:"160%"},
-          // Glow CONTENIDO: con 1,8 quedaba un neón borroso y el original lo tiene mucho más
-          // ceñido al trazo. Comparado lado a lado contra `logo Aely.png`.
-          React.createElement("feGaussianBlur",{stdDeviation:"0.7",result:"b"}),
-          React.createElement("feMerge",null,
-            React.createElement("feMergeNode",{in:"b"}),
-            React.createElement("feMergeNode",{in:"SourceGraphic"})))),
-      React.createElement("g",{filter:"url(#"+id+")"},
-        /* El badge llega al BORDE del lienzo: «el logo debe acabar en las rayas exteriores
-           verdes» (él, 10/9). Antes sobraba marco muerto alrededor y el icono se veía pequeño
-           dentro de su propia caja. */
-        React.createElement("rect",{x:0.8,y:0.8,width:62.4,height:62.4,rx:14.2,stroke:"currentColor",strokeWidth:1.6}),
-        /* La A es HUECA — un contorno de Λ, no una cuña maciza.
-           ⚠ Estas coordenadas NO están estimadas a ojo: están MEDIDAS sobre `logo Aely.png`, el
-           original que él tenía en Pictures. Mis dos primeros intentos los dibujé mirando una
-           captura y salieron «un mierdón» y «un horror», con razón las dos veces. Escala: el badge
-           del original ocupa 473 px y aquí son 64 unidades (×0,1353).
-           ⚠ El `stroke` va FINO a propósito: con 2,4 el propio trazo cerraba el hueco cerca del
-           vértice y la A salía maciza — un triángulo con una muesca, no una A. Sirve solo para
-           redondear vértice y bases, que en el original van romos. */
-        React.createElement("path",{d:"M31.8 11.5 L55.9 54.1 L46.7 54.1 L31.8 25.3 L16.9 54.1 L7.7 54.1 Z",
-          fill:"currentColor",stroke:"currentColor",strokeWidth:1.4,strokeLinejoin:"round",strokeLinecap:"round"}),
-        // El punto vive DENTRO del hueco, donde iría el travesaño. Casi rozando las patas.
-        React.createElement("circle",{cx:31.8,cy:43.7,r:5.1,fill:"currentColor"})));
-  },
+  // La ardilla de Fuvy, a un color (`currentColor`). El dibujo no está aquí: ver `ARDILLA`.
+  logo:(p)=>React.createElement("svg",Object.assign({viewBox:ARDILLA.caja,fill:"currentColor","aria-hidden":"true"},p),React.createElement("path",{d:ARDILLA.d})),
 };
 
 /* ============================================================
@@ -472,7 +444,14 @@ function shareMonthReport(state, tt, showToast, opt){
       : (monthLong(new Date().getMonth())+" "+new Date().getFullYear());
     const mes=String(mesRaw).replace(/\s+$/,"");
     const ymFile=opt.ym||(labelParts&&labelParts.ym)||new Date().toISOString().slice(0,7);
-    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("💼 Fuvy", 72, 70);
+    // La ardilla va con el color del texto: es blanca en los temas oscuros y se ve también en el claro.
+    let xNombre=72;
+    if(ARDILLA.d){
+      const caja=ARDILLA.caja.split(" "), k=52/caja[3];
+      g.save(); g.translate(72,64); g.scale(k,k); g.fillStyle=text; g.fill(new Path2D(ARDILLA.d)); g.restore();
+      xNombre+=Math.round(caja[2]*k)+14;
+    }
+    g.fillStyle=mint;  g.font="800 44px Manrope, sans-serif"; g.fillText("Fuvy", xNombre, 70);
     g.fillStyle=muted; g.font="600 34px Manrope, sans-serif"; g.fillText(mes.charAt(0).toUpperCase()+mes.slice(1), 72, 130);
     // tarjeta: gastado este mes + barra de presupuesto
     g.fillStyle=surface; round(72,210,W-144,330,28); g.fill(); g.strokeStyle=line; g.lineWidth=2; round(72,210,W-144,330,28); g.stroke();

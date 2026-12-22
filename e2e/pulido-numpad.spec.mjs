@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { seedLoggedInDashboard, dismissNews } from "./fixtures.mjs";
+import { seedLoggedInDashboard, dismissNews, FIXTURE_NOW } from "./fixtures.mjs";
 
 /* PULIDO v4 — P9 (mantener ⌫ borra de seguido) y P10 (separador del idioma).
    El teclado está extraído a NumPad: un solo sitio, dos hojas (Apuntar y Aportar). */
@@ -44,7 +44,7 @@ async function pointerUpBorrar(page) {
   await page.evaluate(() => {
     const btn = [...document.querySelectorAll(".v4-keys button")]
       .find((b) => b.getAttribute("aria-label") === "Borrar");
-    if (!btn) return;
+    if (!btn) throw new Error("Falta Borrar al soltar");
     btn.dispatchEvent(new PointerEvent("pointerup", {
       bubbles: true, cancelable: true, button: 0, buttons: 0, pointerId: 1, isPrimary: true, pointerType: "touch",
     }));
@@ -52,18 +52,26 @@ async function pointerUpBorrar(page) {
 }
 
 test("★ P9: mantener pulsado ⌫ borra varias cifras y al soltar PARA", async ({ page }) => {
+  test.info().annotations.push({ type: "own-clock" });
+  await page.clock.install({ time: new Date(FIXTURE_NOW) });
   const sheet = await abrirApuntar(page);
   await teclear(sheet, ["1", "2", "3", "4", "5", "6"]);
   await expect(sheet.locator(".v4-apuntar-amt")).toContainText("123456");
 
+  // El viaje al driver entre leer la cifra y soltar podía durar otro intervalo
+  // de borrado. El reloj solo avanza dentro del gesto y después de soltar.
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now() + 1000)));
   await pointerDownBorrar(page);
-  await page.waitForTimeout(560);
+  await page.clock.runFor(560);
+  // Un borrado al pulsar y otros dos a los 470 y 540 ms. Así comprobamos
+  // que aún queda algo que borrar si el intervalo sobrevive a pointerup.
+  await expect.poll(async () => cifrasImporte(await sheet.locator(".v4-apuntar-amt").innerText())).toBe("123");
   const aMitad = cifrasImporte(await sheet.locator(".v4-apuntar-amt").innerText());
   expect(aMitad.replace(/[.,]/g, "").length).toBeLessThan(6);
   expect(aMitad.replace(/[.,]/g, "").length).toBeGreaterThan(0);
 
   await pointerUpBorrar(page);
-  await page.waitForTimeout(400);
+  await page.clock.runFor(400);
   const alSoltar = cifrasImporte(await sheet.locator(".v4-apuntar-amt").innerText());
   expect(alSoltar).toBe(aMitad);
 });

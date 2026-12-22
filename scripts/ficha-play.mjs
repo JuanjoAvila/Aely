@@ -77,7 +77,7 @@ function estado(l) {
     if (m !== "09") { g(y + "21", 47.75 + k, "super", x.super); g(y + "24", 25.2 + k, "bares", x.bar, 20); g(y + "27", 39.1 + k, "super", x.super); }
   }
   return {
-    settings: { autoPrices: false, theme: "green", lang: l, currency: "EUR", simpleMode: false, expenseBanks: [B], profile: { fullName: "Alex", handle: "alex" } },
+    settings: { autoPrices: false, theme: "green", globito: true, lang: l, currency: "EUR", simpleMode: false, expenseBanks: [B], profile: { fullName: "Alex", handle: "alex" } },
     budget: 600, fx: 0.92,
     accounts: [{ id: "c1", ent: B, name: x.cuenta, value: 2140.35, role: "diario", spendFrom: true }, { id: "c2", ent: x.ahorro, name: x.hucha, value: 6200, role: "ahorro" }],
     investments: [{ id: "i1", ent: x.broker, name: x.idx, value: 4380, cost: 3900, cur: "EUR" }, { id: "i2", ent: x.broker, name: x.bonos, value: 1215, cost: 1200, cur: "EUR" }],
@@ -112,7 +112,7 @@ const PANTALLAS = {
     await c.blur();
   },
   asistente: async (p, l) => {
-    await p.locator(".aely-help-entry-mini").first().click();
+    await p.locator(".ardilla").first().click();
     const d = p.getByRole("dialog");
     await d.waitFor();
     await d.locator("input,textarea").first().fill(T[l].pregunta);
@@ -189,9 +189,8 @@ const grafico = (l, out) => `<style>
  i{display:block;width:72px;height:6px;border-radius:3px;background:var(--mint);margin-top:30px}
  img{position:absolute;right:88px;top:52px;width:330px;border-radius:30px;border:6px solid var(--line);box-shadow:var(--shadow)}</style>
  <div class=g><div class=t><b>Fuvy</b><p>${FRASE[l]}</p><i></i></div><img src="${dataPng(path.join(out, l + "-inicio.png"))}"></div>`;
-/* PROVISIONAL: es el dibujo de `public/icon-512.png` (una cartera) a sangre, que Play ya redondea.
-   No es un diseño nuevo; el icono de Fuvy está por decidir. */
-const ICONO = `<svg width=512 height=512 viewBox="0 0 512 512" style="display:block;background:var(--bg)"><rect x=106 y=160 width=301 height=193 rx=24 fill=none stroke="var(--mint)" stroke-width=20 /><rect x=296 y=224 width=149 height=73 rx=22 fill="var(--mint)"/><circle cx=358.5 cy=260.5 r=15.5 fill="var(--bg)"/></svg>`;
+/* El icono de la ficha es el mismo de la web (la ardilla), a sangre: Play ya lo redondea. */
+const ICONO = () => `<img src="${dataPng(path.join(PUB, "icon-512.png"))}" width=512 height=512 style="display:block">`;
 async function contacto(nav, out) {
   const ls = Object.keys(T), img = (f, w) => `<img width=${w} src="${dataPng(path.join(out, f))}">`;
   await pinta(nav, 1320, 400, "<style>div{display:flex;gap:12px;padding:8px 12px}img{display:block}</style>" +
@@ -231,7 +230,7 @@ async function main() {
     }
     for (const l of Object.keys(T)) if (toca("grafico")) await pinta(nav, 1024, 500, grafico(l, out), path.join(out, "grafico-" + l + ".png"));
     if (toca("grafico")) {
-      await pinta(nav, 512, 512, ICONO, path.join(out, "icono-512.png"), { omitBackground: true });
+      await pinta(nav, 512, 512, ICONO(), path.join(out, "icono-512.png"), { omitBackground: true });
       await contacto(nav, out);
       if (compruebaMedidas(out)) process.exitCode = 1;
     }

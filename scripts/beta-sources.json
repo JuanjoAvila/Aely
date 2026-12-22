@@ -169276,7 +169276,7 @@
       {
         "file": "src/shell.html",
         "from": "  /* Resalte de la deuda a la que te lleva un toque (28/10/2026)",
-        "to": "  .v4-avatar{width:48px;"
+        "to": "  .v4-avatar,.ardilla{width:48px;"
       },
       {
         "file": "src/modules/08-motor-bank.js",

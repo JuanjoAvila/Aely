@@ -11,18 +11,17 @@ No inventes otra identidad: aplica exactamente esto.
 ## Identidad visual (decidida)
 
 ### Estilo general
-- **Dark-first**, vibe premium calmado (no banco frío, no cute/mascota)
-- Sin mascota / monito en icono ni splash
+- **Dark-first**, vibe premium calmado (no banco frío, no cute)
+- Icono y splash: **la ardilla** (22/12/2026; antes, sin mascota)
 - Vía media: **símbolo con personalidad + tipografía**
 
 ### Logo / icono (definitivo)
-- Concepto: **A-Dot Badge**
-- Descripción: letra **A** geométrica en menta; el travesaño es un **punto** circular; dentro de un **marco** rounded-square (badge)
-- Color del símbolo: menta `#6CC688` sobre fondo oscuro forestal
-- Archivo de referencia: `aely-icon-adot-badge.png`
+- Concepto: **ardilla** de perfil; maestro en `scripts/recursos/ardilla.svg`
+- Icono: ardilla blanca sobre fondo oscuro (`public/icon-512.png`)
+- En la pantalla de carga y el arranque: ardilla en menta sobre fondo oscuro forestal (en la web de iPhone y iPad, el arranque va liso)
 
 ### Wordmark (definitivo)
-- Estilo: **Lockup** = icono A-Dot Badge + texto "Aely" a la derecha
+- Estilo: **Lockup** = icono de la ardilla + nombre a la derecha
 - Tipografía del nombre: sans geométrica moderna (Inter / Plus Jakarta Sans / similar)
 - Color del texto en header: blanco / off-white `#E8EEEC`
 - Archivo de referencia: `aely-wordmark-lockup.png`
@@ -50,10 +49,10 @@ Anclada a la UI actual dark mint:
 
 ## Qué implementar ahora (checklist)
 1. Renombrar marca Aely → Aely en strings/UI
-2. Sustituir logo header por lockup Aely (badge + wordmark)
-3. Icono de app / splash alineado a A-Dot Badge
+2. Sustituir logo header por lockup (ardilla + wordmark)
+3. Icono de app / splash con la ardilla
 4. Mantener layout y copy structure del onboarding; solo rebrand + ajustes de color si hace falta para tokens arriba
-5. No añadir mascota
+5. No añadir más personajes que la ardilla
 
 ## Onboarding (referencia de aire)
 Pantalla de bienvenida dark:

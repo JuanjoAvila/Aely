@@ -201,7 +201,7 @@ test("hogar con los importes tapados: la cuenta sin leer se tapa como las demás
 // Cada pregunta con la hoja recién abierta: así no se lee la respuesta de la anterior.
 async function pregunta(page, texto, respuesta) {
   const hoja = page.locator('[data-sheet="help"]');
-  await page.locator(".page-live .aely-help-entry-mini").click();
+  await page.locator(".page-live .ardilla").click();
   await page.locator("#help-question").fill(texto);
   await page.locator(".aely-help-send").click();
   await expect(hoja.locator(".aely-help-phrase")).toHaveText(respuesta);

@@ -133,8 +133,6 @@ export const PESOS_E2E = {
   "e2e/divisas-sin-cambio.spec.mjs": 28,
   "e2e/apuntar-sheet.spec.mjs": 28,
   "e2e/deudas-guardar-feedback.spec.mjs": 28,
-  "e2e/recibos-suave.spec.mjs": 28,
-  "e2e/plan-velo-fundido.spec.mjs": 26,
   "e2e/deudas-archivo.spec.mjs": 26,
   "e2e/recibo-anual-mes.spec.mjs": 26,
   "e2e/rebote-barra-inferior.spec.mjs": 26,
@@ -171,7 +169,6 @@ export const PESOS_E2E = {
   "e2e/cartera-uso-inversion.spec.mjs": 21,
   "e2e/gastos-v5-filtro.spec.mjs": 21,
   "e2e/tr-aviso.spec.mjs": 21,
-  "e2e/recibos-ver-menos-sube.spec.mjs": 21,
   "e2e/inc1710-reload-fallback-delay.spec.mjs": 20,
 };
 
@@ -220,10 +217,31 @@ export const PESOS_PERF = {
   "e2e/dashboard-memo-profile.spec.mjs": 90,
   "e2e/rendimiento-tabs.spec.mjs": 79,
   "e2e/tr-emparejado-rendimiento.spec.mjs": 33,
+  // Desplazamiento del importe y último fotograma en movimiento a CPU ×6.
+  "e2e/recibos-suave.spec.mjs": 28,
+  // Mide el fundido fotograma a fotograma con CPU ×4. Un navegador vecino puede
+  // ocupar más que la parte intermedia entera, incluso cuando el cierre es correcto.
+  "e2e/plan-velo-fundido.spec.mjs": 26,
+  // Velocidad del scroll y desfase con el pliegue a CPU ×6.
+  "e2e/recibos-ver-menos-sube.spec.mjs": 21,
+  // Relación de velocidades entre dos pliegues de distinta altura a CPU ×6.
+  "e2e/recibos-despliegue-personas.spec.mjs": 18,
   "e2e/rendimiento.spec.mjs": 15,
   "e2e/inicio-v42-rendimiento.spec.mjs": 9,
 };
-export const esPerf = (p) => /(?:^|\/)(?:tr-emparejado-rendimiento|dashboard-memo-profile|inicio-v42-rendimiento|rendimiento(?:-(?:tabs|sostenido))?)\.spec\.mjs$/.test(p.replaceAll("\\", "/"));
+// También miden fotogramas, aunque sus nombres sean los de una función de
+// la app. El reparto no debe depender del peso estimado ni del tipo de ruta.
+const POR_FOTOGRAMA = new Set([
+  "plan-velo-fundido.spec.mjs",
+  "recibos-ver-menos-sube.spec.mjs",
+  "recibos-suave.spec.mjs",
+  "recibos-despliegue-personas.spec.mjs",
+]);
+export function esPerf(p) {
+  const nombre = p.split(/[\\/]/).pop();
+  return POR_FOTOGRAMA.has(nombre) ||
+    /^(?:tr-emparejado-rendimiento|dashboard-memo-profile|inicio-v42-rendimiento|rendimiento(?:-(?:tabs|sostenido))?)\.spec\.mjs$/.test(nombre);
+}
 export function trozoPerf(specs, shard) {
   return trozoUnit(specs.map((p) => p.replaceAll("\\", "/")), shard, PESOS_PERF, PESO_E2E_DEFECTO);
 }

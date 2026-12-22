@@ -388,6 +388,11 @@ test("PD2 · guardar sin red después del primer gasto conserva el saldo al reab
   const fila = raiz(page).locator("[data-account-id]");
   await expect(fila).toContainText(/Diaria.*-20,50/);
   await expect.poll(async () => (await estado(page)).accounts?.[0]?.name).toBe("Diaria");
+  // Cada hoja cerrada devuelve su entrada de historial. Si ese atrás llega durante la recarga,
+  // Chromium la cancela (net::ERR_ABORTED en las betas del 20 y el 21/12). Igual que en FIN28.
+  await expect.poll(() => page.evaluate(() => ({
+    capas: _mcBackStack.length, pendiente: _mcIgnorePop || _mcBackScheduled, entrada: !!history.state?.mcBack,
+  }))).toEqual({ capas: 0, pendiente: false, entrada: false });
   await context.setOffline(false);
   const leida = page.waitForResponse((r) => /app_state\?select=data/.test(r.url()) && r.request().method() === "GET");
   await page.reload();

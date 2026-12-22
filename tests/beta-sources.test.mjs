@@ -1133,10 +1133,10 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   const source=f=>nl(read(f)),before=betaRevision(id,source,undefined,scopes[id]);
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
-    ["src/shell.html",'animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}','animation:mclpop .5s cubic-bezier(.32,.72,0,1) both;}'],
-    ["src/shell.html",'html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1310;','html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1311;'],
-    ["src/shell.html",'html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}','html[data-theme="light"] #mc-load .mcl-name{color:var(--brand-word);}'],
-    ["src/shell.html",'<div class="mcl-mark" aria-hidden="true">','<div class="mcl-mark">'],
+    ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:#0B140F;}','html.mc-cargando,html.mc-cargando body{background:#0B1410;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:#E8EEEC;}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
     assert.equal(source(file).split(from).length,2,"mutación de fuente actual: "+from);
