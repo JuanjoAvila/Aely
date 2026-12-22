@@ -1,3 +1,16 @@
+## [4.26.316] — 2026-12-22 · Candidata de beta: el efectivo de Trade Republic cuenta una sola vez
+
+- **Por qué**: el efectivo de Trade Republic llega por dos sitios, el banco (Open Banking) y el puente del bróker. Si solo lo daba el banco se quedaba fuera del total, y al juntar dos móviles podía sumarse dos veces.
+- **Quién manda (`saldoLoMandaPuenteNativo`, `puenteTrEncendido`, `trEfectivoAt`)**: el puente, si leyó efectivo en los últimos 30 días y su baldosa sigue puesta; si no, el banco. El efectivo lleva su propia fecha, `lastTrCash`, aparte de la de las posiciones: 0 es «el puente no lo trae» y, si falta, vale `lastTrSync`.
+- **Sin dato**: si no lo da nadie sale «—» y «Falta el saldo de Trade Republic», no un cero.
+- **Al juntar dos móviles (`fusionarEstado3`)**: gana la lectura más reciente, cada banco se junta por su cuenta y el efectivo cuenta una vez.
+- **Guardado sin sitio (`mcSaveRaw`)**: si los gastos no caben en el móvil se avisa una vez por apertura y se reintenta en cada guardado, en vez de darlos por guardados.
+- **Vuelta del banco repetida**: el mismo permiso no se confirma dos veces.
+- **Límites conocidos**: (1) al juntar dos móviles con el puente sin mandar (más de 30 días o sin baldosa), una segunda cuenta de Trade Republic del banco, o la del banco si hay otra escrita a mano, sale del total hasta la siguiente lectura buena del banco. (2) Sigue pudiendo salir doble, como antes, si la cuenta va atada al banco o el estado no trae `lastTrCash`. (3) Un móvil con una versión anterior conserva el doble hasta su siguiente lectura o fusión.
+- **Pruebas**: e2e nuevo `tr-efectivo-total`, y ampliados `persistencia` y `mis-bancos-d1`; unitarias en `tr-open-banking`, `saldos-sin-leer`, `persist-commit` y `sync-manual-un-aviso`. Sin probar con el puente real en un móvil.
+- **Descriptores de beta**: los mismos 183; solo se añade al final lo que las funciones nuevas hacen leer de más.
+- **Nativo**: solo web, sin APK nueva: `versionCode` sigue en la 73.
+
 ## [4.26.315] — 2026-12-22 · Candidata de beta: la tableta a todo el ancho, en vertical y en horizontal
 
 - **Por qué**: en iPad y en tabletas la app era la columna del móvil en el centro, con media pantalla vacía a los lados.

@@ -904,26 +904,10 @@ function TRSync({state, set, totals}){
                  cost:po.cost!=null?po.cost:(po.value!=null?po.value:0), cur:"EUR" };
       });
       if(created.length) next.investments=next.investments.concat(created);
-      // EFECTIVO de TR (availableCash) → re-ancla la cuenta TR para que HOY muestre exactamente
-      // ese saldo (misma fórmula que la edición manual de Patrimonio: se despeja la base del mes).
-      // Si no existe cuenta TR (usuario nuevo), se crea con ese saldo.
-      if(trCash!=null && totals){
-        const hasTR=s.accounts.some(function(a){ return a.ent==="trade_republic"; });
-        next.accounts = hasTR
-          ? s.accounts.map(function(a){
-              if(a.ent!=="trade_republic") return a;
-              const pn=paidNetDeCuenta(a, totals.paidNetByBank);
-              const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
-              const stored = accDaily(a)
-                ? valueDesdeSaldo({shown:trCash, injTR:totals.injTR||0, spentOwn:spentOwn, roundup:totals.roundupThisMonth||0, monthlyInvest:totals.monthlyInvestThisMonth||0, ambos:accRole(a)==="ambos", paidNet:pn})
-                : trCash-pn;
-              // Misma marca de lectura que `applyTrCash` (ver `saldoLeidoDelBanco`).
-              // Y la misma marca sin hora (`applyTrCash`): ancla con la regla de la 240.
-              return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:new Date().toISOString(),anclaReglas:selloAncla(+stored.toFixed(2),null)});
-            })
-          : s.accounts.concat([{ id:uid(), ent:"trade_republic", name:"Trade Republic", value:+trCash.toFixed(2), note:"", saldoLeidoAt:new Date().toISOString() }]);
-      }
-      return next;
+      // EFECTIVO de TR (availableCash), por la misma puerta que «Actualizar»: ancla su cuenta o la crea, y quita la
+      // del banco. La copia que había aquí no sellaba la lectura, y a quien solo usa esta tarjeta su saldo le contaba
+      // como escrito a mano. Sin efectivo no se sella nada: `applyTrCash` solo apunta que el puente no lo trae.
+      return applyTrCash(trCash!=null && totals ? Object.assign(next,{lastTrSync:Date.now()}) : next,trCash,totals);
     });
     setDoneN(mappedN); setPositions(null); setStep("done");
   };

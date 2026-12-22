@@ -33,6 +33,7 @@ test("volver de renovar TR relee el puente: el saldo de la cuenta es el de TR, n
     __cloudFns: { "bank-sync": SYNC_TR },
     settings: { autoPrices: false, theme: "green", brokersOn: ["trade_republic"] },
     accounts: [{ id: "tr", ent: "trade_republic", name: "Trade Republic", value: 7000 }],
+    lastTrSync: Date.now() - 3600000,   // el puente manda porque leyó hace poco: solo entonces se relee
     investments: [{ id: "i1", ent: "trade_republic", name: "Fondo e2e", isin: "IE00E2E", shares: 1, value: 90, cost: 90, cur: "EUR" }],
   });
   await page.goto("/?bank=ok");

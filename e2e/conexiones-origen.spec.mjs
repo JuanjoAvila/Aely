@@ -229,3 +229,61 @@ test("con «reducir animaciones» la pantalla entra y sale sin deslizar", async 
   // Sin los 420 ms de salida: se desmonta en el acto.
   await expect(push(page)).toHaveCount(0, { timeout: 150 });
 });
+
+/* AUTORIZAR DESDE LA APP DEL MÓVIL (22/12). Allí el banco se abre fuera, en el navegador, y esta
+   pantalla sigue viva: «Renovar» y ↻ se quedaban apagados hasta salir de ella. En la web la página se
+   va al banco y no cambia nada. Se cuentan las llamadas porque un segundo permiso invalida el primero
+   y cada lectura gasta del cupo diario del banco. */
+const BANCO = "https://banco.invalid/autoriza";
+const llamadas = (page) => page.evaluate(() => window.__llamadas());
+async function anteElBanco(page, { nativo, contesta, mira = 0 }) {
+  const veces = { banco: 0 };
+  await page.addInitScript(() => { window.__llamadas = () => Object.fromEntries(["bank-connect", "bank-confirm", "bank-sync"]
+    .map((n) => [n, (window.__e2eInvokes || []).filter((i) => i.name === n).length])); });
+  if (nativo) await page.addInitScript(() => { window.Capacitor = { getPlatform: () => "ios", isNativePlatform: () => true, Plugins: {} }; });
+  // El puente que la app consulta antes de pedir confirmación: nunca el de producción.
+  await page.route("**/back.html*", (r) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*" }, contentType: "text/html", body: '"confirm:"' }));
+  await page.route(BANCO, async (r) => { veces.banco++; await contesta(r); });
+  // El enlace llega enseguida: así el segundo toque cae con el candado de la petición ya suelto.
+  await arranca(page, { __cloudFns: { "bank-connect": { data: { ok: true, url: BANCO }, error: null } }, __cloudDelays: { "fn:bank-connect": 40 } });
+  await page.evaluate(() => window.dispatchEvent(new CustomEvent("mc-open-banks", { detail: { focus: null } })));
+  await expect(push(page)).toHaveClass(/open/, { timeout: 10_000 });
+  const renovar = push(page).locator('[data-act="bk-renovar"]'), leer = push(page).locator(".bk-rf");
+  await expect(renovar).toBeEnabled();
+  await expect(leer).toBeEnabled();
+  const antes = await llamadas(page);
+  // Doble toque, a los 180 ms, y dos más con prisas: con el PC cargado, el segundo puede caer aún en la petición.
+  // Con la página yéndose, Playwright no ve nada hasta que llega la nueva (ni localizadores ni evaluate): durante
+  // `mira` ms, cada vez que un botón no esté apagado se anota desde dentro, en esta llamada, que empezó antes.
+  const dentro = await renovar.evaluate(async (el, mira) => {
+    const espera = (ms) => new Promise((ok) => setTimeout(ok, ms)), leer = document.querySelector(".v4-banks-push .bk-rf"), encendidos = [];
+    el.click(); for (const ms of [180, 200, 300]) { await espera(ms); el.click(); }
+    for (let t = 0; t < mira; t += 100) { for (const b of [el, leer]) if (!b.isConnected || !b.disabled) encendidos.push(b.className + " a los " + t); await espera(100); }
+    return { encendidos, llamadas: window.__llamadas() };
+  }, mira);
+  await expect.poll(() => veces.banco).toBe(1);
+  return { renovar, leer, veces, antes, dentro };
+}
+
+test("★ en la app, tras abrir el banco fuera se puede volver a tocar, y un doble toque lo abre una vez", async ({ page }) => {
+  // 204: el enlace se abre fuera y la página de la app no se mueve.
+  const { renovar, leer, veces, antes } = await anteElBanco(page, { nativo: true, contesta: (r) => r.fulfill({ status: 204 }) });
+  await expect.soft(renovar).toBeEnabled({ timeout: 4_000 });
+  await expect.soft(leer).toBeEnabled();
+  expect(veces.banco).toBe(1);
+  expect(await llamadas(page)).toEqual({ ...antes, "bank-connect": antes["bank-connect"] + 1 });
+});
+
+test("en la web la página se va al banco y hasta entonces los botones siguen apagados", async ({ page }) => {
+  // El banco no contesta hasta que la prueba ha mirado los botones.
+  let contesta, pedido; const yaMirado = new Promise((ok) => { contesta = ok; });
+  const { veces, antes, dentro } = await anteElBanco(page, { mira: 4_000, contesta: async (r) => {
+    pedido = Date.now(); await yaMirado;
+    await r.fulfill({ status: 200, contentType: "text/html", body: "banco" });
+  } });
+  expect(Date.now() - pedido).toBeGreaterThan(2_000);   // se ha mirado más allá del margen de la app
+  expect(dentro).toEqual({ encendidos: [], llamadas: { ...antes, "bank-connect": antes["bank-connect"] + 1 } });
+  contesta();
+  await expect(page).toHaveURL(BANCO);
+  expect(veces.banco).toBe(1);
+});

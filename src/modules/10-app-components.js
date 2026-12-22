@@ -105,7 +105,7 @@ function useUpdates(){
 
 /* Pantalla de bloqueo: pide huella al abrir la app cuando el candado está activado. */
 function LockScreen({onUnlock}){
-  const [err,setErr]=useState(false);
+  const [err,setErr]=useState("");   // clave del texto del último fallo
   const ios=bio.nativeIOS(), pending=useRef(false), auto=useRef(null);
   const tryUnlock=function(){
     // Un toque antes de los 350 ms sustituye el intento automático. Tras cancelar
@@ -115,8 +115,16 @@ function LockScreen({onUnlock}){
       if(pending.current) return;
       pending.current=true;
     }
-    setErr(false);
-    bio.unlock().then(onUnlock).catch(function(){ pending.current=false; setErr(true); });
+    setErr("");
+    bio.unlock().then(onUnlock).catch(function(){
+      pending.current=false; setErr("lk_failed");
+      // Sin código en el dispositivo el sistema ni llega a preguntar, y «inténtalo de nuevo» no llevaba
+      // a ninguna parte (22/12/2026): se dice qué falta. El candado sigue puesto a propósito: si no,
+      // quitar el código sería la forma de entrar.
+      if(ios) Promise.resolve().then(function(){ return natPlugin().bioAvailable(); }).then(function(r){
+        if(r&&r.available===false&&!pending.current) setErr("ios_lk_nocode");
+      },function(){});
+    });
   };
   useEffect(function(){ auto.current=setTimeout(tryUnlock,350); return function(){ clearTimeout(auto.current); }; },[]);
   const wrap={position:"fixed",inset:0,background:"var(--bg)",display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",zIndex:100,color:"var(--text)",gap:"16px",padding:"24px",textAlign:"center"};
@@ -133,7 +141,7 @@ function LockScreen({onUnlock}){
   return React.createElement("div",{style:wrap},
     React.createElement("div",{style:{width:64,height:64,borderRadius:"50%",background:"color-mix(in srgb,var(--mint) 14%,transparent)",color:"var(--mint)",display:"flex",alignItems:"center",justifyContent:"center",fontSize:"30px"}},"◎"),
     React.createElement("div",{style:{fontWeight:700,fontSize:"22px",fontFamily:"Fraunces, serif"}},"Fuvy"),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, err?t("lk_failed"):t("lk_unlock")),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:"14px"}}, t(err||"lk_unlock")),
     React.createElement("button",{style:btn,onClick:tryUnlock},t(ios?"ios_lk_unlockbtn":"lk_unlockbtn")),
     !ios && React.createElement("button",{style:link,onClick:escape},t("lk_cant"))
   );
@@ -464,7 +472,12 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
       // Autorizar sale de la app: a la vuelta (`bank|ok` o `?bank=ok`) App reabre Conexiones con
       // este banco y, al cerrarla, aterriza en el mismo origen con la fila resaltada.
       try{ sessionStorage.setItem("mc_bk_vuelta",JSON.stringify({n:name,k:connected[String(name).toLowerCase()]?"r":"c",o:origen||""})); }catch(e){}
-      location.href=d.url; })
+      location.href=d.url;
+      /* En la app el banco se abre FUERA, en el navegador, y esta pantalla sigue viva: «Renovar» y ↻
+         se quedaban apagados hasta salir de ella (22/12/2026). En la web la página se va y no hace falta.
+         Con margen: `bankConnectOnce` ya soltó su candado, y sin él el segundo toque de un doble
+         toque pediría otro permiso y abriría el banco dos veces. */
+      if(typeof _mcNative!=="undefined"&&_mcNative) setTimeout(function(){ setBusy(function(b){ return b===name?"":b; }); },1500); })
       .catch(function(e){
         setBusy("");
         if(e&&e.code==="busy"){ showToast("⚠ "+t("bank_error_busy")); return; }
@@ -682,7 +695,9 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
      MyInvestor son D2). Revolut aquí es solo su CSV de oro y acciones. */
   const fichaBroker=fbk && BRK_API.indexOf(fbk)<0 && (function(){
     const s=brSt(fbk);
-    const chip=s==="ok"?["","mb_st_ok"]:(s==="dead"?[" bad","mb_st_dead_c"]:(s==="off"?[" warn","mb_st_off_c"]:null));
+    // Conectado no es «al día»: si TR se leyó hace un día o más, el chip dice de cuándo es.
+    const chip=s==="ok"?(fbk==="trade_republic"&&lecturaVieja(state.lastTrSync)?[" warn","● "+bkHace(state.lastTrSync)]:["",t("mb_st_ok")])
+      :(s==="dead"?[" bad",t("mb_st_dead_c")]:(s==="off"?[" warn",t("mb_st_off_c")]:null));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":entOf(fbk).label,"data-bk-ficha":fbk,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
         React.createElement("div",{className:"v4-sheet-handle"}),
@@ -690,7 +705,7 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:fbk,size:48}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, entOf(fbk).label),
-            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, t(chip[1]))),
+            chip && React.createElement("span",{className:"bk-chip"+chip[0]}, chip[1])),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         fbk==="trade_republic" && React.createElement(TRSync,{state:state,set:set,totals:totals}),
         fbk==="myinvestor" && React.createElement(MyInvestorSync,{state:state,set:set,onConn:function(v){ setMiSt(v?"ok":"off"); }}),
@@ -699,6 +714,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
   })();
   const fichaHoja=fichaBroker || fl && (function(){
     const st=estado(fl), ent=entFromAspsp(fl.aspsp_name), sal=saldoDe(fl), roto=st.dead||st.noAcct;
+    // El efectivo de TR que se enseña lo leyó el puente: si fue hace días, tampoco aquí es «al día».
+    const vieja=saldoLoMandaPuenteNativo(state,ent)&&lecturaVieja(st.at);
     const pct=st.dias==null?0:Math.max(0,Math.min(1,st.dias/90));
     return ReactDOM.createPortal(React.createElement("div",{className:"v4-sheet-back",onClick:fs.close},
       React.createElement("div",Object.assign({className:"v4-sheet bk-ficha",role:"dialog","aria-modal":"true","aria-label":bankLabel(fl.aspsp_name),"data-bk-ficha":fl.aspsp_name,ref:fs.sheetRef,onClick:function(e){ e.stopPropagation(); }},fs.sheetTouch),
@@ -707,8 +724,8 @@ function BankPanel({state, set, showToast, uid, onBankSync, onClose, totals, fet
           React.createElement(Mono,{ent:ent||"",size:48,name:bankLabel(fl.aspsp_name)}),
           React.createElement("div",{className:"bk-fh-t"},
             React.createElement("h2",null, bankLabel(fl.aspsp_name)),
-            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending?" warn":""))},
-              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):t("mb_st_ok")))),
+            React.createElement("span",{className:"bk-chip"+(roto?" bad":(st.soon||st.pending||vieja?" warn":""))},
+              roto?t(st.noAcct?"bp_st_noacct":"mb_st_dead_c"):(st.pending?t("bp_st_pending"):(vieja?"● "+bkHace(st.at):t("mb_st_ok"))))),
           React.createElement("button",{type:"button",className:"bk-x","aria-label":t("au_close"),onClick:fs.close},"✕")),
         st.dias!=null && React.createElement("div",{className:"bk-life"},
           React.createElement("div",{className:"bk-bar"+(roto?" bad":(st.soon?" warn":""))}, React.createElement("i",{style:{width:(roto?100:pct*100).toFixed(0)+"%"}})),

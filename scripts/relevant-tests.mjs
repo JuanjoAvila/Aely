@@ -261,6 +261,9 @@ export const E2E_MAP = [
   // Volver de renovar TR relee también su puente (beta 4.26.277): la vuelta vive en 11 y el puente en 06.
   { file: "src/modules/11-app-main.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
   { file: "src/modules/06-sync-brokers.js", specs: ["e2e/tr-renovar-relee.spec.mjs"] },
+  // Efectivo de TR (22/12): quién lo da (08), quién lo pone (00 y 06), y el total y el resultado que se leen (11, 01).
+  ...["00-core", "01-i18n", "06-sync-brokers", "08-motor-bank", "11-app-main"]
+    .map(function (m) { return { file: "src/modules/" + m + ".js", specs: ["e2e/tr-efectivo-total.spec.mjs"] }; }),
   // La ficha de una cuenta en Cartera lee solo su banco y conserva lo de los demás (beta 4.26.278).
   { file: "src/modules/07-tab-patri-fijos.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },
   { file: "src/modules/08-motor-bank.js", specs: ["e2e/cartera-sync-un-banco.spec.mjs"] },

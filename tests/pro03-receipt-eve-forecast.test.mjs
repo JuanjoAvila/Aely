@@ -303,9 +303,12 @@ const freshnessCases=[
     delete s.obBalAt.sabadell;reading(s,"unknown",main);
   }],
   ["F10","TR exige lectura fresca y puente activo",main=>{
-    for(const [enabled,at,coverage] of [[true,localAt(2026,10,17),"enough"],[true,localAt(2026,10,16),"unknown"],[false,localAt(2026,10,18,12),"unknown"]]){
+    // La app guarda `lastTrSync` en número (`Date.now()`); en texto solo venía en estas pruebas.
+    for(const [enabled,iso,coverage] of [[true,localAt(2026,10,17),"enough"],[true,localAt(2026,10,16),"unknown"],[false,localAt(2026,10,18,12),"unknown"]])for(const at of [iso,Date.parse(iso)]){
       const s=fixture();s.accounts[0].ent="trade_republic";delete s.accounts[0].saldoLeidoAt;s.fixed[0].account="trade_republic";
       s.settings.brokersOn=enabled?["trade_republic"]:[];s.lastTrSync=at;reading(s,coverage,main);
+      // Con su propia fecha manda la del efectivo: posiciones de hoy no lo rejuvenecen.
+      if(enabled){s.lastTrCash=Date.parse(iso);s.lastTrSync=Date.parse(localAt(2026,10,18,12));reading(s,coverage,main);}
     }
   }],
   ["F11","balanceAt adoptado distingue lectura fresca y antigua",main=>{
@@ -367,11 +370,13 @@ const freshnessCases=[
   }],
   ["F20","solo las fuentes futuras aplicables neutralizan",main=>{
     const fresh=localAt(2026,10,18,12),future=localAt(2026,10,18,12,1);
-    for(const mutate of [s=>s.obBalAt={sabadell:future},s=>{s.accounts[0].bankUid="synthetic";s.obBalAt={ing:future};},s=>s.accounts.push({id:"other",ent:"ing",value:0,saldoLeidoAt:future}),s=>s.lastTrSync=future,s=>s.obAccounts=[{ent:"sabadell",balanceAt:future,stale:false}]]){
+    for(const mutate of [s=>s.obBalAt={sabadell:future},s=>{s.accounts[0].bankUid="synthetic";s.obBalAt={ing:future};},s=>s.accounts.push({id:"other",ent:"ing",value:0,saldoLeidoAt:future}),s=>s.lastTrSync=future,s=>s.lastTrSync=Date.parse(future),s=>s.obAccounts=[{ent:"sabadell",balanceAt:future,stale:false}]]){
       const s=readFixture(fresh);mutate(s);reading(s,"enough",main);
     }
-    const inactive=readFixture(fresh);inactive.accounts[0].ent="trade_republic";inactive.fixed[0].account="trade_republic";inactive.settings.brokersOn=[];inactive.lastTrSync=future;reading(inactive,"enough",main);
-    const active=plain(inactive);active.settings.brokersOn=["trade_republic"];reading(active,"unknown",main);
+    for(const at of [future,Date.parse(future)]){
+      const inactive=readFixture(fresh);inactive.accounts[0].ent="trade_republic";inactive.fixed[0].account="trade_republic";inactive.settings.brokersOn=[];inactive.lastTrSync=at;reading(inactive,"enough",main);
+      const active=plain(inactive);active.settings.brokersOn=["trade_republic"];reading(active,"unknown",main);
+    }
     const account=readFixture(fresh);account.accounts[0].balanceAt=future;reading(account,"unknown",main);
     const ob=readFixture(fresh);ob.accounts[0].bankUid="synthetic";ob.obBalAt={sabadell:future};reading(ob,"unknown",main);
   }]
@@ -391,7 +396,8 @@ const mutants=[
   // Ambas defensas rechazan un futuro aislado; FC04 aísla la guardia que el mínimo puede ocultar.
   ["FC02","lectura futura admitida",s=>s.replace("&&readAt<=readNow&&!future",""),m=>freshOracle("F06",m)],
   ["FC03","ventana errónea de veinticuatro horas",s=>s.replace("new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime()","now.getTime()-86400000"),m=>freshOracle("F03",m)],
-  ["FC04","futuro oculto sin guardia de metadatos",s=>s.replace("&&readAt<=readNow&&!future","&&readAt<=readNow"),m=>freshOracle("F19",m)]
+  ["FC04","futuro oculto sin guardia de metadatos",s=>s.replace("&&readAt<=readNow&&!future","&&readAt<=readNow"),m=>freshOracle("F19",m)],
+  ["FC05","la hora del puente en número no se entiende",s=>s.replace('typeof v==="number"?v:Date.parse(v)',"Date.parse(v)"),m=>freshOracle("F20",m)]
 ];
 for(const [id,name,mutate,oracle] of mutants)test(id,"mata mutante "+name,()=>{
   const changed=mutate(baseMain);assert.notEqual(changed,baseMain,"mutación aplicada");let caught;
