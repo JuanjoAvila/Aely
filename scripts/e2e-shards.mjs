@@ -160,7 +160,7 @@ export const PESOS_E2E = {
   "e2e/ajustes-letra.spec.mjs": 22,
   "e2e/gastos-suscripciones-movil.spec.mjs": 22,
   "e2e/gastos-suscripciones-deteccion.spec.mjs": 22,
-  "e2e/botnav-esconder.spec.mjs": 22,
+  "e2e/botnav-esconder.spec.mjs": 26,
   "e2e/recompensas-tr.spec.mjs": 22,
   "e2e/plan-scroll-lento.spec.mjs": 22,
   "e2e/perfil-filas-vacias.spec.mjs": 22,

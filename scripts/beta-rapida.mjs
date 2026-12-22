@@ -41,6 +41,8 @@ export const PAQUETE_FIJO = {
   ],
   e2e: [
     "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs",
+    // La barra de abajo: sin ella no se llega a ninguna pestaña.
+    "e2e/botnav-esconder.spec.mjs",
     "e2e/persistencia.spec.mjs", "e2e/savedat-arranque.spec.mjs",
     "e2e/dos-moviles-convergen.spec.mjs", "e2e/dos-moviles-relojes.spec.mjs",
     "e2e/otra-cuenta.spec.mjs",
