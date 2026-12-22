@@ -781,6 +781,7 @@ export const E2E_MAP = [
     "e2e/fin11-absorption-pending.spec.mjs",
     "e2e/recibos-renombrar.spec.mjs",
     "e2e/gastos-sincronizar-alcance.spec.mjs",
+    "e2e/gastos-filtros-sin-cuenta.spec.mjs",
     "e2e/gastos-suscripciones-movil.spec.mjs",
     "e2e/compras-identicas-ids.spec.mjs",
     "e2e/fin15-pendiente-contabilizada.spec.mjs",
