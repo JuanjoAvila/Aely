@@ -576,8 +576,9 @@ async function atender(req: Request): Promise<Response> {
   } catch (_) { /* opcional; el movimiento ya está guardado */ }
   await sinBloquear(logIngestWidget(supabase, userId, widget, widgetDiag));
 
+  // Sin foto, el móvil necesita saber si es que ha empezado otro ciclo: solo el código, y con foto no viaja.
   return json({ ok: true, tipo, fecha, importe, comercio, comercio_visto: comercioVisto, cat, nota: nota || null,
-    ack: ackId, alert, month, widget });
+    ack: ackId, alert, month, widget, widgetMotivo: widget ? undefined : widgetDiag.motivo });
 }
 
 function json(obj: unknown, status = 200) {
