@@ -244,15 +244,16 @@ await t("consola de idiomas/notas: errores de lectura no muestran contenidos",as
  assert.ok(a>=0&&b>a&&versions>=0&&versionsEnd>versions,"bloques reales de notas y versiones delimitados");
  // Extraer solo ensureReleaseNotes dejaba su verificador fuera y la petición rechazada sin catch.
  // WebCrypto real y un catálogo con digest conocido impiden que la fixture acepte todo a ciegas.
- const cache=new Map();Object.assign(x.c,{crypto:webcrypto,TextEncoder,URL,document:{querySelector:()=>null,baseURI:"https://app.invalid/"},location:{href:"https://app.invalid/"},
+ const cache=new Map();Object.assign(x.c,{crypto:webcrypto,TextEncoder,URL,mcEnTierra:v=>v,document:{querySelector:()=>null,baseURI:"https://app.invalid/"},location:{href:"https://app.invalid/"},
   localStorage:{get length(){return cache.size;},key:i=>[...cache.keys()][i],getItem:k=>cache.get(k)||null,setItem:(k,v)=>cache.set(k,v),removeItem:k=>cache.delete(k)}});
  vm.runInContext(notes.slice(versions,versionsEnd)+notes.slice(a,b),x.c);
  assert.equal((await x.c.ensureReleaseNotes()).length,0);clean(logs);assert.equal(logs.length,2);
  const exact=[{v:"4.26.52",t:sensitive,items:[sensitive],tandas:[]}];x.c._rnSha=createHash("sha256").update(JSON.stringify(exact)).digest("hex");
- x.c.fetch=async()=>({ok:true,json:async()=>exact});assert.equal(await x.c.ensureReleaseNotes(),exact);clean(logs);assert.equal(logs.length,2);
- x.c.RELEASE_NOTES=[];x.c._rnLoad=null;x.c.fetch=async()=>({ok:true,json:async()=>{throw error();}});
+ x.c.fetch=async()=>({ok:true,text:async()=>JSON.stringify(exact)});assert.equal(JSON.stringify(await x.c.ensureReleaseNotes()),JSON.stringify(exact));clean(logs);assert.equal(logs.length,2);
+ // Lo que no es JSON: el error de `JSON.parse` lleva dentro un trozo de lo recibido.
+ x.c.RELEASE_NOTES=[];x.c._rnLoad=null;x.c.fetch=async()=>({ok:true,text:async()=>sensitive});
  assert.equal((await x.c.ensureReleaseNotes()).length,0);clean(logs);assert.equal(logs.length,3);
- x.c.fetch=async()=>({ok:true,json:async()=>[{...exact[0],t:sensitive+" catálogo distinto"}]});
+ x.c.fetch=async()=>({ok:true,text:async()=>JSON.stringify([{...exact[0],t:sensitive+" catálogo distinto"}])});
  assert.equal((await x.c.ensureReleaseNotes()).length,0);clean(logs);assert.equal(logs.length,4);
 });
 await t("feedback conserva importes deliberados y redacta IBAN/credenciales",async()=>{

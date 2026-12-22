@@ -1105,7 +1105,11 @@
   .v42-net-fill{animation:v42-net-fill .7s .55s var(--ease) both;}
   .v42-net-dot{transform-box:fill-box;transform-origin:center;animation:v42-net-dot .45s 1.05s var(--spring) both;}
 
-  .v42-net-chart svg>*,.v42-net-chart .v42-net-reveal{animation-play-state:var(--v42-play);}
+  /* Detrás de la carga, lo que entra en Inicio espera quieto en su primer fotograma, y arranca cuando ella se abre
+     (`mcl-abre`, en `quitar()`). Lo mueve el CSS y no React: para que se viera entrar había que volver a montar la
+     pantalla, y ese repintado le caía a la ardilla en pleno vuelo (22/12). La cabecera no espera: ahí mide su botón. */
+  #mc-load:not(.mcl-abre)~#root .v4-inicio>.rise:not(.v4-inicio-head),
+  #mc-load:not(.mcl-abre)~#root .v4-inicio :is(.v4-goal .bar i,.v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw){animation-play-state:paused;}
   @keyframes v42-net-line{from{transform:scaleX(0);}to{transform:scaleX(1);}}
   @keyframes v42-net-fill{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
   @keyframes v42-net-dot{0%{transform:scale(0);}65%{transform:scale(1.5);}100%{transform:scale(1);}}
@@ -1134,7 +1138,7 @@
   .v42-cycle-pace{font-size:12.5px;color:var(--muted);margin-top:4px;}
   .v42-cycle-pace b{font-weight:700;color:var(--cycle-color);}
   /* La duración la fija la vibración del anillo (mcHapticApplyCss): anillo y onda, a la par. */
-  .v42-cycle-draw{animation:v42-cycle-draw var(--v42-cycle-ms,1.1s) .15s cubic-bezier(.65,0,.35,1) both;animation-play-state:var(--v42-play,running);}
+  .v42-cycle-draw{animation:v42-cycle-draw var(--v42-cycle-ms,1.1s) .15s cubic-bezier(.65,0,.35,1) both;}
   @keyframes v42-cycle-draw{from{stroke-dasharray:0 100;}to{stroke-dasharray:var(--cycle-pct) 100;}}
   @media(prefers-reduced-motion:reduce){
     .v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw{animation:none;}
@@ -3984,10 +3988,6 @@
   .mcl-tapa{position:fixed;z-index:9999;left:calc(50% - 118px);top:calc(50% - 168px);width:236px;height:222px;pointer-events:none;transform-origin:50% 89.27%;
     -webkit-mask-image:linear-gradient(#000 201px,transparent 219px);mask-image:linear-gradient(#000 201px,transparent 219px);}
   .mcl-tapa .ard{position:absolute;left:60px;top:90px;width:116px;height:116px;}
-  /* Mientras termina el salto con Inicio ya a la vista, la de su botón espera: si no, se ven dos.
-     Con una clase y no con `body:has(>.mcl-tapa)`: con `body` mirando qué tiene dentro, cada fila que
-     entraba o salía de la app rehacía los estilos de la página entera, y para siempre (22/12/2026). */
-  .mcl-aire .ardilla .ard{opacity:0;}
   /* «Fuvy» es un dibujo (Fraunces 560 a 40 px), no texto: con la letra había que esperar a que cargara
      o verla cambiar de forma, que es lo primero que enseña la app. */
   #mc-load .mcl-name{position:absolute;left:calc(50% - 44.9px);top:calc(50% + 36.5px);width:90px;height:41px;fill:#E8EEEC;}
@@ -4453,22 +4453,45 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
      antes de que React pinte, así que el splash se iba en el primer frame: un parpadeo que se
      lee como un fallo, no como una pantalla de entrada. Medio segundo es lo que tarda el ojo en
      registrar una marca; menos, y da igual haberla puesto. */
-  var t0=Date.now(), MINIMO=520, ESPERA_NUBE=1800, TOPE_DURO=8000, fuera=false;
+  var t0=Date.now(), MINIMO=520, ESPERA_NUBE=1800, TOPE_DURO=8000, fuera=false, antes=0, esperas=0;
   /* SE AVISA DE QUE LA CORTINA SE LEVANTA (2026-07-28). El contador del patrimonio de Inicio
      arrancaba al montar React, o sea DETRÁS del splash: cuando él veía la pantalla la cuenta ya
      había terminado y el número aparecía puesto. Su feedback: «la animación que ya existía pero
      no da tiempo que salga, de los números de patrimonio sumando de manera suave, eso molaba
-     mucho y se perdió». No se perdió — se gastaba a puerta cerrada. Con este aviso, la cuenta
-     empieza cuando hay alguien mirando. */
+     mucho y se perdió». No se perdió — se gastaba a puerta cerrada. Con este aviso, lo que entra
+     en Inicio empieza cuando hay alguien mirando; la cuenta espera además a que ella se pose. */
   function avisar(){
     window.__mcSplashGone=true;
     try{ window.dispatchEvent(new Event("mc-splash-gone")); }catch(e){}
   }
+  /* Y DE QUE LA ARDILLA SE HA POSADO, o de que no hay voltereta (22/12). En la primera apertura tras actualizar,
+     «Novedades», la respuesta de la nube y lo que la app deja para un hueco caían con ella en el aire: las cifras
+     de Inicio iban a saltos, y si la hoja le tapaba el botón no llegaba ni a volar. `mcAlPosarse` espera a esto. */
+  function posada(){
+    if(window.__mcVuelo===2) return; window.__mcVuelo=2;
+    try{ window.dispatchEvent(new Event("mc-posada")); }catch(e){}
+  }
   function quitar(){
     if(fuera) return; fuera=true;
     document.documentElement.classList.remove("mc-cargando"); // con la cortina aún entera: el cambio de fondo no se ve
-    var l=document.getElementById("mc-load"); if(!l){ avisar(); return; }
+    var l=document.getElementById("mc-load"); if(!l){ avisar(); posada(); return; }
+    // Desde ya y no al soltarla: en los dos fotogramas que faltan caía el montaje de Ajustes y Perfil, 200-400 ms en un
+    // móvil lento, y ella salía tarde. Con su tope: lo que espera no puede quedarse ahí.
+    window.__mcVuelo=1; var tope=0, figura=null;
+    // En segundo plano no corre: al volver aún le queda la voltereta, y «Novedades» habría salido detrás de la carga y le taparía
+    // el botón. Y si vence con ella a la vista es que el vuelo se ha atascado: se retira, que si no se queda parada encima de Inicio.
+    var arma=function(){
+      clearTimeout(tope);
+      tope=setTimeout(function(){
+        if(document.hidden){ document.addEventListener("visibilitychange",arma,{once:true}); return; }
+        if(window.mcArdilla&&mcArdilla.suelta) mcArdilla.suelta();
+        if(figura) figura.remove();
+        posada();
+      },3500);
+    };
+    arma();
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      arma();
       /* EL LOGO SE VA ANTES QUE LA CORTINA (2026-08-01, cazado en SU vídeo).
          Todo se desvanecía a la vez, y eso deja ~260 ms en los que la cortina —un color plano—
          ya es casi transparente mientras el logo —verde brillante sobre fondo oscuro— se sigue
@@ -4483,50 +4506,71 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
         n.style.opacity="0";
         n.style.transform="scale(.965)";
       };
-      var dentro=l.querySelectorAll(".mcl-trazo,.mcl-luz,.mcl-name,.mcl-retry");
-      for(var i=0;i<dentro.length;i++) apaga(dentro[i]);
-      /* LA CORTINA NO ESPERA A LA ARDILLA (22/12). Ella sale de `#mc-load` antes de que se borre: si
-         aún va por el aire, Inicio se enseña ya y ella aterriza por encima, sin tapar toques. En el
-         suelo, la voltereta a su botón se queda la figura; si no la quiere (candado, bienvenida, sin
-         movimiento), se va con la palabra, antes que el fondo, como siempre.
-         Y eso se pregunta YA, no cuando aterrice: en el iPad pasaba más de medio segundo encima del
-         texto de la bienvenida para acabar apagándose. Sin el motor, basta con que esté su botón. */
-      var tapa=l.querySelector(".mcl-tapa"), ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
-      if(falta>0&&!(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) falta=0;
-      var fin=function(){ tapa.remove(); document.body.classList.remove("mcl-aire"); };
-      var suelta=function(){
-        // El motor se la lleva a `body` y apaga él lo que le quedara de rebote y el vaivén.
-        if(window.mcArdilla&&mcArdilla.vuela(tapa.firstElementChild)){ fin(); return; }
-        apaga(tapa); setTimeout(function(){ ard.anims.forEach(function(a){ a.cancel(); }); fin(); },130);
-      };
-      // Con la plana, o si aún no ha salido (sin imágenes o, en el iPhone, sin verse todavía la página), no hay
-      // figura que soltar: se va con la palabra.
-      if(/mcl-(espera|plana)/.test(l.className)) tapa.remove();
-      else{
-        document.body.appendChild(tapa);
-        if(falta>0){ document.body.classList.add("mcl-aire"); setTimeout(suelta,falta); } else suelta();
-      }
+      /* LA CARGA AGUANTA ENTERA HASTA QUE ELLA ATERRIZA (22/12). Se iba con ella en el aire, y en la app de iPhone, donde
+         el salto empieza con React ya montado, casi siempre: caía encima de Inicio, se paraba y desde ahí se agachaba. Ahora
+         la palabra y el fondo esperan a que esté en el suelo; tocar Inicio, no. Solo se espera si va a volar: si no la
+         quiere nadie (candado, bienvenida, sin movimiento) se va con la palabra, también en el aire. Y eso se pregunta
+         YA: en el iPad pasaba más de medio segundo encima del texto de la bienvenida. Sin el motor, basta con su botón. */
       l.style.pointerEvents="none";
-      setTimeout(function(){
-        /* Y la cortina se va CRECIENDO un pelín, no solo desvaneciéndose: la app que hay debajo
-           entra con sus tarjetas subiendo (`.rise`), y un fondo que solo baja la opacidad se lee
-           como un corte. Creciendo parece que te deja pasar. */
-        l.style.transition="opacity .2s ease, transform .2s cubic-bezier(.32,.72,0,1)";
-        l.style.opacity="0";
-        l.style.transform="scale(1.04)";
-        // El aviso va con la cortina ya en marcha, no al acabar de quitarla: así el contador del
-        // patrimonio y el fundido corren a la vez y el número se ve subir desde el primer frame
-        // visible. Va AQUÍ y no con el logo: 130 ms antes todavía no hay nadie mirando.
-        avisar();
-        setTimeout(function(){ try{ l.remove(); }catch(e){} },220);
-      },130);
+      var ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
+      if(falta>0&&(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) setTimeout(sale,falta); else sale();
+      function sale(){
+        arma(); // otra vez desde aquí: 2 s como mucho esperando a que Inicio acabe de entrar, más la voltereta
+        var dentro=l.querySelectorAll(".mcl-trazo,.mcl-luz,.mcl-name,.mcl-retry");
+        for(var i=0;i<dentro.length;i++) apaga(dentro[i]);
+        // Ella sale de `#mc-load` antes de que se borre. El motor se la lleva a `body` y apaga él lo que le quedara de rebote y
+        // el vaivén. Con la plana, o si aún no ha salido (sin imágenes o, en el iPhone, sin verse todavía la página), no hay
+        // figura que soltar: se va con la palabra.
+        var tapa=l.querySelector(".mcl-tapa"), vuela=false; figura=tapa.firstElementChild;
+        if(/mcl-(espera|plana)/.test(l.className)) tapa.remove();
+        else{
+          document.body.appendChild(tapa);
+          vuela=!!(window.mcArdilla&&mcArdilla.vuela(figura));
+          if(vuela) tapa.remove();
+          else{ apaga(tapa); setTimeout(function(){ ard.anims.forEach(function(a){ a.cancel(); }); tapa.remove(); },130); }
+        }
+        /* SE AGACHA SOBRE LA CARGA, como en el vídeo aprobado, y el fondo se abre cuando despega (22/12). Se abría con un
+           reloj de 130 ms: ella aún acababa el rebote y se agachaba ya encima de Inicio. Se mira en cada fotograma si ya se
+           agacha (sus animaciones son la señal) y los 130 ms van DENTRO de la transición: la lleva el compositor aunque el
+           hilo esté ocupado. */
+        var desde=performance.now();
+        (function abre(){
+          if(vuela&&figura.isConnected&&!figura.getAnimations().length&&performance.now()-desde<600){ requestAnimationFrame(abre); return; }
+          /* Y la cortina se va CRECIENDO un pelín, no solo desvaneciéndose: la app que hay debajo
+             entra con sus tarjetas subiendo (`.rise`), y un fondo que solo baja la opacidad se lee
+             como un corte. Creciendo parece que te deja pasar. */
+          l.style.transition="opacity .2s ease .13s, transform .2s cubic-bezier(.32,.72,0,1) .13s";
+          l.style.opacity="0";
+          l.style.transform="scale(1.04)";
+          // El aviso va con la cortina ya en marcha, no al acabar de quitarla: así Inicio y el fundido
+          // corren a la vez y se le ve entrar desde el primer frame visible (`mcl-abre` suelta sus
+          // animaciones). Va AQUÍ y no con el logo: 130 ms antes todavía no hay nadie mirando.
+          var avisada=false, avisa=function(){
+            if(avisada) return; avisada=true; avisar(); l.classList.add("mcl-abre");
+            var ojo=new MutationObserver(mira); ojo.observe(document.body,{childList:true}); mira();
+            function mira(){ if(!figura.isConnected){ ojo.disconnect(); posada(); } }
+          };
+          setTimeout(avisa,130);
+          // Se quita cuando ACABA de irse, no por reloj: con el hilo ocupado el fundido empieza tarde y se cortaba a medias.
+          l.addEventListener("transitionend",function(e){ if(e.target===l){ avisa(); l.remove(); } });
+          setTimeout(function(){ l.remove(); },1200);
+        })();
+      }
     }); });
   }
   var t=setInterval(function(){
     var r=document.getElementById("root");
     // `>0` porque el splash ya NO vive dentro de #root: en cuanto React monta, hay algo.
-    var pintado=!!(r && r.childElementCount>0), pasado=Date.now()-t0;
+    var pintado=!!(r && r.childElementCount>0), pasado=Date.now()-t0, hueco=pasado-antes; antes=pasado;
     if(pintado && pasado>MINIMO && (window.__mcBootReady===true || pasado>ESPERA_NUBE)){
+      /* NO SE ABRE AL SALIR DE UN ATASCO (22/12). En un móvil lento esta vuelta llega tarde, justo al acabar el
+         primer pintado, y a React aún le queda cola (las otras pestañas, Gastos): le caía encima a la ardilla en
+         el aire. Se abre en la primera que llega a su hora, que es que el hilo está libre. Diez de tope, por si
+         no se libera nunca; en vueltas y no en ms, que un atasco largo se los comería de una vez. */
+      if((hueco<45||hueco>90)&&esperas++<10) return;
+      // Y una vuelta más con el paso ya cerrado: lo que cayó en un hueco justo antes (Gastos y sus suscripciones) React lo
+      // pinta un instante después, y era con ella en el aire. Desde aquí lo nuevo espera a que se pose.
+      if(!window.__mcVuelo){ window.__mcVuelo=1; return; }
       // Si venció la espera, Inicio debe pintar lo local al levantar ESTA cortina. Antes
       // empezaba otro tope de 2 s y reaparecían las barras grises con red débil (29/9).
       if(window.__mcBootReady!==true) window.__mcSplashTimedOut=true;
