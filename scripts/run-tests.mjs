@@ -474,6 +474,7 @@ const steps = [
   ["inv-dashboard", ["node", "tests/inv-dashboard.test.mjs"]],
   ["financing", ["node", "tests/financing.test.mjs"]],
   ["updates", ["node", "tests/updates.test.mjs"]],
+  ["web-vieja-pwa", ["node", "tests/web-vieja-pwa.test.mjs"]],
   ["ota-firma", ["node", "tests/ota-firma.test.mjs"]],
   // #754 (integra 282): alias de comercio numerico, bar del lector y recompensas en cualquier banco.
   ["comercio-alias-754", ["node", "--test", "tests/comercio-alias-754.test.mjs"]],
