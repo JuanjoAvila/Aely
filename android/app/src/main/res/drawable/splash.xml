@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Arranque en Android anterior al 12: el fondo de la app y la ardilla centrada. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/colorPrimary" />
+    <item>
+        <bitmap android:gravity="center" android:src="@mipmap/splash_icono" />
+    </item>
+</layer-list>

@@ -1,5 +1,6 @@
 import { test, expect } from "@playwright/test";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
+import { ALTO_DP, SUBE_DP, delHtml } from "../scripts/ardilla.mjs";
 
 /* SPLASH DE ENTRADA — que exista NO es que se vea.
  *
@@ -145,6 +146,43 @@ test("el tope retira la cortina aunque la nube no conteste", async ({ page }) =>
   const visto = await page.evaluate(() => window.__alLevantar);
   expect(visto, "la cortina se levantó por el tope, no porque la nube contestara").toEqual({ nube: false, vencida: true });
   await expect(page.locator(".botnav")).toBeVisible();
+});
+
+/* LA ARDILLA NO SALTA AL PASAR DEL ARRANQUE NATIVO A ESTA PANTALLA (22/12). El PNG de Android y las
+ * imágenes de arranque del iPhone ya la llevan pintada a esta medida y en este sitio: si aquí cambian
+ * (un `gap`, el alto del nombre), al abrir se ve moverse. Las cifras son las del script que los pinta. */
+test("la ardilla mide y está como en el arranque nativo, y es blanca en todos los temas", async ({ browser }) => {
+  const ctx = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await page.goto("/");
+  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
+  for (const tema of ["green", "dark", "light", "blue", "cyber"]) {
+    const visto = await page.evaluate((t) => {
+      document.documentElement.setAttribute("data-theme", t);
+      const marca = document.querySelector("#mc-load .mcl-mark"), dibujo = marca.querySelector("path"), r = dibujo.getBoundingClientRect();
+      return {
+        alto: r.height, sube: innerHeight / 2 - (r.top + r.bottom) / 2, aUnLado: innerWidth / 2 - (r.left + r.right) / 2,
+        color: getComputedStyle(dibujo).fill, tarjeta: getComputedStyle(marca, "::after").backgroundColor.match(/\d+/g).slice(0, 3).map(Number),
+      };
+    }, tema);
+    expect(Math.abs(visto.alto - ALTO_DP), `alto en ${tema}: ${visto.alto}`).toBeLessThan(0.5);
+    expect(Math.abs(visto.sube - SUBE_DP), `por encima del centro en ${tema}: ${visto.sube}`).toBeLessThan(0.6);
+    expect(Math.abs(visto.aUnLado), `centrada a lo ancho en ${tema}`).toBeLessThan(0.5);
+    expect(visto.color, "la ardilla es blanca en " + tema).toBe("rgb(255, 255, 255)");
+    expect(Math.max(...visto.tarjeta), `y su tarjeta oscura en ${tema}: ${visto.tarjeta}`).toBeLessThan(80);
+  }
+  await ctx.close();
+});
+
+test("la bienvenida lleva el mismo dibujo que la pantalla de carga", async ({ page }) => {
+  // El trazo solo está en `#mc-load`, y para cuando se ve la bienvenida ese nodo ya se ha borrado.
+  const carga = delHtml(await (await page.request.get("/index.html")).text());
+  await page.goto("/");
+  const dibujo = page.locator(".v4-ob-lockup-badge svg path");
+  await expect(dibujo).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 10_000 });
+  await expect(dibujo).toHaveAttribute("d", carga.d);
+  expect(Math.round((await dibujo.boundingBox()).height), "se pinta entera en su insignia").toBe(40);
 });
 
 test("dentro de la APK el primer frame web arranca con el color del splash nativo", async ({ page }) => {

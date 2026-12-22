@@ -3,7 +3,7 @@
  * PANTALLAS DE ARRANQUE DE LA PWA EN IPHONE Y IPAD (2026-12-03).
  *
  * Safari NO genera pantalla de arranque a partir del manifest (Android sí): sin
- * `apple-touch-startup-image`, al abrir Aely desde el icono se ve blanco/vacío hasta que pinta.
+ * `apple-touch-startup-image`, al abrir Fuvy desde el icono se ve blanco/vacío hasta que pinta.
  * Y solo usa la imagen si su tamaño casa EXACTO con la pantalla (por eso una por modelo, con
  * `media` por device-width/height y pixel-ratio, en vertical: el manifest fija `portrait`).
  *
@@ -12,9 +12,13 @@
  * vertical) y el PNG girado. Sin ella, abierto tumbado se veía vacío hasta que pintaba. El iPhone
  * se queda solo en vertical: el manifest fija `portrait` y serían nueve PNG más para nada.
  *
- * Qué hace: fondo `#0B1410` (el `background_color` del manifest) con `public/icon-512.png`
- * centrado a ~160 px CSS. PNG en RGB plano: comprimen muy bien. Cero dependencias nuevas
- * (`pngjs` ya estaba en devDependencies). NO se precachean en `sw.js`: iOS las guarda al instalar.
+ * Qué hace: fondo `#0B140F` (el de `#mc-load`; el `background_color` del manifest es un punto más
+ * azul y se notaría el cambio) con la ardilla a 56 px CSS de alto y 29 por encima del centro: el
+ * tamaño y el sitio de la marca de `#mc-load` y del arranque nativo de iOS, para que no salte al
+ * pintar la web (22/12/2026). La ardilla sale de `scripts/recursos/ardilla-1024-transparente.png`:
+ * `public/icon-512.png` es opaco y dejaría un cuadrado, y fuera de `public/` no suma descarga.
+ * PNG en RGB plano: comprimen muy bien. Cero dependencias nuevas (`pngjs` ya estaba en
+ * devDependencies). NO se precachean en `sw.js`: iOS las guarda al instalar.
  *
  *   node scripts/splash-ios.mjs          → escribe public/splash-ios/*.png
  *   node scripts/splash-ios.mjs --metas  → imprime las <link> para src/shell.html
@@ -26,8 +30,9 @@ import { PNG } from "pngjs";
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const SALIDA = path.join(raiz, "public", "splash-ios");
-const FONDO = [0x0b, 0x14, 0x10];
-const ICONO_CSS = 160;
+const FONDO = [0x0b, 0x14, 0x0f];
+const ARDILLA = path.join(raiz, "scripts", "recursos", "ardilla-1024-transparente.png");
+const ALTO_CSS = 56, SUBE_CSS = 29;
 
 /* Tamaños CSS vigentes (ancho x alto @ densidad). Si sale un iPhone o un iPad con pantalla nueva,
    se añade aquí, se relanza el script y se pegan las metas que imprime con --metas. */
@@ -66,39 +71,52 @@ export function meta(p) {
     (p.tumbada ? "landscape" : "portrait") + ')">';
 }
 
-// Muestreo bilineal del icono (RGBA) en (x, y) con coordenadas del original.
-function muestra(ic, x, y) {
-  const x0 = Math.max(0, Math.min(ic.width - 1, Math.floor(x))), y0 = Math.max(0, Math.min(ic.height - 1, Math.floor(y)));
-  const x1 = Math.min(ic.width - 1, x0 + 1), y1 = Math.min(ic.height - 1, y0 + 1);
-  const fx = Math.min(1, Math.max(0, x - x0)), fy = Math.min(1, Math.max(0, y - y0));
-  const out = [0, 0, 0, 0];
-  for (const [xx, yy, w] of [[x0, y0, (1 - fx) * (1 - fy)], [x1, y0, fx * (1 - fy)], [x0, y1, (1 - fx) * fy], [x1, y1, fx * fy]]) {
-    const i = (yy * ic.width + xx) * 4;
-    const a = ic.data[i + 3] / 255;  // premultiplicado para que el borde no oscurezca
-    out[0] += ic.data[i] * a * w; out[1] += ic.data[i + 1] * a * w; out[2] += ic.data[i + 2] * a * w; out[3] += a * w;
+// Caja de lo dibujado: el lienzo de 1024 trae margen, y desigual; los 56 px son de la ardilla.
+function caja(ic) {
+  let x0 = ic.width, y0 = ic.height, x1 = 0, y1 = 0;
+  for (let y = 0; y < ic.height; y++) for (let x = 0; x < ic.width; x++) {
+    if (ic.data[(y * ic.width + x) * 4 + 3] <= 8) continue;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x + 1); y0 = Math.min(y0, y); y1 = Math.max(y1, y + 1);
+  }
+  return { x0, y0, x1, y1 };
+}
+
+/* Media de todos los píxeles del original que caen en el cuadro [xa, xb) x [ya, yb). Se reduce entre
+   5 y 8 veces: el muestreo bilineal solo miraba cuatro y dejaba dientes en el borde. */
+function media(ic, xa, ya, xb, yb) {
+  const out = [0, 0, 0, 0], area = (xb - xa) * (yb - ya);
+  for (let y = Math.max(0, Math.floor(ya)); y < Math.min(ic.height, yb); y++) {
+    const py = Math.min(yb, y + 1) - Math.max(ya, y);
+    for (let x = Math.max(0, Math.floor(xa)); x < Math.min(ic.width, xb); x++) {
+      const i = (y * ic.width + x) * 4, w = py * (Math.min(xb, x + 1) - Math.max(xa, x)) / area;
+      const a = ic.data[i + 3] / 255 * w;  // premultiplicado para que el borde no oscurezca
+      out[0] += ic.data[i] * a; out[1] += ic.data[i + 1] * a; out[2] += ic.data[i + 2] * a; out[3] += a;
+    }
   }
   return out;
 }
 
 function genera(ic, p) {
-  const [W, H] = lados(p), lado = ICONO_CSS * p.r;
+  const [W, H] = lados(p), c = caja(ic), k = (c.y1 - c.y0) / (ALTO_CSS * p.r);
   const png = new PNG({ width: W, height: H, colorType: 2, inputColorType: 2, inputHasAlpha: false });
   png.data = Buffer.alloc(W * H * 3);
   for (let i = 0; i < W * H; i++) { png.data[i * 3] = FONDO[0]; png.data[i * 3 + 1] = FONDO[1]; png.data[i * 3 + 2] = FONDO[2]; }
-  const ox = Math.round((W - lado) / 2), oy = Math.round((H - lado) / 2), k = ic.width / lado;
-  for (let y = 0; y < lado; y++) for (let x = 0; x < lado; x++) {
-    const [r, g, b, a] = muestra(ic, (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5);
-    const j = ((oy + y) * W + ox + x) * 3;
+  const ancho = (c.x1 - c.x0) / k, alto = ALTO_CSS * p.r;
+  const ox = (W - ancho) / 2, oy = H / 2 - SUBE_CSS * p.r - alto / 2;
+  for (let y = Math.floor(oy); y < oy + alto; y++) for (let x = Math.floor(ox); x < ox + ancho; x++) {
+    const xa = c.x0 + (x - ox) * k, ya = c.y0 + (y - oy) * k;
+    const [r, g, b, a] = media(ic, xa, ya, xa + k, ya + k);
+    const j = (y * W + x) * 3;
     png.data[j] = Math.round(r + FONDO[0] * (1 - a));
     png.data[j + 1] = Math.round(g + FONDO[1] * (1 - a));
     png.data[j + 2] = Math.round(b + FONDO[2] * (1 - a));
   }
-  return PNG.sync.write(png, { colorType: 2, inputColorType: 2, inputHasAlpha: false, deflateLevel: 9 });
+  return PNG.sync.write(png, { colorType: 2, inputColorType: 2, inputHasAlpha: false, deflateLevel: 9, deflateStrategy: 0 });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   if (process.argv.includes("--metas")) { for (const p of IMAGENES) console.log(meta(p)); process.exit(0); }
-  const ic = PNG.sync.read(fs.readFileSync(path.join(raiz, "public", "icon-512.png")));
+  const ic = PNG.sync.read(fs.readFileSync(ARDILLA));
   fs.mkdirSync(SALIDA, { recursive: true });
   let total = 0;
   for (const p of IMAGENES) {

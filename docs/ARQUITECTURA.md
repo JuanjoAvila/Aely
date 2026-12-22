@@ -1294,7 +1294,7 @@ mismo hilo, así que mientras dura ese render la cortina no puede levantarse, y 
 Antes dependía de los huecos libres: medido con la CPU ×6, en la mitad de los arranques se entraba
 con 3 de 4 montadas y la que faltaba caía a la vista. Si la cortina ya no está
 (candado, alta), ese efecto no hace nada y sigue mandando el reparto en huecos libres.
-La animación del splash (tarjeta, dibujo y un halo que respira) es CSS puro y solo anima
+La animación del splash (tarjeta, la ardilla y un halo que respira) es CSS puro y solo anima
 `transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Las
 entradas van con `animation-fill-mode:backwards`; con `both`, la animación terminada seguía
 mandando sobre el estilo en línea con que el vigilante desvanece la marca al salir. Dentro de la

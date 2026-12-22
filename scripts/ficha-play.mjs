@@ -189,9 +189,8 @@ const grafico = (l, out) => `<style>
  i{display:block;width:72px;height:6px;border-radius:3px;background:var(--mint);margin-top:30px}
  img{position:absolute;right:88px;top:52px;width:330px;border-radius:30px;border:6px solid var(--line);box-shadow:var(--shadow)}</style>
  <div class=g><div class=t><b>Fuvy</b><p>${FRASE[l]}</p><i></i></div><img src="${dataPng(path.join(out, l + "-inicio.png"))}"></div>`;
-/* PROVISIONAL: es el dibujo de `public/icon-512.png` (una cartera) a sangre, que Play ya redondea.
-   No es un diseño nuevo; el icono de Fuvy está por decidir. */
-const ICONO = `<svg width=512 height=512 viewBox="0 0 512 512" style="display:block;background:var(--bg)"><rect x=106 y=160 width=301 height=193 rx=24 fill=none stroke="var(--mint)" stroke-width=20 /><rect x=296 y=224 width=149 height=73 rx=22 fill="var(--mint)"/><circle cx=358.5 cy=260.5 r=15.5 fill="var(--bg)"/></svg>`;
+/* El icono de la ficha es el mismo de la web (la ardilla), a sangre: Play ya lo redondea. */
+const ICONO = () => `<img src="${dataPng(path.join(PUB, "icon-512.png"))}" width=512 height=512 style="display:block">`;
 async function contacto(nav, out) {
   const ls = Object.keys(T), img = (f, w) => `<img width=${w} src="${dataPng(path.join(out, f))}">`;
   await pinta(nav, 1320, 400, "<style>div{display:flex;gap:12px;padding:8px 12px}img{display:block}</style>" +
@@ -231,7 +230,7 @@ async function main() {
     }
     for (const l of Object.keys(T)) if (toca("grafico")) await pinta(nav, 1024, 500, grafico(l, out), path.join(out, "grafico-" + l + ".png"));
     if (toca("grafico")) {
-      await pinta(nav, 512, 512, ICONO, path.join(out, "icono-512.png"), { omitBackground: true });
+      await pinta(nav, 512, 512, ICONO(), path.join(out, "icono-512.png"), { omitBackground: true });
       await contacto(nav, out);
       if (compruebaMedidas(out)) process.exitCode = 1;
     }
