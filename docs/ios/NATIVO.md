@@ -38,6 +38,10 @@
     iPhone (vertical) (`aely-ios-capturas-recorrido`, 7 días). Sin datos sembrados por detrás. El log
     del paso lleva líneas `MEDIDA` con los marcos de la ventana, la WebView y la barra de abajo.
     Si falla, el .ipa sale igual.
+- `.github/workflows/ios-anim-carga.yml` (solo rama `ios/anim-carga` o a mano): graba en vídeo el arranque en
+  frío en un iPhone y un iPad simulados (vertical, tumbado, tema claro y «reducir movimiento») con
+  `ios/UITests/arranque-video.py` y sube vídeos, arranque nativo y fotogramas (`fuvy-anim-carga`, 14 días).
+  No prueba fluidez a 120 Hz.
 
 ## Compilar (en un Mac o en el runner)
 ```

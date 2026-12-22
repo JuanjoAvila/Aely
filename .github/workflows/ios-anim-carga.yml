@@ -1,0 +1,72 @@
+name: iOS carga animada (vídeo del arranque en simulador)
+
+# Graba el arranque en frío en un iPhone y un iPad simulados para mirar la ardilla de la carga
+# fotograma a fotograma. No prueba fluidez a 120 Hz: el simulador va a 60. Fichero aparte de
+# ios-build.yml para poder repetirlo sin gastar sus tres máquinas Mac.
+on:
+  push:
+    branches: ['ios/anim-carga']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-anim-carga-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  video:
+    runs-on: macos-26
+    timeout-minutes: 50
+    steps:
+      # Historia completa: `build-app` lee fuentes históricas de beta por su commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.4 cap sync ios
+
+      # Release: es lo que lleva el .ipa.
+      - name: xcodebuild (iphonesimulator, Release, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/App/build/DerivedData \
+            MARKETING_VERSION="$(cat VERSION)" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          tail -n 5 xcodebuild.log
+
+      - name: Grabar los arranques
+        run: python3 ios/UITests/arranque-video.py grabar ios/App/build/DerivedData/Build/Products/Release-iphonesimulator/App.app anim
+
+      - name: Sacar los fotogramas
+        if: ${{ !cancelled() }}
+        run: |
+          command -v ffmpeg > /dev/null || HOMEBREW_NO_AUTO_UPDATE=1 brew install --quiet ffmpeg > brew.log 2>&1 || tail -n 20 brew.log
+          python3 ios/UITests/arranque-video.py fotogramas anim
+
+      # También si falla: lo que llegó a grabar es la pista.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: fuvy-anim-carga
+          path: anim/
+          retention-days: 14
+          if-no-files-found: warn
