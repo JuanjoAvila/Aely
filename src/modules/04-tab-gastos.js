@@ -1535,7 +1535,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return {
       spent:bs.spent, income:bs.income, balance:bs.balance, mode:bs.mode, against:bs.against, shown:bs.shown,
       otrosIngresos:bs.otrosIngresos, devol:bs.devol, gastado:bs.gastado,
-      budget:bs.budget, reserved:bs.reserved, remaining:bs.remaining,
+      budget:bs.budget, apartado:bs.apartado, remaining:bs.remaining,
       cycle:!!selectedPeriod.cycle,
       periodLabel:periodLabel, budgetApplies:budgetApplies
     };
@@ -3914,7 +3914,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
-function BudgetSheet({open, budget, reserved, onClose, onSave}){
+function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
   const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
@@ -3941,8 +3941,10 @@ function BudgetSheet({open, budget, reserved, onClose, onSave}){
         ),
         /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
            1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
-        reserved>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_res",{r:eur0(reserved),x:eur0(Math.max(0,b-reserved))})),
+        apartado>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
+          tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-despensa",style:{margin:"14px 0 0",textAlign:"center"}},
+          tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

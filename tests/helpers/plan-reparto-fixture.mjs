@@ -12,7 +12,7 @@ export function cargarMotor(mutar,ahora){
   const order=JSON.parse(read("src/build-order.json"));
   const js=order.map(f=>{
     const t=read("src/modules/"+f);
-    return f==="17-plan-reparto.js"&&mutar?mutar(t):t;
+    return mutar&&f===(mutar.modulo||"17-plan-reparto.js")?mutar(t):t;
   }).join("\n");
   const html=read("src/shell.html").replace("<!--MC_APP_SCRIPT-->",()=>js);
   class Reloj extends Date{constructor(...a){super(...(a.length?a:[T]));}static now(){return T;}}

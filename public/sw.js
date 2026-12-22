@@ -9,7 +9,7 @@ const SHELL = [
   "./", "./index.html", "./manifest.json",
   "./release-notes.json",
   "./i18n/es.json", "./i18n/en.json", "./i18n/ca.json",
-  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-cola.webp", "./ardilla.js",
+  "./asistente.js", "./import-hoja.js", "./compartir-datos.js", "./conversor.js", "./import-banco.js", "./icon-16.png", "./icon-32.png", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./ardilla-cuerpo.webp", "./ardilla-cola.webp", "./ardilla.js", "./despensa.js",
   "./logos/sabadell.png", "./logos/revolut.png", "./logos/trade_republic.png",
   "./logos/myinvestor.png", "./logos/caixabank.png", "./logos/efectivo.svg",
   "./logos/inv/nvidia.svg", "./logos/inv/amd.svg", "./logos/inv/meta.svg",

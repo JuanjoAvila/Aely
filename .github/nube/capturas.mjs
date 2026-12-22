@@ -1,0 +1,10 @@
+import { spawnSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+const sal = path.resolve(process.argv[2]), tmp = path.resolve(process.env.RUNNER_TEMP, "cap"); fs.mkdirSync(tmp, { recursive: true });
+const sube = () => { fs.mkdirSync(sal, { recursive: true }); fs.cpSync(tmp, sal, { recursive: true }); };
+let mal = 0;
+spawnSync("npm", ["i", "-g", "deno"], { stdio: "inherit" });
+const f = fs.openSync(tmp + "/unit.txt", "w");
+const b = spawnSync("node", ["scripts/run-tests.mjs", "--part", "unit", "--shard", "2/3"], { stdio: ["ignore", f, f], timeout: 16 * 60e3 });
+sube(); console.log("unit 2/3", b.status, b.signal); process.exit(mal || (b.status === 0 ? 0 : 1));
