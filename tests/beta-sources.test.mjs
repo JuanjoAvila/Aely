@@ -7707,6 +7707,27 @@ test("Integra 4.26.312: 164 citas salen de 36 alcances, mudadas o sin fuente, y 
   for(const f of ["cuentaSinLeer","saldosSinLeer","mesDelDia","deshaceUnGasto"]){const fn=fns.get(f),mala=mutateLogic(source(fn.file),fn);assert.ok(con(f).length,f);
     for(const id of con(f))assert.notEqual(capa(id,x=>x===fn.file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
+// 4.26.313 (22/12/2026): icono nuevo y ardilla. El registro solo corrige dónde acaba un trozo de shell.html, porque la ardilla entró en la regla
+// del avatar. Se mueven la carga, la cabecera de Inicio, el dibujo del informe del mes y «Pregúntame»: ni una regla de dinero.
+const sourceAntes313=sourceAt("00cfcfc46"),sourceRama313=sourceAt("f5ea3fbf6");
+test("Integra 4.26.313: el registro solo corrige el final de un trozo y se mueven 11 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes313(f)),source=f=>nl(sourceRama313(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),trozo=esperado["deuda-ir-suave"].web.filter(u=>u.to==="  .v4-avatar{width:48px;");
+  assert.equal(trozo.length,1);trozo[0].to="  .v4-avatar,.ardilla{width:48px;";
+  assert.deepEqual(registro,esperado,"solo cambia dónde acaba ese trozo");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web");
+  assert.deepEqual(web,["inc-2709-01-arranque-red","inc-2709-14-preguntar","splash-animado","cartera-sin-lagazo","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","informe-mes-limite-del-mes","auditorias-233","diseno-235","beta-245","beta-248"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de esos cuatro sitios y de ninguno más: con ellos como estaban, vuelven las once huellas de la 312.
+  const sitios=["src/modules/02-ui-shared.js","src/modules/03-tab-dash.js","src/modules/16-help-assistant.js","src/shell.html"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,registro,"web"),capa(id,lee,viejo,"web"),id+": se mueve por algo que no es la ardilla");
+  // Los mutantes: romper Inicio o el informe del mes mueve la huella de quien los cita.
+  for(const [f,file,cuantos] of [["Dashboard","src/modules/03-tab-dash.js",7],["shareMonthReport","src/modules/02-ui-shared.js",3]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
 // Histórico desde la 286: se lee de la cabeza de `ios/dos-correos-menores` (cliente + menores), porque en la 286 el registro
 // suma también lo de #817 y la nota nueva, y la huella de arriba es la de dos correos sola.
 const sourceDosCorreos=sourceAt("211db7a1f5cdc01cf0fe794a4fd599488b34fac5");
