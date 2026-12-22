@@ -230,11 +230,11 @@ const LANG = {
     v4_ob_c1s:"Cuentas, deudas, metas e inversiones.",
     v4_ob_c2t:"Se apunta solo",
     v4_ob_c2s:"Pagas y el aviso se apunta solo.",
-    v4_ob_c2s_banco:"Con cuenta, conecta tu banco.",
+    v4_ob_c2s_banco:"Toca + o conecta el banco cuando tengas cuenta.",
     v4_ob_c3t:"Para decidir",
     v4_ob_c3s:"Saber si puedes gastarte algo.",
     v4_ob_title2:"Apunta tus gastos",
-    v4_ob_sub2:"Toca + en Gastos y listo.",
+    v4_ob_sub2:"Toca + en Gastos. Del banco, solo con cuenta y banco conectado.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Café",
     v4_ob_start:"Empezar con {x} €/mes",
     v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este dispositivo",
@@ -578,11 +578,11 @@ const LANG = {
     v4_ob_c1s:"Accounts, debts, goals and investments.",
     v4_ob_c2t:"It logs itself",
     v4_ob_c2s:"You pay and the alert logs itself.",
-    v4_ob_c2s_banco:"With an account, link your bank.",
+    v4_ob_c2s_banco:"Tap +, or link your bank once you're signed in.",
     v4_ob_c3t:"To decide with",
     v4_ob_c3s:"Know if you can afford it.",
     v4_ob_title2:"Log your spending",
-    v4_ob_sub2:"Tap + on Expenses and you're done.",
+    v4_ob_sub2:"Tap + on Expenses. From your bank, only when you're signed in and linked.",
     v4_ob_demo1:"Groceries", v4_ob_demo2:"Coffee",
     v4_ob_start:"Start with {x} €/month",
     v4_set_profile_sync:"synced ✓", v4_set_profile_local:"on this device",
@@ -915,11 +915,11 @@ const LANG = {
     v4_ob_c1s:"Comptes, deutes, metes i inversions.",
     v4_ob_c2t:"S'apunta sol",
     v4_ob_c2s:"Pagues i l'avís s'apunta sol.",
-    v4_ob_c2s_banco:"Amb compte, connecta el banc.",
+    v4_ob_c2s_banco:"Toca + o connecta el banc quan tinguis compte.",
     v4_ob_c3t:"Per decidir",
     v4_ob_c3s:"Saber si t'ho pots gastar.",
     v4_ob_title2:"Apunta les teves despeses",
-    v4_ob_sub2:"Toca + a Despeses i llestos.",
+    v4_ob_sub2:"Toca + a Despeses. Del banc, només amb compte i banc connectat.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Cafè",
     v4_ob_start:"Comença amb {x} €/mes",
     v4_set_profile_sync:"sincronitzat ✓", v4_set_profile_local:"en aquest dispositiu",
@@ -3475,7 +3475,7 @@ function cargoDeRecibo(e, s){
    Deducido, «No es este recibo» (`reciboNo`) lo devuelve a Gastos en el acto y en los dos móviles.
    → {f, y, m, today}: el recibo y el mes que paga, o null. */
 function reciboSinMarca(e, s){
-  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e)) return null;
+  if(!e || e.reciboId || !(e.amount>0) || !s || !(s.fixed||[]).length || !Array.isArray(s.expenses) || !esFilaDeBanco(e) && !isManualExpenseSource(e.source)) return null;
   return recibosSinMarcaDeMes(s, String(e.date||"").slice(0,7)).get(e) || null;
 }
 /* Lo que la lista escribe junto a un cargo de recibo: «Recibo: X» si es seguro, «¿Recibo: X?» si

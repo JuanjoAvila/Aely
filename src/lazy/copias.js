@@ -92,3 +92,93 @@ function BackupRecoveryPreview({snapshot,current,day,onClose}){
     React.createElement("div",{className:"hint",style:{marginTop:14}},t("bk_recovery_limit"))
   );
 }
+
+/* La comparación de la copia con la cartera de hoy bajó del index el 22/12/2026: solo la usa este visor y el index va justo de peso. */
+function backupFieldValue(v){
+  if(v===undefined) return undefined;
+  const sorted=function(x){
+    if(Array.isArray(x)) return x.map(sorted);
+    if(x && typeof x==="object"){
+      const out=Object.create(null); Object.keys(x).sort().forEach(function(k){ out[k]=sorted(x[k]); }); return out;
+    }
+    return x;
+  };
+  return JSON.stringify(sorted(v));
+}
+function backupChangedFields(a,b,ignored){
+  const keys=Array.from(new Set(Object.keys(a||{}).concat(Object.keys(b||{})))).sort();
+  return keys.filter(function(k){ return (!ignored || ignored.indexOf(k)<0) && backupFieldValue(a&&a[k])!==backupFieldValue(b&&b[k]); });
+}
+function compareBackupExpenses(copy,current){
+  const list=[], byId=Object.create(null), counts={same:0,changed:0,copyOnly:0,currentOnly:0,legacy:0};
+  const currentCounts=Object.create(null);
+  (current||[]).forEach(function(e){ if(e && isExpenseUuid(e.id)){ currentCounts[e.id]=(currentCounts[e.id]||0)+1; byId[e.id]=e; } });
+  const matched=Object.create(null);
+  const add=function(status,a,b,fields){ counts[status]++; list.push({status:status,copy:a||null,current:b||null,fields:fields||[]}); };
+  (copy||[]).forEach(function(e){
+    // Un UUID duplicado en la cartera actual también es ambiguo: no escoger una fila a ciegas.
+    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",e,null); return; }
+    const other=byId[e.id];
+    if(!other){ add("copyOnly",e,null); return; }
+    matched[e.id]=true;
+    const fields=backupChangedFields(e,other);
+    add(fields.length?"changed":"same",e,other,fields);
+  });
+  (current||[]).forEach(function(e){
+    if(!e) return;
+    if(!isExpenseUuid(e.id) || currentCounts[e.id]>1){ add("legacy",null,e); return; }
+    if(!matched[e.id]) add("currentOnly",null,e);
+  });
+  const sum=function(rows){
+    let n=0;
+    for(const e of rows||[]){
+      if(!e || typeof e.amount!=="number" || !Number.isFinite(e.amount)) return null;
+      n+=e.amount; if(!Number.isFinite(n)) return null;
+    }
+    return n;
+  };
+  return {list:list,counts:counts,copySum:sum(copy),currentSum:sum(current)};
+}
+
+/* El index pide este nombre desde que la comparación vive aquí: así, con un copias.js anterior en la caché del
+   service worker, la puerta avisa y reintenta en vez de abrir un visor sin comparación. */
+function CopiasVisor(p){ return React.createElement(CopiasHoja,p); }
+
+// Ajustes → Dev → Actividad: lo pide la puerta `ActivityPanel` de 10-app-components.
+function ActividadHoja({events, onReload, onClose}){
+  const [flt,setFlt]=useState("all");   // all | error | feedback
+  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
+  const chip=function(on){ return {background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)",borderRadius:20,padding:"6px 13px",fontSize:12.5,fontWeight:700,cursor:"pointer"}; };
+  const nErr=(events||[]).filter(function(ev){ return ev.kind==="error"; }).length;
+  const nFb=(events||[]).filter(function(ev){ return ev.kind==="feedback"; }).length;
+  const nBeta=(events||[]).filter(function(ev){ return ev.kind==="beta"; }).length;   // veredictos de beta probada en el móvil
+  const list=(events||[]).filter(function(ev){ return flt==="all" || ev.kind===flt; });
+  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
+    React.createElement(SubPushHead,{onBack:onClose,title:"👁 Actividad"}),
+    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}},
+      events===null ? "Cargando…" : ((events||[]).length+" eventos · "+nErr+" error(es) · solo tú ves esto")),
+    React.createElement("div",{style:{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}},
+      React.createElement("button",{style:chip(flt==="all"),onClick:function(){ setFlt("all"); }},"Todo"),
+      React.createElement("button",{style:chip(flt==="error"),onClick:function(){ setFlt("error"); }},"🐞 Solo errores"+(nErr?" ("+nErr+")":"")),
+      React.createElement("button",{style:chip(flt==="feedback"),onClick:function(){ setFlt("feedback"); }},"💬 Sugerencias"+(nFb?" ("+nFb+")":"")),
+      React.createElement("button",{style:chip(flt==="beta"),onClick:function(){ setFlt("beta"); }},"🧪 Betas"+(nBeta?" ("+nBeta+")":""))),
+    events!==null && list.length===0 && React.createElement("div",{style:{fontSize:13,color:"var(--muted)",padding:"14px 0"}},
+      flt==="error" ? "Sin errores en los últimos eventos. 🎉" : flt==="feedback" ? "Sin sugerencias todavía (llegan desde el popup de Novedades)." : flt==="beta" ? "Ninguna beta revisada todavía (se aprueban desde Ajustes → Dev → Pruebas → Revisar esta beta)." : "Sin eventos todavía (los pings/errores de los usuarios aparecerán aquí)."),
+    list.map(function(ev,i){
+      const d=new Date(ev.created_at);
+      const when=d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
+      const bd=ev.kind==="error"?"var(--coral)":ev.kind==="feedback"?"var(--blue)":"var(--line)";
+      const ic=ev.kind==="error"?"🐞 ":ev.kind==="feedback"?"💬 ":"👋 ";
+      return React.createElement("div",{key:i,style:{padding:"10px 12px",borderRadius:12,border:"1px solid "+bd,background:"var(--surface)",marginBottom:8,fontSize:12,lineHeight:1.5}},
+        React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:8}},
+          React.createElement("span",{style:{fontWeight:800}},ic+(ev.email||"¿?")),
+          React.createElement("span",{style:{color:"var(--muted-2)",flex:"0 0 auto"}},when)),
+        ev.kind==="error" && React.createElement("div",{style:{color:"var(--coral)",overflowWrap:"anywhere"}},ev.message),
+        ev.kind==="feedback" && React.createElement("div",{style:{overflowWrap:"anywhere"}},ev.message),
+        ev.kind!=="ping" && ev.detail && React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5,overflowWrap:"anywhere"}},ev.detail),
+        React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5}},"v"+(ev.app_version||"?")+" · "+(ev.platform||"?"))
+      );
+    }),
+    React.createElement("button",{style:{width:"100%",padding:"12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface-2)",color:"var(--text)",fontWeight:700,fontSize:14,marginTop:8,cursor:"pointer"},onClick:onReload},"↻ Recargar")
+  ));
+}

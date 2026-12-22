@@ -272,14 +272,6 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
-  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
-     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
-  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
-  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
-  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
-  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
-  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
@@ -1978,14 +1970,6 @@
   .v4-plan-techo{position:sticky;top:0;z-index:6;height:0;margin:0 -18px;pointer-events:none;}
   .v4-plan-techo::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));height:calc(var(--safe-top) + 18px);
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  /* Inicio, igual, pero solo con la página bajada (22/12/2026: el saludo y la ardilla se pisaban con la hora). Arriba del todo no se
-     pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en `.page` y no
-     dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. */
-  .page[data-pag="dash"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
-    margin:0 -18px calc(-1 * var(--safe-top));transform:translateY(calc(-1 * (var(--safe-top) + 10px)));pointer-events:none;visibility:hidden;
-    background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
-  .page[data-pag="dash"][data-bajada]::before{visibility:visible;}
-  html.mc-ancho .page[data-pag="dash"]::before{margin-left:-28px;margin-right:-28px;}
   .gx-head::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));bottom:0;z-index:-1;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;
     transition:bottom .2s var(--ease),box-shadow .2s var(--ease);}
