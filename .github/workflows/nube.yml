@@ -1,0 +1,54 @@
+# TEMPORAL: pruebas en la nube mientras el PC está ocupado. Solo en claude/nube-fit320; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-fit320']
+permissions:
+  contents: read
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - run: npm ci
+      - name: Unitarios
+        env: { GITHUB_REF_NAME: beta }
+        run: |
+          set +e
+          git checkout -q --detach HEAD~1
+          git log -1 --oneline; m=0
+          for p in tests/auth-disposal-fit.test.mjs tests/auth-disposal.test.mjs tests/docs-frescura.test.mjs scripts/check-syntax.mjs; do
+            node $p > salida.txt 2>&1; e=$?; tail -4 salida.txt | cut -c1-300; echo "EXIT $p $e"; [ $e = 0 ] || m=1
+          done
+          exit $m
+  reloj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        rama: [arreglo, main]
+        hora: ['2026-12-23T11:00:00Z', '2026-12-23T22:58:30Z']
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - name: Spec a hora fija
+        env: { HORA: '${{ matrix.hora }}', RAMA: '${{ matrix.rama }}' }
+        run: |
+          cp .github/nube/hora.mjs "$RUNNER_TEMP/hora.mjs"
+          if [ "$RAMA" = main ]; then git checkout -q --detach origin/main; else git checkout -q --detach HEAD~1; fi
+          git log -1 --oneline
+          npm ci
+          sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
+          npx playwright install chromium --with-deps >/dev/null
+          npm run build >/dev/null
+          node "$RUNNER_TEMP/hora.mjs"
+          set +e
+          npx playwright test e2e/dos-moviles-relojes.spec.mjs --project=chromium --workers=1 --retries=0 --repeat-each=2; e=$?
+          echo "EXIT reloj $RAMA $HORA $e"; exit $e
