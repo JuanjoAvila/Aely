@@ -1,3 +1,31 @@
+## [4.26.322] — 2026-12-23 · Candidata de beta: contar un problema
+
+- **Por qué**: avisar de un movimiento mal obligaba a hacer una captura y explicarlo por fuera de la app.
+- **Botones**: al final de la ficha de cada movimiento y en Ajustes, bajo el buscador. Se elige qué pasa y, si se quiere, se escribe.
+- **Quién lo ve (`mcAvisosDe`)**: hace falta ser administrador, estar en beta y fuera del modo pruebas. Estar en beta no basta: también la usan otras personas. Sin esa seña no se pinta ni se envía nada.
+- **Envío (`cloud.aviso`)**: una fila `aviso` en `app_events`, sin migración. Va en las dos listas de escrituras y `feedback` no cambia. Antes de insertar busca el identificador, para no duplicar un reintento. Solo se da por enviado si vuelve la fila: el freno de `app_events` devuelve cero filas sin error.
+- **Sin red**: el aviso se guarda en el móvil por cuenta y sale al volver la conexión. «Tus avisos» vive en ese móvil: no pasa a otro ni sobrevive a borrar los datos.
+- **Arreglados (`src/data/avisos-resueltos.json`)**: lista aparte que baja sola, como las notas. Con la versión ya instalada pregunta si va bien y manda la respuesta.
+- **Lector (`scripts/avisos.mjs`)**: junta los avisos de un JSON local. Nace apagado: sin llaves, sin red y sin tarea programada. Lo que escribe la gente se trata como datos.
+- **Hojas (`useSheetSwipe`)**: el candado táctil de la ficha también deja desplazar una `.mc-panel` abierta encima.
+- **Peso**: la hoja y la cola van en `src/lazy/paneles.js`.
+- **Pruebas**: unitaria y e2e `avisos`.
+- **Nativo**: solo web, sin APK nueva; `versionCode` sigue en la 73.
+
+## [4.26.321] — 2026-12-22 · Candidata de beta: la barra de abajo vuelve en Plan y diálogos sobre el teclado
+
+- **Por qué**: en Plan, tras tocar el fondo, la barra de abajo no volvía al subir; y en iPhone el teclado tapaba los botones de los diálogos con campo.
+- **Barra (`11-app-main`)**: Plan corta la propagación del `touchmove` de su scroll y el sentido del dedo se apuntaba en burbuja, así que la subida se confundía con el rebote. Ahora se apunta en captura; el gesto no cambia.
+- **Teclado (`AskHost`, `.askback[data-kb]`)**: en iPhone el teclado va encima de la página y solo encoge `visualViewport`; la hoja sube justo lo que tapa. Si la ventana ya encoge (la APK) no se suma nada.
+- **Inicio bajo la barra de estado (`.page[data-pag="dash"]::before`)**: es transparente desde la 4.0.1 (no viene de la APK 73) y al bajar el saludo y la ardilla se pisaban con la hora. Plan y Gastos ya llevaban fondo ahí; Inicio lo lleva ahora solo con la página bajada (`data-bajada`), para no cambiar nada arriba del todo ni al deslizar de pestaña.
+- **Aviso de la despensa**: la cifra sale de `planReparto` con el estado de ahora, sin pasar de lo puesto; antes usaba lo pasado en el momento del toque y un gasto que entrara durante el aviso no contaba.
+- **Peso**: el index estaba a 322 bytes del tope. El tour (`src/lazy/tour.js`) y las hojas de Actividad, Privacidad y Sugerencias (`src/lazy/paneles.js`) bajan aparte con `PuertaTrozo` y van precacheadas, así que abren sin red. Si el fichero no llega, avisa y cierra; el tour no se da por visto.
+- **Despensa**: se puede ver en el banco de pruebas sin tocar la cartera real (`despensa-banco-pruebas`).
+- **Panel de beta**: una tanda desplegada a mano sigue abierta cuando llega la versión de producción; lo desplegado se guarda por huella, no por id.
+- **Pruebas**: `inicio-barra-estado` compara los píxeles de esa franja en todos los temas y temporadas; `despensa` suma los gastos que entran durante el aviso. Y e2e `botnav-esconder` (Plan, tras tocar el fondo), `despensa-banco-pruebas` y `dialogo-teclado`; `compartir-perezoso` espera también los dos ficheros nuevos. El teclado se prueba con un `visualViewport` de mentira: sin probar en un iPhone real.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: solo web, sin APK nueva. `apk.json` y `versionCode` vuelven a la APK de beta, la 4.26.314 (73): la 4.26.320 los dejó en la 71 para subir a producción sin ofrecerla.
+
 ## [4.26.320] — 2026-12-22 · Candidata a producción: la bienvenida cabe a 360 px y pruebas al día
 
 - **Por qué**: desde la 4.26.318, el texto de la tarjeta 2 sin lector y el subtítulo del paso 2 ocupaban dos líneas a 360 px (`app-vacia` en rojo).

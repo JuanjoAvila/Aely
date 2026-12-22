@@ -1,0 +1,5 @@
+{
+  "que": "Contar un problema desde la ficha y desde Ajustes, solo para el administrador en beta",
+  "e2e": ["avisos", "logs-privacidad", "sin-candados", "compartir-perezoso", "atras-y-bienvenida", "alta-terminos"],
+  "node": ["avisos", "security", "i18n-keys", "i18n-bundle", "logs-privacidad"]
+}

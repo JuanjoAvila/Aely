@@ -2103,6 +2103,35 @@ function mcOlvidaCuenta(de){
   const key=mcStateKey()+MC_APARTADO_SUFIJO,todos=store.get(key)||{};
   todos[de]={borrada:true}; store.set(key,todos);
   if(typeof brkOlvida==="function") brkOlvida(de);
+  mcAvisosGuarda(de,null);
+}
+/* «Contar un problema» (orden 69). Lo ve solo el administrador y en beta: su familia también puede tener la
+   beta, así que el canal por sí solo no basta. `mcMiUid` es la sesión que pinta App; la seña de administrador
+   es la misma que guarda Ajustes para «Actividad», y al enviar la vuelve a preguntar la nube.
+   La cola va por persona y fuera del estado: no viaja con la cartera ni llega a quien la comparte. */
+const MC_AVISOS="micartera_avisos";
+let mcMiUid=null;
+function mcAvisosDe(){
+  if(!mcMiUid||mcSandbox()||mcChannel()!=="beta") return null;
+  try{ const x=JSON.parse(localStorage.getItem("_mcAdminProfile")); return x&&x.uid===mcMiUid&&x.isAdmin===true?mcMiUid:null; }catch(e){ return null; }
+}
+function mcAvisosLee(de){
+  try{ const x=(JSON.parse(localStorage.getItem(MC_AVISOS))||{})[de]; return Array.isArray(x)?x:[]; }catch(e){ return []; }
+}
+// `false` si no cabe: quien escribe tiene que saberlo, y `store` se lo tragaría.
+function mcAvisosGuarda(de,lista){
+  try{
+    const x=JSON.parse(localStorage.getItem(MC_AVISOS))||{};
+    if(lista) x[de]=lista; else delete x[de];
+    localStorage.setItem(MC_AVISOS,JSON.stringify(x)); return true;
+  }catch(e){ return false; }
+}
+function mcAvisoPendiente(a){ return !a.ok||!!(a.va&&!a.va.ok); }
+// Al arrancar y al volver la red: sin nada pendiente no se baja ni el trozo.
+function mcAvisosReintenta(){
+  const de=mcAvisosDe();
+  if(!de||!mcAvisosLee(de).some(mcAvisoPendiente)) return;
+  mcScheduleIdle(function(){ trozoCarga("paneles.js","AvisosHoja").then(function(){ return window.avisosVacia(); }).catch(function(){}); });
 }
 function mcApartado(de){ const todos=store.get(mcStateKey()+MC_APARTADO_SUFIJO); return todos&&todos[de]||null; }
 // El `sub` del JWT que va a salir: la cabecera se decide por la identidad de ESA petición y no por
@@ -3108,6 +3137,35 @@ const cloud = (function(){
       });
       if(error) throw error;
     },
+    /* «Contar un problema» (orden 69): kind 'aviso' en app_events, con su id propio en `message`. `true` solo
+       si la fila está: el freno de la tabla (0 filas SIN error) no es un envío, y un reintento cuya respuesta se
+       perdió encuentra la suya en vez de repetirla. `de` es el dueño de la cola: otra sesión no envía lo ajeno. */
+    async aviso(de,a){
+      if(!sb) throw new Error("sin nube");
+      const {data:{session}}=await sb.auth.getSession();
+      if(!session||session.user.id!==de) throw new Error("otra sesión");
+      const yo=await sb.from('profiles').select('is_admin').maybeSingle();
+      if(yo.error) throw yo.error;
+      if(!yo.data||yo.data.is_admin!==true) throw new Error("solo administrador");
+      const ya=await sb.from('app_events').select('id,message').eq('user_id',de).eq('kind','aviso').eq('message',a.id).limit(1);
+      if(ya.error) throw ya.error;
+      if((ya.data||[]).some(function(f){ return f.message===a.id; })) return true;
+      const d=Object.assign({},a,{texto:a.texto?mcLogText(a.texto):undefined,
+        mov:a.mov?Object.assign({},a.mov,{merchant:mcLogText(a.mov.merchant).slice(0,200)}):undefined,
+        // Línea a línea: mcLogText corta a 2000 y el diagnóstico entero es más largo.
+        diag:a.diag?String(a.diag).split("\n").map(mcLogText).join("\n").slice(0,7000):undefined});
+      const {data,error}=await sb.from('app_events').insert({
+        user_id:de,
+        email:null,
+        kind:'aviso',
+        message:a.id,
+        detail:JSON.stringify(d).slice(0,16000),
+        app_version:CONFIG.APP_VERSION,
+        platform:(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform())?(window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==='ios'?'ios':'android'):'web'
+      }).select('id');
+      if(error) throw error;
+      return !!(data&&data.length);
+    },
     // Veredicto de una beta probada EN EL MÓVIL (2026-07-24): «esto lo he probado y va / esto
     // falla». Va a app_events (kind 'beta'), que ya existe con RLS solo-admin — cero infraestructura
     // nueva para algo que solo usa el dueño. Como `feedback`, sin dedupe y fallando visible: un
@@ -3890,7 +3948,7 @@ const CLOUD_WRITES=[
   "decideOwnTransfer",
   "pushState","addExpense","addExpensesBatch","setExpenseBank","setExpenseDup","setExpenseNoCard","setExpenseNote","renameExpense","setExpenseCat","confirmExpenseWithdrawal","confirmTrMonthlyInvestment","setExpenseDeuda","setExpenseRecibo","setExpenseMeta","deleteExpense","deleteExpensesByIds","settleObAbsorbed",
   "backupState","bankConnect","bankConfirm","bankDisconnect","myinvestorConnect","myinvestorStore",
-  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport",
+  "myinvestorDisconnect","brokerConnect","brokerDisconnect","setIngestToken","clearIngestToken","logEvent","logSesion","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold",
   "regenHouseholdCode","kickHouseholdMember",
   "createDataInvite","joinDataShare","leaveDataShare","kickDataMember",
@@ -3902,7 +3960,7 @@ const CLOUD_WRITES=[
    ni saldos, y cortarlas haría que la app pareciera rota en vez de recién instalada. */
 /* Las de la PERSONA y no de la cartera: siguen aunque no se sepa de quién son los datos. Unirse
    tiene que poder ir justo cuando no se sabe, y la telemetría o Hogar no escriben en la cartera. */
-const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport",
+const CLOUD_WRITES_IDENTIDAD=["setIngestToken","clearIngestToken","logEvent","logUso","logPerf","feedback","betaReport","aviso",
   "deleteAccount","createHousehold","joinHousehold","publishHouseholdSnapshot","leaveHousehold","regenHouseholdCode",
   "kickHouseholdMember","createDataInvite","joinDataShare","leaveDataShare","kickDataMember"];
 const CLOUD_READS_QUE_LLENAN=[

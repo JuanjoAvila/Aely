@@ -1,5 +1,90 @@
 [
  {
+  "v": "4.26.322",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Ajustes y la ficha de un movimiento, a punto",
+   "en": "Settings and expense details, tuned up",
+   "ca": "Configuració i la fitxa d’un moviment, a punt"
+  },
+  "items": {
+   "es": [
+    "Preparamos una forma de contar un problema sin salir de la app. Se irá activando poco a poco."
+   ],
+   "en": [
+    "We are preparing a way to report a problem without leaving the app. It will be switched on gradually."
+   ],
+   "ca": [
+    "Preparem una manera d’explicar un problema sense sortir de l’app. S’anirà activant a poc a poc."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, abre un movimiento, baja hasta el final y toca «Contar un problema»; elige qué pasa y envíalo. BIEN: sale en «Tus avisos» como Enviado. MAL: no se abre, o se queda Pendiente de enviar con conexión.",
+    "En modo avión, abre Ajustes, toca «Contar un problema», elige «Una idea» y envíalo; después quita el modo avión. BIEN: primero dice Pendiente de enviar y luego Enviado, una sola vez. MAL: se pierde o sale repetido."
+   ],
+   "en": [
+    "In Spending, open an expense, scroll to the end and tap “Report a problem”; choose what is wrong and send it. RIGHT: it shows under “Your reports” as Sent. WRONG: it does not open, or stays Waiting to be sent while online.",
+    "In airplane mode, open Settings, tap “Report a problem”, choose “An idea” and send it; then turn airplane mode off. RIGHT: it first says Waiting to be sent and then Sent, only once. WRONG: it gets lost or shows up twice."
+   ],
+   "ca": [
+    "A Despeses, obre un moviment, baixa fins al final i toca «Explicar un problema»; tria què passa i envia’l. BÉ: surt a «Els teus avisos» com a Enviat. MALAMENT: no s’obre, o es queda Pendent d’enviar amb connexió.",
+    "En mode avió, obre Configuració, toca «Explicar un problema», tria «Una idea» i envia’l; després treu el mode avió. BÉ: primer diu Pendent d’enviar i després Enviat, una sola vegada. MALAMENT: es perd o surt repetit."
+   ]
+  }
+ },
+ {
+  "v": "4.26.321",
+  "d": "2026-12-22",
+  "t": {
+   "es": "La barra de abajo vuelve también en Plan",
+   "en": "The bottom bar comes back in Plan too",
+   "ca": "La barra de baix torna també a Pla"
+  },
+  "items": {
+   "es": [
+    "En Plan, la barra de abajo vuelve a salir en cuanto subes, también después de llegar al final.",
+    "En iPhone, los cuadros con un campo para escribir suben encima del teclado y sus botones quedan a la vista.",
+    "En Inicio, al bajar, el saludo ya no se mezcla con la hora y los iconos del móvil.",
+    "El aviso de la despensa dice siempre lo que queda en ese momento, también si acaba de entrar un gasto."
+   ],
+   "en": [
+    "In Plan, the bottom bar comes back as soon as you scroll up, even after reaching the end.",
+    "On iPhone, boxes with a field to type in now sit above the keyboard, with their buttons in view.",
+    "On Home, the greeting no longer mixes with the phone’s clock and icons as you scroll down.",
+    "The stash message always shows what is left right now, even if an expense has just come in."
+   ],
+   "ca": [
+    "A Pla, la barra de baix torna a sortir tan bon punt puges, també després d’arribar al final.",
+    "A l’iPhone, els quadres amb un camp per escriure pugen damunt del teclat i els botons queden a la vista.",
+    "A Inici, en baixar, la salutació ja no es barreja amb l’hora i les icones del mòbil.",
+    "L’avís del rebost diu sempre el que queda en aquell moment, també si acaba d’entrar una despesa."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Inicio, baja un poco, hasta que el saludo llegue arriba. BIEN: desaparece por debajo de la hora y los iconos del móvil. MAL: se ven unos encima de otros.",
+    "En Plan, baja hasta el final de la lista y luego sube un poco. BIEN: la barra de abajo vuelve a salir enseguida. MAL: se queda escondida.",
+    "En un iPhone, entra en Plan, Deudas, abre una deuda y toca «Amortizar». BIEN: con el teclado abierto se ven el campo y los dos botones. MAL: el teclado tapa alguno.",
+    "En Ajustes, abre «Ver el tutorial», pasa dos pasos y ciérralo; después abre Privacidad. BIEN: las dos cosas se abren y se cierran como siempre. MAL: no se abre alguna, o sale en blanco."
+   ],
+   "en": [
+    "On Home, scroll down a little, until the greeting reaches the top. RIGHT: it disappears below the phone’s clock and icons. WRONG: they show on top of each other.",
+    "In Plan, scroll down to the end of the list and then up a little. RIGHT: the bottom bar comes back straight away. WRONG: it stays hidden.",
+    "On an iPhone, go to Plan, Debts, open a debt and tap “Pay down”. RIGHT: with the keyboard open you can see the field and both buttons. WRONG: the keyboard covers any of them.",
+    "In Settings, open the tutorial, go through two steps and close it; then open Privacy. RIGHT: both open and close as usual. WRONG: either one does not open, or shows up blank."
+   ],
+   "ca": [
+    "A Inici, baixa una mica, fins que la salutació arribi a dalt. BÉ: desapareix per sota de l’hora i les icones del mòbil. MALAMENT: es veuen els uns damunt dels altres.",
+    "A Pla, baixa fins al final de la llista i després puja una mica. BÉ: la barra de baix torna a sortir de seguida. MALAMENT: es queda amagada.",
+    "En un iPhone, entra a Pla, Deutes, obre un deute i toca «Amortitza». BÉ: amb el teclat obert es veuen el camp i els dos botons. MALAMENT: el teclat en tapa algun.",
+    "A Configuració, obre el tutorial, passa dos passos i tanca’l; després obre Privacitat. BÉ: totes dues coses s’obren i es tanquen com sempre. MALAMENT: alguna no s’obre, o surt en blanc."
+   ]
+  }
+ },
+ {
   "v": "4.26.320",
   "d": "2026-12-22",
   "t": {
