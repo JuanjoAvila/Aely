@@ -28,7 +28,8 @@ GIRO = "/tmp/aely-girar"  # el mismo camino que en AelyGirar.swift: el simulador
 SONDA = """<script>(function(){var ido=null,alPintar=null,d=document.documentElement;
 var ya=function(){return Math.round(performance.now()*10)/10;},r={vis0:document.visibilityState,vis:[],raf:[],rafTs:[]};
 document.addEventListener("visibilitychange",function(){r.vis.push([document.visibilityState,ya()]);});
-document.addEventListener("DOMContentLoaded",function(){r.dcl=ya();});addEventListener("load",function(){r.load=ya();});
+document.addEventListener("DOMContentLoaded",function(){r.dcl=ya();
+requestAnimationFrame(function(){r.dclRaf=ya();requestAnimationFrame(function(){r.dclRaf2=ya();});});});addEventListener("load",function(){r.load=ya();});
 var de=Element.prototype.animate;
 if(de)Element.prototype.animate=function(){var a=de.apply(this,arguments);
 if(this.classList.contains("ard-salto")){r.salto=ya();Element.prototype.animate=de;
@@ -365,7 +366,9 @@ def cruzar(pagina, pasos, marca, web):
     senales += [("rAF %d" % (n + 1), t, pasos.get(n + 1)) for n, t in enumerate(r.get("raf") or [])]
     senales += [(n, t, None) for n, t in pagina.get("pintado") or []]
     senales += [("visibilidad: " + n, t, None) for n, t in r.get("vis") or []]
-    senales += [("DOMContentLoaded", r.get("dcl"), None), ("load", r.get("load"), None), ("salto: animate()", r.get("salto"), None),
+    senales += [("DOMContentLoaded", r.get("dcl"), None),
+                ("rAF tras DOMContentLoaded", r.get("dclRaf"), None), ("doble rAF tras DOMContentLoaded", r.get("dclRaf2"), None),
+                ("load", r.get("load"), None), ("salto: animate()", r.get("salto"), None),
                 ("salto: ready", r.get("saltoListo"), None), ("salto: startTime", r.get("saltoInicio"), None),
                 ("cortina fuera", pagina.get("cortinaFuera"), None)]
     # `ms_visto` es cuándo se vio ESA señal (solo la tienen los pasos del reloj; en los demás, null);
