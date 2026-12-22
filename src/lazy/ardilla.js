@@ -2,7 +2,7 @@
    Tiempos y fórmulas, los del vídeo aprobado el 22/12/2026: no se tocan a ojo. Solo `transform` y `opacity`, y cada giro en su pieza: dos animaciones de
    `transform` en el mismo elemento salen del compositor y van a tirones. */
 (function(){
-  var PI2=Math.PI*2, SALE=.14, VUELA=.46, LLEGA=SALE+VUELA, SITIO=".ardilla", volando=null, vivo=null, mov=null;
+  var PI2=Math.PI*2, SALE=.14, VUELA=.46, LLEGA=SALE+VUELA, ACLARA=.1, SITIO=".ardilla", volando=null, vivo=null, mov=null;
   function tope(u){ return Math.min(1,Math.max(0,u)); }
   function suave(u){ u=tope(u); return u*u*(3-2*u); }
   function rebote(u,a,f,z){ return u>0?a*Math.exp(-z*PI2*f*u)*Math.sin(PI2*f*u):0; }
@@ -95,6 +95,11 @@
       // cambiar de valor: una de 0 a 0 la lleva el hilo, y se veían dos o, con él ocupado, ninguna (22/12).
       figura.animate({opacity:[1,0]},{duration:LLEGA*1e3,easing:"step-end",fill:"forwards"}).onfinish=acaba;
       suya.animate({opacity:[0,1]},{duration:LLEGA*1e3,easing:"step-end"}); suya.style.opacity="";
+      // En el tema claro vuela oscura y su botón la tiene blanca: cambiada de golpe al llegar parpadea. Una copia blanca de
+      // cada pieza se enciende encima al final; la oscura sigue entera debajo, así que nunca se transparenta.
+      if(figura.querySelector(".ard-osc")) [".ard-mece img",".ard-cuerpo",".ard-ojo"].forEach(function(s){
+        var n=suya.querySelector(s).cloneNode(); figura.querySelector(s).after(n);
+        n.animate({opacity:[0,1]},{duration:ACLARA*1e3,delay:(LLEGA-ACLARA)*1e3,fill:"both"}); });
       mueve(boton,POSA);
     };
     if(antes.length) Promise.all(antes.map(function(n){ return n.finished; })).then(sale,sale); else sale();

@@ -1134,8 +1134,8 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
     ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
-    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:#0B140F;}','html.mc-cargando,html.mc-cargando body{background:#0B1410;}'],
-    ["src/shell.html",'width:90px;height:41px;fill:#E8EEEC;}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:var(--bg);}','html.mc-cargando,html.mc-cargando body{background:#0B140F;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:var(--nombre,#E8EEEC);}','width:90px;height:41px;fill:#FFFFFF;}'],
     ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
