@@ -415,7 +415,7 @@ async function conProduccionEn(page, version, delayMs = 0) {
     // Este helper aísla UI e identidades con producción simulada; el caso de transporte
     // real conserva la bandera y exige el recibo antes de mostrar cualquier tanda.
     window._mcProdDeliveryChecked=true;
-    window._mcProdVersion = () => delayMs ? new Promise(resolve => setTimeout(() => resolve(v), delayMs)) : Promise.resolve(v);
+    window._mcProdVersion = () => delayMs === "a mano" ? new Promise(resolve => { (window.__llegaProd = window.__llegaProd || []).push(() => resolve(v)); }) : delayMs ? new Promise(resolve => setTimeout(() => resolve(v), delayMs)) : Promise.resolve(v);
     if (window._mcProdApk === undefined) window._mcProdApk = 9999;
     if (window._mcProdEntregas === undefined) {
       window._mcProdEntregas = { web:{}, edge:{} };
@@ -1168,7 +1168,7 @@ test("corrección74 conserva todas las tandas y muestra una sola prueba de recib
    Su móvil guarda el parte como «4.26.67/id»; en 4.26.68 el panel debe reconocerlo. */
 const NATIVAS = ["Widget después de reabrir", "Gasto del widget tras una compra", "Clasificación de gastos bancarios", "Banco del widget", "Widget con la app cerrada"];
 
-async function panelRevisionExacta(page, lang, scenario) {
+async function panelRevisionExacta(page, lang, scenario, delayMs) {
   await abrirRevisionBeta(page);
   await page.evaluate(async ({lang,scenario}) => {
     await ensureLangPack(lang); CURLANG=lang;
@@ -1188,8 +1188,23 @@ async function panelRevisionExacta(page, lang, scenario) {
     window.__betaReports=[];
     cloud.betaReport=p => { window.__betaReports.push(mcBetaLog(p)); return Promise.resolve(); };
   },{lang,scenario});
-  return conProduccionEn(page,"9.9.9");
+  return conProduccionEn(page,"9.9.9",delayMs);
 }
+
+// 22/12/2026: la versión de producción llega con el panel ya abierto y cambia el id de cada tanda
+// («id» pasa a «versión/id»). La que él había desplegado se replegaba sola bajo el dedo.
+test("una tanda desplegada a mano sigue abierta cuando llega la versión de producción", async ({page}) => {
+  const panel=await panelRevisionExacta(page,"es","approved","a mano");
+  const cabeza=panel.locator(".beta-tanda-toggle");
+  await expect(cabeza).toHaveAttribute("aria-controls","beta-body-revision");
+  await expect(cabeza).toHaveAttribute("aria-expanded","false");
+  await cabeza.click();
+  await expect(cabeza).toHaveAttribute("aria-expanded","true");
+  await page.evaluate(() => window.__llegaProd.forEach(f => f()));
+  await expect(cabeza).toHaveAttribute("aria-controls","beta-body-9.9.3/revision");
+  await expect(cabeza).toHaveAttribute("aria-expanded","true");
+  await expect(panel.getByRole("button",{name:/Cambiar de opinión/})).toBeVisible();
+});
 
 for(const lang of ["es","en","ca"]) for(const verdict of ["approved","rejected"]){
   test(`Metas94: conserva el parte real87 sin aprobar la revisión nueva (${lang}, ${verdict})`,async({page})=>{
