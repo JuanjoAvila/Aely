@@ -16,7 +16,7 @@ function storage(opts:any={}){
  const from=(name:string)=>{const q:any={cols:'*'};const api:any={
   select(cols='*'){q.cols=cols;return api;},eq(k:string,v:any){if(k==='token')q.token=v;return api;},in(){return api;},gte(){return api;},lte(){return api;},lt(){return api;},
   limit(){return api;},range(){return api;},order(){return api;},abortSignal(){return api;},insert(){q.write=true;return api;},upsert(){q.write=true;return api;},update(){return api;},delete(){return api;},
-  async maybeSingle(){return name==='ingest_tokens'?{data:opts.noUser||q.token!==TOKEN?null:{user_id:USER},error:null}:name==='app_state'?{data:{data:{accounts:[],settings:{}}},error:null}:{data:null,error:null};},
+  async maybeSingle(){if(name==='ingest_tokens'&&opts.claveCaida)return {data:null,error:{code:'57014',message:'sintetico'}};return name==='ingest_tokens'?{data:opts.noUser||q.token!==TOKEN?null:{user_id:USER},error:null}:name==='app_state'?{data:{data:{accounts:[],settings:{}}},error:null}:{data:null,error:null};},
   then(resolve:any,reject:any){const ack=name==='expenses'&&q.cols==='id,fecha,importe,comercio,source'&&opts.ack;const nueva=name==='expenses'&&q.write&&!opts.sinFila;const tras=name==='expenses'&&String(q.cols).includes('created_at')&&!opts.sinRelectura;const previa=name==='expenses'&&q.cols==='fecha'&&opts.parecido;return Promise.resolve({data:ack?[{id:'fila-previa',fecha:'x',importe:1,comercio:'x',source:'macrodroid'}]:nueva?[{id:'fila-nueva'}]:tras?[{id:'fila-nueva',fecha:'2026-12-03T10:00:00.000Z',importe:37.41,created_at:'2026-12-03T10:00:01.000Z',source:'ob:trade_republic#dup'}]:previa?[{fecha:'2026-12-03T10:00:00.000Z'}]:[],error:null}).then(resolve,reject);}};return api;};
  return {from,rpc:(_n:string,a:any)=>Promise.resolve({data:opts.frenado||(opts.topeDia&&String(a?.p_bucket).startsWith('ingest-user-day:'+USER))?false:true,error:null})};
 }
@@ -35,6 +35,7 @@ function limpio(logs:any[],label:string){const s=JSON.stringify(logs);for(const 
 const casos:[string,any,any,Record<string,string>|undefined,string][]=[
  ['sin token',{},{texto:'Has gastado 37,41 € en COMERCIO SECRETO'},{},'sin token'],
  ['token inválido',{noUser:true},{texto:'Has gastado 37,41 € en COMERCIO SECRETO'},undefined,'token inválido'],
+ ['clave sin comprobar por un tropiezo de la base',{claveCaida:true},{texto:'Has gastado 37,41 € en COMERCIO SECRETO'},undefined,'clave sin comprobar'],
  ['freno por IP',{frenado:true},{texto:'Has gastado 37,41 € en COMERCIO SECRETO'},undefined,'demasiadas peticiones'],
  // #826 fila 14: con altas abiertas, tope diario por persona, con motivo propio y 429.
  ['tope diario por persona',{topeDia:true},{texto:'Has gastado 37,41 € en COMERCIO SECRETO'},undefined,'tope diario'],
@@ -53,9 +54,10 @@ for(const [nombre,opts,body,headers,motivo] of casos)Deno.test('F6 descarte deja
  equal(logs.length,1,nombre+': una línea por descarte');
  if(!String(logs[0].motivo).startsWith(motivo))throw Error(nombre+': motivo '+logs[0].motivo);
  limpio(logs,nombre);
+ if(motivo==='clave sin comprobar')equal([ultima.status,ultima.data.error],[503,'datos_no_disponibles'],nombre+': el móvil lo reintenta');
  if(motivo==='tope diario')equal([ultima.status,ultima.data.error],[429,'tope diario'],nombre+': 429 claro');
  // Con usuario resuelto, la cola del id basta para correlacionar con app_events sin exponerlo.
- if(!['sin token','token inválido','demasiadas peticiones'].includes(motivo))equal(logs[0].user,USER.slice(-4),nombre+': cola del usuario');
+ if(!['sin token','token inválido','clave sin comprobar','demasiadas peticiones'].includes(motivo))equal(logs[0].user,USER.slice(-4),nombre+': cola del usuario');
 });
 Deno.test('F6 un gasto que SÍ entra no deja línea de descarte',async()=>{
  const logs=await post(storage(),{fuente:'tr',texto:'Has gastado 37,41 € en COMERCIO SECRETO',titulo:'Trade Republic'});

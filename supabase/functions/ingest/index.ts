@@ -78,8 +78,11 @@ async function atender(req: Request): Promise<Response> {
   const gate = await rateLimit(supabase, ipBucket, 60, 60);
   if (!gate.ok) { logDescarte("demasiadas peticiones"); return json({ ok: false, error: "demasiadas peticiones" }, 429); }
 
-  const { data: tok } = await supabase
+  const { data: tok, error: tokError } = await supabase
     .from("ingest_tokens").select("user_id").eq("token", token).maybeSingle();
+  // No poder leer la clave no es una clave mala. Android tira la compra con un 403 y la reintenta con
+  // un 503: con el 403 un tropiezo de la base costaba un gasto (22/12/2026).
+  if (tokError) { logDescarte("clave sin comprobar"); return json({ ok: false, error: "datos_no_disponibles" }, 503); }
   let userId: string | null = tok?.user_id || null;
   if (!userId) {
     // NO se apunta ni un trozo del token: es una credencial, y un log de diagnóstico no es sitio
