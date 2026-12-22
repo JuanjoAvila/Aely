@@ -1,0 +1,1 @@
+{"rojos":["e2e/dialogo-teclado.spec.mjs"],"verdes":["e2e/dialogo-teclado.spec.mjs e2e/deudas-amortizar-ficha.spec.mjs e2e/deudas-amortizar-puerta.spec.mjs e2e/deudas-lo-descuento.spec.mjs e2e/perfil-filas-vacias.spec.mjs e2e/cartera-puertas.spec.mjs e2e/informe-vista-previa.spec.mjs e2e/backclose-handover.spec.mjs e2e/csp.spec.mjs"]}
