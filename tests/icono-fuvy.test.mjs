@@ -8,8 +8,8 @@
  * los de antes.
  *
  * Si alguien vuelve a generar los logos anteriores, o vuelven en una mezcla, esto se pone rojo. Los
- * mutantes del final comprueban que de verdad se pone. El dibujo de la pantalla de carga y el del
- * arranque de Android los mira `aely-logo-unico`.
+ * mutantes del final comprueban que de verdad se pone. El arranque de
+ * Android es liso, de un solo color hasta que pinta la web. El dibujo de la carga lo mira `aely-logo-unico`.
  */
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
@@ -110,6 +110,14 @@ function revisa(lee, viejos = VIEJOS) {
   // Con uno solo de estos, ese móvil (o ese giro de pantalla) arranca con la cartera y no con splash.xml.
   for (const d of ["", ...["land", "port"].flatMap((o) => Object.keys(DENS).map((n) => `-${o}-${n}`))])
     exige(!lee(`${RES}drawable${d}/splash.png`), `queda la cartera del arranque en drawable${d}/splash.png`);
+  // Un solo color desde que se toca el icono hasta que pinta la web: sin icono transparente Android 12+ pone el del
+  // lanzador, y sin fondo propio la WebView se ve en blanco (capturas de la CI del 22/12, de 5,58 a 6,77 s).
+  const liso = (f) => String(lee(f)).replace(/<!--[\s\S]*?-->/g, ""), tema = liso(RES + "values/styles.xml");
+  const color = (liso(RES + "values/colors.xml").match(/name="colorPrimary">([^<]*)</) || [])[1];
+  exige(color === "#0B140F", `colors.xml: el arranque es ${color} y la carga web #0B140F`);
+  exige(tema.includes('"windowSplashScreenBackground">@color/colorPrimary<') && tema.includes('"windowSplashScreenAnimatedIcon">@android:color/transparent<'), "styles.xml: el arranque de Android 12+ no es liso");
+  exige(/<layer-list[^>]*>\s*<item android:drawable="@color\/colorPrimary" \/>\s*<\/layer-list>/.test(liso(RES + "drawable/splash.xml")), "splash.xml: el arranque de Android anterior al 12 no es liso");
+  exige((JSON.parse(String(lee("capacitor.config.json"))).android || {}).backgroundColor === color, "capacitor.config.json: la WebView no nace del color del arranque");
   exige(!lee(RES + "drawable/ic_stat_micartera.xml"), "queda el billetero de los avisos en drawable/ic_stat_micartera.xml");
   return fallos;
 }
@@ -121,10 +129,15 @@ console.log(`  \u2713 ${todos.length} PNG revisados; el que más se aparta del o
 const con = (f, b) => (g) => g === f ? b : disco(g);
 const cuadro = (l) => { const p = new PNG({ width: l, height: l }); p.data.fill(255); return PNG.sync.write(p); };
 const REDONDO = MIP + "anydpi-v26/ic_launcher_round.xml", MAN = "public/manifest.json", FG = MIP + "hdpi/ic_launcher_foreground.png";
-const ARRANQUE = MIP + "hdpi/splash_icono.png";
+const cambia = (f, de, a) => { const s = String(disco(f)); assert.equal(s.split(de).length, 2, "mutante sobre fuente real: " + de); return con(f, s.replace(de, a)); };
+const ICONO_12 = '"windowSplashScreenAnimatedIcon">';
 for (const [nombre, lee, re, viejos] of [
   ["una densidad con otro dibujo", con(FG, cuadro(162)), /hdpi\/ic_launcher_foreground\.png no es la misma/],
-  ["el arranque se queda con el icono de antes", disco, /hdpi\/splash_icono\.png sigue siendo/, new Set([huella(disco(ARRANQUE))])],
+  ["una densidad se queda con el icono de antes", disco, /hdpi\/ic_launcher_foreground\.png sigue siendo/, new Set([huella(disco(FG))])],
+  ["Android 12+ vuelve a poner icono", cambia(RES + "values/styles.xml", ICONO_12 + "@android:color/transparent", ICONO_12 + "@mipmap/ic_launcher_foreground"), /^styles\.xml/],
+  ["Android antiguo vuelve a llevar dibujo", cambia(RES + "drawable/splash.xml", "</layer-list>", '<item><bitmap android:src="@mipmap/ic_launcher" /></item></layer-list>'), /^splash\.xml/],
+  ["el arranque de otro color", cambia(RES + "values/colors.xml", '"colorPrimary">#0B140F', '"colorPrimary">#0A1310'), /^colors\.xml/],
+  ["la WebView vuelve a nacer blanca", cambia("capacitor.config.json", '"backgroundColor"', '"otra"'), /^capacitor\.config/],
   ["vuelve la cartera del arranque", con(RES + "drawable-port-xxhdpi/splash.png", cuadro(9)), /drawable-port-xxhdpi\/splash\.png/],
   ["otro dibujo en el clásico", con(MIP + "xhdpi/ic_launcher.png", cuadro(96)), /no es la misma ardilla/],
   ["medida cambiada", con(MIP + "mdpi/ic_launcher_round.png", disco(MIP + "hdpi/ic_launcher_round.png")), /mide 72x72/],

@@ -407,5 +407,5 @@ Después `Notif.showFile` publica un aviso cuyo `PendingIntent` es un `ACTION_VI
 - **Adaptable (Android 8+)**: `mipmap-*/ic_launcher_{foreground,background,monochrome}.png`, montado en `mipmap-anydpi-v26/ic_launcher*.xml`. El monocromo es el que tiñe Android 13+.
 - **Clásico (Android 7 o anterior)**: `mipmap-*/ic_launcher.png` e `ic_launcher_round.png`, ya recortados.
 - **Avisos**: `drawable-*/ic_stat_micartera.png`, blanco sobre transparente.
-- **Splash nativo**: usa una copia aparte, `mipmap-*/splash_icono.png`, con la ardilla de la pantalla de carga web (`#mc-load`); las dos salen de `scripts/ardilla.mjs`. En Android 12+ va en `windowSplashScreenAnimatedIcon`; en anteriores, `drawable/splash.xml` la centra sobre `colorPrimary`.
+- **Splash nativo**: liso, `#0B140F` (`colorPrimary`) y sin icono. En Android 12+ `windowSplashScreenAnimatedIcon` va transparente (si se quita, el sistema pone el del lanzador); en anteriores, `drawable/splash.xml`. El mismo color va en `android.backgroundColor` de `capacitor.config.json`: es el fondo de la WebView hasta que la web pinta, y sin él se ve blanca. Lo vigila `tests/icono-fuvy.test.mjs`.
 - Un icono nativo no viaja por OTA: hace falta APK.

@@ -1,16 +1,10 @@
 #!/usr/bin/env node
 /**
- * LA ARDILLA EN PEQUEÑO: la pantalla de carga web y el arranque nativo de Android, del mismo trazo.
+ * LA ARDILLA EN PEQUEÑO: el trazo de la pantalla de carga web.
  *
- * Las dos se ven una detrás de otra al abrir: si el dibujo, el tamaño o el sitio no son los mismos,
- * se nota un salto. Por eso salen de aquí las dos y ninguna se toca a mano:
- *   1. Lee el maestro (scripts/recursos/ardilla.svg), lo simplifica con curvas encadenadas en
- *      rejilla entera y lo escribe en el <svg> de `#mc-load` (src/shell.html). `I.logo` lo lee de ahí.
- *   2. Pinta ESE trazo, no el maestro, en los PNG del arranque (mipmap-*\/splash_icono.png).
- *
- * El lienzo de 288 dp es el que Android 12+ da al icono del arranque cuando no lleva fondo propio, y
- * lo centra en la pantalla. La marca web va 29 px por encima del centro (debajo está el nombre), así
- * que la subida va DENTRO del lienzo. Android recorta fuera de un círculo de 192 dp: cabe de sobra.
+ * Lee el maestro (scripts/recursos/ardilla.svg), lo simplifica con curvas encadenadas en rejilla
+ * entera y lo escribe en el <svg> de `#mc-load` (src/shell.html), de donde lo lee `I.logo`. No se
+ * toca a mano. El arranque de Android no lleva dibujo: es liso.
  *
  *   node scripts/ardilla.mjs             → escribe
  *   node scripts/ardilla.mjs --comprobar → no escribe nada; sale con 1 si algo no coincide
@@ -18,16 +12,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { PNG } from "pngjs";
 
 const raiz = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 export const MAESTRO = "scripts/recursos/ardilla.svg", SHELL = "src/shell.html";
 /* Rejilla de 220 de alto y 0,3 px de tolerancia a 94 px. El tope del encargo es 0,4, pero con esta
    rejilla afinar a 0,3 no cuesta letras (266 contra 248-289 de las demás probadas). */
 export const REJILLA = 220, TOLERANCIA = 0.3, LADO = 94;
-export const ALTO_DP = 56, SUBE_DP = 29, LIENZO_DP = 288;
-export const DENSIDADES = { mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 };
-export const pngDe = (d) => `android/app/src/main/res/mipmap-${d}/splash_icono.png`;
+export const ALTO_DP = 56, SUBE_DP = 29;
 
 /* ---------- 1. Leer trazos ---------- */
 const CUANTOS = { M: 2, L: 2, C: 6, S: 4, A: 7, Z: 0 };
@@ -182,29 +173,6 @@ export function ojo(svg) {
   return `M${junta(a)}a${r} ${r} 0 0 1 ${junta([b[0] - a[0], b[1] - a[1]])}l${junta([c[0] - b[0], c[1] - b[1]])}a${r} ${r} 0 0 1 ${junta([d[0] - c[0], d[1] - c[1]])}z`;
 }
 
-/* ---------- 3. Pintar ---------- */
-/** Cobertura (0-1) de un trazo en un lienzo de w×h, con el relleno por defecto del navegador (nonzero). */
-export function cobertura(d, w, h, k, ox, oy, sub = 8) {
-  const C = new Float32Array(w * h), aristas = [];
-  for (const s of trozos(d)) { const P = puntos(s).map(([x, y]) => [x * k + ox, y * k + oy]); P.forEach((p, i) => aristas.push([p, P[(i + 1) % P.length]])); }
-  for (let f = 0; f < h * sub; f++) {
-    const y = (f + .5) / sub, cruces = [];
-    for (const [[ax, ay], [bx, by]] of aristas) if (ay <= y !== by <= y) cruces.push([ax + (bx - ax) * (y - ay) / (by - ay), by > ay ? 1 : -1]);
-    cruces.sort((a, b) => a[0] - b[0]);
-    for (let i = 0, g = 0; i < cruces.length - 1; i++) {
-      g += cruces[i][1]; if (!g) continue;
-      const a = cruces[i][0], b = cruces[i + 1][0], z = Math.floor(f / sub) * w;
-      for (let x = Math.max(0, Math.floor(a)); x < Math.min(w, b); x++) C[z + x] += Math.max(0, Math.min(b, x + 1) - Math.max(a, x)) / sub;
-    }
-  }
-  return C;
-}
-/** El arranque nativo de una densidad: blanco sobre transparente. */
-export function arranque(d, ancho, dens) {
-  const lado = LIENZO_DP * dens, k = ALTO_DP * dens / REJILLA, C = cobertura(d, lado, lado, k, (lado - ancho * k) / 2, lado / 2 - (SUBE_DP + ALTO_DP / 2) * dens);
-  const png = new PNG({ width: lado, height: lado }); for (let i = 0; i < C.length; i++) { png.data.fill(255, i * 4, i * 4 + 3); png.data[i * 4 + 3] = Math.round(Math.min(1, C[i]) * 255); }
-  return png;
-}
 /** Lo que hay hoy en `#mc-load`: el trazo y el ancho de su caja. */
 export function delHtml(html) {
   const m = html.match(/<div class="mcl-mark"[^>]*><svg viewBox="0 0 (\d+) (\d+)"[^>]*><path d="([^"]+)"\/><\/svg>/);
@@ -217,9 +185,5 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const html = fs.readFileSync(en(SHELL), "utf8"), nuevo = html.replace(/(<div class="mcl-mark"[^>]*>)<svg[\s\S]*?<\/svg>/, (_, a) => `${a}<svg viewBox="0 0 ${ancho} ${REJILLA}" fill="currentColor"><path d="${d}"/></svg>`);
   let mal = 0; const dice = (f, igual) => { if (!igual) mal++; console.log(`${igual ? "igual " : mira ? "MAL   " : "escrito"} ${f}`); };
   dice(SHELL, nuevo === html); if (!mira && nuevo !== html) fs.writeFileSync(en(SHELL), nuevo);
-  for (const [n, dens] of Object.entries(DENSIDADES)) {
-    const png = arranque(d, ancho, dens), f = en(pngDe(n)), hay = fs.existsSync(f) && PNG.sync.read(fs.readFileSync(f)), igual = !!hay && hay.width === png.width && hay.data.equals(png.data);
-    dice(pngDe(n), igual); if (!mira && !igual) fs.writeFileSync(f, PNG.sync.write(png));
-  }
   console.log(`${d.length} letras, caja ${ancho}x${REJILLA}`); if (mira && mal) process.exit(1);
 }
