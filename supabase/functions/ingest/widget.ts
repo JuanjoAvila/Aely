@@ -70,12 +70,23 @@ export function widgetStart(data: any, now: number, diag?: WidgetDiag): number |
   return w.start;
 }
 
+type Pago = { id: string; event: string; key: string };
+/* Pasado un mes sin nómina nueva, la web anterior dejaba de restar la cuota de «Restar del presupuesto» y su límite
+   subía; la de ahora no (22/12/2026). El alcance lleva el límite: cada una recibe la foto con el suyo. */
+// deno-lint-ignore no-explicit-any
+export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, payment: Pago, owner?: string,
+  diag?: WidgetDiag): Record<string, number | string> | null {
+  const d = diag || {}, foto = fotoDelWidget(data, rows, now, payment, owner, d, data?.widgetPeriod?.kind === "ciclo");
+  if (foto || d.motivo !== "alcance-distinto" || d.kind !== "ciclo") return foto;
+  const antes: WidgetDiag = {}, vieja = fotoDelWidget(data, rows, now, payment, owner, antes, false);
+  if (vieja) Object.assign(d, antes);
+  return vieja;
+}
+
 /** Contrato nuevo separado de month: una APK51 nunca debe recibir un neto de ciclo como mes. */
 // deno-lint-ignore no-explicit-any
-export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, payment: {
-  id: string; event: string; key: string;
-}, owner?: string, diag?: WidgetDiag): Record<string, number | string> | null {
-  const d = diag || {};
+function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago, owner: string | undefined, d: WidgetDiag,
+  cicloAbierto: boolean): Record<string, number | string> | null {
   const candidateStart = widgetStart(data, now, d);
   if (candidateStart == null) return null;
   const start: number = candidateStart;
@@ -138,7 +149,7 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
     // El contrato antiguo filtra también la marca de cuota. Inicio manda por categoría:
     // una categoría explícita ajena a Deudas sigue contando, igual que expenseCountsBudget.
     // La matriz diferencial 10/10 protege esta diferencia sin alterar month legacy.
-    const result = statsDelMes([], scopedData, start);
+    const result = statsDelMes([], scopedData, start, cicloAbierto);
     const gastos = eligible.filter(f => Number(f.importe) > 0 && daily(f) && !fueraDelPresupuesto(f, cycle));
     const vuelve = (f: FilaGasto) => esDevolucionAjena(f) ? deshaceUnGasto(f, gastos) : esDevolucionDeCompra(f);
     let spent = 0, income = 0, nomina = 0, devol = 0;

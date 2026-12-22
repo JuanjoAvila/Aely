@@ -561,7 +561,7 @@ function chargeMonthsTs(e: any): number[] {
   return [];
 }
 // deno-lint-ignore no-explicit-any
-export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Date.now()): number {
+export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Date.now(), cicloAbierto = false): number {
   // deno-lint-ignore no-explicit-any
   const debts: any[] = (data?.debts || []).filter((d: any) => d && d.restarPres === true);
   if (!debts.length) return 0;
@@ -652,15 +652,14 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
     return c;
   };
   // El periodo: el mes natural que empieza en `desdeMs`, o un ciclo (día de cobro → mismo día del mes siguiente).
-  const ini = ymdMadrid(desdeMs + 12 * 3600000), natural = desdeMs === inicioDeMesMs(desdeMs);
+  // Un ciclo que abre el día 1 empieza donde el mes: solo quien llama sabe que es un ciclo.
+  const ini = ymdMadrid(desdeMs + 12 * 3600000), natural = !cicloAbierto && desdeMs === inicioDeMesMs(desdeMs);
   const meses: { y: number; m: number }[] = [{ y: ini.y, m: ini.m }];
   const fin = { y: ini.y + (ini.m === 12 ? 1 : 0), m: ini.m % 12 + 1, d: Math.min(ini.d, new Date(ini.y + (ini.m === 12 ? 1 : 0), ini.m % 12 + 1, 0).getDate()) };
   if (!natural) meses.push({ y: fin.y, m: fin.m });
   const k = (y: number, m: number, d: number) => (y * 12 + m - 1) * 32 + d;
   // Solo el periodo en curso o futuro: uno ya cerrado no cambia por las deudas de hoy (espejo del cliente).
-  // Un ciclo es siempre el abierto: si la nómina se retrasa, el límite no sube. La web que lo hace así manda
-  // `devoluciones`; la anterior dejaba de restar la cuota y con otra cifra su widget se quedaría sin foto.
-  const cicloAbierto = !natural && Array.isArray(data?.widgetPeriod?.devoluciones);
+  // `cicloAbierto`: si la nómina se retrasa el ciclo sigue, y la cuota sigue bajando el límite (22/12/2026).
   if (natural ? ini.y * 12 + ini.m < hoy.y * 12 + hoy.m : !cicloAbierto && k(hoy.y, hoy.m, hoy.d) >= k(fin.y, fin.m, fin.d)) return 0;
   const dentro = (y: number, m: number, day: number | null) => {
     if (natural) return true;
@@ -736,7 +735,7 @@ export type StatsMes = {
  *   · resto   → gasto bruto
  */
 // deno-lint-ignore no-explicit-any
-export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number): StatsMes {
+export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number, cicloAbierto = false): StatsMes {
   const ents = bancosDeGastoDiario(data);
   // Los traspasos entre cuentas propias los reconoce la app (conoce Plan y al titular) y deja sus claves.
   const lista = data?.widgetPeriod?.traspasos;
@@ -748,7 +747,7 @@ export function statsDelMes(filas: FilaGasto[], data: any, desdeMs: number): Sta
     const n = Number(f.importe) || 0;
     if (n > 0) spent += n; else if (n < 0) income += Math.abs(n);
   }
-  const reserved = reservadoDesde(data, desdeMs) + reservadoDeudas(data, desdeMs);
+  const reserved = reservadoDesde(data, desdeMs) + reservadoDeudas(data, desdeMs, Date.now(), cicloAbierto);
   const bruto = Number(data?.budget) || 0;
   const budget = bruto > 0 ? Math.max(0, +(bruto - reserved).toFixed(2)) : 0;
   const modo = data?.settings?.gTotalMode || "split";

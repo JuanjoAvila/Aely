@@ -135,14 +135,22 @@ Deno.test("widget: un recibo devuelto baja lo gastado solo si deshace un cargo q
 // Si la nómina se retrasa el ciclo sigue abierto: el límite no puede subir lo que cuesta la cuota al pasar un mes.
 Deno.test("widget: con la nómina retrasada, la cuota restada del presupuesto sigue bajando el límite", () => {
   const tarde = Date.parse("2026-11-08T12:00:00Z"), hoy = { ...rows[2], fecha: "2026-11-08T10:00:00Z" };
-  const con = (limite: number, devoluciones?: string[]) => {
+  const con = (limite: number, restarPres = true) => {
     const s = state(true) as Record<string, unknown>, w = s.widgetPeriod as Record<string, unknown>, scope = JSON.parse(String(w.scope));
-    s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres: true }];
-    scope[5] = limite; w.scope = JSON.stringify(scope); if (devoluciones) w.devoluciones = devoluciones;
-    return widgetSnapshot(s, [rows[1], hoy], tarde, payment);
+    s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres }];
+    scope[5] = limite; w.scope = JSON.stringify(scope);
+    const diag: WidgetDiag = {}, foto = widgetSnapshot(s, [rows[1], hoy], tarde, payment, undefined, diag);
+    return [foto && foto.budget, foto && foto.budgetLeft, diag.motivo, JSON.parse(String(diag.edgeScope))[5]];
   };
-  assertEquals(con(80, [])?.budget, 80, "la web nueva"); assertEquals(con(100, []), null);
-  assertEquals(con(100)?.budget, 100, "la web anterior recibe su cifra"); assertEquals(con(80), null);
+  assertEquals(con(80), [80, 74.55, "ok", 80], "la web de ahora");
+  assertEquals(con(100), [100, 94.55, "ok", 100], "la anterior dejaba de restarla: recibe la suya");
+  assertEquals(con(90), [null, null, "alcance-distinto", 80], "otro límite no es de ninguna");
+  assertEquals(con(80, false), [null, null, "alcance-distinto", 100], "sin el interruptor no hay cuota que restar");
+  // Y si la nómina entró el día 1, el ciclo empieza donde el mes: al pasar al siguiente se tomaba por un mes cerrado.
+  const uno = { ...rows[1], fecha: "2026-10-01T10:00:00Z" }, s = state(true) as Record<string, unknown>, ancla = claveComoLaApp(uno);
+  s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres: true }];
+  s.widgetPeriod = { v: 2, kind: "ciclo", start, anchor: ancla, scope: JSON.stringify([2, start, "ciclo", "neto", ancla, 80, ["trade_republic"], "trade_republic"]) };
+  assertEquals(widgetSnapshot(s, [uno, hoy], tarde, payment)?.budget, 80, "ciclo que abre el día 1");
 });
 Deno.test("widget: la nómina que trae un reembolso de gastos es la nómina", () => {
   const s = state(), w = widgetSnapshot(s, unaCifra({ cat: "ingreso", comercio: "NOMINA SINTETICA REEMBOLSO GASTOS", importe: -900 }), now, payment)!;
