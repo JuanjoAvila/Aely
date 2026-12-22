@@ -58,7 +58,7 @@ test("se ve de verdad: sigue en pantalla después de que React monte, y luego se
  * cargar ocurre DETRÁS, para que al entrar nada vaya a tirones. Lo que no se ve leyendo el diff:
  *   · que sin una línea de JS, o con «reducir movimiento», ya esté puesta y quieta,
  *   · que solo mueva lo que anima el compositor (el hilo principal está ocupado justo entonces),
- *   · que no retrase la entrada: si la app está lista a mitad del salto, ella aterriza por encima,
+ *   · que si la app está lista a mitad del salto, ella acabe de caer sobre la carga y no sobre Inicio,
  *   · y que al levantarse la cortina las cuatro pestañas estén ya montadas.
  */
 const OSCURO = "rgb(11, 20, 15)"; // #0B140F, el del arranque del sistema
@@ -91,13 +91,15 @@ async function apuntaSalida(page, { ms, vuela } = {}) {
       v.fotos.push({ palabra: opaca(".mcl-name"), fondo: opaca("#mc-load"), ardilla: opaca(".mcl-tapa"), alto: alto(), toca: !!(debajo && debajo.closest("#root")) });
       if (q("#mc-load") || n) requestAnimationFrame(mira);
     };
-    let saliendo = false;
-    new MutationObserver(() => {
-      if (!v.antes && q("#root")) { // el guion del salto va justo antes de #root: ya ha corrido
+    new MutationObserver((_, ojo) => {
+      if (!q("#mc-load") || document.documentElement.classList.contains("mc-cargando")) return;
+      ojo.disconnect(); v.anims.forEach((a) => { if (a.playState === "paused") a.play(); }); requestAnimationFrame(mira);
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    new MutationObserver((_, ojo) => {
+      if (q("#root")) { // el guion del salto va justo antes de #root: ya ha corrido
+        ojo.disconnect();
         v.antes = { ardilla: opaca(".mcl-tapa"), palabra: opaca(".mcl-name"), alto: alto(), animando: document.getAnimations().filter((a) => a.effect.target.closest("#mc-load")).length };
       }
-      if (saliendo || !q("body > .mcl-tapa")) return;
-      saliendo = true; v.anims.forEach((a) => { if (a.playState === "paused") a.play(); }); requestAnimationFrame(mira);
     }).observe(document, { subtree: true, childList: true });
   }, { ms, vuela });
 }
@@ -191,13 +193,15 @@ test("al levantarse la cortina las cuatro pestañas ya están montadas, y la mar
   expect(fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05), "la ardilla del suelo no se queda encima de Inicio").toEqual([]);
 });
 
-test("si la app está lista a mitad del salto, Inicio se enseña ya y ella aterriza por encima sin tapar toques", async ({ page }) => {
+/* Se enseñaba Inicio con ella en el aire y aterrizaba encima: en la app de iPhone, siempre (22/12). */
+test("si la app está lista a mitad del salto, la carga aguanta entera hasta que ella aterriza, e Inicio ya se puede tocar", async ({ page }) => {
   await apuntaSalida(page, { ms: 130 });
   const { fotos } = await entra(page);
-  const encima = fotos.filter((f) => f.fondo === 0 && f.ardilla === 1);
-  expect(encima.length, "la cortina no espera a la ardilla: " + JSON.stringify(fotos.slice(-12))).toBeGreaterThan(0);
-  expect(Math.abs(encima[0].alto), "aún va por el aire").toBeGreaterThan(5);
-  expect(encima.filter((f) => !f.toca), "debajo de ella se puede tocar").toEqual([]);
+  const aire = fotos.filter((f) => f.ardilla && Math.abs(f.alto) > 5);
+  expect(aire.length, "se la ve caer").toBeGreaterThan(0);
+  expect(aire.filter((f) => f.fondo < 1 || f.palabra < 1), "con ella en el aire, ni el fondo ni la palabra se van").toEqual([]);
+  expect(aire.at(-1).toca, "y debajo ya se puede tocar").toBe(true);
+  expect(fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05), "no se queda encima de Inicio").toEqual([]);
   const seVa = fotos.find((f) => f.ardilla < 1);
   expect(Math.abs(seVa.alto), "no se va hasta que aterriza").toBeLessThan(1);
 });
@@ -249,10 +253,10 @@ async function carga(page, plataforma, prisa = false) {
       window.setInterval = (fn, ms, ...a) => { if (ms === 60) { mira = fn; cola.forEach((f) => f()); } return cada(fn, ms, ...a); };
       // React monta en una tarea aparte, que unas veces le gana al vigilante (va detrás en el HTML) y otras no: aquí, nunca.
       MessagePort.prototype.postMessage = function (...a) { if (mira) manda.apply(this, a); else cola.push(() => manda.apply(this, a)); };
-      levanta = () => { // como si su mínimo ya hubiera pasado y la nube hubiera contestado
-        const ahora = Date.now, lista = window.__mcBootReady;
-        Date.now = () => ahora() + 1_000; window.__mcBootReady = true;
-        mira();
+      levanta = () => { // como si su mínimo ya hubiera pasado, la nube hubiera contestado y el hilo estuviera libre: dos vueltas, la segunda a su hora
+        const ahora = Date.now, lista = window.__mcBootReady, ya = ahora() + 1_000;
+        window.__mcBootReady = true;
+        for (const ms of [0, 60]) { Date.now = () => ya + ms; mira(); }
         Date.now = ahora; window.__mcBootReady = lista;
       };
     }
