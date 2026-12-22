@@ -267,6 +267,19 @@ assert.match(swift,/var exports = ExportQueue<CAPPluginCall>\(\)/);
 assert.match(swift,/let closing = SingleClose\(\)\n\s+sheet\.completionWithItemsHandler = [^\n]+ in\n(?:\s+\/\/[^\n]*\n)*\s+guard closing\.begin\(\) else \{ return \}\n/);
 assert.match(read(ios+"ExportQueue.swift"),/guard !items\.isEmpty else \{ return false \}\n\s+items\.removeFirst\(\)/);
 const workflow=read(".github/workflows/ios-build.yml");
+{
+  // `cap sync` escribe el Podfile para los pods del lock: con otra versión, el runner mezcla dos Capacitor.
+  const {packages}=JSON.parse(read("package-lock.json"));
+  const version=packages["node_modules/@capacitor/ios"].version;
+  for(const name of ["core","android"])
+    assert.equal(packages["node_modules/@capacitor/"+name].version,version,"@capacitor/"+name+" distinto de @capacitor/ios");
+  for(const [file,text] of [["ios-build.yml",workflow],["NATIVO.md",read("docs/ios/NATIVO.md")]]){
+    const syncs=text.split("\n").filter(line=>/\bcap sync\b/.test(line)&&/\bnpx\b/.test(line));
+    assert.ok(syncs.length,file+" sin cap sync");
+    for(const line of syncs)
+      assert.equal(line.match(/@capacitor\/cli@(\S+) cap sync ios/)?.[1],version,file+": cap sync con otra versión que @capacitor/ios");
+  }
+}
 const ci=slice(workflow,"- name: XCTest","- name: Comprimir App.app");
 assert.ok(ci.includes("xcodebuild test -workspace ios/App/App.xcworkspace -scheme ReceiptTests"));
 const scheme=read("ios/App/App.xcodeproj/xcshareddata/xcschemes/ReceiptTests.xcscheme");
