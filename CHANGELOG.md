@@ -1,3 +1,17 @@
+## [4.26.320] — 2026-12-22 · Candidata de beta: la barra de abajo vuelve en Plan y diálogos sobre el teclado
+
+- **Por qué**: en Plan, tras tocar el fondo, la barra de abajo no volvía al subir; y en iPhone el teclado tapaba los botones de los diálogos con campo.
+- **Barra (`11-app-main`)**: Plan corta la propagación del `touchmove` de su scroll y el sentido del dedo se apuntaba en burbuja, así que la subida se confundía con el rebote. Ahora se apunta en captura; el gesto no cambia.
+- **Teclado (`AskHost`, `.askback[data-kb]`)**: en iPhone el teclado va encima de la página y solo encoge `visualViewport`; la hoja sube justo lo que tapa. Si la ventana ya encoge (la APK) no se suma nada.
+- **Inicio bajo la barra de estado (`.page[data-pag="dash"]::before`)**: es transparente desde la 4.0.1 (no viene de la APK 73) y al bajar el saludo y la ardilla se pisaban con la hora. Plan y Gastos ya llevaban fondo ahí; Inicio lo lleva ahora solo con la página bajada (`data-bajada`), para no cambiar nada arriba del todo ni al deslizar de pestaña.
+- **Aviso de la despensa**: la cifra sale de `planReparto` con el estado de ahora, sin pasar de lo puesto; antes usaba lo pasado en el momento del toque y un gasto que entrara durante el aviso no contaba.
+- **Bienvenida a 360 px**: desde la 318 ocupaban dos líneas el texto de la tarjeta 2 sin lector y el subtítulo del paso 2 (`app-vacia` en rojo); más cortos en los tres idiomas, y la tarjeta sigue diciendo que el banco pide cuenta.
+- **Peso**: el index estaba a 322 bytes del tope. El tour (`src/lazy/tour.js`) y las hojas de Actividad, Privacidad y Sugerencias (`src/lazy/paneles.js`) bajan aparte con `PuertaTrozo` y van precacheadas, así que abren sin red. Si el fichero no llega, avisa y cierra; el tour no se da por visto.
+- **Despensa**: se puede ver en el banco de pruebas sin tocar la cartera real (`despensa-banco-pruebas`).
+- **Pruebas**: `inicio-barra-estado` compara los píxeles de esa franja en todos los temas y temporadas; `despensa` suma los gastos que entran durante el aviso. Y e2e `botnav-esconder` (Plan, tras tocar el fondo), `despensa-banco-pruebas` y `dialogo-teclado`; `compartir-perezoso` espera también los dos ficheros nuevos. El teclado se prueba con un `visualViewport` de mentira: sin probar en un iPhone real.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: solo web, sin APK nueva: `versionCode` sigue en la 73.
+
 ## [4.26.319] — 2026-12-22 · Candidata de beta: la despensa dice la misma cifra que Plan
 
 - **Por qué**: con el límite pasado, la franja enseñaba todo lo guardado, incluido lo que solo tapa el exceso, y «Te sobran» de Plan decía menos. La cuenta estaba bien; la cifra enseñada, no. El motor no cambia.
