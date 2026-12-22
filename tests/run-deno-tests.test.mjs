@@ -83,6 +83,8 @@ test("seleccion focal estable, sin shell y con permisos limitados por archivo ex
 test("los tests de la cartera compartida leen las funciones reales: mismo --allow-read que en run-tests.mjs", () => {
   for (const f of ["supabase/functions/_shared/datos-funciones.test.ts", "supabase/functions/_shared/datos-caida.test.ts"])
     assert.ok(denoArgs(f).includes("--allow-read=supabase/functions"), f + " sin --allow-read: NotCapable con el runner");
+  for (const [f, leer] of [["myinvestor-token-race", "supabase/functions"], ["myinvestor_inputs", "supabase/functions,src/modules/00-core.js"], ["input_handlers", "supabase/functions,supabase/config.toml"]])
+    assert.ok(denoArgs("supabase/functions/_shared/" + f + ".test.ts").includes("--allow-read=" + leer), f + " sin --allow-read: NotCapable con el runner");
 });
 
 test("ruta ajena, traversal o seleccion vacia nunca arrancan procesos", () => fixture(cwd => {

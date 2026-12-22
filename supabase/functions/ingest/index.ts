@@ -20,16 +20,11 @@
 // aunque la app esté cerrada.
 //
 // Sin sesión de usuario (verify_jwt = false): el lector nativo no tiene login de Supabase.
-// MULTIUSUARIO vía token propio (migración 0008_ingest_tokens):
-//   · INGEST_TOKEN + INGEST_USER_ID → token legacy del creador (sigue igual).
-//   · Cualquier otro token → lookup en ingest_tokens → user_id del titular.
-// La app genera el token por usuario en Ajustes → notificaciones TR y el plugin Android
-// lo manda en ?token=… (setIngestUrl). Escritura con service role (RLS no aplica al insert).
+// Cada persona entra con su propia clave (migración 0008_ingest_tokens): la app la crea en
+// Ajustes → Notificaciones, el lector la manda en la cabecera x-ingest-token (o en ?token=…) y
+// `ingest_tokens` dice de quién es. Escritura con service role (RLS no aplica al insert).
 //
-// Secretos necesarios en el proyecto:
-//   INGEST_TOKEN     — token compartido que el lector envía (?token=… o cabecera x-ingest-token)
-//   INGEST_USER_ID   — uuid de tu usuario (auth.users) dueño de los gastos
-//   SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY — los inyecta Supabase automáticamente
+// No necesita secretos propios: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY los inyecta Supabase.
 // ============================================================
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.110.0";
@@ -43,9 +38,9 @@ import { bucketKey, callerIp, rateLimit } from "../_shared/ratelimit.ts";
 import { duenoDeIngest } from "../_shared/datos.ts";
 import { bancosDeGastoDiario, cuentaParaPresupuesto, filasComoLaApp, inicioDeMesMs, statsDelMes } from "../_shared/presupuesto.ts";
 import { alertaDePresupuesto, readWidgetRows, type WidgetDiag, snapshotConMotivo, widgetSnapshot, widgetStart, sinBloquear } from "./widget.ts";
-// Comparación del token en tiempo constante (2026-07-24) y topes de entrada (SEC-01, 14/9): en _shared.
+// Topes de entrada (SEC-01, 14/9): en _shared.
 import {
-  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, leerCuerpoIngest, recortar, timingSafeEqual,
+  INGEST_MAX_BODY, INGEST_TOPE_DIA, INGEST_MAX_COMERCIO, INGEST_MAX_NOTA, INGEST_MAX_TEXTO, INGEST_IMPORTE_LIMITE, cuerpoIngest, leerCuerpoIngest, recortar,
 } from "../_shared/entrada.ts";
 import { falloCerrado } from "../_shared/cors.ts";
 
@@ -67,10 +62,8 @@ async function atender(req: Request): Promise<Response> {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  // 1) Autenticación + MULTIUSUARIO (migración 0008): el lector nativo manda un token propio.
-  //    · Token del CREADOR (secreto INGEST_TOKEN → INGEST_USER_ID): sigue igual, cero disrupción.
-  //    · Cualquier otro token: se busca en `ingest_tokens` y se apunta el gasto en SU cuenta.
-  //    Así una pareja/amigo apunta sus gastos de TR en su propia cuenta, no en la del creador.
+  // 1) Autenticación (migración 0008): cada persona manda su propia clave, se busca en
+  //    `ingest_tokens` y el gasto se apunta en SU cuenta. Es la única forma de entrar.
   const url = new URL(req.url);
   const token = url.searchParams.get("token") || req.headers.get("x-ingest-token") || "";
   if (!token) { logDescarte("sin token"); return json({ ok: false, error: "sin token" }, 403); }
@@ -85,21 +78,13 @@ async function atender(req: Request): Promise<Response> {
   const gate = await rateLimit(supabase, ipBucket, 60, 60);
   if (!gate.ok) { logDescarte("demasiadas peticiones"); return json({ ok: false, error: "demasiadas peticiones" }, 429); }
 
-  let userId: string | null = null;
-  const legacyToken = Deno.env.get("INGEST_TOKEN");
-  if (legacyToken && timingSafeEqual(token, legacyToken)) {
-    userId = Deno.env.get("INGEST_USER_ID") || null;
-    if (!userId) return json({ ok: false, error: "INGEST_USER_ID no configurado" }, 500);
-  } else {
-    const { data: tok } = await supabase
-      .from("ingest_tokens").select("user_id").eq("token", token).maybeSingle();
-    userId = tok?.user_id || null;
-  }
+  const { data: tok } = await supabase
+    .from("ingest_tokens").select("user_id").eq("token", token).maybeSingle();
+  let userId: string | null = tok?.user_id || null;
   if (!userId) {
-    // NO se apunta ni un trozo del token: es una credencial, y una tabla de diagnóstico no es
-    // sitio para guardar credenciales ni a medias. Con la longitud basta para distinguir «token
-    // viejo/truncado» de «token de otro proyecto» (2026-07-24).
-    await logIngestError(supabase, null, "token inválido (lector nativo con token no registrado)", { tokenLength: token.length });
+    // NO se apunta ni un trozo del token: es una credencial, y un log de diagnóstico no es sitio
+    // para guardar credenciales ni a medias. Con la longitud basta para distinguir «token
+    // truncado» de «token de otro proyecto» (2026-07-24).
     logDescarte("token inválido", { tokenLength: token.length });
     return json({ ok: false, error: "token inválido" }, 403);
   }
@@ -601,23 +586,21 @@ function json(obj: unknown, status = 200) {
 
 // Telemetría solo-admin: los fallos del ingest eran INVISIBLES (pasaban en el servidor, lejos
 // de la app → app_events no se enteraba y el gasto "desaparecía" sin rastro — bug 2026-07-11).
-// Best-effort: nunca rompe el ingest. Sin user resuelto se apunta al del creador (es su panel).
+// Best-effort: nunca rompe el ingest.
 // deno-lint-ignore no-explicit-any
 async function logIngestError(supabase: any, userId: string | null, message: string,
   detail: Record<string, string | number | boolean | null> = {}) {
   try {
-    const uid = userId || Deno.env.get("INGEST_USER_ID");
-    if (!uid) return;
+    if (!userId) return;
     // Incluso code/currency vienen de otra frontera: solo admitimos valores de su contrato.
     const safe: Record<string, string | number> = {};
-    if (typeof detail.tokenLength === "number" && Number.isFinite(detail.tokenLength)) safe.tokenLength = Math.max(0, Math.min(4096, Math.round(detail.tokenLength)));
     if (["23505", "23503", "23502", "42501", "42703", "42P01", "PGRST204", "race_check", "dup_delete", "release"].includes(String(detail.code))) safe.code = String(detail.code);
     if (["wallet", "tr", "myinvestor"].includes(String(detail.source))) safe.source = String(detail.source);
     if (typeof detail.currency === "string" && /^[A-Z]{3}$/.test(detail.currency)) safe.currency = detail.currency;
     const label = message.startsWith("sin tipo de cambio para ") ? "sin tipo de cambio" : message;
-    const messages = ["token inválido (lector nativo con token no registrado)", "sin tipo de cambio", "faltan las columnas de divisa (migración 0020): apuntado solo en euros", "no se pudo guardar el gasto", "no se pudo cerrar la comprobación anti-duplicado: queda pendiente y fuera de las cifras", "se detectó el aviso duplicado pero no se pudo retirar: queda fuera de las cifras", "no se pudo confirmar el gasto: queda pendiente y fuera de las cifras"];
+    const messages = ["sin tipo de cambio", "faltan las columnas de divisa (migración 0020): apuntado solo en euros", "no se pudo guardar el gasto", "no se pudo cerrar la comprobación anti-duplicado: queda pendiente y fuera de las cifras", "se detectó el aviso duplicado pero no se pudo retirar: queda fuera de las cifras", "no se pudo confirmar el gasto: queda pendiente y fuera de las cifras"];
     await supabase.from("app_events").insert({
-      user_id: uid, email: null, kind: "error",
+      user_id: userId, email: null, kind: "error",
       message: "INGEST: " + (messages.includes(label) ? label : "error"),
       detail: Object.keys(safe).length ? JSON.stringify(safe).slice(0, 1000) : null,
       app_version: "edge", platform: "android",

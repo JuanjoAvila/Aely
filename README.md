@@ -229,10 +229,10 @@ Push a `main` → GitHub Actions sella la versión del SW y publica `public/` en
 
 ## 🔐 Secretos
 
-- La **API key de Finnhub NO está en el repo**. Vive como secreto del proyecto Supabase (Edge Functions → Secrets), junto con `INGEST_TOKEN`, `INGEST_USER_ID` y **`TOKEN_ENCRYPTION_KEY`** (32 bytes en base64 — cifra tokens MyInvestor/Open Banking en reposo).
-- En `public/index.html` solo va la **anon key** de Supabase, que es pública por diseño (los datos están protegidos con Row Level Security). La función `ingest` se protege con token por usuario (`ingest_tokens`) o el legacy `INGEST_TOKEN`.
+- La **API key de Finnhub NO está en el repo**. Vive como secreto del proyecto Supabase (Edge Functions → Secrets), junto con **`TOKEN_ENCRYPTION_KEY`** (32 bytes en base64 — cifra tokens MyInvestor/Open Banking en reposo).
+- En `public/index.html` solo va la **anon key** de Supabase, que es pública por diseño (los datos están protegidos con Row Level Security). La función `ingest` se protege con la clave de cada persona (`ingest_tokens`), que crea la app.
 - Setup completo del backend en [docs/SETUP-SUPABASE.md](docs/SETUP-SUPABASE.md).
-- Rotación del token legacy: [docs/SETUP-INGEST-TOKEN.md](docs/SETUP-INGEST-TOKEN.md).
+- La clave de `ingest` de cada persona, cómo se crea y se cambia: [docs/SETUP-INGEST-TOKEN.md](docs/SETUP-INGEST-TOKEN.md).
 - App Android: [docs/SETUP-ANDROID.md](docs/SETUP-ANDROID.md).
 - Política de privacidad: [public/privacy.html](public/privacy.html) (también en [inglés](public/privacy.en.html) y [catalán](public/privacy.ca.html)).
 - Lo que se publica (Pages y beta) lleva la CSP **sellada**: `scripts/csp-sellar.mjs` cambia `'unsafe-inline'` por la huella de cada script inline, y `version.json` (lo escribe `scripts/ota-manifiesto.mjs`) trae el `checksum` SHA-256 del bundle OTA, que la app pasa al instalador, y su `signature` cuando existe el secreto `OTA_SIGNING_KEY` (ver `docs/RELEASE.md`).

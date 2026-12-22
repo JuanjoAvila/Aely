@@ -9,7 +9,6 @@ runtime.serve=(f:any)=>{handler=f;return {};};
 Deno.env.set('INGEST_NATIVE_TWINS','1');
 Deno.env.set('SUPABASE_URL','https://synthetic.invalid');
 Deno.env.set('SUPABASE_SERVICE_ROLE_KEY','synthetic');
-Deno.env.set('INGEST_TOKEN','');Deno.env.set('INGEST_USER_ID','owner-synthetic');
 (globalThis as any).__ingestSyntheticClient=()=>activeDb;
 await import('./index.ts');
 function equal(actual:any,expected:any,label:string){if(JSON.stringify(actual)!==JSON.stringify(expected))throw Error(label+': expected '+JSON.stringify(expected)+', actual '+JSON.stringify(actual));}

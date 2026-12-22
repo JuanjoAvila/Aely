@@ -20,7 +20,7 @@ export function discoverDenoTests(cwd = root) {
 export function denoArgs(file) {
   // Conservar los permisos acotados existentes; un test nuevo no recibe permisos por arrastre.
   const permissions = {
-    "supabase/functions/ingest/native-identity.test.ts": ["--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json"],
+    "supabase/functions/ingest/native-identity.test.ts": ["--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json"],
     "supabase/functions/ingest/descartes-log.test.ts": ["--allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID,INGEST_NATIVE_TWINS", "--config=supabase/functions/ingest/native-identity.deno.json", "--import-map=supabase/functions/ingest/native-identity.imports.json"],
     "supabase/functions/_shared/crypto.test.ts": ["--allow-env"],
     "supabase/functions/_shared/imports-fijos.test.ts": ["--allow-read=supabase/functions"],
@@ -31,6 +31,9 @@ export function denoArgs(file) {
     "supabase/functions/_shared/datos-funciones.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/_shared/datos-caida.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/_shared/myinvestor-counter.test.ts": ["--allow-read=supabase/functions"],
+    "supabase/functions/_shared/myinvestor-token-race.test.ts": ["--allow-read=supabase/functions"],
+    "supabase/functions/_shared/myinvestor_inputs.test.ts": ["--allow-read=supabase/functions,src/modules/00-core.js"],
+    "supabase/functions/_shared/input_handlers.test.ts": ["--allow-read=supabase/functions,supabase/config.toml"],
     "supabase/functions/bank-callback/generation-fence.test.ts": ["--allow-read=supabase/functions", "--fail-fast=1"],
     "supabase/functions/bank-sync/attempt-budget.test.ts": ["--allow-read=supabase/functions"],
     "supabase/functions/bank-sync/demand-deadline.test.ts": ["--allow-read=supabase/functions"],
