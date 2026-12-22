@@ -2070,6 +2070,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     saltoRef.current=first;
     setVisible(function(v){ return Math.max(v, first.i+CONFIG.PAGE_SIZE); });
   },[]);
+  // En tableta, filtrar con un mes pasado elegido dejaba la lista en el mes en curso y la cifra de al lado en el otro.
+  useEffect(function(){ if(anchoRef.current && mesSelRef.current && !catFilRef.current) irAMes(mesSelRef.current); },[sel,bankSel,bucketSel,q]);
   /* Cambiar de sección vuelve arriba del todo (SPEC §2.2) y vibra UN toque, el mismo del cambio
      de segmento de Plan (mcTickHaptic: respeta el «sin vibración» y no repite si el tirón ya ha
      sonado). Con el tirón ya se está arriba: no hay nada que mover. */
@@ -2097,6 +2099,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSel([]); setCatFil({id:id, sub:sub, ym:mesSelRef.current}); setSecc("movs");
   },[]);
   const quitaCatFil=useCallback(function(){ setCatFil(null); },[]);
+  // En tableta el desglose sigue a la vista con su filtro puesto: tocar otra vez la misma lo suelta, como la categoría.
+  const filtraSub=function(id,sub){ if(ancho && catFil && catFil.id===id && catFil.sub===sub) quitaCatFil(); else filtraCat(id,sub); };
   /* La fila de meses de Categorías y del filtro (fija, SPEC §2.1) CAMBIA el mes enseñado en vez de
      saltar en la lista; con filtro, la categoría se mantiene. El mes en curso se guarda como null. */
   const eligeMes=useCallback(function(ym){
@@ -2193,7 +2197,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const nPeriod=preset!==presetDef?1:0;
   const nFilters=nCatSel+nBankSel+bucketSel.length+nPeriod;
   const filterParts=[];
-  if(nPeriod) filterParts.push(monthSummary.periodLabel);
+  if(nPeriod) filterParts.push(ancho&&preset==="months"&&mesSel?cab.etiquetaMes(mesSel):monthSummary.periodLabel);
   if(bucketSel.length===1) filterParts.push(t("g_bk_"+bucketSel[0]));
   else if(bucketSel.length>1) filterParts.push(bucketSel.length+" "+t("g_bk_title").toLowerCase());
   if(nCatSel===1) filterParts.push(filterSelLabel(sel[0], state.debts));
@@ -2333,7 +2337,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
                       React.createElement("i",{style:{width:(catsMax>0?row.spent/catsMax*100:0)+"%",background:cat.color||"var(--mint)"}}))));
             if(!subsRow) return React.createElement(React.Fragment,{key:row.id},fila);
             return React.createElement(React.Fragment,{key:row.id},fila,
-              React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraCat}));
+              React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraSub}));
           })),
       // #860: el catálogo entero, también las que no tienen gasto en el periodo.
       React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
