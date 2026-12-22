@@ -57,7 +57,7 @@ try {
     for (const p of PAQUETE_FIJO.node) assert.ok(pasosReales.includes(p), p);
     assert.equal(new Set([...PAQUETE_FIJO.e2e, ...PAQUETE_FIJO.node]).size, PAQUETE_FIJO.e2e.length + PAQUETE_FIJO.node.length);
     const { segundos } = trabajosRapidos({ deno: true, e2e: PAQUETE_FIJO.e2e, steps: PAQUETE_FIJO.node });
-    assert.ok(segundos.e2e <= TOPE_TROZO_S && segundos.unit <= TOPE_TROZO_S, JSON.stringify(segundos));
+    assert.ok(segundos.e2e <= TOPE_TROZO_S.e2e && segundos.unit <= TOPE_TROZO_S.unit, JSON.stringify(segundos));
   });
 
   await t("el paquete fijo cubre lo que pidió: cuentas, abrir y cerrar, dos móviles, otra cuenta y sin red", () => {
@@ -286,11 +286,31 @@ try {
     assert.equal(bucles.length, 2, "unit y e2e");
     for (const b of bucles) {
       assert.match(b, /timeout -k 10 "\$TOPE_S" node scripts\/run-tests\.mjs .*\| tee trozo\.log \|\| e=\$\?\n\s+\[ \$e = 124 \] \|\| \[ \$e = 137 \] \|\| exit \$e\n/);
-      assert.match(b, /! grep -qE "FAILED\|✘" trozo\.log \|\| exit 1/, "con un rojo dentro no se repite");
+      // Playwright canta ✘; los de Node, ✗, ✕, ✖ o «not ok». Con cualquiera dentro no se repite.
+      const rojo = new RegExp(b.match(/! grep -qE "([^"]+)" trozo\.log \|\| exit 1/)[1], "m");
+      for (const s of ["FAILED: x", "  ✘  3 x", "  ✗ x", "✕ x", "✖ x", "not ok 3 - x", "    not ok 1"]) assert.match("ok 1\n" + s + "\n", rojo, s);
+      assert.doesNotMatch("  ✓ x\nok 2 - not ok en el nombre\n", rojo);
     }
     const topes = [...beta.matchAll(/TOPE_S: "(\d+)"/g)].map((m) => +m[1]);
     assert.equal(topes.length, 2);
-    for (const s of topes) assert.ok(s > TOPE_TROZO_S && 2 * s + 60 <= 12 * 60, "dos intentos y el montaje caben en los 12 minutos");
+    for (const [s, max] of [[topes[0], TOPE_TROZO_S.unit], [topes[1], TOPE_TROZO_S.e2e]]) {
+      assert.ok(s >= 1.8 * max, "un trozo que cabe en el plan no se puede cortar por ir algo lento: " + s);
+      assert.ok(s + 60 <= 12 * 60, "un intento y el montaje caben en los 12 minutos");
+    }
+  });
+
+  await t("lo que se estima es lo que tardó de verdad (run 51158290732)", () => {
+    const e = (l) => l.map((x) => "e2e/" + x + ".spec.mjs");
+    // Los dos trozos de aquel run: 264 s y unos 385 s. El segundo se había estimado en 229.
+    const uno = trabajosRapidos({ steps: ["security"], e2e: e(["otra-cuenta"]) }).segundos.e2e;
+    assert.ok(uno >= 264 && uno < 320, "otra-cuenta: " + uno);
+    const resto = e(["arranque-offline-idiomas", "ardilla-novedades", "bank-callback-msg", "bancos-descarga-incompleta", "cartera-inversiones",
+      "conexiones-origen", "csp", "dos-moviles-convergen", "dos-moviles-relojes", "gastos-cajones", "fin27-balance-reanchor", "inicio-offline",
+      "listas-render", "mis-bancos-d1", "persistencia", "smoke", "sin-red-al-volver", "savedat-arranque", "swipe-pestanas", "tableta-ancho",
+      "tr-efectivo-total", "tr-renovar-relee"]);
+    const { e2e, segundos } = trabajosRapidos({ steps: ["security"], e2e: [...resto, ...e(["otra-cuenta"])] });
+    assert.equal(e2e.length, 3, "ya no caben en dos");
+    assert.ok(segundos.e2e <= TOPE_TROZO_S.e2e, String(segundos.e2e));
   });
 
   await t("beta.yml solo tiene esas dos puertas, y publica solo con las pruebas en verde", () => {

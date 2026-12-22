@@ -49,9 +49,12 @@ export const PAQUETE_FIJO = {
 };
 
 /* Los 10 minutos: plan 0:30 + preparar la máquina 1:40 + trozo + veredicto y publicar 1:00, más las
-   colas (medido en el run 51050345392). Queda sitio para trozos de hasta 270 s. El suelo del paquete
-   fijo es otra-cuenta: 914 s de worker en un solo fichero, 230 s con los 4 workers. */
-export const TOPE_TROZO_S = 270;
+   colas (medido en el run 51050345392). Queda sitio para trozos de hasta 330 s. El suelo del paquete
+   fijo es otra-cuenta: 944 s de worker en un solo fichero, 264 s de reloj con los 4 workers. El corte de cada
+   trozo (TOPE_S en beta.yml) es 1,8 veces esto o más: con 330 s para lo que tardaba 385 no se publicaba nunca. */
+export const TOPE_TROZO_S = { unit: 180, e2e: 330 };
+/* Medido en el run 51158290732: los workers van ocupados al 82 %, y abrir la app y Playwright son 10 s. */
+const OCUPACION = 0.82, ARRANQUE_S = 10;
 export const WORKERS = 4;
 export const E2E_RAPIDA_MAX = 10;
 
@@ -63,7 +66,7 @@ const pesoNode = (s) => PESOS[s] ?? PESO_DEFECTO;
 /** Segundos de reloj de un trozo de e2e: el reparto entre workers, o el spec en serie más largo. */
 function relojE2E(specs) {
   const enSerie = specs.filter((s) => !E2E_PARALELOS.includes(s)).map(pesoE2E);
-  return Math.max(specs.reduce((a, s) => a + pesoE2E(s), 0) / WORKERS, ...enSerie, 0);
+  return specs.length ? ARRANQUE_S + Math.max(specs.reduce((a, s) => a + pesoE2E(s), 0) / WORKERS / OCUPACION, ...enSerie) : 0;
 }
 
 /** Las máquinas justas: ninguna de más si el trozo más largo no baja (lo marca un solo fichero). */
@@ -241,8 +244,8 @@ export async function planRapido({ raiz, base, sha = "HEAD", before = "", pasos 
   };
   const { segundos } = trabajosRapidos(plan);
   for (const [k, s] of Object.entries(segundos))
-    if (s > TOPE_TROZO_S) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
-      " s y el tope es " + TOPE_TROZO_S + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
+    if (s > TOPE_TROZO_S[k]) throw new ErrorLista("las pruebas de " + k + " no caben en los 10 minutos: el trozo más largo son " + s +
+      " s y el tope es " + TOPE_TROZO_S[k] + ". Deja en " + actual + " solo las del cambio; el resto corre con la suite entera");
   return { plan, avisos, listas };
 }
 
@@ -258,7 +261,7 @@ if (process.argv[1] && path.resolve(process.argv[1]).toLowerCase() === self.toLo
     console.log(plan.reason);
     console.log("  node: " + plan.steps.join(", ") + (plan.deno ? " + Deno" : ""));
     console.log("  e2e:  " + plan.e2e.join(", "));
-    console.log("  trozo más largo: node " + t.segundos.unit + " s, e2e " + t.segundos.e2e + " s (tope " + TOPE_TROZO_S + ")");
+    console.log("  trozo más largo: node " + t.segundos.unit + " s, e2e " + t.segundos.e2e + " s (topes " + TOPE_TROZO_S.unit + " y " + TOPE_TROZO_S.e2e + ")");
   } catch (e) {
     console.error("✕ " + e.message);
     process.exit(1);
