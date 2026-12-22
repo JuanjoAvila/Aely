@@ -49,6 +49,24 @@ for(const [nombre,s] of Object.entries(casos)) igual(nombre,s);
   const sv=srv.statsDelMes([],s,cli.periodStart);
   assert.equal(sv.reserved,300,"ciclo: reservado");assert.equal(sv.budget,600,"ciclo: presupuesto");n++;
 }
+/* H4 (22/12/2026): el ciclo del 14/10 al 14/11 mirado desde noviembre, con la primera cuota en noviembre. La lista de la app
+   (`previas`) hace que el servidor diga lo mismo, también si un cargo pagó la de octubre antes de reanclar. */
+{
+  const T=Date.parse("2026-11-10T11:00:00Z"),h=cargarMotor(null,T),antes=Date.now; Date.now=()=>T;
+  const f=(id,date,amount,extra)=>mov(id,1,amount,Object.assign({date:date+"T10:00:00.000Z",source:"ob",extId:"x-"+id},extra));
+  const gastos=[f("n0","2026-10-14",-3000,{merchant:"Nómina Empresa SL"}),f("gh","2026-10-16",30,{category:"super"})];
+  const pago=f("q1","2026-10-20",260,{category:"deudas",debtId:"d1",merchant:"PRESTAMO SINTETICO"});
+  const de=(d,extra)=>base({debts:[deuda(Object.assign({asOf:NOV,day:20,months:12,value:3120},d))],settings:{expenseBanks:["sabadell"],budgetCycle:true},expenses:gastos.concat(extra||[])});
+  const lado=(s)=>{ const cli=h.monthBudgetStats(s); assert.equal(cli.cycle,true);
+    s.widgetPeriod=h.widgetPeriodOf(cli,"a",h.widgetScopeOf(s,cli,"a","sabadell")); return [cli.reserved,srv.statsDelMes([],s,cli.periodStart).reserved,Array.from(s.widgetPeriod.previas).join()]; };
+  assert.deepEqual(lado(de()),[0,0,""],"la de octubre no se debe");n++;
+  assert.deepEqual(lado(de({},[pago])),[260,260,"d1|"+(NOV-1)],"pero si un cargo la pagó, cuenta en los dos");n++;
+  assert.deepEqual(lado(de({day:12})),[260,260,""],"la primera cae en este ciclo");n++;
+  assert.deepEqual(lado(de({asOf:NOV-3})),[260,260,""],"ya empezada");n++;
+  assert.deepEqual(lado(de({months:null})),[260,260,""],"sin plazo");n++;
+  assert.equal(h.widgetPeriodOf(h.monthBudgetStats(base()),"","x").previas,undefined,"el mes natural no lleva lista");n++;
+  Date.now=antes;
+}
 // Apagado: el servidor devuelve lo de siempre (solo reservas de metas) y el oráculo del cliente coincide.
 for(const s of escenariosApagado()){
   if((s.settings||{}).budgetCycle) continue;
