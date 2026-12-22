@@ -1666,7 +1666,7 @@ function planChargesMonth(s,m,y,today){
   });
   (s.debts||[]).forEach(function(d){
     // La del mes de su última cuota sigue aquí aunque el saldo ya sea 0 (`debtCuentaEnMes`, 07).
-    if(!debtCuentaEnMes(d,y,m)) return;
+    if(!debtCuentaEnMes(d,y,m,s,today)) return;
     var b=d.account||"sabadell";
     // Sin day: pendiente con día desconocido. NO usar debtChargeDay/isDebtPaidThisMonth
     // (ese fallback a día 1 marcaba la cuota como ya pagada desde el día 1 — NO-GO 17/9).
@@ -5735,10 +5735,6 @@ function reservedSince(state, fromMs, hastaMs){
     return a+(x&&x.amount||0);
   },0);
 }
-// Lo añadido desde la despensa en esa misma ventana, en positivo: `reservedSince` ya lo lleva descontado.
-function despensaSince(state, fromMs, hastaMs){
-  return +(-reservedSince({reservaLog:(state.reservaLog||[]).filter(esDespensa)},fromMs,hastaMs)).toFixed(2)||0;
-}
 /* `mode` dice qué se compara con el límite: "net" gasto − ingresos (Mi ciclo, o Balance en un
    informe), "split" gasto bruto y "mes" gasto − ingresos SIN la nómina (`nomina`, lo que de
    `income` es nómina). El mes natural es "mes" desde el 26/10/2026, decisión del dueño: un Bizum
@@ -5939,8 +5935,6 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
     }
   });
   const reserved=reservedSince(state, startMs, endMs===Infinity?undefined:endMs)+resDeu.euros;
-  // `reserved` es el neto que resta el límite; lo apartado para metas y deudas se enseña sin lo de la despensa.
-  const despensa=despensaSince(state, startMs, endMs===Infinity?undefined:endMs);
   const budgetRaw=typeof state.budget==="number" ? state.budget : 0;
   // En el ciclo el margen sale siempre del neto: si adelantas una cena, los Bizums recibidos
   // devuelven margen al límite elegido (feedback 28/9). Eso lo hace "mes"; forzar "net" pintaba
@@ -5952,7 +5946,7 @@ function monthBudgetStats(state, nowMs, hastaMs, budgetMode, selectedPeriod){
   // La cifra de «gastado» es la misma en todas las vistas (`gastadoDeSumas`); el Balance sigue en su neto.
   if(mode!=="net") out.shown=g.gastado;
   return Object.assign(out,g,
-    {devol:+devol.toFixed(2),despensa:despensa,apartado:+(reserved+despensa).toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
+    {devol:+devol.toFixed(2),periodStart:startMs,cycle:!!period.cycle,nomina:+nomina.toFixed(2),nominas:nominas,noNominas:noNominas,traspasos:traspasos,grandes:grandes,noAnclas:noAnclas});
 }
 
 // V2 confirma recepción también fuera del ciclo: una fila anterior puede mover el saldo.

@@ -275,8 +275,6 @@ const LANG = {
     v4_exp_note:"Concepto", v4_exp_note_ph:"De qué era (ej. cena del sábado)",
     v4_budget_sheet:"Tu presupuesto del mes", v4_budget_sheet_h:"Solo el día a día: súper, bares, caprichos. Los recibos van aparte.",
     v4_budget_sheet_res:"Ya tienes {r} apartados para metas y deudas: tu límite para gastar queda en {x}.",
-    desp_t:"Te he guardado {x}", desp_s:"Te sobran con recibos, deudas, metas y ahorro ya apartados", desp_usar:"Usarlos", desp_linea:"{b} + {x} de la despensa", desp_hecho:"{x} añadidos",
-    v4_budget_sheet_desp:"La despensa ha puesto {d} este periodo: puedes gastar {x}.",
     // Estas tres estaban SOLO en inglés y catalán: en castellano (el idioma de la casa) la app
     // pintaba la clave pelada «tb_removed» / «tb_nodel» en el toast (bug encontrado 2026-07-24
     // por el test de claves i18n).
@@ -621,8 +619,6 @@ const LANG = {
     v4_exp_note:"Note", v4_exp_note_ph:"What it was for (e.g. Saturday dinner)",
     v4_budget_sheet:"Your monthly budget", v4_budget_sheet_h:"Day-to-day only: groceries, eating out, treats. Bills are separate.",
     v4_budget_sheet_res:"{r} is already set aside for goals and debts, so your spending limit is {x}.",
-    desp_t:"I've saved you {x}", desp_s:"Left over once bills, debts, goals and savings are set aside", desp_usar:"Use it", desp_linea:"{b} + {x} from the stash", desp_hecho:"{x} added",
-    v4_budget_sheet_desp:"Your stash added {d} for this period: you can spend {x}.",
     st_mode_hint:"Plan shows bills only: no debts or goals.",
     settings:"Settings", language:"Language", theme:"Colour theme", currency:"Display currency",
     save:"Save", backup:"Backup", st_imports:"Imports",
@@ -958,8 +954,6 @@ const LANG = {
     v4_exp_note:"Concepte", v4_exp_note_ph:"De què era (ex. sopar de dissabte)",
     v4_budget_sheet:"El teu pressupost del mes", v4_budget_sheet_h:"Només el dia a dia: súper, bars, capricis. Els rebuts van a part.",
     v4_budget_sheet_res:"Ja tens {r} apartats per a metes i deutes: el teu límit per gastar queda en {x}.",
-    desp_t:"T'he guardat {x}", desp_s:"Et sobren amb rebuts, deutes, metes i estalvi ja apartats", desp_usar:"Fes-los servir", desp_linea:"{b} + {x} del rebost", desp_hecho:"{x} afegits",
-    v4_budget_sheet_desp:"El rebost hi ha posat {d} aquest període: pots gastar {x}.",
     st_mode_hint:"El Pla només amb rebuts: sense deutes ni metes.",
     settings:"Configuració", language:"Idioma", theme:"Tema de color", currency:"Moneda en pantalla",
     save:"Desa", backup:"Còpia de seguretat", st_imports:"Importacions",
@@ -3765,8 +3759,14 @@ function cierreConReglaVieja(acc){
 }
 function reconcileTR(s){
   if(!s.accounts || !s.expenses) return s;
-  const acc=s.accounts.find(a=>a.spendFrom);
-  if(!acc) return s;
+  /* SIN CUENTA DE GASTO DIARIO TAMBIÉN SE CIERRA (H2, 22/12/2026). Aquí se salía sin más, y el neto de las
+     de recibos no se arrastraba nunca: 5.000 mes tras mes con 4.500 y 4.000 en el banco. En su lugar va una
+     cuenta de paso que no está en la lista: el gasto que se le resta no lo pinta ni lo guarda nadie.
+     `_mesCerrado` repite el mes de `trAnchor` y dice que quien lo dejó ahí cerraba estos estados. Si no casa
+     (guardado de antes, u otro cliente movió uno de los dos), no se sabe qué meses lleva ya cada saldo: esta
+     vez solo se pone al día el mes, sin restar de golpe lo atrasado. */
+  const diaria=s.accounts.find(a=>a.spendFrom), acc=diaria||{role:"diario",value:0};
+  if(!diaria && s._mesCerrado!==s.trAnchor){ s.trAnchor=s._mesCerrado=mkOf(new Date()); return s; }
   // Las que llegan con la marca de anclaje válida (`anclaConReglas`, 07) la conservan tras cerrar: el
   // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
   const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
@@ -3786,6 +3786,17 @@ function reconcileTR(s){
      restarlo. */
   const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
   const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
+  /* Una cuenta leída del banco en un mes POSTERIOR al que se cierra ya lleva ese mes en su `value`: se
+     ancló con la app abierta desde el mes anterior (o en un cliente que aún no cierra en caliente) y
+     cerrarlo encima lo restaba dos veces (22/12/2026). La hora la dice la marca de anclaje; si no la trae,
+     la de la última lectura del banco. Lo tecleado no deja marca, ni el efectivo que lee el móvil de Trade
+     Republic hora en ella: la suya es `saldoLeidoAt`. Sin mirarla, 4.000 escritos en noviembre en un móvil
+     que no cierra salían aquí como 4.827,25. */
+  const leidaEnMes=new Map();
+  s.accounts.forEach(function(a){
+    const ok=conMarca.includes(a), t=Date.parse(ok&&(a.anclaReglas.t||a.balSaldo!=null&&s.lastBankSync)||a.saldoLeidoAt);
+    if(isFinite(t)) leidaEnMes.set(a, mkOf(new Date(t)));
+  });
   const now=new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
@@ -3797,6 +3808,8 @@ function reconcileTR(s){
   let guard=0;
   while(mk(ay,am) < cmKey && guard<120){
     const key=mk(ay,am);
+    const yaCerradas=s.accounts.filter(function(a){ return leidaEnMes.get(a)>key; }).map(function(a){ return [a, a.value]; });
+    const accLeida=conMarca.includes(acc)&&leidaEnMes.get(acc)>key;   // lo tecleado es solo el efectivo: el aporte a la inversión sigue
     const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
     const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
     acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
@@ -3817,8 +3830,8 @@ function reconcileTR(s){
     if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
     // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
     // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
+    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`) ni una lectura posterior al mes.
+    if(!cierre.obFed && !accLeida){
       const ru = cierre.ru, sb = cierre.sb;
       if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
       const contrib = ru + sb;                                       // total que entra a la inversión (€)
@@ -3874,13 +3887,46 @@ function reconcileTR(s){
       if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
+    yaCerradas.forEach(function(x){ x[0].value=x[1]; });
     am++; if(am>11){am=0;ay++;}
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
-  s.trAnchor=cmKey;
+  s.trAnchor=s._mesCerrado=cmKey;
   return s;
+}
+/* EL MES TAMBIÉN SE CIERRA CON LA APP ABIERTA (22/12/2026). `reconcileTR` solo corría al arrancar en
+   frío y al bajar de la nube. Con la app viva el día 1, el saldo pintado ya restaba solo el mes nuevo
+   sobre un `value` del viejo: subía de golpe lo gastado el mes anterior. Y si ahí se leía el banco, el
+   `value` quedaba anclado al mes nuevo con `trAnchor` en el viejo, y el siguiente arranque lo cerraba
+   otra vez: bajaba lo mismo. `set` (11) pasa por aquí antes de cada cambio, así que nadie ancla sobre
+   un mes sin cerrar. Copia lo que el cierre muta: el estado de React no se toca en el sitio. */
+function cierraMesEnCaliente(s){
+  if(!s||!s.accounts||!s.expenses||!s.trAnchor||s.trAnchor>=mkOf(new Date())) return s;
+  s=reabreMesEnCaliente(s,true);   // dos meses seguidos sin subir se cierran de una vez, desde el mismo punto
+  const r=reconcileTR(mesFilasCopia(s));
+  // Sin aporte del mes las posiciones son las de antes: un precio nuevo no debe impedir rehacer el cierre.
+  if(JSON.stringify(r.investments)===JSON.stringify(s.investments)) r.investments=s.investments;
+  _mesCaliente.set(r.accounts,[s,r]);
+  return r;
+}
+function mesFilasCopia(s){
+  const copia=function(l){ return l&&l.map(function(x){ return x&&Object.assign({},x); }); };
+  return Object.assign({},s,{accounts:copia(s.accounts),investments:copia(s.investments)});
+}
+/* El cierre en caliente es una cuenta de este móvil, no algo que él haya cambiado, y corre antes de bajar
+   la nube: tal cual, la fusión cogía el mes cerrado de aquí y la cuenta sin cerrar que tecleó el otro móvil
+   (2.000 en vez de 1.968,89), y un gasto del mes viejo que llegaba después no se restaba nunca. Mientras
+   nadie toque los saldos se puede deshacer y repetir con lo que haya llegado. `sinSubir`: solo si la nube
+   no lo tiene ya (la base de la fusión), que entonces es lo acordado. */
+const _mesCaliente=new WeakMap();
+function reabreMesEnCaliente(s,sinSubir){
+  const m=_mesCaliente.get(s.accounts);
+  const a=m&&m[0], inv=m&&m[1].investments;
+  if(!m||sinSubir&&((s._stateSync||{}).base||{}).trAnchor>=s.trAnchor||s.investments!==inv&&a.investments!==inv) return s;   // el cierre aportó y luego cambiaron las posiciones
+  // En copia: `reconcileTR` escribe en las filas. Es todo lo que cambia un cierre.
+  return mesFilasCopia(Object.assign({},s,{accounts:a.accounts,trAnchor:a.trAnchor,_mesCerrado:a._mesCerrado,trRewardsTotal:a.trRewardsTotal,investments:s.investments===inv?a.investments:s.investments}));
 }
 
 const uid=()=> Math.random().toString(36).slice(2,10);
@@ -4523,7 +4569,7 @@ function buildEmpty(){
     settings: { autoPrices:false },
     categoryBudgets: {},
     lastSync: null, lastPriceSync: null,
-    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()),
+    onboarded: false, _dataVer: 6, trAnchor: mkOf(new Date()), _mesCerrado: mkOf(new Date()),
     _netoUnaCuenta: true,   // nace con la regla de una cuenta por banco: nada que migrar (238)
   };
 }
@@ -4882,7 +4928,8 @@ function loadState(){
     if(uuidChanged)saved.expenses=unique;
     // Capturar ANTES de seedFlows (muta in-place): evita stringify de toda la cartera en cada
     // apertura fría — feedback 2026-07-16.
-    var writeBack=uuidChanged || !(saved._dataVer>=6) || !saved._dynBalAnchored || !saved._netoUnaCuenta || saved.trasAbonoDesde==null;
+    var writeBack=uuidChanged || !(saved._dataVer>=6) || !saved._dynBalAnchored || !saved._netoUnaCuenta || saved.trasAbonoDesde==null
+      || saved._mesCerrado!==mkOf(new Date());   // el mes que cierra este arranque se guarda ya
     // Antes de cerrar meses: el sello decide qué traspasos abonan en su destino (`flowAbonaEn`, 08).
     if(saved.trasAbonoDesde==null) saved.trasAbonoDesde=sellarAbonoTraspasos({}).trasAbonoDesde;
     // Call site 1/3 de fixMovInvasion (loadState / arranque). Contención dentro de la fn, no aquí.
@@ -5419,7 +5466,6 @@ Object.assign(LANG.es,{
   rpt_de_mas:"De más",
   rpt_pres_bruto:"Tu presupuesto",
   rpt_apartado:"Apartado para metas y deudas",
-  rpt_despensa:"De la despensa",
   rpt_limite:"Límite para gastar",
   rpt_quedan:"Quedan",
   rpt_han_entrado:"Han entrado aparte",
@@ -5525,7 +5571,6 @@ Object.assign(LANG.en,{
   rpt_de_mas:"Over",
   rpt_pres_bruto:"Your budget",
   rpt_apartado:"Set aside for goals and debts",
-  rpt_despensa:"From your stash",
   rpt_limite:"Spending limit",
   rpt_quedan:"Left",
   rpt_han_entrado:"Also came in",
@@ -5631,7 +5676,6 @@ Object.assign(LANG.ca,{
   rpt_de_mas:"De més",
   rpt_pres_bruto:"El teu pressupost",
   rpt_apartado:"Apartat per a metes i deutes",
-  rpt_despensa:"Del rebost",
   rpt_limite:"Límit per gastar",
   rpt_quedan:"Queden",
   rpt_han_entrado:"Han entrat a part",
