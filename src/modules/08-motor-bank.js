@@ -4780,16 +4780,15 @@ function quitarPagoDelExtracto(s, f, x, y, m, today, ahora){
   const fijo=f && (s.fixed||[]).find(function(r){ return r && r.id===f.id; });
   if(!fijo || !x) return null;
   // Lo apuntado a mano no paga el recibo: solo se veta, sin tocar su prueba ni su marca de pagado.
-  const solo=isManualExpenseSource(x.source) && reciboSinMarca(x, s);
-  if(solo && solo.f.id===fijo.id) return { state:conSaldoMostrado(s, Object.assign({}, s, reciboNoPon(s, reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id), true, ahora||Date.now()))), e:null };
+  const solo=isManualExpenseSource(x.source) && (reciboSinMarca(x, s)||{}).f===fijo;
   const st=fixedPaymentState(s, fijo, y, m, today), identidad=reciboPagadoCon(st);
   // También el que casó por su nombre o cobrado antes (`expense`): no cuenta en Gastos, así que tiene que poder soltarse.
-  if(!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x)) return null;
+  if(!solo && (!identidad || !(st.bankTx || st.expense || st.proof && st.proof.kind==="book") || identidad!==fixedPaymentIdentity(expenseBankOf(x), x))) return null;
   const claves=reciboNoClaves(fijo.id, reciboNoIdentidad(x), x.id);
-  if(claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
+  if(!solo && claves.indexOf(fijo.id+"|"+identidad)<0) claves.push(fijo.id+"|"+identidad);
   const ym=y*12+m;
   const fixed=(s.fixed||[]).map(function(e){
-    if(e!==fijo) return e;
+    if(solo || e!==fijo) return e;
     const n=Object.assign({}, e), proofs=Object.assign({}, e.paymentProofs);
     [ym, ym+1].forEach(function(k){ if(proofs[k] && proofs[k].identity===identidad) delete proofs[k]; });
     n.paymentProofs=proofs;
@@ -4876,14 +4875,14 @@ const RECIBOS_SIN_MARCA=new WeakMap();
    apuntado más de `CUOTA_DIAS` antes de su día, recibo en pausa (el Plan no lo cuenta) o ya pagado con otro cargo que
    sigue en la lista. Enlazado a mano por él, es del recibo aunque no se parezca. «No es este recibo» lo devuelve. */
 function reciboApuntadoAMano(s, f, y, m, today, st, filas){
-  const mano=function(r){ return !!r && isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f) && filas.indexOf(r)>=0; };
   const p=st.proof, id=reciboPagadoCon(st);
-  if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId && mano(r); })||null;
-  if(st.expense || !filas.some(mano) || fixedSinCobroIn(f,y,m)) return null;
-  // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
-  if(id!=null && (fixedPaymentExpenses(s,JSON.parse(id)[1].slice(0,7)).identity.get(id)||[]).some(function(r){ return esFilaDeBanco(r) && !r.possibleDup; })) return null;
+  filas=filas.filter(function(r){ return isManualExpenseSource(r.source) && expenseBankOf(r)===accOf(f); });
+  if(p && p.kind==="expense") return filas.find(function(r){ return r.id===p.expenseId; });
+  if(!filas.length || fixedSinCobroIn(f,y,m)) return;
   const x=fixedPaymentState(s,f,y,m,today,true).expense;
-  return mano(x) && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){ return r && r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7); }) ? x : null;
+  // Con la fila del banco descartada por repetida, la única que queda es la apuntada a mano.
+  if(filas.indexOf(x)>=0 && !(recDay(x.date)<dayIn(f,m,y)-CUOTA_DIAS) && !s.expenses.some(function(r){
+    return r && !r.possibleDup && esFilaDeBanco(r) && (r.reciboId===f.id && String(r.date).slice(0,7)===String(x.date).slice(0,7) || id===fixedPaymentIdentity(expenseBankOf(r),r)); })) return x;
 }
 function recibosSinMarcaDeMes(s, ym){
   // La clave es lo que lee el presupuesto, que lo vigila su prueba (inicio-deps-ajustes): con un campo fuera, Gastos se quedaba con lo de antes.

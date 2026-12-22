@@ -43,6 +43,9 @@ test("apuntado a mano y en Recibos cuenta una vez, con la nómina retrasada y co
   assert.deepEqual(rep(s),[1000,60,440,0],"antes 1.060 en Gastos y «te faltan»");
   assert.deepEqual([cajon(s,"a1"),cajon(s,"a2"),cajon(s,"g1")],["recibo","recibo","cuenta"]);
   assert.deepEqual(rep(estado("2026-10-28T11:00:00Z",[alq("a1","2026-10-26")])),[500,0,1000,0],"sin retraso");
+  // El del mes pasado, cobrado por el banco y enlazado por él, no dice nada del de este mes.
+  const enl=estado(HOY,[fila("b0","2026-10-26",480,"INMOBILIARIA","vivienda",Object.assign(ob("b0"),{reciboId:"r1"})),alq("a2","2026-11-26")]);
+  assert.deepEqual([cajon(enl,"b0"),cajon(enl,"a2")],["recibo","recibo"]);
   const nueva=estado(HOY,[alq("a1","2026-10-26"),alq("a2","2026-11-26"),fila("n2","2026-11-24",-1500,"Nómina Empresa SL","ingreso",ob("n2"))]);
   assert.deepEqual(rep(nueva),[500,0,1000,0],"con la nómina nueva, el de este ciclo y nada más");
 });

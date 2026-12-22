@@ -151,7 +151,7 @@ function planReparto(state, o){
   const viva=function(e){ return e&&!e.possibleDup&&!e.autoGemelo&&!expenseIsTombstoned(e,delSet); };
   const sinEnlazar=repCuotasSinEnlazar(state);
   /* ---- Entra, y lo que se gastó ---- */
-  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[];
+  let entra=0, devolucion=0, traspaso=0, nominaLlego=false, gastado=0, metaGastos={}, inversion=0, otrosDia=0; const inversionIds=[], aMano={};
   // El ciclo entero, no solo su primera nómina: con varios sueldos todas van a «Entran» (21/12/2026).
   const cicloPay=P.cycle&&state.settings&&state.settings.budgetCycle?budgetPaydayOf(state,now):null;
   const cicloInc=cicloPay&&cicloPay.inc;
@@ -161,6 +161,9 @@ function planReparto(state, o){
     if(!e) return;
     const ms=dateMs(e.date), neg=Number(e.amount)<0;
     if(neg&&!nominaAntes&&ms>=desdePrevio&&ms<P.startMs&&e.amount<=-200&&viva(e)&&!CAT_NEUTRAS[e.category]&&esNomina(e,flows)) nominaAntes=true;
+    // El recibo apuntado a mano sale el día que se apuntó, como el que cobra el banco: si no, entre ese día y el suyo no estaba en ningún trozo.
+    const r=ms>=desdePrevio&&isManualExpenseSource(e.source)&&reciboSinMarca(e,state);
+    if(r) aMano["fixed_"+r.f.id+r.m]=recDay(e.date);
     if(ms<P.startMs||ms>=P.gastoEndMs||!viva(e)) return;
     if(neg){
       // «Aportación pareja» (01/12/2026): dinero que entra este mes, pero nunca la nómina ni lo que Gastos netea.
@@ -202,12 +205,10 @@ function planReparto(state, o){
   /* ---- Recibos (tu parte, sin deudas) ---- */
   let recC=0, recQ=0, nRec=0, nCuotasPag=0;
   repMesesDeCargos(P).forEach(function(mm){
-    const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m)), aMano={};
-    // El que él apuntó a mano sale el día que lo apuntó, como el que cobra el banco: si no, entre ese día y el del recibo no estaba en ningún trozo.
-    if((state.fixed||[]).length&&Array.isArray(state.expenses)) recibosSinMarcaDeMes(state,mm.y+"-"+String(mm.m).padStart(2,"0")).forEach(function(r,e){ if(isManualExpenseSource(e.source)) aMano["fixed_"+r.f.id]=recDay(e.date); });
+    const pack=planChargesMonth(state,mm.m,mm.y,repHoyDe(P,mm.y,mm.m));
     pack.pendingBills.concat(pack.paidBills).forEach(function(x){
       if(x.kind==="debt"||x.kind==="balloon"||x.kind==="transfer"||x.kind==="income"||!(x.amount>0)) return;
-      if(!repEnPeriodo(P,mm.y,mm.m,aMano[x.id]||x.day,true)) return;
+      if(!repEnPeriodo(P,mm.y,mm.m,aMano[x.id+mm.m]||x.day,true)) return;
       /* Pagado, cuenta lo que cobró el banco, como «Ya pagados» (`planChargeChanged`): sumando lo previsto, la
          hoja y la lista no casaban por los céntimos de cada recibo que cambia de cifra. */
       const c=repCts(x.amount+(planChargeChanged(x)?x.paidAmount-x.plannedBankAmount:0));
