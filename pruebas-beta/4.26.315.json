@@ -1,5 +1,5 @@
 {
   "que": "La tableta a todo el ancho: Inicio, Gastos, Plan y Cartera en dos columnas; el móvil sigue igual",
-  "e2e": ["tableta-ancho", "swipe-pestanas", "listas-render", "gastos-cajones", "cartera-inversiones"],
+  "e2e": ["tableta-ancho", "ardilla-novedades", "swipe-pestanas", "listas-render", "gastos-cajones", "cartera-inversiones"],
   "node": ["auth-disposal-fit"]
 }
