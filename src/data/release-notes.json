@@ -1,5 +1,43 @@
 [
  {
+  "v": "4.26.318",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Ingresos del banco que se pueden corregir",
+   "en": "Bank income you can now correct",
+   "ca": "Ingressos del banc que es poden corregir"
+  },
+  "items": {
+   "es": [
+    "Un ingreso que llega del banco ya se puede abrir y cambiar de categoría.",
+    "Sin cuenta, la app ya no habla de la nube ni de gastos que llegan solos, y el aviso sobre las notificaciones explica qué se envía y cuándo."
+   ],
+   "en": [
+    "Income coming from the bank can now be opened and moved to another category.",
+    "Without an account, the app no longer talks about the cloud or expenses arriving on their own, and the note about notifications explains what is sent and when."
+   ],
+   "ca": [
+    "Un ingrés que arriba del banc ja es pot obrir i canviar de categoria.",
+    "Sense compte, l’app ja no parla del núvol ni de despeses que arriben soles, i l’avís sobre les notificacions explica què s’envia i quan."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, toca un ingreso que haya llegado del banco, cambia su categoría, cierra la app y vuelve a abrirla. BIEN: sigue con la categoría elegida y el mismo importe. MAL: vuelve a la de antes, o cambia el importe.",
+    "En Gastos, abre Filtros con la sesión iniciada y baja al final. BIEN: el texto habla de los gastos guardados en la nube. MAL: dice solo que son los de este móvil."
+   ],
+   "en": [
+    "In Expenses, tap an income that came from the bank, change its category, close the app and open it again. RIGHT: it keeps the category you chose and the same amount. WRONG: it goes back to the old one, or the amount changes.",
+    "In Expenses, open Filters while signed in and scroll to the bottom. RIGHT: the text talks about expenses saved in the cloud. WRONG: it only says they are the ones on this phone."
+   ],
+   "ca": [
+    "A Despeses, toca un ingrés que hagi arribat del banc, canvia’n la categoria, tanca l’app i torna-la a obrir. BÉ: continua amb la categoria triada i el mateix import. MALAMENT: torna a la d’abans, o canvia l’import.",
+    "A Despeses, obre Filtres amb la sessió iniciada i baixa fins al final. BÉ: el text parla de les despeses desades al núvol. MALAMENT: només diu que són les d’aquest mòbil."
+   ]
+  }
+ },
+ {
   "v": "4.26.317",
   "d": "2026-12-22",
   "t": {

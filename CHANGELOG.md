@@ -1,3 +1,14 @@
+## [4.26.318] — 2026-12-22 · Candidata de beta: ingresos del banco editables y textos sin cuenta
+
+- **Por qué**: la ficha de un ingreso del banco no dejaba cambiarle la categoría; y sin cuenta la app hablaba de nube, de sincronizar y de gastos que llegan solos.
+- **Ingreso editable (`ExpenseFichaLayout`, `catsIngreso`)**: la ficha enseña las categorías de ingreso. Cambiarla no aprende reglas, no compra participaciones y aguanta la siguiente bajada y el otro móvil.
+- **Sin cuenta**: bienvenida, pastilla sin conexión, Gastos vacío y pie de Filtros (`gv5_fil_local` sin sesión, `gv5_fil_nube` con ella), en es/en/ca.
+- **Aviso previo a las notificaciones (`nc_why`, `nc_out`)**: dice que hace falta cuenta y que el texto de los avisos de pago va a ella. Antes de publicarlo se corrigió una redacción que lo callaba.
+- **Pruebas**: unitarias `ingreso-categoria` y `sin-cuenta-textos`; e2e `gastos-ficha-ingreso` y `gastos-filtros-sin-cuenta`.
+- **Prueba de la barra de abajo**: `inicio-gastos-ronda-d` mide con Inicio ya quieto (fallaba según dónde pillaba el scroll) y `botnav-esconder` entra en el paquete fijo de la vía rápida.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: solo web, sin APK nueva: `versionCode` sigue en la 73.
+
 ## [4.26.317] — 2026-12-22 · Candidata de beta: lo que sobra se puede añadir al presupuesto agotado
 
 - **Por qué**: con el límite agotado, Inicio solo decía que te habías pasado, aunque de lo cobrado quedara dinero sin destino.
