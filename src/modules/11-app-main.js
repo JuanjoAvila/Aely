@@ -329,7 +329,7 @@ function App(){
         if(!fingerSubeContenido) return;
       }
       bottomOverscroll.current=false;
-      revealNav();
+      
     }
   };
   const applyNavHideRef=useRef(applyNavHide);

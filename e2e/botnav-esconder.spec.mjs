@@ -98,6 +98,35 @@ test("al volver a subir, la barra reaparece", async ({ page }) => {
   await expect.poll(() => escondida(page), { timeout: 2_000 }).toBe(false);
 });
 
+test("360x800: escondida se queda quieta, y al subir vuelve y se puede tocar", async ({ page }) => {
+  /* Rojo de la 4.26.315 (22/12/2026): parecía que la barra no paraba de moverse. Aquí se mira de verdad:
+     ni bucle de esconder y enseñar, ni el documento desplazándose y llevándosela fuera de la pantalla. */
+  await page.setViewportSize({ width: 360, height: 800 });
+  await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
+  await page.goto("/");
+  await appLista(page);
+  const cdp = await page.context().newCDPSession(page);
+  const gastos = page.locator('.botnav-tab[data-tour="gastos"]');
+
+  await arrastrar(cdp, page, { pasos: 10 });
+  await expect.poll(() => escondida(page), { timeout: 2_000 }).toBe(true);
+  await page.waitForTimeout(900);
+  const alturas = await gastos.evaluate(async (el) => {
+    const vistas = new Set();
+    for (let i = 0; i < 60; i++) { await new Promise(requestAnimationFrame); vistas.add(Math.round(el.getBoundingClientRect().top)); }
+    return vistas.size;
+  });
+  expect(alturas, "escondida no se mueve").toBe(1);
+
+  // Subida corta, sin llegar arriba del todo: allí la barra vuelve por otro camino y taparía el fallo.
+  await arrastrar(cdp, page, { desde: 300, paso: -16, pasos: 4 });
+  await expect.poll(() => escondida(page), { timeout: 2_000 }).toBe(false);
+  expect((await alturaScroll(page)).y, "sigue a mitad de página").toBeGreaterThan(8);
+  expect(await page.evaluate(() => { scrollTo(0, 9999); return scrollY; }), "el documento no se desplaza").toBe(0);
+  await gastos.click({ timeout: 5_000 });
+  await expect(gastos).toHaveClass(/\bactive\b/);
+});
+
 test("el scroll de una página inactiva no oculta la navegación de la activa",async({page})=>{
   await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
   await page.goto("/");await appLista(page);
