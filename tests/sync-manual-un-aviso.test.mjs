@@ -13,7 +13,6 @@
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import vm from "node:vm";
 import { loadPureLogicFromFile } from "../scripts/load-pure-logic.mjs";
 
 const ctx = loadPureLogicFromFile();
@@ -30,8 +29,7 @@ t("el resumen conserva cada resultado en su propia fila y elimina duplicados", (
    de Trade Republic por Open Banking ni rastro, porque su saldo lo pone el puente del bróker y el
    resumen solo nombraba a los bancos que re-anclaban una cuenta. */
 const bal = (v) => [{ type: "CLBD", amount: String(v), currency: "EUR" }];
-const HACE = (h) => Date.now() - h * 3600000;
-const conPuente = { lastTrSync: HACE(3), accounts: [{ id: "sb", ent: "sabadell", value: 700 }, { id: "tr", ent: "trade_republic", value: 8645.66 }],
+const conPuente = { accounts: [{ id: "sb", ent: "sabadell", value: 700 }, { id: "tr", ent: "trade_republic", value: 8645.66 }],
   investments: [{ id: "i1", ent: "trade_republic", name: "ETF" }], settings: {} };
 const sab = { aspsp: "Banco de Sabadell", ok: true, accountPhases: 1, accounts: [{ uid: "s1", balanceOk: true, balances: bal(728) }] };
 const tr = { aspsp: "Trade Republic", ok: true, accountPhases: 1, accounts: [{ uid: "t1", balanceOk: true, balances: bal(8645.66) }] };
@@ -74,31 +72,6 @@ t("un banco caducado que el servidor no devuelve también sale", () => {
   assert.equal(rows[1], "⚠ " + ctx.tf("bk_notif_one", { bank: "CaixaBank" }));
 });
 
-/* DE CUÁNDO ES EL EFECTIVO DEL PUENTE (22/12/2026). «Al día · su saldo llega con el bróker» salía igual con
-   el puente recién leído que con uno que llevaba días sin leer. Desde el primer día, la fila dice la fecha. */
-const TR = "Trade Republic", filaTR = (mas, added) => filas({ ...conPuente, ...mas }, [tr], [], [], added)[0];
-t("con el puente sin leer desde hace días, la fila de TR dice de cuándo es su saldo, en los tres idiomas", () => {
-  try {
-    for (const [lang, alDia, ayer, dias] of [
-      ["es", "✓ Trade Republic al día · su saldo llega con el bróker", "✓ Trade Republic: saldo del bróker, leído ayer", "✓ Trade Republic: saldo del bróker, leído hace 12 días"],
-      ["en", "✓ Trade Republic up to date · its balance comes with the broker", "✓ Trade Republic: balance from the broker, read yesterday", "✓ Trade Republic: balance from the broker, read 12 days ago"],
-      ["ca", "✓ Trade Republic al dia · el saldo arriba amb el broker", "✓ Trade Republic: saldo del broker, llegit ahir", "✓ Trade Republic: saldo del broker, llegit fa 12 dies"]]) {
-      if (lang !== "es") vm.runInContext(`LANG.${lang}=` + fs.readFileSync(new URL(`../public/i18n/${lang}.json`, import.meta.url), "utf8"), ctx);
-      vm.runInContext("CURLANG=" + JSON.stringify(lang), ctx);
-      for (const como of [(ms) => ms, (ms) => new Date(ms).toISOString()]) {
-        assert.equal(filaTR({ lastTrSync: como(HACE(23)) }), alDia);
-        assert.equal(filaTR({ lastTrSync: como(HACE(25)) }), ayer);
-        assert.equal(filaTR({ lastTrSync: como(HACE(12 * 24 + 1)) }), dias);
-      }
-    }
-  } finally { vm.runInContext('CURLANG="es"', ctx); }
-});
-t("la fecha es la del saldo que se ve, y detrás siguen contando los movimientos nuevos", () => {
-  // El puente ha leído hoy las posiciones, pero el efectivo es el de hace cinco días.
-  const accounts = [{ id: "tr", ent: "trade_republic", value: 8645.66, saldoLeidoAt: new Date(HACE(5 * 24 + 1)).toISOString() }];
-  assert.equal(filaTR({ accounts, lastTrSync: HACE(1) }, [{ id: "x", ent: "trade_republic" }]), "✓ Trade Republic: saldo del bróker, leído hace 5 días · 1 movimiento nuevo");
-});
-
 const src = fs.readFileSync(new URL("../src/modules/11-app-main.js", import.meta.url), "utf8");
 t("el botón Actualizar ya no lanza bancos y brókers con un toast cada uno", () => {
   assert.equal(/onBankSync:function\(\)\{ return Promise\.all\(\[runBankSync\(\{manual:true\}\), runBrokerSync\(\{manual:true\}\)\]\); \}/.test(src), false);
@@ -106,26 +79,6 @@ t("el botón Actualizar ya no lanza bancos y brókers con un toast cada uno", ()
   const manual=src.slice(src.indexOf("const sincronizarAMano="),src.indexOf("const runBrokerSync="));
   assert.ok(manual.includes("setSyncReport(rows)"),"el resultado abre la hoja estructurada");
   assert.equal(manual.includes("showToast(m)"),false,"no vuelve el toast kilométrico de la captura real");
-});
-
-// Banco y bróker se leen a la vez, y aquí el banco contesta antes de que el puente traiga el efectivo.
-const pulsa = async (delBanco, delBroker) => {
-  let rows;
-  const lee = (filas, ms) => ({ collect }) => new Promise((ok) => setTimeout(() => { collect.push(...filas); ok(); }, ms));
-  await new Function("runBankSync", "runBrokerSync", "setSyncReport", "listaAvisosSync", "filasConPuenteLeido",
-    src.slice(src.indexOf("const sincronizarAMano="), src.indexOf("const runBrokerSync=")) + "return sincronizarAMano();")(
-    lee(delBanco, 0), lee(delBroker, 20), (r) => { rows = Array.from(r); }, ctx.listaAvisosSync, ctx.filasConPuenteLeido);
-  return rows;
-};
-const vieja = filaTR({ lastTrSync: HACE(12 * 24 + 1) }), alDia = filaTR(), leido = ctx.tf("v4_sync_broker_ok", { b: TR });
-const sinEfectivo = "⚠ " + ctx.tf("v4_sync_broker_sin_efectivo", { b: TR }), movs = " · 2 movimientos nuevos";
-const casos = [
-  ["el puente acaba de leer", await pulsa(["✓ Sabadell", vieja + movs], [leido]), ["✓ Sabadell", alDia + movs, leido]],
-  ["ha leído, pero sin efectivo", await pulsa([vieja], [leido, sinEfectivo]), [vieja, leido, sinEfectivo]],
-  ["no ha leído", await pulsa([vieja], ["📈 MyInvestor al día"]), [vieja, "📈 MyInvestor al día"]],
-];
-t("si el puente lee en ese mismo «Actualizar», su fila no se queda con la fecha de antes", () => {
-  for (const [que, da, espera] of casos) assert.deepEqual(da, espera, que);
 });
 
 t("showToast cancela el temporizador del aviso anterior", () => {

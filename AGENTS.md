@@ -57,8 +57,7 @@ Antes de dar una tanda por terminada, repasa que no dejas:
   ⚠ **Esto sí se pregunta antes de borrar** — puede haber trabajo sin subir de otra sesión.
 - **Un test que nadie ejecuta.** Si escribes `tests/x.test.mjs`, va a `steps` en
   `scripts/run-tests.mjs`. Si escribes `e2e/x.spec.mjs`, va a `E2E_MAP` o `CROSSCUTTING` en
-  `scripts/relevant-tests.mjs`, y además a la lista de esa versión en `pruebas-beta/` (§6): si no, no
-  corre antes de publicar en beta, solo con la suite entera. Si escribes un
+  `scripts/relevant-tests.mjs` (si no, en beta no corre al tocar la pantalla). Si escribes un
   `*.test.ts` de Deno, va a `denoTests` en el runner. Los tres los comprueba el disco y **abortan**
   si falta uno (pasó con `widget-coherente` y `ob-renombrar`: dos guardianes de bugs de dinero
   publicados sin que nadie los corriera; el verde de Actions decía que vigilaban y no vigilaban nada).
@@ -139,25 +138,8 @@ Checklist **obligatoria** (sin descuadres — feedback 2026-07-17):
      `www/` a mano.** Incidente 2026-07-25: bundle con `APP_VERSION: "dev"` → ese móvil no
      vuelve a actualizarse. `build-www.mjs` aborta si el sellado no cuaja.
    - Circuito completo y trampas: [`docs/RELEASE.md`](docs/RELEASE.md).
-6. **`pruebas-beta/<VERSION>.json`** con las pruebas asociadas al cambio, y `npm run beta:lista` para
-   comprobarla → **push a la rama `beta`**, NO a `main` (ver abajo) → cuando el usuario apruebe desde
-   su móvil, Actions → «Promote beta» lo mezcla a `main`.
-
-### A beta en menos de 10 minutos (orden de Juanjo, 22/12/2026)
-
-Manda sobre cualquier otra frase de esta guía sobre qué se prueba **antes de beta**. Solo cambia beta.
-
-- **Antes de publicar en beta corren tres cosas y ninguna más**: sintaxis y build; las pruebas
-  asociadas al cambio; y el paquete fijo de datos y dinero (`PAQUETE_FIJO` en
-  `scripts/beta-rapida.mjs`). Si algo de eso sale rojo, no se publica.
-- **Las asociadas las escribe a mano quien sube**, en `pruebas-beta/<VERSION>.json`
-  ([formato](pruebas-beta/README.md)). Sin lista, o con un nombre que no existe, el push sale rojo y dice
-  qué falta. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera.
-- **Un push rojo o cancelado no se olvida**: el siguiente corre también sus listas, porque se compara
-  con el último verde.
-- **La suite entera se lanza aparte**: Actions → «Publicar BETA» → Run workflow sobre `beta`. Nadie la espera para publicar en beta.
-- **PROD no cambia: suite ENTERA en verde sobre ese mismo SHA y su OK.** Un verde de la vía rápida no
-  cuenta (`scripts/suite-verificada.mjs`); lo vigila `tests/beta-rapida.test.mjs`.
+6. `npm run build` + `npm test` → **push a la rama `beta`**, NO a `main` (ver abajo) → cuando el
+   usuario apruebe desde su móvil, Actions → «Promote beta» lo mezcla a `main`.
 
 ### El canal `beta` no es opcional
 
@@ -226,7 +208,6 @@ Lo que el test **no** puede comprobar, y por tanto va en la checklist de quien e
 | Una pantalla o dónde se llega a ella | `README.md` (notas rápidas) y `docs/ROADMAP.md` (dónde vive cada cosa) |
 | Estructura de carpetas, scripts o tests | el árbol del `README.md` y `docs/TESTING.md` |
 | Un e2e o un módulo de `src/` nuevo | `E2E_MAP` / `CROSSCUTTING` / `CORE` en `scripts/relevant-tests.mjs` (el test aborta si falta) |
-| Cualquier cosa de la app, para subirla a beta | `pruebas-beta/<VERSION>.json` (sin ella no se publica) |
 | Arquitectura, flujo de datos, sincronizaciones | `docs/ARQUITECTURA.md` |
 | Backend, migraciones, secretos o Edge Functions | `docs/SETUP-SUPABASE.md` (y `docs/SETUP-INGEST-TOKEN.md` si es el token) |
 | Nativo Android | `docs/SETUP-ANDROID.md` |
@@ -280,7 +261,7 @@ VIEJO: **un solo push de una de ellas vuelve a subir esos datos.**
 
 ## 7. Verificar de verdad (no «debería funcionar»)
 
-- **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 22/12/2026, por orden de Juanjo, un push a `beta` corre solo sintaxis y build, el paquete fijo de datos y dinero y las pruebas que quien sube escribe en `pruebas-beta/<VERSION>.json` (§6), y publica solo si salen verdes. La suite entera se lanza aparte, a mano. Así que **un verde en `beta` no dice que lo demás funcione**: dice que no se pierden datos ni dinero y que lo tocado va; el resultado de la suite entera hay que mirarlo aparte. El mapa por carpetas (`scripts/relevant-tests.mjs`) ya no decide qué corre en un push: sirve para escribir la lista (`npm run test:relevant`), y el test `relevant-tests` sigue abortando si un spec o un módulo nuevo de `src/` queda sin apuntar. **No caza un spec mal colgado** (gastos-cajones bajo Hogar).
+- **Tests automáticos:** `npm test` (sintaxis del monolito con `vm.Script` + lógica financiera, parsers Revolut e ingest). Corre **entero** en CI de `main` y al promocionar. ⚠ Desde el 11/10/2026 el publicador de `beta` **no espera a la suite** (orden suya: de 55 min a ~5): publica tras `test:syntax` y la suite corre en paralelo en el job `tests`; un rojo ahí ya está en su móvil, así que se mira siempre. En la rama `beta`, `relevant-tests` recorta por carpetas (docs sin Chromium, ingest sin e2e, Gastos solo sus specs + transversales). Si se toca el núcleo o un workflow, corre todo igual. El mapa vive en `scripts/relevant-tests.mjs`: **un e2e nuevo sin línea ahí no corre al tocar la pantalla**, y el test `relevant-tests` aborta si el spec está huérfano. **No caza un spec mal colgado** (gastos-cajones bajo Hogar → `beta` verde sin abrir Gastos). Un verde en `beta` no pesa lo mismo que en `main`. Módulo nuevo de `src/` igual: o `CORE` o `E2E_MAP`, si no, suite entera + el test falla.
 - Sintaxis del monolito: extrae los `<script>` y pásalos por `new vm.Script(...)`. Un `node --check`
   del HTML no vale.
 - Pruébalo **en el navegador** con datos reales antes de cantar victoria. En la v3.100.0, el parser
@@ -400,8 +381,8 @@ son render puro y `npm test` no abre pantallas.
 `e2e/cartera-inversiones.spec.mjs`: siembra estado con `seedLoggedInDashboard(page, overrides)`
 (acepta overrides desde 4.7.1 — no dupliques el objeto de estado entero), navega a la pantalla
 real y asere `toHaveCount`/`toContainText` contra el DOM, no contra el código. **Y en el mismo
-commit**, una línea en `E2E_MAP` (o `CROSSCUTTING` si no es de una pantalla) y el spec en la lista
-de la versión (`pruebas-beta/`) — si no, antes de beta no corre. No hace falta migrar todo de golpe: añade cobertura de la zona que
+commit**, una línea en `E2E_MAP` (o `CROSSCUTTING` si no es de una pantalla) — si no, en beta no
+corre al tocar ese módulo. No hace falta migrar todo de golpe: añade cobertura de la zona que
 toques, así el hueco se va cerrando solo.
 
 **Estado en 4.8.0: el hueco de §8 está cerrado** (Deudas, Metas, Recibos y «Tus cuentas» tienen

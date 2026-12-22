@@ -94,7 +94,7 @@ export function createLogicSandbox(extra = {}) {
     document: {
       getElementById: () => el(),
       body: el(),
-      documentElement: { classList: { toggle: noop, contains: () => false }, setAttribute: noop },
+      documentElement: { classList: { toggle: noop }, setAttribute: noop },
       createElement: () => el(),
     },
     window: {

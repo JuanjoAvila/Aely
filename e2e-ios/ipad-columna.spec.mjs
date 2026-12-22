@@ -1,10 +1,7 @@
 import { test, expect, devices } from "@playwright/test";
 import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "../e2e/fixtures.mjs";
 
-/* Desde 720x600 px la app usa todo el ancho en dos columnas (`mc-ancho`, 22/12/2026); con menos
-   (pantalla partida, letra enorme) vive en la columna centrada de 520 px. El iPad se mira de las dos
-   formas: entero y en pantalla partida de 700.
-   Lo de la columna es del 2026-12-03. En iPad
+/* En pantalla ancha TODA la app vive en la columna centrada de 520 px (2026-12-03). En iPad
    (y en cualquier navegador de más de 520 px, también Chromium: fallo de pantalla ancha de
    siempre, no solo de Safari) se veía rota:
    - el cajón de Ajustes, aparcado con `translateX(-100%)` sobre una caja centrada, quedaba
@@ -19,7 +16,6 @@ const HOY = "2026-10-14";
 const COL = 520;
 const { defaultBrowserType, ...IPAD } = devices["iPad (gen 7)"];
 const { defaultBrowserType: _b, ...IPAD_H } = devices["iPad (gen 7) landscape"];
-const PARTIDA = { ...IPAD, viewport: { width: 700, height: 1080 } };
 
 async function arranca(page) {
   const b = estadoHeredado(HOY);
@@ -53,7 +49,6 @@ async function mide(page) {
     }
     return {
       vw: innerWidth,
-      ancho: document.documentElement.classList.contains("mc-ancho"),
       host: caja(host),
       botnav: caja(document.querySelector(".botnav")),
       aparcados: [...document.querySelectorAll(".settings-push:not(.open),.settings-slide:not(.open)")].map((e) => ({ cls: e.className, ...caja(e) })),
@@ -62,9 +57,8 @@ async function mide(page) {
   });
 }
 
-function compruebaColumna(m, donde, ancho) {
-  expect(m.ancho, donde + ": maqueta equivocada").toBe(ancho);
-  const izq = ancho ? 0 : (m.vw - COL) / 2, der = m.vw - izq;
+function compruebaColumna(m, donde) {
+  const izq = (m.vw - COL) / 2, der = izq + COL;
   for (const a of m.aparcados) {
     expect(a.r <= 0.5 || a.l >= m.vw - 0.5, donde + ": cajón cerrado asoma [" + a.l + ".." + a.r + "] " + a.cls).toBe(true);
   }
@@ -73,7 +67,6 @@ function compruebaColumna(m, donde, ancho) {
   expect(m.host.r, donde + ": la página sale de la columna por la derecha").toBeLessThanOrEqual(der + 0.5);
   expect(Math.abs(m.host.l - m.botnav.l) < 1 && Math.abs(m.host.r - m.botnav.r) < 1,
     donde + ": página [" + m.host.l + ".." + m.host.r + "] y barra [" + m.botnav.l + ".." + m.botnav.r + "] no casan").toBe(true);
-  if (ancho) expect(m.host.w, donde + ": no usa todo el ancho").toBeGreaterThanOrEqual(m.vw - 0.5);
   expect(m.texto, donde + ": sin texto visible en la página").not.toBeNull();
   expect(m.texto.l, donde + ": «" + m.texto.txt + "» empieza fuera de la columna").toBeGreaterThanOrEqual(izq - 0.5);
   expect(m.texto.encima, donde + ": «" + m.texto.txt + "» tapado por " + m.texto.encima).toBeNull();
@@ -93,13 +86,13 @@ async function ladosLimpios(page, donde) {
   expect(fuera, donde + ": Inicio asoma a los lados").toEqual([]);
 }
 
-for (const [nombre, disp, ancho] of [["vertical", IPAD, true], ["horizontal", IPAD_H, true], ["pantalla partida", PARTIDA, false]]) {
-  test.describe("iPad " + nombre + (ancho ? " · a todo el ancho" : " · columna de 520 px"), () => {
+for (const [nombre, disp] of [["vertical", IPAD], ["horizontal", IPAD_H]]) {
+  test.describe("iPad " + nombre + " · columna de 520 px", () => {
     test.use(disp);
 
-    test("pestañas: cajón fuera, página y barra casan, título sin tapar", async ({ page }) => {
+    test("pestañas: cajón fuera, página y barra en la columna, título sin tapar", async ({ page }) => {
       await arranca(page);
-      compruebaColumna(await mide(page), "Inicio", ancho);
+      compruebaColumna(await mide(page), "Inicio");
       for (const tour of ["gastos", "plan", "cartera"]) {
         await page.locator('.botnav [data-tour="' + tour + '"]').click();
         await expect(page.locator('.botnav [data-tour="' + tour + '"]')).toHaveClass(/active/);
@@ -107,7 +100,7 @@ for (const [nombre, disp, ancho] of [["vertical", IPAD, true], ["horizontal", IP
         // («plan: sin página activa», 1 de 42 en el humo con tres dispositivos a la vez).
         await page.waitForFunction(() => !!document.querySelector(".page.page-scroll-host"), null, { timeout: 10_000 });
         await page.waitForTimeout(500);
-        compruebaColumna(await mide(page), tour, ancho);
+        compruebaColumna(await mide(page), tour);
       }
     });
 
@@ -172,22 +165,21 @@ function sigueAlDedo(traza, borde, signo, donde) {
   }
 }
 
-for (const [nombre, disp] of [["iPad vertical", IPAD], ["iPad horizontal", IPAD_H], ["iPad pantalla partida", PARTIDA], ["iPhone 14 (control)", (({ defaultBrowserType, ...d }) => d)(devices["iPhone 14"])]]) {
+for (const [nombre, disp] of [["iPad vertical", IPAD], ["iPad horizontal", IPAD_H], ["iPhone 14 (control)", (({ defaultBrowserType, ...d }) => d)(devices["iPhone 14"])]]) {
   test.describe(nombre + " · gesto de Ajustes", () => {
     test.use(disp);
 
     test("abre y cierra siguiendo al dedo, sin salto", async ({ page }) => {
       await arranca(page);
       await page.waitForTimeout(600);
-      // A lo ancho Ajustes sale pegado a la izquierda; en columna, dentro de ella.
-      const vw = page.viewportSize().width, izq = vw >= 720 ? 0 : Math.max(0, (vw - COL) / 2);
+      const vw = page.viewportSize().width, izq = Math.max(0, (vw - COL) / 2);
       const aparcado = await page.evaluate((s) => document.querySelector(s).getBoundingClientRect().right, cajonSel);
       expect(aparcado, nombre + ": cajón aparcado asoma").toBeLessThanOrEqual(0.5);
       sigueAlDedo(await arrastraCajon(page, izq + 30, 200, 12, 1), "r", 1, nombre + " abrir");
       await expect(page.locator(cajonSel)).toHaveClass(/open/);
-      // Ajustes abierto: 520 px como mucho, en su sitio.
+      // Ajustes abierto: en la columna, nada fuera de ella.
       const ab = await page.evaluate((s) => { const r = document.querySelector(s).getBoundingClientRect(); return { l: r.left, r: r.right }; }, cajonSel);
-      expect(Math.abs(ab.l - izq) <= 0.5 && Math.abs(ab.r - (izq + Math.min(COL, vw))) <= 0.5, nombre + ": Ajustes abierto fuera de su sitio [" + ab.l + ".." + ab.r + "]").toBe(true);
+      expect(Math.abs(ab.l - izq) <= 0.5 && Math.abs(ab.r - (izq + Math.min(COL, vw))) <= 0.5, nombre + ": Ajustes abierto fuera de la columna [" + ab.l + ".." + ab.r + "]").toBe(true);
       sigueAlDedo(await arrastraCajon(page, izq + Math.min(COL, vw) - 40, 300, 8, -1), "l", -1, nombre + " cerrar");
       await expect(page.locator(cajonSel)).not.toHaveClass(/open/);
       const fin = await page.evaluate((s) => document.querySelector(s).getBoundingClientRect().right, cajonSel);
