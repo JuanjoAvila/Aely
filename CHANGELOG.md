@@ -10,7 +10,7 @@
 - **Pruebas**: e2e nuevos `ardilla-inicio` y `ardilla-motor`; e2e más firmes con la hora y el PC ocupado, y el reparto de CI en trozos comprobado (`ci-reparto-e2e`).
 - **Peso**: 2159 de 2188 KiB y 607 de 613 KiB con gzip, medido sellado; los topes no se tocan. Los dibujos de la ardilla son ficheros aparte (`ardilla-cuerpo.webp`, `ardilla-cola.webp`), precacheados.
 - **Descriptores de beta**: los mismos 183, sin unidades de más ni de menos. Solo cambia dónde acaba un trozo de `src/shell.html` en `deuda-ir-suave`, porque la ardilla entró en la regla del avatar, y su huella no se mueve. Cambian once huellas de la web, por cuatro sitios: Inicio (`Dashboard`), el informe del mes (`shareMonthReport`), la carga de `src/shell.html` y «Pregúntame». Lista exacta en «Integra 4.26.313» de beta-sources.
-- **Nativo**: el icono del cajón, el de los avisos y el arranque liso no viajan por actualización web: llegan con la próxima APK. Sin APK nueva en esta entrada: `versionCode` sigue en la 71.
+- **Nativo**: el icono del cajón, el de los avisos y el arranque liso no viajan por actualización web: llegan con la APK 72 (4.26.313), que se ofrece solo en el canal beta.
 
 ## [4.26.312] — 2026-12-23 · Candidata de beta: Inicio explica un total en negativo, dice si falta un saldo y lo gastado cuadra también con dinero que vuelve
 
