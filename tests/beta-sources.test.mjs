@@ -7728,6 +7728,27 @@ test("Integra 4.26.313: el registro solo corrige el final de un trozo y se mueve
     assert.ok(i>=0&&j>i,f);assert.equal(citan.length,cuantos,f);
     for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
 });
+// 4.26.315 (22/12/2026): la tableta a todo el ancho. El registro solo reancla el final del velo de la hoja, porque su ancho pasó a ser una variable;
+// vigila el mismo texto y su huella no se mueve. Cambian las pantallas que se reparten en dos columnas: ni una regla de dinero.
+const sourceAntes315=sourceAt("f99ba0b27"),sourceRama315=sourceAt("558bb0e59");
+test("Integra 4.26.315: el registro solo reancla un final y se mueven 71 alcances web, ninguno nativo ni de servidor",()=>{
+  const lee=f=>nl(sourceAntes315(f)),source=f=>nl(sourceRama315(f)),viejo=JSON.parse(lee("scripts/beta-sources.json")),registro=JSON.parse(source("scripts/beta-sources.json"));
+  const esperado=JSON.parse(JSON.stringify(viejo)),trozo=esperado["plan-velo-fundido"].web.filter(u=>u.to==="  .v4-sheet{width:100%;max-width:520px");
+  assert.equal(trozo.length,1);trozo[0].to="  .v4-sheet{width:100%;";
+  assert.deepEqual(registro,esperado,"solo cambia dónde acaba ese trozo");
+  const capa=(id,src,reg,c)=>{try{return betaRevision(id,src,[c],reg[id])[c];}catch(e){return String(e.code||e.message);}};
+  const cambian=c=>Object.keys(registro).filter(id=>capa(id,lee,viejo,c)!==capa(id,source,registro,c)),web=cambian("web");
+  assert.deepEqual(web,["inc-0810-nav-indicator","inc-0210-03-gastos-periodo","feature-0310-01-movilidad","inc-0310-gastos-sin-limite","inc-0710-gastos-mes-madrid","inc-0810-dashboard-recents-memo","bienes-completo","inicio-grafica-vuelve","splash-animado","inicio-patrimonio-flujos","recibo-cargo-en-gastos","inicio-mes-pasado-mismo-dia","limpieza-ajustes-perfil","tr-empareja-sin-preguntar","gastos-suscripciones-botones","teclado-atras-conserva","vibracion-suave-ronda-3","vuelta-sin-tiron","vibracion-ajustador","gestionar-plan-sin-ola","renombrar-y-notas-seguras","vibracion-ajustador-r2","vibracion-r3","recibos-cifra-cuadra","cartera-sin-lagazo","renombrar-sin-cobertura","vibracion-r4","vibracion-r6","gastos-dos-bancos","gastos-v5-movimientos","gastos-v5-secciones","gastos-v5-filtro","gastos-v5-subs","gastos-v5-filtros-hoja","gastos-v5-ciclos-metas-inversiones","gastos-lag-ciclos","gastos-lag-ciclos-r3","gastos-meses-letra-nombres","gastos-scroll-fluido-cifras","gastos-margen-sin-nomina","plan-recibos-v6-t1","deuda-ir-suave","plan-recibos-v6-t2","plan-recibos-t3","inicio-traspasos","plan-recibos-qa","plan-recibos-t5","plan-recibos-t6","deuda-ponle-dia","traspaso-propio-confirmado","recibo-quitar-deshacer","traspaso-ingreso-manual","recibos-zona-pulida","recibos-retoques-229","recibos-230","plan-gastos-231","plan-gastos-232","auditorias-233","dinero-234","diseno-235","remate-236","diseno-237","dinero-238","concepto-239","diseno-240","teclado-241","dinero-242","beta-243","beta-245","beta-248","beta-249"],"web: la lista exacta");
+  assert.deepEqual([...cambian("native"),...cambian("edge")],[],"nativo y servidor intactos");
+  // Vienen de estos ficheros de pantalla y de ninguno más: con ellos como estaban, vuelven las huellas de la 314.
+  const sitios=["src/modules/01-i18n.js","src/modules/02-ui-shared.js","src/modules/03-tab-dash.js","src/modules/04-tab-gastos.js","src/modules/11-app-main.js","src/modules/14-v4-screens.js","src/shell.html"],deshecho=f=>sitios.includes(f)?lee(f):source(f);
+  for(const id of web)assert.equal(capa(id,deshecho,registro,"web"),capa(id,lee,viejo,"web"),id+": se mueve por algo que no es la tableta");
+  // Los mutantes: romper Inicio o Gastos mueve la huella de quien los cita.
+  for(const [f,file] of [["Dashboard","src/modules/03-tab-dash.js"],["Expenses","src/modules/04-tab-gastos.js"]]){
+    const cabeza="\nfunction "+f+"(",i=source(file).indexOf(cabeza),j=source(file).indexOf("{\n",i),mala=source(file).slice(0,j+1)+"var roto=1;"+source(file).slice(j+1),citan=web.filter(id=>registro[id].web.some(u=>u.function===f));
+    assert.ok(i>=0&&j>i,f);assert.ok(citan.length,f);
+    for(const id of citan)assert.notEqual(capa(id,x=>x===file?mala:source(x),registro,"web"),capa(id,source,registro,"web"),id+": sin vigilar "+f);}
+});
 // 4.26.314 (22/12/2026): la carga del color del tema, la ardilla de temporada, nada pesado mientras vuela y, en Android, el arranque del color del
 // tema y el giro. Entra en el registro lo único que la raíz de la app lee de más, `mcAlPosarse`: ni una regla de dinero.
 const sourceAntes314=sourceAt("2e4e3431a"),sourceRama314=sourceAt("e85084532");

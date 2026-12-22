@@ -1362,10 +1362,15 @@ $env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --pro
 **Un verde del humo en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
 horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero con la pantalla
 visiblemente rota (Ajustes asomando y tapando títulos, la pestaña estirada a todo el ancho). Lo que
-lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: en pantalla ancha, cajón de Ajustes cerrado
-fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el primer texto de cada
-pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
+lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: cajón de Ajustes cerrado fuera de la vista, pestaña
+activa y barra con el mismo ancho (todo el iPad entero; la columna de 520 px en pantalla partida de
+700), el primer texto de cada pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
 (vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
+
+`e2e/tableta-ancho.spec.mjs` (22/12/2026, Chromium, en `CROSSCUTTING`) vigila la maqueta de tableta a
+834x1194 y 1194x834, con 390x844 de control: ancho usado, qué va en cada columna, que nada se salga de
+lado, gestos entre pestañas y Ajustes, girar con Apuntar abierto y escribiendo, y que con la letra
+enorme vuelva la columna. Qué tamaños entran: [`docs/ios/PWA.md`](ios/PWA.md) §6.
 
 `e2e-ios/velo-perfil.spec.mjs` vigila que el velo del perfil salga del pintado al cerrarse
 (`visibility:hidden`, no solo opacidad 0) tras perfil → «Ir a Ajustes» → «Volver». En la app nativa
@@ -2069,3 +2074,5 @@ La autenticación, las hojas y la entrega del sistema requieren pruebas en iOS.
 Ardilla de Inicio: `e2e/ardilla-inicio.spec.mjs` (en el mapa de `03-tab-dash.js` y `16-help-assistant.js`) mira a 360 px el círculo y los píxeles del dibujo con «reducir movimiento», no cuántas imágenes hay; el globito en es/en/ca con letra pequeña y enorme sin pisar ni mover nada, que entra una sola vez aunque Inicio se repinte, y que tocarlo lo da por visto. La voltereta y los gestos van en `e2e/ardilla-motor.spec.mjs`: el motor en una página propia y, al final, dentro de la app (de la carga a su botón, sin dos ardillas a la vez, y que no vuela con candado, en la bienvenida, con «reducir movimiento» ni si te vas a otra pestaña con ella en el aire), en el móvil y en el iPad de pie y tumbado. Si la cortina se va con ella en el aire y debajo no está su botón (candado y bienvenida; iOS, Android y web), mira en cada fotograma que no se la ve nunca más que a la palabra. El caso «con el hilo ocupado al aterrizar» bloquea el hilo principal medio segundo justo en el relevo y mira en los fotogramas pintados que la de su botón sale igual, porque ese cambio lo da el compositor (va por CDP: en WebKit se salta). Cuándo salta en la carga lo mira `e2e/splash.spec.mjs` con `Capacitor` simulado: en el iPhone, en el tercer fotograma desde que monta React y escondida hasta entonces; en Android y en la web, sin esperar a React; y la cortina empieza a irse a la vez en los tres. Esos casos pasan también en WebKit: `MC_IOS_TESTDIR=e2e npx playwright test --config=playwright.ios.config.mjs splash -g "iPhone|en Android|en la web"`. Lo que entra a la vez que ella lo mira `e2e/ardilla-novedades.spec.mjs`: en la primera apertura tras actualizar, con ella en el aire no salen «Novedades», ni entra lo que contesta la nube ni cae lo que se deja para un hueco, ni React repinta un solo componente desde que la carga empieza a irse (los apunta por el gancho de las DevTools, así que si falla dice cuáles); Inicio se ve entrar al abrirse ella; se agacha sobre la carga y no sobre Inicio, también si la carga acaba con ella recién salida (la app de iPhone), e Inicio se puede tocar mientras; y «Novedades» sale igual con «reducir movimiento», si su motor no llega, si no aterriza nunca y con candado, tras abrirlo.
 
 Y las tres a la vez, `e2e/ardilla-juntas.spec.mjs`: la primera apertura tras actualizar, en los cinco temas y con la decoración de Navidad, sin forzar ningún tiempo. Apunta cada fotograma y mira que el fondo de la carga sea siempre el del tema, que el gorro no se despegue ni en la carga ni por el aire y que «Novedades» no salga hasta que ella se ha posado; también con «reducir movimiento» y con candado.
+
+La despensa: `tests/despensa.test.mjs` prueba la cuenta (cuándo se ofrece, el céntimo justo, deshacer, dos móviles, nóminas encadenadas, meses cerrados y recibos que llegan después); con `--mutante=0` a `--mutante=25` rompe una regla y tiene que salir en rojo. `e2e/despensa.spec.mjs` abre Inicio y mira la franja, el toque, la animación y el aviso de «Deshacer».

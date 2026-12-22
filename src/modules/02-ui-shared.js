@@ -1073,6 +1073,24 @@ function mcTickHaptic(){
   const v=mcHapticTune();
   return mcFeltHaptic(v.segAmp,v.segMs);
 }
+/* ¿Maqueta de tableta? La decide `mcAncho` (shell.html) y se lee de su clase, sin repetir la cuenta:
+   así el JS y el CSS no pueden discrepar al girar, con la pantalla partida o al cambiar la letra. */
+function mcEsAncho(){ return document.documentElement.classList.contains("mc-ancho"); }
+/* Ancho que cuenta para DECIDIR un gesto de lado. En tableta la pantalla mide hasta el doble que la
+   columna de 520, y con un porcentaje del total un arrastre lento que siempre bastaba (104 px para
+   cambiar de pestaña) se volvía a su sitio. En móvil es el ancho de siempre. */
+function mcAnchoGesto(w){ return mcEsAncho()?Math.min(w,520):w; }
+function useAncho(){
+  const [ancho,setAncho]=useState(mcEsAncho);
+  useLayoutEffect(function(){
+    const mira=function(){ setAncho(mcEsAncho()); };
+    mira();
+    const mo=new MutationObserver(mira);
+    mo.observe(document.documentElement,{attributes:true, attributeFilter:["class"]});
+    return function(){ mo.disconnect(); };
+  },[]);
+  return ancho;
+}
 /* EL TIRÓN DE SECCIÓN: arriba del todo, arrastrar hacia abajo pasa a la siguiente sección.
    Nació en Plan (petición 2026-08-03: «no depender de la otra mano para tocar arriba») y Gastos v5
    lo pide IGUAL (SPEC §2.2, 20/10/2026): mismo gesto, mismas curvas, misma vibración. Por eso vive
@@ -2467,7 +2485,7 @@ function useEdgePageClose(open,onClose,on,ref,opts){
     if(!d) return;
     // Un toque para abrir categoría no ha arrastrado nada: no imponer una matriz al scroller.
     if(opts.plainScroll&&(d.axis!=="x"||d.d<=0)) return;
-    const w=(ref.current&&ref.current.clientWidth)||window.innerWidth||360;
+    const w=mcAnchoGesto((ref.current&&ref.current.clientWidth)||window.innerWidth||360);
     if(!no&&(d.d>w*.28||(d.d/Math.max(1,Date.now()-d.t)>.45&&d.d>52))){ close(); return; }
     reset();
   };
@@ -3096,7 +3114,7 @@ function aePapelera(){
 function AeQuitar(p){
   return React.createElement("button",{type:"button",className:"ae-quitar","aria-label":p.label,onClick:p.onClick}, aePapelera());
 }
-/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho, la fila sale por ese lado y se
+/* Fila que se desliza. `izq`/`der`: {label, run, tono, queda}. Pasado el 35 % del ancho (de 520 como mucho en tableta), la fila sale por ese lado y se
    ejecuta; antes, vuelve a su sitio. Sin acción en un lado, el gesto se frena (resistencia) y no hace nada. El
    transform se escribe a mano en el nodo: un setState por `pointermove` es el lag de gesto que ya se cazó (lag-gesto).
    `touch-action: pan-y`: el scroll vertical sigue siendo del navegador. Tras arrastrar, el toque no cuenta como clic. */
@@ -3135,7 +3153,7 @@ function AeSwipe(p){
       const s=fin(); if(!s||!s.h) return;
       ult.current=Date.now();
       const act=s.dx<0?p.izq:p.der;
-      if(act&&Math.abs(s.dx)>s.w*0.35){
+      if(act&&Math.abs(s.dx)>mcAnchoGesto(s.w)*0.35){
         pinta(s.dx<0?-s.w:s.w,true);
         try{ if(navigator.vibrate) navigator.vibrate(8); }catch(_){}
         setTimeout(function(){ act.run(); if(!act.queda) pinta(0,false); }, mcReduced()?0:200);
@@ -3636,6 +3654,8 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
        app no recibe toques y no aparecería). */
     let peor=null;
     const mira=function(el){
+      // Un envoltorio sin caja (`display:contents`: las columnas de tableta, en el móvil) mide 0, pero lo de dentro sí se ve.
+      if(!el.getClientRects().length&&getComputedStyle(el).display==="contents"){ for(let c=el.firstElementChild;c;c=c.nextElementSibling) mira(c); return; }
       const r=el.getBoundingClientRect();
       if(r.height<=0||y<r.top||y>r.bottom||r.right<=0||r.left>=window.innerWidth) return;
       // Un buscador también es letra: su texto de ayuda no está en `textContent` (el de Gastos, partido

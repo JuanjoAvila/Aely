@@ -1,5 +1,102 @@
 [
  {
+  "v": "4.26.316",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Lo que te sobra, a mano",
+   "en": "Your spare money, one tap away",
+   "ca": "El que et sobra, a mà"
+  },
+  "items": {
+   "es": [
+    "Si agotas el presupuesto y aún te sobra dinero este periodo, Inicio te dice cuánto y puedes añadirlo con un toque.",
+    "Lo que apartas para ahorro, metas, deudas y recibos no se toca, y al añadirlo puedes deshacerlo.",
+    "Si luego llega un recibo que necesita ese dinero, lo añadido baja solo."
+   ],
+   "en": [
+    "If you use up your budget and still have money to spare this period, Home tells you how much and lets you add it with one tap.",
+    "Money set aside for savings, goals, debts and bills stays untouched, and you can undo it when you add it.",
+    "If a bill that needs that money arrives later, the amount you added goes down by itself."
+   ],
+   "ca": [
+    "Si esgotes el pressupost i encara et sobren diners aquest període, Inici et diu quants i els pots afegir amb un toc.",
+    "El que reserves per a estalvi, objectius, deutes i rebuts no es toca, i en afegir-los ho pots desfer.",
+    "Si després arriba un rebut que necessita aquests diners, el que has afegit baixa sol."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Con el presupuesto agotado y dinero de sobra, mira la tarjeta del mes en Inicio. BIEN: debajo pone «Te he guardado…» y «Usarlos». MAL: no sale, o lo ofrece sin haber agotado el presupuesto.",
+    "Toca «Usarlos». BIEN: la ardilla lleva la bellota a la tarjeta, sube lo que puedes gastar y se lee de dónde sale. MAL: la cifra no cambia, sube dos veces o la animación se corta.",
+    "Al acabar, toca «Deshacer». BIEN: todo vuelve a como estaba y se vuelve a ofrecer. MAL: el presupuesto se queda cambiado.",
+    "Después de usarlo, mira Gastos y Plan. BIEN: el límite es el mismo que en Inicio. MAL: no coincide.",
+    "Cierra la app y ábrela, también en otro móvil con tu cuenta. BIEN: lo añadido sigue y cuenta una sola vez. MAL: se pierde o se suma dos veces."
+   ],
+   "en": [
+    "With your budget used up and money to spare, look at the month card on Home. RIGHT: below it says “I've saved you…” and “Use it”. WRONG: it does not appear, or it is offered before the budget is used up.",
+    "Tap “Use it”. RIGHT: the squirrel takes the acorn to the card, what you can spend goes up and you can read where it comes from. WRONG: the figure does not change, goes up twice or the animation is cut off.",
+    "When it ends, tap “Undo”. RIGHT: everything goes back to how it was and it is offered again. WRONG: the budget stays changed.",
+    "After using it, look at Spending and Plan. RIGHT: the limit is the same as on Home. WRONG: they differ.",
+    "Close the app and open it, also on another phone with your account. RIGHT: what you added is still there and counts once. WRONG: it is lost or added twice."
+   ],
+   "ca": [
+    "Amb el pressupost esgotat i diners de sobra, mira la targeta del mes a Inici. BÉ: a sota posa «T'he guardat…» i «Fes-los servir». MALAMENT: no surt, o ho ofereix sense haver esgotat el pressupost.",
+    "Toca «Fes-los servir». BÉ: l’esquirol porta la gla a la targeta, puja el que pots gastar i es llegeix d’on surt. MALAMENT: la xifra no canvia, puja dues vegades o l’animació es talla.",
+    "En acabar, toca «Desfer». BÉ: tot torna a com estava i es torna a oferir. MALAMENT: el pressupost es queda canviat.",
+    "Després de fer-ho servir, mira Despeses i Pla. BÉ: el límit és el mateix que a Inici. MALAMENT: no coincideix.",
+    "Tanca l’app i obre-la, també en un altre mòbil amb el teu compte. BÉ: el que has afegit continua i compta una sola vegada. MALAMENT: es perd o se suma dues vegades."
+   ]
+  }
+ },
+ {
+  "v": "4.26.315",
+  "d": "2026-12-22",
+  "t": {
+   "es": "En iPad y tabletas, a toda la pantalla",
+   "en": "Full screen on iPad and tablets",
+   "ca": "A l’iPad i a les tauletes, a tota la pantalla"
+  },
+  "items": {
+   "es": [
+    "En iPad y en tabletas, Inicio, Gastos, Plan y Cartera usan todo el ancho, en vertical y en horizontal.",
+    "En Gastos, el resumen y las categorías quedan a un lado y los movimientos al otro.",
+    "Al girar la pantalla mientras apuntas un gasto no se pierde lo que llevabas escrito.",
+    "En Gastos, al filtrar mirando un mes pasado, la lista se queda en ese mes."
+   ],
+   "en": [
+    "On iPad and tablets, Home, Spending, Plan and Portfolio use the full width, upright and sideways.",
+    "In Spending, the summary and categories sit on one side and the transactions on the other.",
+    "Turning the screen while adding an expense no longer risks losing what you had typed.",
+    "In Spending, filtering while looking at a past month keeps the list on that month."
+   ],
+   "ca": [
+    "A l’iPad i a les tauletes, Inici, Despeses, Pla i Cartera fan servir tota l’amplada, en vertical i en horitzontal.",
+    "A Despeses, el resum i les categories queden a un costat i els moviments a l’altre.",
+    "En girar la pantalla mentre apuntes una despesa no es perd el que ja havies escrit.",
+    "A Despeses, en filtrar mirant un mes passat, la llista es queda en aquell mes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre la app en el iPad y pasa por Inicio, Gastos, Plan y Cartera. BIEN: llenan la pantalla en dos columnas. MAL: sigue una columna estrecha en el centro o algo sale cortado.",
+    "Pulsa el «+», escribe un importe y gira el iPad. BIEN: la pantalla se recoloca y el importe sigue. MAL: se cierra o se borra.",
+    "Abre la app en el móvil. BIEN: todo está como siempre. MAL: algo ha cambiado de sitio."
+   ],
+   "en": [
+    "Open the app on the iPad and go through Home, Spending, Plan and Portfolio. RIGHT: they fill the screen in two columns. WRONG: there is still a narrow column in the middle or something is cut off.",
+    "Tap “+”, type an amount and turn the iPad. RIGHT: the screen rearranges and the amount is still there. WRONG: it closes or is cleared.",
+    "Open the app on your phone. RIGHT: everything is as usual. WRONG: something has moved."
+   ],
+   "ca": [
+    "Obre l’app a l’iPad i passa per Inici, Despeses, Pla i Cartera. BÉ: omplen la pantalla en dues columnes. MALAMENT: encara hi ha una columna estreta al centre o alguna cosa surt tallada.",
+    "Toca el «+», escriu un import i gira l’iPad. BÉ: la pantalla es recol·loca i l’import continua. MALAMENT: es tanca o s’esborra.",
+    "Obre l’app al mòbil. BÉ: tot és com sempre. MALAMENT: alguna cosa ha canviat de lloc."
+   ]
+  }
+ },
+ {
   "v": "4.26.314",
   "d": "2026-12-22",
   "t": {

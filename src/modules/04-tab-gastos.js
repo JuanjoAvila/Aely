@@ -405,6 +405,11 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      de la paginación, el tirón). */
   const [secc,setSecc]=useState("movs");
   const seccRef=useRef(secc); seccRef.current=secc;
+  /* EN TABLETA (`mc-ancho`) Movimientos está siempre a la derecha y la columna de la izquierda enseña
+     Categorías o Suscripciones: «movs» se trata ahí como Categorías. `secc` no se toca al girar, para
+     que al volver a la columna única se siga donde se estaba. */
+  const ancho=useAncho(), anchoRef=useRef(ancho); anchoRef.current=ancho;
+  const seccVista=ancho&&secc==="movs"?"cats":secc;
   const seccElRef=useRef({});
   /* Filtro de categoría (SPEC §4.1 y §5, tanda 3): tocar una categoría en Categorías enseña sus
      movimientos de ESE mes con una píldora que lo quita. `ym` null = el mes en curso (así no se
@@ -1535,7 +1540,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     return {
       spent:bs.spent, income:bs.income, balance:bs.balance, mode:bs.mode, against:bs.against, shown:bs.shown,
       otrosIngresos:bs.otrosIngresos, devol:bs.devol, gastado:bs.gastado,
-      budget:bs.budget, reserved:bs.reserved, remaining:bs.remaining,
+      budget:bs.budget, apartado:bs.apartado, remaining:bs.remaining,
       cycle:!!selectedPeriod.cycle,
       periodLabel:periodLabel, budgetApplies:budgetApplies
     };
@@ -1740,7 +1745,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // Con Movimientos escondido (otra sección) no se piden tandas: cargaría la lista entera por
     // detrás sin que nadie la mire.
     const el=sentinelElRef.current;
-    if(tandaEnCursoRef.current || seccRef.current!=="movs" || !el || !el.isConnected) return;
+    if(tandaEnCursoRef.current || seccRef.current!=="movs"&&!anchoRef.current || !el || !el.isConnected) return;
     const host=el.closest(".page");
     /* Arriba del todo no se pide nada: al entrar se pinta solo la primera tanda (lo que vigila el
        presupuesto de rendimiento) y «se suelta al volver arriba» (abajo) tiene que quedarse en
@@ -1759,7 +1764,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     tandaEnCursoRef.current=false;
     const raf=requestAnimationFrame(function(){ pideMasRef.current(); });
     return function(){ cancelAnimationFrame(raf); };
-  },[visible, filtered.length, secc]);
+  },[visible, filtered.length, secc, ancho]);
   /* LA LISTA SE SUELTA AL VOLVER ARRIBA (13/9, medido en su OnePlus 13 con 2.500 gastos).
      Su queja: «he bajado y subido varias veces… y de repente se ha comenzado a ralentizar».
      La paginación solo CRECÍA: cada vez que bajaba se añadían 60 filas y ninguna se iba al subir.
@@ -1996,12 +2001,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const subsMes=novelSubs.reduce(function(a,sp){ return a+(Number(sp.mensual)||0); },0);
   const cabSecc=useMemo(function(){
     let top;
-    if(secc==="cats" && !catsActual){
+    if(seccVista==="cats" && !catsActual){
       // Un mes cerrado: su total con la regla de la cifra y sin margen (no hay límite del pasado).
       const mode=monthSummary.mode, m=cifra.months[catsYm]||{sp:0,inc:0}, v=gastosValor(m,mode), es=gastosEntraSale(m);
       top={n:mode==="net"?Math.abs(v):v, favor:gxCifraOk(v)&&Math.round(v*100)<0, ym:catsYm, pre:tf("gv5_cats_pre",{period:cab.etiquetaMes(catsYm)}),
         sub:mode==="net"?tf("gv5_net_sub",{g:gxEur(es.sale),i:gxEur(es.entra)}):null};
-    } else if(secc==="cats"){
+    } else if(seccVista==="cats"){
       const per=preset==="months"?monthLong(mad.m-1):preset==="cycle"&&!cicloPas?t("g_cycle"):monthSummary.periodLabel;
       const r=gxCifraOk(monthSummary.remaining)?monthSummary.remaining:null, x=r==null?null:Math.abs(r)<1?eur(Math.abs(r)):eur0(Math.abs(r));
       // Categorías enseña siempre la cifra del presupuesto: su desglose no sigue a los filtros.
@@ -2013,9 +2018,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
       top={n:heavyOk?subsMes:null, ym:null, pre:!heavyOk?"":n?tf("gv5_subs_n",{n:n}):t("gv5_subs_none")};
     }
     // En Mi ciclo, Categorías lleva la misma fila de ciclos: enseña el desglose del ciclo elegido.
-    const meses=secc==="cats"?(cab.ciclos||cab.mesesPres):null;
-    return {top:top, line:function(){ return top; }, meses:meses, fijos:!!meses, ciclos:secc==="cats"?cab.ciclos:null};
-  },[secc,cab,cifra,catsActual,catsYm,preset,cicloPas,monthSummary,novelSubs,subsMes,heavyOk,madridDay,l10nKey]);
+    const meses=seccVista==="cats"?(cab.ciclos||cab.mesesPres):null;
+    return {top:top, line:function(){ return top; }, meses:meses, fijos:!!meses, ciclos:seccVista==="cats"?cab.ciclos:null};
+  },[seccVista,cab,cifra,catsActual,catsYm,preset,cicloPas,monthSummary,novelSubs,subsMes,heavyOk,madridDay,l10nKey]);
   /* Tocar un mes salta a su primer día. Si aún no está pintado (la lista va por tandas), se
      amplía la tanda y el salto se hace al montarse el día. El mes en curso es volver arriba. */
   const diasRef=useRef(null);
@@ -2037,7 +2042,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // La raya de lectura es el borde de la cabecera YA ENCOGIDA (con la fila de meses debajo):
     // su caja no cambia de alto al encogerse, solo se suma lo que sobresale la fila de meses.
     const pad=parseFloat(getComputedStyle(h).paddingTop)||0;
-    const raya=pad+head.offsetHeight+GX_MESES_SOBRE;
+    // En tableta la cabecera va en la otra columna: la raya es el borde de arriba.
+    const raya=anchoRef.current?pad+10:pad+head.offsetHeight+GX_MESES_SOBRE;
     /* La distancia en px del BODY, que es en lo que va `scrollTop`: con la letra «Normal» (o
        «Grande»…) el body lleva `zoom` y `getBoundingClientRect` mide en px de pantalla. Sin
        dividir, el salto se quedaba corto un 8 % y el afinado convergía unos px por ENCIMA del día
@@ -2111,6 +2117,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     saltoRef.current=first;
     setVisible(function(v){ return Math.max(v, first.i+CONFIG.PAGE_SIZE); });
   },[]);
+  // En tableta, filtrar con un mes pasado elegido dejaba la lista en el mes en curso y la cifra de al lado en el otro.
+  useEffect(function(){ if(anchoRef.current && mesSelRef.current && !catFilRef.current) irAMes(mesSelRef.current); },[sel,bankSel,bucketSel,q]);
   /* Cambiar de sección vuelve arriba del todo (SPEC §2.2) y vibra UN toque, el mismo del cambio
      de segmento de Plan (mcTickHaptic: respeta el «sin vibración» y no repite si el tirón ya ha
      sonado). Con el tirón ya se está arriba: no hay nada que mover. */
@@ -2118,10 +2126,12 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const irASecc=useCallback(function(id){
     if(id===seccRef.current) return;
     mcTickHaptic();
+    // En tableta solo cambia la columna de la izquierda: la lista se queda como y donde está.
+    if(anchoRef.current){ setSecc(id); return; }
     const h=hostDe(); if(h && h.scrollTop>0) h.scrollTo({top:0, behavior:"auto"});
     setSecc(id); setCatFil(null);
   },[]);
-  useTironSeccion(rootRef,{activo:true, seg:secc, orden:GX_SECC,
+  useTironSeccion(rootRef,{activo:!ancho, seg:secc, orden:GX_SECC,
     // El asa de ordenar, el buscador, los meses y el rango se quedan el dedo (`stopSwipe`).
     ignora:"[data-noswipe]",
     capa:function(id){ return seccElRef.current[id]; },
@@ -2136,12 +2146,16 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     setSel([]); setCatFil({id:id, sub:sub, ym:mesSelRef.current}); setSecc("movs");
   },[]);
   const quitaCatFil=useCallback(function(){ setCatFil(null); },[]);
+  // En tableta el desglose sigue a la vista con su filtro puesto: tocar otra vez la misma lo suelta, como la categoría.
+  const filtraSub=function(id,sub){ if(ancho && catFil && catFil.id===id && catFil.sub===sub) quitaCatFil(); else filtraCat(id,sub); };
   /* La fila de meses de Categorías y del filtro (fija, SPEC §2.1) CAMBIA el mes enseñado en vez de
      saltar en la lista; con filtro, la categoría se mantiene. El mes en curso se guarda como null. */
   const eligeMes=useCallback(function(ym){
     const v=ym===madridYmdParts(Date.now()).ym?null:ym;
     setMesSel(v);
     setCatFil(function(c){ return c&&c.ym!==v?{id:c.id, sub:c.sub, ym:v}:c; });
+    // En tableta la lista de todos los meses está al lado: va al mes elegido.
+    if(anchoRef.current && !catFilRef.current){ irAMes(ym); return; }
     const h=hostDe(); if(h && h.scrollTop>0) h.scrollTo({top:0, behavior:"auto"});
   },[]);
   /* La fila de ciclos CAMBIA el ciclo enseñado (lista, cifra y desglose a la vez); con filtro de
@@ -2153,7 +2167,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        mes te lleva al principio del todo y se quita»). Arriba del todo la cabecera se despliega y
        la fila se esconde. El ciclo en curso sí vuelve arriba, como el mes en curso en Meses. La
        lista del ciclo nuevo aún no está pintada: el salto lo hace el efecto de abajo al montarse. */
-    if(seccRef.current==="movs" && !catFilRef.current){
+    if(seccRef.current==="movs" && !catFilRef.current && !anchoRef.current){
       saltoRef.current={ciclo:ms};
       if(ms===cicloSelRef.current) resuelveSaltoCiclo();
       setCicloSel(ms);
@@ -2230,7 +2244,7 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const nPeriod=preset!==presetDef?1:0;
   const nFilters=nCatSel+nBankSel+bucketSel.length+nPeriod;
   const filterParts=[];
-  if(nPeriod) filterParts.push(monthSummary.periodLabel);
+  if(nPeriod) filterParts.push(ancho&&preset==="months"&&mesSel?cab.etiquetaMes(mesSel):monthSummary.periodLabel);
   if(bucketSel.length===1) filterParts.push(t("g_bk_"+bucketSel[0]));
   else if(bucketSel.length>1) filterParts.push(bucketSel.length+" "+t("g_bk_title").toLowerCase());
   if(nCatSel===1) filterParts.push(filterSelLabel(sel[0], state.debts));
@@ -2283,9 +2297,13 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   /* Las tres secciones viven montadas y solo se enseña una, escondidas como los segmentos de Plan
      (`content-visibility:hidden`, ver el porqué largo en PlanTab): volver a Movimientos no vuelve a
      montar cientos de filas, y el tirón mueve la capa activa como allí. */
+  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
+  const vacia=!(state.expenses||[]).length;
+  // En tableta y sin un gasto no hay dos zonas: solo el aviso, sin una lista de categorías a cero al lado.
+  const seVe=function(id){ return ancho&&(id==="movs"||vacia)?id==="movs":seccVista===id; };
   const capa=function(id,hijo){
     return React.createElement("div",{key:id,className:"gx-secc","data-gx-secc":id,ref:function(el){ seccElRef.current[id]=el; },
-      role:"tabpanel","aria-label":t(GX_SECC_TXT[id]),style:secc===id?null:GX_OCULTO,"aria-hidden":secc!==id}, hijo);
+      role:"tabpanel","aria-label":t(GX_SECC_TXT[id]),style:seVe(id)?null:GX_OCULTO,"aria-hidden":!seVe(id)}, hijo);
   };
   /* SUBCATEGORÍAS EN CATEGORÍAS (#817, mockup 2). Solo las principales con alguna sub puesta en el
      periodo: tocar su fila despliega el desglose (barra apilada + filas) en vez de filtrar; cada fila
@@ -2295,7 +2313,15 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
   const [catAbierta,setCatAbierta]=useState(null);
   const [catalogo,setCatalogo]=useState(false);
   const catsMax=catBreakdown.reduce(function(m,r){ return Math.max(m,r.spent); },0);
-  const cabVista=secc==="movs"?cab:cabSecc;
+  /* En tableta la cabecera no sigue al día que pasa por la lista (están en columnas distintas): con un
+     filtro, su cifra; sin él, la de Categorías o Suscripciones. */
+  const cabAncho=function(){
+    if(seccVista==="subs" || !(catFil||cifraFil)) return cabSecc;
+    const d=!catFil&&!catsActual&&mesesLista.first[catsYm], top=d?cab.line(d.k,catsYm):cab.top;
+    const meses=cab.ciclos||cab.mesesPres;
+    return Object.assign({},cab,{top:top, line:function(){ return top; }, meses:meses, fijos:!!meses});
+  };
+  const cabVista=ancho?cabAncho():secc==="movs"?cab:cabSecc;
   /* La píldora del filtro (SPEC §4.1) y, a su lado, el chip del LÍMITE de esa categoría: la otra
      entrada a la misma hoja que la pulsación larga. Con límite y en el periodo en que manda (mes en
      curso o Mi ciclo) dice lo que queda, con la cifra de su fila en Categorías: el filtro la suma
@@ -2314,13 +2340,68 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
      al empezar un ciclo hay tres gastos, no hay scroll y no habría forma de ir a un ciclo pasado
      (ver `.gx-root.gx-ciclos-al-bajar` en shell.html). */
   const ciclosAlBajar=!!(cabVista.ciclos && !cabVista.fijos);
-  // Ni un gasto todavía (cuenta recién estrenada): sin cifra, sin buscador ni filtros, que no tienen nada que buscar.
-  const vacia=!(state.expenses||[]).length;
-  return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
+  return React.createElement("div",{className:"v4-screen gx-root"+(ciclosAlBajar?" gx-ciclos-al-bajar":"")+(vacia?" gx-sin-gastos":""),ref:rootRef,"data-periodo":preset,"data-secc":secc,"data-edge-capture":"1"},
+    // La columna de la izquierda en tableta; en el móvil el envoltorio no pinta caja (`display:contents`).
+    React.createElement("div",{className:"gx-izq"},
     React.createElement(GastosCabecera,{rootRef:rootRef, cab:cabVista, meses:cabVista.meses, fijos:cabVista.fijos,
       onMes:cabVista.ciclos?eligeCiclo:cabVista.fijos?eligeMes:irAMes, mesesAria:cabVista.ciclos?"gv5_ciclos":"gv5_meses", stopSwipe:stopSwipe, diasRef:diasRef, saltoForzadoRef:saltoForzadoRef,
-      secc:secc, onSecc:irASecc, nSubs:novelSubs.length, vacia:vacia,
+      ancho:ancho, secc:seccVista, onSecc:irASecc, nSubs:novelSubs.length, vacia:vacia,
       onInfo:secc==="subs"&&heavyOk?abreSubInfo:null}),
+    /* CATEGORÍAS (SPEC §5): el desglose que antes iba encima de la lista. Sin barra del presupuesto
+       arriba (el dueño, 26/10/2026: «quítala, no me gusta»): la cifra y la línea de estado de la
+       cabecera ya dicen cuánto queda o cuánto te has pasado.
+       Tocar una categoría filtra Movimientos por ella; mantenerla pulsada abre su límite (la otra
+       puerta es el chip junto a la píldora del filtro). Ya no se pliega: el
+       «es too much» de su pareja (10/9) era porque tapaba la lista, y aquí ya no tapa nada. */
+    capa("cats", React.createElement("div",{className:"gx-cats","data-testid":"gastos-cats"},
+      // Sin la pista no se adivina que tocar filtra y que mantener pulsado pone el límite.
+      catBreakdown.length===0
+        ? React.createElement("div",{className:"empty"},t("gv5_cats_vacio"))
+        : React.createElement("div",{className:"gx-cats-lista"},catBreakdown.map(function(row){
+            const cat=catOf(row.id);
+            const lim=row.limit;
+            const pct=lim>0?Math.min(100, row.spent/lim*100):0;
+            const subsRow=subsCats[row.id], abierta=!!subsRow&&catAbierta===row.id;
+            const pulsa=catPulsa(row.id);
+            // En tableta la lista filtrada está al lado: la fila que manda va marcada y tocarla otra vez la suelta.
+            const filtrada=ancho&&!!catFil&&catFil.id===row.id;
+            if(filtrada) pulsa.onClick=function(){ if(Date.now()<largaHechaRef.current) return; quitaCatFil(); };
+            if(subsRow) pulsa.onClick=function(){ if(Date.now()<largaHechaRef.current) return; setCatAbierta(function(a){ return a===row.id?null:row.id; }); };
+            const fila=React.createElement("button",Object.assign({key:"f",type:"button",className:"v4-gastos-cat gx-cat"+(filtrada?" sel":""),
+                "data-cat":row.id,"aria-pressed":ancho&&!subsRow?filtrada:undefined,"aria-expanded":subsRow?abierta:undefined},pulsa),
+              React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(cat.color||"#6CC688")+"22",color:cat.color}},cat.icon||""),
+              React.createElement("span",{className:"gx-cat-txt"},
+                React.createElement("span",{className:"v4-gastos-cat-row"},
+                  React.createElement("span",{className:"v4-gastos-cat-name"}, catName(row.id)),
+                  React.createElement("span",{className:"v4-gastos-cat-amt num"}, eur(row.spent))),
+                lim>0
+                  ? React.createElement(React.Fragment,null,
+                      React.createElement("span",{className:"v4-gastos-cat-hint"}, tf("v4_gastos_cat_limit",{x:eur0(lim)})),
+                      React.createElement("span",{className:"bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":lim,"aria-valuenow":row.spent},
+                        React.createElement("i",{style:{width:pct+"%",background:cat.color||"var(--mint)"}})))
+                  // Sin límite, la barra es relativa a la categoría que más lleva: solo compara.
+                  : React.createElement("span",{className:"gx-cat-rel","aria-hidden":true},
+                      React.createElement("i",{style:{width:(catsMax>0?row.spent/catsMax*100:0)+"%",background:cat.color||"var(--mint)"}}))));
+            if(!subsRow) return React.createElement(React.Fragment,{key:row.id},fila);
+            return React.createElement(React.Fragment,{key:row.id},fila,
+              React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraSub}));
+          })),
+      // #860: el catálogo entero, también las que no tienen gasto en el periodo.
+      React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
+        onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
+    /* SUSCRIPCIONES (SPEC §6): bandeja de las que piden decisión (activas, sin pasar a Recibos, sin
+       descartar ni dar de baja), una tarjeta por cada una y su ficha al tocarla. Vacía, lo dice en
+       vez de dejar la sección en blanco. Mientras la detección no ha corrido (`heavyOk`, se
+       difiere a propósito) no se afirma nada. */
+    capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
+      !heavyOk ? null
+      : novelSubs.length
+        ? React.createElement("div",{className:"gx-subs-lista"},
+            novelSubs.map(function(sp){ return React.createElement(GxSubTarjeta,{key:sp.key,sp:sp,vuelve:!!subsBaja&&subsBaja[sp.key]!=null,onOpen:abreSub,l10n:l10nKey}); }))
+        : React.createElement("div",{className:"gx-vacio"},
+            React.createElement("div",{className:"gx-vacio-ic","aria-hidden":true},"✓"),
+            React.createElement("div",{className:"gx-vacio-t serif"},t("gv5_subs_ok_t")),
+            React.createElement("div",{className:"gx-vacio-d"},t("gv5_subs_ok_d")))))),
     capa("movs", React.createElement(React.Fragment,null,
       !vacia && React.createElement("div",{className:"filters"},
         // Filtros vive PEGADO al buscador (2026-08-05): los dos acotan la misma lista de abajo,
@@ -2370,58 +2451,6 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
        debajo para llegar a la cabecera (lo resuelve la raya de `GastosCabecera` al final de la
        lista). Ese hueco, con el borde de la última tarjeta asomando bajo la cabecera, era el
        «sigue habiendo esto al final» (25/10/2026). */
-    /* CATEGORÍAS (SPEC §5): el desglose que antes iba encima de la lista. Sin barra del presupuesto
-       arriba (el dueño, 26/10/2026: «quítala, no me gusta»): la cifra y la línea de estado de la
-       cabecera ya dicen cuánto queda o cuánto te has pasado.
-       Tocar una categoría filtra Movimientos por ella; mantenerla pulsada abre su límite (la otra
-       puerta es el chip junto a la píldora del filtro). Ya no se pliega: el
-       «es too much» de su pareja (10/9) era porque tapaba la lista, y aquí ya no tapa nada. */
-    capa("cats", React.createElement("div",{className:"gx-cats","data-testid":"gastos-cats"},
-      // Sin la pista no se adivina que tocar filtra y que mantener pulsado pone el límite.
-      catBreakdown.length===0
-        ? React.createElement("div",{className:"empty"},t("gv5_cats_vacio"))
-        : React.createElement("div",{className:"gx-cats-lista"},catBreakdown.map(function(row){
-            const cat=catOf(row.id);
-            const lim=row.limit;
-            const pct=lim>0?Math.min(100, row.spent/lim*100):0;
-            const subsRow=subsCats[row.id], abierta=!!subsRow&&catAbierta===row.id;
-            const pulsa=catPulsa(row.id);
-            if(subsRow) pulsa.onClick=function(){ if(Date.now()<largaHechaRef.current) return; setCatAbierta(function(a){ return a===row.id?null:row.id; }); };
-            const fila=React.createElement("button",Object.assign({key:"f",type:"button",className:"v4-gastos-cat gx-cat",
-                "data-cat":row.id,"aria-expanded":subsRow?abierta:undefined},pulsa),
-              React.createElement("span",{className:"gx-cat-ic","aria-hidden":true,style:{background:(cat.color||"#6CC688")+"22",color:cat.color}},cat.icon||""),
-              React.createElement("span",{className:"gx-cat-txt"},
-                React.createElement("span",{className:"v4-gastos-cat-row"},
-                  React.createElement("span",{className:"v4-gastos-cat-name"}, catName(row.id)),
-                  React.createElement("span",{className:"v4-gastos-cat-amt num"}, eur(row.spent))),
-                lim>0
-                  ? React.createElement(React.Fragment,null,
-                      React.createElement("span",{className:"v4-gastos-cat-hint"}, tf("v4_gastos_cat_limit",{x:eur0(lim)})),
-                      React.createElement("span",{className:"bar",role:"progressbar","aria-valuemin":0,"aria-valuemax":lim,"aria-valuenow":row.spent},
-                        React.createElement("i",{style:{width:pct+"%",background:cat.color||"var(--mint)"}})))
-                  // Sin límite, la barra es relativa a la categoría que más lleva: solo compara.
-                  : React.createElement("span",{className:"gx-cat-rel","aria-hidden":true},
-                      React.createElement("i",{style:{width:(catsMax>0?row.spent/catsMax*100:0)+"%",background:cat.color||"var(--mint)"}}))));
-            if(!subsRow) return React.createElement(React.Fragment,{key:row.id},fila);
-            return React.createElement(React.Fragment,{key:row.id},fila,
-              React.createElement(GxCatSubs,{id:row.id,color:cat.color||"#6CC688",subs:subsRow,abierta:abierta,onFiltra:filtraCat}));
-          })),
-      // #860: el catálogo entero, también las que no tienen gasto en el periodo.
-      React.createElement("button",{type:"button",className:"gx-cats-todas","data-testid":"gastos-cats-todas",
-        onClick:function(){ setCatalogo(true); }},t("f_cat_all_title")+" ›"))),
-    /* SUSCRIPCIONES (SPEC §6): bandeja de las que piden decisión (activas, sin pasar a Recibos, sin
-       descartar ni dar de baja), una tarjeta por cada una y su ficha al tocarla. Vacía, lo dice en
-       vez de dejar la sección en blanco. Mientras la detección no ha corrido (`heavyOk`, se
-       difiere a propósito) no se afirma nada. */
-    capa("subs", React.createElement("div",{className:"gx-subs","data-testid":"gastos-subs"},
-      !heavyOk ? null
-      : novelSubs.length
-        ? React.createElement("div",{className:"gx-subs-lista"},
-            novelSubs.map(function(sp){ return React.createElement(GxSubTarjeta,{key:sp.key,sp:sp,vuelve:!!subsBaja&&subsBaja[sp.key]!=null,onOpen:abreSub,l10n:l10nKey}); }))
-        : React.createElement("div",{className:"gx-vacio"},
-            React.createElement("div",{className:"gx-vacio-ic","aria-hidden":true},"✓"),
-            React.createElement("div",{className:"gx-vacio-t serif"},t("gv5_subs_ok_t")),
-            React.createElement("div",{className:"gx-vacio-d"},t("gv5_subs_ok_d"))))),
     React.createElement(GxSubFicha,{f:subFicha, onClose:cierraSub, onRecibos:subARecibos, onBaja:subBaja, onNo:subNo}),
     React.createElement(GxSubInfo,{open:subInfo, onClose:cierraSubInfo}),
     React.createElement(GxCatalogo,{open:catalogo, onClose:function(){ setCatalogo(false); }, onFiltra:filtraCat}),
@@ -2781,12 +2810,13 @@ function gxRayaExtra(compact, conMeses, fijos){ return !compact||fijos?0:conMese
    `opacity` sobre una caja de alto fijo: bajar no recoloca nada de la lista. El scroll se lee en
    un `requestAnimationFrame` y el día se busca por bisección entre los encabezados ya pintados,
    así cada frame cuesta unas pocas lecturas aunque haya meses enteros cargados. */
-function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, secc, onSecc, nSubs, onInfo, vacia}){
+function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe, diasRef, saltoForzadoRef, ancho, secc, onSecc, nSubs, onInfo, vacia}){
   const [vista,setVista]=useState({k:null, ym:null, compact:false});
   const headRef=useRef(null), mesesRef=useRef(null), calcRef=useRef(null);
   // El cálculo vive en un efecto montado una vez: lee si hay meses por ref, no por cierre viejo.
   const conMesesRef=useRef(!!meses); conMesesRef.current=!!meses;
   const fijosRef=useRef(!!fijos); fijosRef.current=!!fijos;
+  const anchoRef=useRef(!!ancho); anchoRef.current=!!ancho;
   useEffect(function(){
     const root=rootRef.current, host=root&&root.closest?root.closest(".page"):null;
     if(!host) return undefined;
@@ -2794,6 +2824,8 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
     const calc=function(){
       raf=0;
       const head=headRef.current; if(!head) return;
+      // En tableta la cabecera está al lado de la lista: ni se encoge ni sigue al día.
+      if(anchoRef.current){ setVista(function(v){ return v.k==null&&!v.compact?v:{k:null, ym:null, compact:false}; }); return; }
       const compact=host.scrollTop>40;
       let els=diasRef.current;
       if(!els) els=diasRef.current=Array.prototype.slice.call(root.querySelectorAll("[data-gx-day]"));
@@ -2834,7 +2866,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
     return function(){ host.removeEventListener("scroll",calcRef.current); if(raf) cancelAnimationFrame(raf); };
   },[]);
   // Datos nuevos (un filtro, un gasto que entra): el día de debajo puede ser otro.
-  useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab]);
+  useEffect(function(){ if(calcRef.current) calcRef.current(); },[cab,ancho]);
   const line=vista.k==null?cab.top:cab.line(vista.k, vista.ym);
   const ymSel=line.ym||(cab.top&&cab.top.ym);
   /* La pastilla del mes activo se DESLIZA (referencia del dueño, 20/10): una sola capa que se
@@ -2874,7 +2906,7 @@ function GastosCabecera({rootRef, cab, meses, fijos, onMes, mesesAria, stopSwipe
       "data-gx-vista":vista.k==null?"":vista.k+"|"+vista.ym},
     React.createElement("div",{className:"gx-titulo"},
       React.createElement("h1",{className:"v4-title serif"}, t("v4_gastos_title")),
-      !vacia && React.createElement(GxSecciones,{secc:secc, onSecc:onSecc, nSubs:nSubs})),
+      !vacia && React.createElement(GxSecciones,{ancho:ancho, secc:secc, onSecc:onSecc, nSubs:nSubs})),
     /* Sin un solo gasto, solo el título: «0,00 €» en grande y «700 € por debajo» celebraban no
        haber empezado, y los iconos de sección llevaban a pantallas vacías (app vacía, 08/12/2026). */
     !vacia && React.createElement(GxCifra,{n:line.n, favor:!!line.favor}),
@@ -2907,9 +2939,10 @@ const GX_SECC_ICO={
   cats:["M6 20v-6M12 20V4M18 20v-10"],
   subs:["M3.5 12a8.5 8.5 0 1 0 2.5-6","M3 3v4h4","M12 8v4l3 2"]
 };
-function GxSecciones({secc, onSecc, nSubs}){
+function GxSecciones({ancho, secc, onSecc, nSubs}){
   return React.createElement("div",{className:"gx-secciones",role:"tablist","aria-label":t("gv5_secciones")},
     GX_SECC.map(function(id){
+      if(ancho&&id==="movs") return null;   // siempre a la vista, a la derecha
       const on=secc===id, globo=id==="subs"&&nSubs>0;
       return React.createElement("button",{key:id,type:"button",role:"tab","aria-selected":on,"data-gx-tab":id,
           className:"gx-sec"+(on?" on":""),"aria-label":t(GX_SECC_TXT[id])+(globo?" · "+tf("gv5_subs_globo",{n:nSubs}):""),
@@ -3186,7 +3219,7 @@ function gxReorden(lista, op){
     let arriba=hr.top, abajo=hr.bottom;
     // Lo visible de verdad: bajo la cabecera fija de Gastos y encima de la barra de abajo.
     const cab=host.querySelector(".gx-head");
-    if(cab){ const r=cab.getBoundingClientRect(); if(r.bottom>arriba&&r.bottom<hr.top+hr.height/2) arriba=r.bottom; }
+    if(cab&&!mcEsAncho()){ const r=cab.getBoundingClientRect(); if(r.bottom>arriba&&r.bottom<hr.top+hr.height/2) arriba=r.bottom; }
     const nav=document.querySelector(".botnav");
     if(nav){ const r=nav.getBoundingClientRect(); if(r.height>0&&r.top<abajo&&r.top>hr.top+hr.height/2) abajo=r.top; }
     const R=filas.map(function(el){
@@ -3914,7 +3947,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño
    («que se deje como estaba antes, que ya la zona de metas me va molando muchísimo más»): el ahorro se lleva en Metas.
    `state.ahorroMes` se queda guardado (no se borra un dato suyo), pero ya no lo lee nadie. */
-function BudgetSheet({open, budget, reserved, onClose, onSave}){
+function BudgetSheet({open, budget, apartado, despensa, onClose, onSave}){
   const [b,setB]=useState(budget||700);
   /* Al abrir, la cifra vuelve a la guardada ANTES del primer pintado: la hoja no se desmonta al cerrarse, y reiniciarla
      en un efecto pintaba un instante la de la vez anterior (el parpadeo). */
@@ -3928,6 +3961,7 @@ function BudgetSheet({open, budget, reserved, onClose, onSave}){
     closeEase:"cubic-bezier(.22,1,.36,1)",snapEase:"cubic-bezier(.22,1,.36,1)"});
   useBackClose(!!open, swipe.close);
   if(!open) return null;
+  const nota=function(id,txt){ return React.createElement("p",{className:"hint","data-testid":"budget-sheet-"+id,style:{margin:"14px 0 0",textAlign:"center"}},txt); };
   return ReactDOM.createPortal(
     React.createElement("div",{className:"v4-sheet-back",onClick:swipe.close},
       React.createElement("div",Object.assign({className:"v4-sheet v4-budget-sheet",ref:swipe.sheetRef,onClick:function(e){ e.stopPropagation(); }}, swipe.sheetTouch),
@@ -3941,8 +3975,8 @@ function BudgetSheet({open, budget, reserved, onClose, onSave}){
         ),
         /* Lo apartado para metas y deudas baja el límite de Inicio y Gastos. Sin decirlo aquí, subir a
            1.600 € seguía pintando «límite 1.310 €» y parecía que no se había guardado (#1109, 20/12/2026). */
-        reserved>0&&React.createElement("p",{className:"hint","data-testid":"budget-sheet-reserved",style:{margin:"14px 0 0",textAlign:"center"}},
-          tf("v4_budget_sheet_res",{r:eur0(reserved),x:eur0(Math.max(0,b-reserved))})),
+        apartado>0&&nota("reserved",tf("v4_budget_sheet_res",{r:eur0(apartado),x:eur0(Math.max(0,b-apartado))})),
+        despensa>0&&nota("despensa",tf("v4_budget_sheet_desp",{d:cycleMoney(despensa),x:cycleMoney(Math.max(0,b-apartado+despensa))})),
         React.createElement("button",{className:"v4-cta",style:{marginTop:18},onClick:function(){ onSave(b); swipe.close(); }}, t("save"))
       )
     ), document.body);

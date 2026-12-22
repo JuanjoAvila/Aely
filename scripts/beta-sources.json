@@ -57753,6 +57753,14 @@
       },
       {
         "file": "src/modules/02-ui-shared.js",
+        "function": "useAncho"
+      },
+      {
+        "file": "src/modules/02-ui-shared.js",
+        "function": "mcEsAncho"
+      },
+      {
+        "file": "src/modules/02-ui-shared.js",
         "function": "mcReduced"
       },
       {
@@ -203834,7 +203842,7 @@
       {
         "file": "src/shell.html",
         "from": "  .v4-sheet-back{position:fixed;inset:0;z-index:80;",
-        "to": "  .v4-sheet{width:100%;max-width:520px"
+        "to": "  .v4-sheet{width:100%;"
       },
       {
         "file": "src/shell.html",
