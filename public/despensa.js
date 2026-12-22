@@ -242,7 +242,8 @@ function Despensa({state, set, agotado, hoy}){
     var copia=card.cloneNode(true), capa=null, anims=[], reloj=0, viva=true;
     var piezas=copia.querySelectorAll("*"); for(var i=0;i<piezas.length;i++) piezas[i].style.animation="none";
     copia.setAttribute("aria-hidden","true"); copia.setAttribute("data-despensa","copia");
-    copia.style.cssText="position:absolute;pointer-events:none;box-sizing:border-box;left:"+rc.x+"px;top:"+rc.y+"px;width:"+rc.w+"px";
+    // Con `cssText` se pierde el estilo que la tarjeta lleva puesto (03-tab-dash): sin repetirlo volvía el relleno de `.v4-card`.
+    copia.style.cssText="padding:0;overflow:hidden;position:absolute;pointer-events:none;box-sizing:border-box;left:"+rc.x+"px;top:"+rc.y+"px;width:"+rc.w+"px";
     var fr=uno(copia,".desp-franja"), quieto=quieta()||!ard.firstChild;
     sec.appendChild(copia);
 

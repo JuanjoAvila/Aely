@@ -162,6 +162,23 @@ test("Con «reducir movimiento» la tarjeta no se mueve ni cuenta, y el aviso es
   expect(v.cifras.length).toBeLessThanOrEqual(2);
 });
 
+// La copia que se mueve tapa a la tarjeta: si no mide lo mismo, al tocar todo pega un salto hacia dentro y pisa «Próximos cargos».
+for (const [w, h] of [[360, 800], [834, 1194], [1194, 834]]) test(`Al tocar, la tarjeta no salta de sitio (${w}x${h})`, async ({ page }) => {
+  await page.setViewportSize({ width: w, height: h });
+  await abre(page, cartera(910));
+  await expect(franja(page).locator(".ard-cuerpo")).toBeAttached();
+  const [antes, alTocar] = await page.evaluate(async () => {
+    const s = document.querySelector(".page-live .v42-cycle-section");
+    const mide = (c) => ["", ".v42-cycle-ring", ".desp-franja", ".desp-franja .btn"].map((q) => { const b = (q ? c.querySelector(q) : c).getBoundingClientRect(); return [b.left, b.top, b.width, b.height].map(Math.round); });
+    const antes = mide(s.querySelector(".desp"));
+    s.querySelector(".desp-franja .btn").click();
+    while (!s.querySelector("[data-despensa=figura]")) await new Promise(requestAnimationFrame);
+    return [antes, mide(s.querySelector("[data-despensa=copia]"))];
+  });
+  // Un píxel de margen: el botón se hunde al tocarlo.
+  alTocar.forEach((caja, i) => caja.forEach((v, j) => expect(Math.abs(v - antes[i][j]), `caja ${i}, lado ${j}`).toBeLessThanOrEqual(i === 3 ? 3 : 1)));
+});
+
 test("Si la animación falla, el dinero se guarda igual", async ({ page }) => {
   await abre(page, cartera(910));
   await expect(franja(page)).toBeVisible();
@@ -169,6 +186,9 @@ test("Si la animación falla, el dinero se guarda igual", async ({ page }) => {
   await usar(page).tap();
   await expect(cifra(page)).toHaveText(/^20\s€$/);
   await expect(aviso(page)).toBeVisible();
+  /* Aquí el aviso sale sin esperar a la animación, antes de los 400 ms con que App junta lo que escribe. Lo que no puede pasar es
+     perderlo: se cierra la app en ese momento y tiene que estar en el disco. */
+  await page.evaluate(() => window.dispatchEvent(new Event("pagehide")));
   expect(await guardado(page)).toEqual([3000]);
 });
 
