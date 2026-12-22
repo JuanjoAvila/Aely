@@ -31,6 +31,10 @@ const cases=[
   // devolución de compra resta una sola vez.
   ['ingreso-grande',-300,'ingreso','macrodroid'],
   ['devolucion',-5.45,'super','macrodroid'],
+  // Lo gastado (22/12/2026): baja con la categoría o con el comercio; «Otros» a secas, no.
+  ['devolucion-otros',-5.45,'otros','macrodroid'],
+  ['reembolso',-5.45,'otros','macrodroid'],
+  ['devolucion-grande',-300,'super','macrodroid'],
   ['inversion',5.45,'inversion','macrodroid'],
   ['traspaso',-300,'traspaso','macrodroid'],
   ['deudas',5.45,'deudas','ob:trade_republic~deuda.synthetic'],
@@ -54,7 +58,7 @@ for(const window of ['actual','futuro','anterior']){
   const label=[cycle?'ciclo':'mes',budgetCase,bank,anchorCase,name,window].join('/');
   try{
     const fecha=window==='actual'?'2026-10-10T10:00:00Z':window==='futuro'?'2026-10-11T10:00:00Z':'2026-09-20T10:00:00Z';
-    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':'Compra sintetica '+name};
+    const payment={id:'payment',fecha,importe:amount,cat,source,comercio:name==='nomina'?'NOMINA SINTETICA':name==='devolucion-otros'?'Tienda sintetica':'Compra sintetica '+name};
     const rows=[{id:'salary',fecha:anchorCase==='mes-anterior'?'2026-09-27T10:00:00Z':'2026-10-05T10:00:00Z',importe:-1000,cat:'ingreso',source:'ob:sabadell',comercio:'NOMINA SINTETICA ANTERIOR'},
       {id:'buy',fecha:'2026-10-06T10:00:00Z',importe:30,cat:'super',source:'macrodroid',comercio:'Compra anterior'},
       {id:'return',fecha:'2026-10-09T10:00:00Z',importe:-20,cat:'bizum',source:'ob:sabadell',comercio:'Abono sintetico'},payment];
@@ -85,10 +89,24 @@ for(const window of ['actual','futuro','anterior']){
     assert.equal(w.against,cents(stats.against));assert.equal(w.budget,stats.budget==null?0:stats.budget);
     assert.equal(w.budgetLeft,stats.remaining==null?-1:cents(Math.max(0,stats.remaining)));
     assert.equal(w.shownDelta,cents(stats.against-before.against));
-    assert.equal(w.againstDelta,cents(stats.against-before.against));checked++;
+    assert.equal(w.againstDelta,cents(stats.against-before.against));
+    // Lo gastado y lo que entra, iguales a los de Gastos, Inicio y Plan.
+    assert.equal(w.gastado,stats.gastado);assert.equal(w.gastadoDelta,cents(stats.gastado-before.gastado));
+    assert.equal(w.entrado,stats.otrosIngresos);assert.equal(w.entradoDelta,cents(stats.otrosIngresos-before.otrosIngresos));checked++;
   }catch(err){failed++;console.error('FAIL '+label+': '+err.message);}
 }
 }finally{cli.Date=RealDate;}
+/* UNA SOLA REGLA DE DEVOLUCIÓN (22/12/2026). El catálogo y la expresión viven en la app y en el servidor:
+   una categoría nueva en un solo lado bajaría lo gastado en Inicio y no en el widget. */
+{
+  const src=f=>fs.readFileSync(new URL('../src/modules/'+f,import.meta.url),'utf8');
+  const catalogo=src('00-core.js').match(/const CATEGORIES *= *\[([\s\S]*?)\r?\n\];/)[1];
+  const ids=[...catalogo.matchAll(/^\s*\{ *id:"([a-z_]+)"/gm)].map(m=>m[1]);
+  assert.ok(ids.length>40,'no se ha leído el catálogo de la app');
+  const deApp=ids.concat('ingreso','inversion','traspaso','deudas','hogar_aporte').filter(id=>cli.esDevolucionDeCompra({amount:-1,category:id}));
+  assert.deepEqual([...serverBudget.CATS_DE_GASTO].sort(),deApp.sort(),'las categorías de una devolución son las mismas en la app y en el servidor');
+  assert.equal(serverBudget.DEVOLUCION_COMERCIO_RE.source,src('08-motor-bank.js').match(/const DEVOLUCION_CONCEPTO_RE=\/(.*)\/;/)[1]);
+}
 /* SU MES DE HOY POR EL SERVIDOR (decisión del dueño, 26/10/2026). Mes natural: 1.922,19 € de gasto,
    485,72 € recibidos, límite 1.500 € → el widget dice lo que Inicio, 63,53 € por debajo. El 30/10
    entra la nómina con la app cerrada: si el comercio dice «nómina», ingest la aparta y la cifra no

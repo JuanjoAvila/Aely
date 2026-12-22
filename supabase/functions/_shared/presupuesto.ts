@@ -477,9 +477,30 @@ export function cuentaParaPresupuesto(fila: FilaGasto, ents: string[]): boolean 
  * qué ingresos grandes ya decidió, y esto solo sirve para una nómina que llega con la app cerrada.
  */
 export function comercioDeNomina(comercio?: string | null): boolean {
-  const n = String(comercio || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
+  return /\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(comercioLimpio(comercio));
+}
+/** Espejo de `recNorm()` del cliente, solo con el comercio: aquí no llegan ni la nota ni el concepto. */
+function comercioLimpio(comercio?: string | null): string {
+  return String(comercio || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-  return /\b(nomina|salario|sueldo|salary|payroll|haberes)\b/.test(n);
+}
+
+/** Las categorías de gasto de `CATEGORIES` (src/modules/00-core.js), sin Bizum ni Otros. */
+export const CATS_DE_GASTO = [
+  "super", "pan", "bares", "cine", "padel", "heladeria", "ia", "ocio", "gaming", "viajes", "transporte", "gasolina",
+  "taxi", "parking", "multas", "zona_azul", "peajes", "coche", "agua", "luz", "gas", "tasas", "recibos", "compras",
+  "educacion", "salud", "pelu", "mascotas", "belleza", "hogar", "regalos", "joyeria", "ropa", "seguros", "deporte",
+  "comisiones", "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo",
+];
+export const DEVOLUCION_COMERCIO_RE = /\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal)\b/;
+/**
+ * ¿Es la devolución de una compra? Espejo de `esDevolucionDeCompra()` del cliente: baja lo gastado; un
+ * Bizum u otro ingreso, no (da margen al límite y nada más). El cliente mira además la nota y el
+ * concepto, así que manda en `widgetPeriod.devoluciones` las que solo él puede reconocer.
+ */
+export function esDevolucionDeCompra(fila: FilaGasto): boolean {
+  if (!(Number(fila.importe) < 0)) return false;
+  return CATS_DE_GASTO.includes(String(fila.cat || "")) || DEVOLUCION_COMERCIO_RE.test(comercioLimpio(fila.comercio));
 }
 
 /** Lo apartado para metas desde `desdeMs`. Espejo de `reservedSince()`: se resta del presupuesto. */
