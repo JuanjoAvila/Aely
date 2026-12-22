@@ -9,7 +9,8 @@
     "backgroundColor": "#0B140F"
   },
   "ios": {
-    "backgroundColor": "#0B140F"
+    "backgroundColor": "#0B140F",
+    "includePlugins": ["@capacitor/app"]
   },
   "plugins": {
     "CapacitorUpdater": {

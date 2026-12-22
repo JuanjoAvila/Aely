@@ -12,7 +12,6 @@ def capacitor_pods
   pod 'Capacitor', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
-  pod 'CapgoCapacitorUpdater', :path => '../../node_modules/@capgo/capacitor-updater'
 end
 
 target 'App' do
@@ -22,8 +21,8 @@ end
 
 post_install do |installer|
   assertDeploymentTarget(installer)
-  # Mínimo iOS 15 también en los pods (18/12/2026). Sin esto CapgoCapacitorUpdater se queda en el
-  # 13.0 de su podspec, ZIPFoundation pide 15.0 y Xcode 26 no compila (run 49378949906).
+  # Mínimo iOS 15 también en los pods (18/12/2026): sus podspec declaran 13.0. Mezclar mínimos ya
+  # impidió compilar una vez con Xcode 26 (run 49378949906), así que todos llevan el de la app.
   installer.pods_project.targets.each do |target|
     target.build_configurations.each do |config|
       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'

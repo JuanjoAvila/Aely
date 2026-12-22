@@ -6,9 +6,9 @@
   casa con `@capacitor/core` 6.2.4. Por eso los pasos de iOS usan
   `npx -y -p @capacitor/cli@6.2.4 cap …`. Android sigue con su CLI y no cambia.
 - `@capacitor/ios` 6.2.4, la misma versión que el core y el Android del lock; `tests/ios-nativa.test.mjs`
-  corta si el `cap sync` del workflow o el de esta guía usan otra. Plugins iOS: `@capacitor/app`
-  y @capgo/capacitor-updater. FuvyViewController registra MiCartera y AelyHaptics al cargar
-  Capacitor. TradeRepublic sigue solo en Android. El OTA está desactivado en iOS.
+  corta si el `cap sync` del workflow o el de esta guía usan otra. Único plugin iOS de
+  npm: `@capacitor/app`. FuvyViewController registra MiCartera y AelyHaptics al cargar
+  Capacitor. TradeRepublic sigue solo en Android.
 - Lo que cambia en iOS de Capacitor 6.2.1 a 6.2.4 (los plugins y la configuración siguen igual):
   - [6.2.2](https://github.com/ionic-team/capacitor/releases/tag/6.2.2): el WebView ya no navega a las
     rutas internas del proxy HTTP, tampoco dentro de un marco.
@@ -16,6 +16,11 @@
   - [6.2.4](https://github.com/ionic-team/capacitor/releases/tag/6.2.4): tampoco navega a las de ficheros
     locales, no sirve rutas con `..` y el proxy HTTP solo responde con `CapacitorHttp.enabled`. Aquí no
     está activado: la app llama al plugin `CapacitorHttp` directamente, que no pasa por ese proxy.
+- El OTA está desactivado en iOS y `@capgo/capacitor-updater` no entra en su binario, ni las
+  librerías que solo traía él (ZIPFoundation, Alamofire, BigInt, Version). Lo decide `ios.includePlugins` de
+  `capacitor.config.json`, no el Podfile: `cap sync ios` reescribe los pods. Es una lista cerrada:
+  un plugin nuevo se añade ahí o a `SIN_IOS` en `tests/ios-nativa.test.mjs` con su motivo, y el
+  test falla si falta en los dos. Android no lee esa lista y conserva el actualizador.
 - Info.plist declara Fuvy, el motivo de Face ID en es/en/ca y micartera para el retorno del
   banco. El permiso de avisos locales se solicita tras entrar, con el primer aviso.
 - El AppIcon es la ardilla, en tres PNG de 1024 dentro de `AppIcon.appiconset`: normal (sin alfa),

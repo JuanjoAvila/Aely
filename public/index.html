@@ -52751,9 +52751,9 @@ var _mcOtaBASE="https://juanjoavila.github.io/Aely/";
 var _mcOtaChecking=false;
 /* En iOS nativo el OTA está APAGADO (04/12/2026). La nativa de iPad se instala con un .ipa de
    prueba que lleva arreglos (barra dentro de la pantalla, columna de iPad) que el bundle publicado
-   aún no tiene: bajarlo la dejaría rota otra vez. Y en iOS no hay plugin con clave de firma, así que
-   el zip se aceptaría SIN firma. Hasta que esos arreglos estén en main y iOS exija firma, cada
-   versión se instala con un .ipa nuevo. Android y la web no pasan por aquí. */
+   aún no tiene: bajarlo la dejaría rota otra vez. Desde el 22/12/2026 su binario ni lleva
+   el plugin (`ios.includePlugins`), pero de esta guarda dependen los avisos y la fila del canal en
+   Ajustes. Cada versión se instala con un .ipa nuevo. Android y la web no pasan por aquí. */
 function mcOtaApagado(){
   try{ return !!(window.Capacitor&&window.Capacitor.getPlatform&&window.Capacitor.getPlatform()==="ios"); }catch(e){ return false; }
 }
