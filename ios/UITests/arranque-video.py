@@ -1,30 +1,52 @@
 #!/usr/bin/env python3
 """Graba el arranque EN FRÍO de la app en simuladores y saca sus fotogramas. Solo para el runner.
 
-  arranque-video.py grabar <App.app> <salida>   (macOS: vídeos, arranque nativo y lo que cuenta la página)
+  arranque-video.py casos <todos | iphone-claro,ipad-tumbado…>   (la lista, en JSON, para el workflow)
+  arranque-video.py grabar <Products> <salida> <caso>   (macOS: vídeos, arranque nativo y lo que cuenta la página)
   arranque-video.py fotogramas <salida>         (necesita ffmpeg)
 
 Existe porque una captura suelta no enseña un destello ni un salto entre el arranque del sistema y
 el de la web. No mide fluidez: el simulador va a 60 y en una máquina compartida.
 """
-import json, os, plistlib, re, shutil, signal, subprocess, sys, time
+import glob, json, os, re, shutil, signal, subprocess, sys, time
 
 ID = "com.micartera.app"
 FONDO = (11, 20, 15)  # #0B140F, el liso del arranque nativo y de la cortina
 FPS, LADO = 60, 64
+CASOS = ("iphone-vertical", "iphone-claro", "iphone-reducir",
+         "ipad-vertical", "ipad-tumbado", "ipad-claro", "ipad-reducir")
+GIRO = "/tmp/aely-girar"  # el mismo camino que en AelyGirar.swift: el simulador ve el disco del Mac
 
 # Va antes que nada en la página: apunta cuándo se va la cortina y, al rato, cuenta en qué
 # condiciones ha arrancado. Así un «claro» o un «reducir» que no cuajó se sabe por el dato.
-SONDA = """<script>(function(){var ido=null;
+# Al final, con el arranque ya grabado, pinta una marca en la esquina de arriba a la izquierda DE LA
+# PÁGINA: buscarla en el vídeo dice cómo está girado y si la app llena la pantalla, sin suponerlo.
+SONDA = """<script>(function(){var ido=null,alPintar=null,d=document.documentElement;
 addEventListener("mc-splash-gone",function(){ido=Math.round(performance.now());});
-setTimeout(function(){var p=performance.getEntriesByType("paint").map(function(e){return [e.name,Math.round(e.startTime)];});
-console.log("SONDA_ANIM "+JSON.stringify({tema:document.documentElement.getAttribute("data-theme"),
-reducir:matchMedia("(prefers-reduced-motion:reduce)").matches,ancho:innerWidth,alto:innerHeight,cortinaFuera:ido,pintado:p}));},5000);
+requestAnimationFrame(function(){alPintar=d.getAttribute("data-theme");});
+setTimeout(function(){var m=document.createElement("div");
+m.style.cssText="position:fixed;left:0;top:0;width:40vw;height:15vh;background:#f0f;z-index:2147483647;pointer-events:none";
+d.appendChild(m);},7500);
+setTimeout(function(){var p=performance.getEntriesByType("paint").map(function(e){return [e.name,Math.round(e.startTime)];}),g=null;
+try{g=JSON.parse(localStorage.getItem("micartera_v3")).settings.theme||null;}catch(e){g="ERROR "+e;}
+console.log("SONDA_ANIM "+JSON.stringify({tema:d.getAttribute("data-theme"),temaAlPintar:alPintar,temaGuardado:g,siembra:window.__siembra||null,
+reducir:matchMedia("(prefers-reduced-motion:reduce)").matches,ancho:innerWidth,alto:innerHeight,cortinaFuera:ido,pintado:p}));},8500);
 })();</script>"""
-# El tema se elige en Ajustes y vive en el estado: se cambia sobre el que la app guardó al abrirse
-# antes, no sobre uno inventado.
-TEMA = """<script>try{var k="micartera_v3",s=JSON.parse(localStorage.getItem(k));
-if(s&&s.settings){s.settings.theme="%s";localStorage.setItem(k,JSON.stringify(s));}}catch(e){}</script>"""
+# El tema vive en el estado guardado. Cambiarlo sobre «lo que hubiera» no hizo nada y nadie se
+# enteró hasta mirar los fotogramas (run 50955490530): se siembra el estado ENTERO, con datos
+# inventados, y si no se puede escribir se dice.
+ESTADO = {
+    "fx": 0.92, "budget": 500, "monthStartNet": 1000, "history": [], "streak": 0,
+    "accounts": [{"id": "demo-1", "ent": "sabadell", "name": "Cuenta de ejemplo", "value": 1000}],
+    "investments": [], "assets": [], "debts": [], "fixed": [], "flows": [], "oneoffs": [], "aportaciones": [],
+    "goals": [], "shared": [], "catOverrides": {}, "catRules": {}, "categoryBudgets": {},
+    "obAccounts": [], "obLabels": {}, "verNotes": [],
+    "tourSeen": True, "setupHint": False, "onboarded": True, "_dataVer": 6, "_netoUnaCuenta": True,
+    "settings": {"autoPrices": False, "lang": "es", "theme": "light"}, "lastSync": None, "lastPriceSync": None,
+}
+SIEMBRA = """<script>try{var s=%s;s.trAnchor=new Date().toISOString().slice(0,7);
+localStorage.removeItem("micartera_v3_balhist");localStorage.setItem("micartera_v3_exp","[]");
+localStorage.setItem("micartera_v3",JSON.stringify(s));window.__siembra="ok";}catch(e){window.__siembra="ERROR "+e;}</script>"""
 
 
 def simctl(*a, check=True, tope=300):
@@ -39,25 +61,42 @@ def simctl(*a, check=True, tope=300):
     return r.stdout
 
 
-def variante(app, destino, tema="green", tumbado=False):
+def variante(app, destino, claro=False):
     shutil.copytree(app, destino, symlinks=True)
     pagina = os.path.join(destino, "public", "index.html")
     html = open(pagina, encoding="utf-8").read()
     cabeza = '<html lang="es"><head>'
     assert html.count(cabeza) == 1, "index.html sin una cabecera única"
-    open(pagina, "w", encoding="utf-8").write(html.replace(cabeza, cabeza + SONDA + TEMA % tema))
+    mio = SONDA + (SIEMBRA % json.dumps(ESTADO) if claro else "")
+    open(pagina, "w", encoding="utf-8").write(html.replace(cabeza, cabeza + mio))
     # En Release, Capacitor solo saca la consola si se le pide.
     ruta = os.path.join(destino, "capacitor.config.json")
     datos = json.load(open(ruta, encoding="utf-8"))
     datos["loggingBehavior"] = "production"
     json.dump(datos, open(ruta, "w", encoding="utf-8"))
-    if tumbado:  # `simctl` no sabe girar: una copia que solo admite horizontal obliga
-        ruta = os.path.join(destino, "Info.plist")
-        info = plistlib.load(open(ruta, "rb"))
-        for k in ("UISupportedInterfaceOrientations", "UISupportedInterfaceOrientations~ipad"):
-            info[k] = ["UIInterfaceOrientationLandscapeRight"]
-        plistlib.dump(info, open(ruta, "wb"))
     return destino
+
+
+def girar(udid, productos, salida):
+    """Tumba el simulador con XCUITest (`simctl` no sabe) y lo deja así: la prueba sigue viva mientras
+    se graba. Una copia de la app que solo admitía horizontal no servía: salía en una franja, con el
+    aparato aún de pie (run 50955490530)."""
+    plan = glob.glob(os.path.join(productos, "*.xctestrun"))
+    assert len(plan) == 1, "se esperaba un .xctestrun y hay %d" % len(plan)
+    shutil.rmtree(GIRO, ignore_errors=True)
+    os.makedirs(GIRO)
+    log = salida + "/girar.log"
+    with open(log, "w") as f:
+        p = subprocess.Popen(["xcodebuild", "test-without-building", "-xctestrun", plan[0], "-destination", "id=" + udid],
+                             stdin=subprocess.DEVNULL, stdout=f, stderr=subprocess.STDOUT)
+    fin = time.time() + 600
+    while not os.path.exists(GIRO + "/listo"):
+        if p.poll() is not None or time.time() > fin:
+            p.kill()
+            raise RuntimeError("no se ha podido girar: " + open(log, errors="replace").read()[-600:])
+        time.sleep(1)
+    print("girado", flush=True)
+    return p
 
 
 def elegir(modelo, sdk):
@@ -129,7 +168,7 @@ def toma(udid, base):
     try:
         time.sleep(1.5)  # escritorio quieto: es la referencia para saber cuándo empieza a abrirse
         app = abrir(udid, base + ".log")
-        estado = leer(base + ".log", 40)
+        estado = leer(base + ".log", 45)
         time.sleep(1)
     finally:  # una grabadora o una app viva estropearía la toma siguiente
         rec.send_signal(signal.SIGINT)  # con otra señal el mp4 queda sin cerrar
@@ -143,89 +182,84 @@ def toma(udid, base):
     return estado
 
 
-def grabar(app, salida):
+def grabar(productos, salida, quien):
+    assert quien in CASOS, "caso desconocido: " + quien
+    modelo, caso = quien.split("-")
     os.makedirs(salida, exist_ok=True)
     tmp = os.path.abspath("variantes")
     os.makedirs(tmp)
-    normal = variante(app, tmp + "/normal.app")
-    claro = variante(app, tmp + "/claro.app", tema="light")
-    tumbado = variante(app, tmp + "/tumbado.app", tumbado=True)
+    paquete = variante(os.path.join(productos, "Release-iphonesimulator", "App.app"), tmp + "/app.app", claro=caso == "claro")
     sdk = subprocess.check_output(["xcrun", "--sdk", "iphonesimulator", "--show-sdk-version"], text=True).strip()
     fallos, resumen = [], {}
 
     def guardar():  # tras cada toma: si el paso se corta por tiempo, lo hecho queda contado
-        with open(salida + "/resumen.json", "w") as f:
+        with open("%s/%s-resumen.json" % (salida, quien), "w") as f:
             json.dump({"tomas": resumen, "fallos": fallos}, f, indent=1, ensure_ascii=False)
 
-    def falla(quien, ex):
-        texto = "%s: %s" % (quien, str(ex) or type(ex).__name__)
+    def falla(cual, ex):
+        texto = "%s: %s" % (cual, str(ex) or type(ex).__name__)
         fallos.append(texto)
         print("::error::" + texto.replace("\n", " | "), flush=True)
         guardar()
 
     guardar()
-    for modelo in ("iPhone", "iPad"):
-        udid = None
-        try:
-            udid, nombre = elegir(modelo, sdk)
+    giro = None
+    try:
+        udid, nombre = elegir({"iphone": "iPhone", "ipad": "iPad"}[modelo], sdk)
+        encender(udid)
+        if caso == "reducir":  # hay que reiniciar el simulador para que el ajuste llegue a WebKit
+            simctl("spawn", udid, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true")
+            simctl("shutdown", udid)
             encender(udid)
-            simctl("install", udid, normal)
-            # La primera apertura tras instalar monta WebKit y crea el estado: no vale como arranque en frío.
-            previa = salida + "/%s-previa.log" % modelo.lower()
-            p = abrir(udid, previa)
-            if leer(previa, 120) is None:
-                falla(modelo, "la página no contesta en la apertura previa")
-            time.sleep(5)
-            cerrar(udid, p)
-        except Exception as ex:  # sin este simulador, aún queda el otro
-            falla(modelo + " (preparación)", ex)
-            if udid:
-                subprocess.Popen(["xcrun", "simctl", "shutdown", udid])
-            continue
-        casos = [("vertical", normal)] + ([("tumbado", tumbado)] if modelo == "iPad" else [])
-        # «reducir» va el último: hay que reiniciar el simulador para que el ajuste llegue a WebKit.
-        for caso, paquete in casos + [("claro", claro), ("reducir", normal)]:
-            quien = "%s-%s" % (modelo.lower(), caso)
-            print("---", quien, flush=True)
-            try:
-                if caso == "reducir":
-                    simctl("spawn", udid, "defaults", "write", "com.apple.Accessibility", "ReduceMotionEnabled", "-bool", "true")
-                    simctl("shutdown", udid)
-                    encender(udid)
-                    time.sleep(15)
-                simctl("ui", udid, "appearance", "light" if caso == "claro" else "dark")
-                simctl("install", udid, paquete)
-                time.sleep(4)
-            except Exception as ex:  # un caso roto no se lleva por delante los demás
-                falla(quien, ex)
-                continue
-            try:
-                # Parada antes de su primera instrucción, la app solo enseña el arranque del sistema.
-                simctl("launch", "--wait-for-debugger", udid, ID)
-                time.sleep(4)
-                simctl("io", udid, "screenshot", "%s/%s-arranque-nativo.png" % (salida, quien))
-            except Exception as ex:
-                falla(quien + " (arranque nativo)", ex)
-            for n in (1, 2):
-                cual = "%s-%d" % (quien, n)
-                try:
-                    simctl("terminate", udid, ID, check=False)
-                    time.sleep(3)
-                    e = toma(udid, "%s/%s" % (salida, cual))
-                    print(cual, json.dumps(e), flush=True)
-                    resumen[cual] = {"simulador": nombre, "ios": sdk, "pagina": e}
-                    if not e:
-                        falla(cual, "la página no cuenta su estado")
-                    elif (e["reducir"] != (caso == "reducir") or (e["tema"] == "light") != (caso == "claro")
-                          or (e["ancho"] > e["alto"]) != (caso == "tumbado")):
-                        falla(cual, "no ha arrancado en sus condiciones")
-                except Exception as ex:
-                    falla(cual, ex)
-                guardar()
+            time.sleep(15)
+        simctl("ui", udid, "appearance", "light" if caso == "claro" else "dark")
+        if caso == "tumbado":  # antes de instalar: la prueba instala la app sin la sonda
+            giro = girar(udid, productos, salida)
+        simctl("install", udid, paquete)
+        # La primera apertura tras instalar monta WebKit y crea el estado: no vale como arranque en frío.
+        previa = "%s/%s-previa.log" % (salida, quien)
+        p = abrir(udid, previa)
+        if leer(previa, 120) is None:
+            falla(quien, "la página no contesta en la apertura previa")
+        time.sleep(5)
+        cerrar(udid, p)
         try:
-            simctl("shutdown", udid, check=False)
+            # Parada antes de su primera instrucción, la app solo enseña el arranque del sistema.
+            simctl("launch", "--wait-for-debugger", udid, ID)
+            time.sleep(4)
+            simctl("io", udid, "screenshot", "%s/%s-arranque-nativo.png" % (salida, quien))
         except Exception as ex:
-            falla(modelo + " (apagado)", ex)
+            falla(quien + " (arranque nativo)", ex)
+        for n in (1, 2):
+            cual = "%s-%d" % (quien, n)
+            try:
+                simctl("terminate", udid, ID, check=False)
+                time.sleep(3)
+                e = toma(udid, "%s/%s" % (salida, cual))
+                print(cual, json.dumps(e), flush=True)
+                resumen[cual] = {"simulador": nombre, "ios": sdk, "pagina": e}
+                if not e:
+                    falla(cual, "la página no cuenta su estado")
+                    continue
+                claro = [e["tema"] == "light", e["temaAlPintar"] == "light"]
+                if claro != [caso == "claro"] * 2:
+                    falla(cual, "tema %(tema)s, al pintar %(temaAlPintar)s, guardado %(temaGuardado)s, siembra %(siembra)s" % e)
+                if e["reducir"] != (caso == "reducir"):
+                    falla(cual, "«reducir movimiento» no está como debe")
+                if (e["ancho"] > e["alto"]) != (caso == "tumbado"):
+                    falla(cual, "la página mide %(ancho)d x %(alto)d" % e)
+            except Exception as ex:
+                falla(cual, ex)
+            guardar()
+    except Exception as ex:
+        falla(quien + " (preparación)", ex)
+    finally:
+        if giro:
+            open(GIRO + "/fin", "w").close()
+            try:
+                giro.wait(60)
+            except subprocess.TimeoutExpired:
+                giro.kill()
     return bool(fallos)
 
 
@@ -251,6 +285,34 @@ def tramos(video):
     return tuple(None if i is None else i / FPS for i in (abre, fondo, web))
 
 
+# Dónde cae en el fotograma el punto (u, v) de la página, y qué lo pone derecho.
+GIROS = ((lambda u, v: (u, v), ""), (lambda u, v: (1 - v, u), "transpose=2,"),
+         (lambda u, v: (v, 1 - u), "transpose=1,"), (lambda u, v: (1 - u, 1 - v), "hflip,vflip,"))
+
+
+def enderezar(video):
+    """El filtro que pone derecho el vídeo, según dónde sale la marca de la sonda en su último tramo."""
+    crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", "fps=10,scale=100:100:flags=area",
+                            "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], check=True, stdout=subprocess.PIPE).stdout
+    puntos = [(u / 100, v / 100) for u in range(6, 35, 4) for v in (7, 9, 11)]  # bajo la barra de estado
+    for ini in range(len(crudo) - 30000, -1, -30000):
+        for lleva, filtro in GIROS:
+            bien = 0
+            for u, v in puntos:
+                x, y = lleva(u, v)
+                i = ini + (min(99, int(y * 100)) * 100 + min(99, int(x * 100))) * 3
+                r, g, b = crudo[i:i + 3]
+                bien += r > 180 and g < 90 and b > 180
+            if bien >= len(puntos) * .9:
+                return filtro
+    raise RuntimeError("la marca no sale en su esquina: la app no llena la pantalla o no llegó a pintarla")
+
+
+def medidas(imagen):
+    return tuple(map(int, subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                                   "stream=width,height", "-of", "csv=p=0", imagen], text=True).strip().split(",")[:2]))
+
+
 def fotogramas(salida):
     videos = sorted(f[:-4] for f in os.listdir(salida) if f.endswith(".mp4"))
     fallos, tiempos = [], {}
@@ -264,20 +326,31 @@ def fotogramas(salida):
                 raise RuntimeError("en el vídeo no se abre nada")
             if web is None:
                 fallos.append(v + ": no se distingue el paso del fondo liso a la web; fotogramas desde que se abre")
-            # La grabación sale del panel, que siempre es vertical.
-            gira = "transpose=2," if "-tumbado-" in v else ""
-            ancho = 700 if gira else 420
+            tumbado = "-tumbado-" in v
+            try:
+                gira = enderezar(origen)
+            except RuntimeError as ex:  # se sacan igual, tal cual: son la pista
+                fallos.append("%s: %s" % (v, ex))
+                gira = ""
+            tiempos[v]["giro"] = gira
+            ancho = 700 if tumbado else 420
             carpeta = "%s/fotogramas/%s" % (salida, v)
             os.makedirs(carpeta, exist_ok=True)
             # Desde un poco antes del primer dibujo, para ver el relevo, hasta segundo y medio después.
             desde = max(0, (web if web is not None else abre) - .2)
             ffmpeg("-i", origen, "-vf", "fps=%d,trim=start=%.4f:duration=1.7,setpts=PTS-STARTPTS,%sscale=%d:-2" % (FPS, desde, gira, ancho),
                    "-fps_mode", "passthrough", "-q:v", "4", carpeta + "/f%03d.jpg")
+            w, h = medidas(carpeta + "/f001.jpg")
+            tiempos[v]["mide"] = [w, h]
+            if (w > h) != tumbado:
+                fallos.append("%s: el vídeo, ya derecho, mide %d x %d" % (v, w, h))
+            if gira:  # el original se guarda tal como lo da el simulador
+                ffmpeg("-i", origen, "-vf", gira.rstrip(","), "-pix_fmt", "yuv420p", "%s/fotogramas/%s-derecho.mp4" % (salida, v))
             # Hojas para mirarlo de un vistazo, cada 50 ms y de izquierda a derecha: la apertura
             # entera (sistema incluido) y la carga hasta que ya se ve la app.
             for hoja, ini, dura in (("apertura", max(0, abre - .1), 2), ("carga", desde, 3)):
                 ffmpeg("-i", origen, "-vf", "fps=20,trim=start=%.4f:duration=%d,setpts=PTS-STARTPTS,%sscale=%d:-2,tile=10x%d:padding=4:color=red"
-                       % (ini, dura, gira, 260 if gira else 180, dura * 2), "-frames:v", "1", "-q:v", "3", "%s/fotogramas/%s-%s.jpg" % (salida, v, hoja))
+                       % (ini, dura, gira, 260 if tumbado else 180, dura * 2), "-frames:v", "1", "-q:v", "3", "%s/fotogramas/%s-%s.jpg" % (salida, v, hoja))
         except Exception as ex:
             fallos.append("%s: %s" % (v, ex))
     if not videos:
@@ -288,5 +361,14 @@ def fotogramas(salida):
     return bool(fallos)
 
 
+def casos(pedidos):
+    lista = list(CASOS) if pedidos.strip() in ("", "todos") else [c for c in re.split(r"[\s,]+", pedidos) if c]
+    mal = [c for c in lista if c not in CASOS]
+    if mal or not lista:
+        sys.exit("casos que no existen: %s. Hay: %s" % (", ".join(mal), ", ".join(CASOS)))
+    print(json.dumps(lista))
+    return 0
+
+
 if __name__ == "__main__":
-    sys.exit({"grabar": grabar, "fotogramas": fotogramas}[sys.argv[1]](*sys.argv[2:]))
+    sys.exit({"casos": casos, "grabar": grabar, "fotogramas": fotogramas}[sys.argv[1]](*sys.argv[2:]))

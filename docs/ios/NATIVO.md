@@ -40,7 +40,9 @@
     Si falla, el .ipa sale igual.
 - `.github/workflows/ios-anim-carga.yml` (solo rama `ios/anim-carga` o a mano): graba en vídeo el arranque en
   frío en un iPhone y un iPad simulados (vertical, tumbado, tema claro y «reducir movimiento») con
-  `ios/UITests/arranque-video.py` y sube vídeos, arranque nativo y fotogramas (`fuvy-anim-carga`, 14 días).
+  `ios/UITests/arranque-video.py` y sube vídeos, arranque nativo y fotogramas (`fuvy-anim-carga-<caso>`, 14 días).
+  Se compila una vez y cada caso va en su máquina. A mano se eligen los casos (`casos`) y el commit de la
+  app (`app`). El claro siembra un estado inventado; el tumbado gira el simulador con `AelyGirar.swift`.
   No prueba fluidez a 120 Hz.
 
 ## Compilar (en un Mac o en el runner)
