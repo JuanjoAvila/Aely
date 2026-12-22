@@ -272,6 +272,14 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
+  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
+     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
+  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
+  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
+  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
+  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
