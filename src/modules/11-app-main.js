@@ -406,9 +406,11 @@ function App(){
   },[]);
   // El updater solo calcula: ni apunta el volcado ni arma el temporizador (ver `mcPersistCommit`).
   const set=useCallback((updater,edited=true)=>{ setStateRaw(prev=>{
+    prev=cierraMesEnCaliente(prev);   // si el mes cambió con la app abierta, se cierra antes de tocar nada
     let next=typeof updater==="function"?updater(prev):updater;
     if(next===prev) return prev;
     if(next.expenses!==prev.expenses||next.gemelos!==prev.gemelos||next.deleted!==prev.deleted) next=reconcileGemelosAutomaticos(next,prev);
+    next=cierraMesEnCaliente(next,prev);   // y un gasto del mes ya cerrado que llega ahora se resta aquí
     return edited?planSyncEditState(next,Date.now()):next;
   }); },[]);
   // En el propio commit (layout, no pasivo): así un `pagehide` inmediato ya vuelca este estado.
@@ -1902,7 +1904,7 @@ function App(){
     if(!uid) return;
     const onVis=function(){
       if(document.visibilityState!=="visible") return;
-      setCalendarDay(madridDay());
+      pasaDia();
       // Un ingest puede escribir mientras la app está oculta incluso tras un pull reciente.
       // Releer antes de dejar que el widget reciba el snapshot local de reentrada (FIN-05).
       const read=cloudReadRef.current;
@@ -3025,16 +3027,20 @@ function App(){
 
   const madridDay=function(){ return netWorthDay(); };
   const [calendarDay,setCalendarDay]=useState(madridDay);
+  // El día y el cierre del mes en el mismo pintado: si no, el día 1 se veía un instante el saldo sin cerrar.
+  const pasaDia=function(){ setCalendarDay(madridDay()); set(function(s){ return s; },false); };
   // Una lectura de la nube sin cambios ya no toca `state.lastSync`; el widget tiene que recibir
   // su prueba de lectura igual (FIN-05), así que la escucha aparte. Repinta App, no las pestañas.
   // Contador y no la hora: dos lecturas en el mismo milisegundo tienen que contar como dos.
   const [lecturaNube,setLecturaNube]=useState(0);
   useEffect(function(){ return mcOnLecturaNube(function(){ setLecturaNube(function(n){ return n+1; }); }); },[]);
   useEffect(function(){
-    const onVis=function(){ if(document.visibilityState==="visible") setCalendarDay(madridDay()); };
+    const onVis=function(){ if(document.visibilityState==="visible") pasaDia(); };
     document.addEventListener("visibilitychange",onVis);
     return function(){ document.removeEventListener("visibilitychange",onVis); };
   },[]);
+  // Y si la medianoche pilla la app delante, sin volver a ella.
+  useEffect(function(){ const reloj=setTimeout(pasaDia, new Date().setHours(24,0,0,500)-Date.now()); return function(){ clearTimeout(reloj); }; },[calendarDay]);
   const totals=useMemo(()=>{
     // Solo lo que sale de bancos de gasto diario (y a mano): si no, un cargo de Sabadell
     // «solo para ver» restaría del efectivo de TR (2026-08-05).
@@ -3442,7 +3448,7 @@ function App(){
     let sub=null, disposed=false;
     if(A&&A.addListener){
       try{
-        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ setCalendarDay(madridDay()); if(!cloud.enabled()) push(); } }));
+        sub=Promise.resolve(A.addListener("appStateChange", function(st){ if(!disposed&&st&&st.isActive){ pasaDia(); if(!cloud.enabled()) push(); } }));
         sub.catch(function(){});
       }catch(e){}
     }

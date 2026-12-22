@@ -4736,6 +4736,8 @@ function reciboPagadoCon(st){
    1903,71 → 1890,72 con el banco quieto). Se desplaza la base justo lo que cambia el saldo
    pintado, como hace `keepShownAcrossFlows`. Lo que SÍ cambia, a propósito, es el gastado. */
 function conSaldoMostrado(antes, despues){
+  // Ni por un gasto de un mes ya cerrado: se apunta sin mover el saldo.
+  if(despues.accounts) despues=gastoTardio(despues,despues);
   const insumos=function(x){ const i=insumosSaldoGasto(x); return {injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}; };
   const a=insumos(antes), d=insumos(despues);
   let cambia=false;
