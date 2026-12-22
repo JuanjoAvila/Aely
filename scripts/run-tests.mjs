@@ -150,6 +150,7 @@ const steps = [
   ["pure-logic-notes", ["node", "tests/pure-logic-notes.test.mjs"]],
   ["beta-source-parse", ["node", "tests/beta-source-parse.test.mjs"]],
   ["i18n-keys", ["node", "tests/i18n-keys.test.mjs"]],
+  ["sin-cuenta-textos", ["node", "tests/sin-cuenta-textos.test.mjs"]],
   ["i18n-categorias", ["node", "tests/i18n-categorias.test.mjs"]],
   ["i18n-bundle", ["node", "tests/i18n-bundle.test.mjs"]],
   ["novedades-vinnetas", ["node", "tests/novedades-vinnetas.test.mjs"]],
@@ -225,6 +226,8 @@ const steps = [
   ["fin19-cross-bank-identity", ["node", "--test", "--test-concurrency=1", "tests/fin19-cross-bank-identity.test.mjs"]],
   // La categoría que él elige no la deshace un pull ni la palabra clave del servidor (INC-0210-02).
   ["categoria-manual-persistente", ["node", "tests/categoria-manual-persistente.test.mjs"]],
+  // La ficha de un ingreso del banco también deja cambiar la categoría, sin aprender ni comprar fondo (22/12).
+  ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],

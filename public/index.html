@@ -17238,7 +17238,7 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   onCurrency, locked, onLocked, focused, concept, onConcept, onConceptBlur, fxHint,
   afterMeta, categoryItems, allCategoryItems, category, onCategory, onAllCategories,
   adjustments, numpad, footer, testPrefix, catRows, catsFirst, onConceptFocus, kb, payRow, numpadOpen, onAmount, onCloseNumpad, todasEnFila, catRowsMax,
-  sub, onSub}){
+  sub, onSub, catsIngreso}){
   const isIn=kind==="ingreso";
   /* Modificar (`numpadOpen` definido): el teclado no está siempre puesto. Asomaba cortado bajo los
      ajustes y, en un movimiento del banco, ni siquiera servía (el dueño, 16/11). Al tocar el importe
@@ -17454,7 +17454,9 @@ function ExpenseFichaLayout({kind, onKind, dateLabel, onDate, amount, amountEmpt
   const todasBtn=function(cls,hijos){
     return React.createElement("button",{type:"button",className:cls,"data-testid":(testPrefix||"expense")+"-cat-more",onClick:onAllCategories},hijos);
   };
-  const catsBlock=!isIn && React.createElement(React.Fragment,{key:"cats"},
+  /* `catsIngreso`: la ficha de un ingreso YA apuntado también deja cambiar la categoría (22/12/2026: lo
+     que llegaba del banco como ingreso no había forma de sacarlo de ahí). En Apuntar sigue sin salir. */
+  const catsBlock=(!isIn||catsIngreso) && React.createElement(React.Fragment,{key:"cats"},
     /* Sin sitio para ninguna fila, la cabecera ES la elegida, y toda la línea abre el selector. Sin
        «CATEGORÍA ·» delante: el icono y el nombre ya lo dicen, y así «Inteligencia artificial» cabe
        entera a 360 (crítico de la v4). */
@@ -19149,7 +19151,9 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
     // propia compra de participaciones).
     // Y "Inversión" NUNCA se aprende como override, venga de donde venga el comercio: es un destino
     // del dinero, no un tipo de tienda (ver el blindaje gemelo en `autoCategory`, 00-core.js).
-    const learnable = mkey && ex.merchant!=="Movimiento" && !CAT_NEUTRAS[newCat];
+    // Ni se aprende de lo que ENTRA: «Ingreso» en una devolución dejaría como ingreso cada compra
+    // futura de esa tienda, y arrastraría a sus gastos en «Otros» (22/12/2026).
+    const learnable = mkey && ex.merchant!=="Movimiento" && !CAT_NEUTRAS[newCat] && !(ex.amount<0);
     set(function(s){
       const ov=Object.assign({}, s.catOverrides||{}); if(learnable) ov[mkey]=newCat;
       USER_OVERRIDES=Object.assign({},ov);
@@ -19197,8 +19201,8 @@ function Expenses({state, set, showToast, stopSwipe, focusExp, clearFocus, force
         const esAviso=!!recompensaDe(Object.assign({},e,{category:"inversion"})) || avisoRecompensaGemelo(invState, e) || (expenseBankOf(e)==="myinvestor" && !esFilaDeBanco(e) && String(e.obName||"").trim()==="Compra de fondo");
         if(wasInv && !willBeInv && invState.trRecompensas && invState.trRecompensas[e.id]){
           invState=revertirRecompensa(invState, e.id);
-        } else if(!wasInv && willBeInv && esAviso){
-          // nada: no es una compra de esta ficha
+        } else if(!wasInv && willBeInv && (esAviso || e.amount<0)){
+          // nada: no es una compra de esta ficha, y el dinero que ENTRA no compra participaciones
         } else if(!wasInv && willBeInv){
           const ib=applyInvestBuy(invState, e.ent, Math.abs(e.amount));
           if(ib){ invState=ib.state; upd.investInvId=ib.invId; upd.investShares=ib.shares; upd.investCInv=ib.cInv; upd.investAmountEur=ib.amountEur; }
@@ -21695,8 +21699,17 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
   useBackClose(!!open, swipe.close);
   const [qCat,setQCat]=useState("");
   const [filterCatsOpen,setFilterCatsOpen]=useState(false);
+  const [filConSesion,setFilConSesion]=useState(false);
   useEffect(function(){
     if(open){ setQCat(""); setFilterCatsOpen(false); }
+  },[open]);
+  /* Sin sesión Fuvy no hay pull de nube: el pie de la hoja usa copy local (tarea sin-cuenta). */
+  useEffect(function(){
+    if(!open){ return; }
+    let vivo=true;
+    if(!cloud.enabled()){ setFilConSesion(false); return function(){ vivo=false; }; }
+    cloud.session().then(function(s){ if(vivo) setFilConSesion(!!(s&&s.user)); }).catch(function(){ if(vivo) setFilConSesion(false); });
+    return function(){ vivo=false; };
   },[open]);
   /* Las categorías en las que MÁS SE HA GASTADO en el periodo que se ve, en el orden de la vista
      Categorías (`masGastadas` sale de su mismo desglose). Hasta la t5 se contaban por número de
@@ -21822,7 +21835,7 @@ function GastosFilterSheet({open, onClose, sel, setSel, bankSel, setBankSel, buc
            abrir y al volver a la app, así que el botón ya no hacía nada que no pasara solo. Lo que
            sí se conserva es saber de cuándo son los gastos y que eso no pregunta al banco (UX-15). */
         React.createElement(SyncHora,{lastSync:lastSync}),
-        React.createElement("p",{className:"hint gx-fil-nube"},t("gv5_fil_nube"))
+        React.createElement("p",{className:"hint gx-fil-nube"},t(filConSesion?"gv5_fil_nube":"gv5_fil_local"))
       )
     ), document.body);
 }
@@ -21955,12 +21968,21 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const auto=!!(exp && exp.source && exp.source!=="manual");
   // La aportación del hogar solo se ofrece en un ingreso y con la convivencia activa (01/12/2026).
   const conHogar=!!(exp&&exp.amount<0&&convivenciaDe(state));
-  const catList=useMemo(()=>XC.concat(exp&&exp.category==="bizum"?[CAT.bizum]:[],INVERSION_CAT,TRASPASO_CAT,conHogar?[APORTE_HOGAR_CAT]:[]),[exp&&exp.category,conHogar]);
+  /* En lo que entra van primero las suyas: «Ingreso» para poder volver, y las que no cuentan (Inversión,
+     Traspaso). Las de gasto siguen detrás: una devolución baja lo gastado en la suya (22/12/2026). */
+  const entra=!!(exp&&exp.amount<0);
+  const catList=useMemo(function(){
+    const bizum=exp&&exp.category==="bizum"?[CAT.bizum]:[];
+    return entra?[INGRESO_CAT].concat(conHogar?[APORTE_HOGAR_CAT]:[],INVERSION_CAT,TRASPASO_CAT,bizum,XC)
+      :XC.concat(bizum,INVERSION_CAT,TRASPASO_CAT);
+  },[exp&&exp.category,conHogar,entra]);
   // ExpenseDetailSheet permanece premontado: esta pasada O(n) ocurre al preparar Gastos, no al
   // tocar una fila. Al abrir solo se garantiza que la categoría actual esté entre ocho chips.
   const fichaCatsBase=useMemo(function(){
-    return expenseTopCategoryRanking(state.expenses,catList);
-  },[state.expenses,catList]);
+    // El ranking cuenta gastos, así que en un ingreso dejaría las suyas al final o fuera.
+    return entra?catList.slice(0,catList.indexOf(XC[0])).concat(expenseTopCategoryRanking(state.expenses,XC)).slice(0,8)
+      :expenseTopCategoryRanking(state.expenses,catList);
+  },[state.expenses,catList,entra]);
   const fichaCats=useMemo(function(){
     return expenseTopCategoryPick(fichaCatsBase,exp&&exp.category,catList);
   },[fichaCatsBase,exp&&exp.category,catList]);
@@ -22242,7 +22264,7 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
           concept:editExp.merchant,onConcept:function(v){ setEditExp(function(p){ return Object.assign({},p,{merchant:v}); }); },onConceptBlur:closeSave,fxHint:fxHint,
           payRow:payRow,afterMeta:afterMeta,categoryItems:fichaCats,allCategoryItems:catList,category:exp.category,
           sub:subOf(exp,state),onSub:setSub?function(v){ setSub(exp,v); }:undefined,
-          onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },adjustments:adjustments,
+          onCategory:function(id){ setCat(exp,id); },onAllCategories:function(){ setAllCatsOpen(true); },catsIngreso:true,adjustments:adjustments,
           numpadOpen:editaImporte&&!auto,onAmount:function(){ setAdjustOpen(null); setEditaImporte(function(v){ return !v; }); },onCloseNumpad:function(){ setEditaImporte(false); },
           numpad:React.createElement(NumPad,{value:editExp.amount,onChange:amountChange}),footer:footer,testPrefix:"exp"})
       )
@@ -39976,7 +39998,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="e804dd65ee97f026f3317096b5b4a1366967059a42c332b65000a9d5d713bdde";
+var _rnSha="a93b86ff405f94f7ba15dc593dd30d6b802b751cf2299777ecdf5fb4b0f2b4fd";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
