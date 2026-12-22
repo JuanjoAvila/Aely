@@ -80,16 +80,18 @@ function repHayInterruptor(state){ return (state&&state.debts||[]).some(function
    el pago final no entra: no es una cuota que un presupuesto mensual vaya a incluir.
    → {total, porDeuda:{id:céntimos}} */
 function reservaDeudasPeriodo(state, P){
-  const out={total:0,porDeuda:{}};
+  const out={total:0,porDeuda:{},previas:[]};
   if(!repHayInterruptor(state)) return out;
   (state.debts||[]).forEach(function(d){
     if(!d||d.restarPres!==true) return;
     let c=0;
     P.meses.forEach(function(mm){
-      if(!debtCuentaEnMes(d,mm.y,mm.m)) return;
+      if(!debtCuentaEnMes(d,mm.y,mm.m,state,repHoyDe(P,mm.y,mm.m))) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       c+=repCuotaPropia(state,d,mm.y,mm.m,repHoyDe(P,mm.y,mm.m)).propia;
+      // Que un cargo pagó la cuota de antes del ancla solo lo sabe la app: viaja al widget (`widgetPeriodOf`).
+      const k=mm.y*12+mm.m-1; if(d.months!=null&&k<d.asOf) out.previas.push(d.id+"|"+k);
     });
     if(c>0){ out.porDeuda[d.id]=c; out.total+=c; }
   });
@@ -109,7 +111,7 @@ function reservaDeudasParaPresupuesto(state, startMs, cycleStart, nowMs){
   // El reloj es el real: `nowMs` de un mes cerrado apunta a ese mes, no a hoy.
   if(P.endMs<=Date.now()) return {euros:0};
   const r=reservaDeudasPeriodo(state,P);
-  return {euros:r.total>0?r.total/100:0};
+  return {euros:r.total>0?r.total/100:0,previas:r.previas};
 }
 
 const REP_DEVOLUCION_RE=/\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal|rechazo)\b/;
@@ -208,7 +210,7 @@ function planReparto(state, o){
   let deuC=0, deuQ=0, nDeu=0; const deudas=[];
   P.meses.forEach(function(mm){
     (state.debts||[]).forEach(function(d){
-      if(!d||!debtCuentaEnMes(d,mm.y,mm.m)) return;
+      if(!d||!debtCuentaEnMes(d,mm.y,mm.m,state,repHoyDe(P,mm.y,mm.m))) return;
       const dy=cleanDay(dayOf(d));
       if(!repEnPeriodo(P,mm.y,mm.m,dy)) return;
       const hoyM=repHoyDe(P,mm.y,mm.m), q=repCuotaPropia(state,d,mm.y,mm.m,hoyM), bl=repCts(debtBalloonIn(d,mm.y,mm.m));
