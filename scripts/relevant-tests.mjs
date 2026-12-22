@@ -219,6 +219,8 @@ export const E2E_MAP = [
   { file: "src/shell.html", specs: ["e2e/inicio-tocar-abre.spec.mjs"] },
   // Al bajar en Inicio nada se ve por debajo de la hora y los iconos del móvil (22/12/2026).
   ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/inicio-barra-estado.spec.mjs"] }; }),
+  // Lo mismo en Cartera, Gastos y Plan (23/12/2026).
+  ...["src/shell.html", "src/modules/11-app-main.js"].map(function (f) { return { file: f, specs: ["e2e/barra-estado-pestanas.spec.mjs"] }; }),
   // Ronda de diseño 240 (encargos D y E): resumen de Deudas/Metas, Ajustes con iconos de trazo y sin
   // nada cortado, Perfil en filas y el aviso abajo con Ajustes abierto.
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/diseno-240-plan-ajustes.spec.mjs"] },
