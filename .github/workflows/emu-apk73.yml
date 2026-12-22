@@ -1,0 +1,53 @@
+# TEMPORAL: prueba en emulador la APK 73 encima de la 72. Solo en esta rama; no llega a beta ni a main.
+name: emu-apk73
+on:
+  push:
+    branches: [claude/emu-apk73]
+permissions:
+  contents: read
+jobs:
+  emu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: APKs y sha256
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/apk" out; cd "$RUNNER_TEMP/apk"
+          B=https://github.com/JuanjoAvila/Aely/releases/download
+          curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors -o a72.apk "$B/v4.26.313/Aely-4.26.313.apk"
+          curl -fsSL --retry 6 --retry-delay 20 --retry-all-errors -o a73.apk "$B/v4.26.314/Aely-4.26.314.apk"
+          printf '%s\n' \
+            '865cde901ebce15cdac009a5ccc58dfbf2f5335e394bbfc0fcdd992ae35edaa2  a72.apk' \
+            '3a929df7927ecb2e1007e8bd0881e7416abf8933af0fa1c82634c6ae5eeb2dd1  a73.apk' > s
+          sha256sum -c s | tee "$GITHUB_WORKSPACE/out/sha256.txt"
+      - name: ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - name: KVM y emulador
+        run: |
+          set -euo pipefail
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm; sleep 2; ls -l /dev/kvm
+          S="$ANDROID_HOME/cmdline-tools/latest/bin"; I='system-images;android-35;google_apis;x86_64'
+          (yes || true) | "$S/sdkmanager" --licenses >/dev/null || true
+          "$S/sdkmanager" emulator platform-tools "$I" | tail -3
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/avd"; mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$S/avdmanager" create avd -n t -k "$I" -d pixel_5
+          nohup "$ANDROID_HOME/emulator/emulator" -avd t -no-window -no-audio -no-boot-anim -no-snapshot \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 -change-locale es-ES > out/emulador.log 2>&1 &
+          A="$ANDROID_HOME/platform-tools/adb"
+          timeout 600 "$A" wait-for-device
+          timeout 600 bash -c "until [ \"\$('$A' shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 3; done"
+      - name: Prueba (lo que frena la beta)
+        run: |
+          export PATH="$ANDROID_HOME/platform-tools:$PATH"
+          python3 -u .github/emu/prueba.py prueba out "$RUNNER_TEMP/apk"
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: emu-apk73
+          path: out
+          retention-days: 3
