@@ -116,6 +116,9 @@ function deshacerDespensa(state, o){
   if(!x||!(x.amount<0)) return state;
   return Object.assign({},state,{reservaLog:despensaCon(state.reservaLog.map(function(y){ return y===x?Object.assign({},x,{amount:0}):y; }))});
 }
+/* Lo que se podrá gastar con ello puesto, en céntimos: el «Te sobran» de Plan. Lo guardado lleva dentro lo que tapa, y enseñarlo
+   entero ponía 30 € aquí y 20 € en Plan (22/12/2026). En negativo, lo que se seguiría por encima. */
+function despensaLibre(c,mas){ return c-mas; }
 // Sin céntimos cuando no los hay; al contar se fijan, para que no aparezcan y desaparezcan.
 function despensaTexto(c,centimos){ return centimos?eur(Math.abs(c)/100):cycleMoney(Math.abs(c)/100); }
 function Despensa({state, set, agotado, hoy}){
@@ -143,7 +146,7 @@ function Despensa({state, set, agotado, hoy}){
     // Lo que se ve no puede parar lo que se guarda.
     try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(ard.current.closest(".v42-cycle-section"),{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
     set(function(s){ return usarDespensa(s,o); });
-    setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
+    setHecho({n:of.n,inicio:of.inicio,c:c,mas:of.masC,aviso:mueve.current?mueve.current.aviso:0});
   };
   const deshacer=function(){
     if(mueve.current) mueve.current.corta();
@@ -151,14 +154,15 @@ function Despensa({state, set, agotado, hoy}){
     set(function(s){ return deshacerDespensa(s,h); });
   };
   // Lo que de verdad quedó puesto, y no lo que se iba a poner: si entre medias llega un recibo, el aviso anunciaba de más.
-  const puesto=hecho?despensaMetido(state,hecho):0;
+  const puesto=hecho?despensaMetido(state,hecho):0, da=hecho?despensaLibre(puesto,hecho.mas):0;
+  const libre=of?despensaLibre(of.c,of.masC):0;
   return React.createElement(React.Fragment,null,
     of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},
-      React.createElement("div",{className:"desp-t"}, despensaPartes("desp_t",{x:React.createElement("b",null,despensaTexto(of.c))})),
-      React.createElement("div",{className:"desp-s"}, t("desp_s")),
+      React.createElement("div",{className:"desp-t"}, despensaPartes(libre>0?"desp_t":"desp_tapa",{x:React.createElement("b",null,despensaTexto(libre>0?libre:of.c))})),
+      React.createElement("div",{className:"desp-s"}, libre<0?tf("desp_falta",{x:despensaTexto(libre)}):!libre?t("desp_justo"):of.masC>0?tf("desp_mas",{x:despensaTexto(of.masC)}):t("desp_s")),
       React.createElement("button",{type:"button",className:"btn btn-primary",onClick:usar}, t("desp_usar")),
       React.createElement("span",{className:"ard","aria-hidden":true,ref:ard})),
     puesto>0&&avisa&&ReactDOM.createPortal(React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"despensa-deshacer"},
-      React.createElement("span",null, tf("desp_hecho",{x:despensaTexto(puesto)})),
+      React.createElement("span",null, tf(da>0?"desp_hecho":"desp_tapado",{x:despensaTexto(da>0?da:puesto)})),
       React.createElement("button",{type:"button",onClick:deshacer}, t("f_undo"))),document.body));
 }

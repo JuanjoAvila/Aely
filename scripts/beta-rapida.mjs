@@ -37,7 +37,7 @@ export const PAQUETE_FIJO = {
     // Las cuentas.
     "dinero-240-clientes", "saldos-240", "recibos-237-dinero", "recibos-centimos", "amortizar-centimos",
     "deudas-fin-centimos", "cuentas-clave-repetida", "saldo-por-banco", "delta-mes-cuenta", "gastado-paridad",
-    "saldos-sin-leer", "saldos-cierres-por-clave", "patrimonio-serie-oraculo", "recibo-invariante",
+    "saldos-sin-leer", "saldos-cierres-por-clave", "patrimonio-serie-oraculo", "recibo-invariante", "despensa",
   ],
   e2e: [
     "e2e/smoke.spec.mjs", "e2e/csp.spec.mjs",
@@ -45,7 +45,7 @@ export const PAQUETE_FIJO = {
     "e2e/botnav-esconder.spec.mjs",
     "e2e/persistencia.spec.mjs", "e2e/savedat-arranque.spec.mjs",
     "e2e/dos-moviles-convergen.spec.mjs", "e2e/dos-moviles-relojes.spec.mjs",
-    "e2e/otra-cuenta.spec.mjs",
+    "e2e/otra-cuenta.spec.mjs", "e2e/despensa.spec.mjs",
     "e2e/arranque-offline-idiomas.spec.mjs", "e2e/inicio-offline.spec.mjs", "e2e/sin-red-al-volver.spec.mjs",
   ],
 };
