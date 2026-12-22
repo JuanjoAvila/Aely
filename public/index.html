@@ -272,6 +272,14 @@
     .askback .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
     .askback .ask-btns{margin-top:8px;}
   }
+  /* Teclado encima de la página (iPhone): lo que tapa lo pone AskHost. La zona segura de abajo queda detrás
+     del teclado, y con poco alto a la vista se aprieta igual que en la regla de arriba, que ahí no salta. */
+  .askback[data-kb]{padding-top:calc(var(--safe-top) + 12px + var(--ask-vt) / var(--zoom,1));padding-bottom:calc(var(--ask-kb) / var(--zoom,1));}
+  .askback.askback[data-kb]>.tabsheet{padding-bottom:14px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in){padding-top:12px;}
+  .askback[data-kb="bajo"]>.tabsheet:has(> .ask-in)>.ts-hint:not(.ask-live){margin-bottom:6px;min-height:2.4em;}
+  .askback[data-kb="bajo"] .ask-in{margin-bottom:6px;padding-top:9px;padding-bottom:9px;}
+  .askback[data-kb="bajo"] .ask-btns{margin-top:8px;}
   .ts-hint.ask-live{text-align:right;min-height:1.5em;line-height:1.5;margin:0 2px 6px;}
   .ask-in{width:100%;box-sizing:border-box;text-align:right;font-size:19px;font-weight:800;padding:12px 14px;margin:2px 0 10px;}
   /* Perfil / texto libre: mismo tamaño que el valor ya guardado (no el teclado de importes). */
@@ -1970,6 +1978,14 @@
   .v4-plan-techo{position:sticky;top:0;z-index:6;height:0;margin:0 -18px;pointer-events:none;}
   .v4-plan-techo::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));height:calc(var(--safe-top) + 18px);
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
+  /* Inicio, igual, pero solo con la página bajada (22/12/2026: el saludo y la ardilla se pisaban con la hora). Arriba del todo no se
+     pinta: al deslizar de pestaña la página es transparente y un trozo liso se vería sobre el degradado. Va en `.page` y no
+     dentro de Inicio porque en tableta es una rejilla y ahí `sticky` se queda en su fila. No ocupa sitio. */
+  .page[data-pag="dash"]::before{content:"";display:block;position:sticky;top:0;z-index:6;height:var(--safe-top);
+    margin:0 -18px calc(-1 * var(--safe-top));transform:translateY(calc(-1 * (var(--safe-top) + 10px)));pointer-events:none;visibility:hidden;
+    background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;}
+  .page[data-pag="dash"][data-bajada]::before{visibility:visible;}
+  html.mc-ancho .page[data-pag="dash"]::before{margin-left:-28px;margin-right:-28px;}
   .gx-head::before{content:"";position:absolute;left:0;right:0;top:calc(-1 * (var(--safe-top) + 18px));bottom:0;z-index:-1;
     background-color:var(--bg);background-image:var(--season-glow-top,none);background-repeat:no-repeat;background-size:100% 100vh;
     transition:bottom .2s var(--ease),box-shadow .2s var(--ease);}
@@ -14311,273 +14327,9 @@ function mcDownloadJsonFile(text,fname,showToast){
   say(t("st_export_data_done"));
 }
 
-/* ============================================================
-   TOUR GUIADO (coach-marks) — para estrenarse sin saber de apps.
-   Ilumina elementos REALES de la pantalla con un foco y una frase llana.
-   Sale solo la primera vez (state.tourSeen=false) y desde Ajustes → Ver tutorial.
-   ============================================================ */
-var TOUR_CORTO={tour_3:1, tour_4:1, tour_5:1, tour_6:1};
-function Tour({onDone, goTab, tabIds, corto}){
-  // Tour v4. Portal a `document.body` + compensación del `zoom` de la letra (small/big/huge).
-  // Causa real del descuadre en su Oppo (medido por CDP 4/8): con `html.smalltext body{zoom:0.92}`
-  // `getBoundingClientRect` viene en px de pantalla, pero `position:fixed` left/top se interpretan
-  // en el espacio PRE-zoom del body → el foco se pintaba al 92% (Gastos ~57 px arriba). Playwright
-  // en Pixel 5 no aplica smalltext, por eso el e2e salía verde y el móvil no.
-  const bodyZoom=function(){
-    const z=parseFloat(getComputedStyle(document.body).zoom);
-    return (z&&isFinite(z)&&z>0)?z:1;
-  };
-  // Convierte coords de pantalla (getBoundingClientRect / innerWidth) al espacio del zoom.
-  const zPx=function(v){ return v/bodyZoom(); };
-  const pickVisible=function(sel){
-    const nodes=document.querySelectorAll(sel);
-    const W=window.innerWidth||400, H=window.innerHeight||700;
-    let best=null, bestArea=0;
-    for(let n=0;n<nodes.length;n++){
-      const r=nodes[n].getBoundingClientRect();
-      if(r.width<8||r.height<8) continue;
-      const visL=Math.max(0,r.left), visR=Math.min(W,r.right);
-      const visT=Math.max(0,r.top), visB=Math.min(H,r.bottom);
-      const area=Math.max(0,visR-visL)*Math.max(0,visB-visT);
-      if(area>bestArea && r.left>=-4 && r.left<W-20){ bestArea=area; best=nodes[n]; }
-    }
-    return best||null;
-  };
-  // Caja del texto real (incluye el span de decimales/€). Solo en la cifra: en botones el
-  // Range se queda en el icono/label y el foco salía más estrecho que el tab (e2e paso Gastos).
-  const boxOf=function(el){
-    if(el&&el.classList&&el.classList.contains("v4-hero-amt")){
-      try{
-        const rg=document.createRange();
-        rg.selectNodeContents(el);
-        const r=rg.getBoundingClientRect();
-        if(r.width>=8&&r.height>=8) return r;
-      }catch(_){}
-    }
-    return el.getBoundingClientRect();
-  };
-  const steps=[
-    // Solo la cifra; pad holgado para envolver € (Range + margen; no a ojo del número grande).
-    {k:"tour_1", tab:"dash", pad:18, sel:function(){ return pickVisible(".page .v4-hero-amt, [data-tour='hero-amt']"); }},
-    // Sin recorte: el gesto abre Ajustes en cualquier sitio. Sigue el velo oscuro del tutorial.
-    {k:"tour_settings", tab:"dash", tipOnly:true},
-    {k:"tour_2", tab:"gastos", sel:function(){ return document.querySelector('.botnav-tab[data-tour="gastos"]'); }},
-    {k:"tour_3", tab:null, round:true, sel:function(){ return document.querySelector(".botnav-fab"); }},
-    {k:"tour_4", tab:"plan", sel:function(){ return document.querySelector('.botnav-tab[data-tour="plan"]'); }},
-    {k:"tour_planswipe", tab:"plan", sel:function(){ return pickVisible(".page .v4-seg, .v4-seg"); }},
-    {k:"tour_5", tab:"cartera", sel:function(){ return document.querySelector('.botnav-tab[data-tour="cartera"]'); }},
-    {k:"tour_6", tab:"dash", round:true, sel:function(){ return pickVisible(".page .v4-avatar, [data-tour='avatar']"); }},
-    // Sin foco: el tirón abre el perfil en cualquier sitio de Inicio, no solo «arriba del todo».
-    {k:"tour_pulldown", tab:"dash", tipOnly:true},
-    {k:"tour_7", tab:null, sel:function(){ return document.querySelector(".botnav-row"); }},
-  ].filter(function(st){
-    /* CUENTA NUEVA: CUATRO PASOS, EMPEZANDO POR EL + (08/12, «la app vacía es horrible»). Tras tres
-       pantallas de bienvenida salían diez más de tutorial, y el primero hablaba de «tu dinero de un
-       vistazo» sin dinero y tapaba «Conecta tu banco», lo único que hay que tocar. Sin nada todavía
-       solo se enseña dónde se apunta y dónde está cada cosa; el completo sigue en Ajustes › Ver
-       tutorial (que no pasa `corto`). */
-    return !corto || TOUR_CORTO[st.k];
-  });
-  const [i,setI]=useState(0);
-  const [shown,setShown]=useState(null);
-  const spotRef=useRef(null);
-  const tipRef=useRef(null);
-  const padOf=function(st, round){
-    if(st&&st.pad!=null) return st.pad;
-    return round?8:10;
-  };
-  const tipPos=function(r, tipH, tipOnly){
-    // Todo en px de pantalla; `pintar` lo pasa a espacio zoom al escribir estilos.
-    const H=window.innerHeight||700;
-    const need=Math.max(120, tipH||156);
-    if(tipOnly||!r||r.tipOnly) return {top:Math.max(24, Math.round(H*0.28)), bottom:""};
-    const p=padOf(null, r.round), gap=16;
-    const spotTop=r.y-p, spotBot=r.y+r.h+p;
-    if(spotTop>H*0.62) return {top:Math.max(12, Math.round(H*0.10)), bottom:""};
-    const belowTop=spotBot+gap;
-    if(belowTop+need<=H-10) return {top:belowTop, bottom:""};
-    const aboveBottom=H-spotTop+gap;
-    if(spotTop-gap-need>=10) return {top:"", bottom:aboveBottom};
-    if((H-spotBot)>=spotTop) return {top:Math.min(belowTop, H-need-10), bottom:""};
-    return {top:"", bottom:Math.min(Math.max(10, aboveBottom), H-need-10)};
-  };
-  const pintar=function(r){
-    const st=steps[r.step!=null?r.step:i];
-    const tipOnly=!!(r.tipOnly||(st&&st.tipOnly));
-    const p=padOf(st, r.round);
-    const n=spotRef.current;
-    if(n){
-      if(tipOnly){
-        // Velo a pantalla completa (mismo tono que el box-shadow del foco). Antes opacity:0
-        // quitaba el oscurecido y parecía que el tutorial había terminado (feedback 4/8).
-        n.style.opacity="1";
-        n.style.left="0"; n.style.top="0";
-        n.style.width=zPx(window.innerWidth||360)+"px";
-        n.style.height=zPx(window.innerHeight||700)+"px";
-        n.style.borderRadius="0";
-      } else {
-        n.style.opacity="1";
-        n.style.borderRadius="";
-        n.style.left=zPx(r.x-p)+"px"; n.style.top=zPx(r.y-p)+"px";
-        n.style.width=zPx(r.w+p*2)+"px"; n.style.height=zPx(r.h+p*2)+"px";
-      }
-    }
-    const tip=tipRef.current;
-    if(tip){
-      // offsetHeight del tip ya está en px de pantalla (post-zoom); tipPos trabaja en pantalla.
-      const box=tipPos(r, tip.getBoundingClientRect().height||156, tipOnly);
-      tip.style.top=box.top===""?"":(zPx(box.top)+"px");
-      tip.style.bottom=box.bottom===""?"":(zPx(box.bottom)+"px");
-      tip.style.left=zPx(16)+"px"; tip.style.right=zPx(16)+"px";
-    }
-  };
-  const showNav=function(){
-    // Durante el tour la barra NO puede estar escondida: si lo está, medimos su sitio «fuera»
-    // y el foco cae en el aire (fotos Gastos/Plan/Cartera).
-    const nav=document.querySelector(".botnav");
-    if(nav){ nav.classList.remove("botnav-hidden"); }
-  };
-  const inViewport=function(r){
-    const H=window.innerHeight||700, W=window.innerWidth||400;
-    return r.width>0 && r.height>0 && r.top<H-24 && r.bottom>24 && r.left>=-2 && r.left<W-8 && r.right>8;
-  };
-  const bringIntoView=function(el){
-    try{
-      const page=el.closest&&el.closest(".page");
-      if(page){
-        const pr=page.getBoundingClientRect(), er=el.getBoundingClientRect();
-        if(er.top<pr.top+40 || er.bottom>pr.bottom-40){
-          page.scrollTop += (er.top - pr.top) - Math.min(120, pr.height*0.25);
-        }
-      } else if(typeof el.scrollIntoView==="function"){
-        el.scrollIntoView({block:"center", inline:"nearest", behavior:"instant"});
-      }
-    }catch(_){}
-  };
-  const ensureTab=function(tabId){
-    if(!tabId||!goTab||!tabIds) return;
-    const idx=tabIds.indexOf(tabId);
-    if(idx>=0) try{ goTab(idx); }catch(e){}
-  };
-  const cajaDe=function(st){
-    if(!st) return null;
-    if(st.tipOnly) return {x:0,y:0,w:0,h:0,tipOnly:true,round:false};
-    const el=st.sel&&st.sel();
-    if(!el) return null;
-    const r=boxOf(el);
-    return {x:r.left,y:r.top,w:r.width,h:r.height,round:!!st.round,el:el};
-  };
-  const measure=function(idx){
-    for(let j=idx;j<steps.length;j++){
-      ensureTab(steps[j].tab);
-      showNav();
-      const c=cajaDe(steps[j]);
-      if(!c) continue;
-      if(c.tipOnly) return {j:j, r:{x:0,y:0,w:0,h:0,tipOnly:true}, round:false, tipOnly:true};
-      if(c.el) bringIntoView(c.el);
-      const r=c.el?boxOf(c.el):{left:c.x,top:c.y,width:c.w,height:c.h,bottom:c.y+c.h,right:c.x+c.w};
-      if(inViewport(r)){
-        return {j:j, r:{x:r.left,y:r.top,w:r.width,h:r.height}, round:!!steps[j].round, el:c.el||null};
-      }
-    }
-    return null;
-  };
-  useEffect(function(){
-    let cancelled=false, raf=0, esperas=0, quieto=0, vueltas=0, ultima="", traido=null, nodo=null, redondo=false, enganchado=false, tipOnly=false;
-    ensureTab(steps[i]&&steps[i].tab);
-    showNav();
-    const seguir=function(){
-      if(cancelled) return;
-      showNav();
-      let caja;
-      if(tipOnly){
-        caja={x:0,y:0,w:0,h:0,tipOnly:true,round:false,step:i};
-      } else {
-        const r=boxOf(nodo);
-        if(r.width<8||r.height<8){ traido=null; esperas=0; enganchado=false; raf=requestAnimationFrame(buscar); return; }
-        caja={x:r.left,y:r.top,w:r.width,h:r.height,round:redondo,step:i};
-      }
-      const clave=Math.round(caja.x)+","+Math.round(caja.y)+","+Math.round(caja.w)+","+Math.round(caja.h)+","+(caja.tipOnly?1:0);
-      if(clave===ultima) quieto++; else { quieto=0; ultima=clave; }
-      const fin=tipOnly || quieto>=6 || ++vueltas>180;
-      if(!enganchado){
-        enganchado=true; setShown({i:i, rect:caja, pegado:true, tipOnly:tipOnly});
-      } else if(fin){
-        setShown({i:i, rect:caja, pegado:false, tipOnly:tipOnly});
-      } else {
-        pintar(caja);
-      }
-      if(!fin) raf=requestAnimationFrame(seguir);
-    };
-    const buscar=function(){
-      if(cancelled) return;
-      const st=steps[i];
-      if(st&&st.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
-      tipOnly=false;
-      const el=st&&st.sel&&st.sel();
-      if(el){
-        if(el!==traido){ traido=el; bringIntoView(el); }
-        const r=boxOf(el);
-        if(inViewport(r)){ nodo=el; redondo=!!st.round; seguir(); return; }
-      }
-      if(++esperas<90){ raf=requestAnimationFrame(buscar); return; }
-      const alt=measure(i);
-      if(!alt){ onDone(); return; }
-      if(alt.j!==i){ setI(alt.j); return; }
-      if(alt.tipOnly){ tipOnly=true; redondo=false; nodo=null; seguir(); return; }
-      nodo=alt.el||(steps[i].sel&&steps[i].sel());
-      if(!nodo){ onDone(); return; }
-      redondo=!!alt.round; tipOnly=false; seguir();
-    };
-    raf=requestAnimationFrame(buscar);
-    const onR=function(){
-      quieto=0; vueltas=0; cancelAnimationFrame(raf);
-      raf=requestAnimationFrame(tipOnly||nodo?seguir:buscar);
-    };
-    window.addEventListener("resize",onR);
-    if(window.visualViewport) window.visualViewport.addEventListener("resize",onR);
-    if(window.visualViewport) window.visualViewport.addEventListener("scroll",onR);
-    return function(){
-      cancelled=true; cancelAnimationFrame(raf);
-      window.removeEventListener("resize",onR);
-      if(window.visualViewport) window.visualViewport.removeEventListener("resize",onR);
-      if(window.visualViewport) window.visualViewport.removeEventListener("scroll",onR);
-    };
-  },[i]);
-  useEffect(function(){
-    const onKey=function(e){ if(e.key==="Escape") onDone(); };
-    window.addEventListener("keydown",onKey);
-    return function(){ window.removeEventListener("keydown",onKey); };
-  },[onDone]);
-  useLayoutEffect(function(){ if(shown) pintar(shown.rect); },[shown]);
-
-  const ui=function(){
-    if(!shown) return React.createElement("div",{className:"tour-wrap"},
-      React.createElement("div",{className:"tour-tip",style:{bottom:80,left:16,right:16}},
-        React.createElement("div",{className:"tour-txt"}, t("tour_skip")),
-        React.createElement("button",{className:"btn btn-primary btn-block",onClick:onDone}, t("tour_done"))
-      )
-    );
-    const rect=shown.rect;
-    const last=i===steps.length-1;
-    const tipOnly=!!shown.tipOnly;
-    const spotStyle=rect.round?{borderRadius:"50%"}:null;
-    return React.createElement("div",{className:"tour-wrap"},
-      React.createElement("div",{className:"tour-spot"+(shown.pegado?" pegado":"")+(tipOnly?" tiponly":""),style:spotStyle,ref:spotRef}),
-      React.createElement("div",{className:"tour-tip"+(shown.pegado?" pegado":""),ref:tipRef},
-        React.createElement("div",{className:"tour-txt"},tf(steps[shown.i].k,{
-          gastos:t("tab_gastos"), plan:t("tab_plan"), cartera:t("tab_cartera"), inicio:t("tab_dash")
-        })),
-        React.createElement("div",{className:"tour-dots"}, steps.map(function(_,d){ return React.createElement("span",{key:d,className:"td"+(d===shown.i?" on":"")}); })),
-        React.createElement("div",{className:"tour-btns"},
-          React.createElement("button",{className:"tour-skip",onClick:onDone},t("tour_skip")),
-          React.createElement("button",{className:"btn btn-primary",style:{padding:"9px 20px"},onClick:function(){ if(last) onDone(); else setI(i+1); }}, last?t("tour_done"):t("tour_next"))
-        )
-      )
-    );
-  };
-  return ReactDOM.createPortal(ui(), document.body);
-}
+/* El tour guiado va aparte (src/lazy/tour.js): sale una vez, o al pedirlo en Ajustes. Si no llega, se cierra sin
+   darlo por visto y vuelve a salir en el siguiente arranque. */
+function Tour(props){ return React.createElement(PuertaTrozo,{src:"tour.js",comp:"TourGuiado",p:props}); }
 
 function CollapsibleCard({title, sub, dot, defaultOpen, right, children, storageKey, help}){
   const [open,setOpen]=useState(()=>{
@@ -22446,6 +22198,37 @@ function AskHost(){
         const fallback=document.querySelector("[data-inv-screen] h1")||document.querySelector(".settings-push.open h1")||document.querySelector(".botnav-fab");
         if(fallback) fallback.focus();
       });
+    };
+  },[cur]);
+  /* En iPhone y en Chrome sin APK el teclado va ENCIMA de la página: no encoge la ventana, solo
+     `visualViewport`, y «Cancelar» y «Aceptar» quedaban detrás (22/12/2026). El hueco va como relleno del
+     velo, que sigue tapando la pantalla entera. En la APK encoge la ventana y el hueco es 0. */
+  useLayoutEffect(function(){
+    const vv=window.visualViewport, sheet=sheetRef.current, velo=sheet&&sheet.parentElement;
+    if(!cur||!cur.input||!vv||!velo) return undefined;
+    let puesto=0;
+    const quita=function(){
+      velo.removeAttribute("data-kb"); velo.style.removeProperty("--ask-kb"); velo.style.removeProperty("--ask-vt");
+    };
+    const sync=function(){
+      const tapa=Math.round(window.innerHeight-(vv.height+vv.offsetTop));
+      // Menos de 80 px son barras del navegador; con la página ampliada con los dedos no se sabe qué tapa.
+      const kb=tapa>80&&Math.abs(vv.scale-1)<.05?tapa:0;
+      if(kb){
+        velo.style.setProperty("--ask-kb",kb+"px"); velo.style.setProperty("--ask-vt",Math.max(0,Math.round(vv.offsetTop))+"px");
+        velo.setAttribute("data-kb",vv.height<=520?"bajo":"1");
+      } else quita();
+      /* Safari avisa una sola vez y la hoja saltaba 300 px: ese salto se anima. Si el aviso llega por
+         pasos, cada paso ya es pequeño y otra transición encima rebota (como en la ayuda). */
+      const salto=kb-puesto; puesto=kb;
+      if(Math.abs(salto)>120&&sheet.animate&&!mcReduced())
+        sheet.animate([{transform:"translateY(calc("+salto+"px / var(--zoom,1)))"},{transform:"none"}],{duration:240,easing:"cubic-bezier(.22,.61,.36,1)"});
+    };
+    sync();
+    vv.addEventListener("resize",sync); vv.addEventListener("scroll",sync); window.addEventListener("resize",sync);
+    return function(){
+      vv.removeEventListener("resize",sync); vv.removeEventListener("scroll",sync); window.removeEventListener("resize",sync);
+      quita();
     };
   },[cur]);
   if(!cur) return React.createElement(HelpHost,null);
@@ -38410,7 +38193,7 @@ function AuthPanel({session, onClose, showToast, recovery, startMode}){
           t("au_accept_b"),
           React.createElement("a",{href:"#",style:{color:"var(--mint)",fontWeight:700},onClick:function(e){ e.preventDefault(); setLegal("pv"); }}, t("au_accept_priv")))),
       React.createElement("button",{style:Object.assign({},btn,mode==="up"&&!accept?{opacity:.5}:null),disabled:busy||(mode==="up"&&!accept),onClick:submit}, busy?"…":(mode==="in"?t("au_enter"):t("au_signup"))),
-      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,onClose:function(){ setLegal(null); }}), document.body),
+      legal && ReactDOM.createPortal(React.createElement(PrivacyPanel,{k:legal,z:130,showToast:showToast,onClose:function(){ setLegal(null); }}), document.body),
       mode==="in" && React.createElement("button",{style:link,onClick:function(){ setMode("reset"); }}, t("au_forgot")),
       React.createElement("button",{style:link,"data-act":"auth-toggle",onClick:function(){ setMode(mode==="in"?"up":"in"); }}, mode==="in"?t("au_toup"):t("au_toin")),
       React.createElement("button",{style:linkSoft,"data-act":"auth-cancel",onClick:onClose},t("au_cancel"))
@@ -39830,78 +39613,10 @@ function BetaReviewPanel({onClose, showToast}){
 // Conversor e Importar hoja): eran seis copias del mismo objeto, una en cada panel, y se pagaban seis veces en la descarga.
 const PANEL_WRAP={position:"fixed",inset:0,zIndex:96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 28px)",fontFamily:"'Manrope',sans-serif"},
   PANEL_INNER={maxWidth:480,margin:"0 auto"};
-function ActivityPanel({events, onReload, onClose}){
-  const [flt,setFlt]=useState("all");   // all | error | feedback
-  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  const chip=function(on){ return {background:on?"var(--mint)":"var(--surface-2)",color:on?"var(--on-mint)":"var(--text)",border:on?"none":"1px solid var(--line)",borderRadius:20,padding:"6px 13px",fontSize:12.5,fontWeight:700,cursor:"pointer"}; };
-  const nErr=(events||[]).filter(function(ev){ return ev.kind==="error"; }).length;
-  const nFb=(events||[]).filter(function(ev){ return ev.kind==="feedback"; }).length;
-  const nBeta=(events||[]).filter(function(ev){ return ev.kind==="beta"; }).length;   // veredictos de beta probada en el móvil
-  const list=(events||[]).filter(function(ev){ return flt==="all" || ev.kind===flt; });
-  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
-    React.createElement(SubPushHead,{onBack:onClose,title:"👁 Actividad"}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}},
-      events===null ? "Cargando…" : ((events||[]).length+" eventos · "+nErr+" error(es) · solo tú ves esto")),
-    React.createElement("div",{style:{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}},
-      React.createElement("button",{style:chip(flt==="all"),onClick:function(){ setFlt("all"); }},"Todo"),
-      React.createElement("button",{style:chip(flt==="error"),onClick:function(){ setFlt("error"); }},"🐞 Solo errores"+(nErr?" ("+nErr+")":"")),
-      React.createElement("button",{style:chip(flt==="feedback"),onClick:function(){ setFlt("feedback"); }},"💬 Sugerencias"+(nFb?" ("+nFb+")":"")),
-      React.createElement("button",{style:chip(flt==="beta"),onClick:function(){ setFlt("beta"); }},"🧪 Betas"+(nBeta?" ("+nBeta+")":""))),
-    events!==null && list.length===0 && React.createElement("div",{style:{fontSize:13,color:"var(--muted)",padding:"14px 0"}},
-      flt==="error" ? "Sin errores en los últimos eventos. 🎉" : flt==="feedback" ? "Sin sugerencias todavía (llegan desde el popup de Novedades)." : flt==="beta" ? "Ninguna beta revisada todavía (se aprueban desde Ajustes → Dev → Pruebas → Revisar esta beta)." : "Sin eventos todavía (los pings/errores de los usuarios aparecerán aquí)."),
-    list.map(function(ev,i){
-      const d=new Date(ev.created_at);
-      const when=d.toLocaleDateString("es-ES",{day:"2-digit",month:"2-digit"})+" "+d.toLocaleTimeString("es-ES",{hour:"2-digit",minute:"2-digit"});
-      const bd=ev.kind==="error"?"var(--coral)":ev.kind==="feedback"?"var(--blue)":"var(--line)";
-      const ic=ev.kind==="error"?"🐞 ":ev.kind==="feedback"?"💬 ":"👋 ";
-      return React.createElement("div",{key:i,style:{padding:"10px 12px",borderRadius:12,border:"1px solid "+bd,background:"var(--surface)",marginBottom:8,fontSize:12,lineHeight:1.5}},
-        React.createElement("div",{style:{display:"flex",justifyContent:"space-between",gap:8}},
-          React.createElement("span",{style:{fontWeight:800}},ic+(ev.email||"¿?")),
-          React.createElement("span",{style:{color:"var(--muted-2)",flex:"0 0 auto"}},when)),
-        ev.kind==="error" && React.createElement("div",{style:{color:"var(--coral)",overflowWrap:"anywhere"}},ev.message),
-        ev.kind==="feedback" && React.createElement("div",{style:{overflowWrap:"anywhere"}},ev.message),
-        ev.kind!=="ping" && ev.detail && React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5,overflowWrap:"anywhere"}},ev.detail),
-        React.createElement("div",{style:{color:"var(--muted-2)",fontSize:10.5}},"v"+(ev.app_version||"?")+" · "+(ev.platform||"?"))
-      );
-    }),
-    React.createElement("button",{style:{width:"100%",padding:"12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--surface-2)",color:"var(--text)",fontWeight:700,fontSize:14,marginTop:8,cursor:"pointer"},onClick:onReload},"↻ Recargar")
-  ));
-}
-
-/* Privacidad DENTRO de la app (2026-07-17): antes era window.open("privacy.html","_blank"), que en
-   el móvil abría una ventana sin safe-area (el título quedaba bajo el notch, «muy arriba») y de la
-   que «costaba tirar para atrás». Ahora es un panel con cabecera, gesto atrás y el mismo diseño que
-   el resto — mismo patrón que ActivityPanel. El contenido va en i18n (pv_*), en los tres idiomas.
-   `k` elige el texto: "pv" privacidad, "tm" términos de uso (12/12, fila 5 de la lista de salida: el
-   alta enlaza los dos sin salir de la app). `z` lo sube por encima de la hoja de cuenta (z120). */
-function PrivacyPanel({onClose, k, z}){
-  useBackClose(true, onClose);   // gesto atrás del móvil: cierra esta pantalla
-  /* Claves escritas enteras (no K+"_title"): i18n-keys las busca literales para saber que se usan. */
-  const L=k==="tm"
-    ? ["📄 ",t("tm_title"),t("tm_updated"),t("tm_s1_h"),t("tm_s1"),t("tm_s2_h"),t("tm_s2"),t("tm_s3_h"),t("tm_s3"),t("tm_s4_h"),t("tm_s4")]
-    : ["🛡️ ",t("pv_title"),t("pv_updated"),t("pv_s1_h"),t("pv_s1"),t("pv_s2_h"),t("pv_s2"),t("pv_s3_h"),t("pv_s3"),t("pv_s4_h"),t("pv_s4")];
-  const wrap={position:"fixed",inset:0,zIndex:z||96,overflowY:"auto",background:"var(--bg)",color:"var(--text)",padding:"calc(var(--safe-top) + 18px) 18px calc(var(--safe-bottom) + 32px)",fontFamily:"'Manrope',sans-serif"};
-  const inner={maxWidth:560,margin:"0 auto"};
-  const card={background:"var(--sur)",border:"1px solid var(--line-soft)",borderRadius:18,padding:"6px 16px 14px",marginTop:14,boxShadow:"var(--shadow)"};
-  const h2={fontSize:14.5,fontWeight:800,color:"var(--mint)",margin:"16px 0 8px",letterSpacing:.2};
-  const pS={fontSize:14,lineHeight:1.6,color:"var(--text)",margin:0};
-  const sec=function(h, body){
-    return React.createElement("div",{style:card},
-      React.createElement("div",{style:Object.assign({},h2,{marginTop:8})}, h),
-      Array.isArray(body)
-        ? React.createElement("ul",{style:{margin:0,paddingLeft:"1.15em"}}, body.map(function(x,i){ return React.createElement("li",{key:i,style:{fontSize:14,lineHeight:1.6,marginBottom:6}}, x); }))
-        : React.createElement("p",{style:pS}, body)
-    );
-  };
-  return React.createElement("div",{style:wrap}, React.createElement("div",{style:inner},
-    React.createElement(SubPushHead,{onBack:onClose,title:L[0]+L[1]}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:12.5,marginBottom:4}}, L[2]),
-    sec(L[3], L[4]),
-    sec(L[5], L[6]),
-    sec(L[7], L[8]),
-    sec(L[9], L[10])
-  ));
-}
+/* Actividad, Privacidad y Términos, y Sugerencias van aparte (src/lazy/paneles.js): se abren de tarde en tarde y el
+   index los hacía bajar y leer en cada arranque. El service worker los guarda: abren sin red. */
+function PuertaPanel(comp){ return function(props){ return React.createElement(PuertaTrozo,{src:"paneles.js",comp:comp,p:props}); }; }
+const ActivityPanel=PuertaPanel("ActividadHoja"), PrivacyPanel=PuertaPanel("PrivacidadHoja"), FeedbackPanel=PuertaPanel("SugerenciasHoja");
 
 /* Hogar y compartido DENTRO de Ajustes (2026-07-18): con la nav v4 de 4 tabs, la pestaña
    «Compartido» (hogar + grupos de gastos) se quedó sin sitio y era inalcanzable. Mismo patrón
@@ -39911,42 +39626,6 @@ function SharedPanel({state, set, uid, totals, showToast, meEmail, onClose}){
   return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
     React.createElement(SubPushHead,{onBack:onClose,title:"🏠 "+t("st_shared")}),
     React.createElement(Shared,{state:state,set:set,uid:uid,totals:totals,showToast:showToast,meEmail:meEmail})
-  ));
-}
-
-/* Sugerencias con pantalla propia (2026-07-18): antes la caja vivía dentro del popup de
-   Novedades y quedaba enterrada entre versiones. Novedades queda solo como historial. */
-function FeedbackPanel({state, set, showToast, onClose}){
-  useBackClose(true, onClose);
-  const [fb,setFb]=useState("");
-  const [sending,setSending]=useState(false);
-  const notes=(state&&state.verNotes)||[];
-  const sendFb=function(){
-    const txt=fb.trim(); if(!txt||sending) return;
-    // El apunte se guarda SIEMPRE en el estado (sincroniza y se ve abajo); el envío a
-    // app_events es aparte y avisa si no pudo (sin perder nada).
-    const note={id:uid(), v:CONFIG.APP_VERSION, text:txt, date:new Date().toISOString()};
-    set(function(s){ return Object.assign({},s,{verNotes:[note].concat(s.verNotes||[])}); });
-    setSending(true);
-    Promise.resolve().then(function(){ return cloud.feedback(txt); })
-      .then(function(){ showToast(t("wn_fb_sent")); })
-      .catch(function(){ showToast(t("wn_fb_offline")); })
-      .then(function(){ setSending(false); });
-    setFb("");
-  };
-  const delNote=function(id){ set(function(s){ return Object.assign({},s,{verNotes:(s.verNotes||[]).filter(function(n){ return n.id!==id; })}); }); };
-  const inp={width:"100%",minHeight:96,padding:"10px 12px",borderRadius:12,border:"1px solid var(--line)",background:"var(--bg-2)",color:"var(--text)",fontSize:14,fontFamily:"'Manrope',sans-serif",boxSizing:"border-box",resize:"vertical"};
-  return React.createElement("div",{style:PANEL_WRAP}, React.createElement("div",{style:PANEL_INNER},
-    React.createElement(SubPushHead,{onBack:onClose,title:t("wn_fb_title")}),
-    React.createElement("div",{style:{color:"var(--muted)",fontSize:13,lineHeight:1.5,marginBottom:12}}, t("wn_fb_hint")),
-    React.createElement("textarea",{style:inp,placeholder:t("wn_fb_ph"),value:fb,onChange:function(e){ setFb(e.target.value); }}),
-    React.createElement("button",{className:"btn btn-primary btn-block",style:{marginTop:10},disabled:!fb.trim()||sending,onClick:sendFb}, sending?"…":("💬 "+t("wn_fb_send"))),
-    notes.length>0 && React.createElement("div",{style:{marginTop:16}},
-      React.createElement("div",{style:{fontWeight:700,fontSize:12,color:"var(--muted)",marginBottom:6}}, t("wn_yours")),
-      notes.map(function(n){ return React.createElement("div",{key:n.id,style:{display:"flex",gap:8,alignItems:"flex-start",padding:"7px 0",borderTop:"1px solid var(--line)",fontSize:12,lineHeight:1.5}},
-        React.createElement("div",{style:{flex:1,overflowWrap:"anywhere"}}, React.createElement("span",{style:{color:"var(--muted-2)"}},"v"+n.v+" · "+new Date(n.date).toLocaleDateString(loc(),{day:"2-digit",month:"2-digit"})+" — "), n.text),
-        React.createElement("button",{className:"ex-del",title:"🗑",onClick:function(){ delNote(n.id); }},"🗑")); })
-    )
   ));
 }
 
@@ -39998,7 +39677,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="84113d083957a677548629efd140e6d31f23fff13e74b068795b648a0cf68a4a";
+var _rnSha="d33216d7cb95152ee416b21c053b7f8cd7812529ae610076ea77a79c3502f19c";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){
@@ -41002,8 +40681,8 @@ function SettingsPanel({state, set, onClose, showToast, uid, onTour, totals, ref
       })()
     }}), document.body),
     autoBackOpen && ReactDOM.createPortal(React.createElement(AutoBackupsPanel,{state:state,showToast:showToast,uid:uid,onClose:function(){ setAutoBackOpen(false); }}), document.body),
-    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
-    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{onClose:function(){ setPrivOpen(false); }}), document.body),
+    actOpen && ReactDOM.createPortal(React.createElement(ActivityPanel,{showToast:showToast,events:events,onReload:loadEvents,onClose:function(){ setActOpen(false); }}), document.body),
+    privOpen && ReactDOM.createPortal(React.createElement(PrivacyPanel,{showToast:showToast,onClose:function(){ setPrivOpen(false); }}), document.body),
     cdOpen && React.createElement(CompartirDatosSheet,{uid:uid,state:state,showToast:showToast,onClose:function(){ setCdOpen(false); }}),
     convOpen && ReactDOM.createPortal(React.createElement(CurConverterPanel,{state:state,refreshFx:refreshFx,onClose:function(){ setConvOpen(false); }}), document.body),
 
@@ -48312,6 +47991,9 @@ function App(){
      no. */
   const ultimoScrollH=useRef(0);
   const onPageScroll=function(e){
+    // Antes de cualquier salida: el fondo de la barra de estado (`.page[data-bajada]`, shell.html) también hace falta al
+    // deslizar entre pestañas. Atributo y no clase: el `className` de React se la comería en el siguiente render.
+    e.currentTarget.toggleAttribute("data-bajada",e.currentTarget.scrollTop>0);
     // Las páginas premontadas se recolocan al cambiar sus datos; su scroll no puede esconder
     // la barra ni pisar la lectura de la pantalla visible (DOM Metas, 4/10).
     if(trackRef.current && e.currentTarget!==trackRef.current.children[tab]) return;
@@ -52355,12 +52037,6 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
-    const fingerStep=y-fingerLastY.current;
-    if(Math.abs(fingerStep)>=2){
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=fingerStep<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -52748,11 +52424,22 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
+    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
+       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
+    const d=function(e){
+      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
+      if(!dragging.current||Math.abs(paso)<2) return;
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=paso<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    };
+    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
+      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -53096,7 +52783,7 @@ function App(){
     var isHost=hostTab===i;
     // `page-scroll-host` EN el className de React (no solo classList): si no, cualquier
     // setState de App (botnav al bajar) lo borra y el fling pierde la ola nativa.
-    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),key:id,onScroll:onPageScroll},
+    return React.createElement("div",{className:"page"+(show?" page-live":"")+(isHost?" page-scroll-host":""),"data-pag":id,key:id,onScroll:onPageScroll},
       show ? (id==="gastos"?contenidoGastos:contenidos[id]) : null
     );
   });
@@ -53158,7 +52845,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),

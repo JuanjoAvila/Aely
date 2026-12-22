@@ -273,3 +273,31 @@ test("la animación sigue siendo suave: la barra se va con transición, no de go
   const segundos = String(t.dur).split(",").map((s) => parseFloat(s)).filter((n) => !isNaN(n));
   expect(Math.max(...segundos), "la barra tiene que tener transición (si no, desaparece de golpe)").toBeGreaterThan(0.2);
 });
+
+for (const [donde, viewport] of [["móvil", { width: 375, height: 812 }], ["iPad", { width: 834, height: 1194 }]]) {
+  test(`Plan, ${donde}: tras tocar el fondo, la barra vuelve en cuanto se sube`, async ({ page }) => {
+    /* Medido el 22/12/2026: solo volvía arriba del todo. Plan corta el touchmove de su scroll antes
+       del `.viewport`, y sin saber hacia dónde va el dedo la subida parecía el rebote del fondo. */
+    await page.setViewportSize(viewport);
+    await seedLoggedInDashboard(page, { expenses: [GASTO_VIEJO] });
+    await page.goto("/");
+    await appLista(page);
+    await page.locator('.botnav-tab[data-tour="plan"]').click();
+    const plan = page.locator(".track > .page").nth(2);
+    await expect(plan).toHaveClass(/\bpage-scroll-host\b/);
+    await plan.evaluate((el) => { const r = document.createElement("div"); r.style.cssText = "height:1500px;flex:none"; el.appendChild(r); });
+    await page.waitForTimeout(1_500);   // la barra se queda fijada un momento al cambiar de pestaña
+    const cdp = await page.context().newCDPSession(page);
+
+    const falta = async () => { const s = await alturaScroll(page); return s.max - s.y; };
+    expect(await falta(), "hace falta recorrido de verdad").toBeGreaterThan(600);
+    for (let i = 0; i < 12 && (await falta()) > 4; i++) { await arrastrar(cdp, page); await page.waitForTimeout(300); }
+    expect(await falta(), "el dedo tiene que llegar al fondo").toBeLessThanOrEqual(4);
+    expect(await escondida(page), "bajando se escondió").toBe(true);
+
+    await arrastrar(cdp, page, { desde: 300, paso: -16, pasos: 10 });
+    await expect.poll(() => escondida(page), { timeout: 2_000 }).toBe(false);
+    expect(await falta(), "ha subido con el dedo").toBeGreaterThan(40);
+    expect((await alturaScroll(page)).y, "y sigue lejos de arriba, donde vuelve por otro camino").toBeGreaterThan(200);
+  });
+}
