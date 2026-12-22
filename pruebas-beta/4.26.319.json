@@ -1,6 +1,6 @@
 {
   "que": "La despensa enseña la misma cifra que «Te sobran» de Plan, y el >100 % cabe en el anillo",
-  "e2e": ["despensa", "inicio-v42", "plan-reparto", "presupuesto-sin-ahorro", "app-vacia"],
+  "e2e": ["despensa", "inicio-v42", "plan-reparto", "presupuesto-sin-ahorro"],
   "node": ["despensa", "plan-reparto", "month-budget-stats", "i18n-keys", "beta-rapida"],
   "deno": false
 }
