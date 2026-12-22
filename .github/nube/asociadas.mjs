@@ -1,0 +1,1 @@
+export const asociadas = ["traspaso-propio-derivado","f937b-traspaso-tarjeta","plan-reparto","traspaso-nombre-234","pareja-nomina-traspaso-recibo","traspaso-abona-destino","traspasos-tedeben-230","presupuesto-rendimiento","relevant-tests"];
