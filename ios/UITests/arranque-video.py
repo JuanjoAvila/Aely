@@ -317,8 +317,10 @@ GIROS = ((lambda u, v: (u, v), ""), (lambda u, v: (1 - v, u), "transpose=2,"),
 
 
 def enderezar(video):
-    """El filtro que pone derecho el vídeo, según dónde sale la marca de la sonda en su último tramo."""
-    crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", "fps=10,scale=100:100:flags=area",
+    """El filtro que pone derecho el vídeo, según dónde sale la marca de la sonda en su último tramo.
+
+    A todos los fotogramas: en un simulador lento la marca puede salir solo en los tres últimos (22/12)."""
+    crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", "fps=%d,scale=100:100:flags=area" % FPS,
                             "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], check=True, stdout=subprocess.PIPE).stdout
     puntos = [(u / 100, v / 100) for u in range(6, 35, 4) for v in (7, 9, 11)]  # bajo la barra de estado
     for ini in range(len(crudo) - 30000, -1, -30000):
