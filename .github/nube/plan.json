@@ -1,0 +1,1 @@
+{"rojos":["e2e/dos-moviles-medianoche.spec.mjs -g :.(B.(adelantado|atrasado)|cambio.de.mes,.B.adelantado)$"],"verdes":["e2e/dos-moviles-medianoche.spec.mjs","e2e/dos-moviles-relojes.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/saldos-sin-bucle.spec.mjs e2e/fin04-first-pull.spec.mjs"]}
