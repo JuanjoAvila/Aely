@@ -27,18 +27,33 @@ function fixture(n){
     __cloudRows:{expenses:expenses.map(e=>({id:e.id,fecha:e.date,importe:e.amount,comercio:e.merchant,cat:e.category,source:"manual:sabadell",no_card:false,nota:null,nota_edit:false}))}};
 }
 
+/* Dentro de `measured()` no uses sondeo Playwright: entraría en la ventana rAF medida (15/11/2026). */
 async function budgetCycles(page){
   for(let i=0;i<4;i++){
-    await page.evaluate(()=>{const el=document.querySelector('.v4-budget');if(!el)throw new Error("Presupuesto no alcanzable");el.click();});
-    await delay(350);
-    await page.evaluate(()=>{if(!document.querySelector('.v4-budget-sheet'))throw new Error("Apertura presupuesto no aterrizó");history.back();});
-    // Atrás baja la hoja en 420 ms (`runClose` sin dedo) y solo entonces se desmonta. Con 450 ms
-    // quedaban 30 para el popstate y el commit a CPU×6: en la CI la primera pasada salía roja y el
-    // reintento verde (4.26.221, 228, 230 y 233). Sigue siendo espera a ciegas: un sondeo de
-    // Playwright aquí contaría dentro de la ventana de rAF que se mide (15/11/2026).
-    await delay(750);
-    await page.evaluate(()=>{if(document.querySelector('.v4-budget-sheet'))throw new Error("Back presupuesto no aterrizó");});
+    await page.evaluate(async ()=>{
+      const el=document.querySelector(".v4-budget");
+      if(!el)throw new Error("Presupuesto no alcanzable");
+      el.click();
+      const t0=performance.now();
+      while(!document.querySelector(".v4-budget-sheet")&&performance.now()-t0<15000)
+        await new Promise(r=>requestAnimationFrame(r));
+      if(!document.querySelector(".v4-budget-sheet"))throw new Error("Apertura presupuesto no aterrizó");
+      history.back();
+      const t1=performance.now();
+      while(document.querySelector(".v4-budget-sheet")&&performance.now()-t1<15000)
+        await new Promise(r=>requestAnimationFrame(r));
+      if(document.querySelector(".v4-budget-sheet"))throw new Error("Back presupuesto no aterrizó");
+    });
   }
+}
+
+// Tras `set()` con 5200 filas y CPU×6, 350 ms fijos a veces dejan `computes` sin subir: el spec
+// exige `toBeGreaterThan(before.computes)` y cae como «Expected: > 20 Received: 20» (4.26.313).
+async function waitProfileReact(page,before){
+  await page.waitForFunction(b=>{
+    const p=window.__dashProfile;
+    return p.metrics.renders>b.renders||p.metrics.computes>b.computes;
+  },before,{timeout:30000});
 }
 
 async function measured(page,mode,action){
@@ -105,8 +120,9 @@ for(const size of [3000,5200])for(const variant of ["baseline","memo"])test("Das
         Object.setPrototypeOf(FixtureDate,NativeDate);FixtureDate.prototype=NativeDate.prototype;FixtureDate.now=()=>NativeDate.now()+shift;window.Date=FixtureDate;
         p.set(s=>({...s,settings:{...s.settings,profileSyntheticClock:true}}));}],
     ]){
-      const before=await page.evaluate(()=>{const p=window.__dashProfile;p.before={expenses:p.state.expenses,deleted:p.state.deleted,json:JSON.stringify(p.state.expenses)};return {computes:p.metrics.computes,hits:p.metrics.renders-p.metrics.computes,rows:p.verify().rows};});
-      await page.evaluate(mutate);await delay(350);
+      const before=await page.evaluate(()=>{const p=window.__dashProfile;p.before={expenses:p.state.expenses,deleted:p.state.deleted,json:JSON.stringify(p.state.expenses)};return {computes:p.metrics.computes,renders:p.metrics.renders,hits:p.metrics.renders-p.metrics.computes,rows:p.verify().rows};});
+      await page.evaluate(mutate);
+      await waitProfileReact(page,before);
       const after=await page.evaluate(()=>{const p=window.__dashProfile;if(JSON.stringify(p.before.expenses)!==p.before.json)throw new Error("Mutación in-place del histórico");return {computes:p.metrics.computes,hits:p.metrics.renders-p.metrics.computes,check:p.verify(),dom:p.verifyDOM(),sameExpenses:p.state.expenses===p.before.expenses,sameDeleted:p.state.deleted===p.before.deleted};});
       // Desde la 4.26.198 el memo depende de `state.settings` (el filtro de bancos de Gastos): un cambio de ajustes recalcula UNA vez la lista (mismas filas); lo ajeno a sus dependencias sigue siendo un acierto.
       if(name==="unrelated"){expect(after.check.rows).toEqual(before.rows);if(variant==="memo")expect(after.hits).toBeGreaterThan(before.hits);else expect(after.computes).toBeGreaterThan(before.computes);}
