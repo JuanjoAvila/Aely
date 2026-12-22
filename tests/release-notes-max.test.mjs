@@ -140,10 +140,10 @@ async function loadCatalog({catalog=pub,offline=false,cache,entries=[],maxChars=
   const saved=new Map([...entries,...(cache?[["_rnBetaRound_"+tip+".1",cache]]:[])]);
   const ctx=vm.createContext({crypto:webCrypto||undefined,TextEncoder,URL,CONFIG:{APP_VERSION:tip+".1"},
     location:{href:"http://localhost/"},document:{baseURI:"http://localhost/",querySelector:()=>null},
-    console:{warn(){}},mcLogCode:()=>"synthetic",mcVerBase:v=>String(v).split(".").slice(0,3).join("."),
+    console:{warn(){}},mcLogCode:()=>"synthetic",mcEnTierra:v=>v,mcVerBase:v=>String(v).split(".").slice(0,3).join("."),
     mcIsNewer:(a,b)=>{const x=a.split(".").map(Number),y=b.split(".").map(Number);for(let i=0;i<3;i++){if(x[i]!==y[i])return x[i]>y[i];}return false;},
     localStorage:{get length(){return saved.size;},key:i=>[...saved.keys()][i],removeItem:k=>saved.delete(k),getItem:k=>saved.get(k)||null,setItem:(k,v)=>{const next=new Map(saved);next.set(k,v);if([...next].reduce((n,[a,b])=>n+a.length+b.length,0)>maxChars)throw new Error("QuotaExceededError");saved.set(k,v);}},
-    fetch:()=>offline?Promise.reject(new Error("offline")):Promise.resolve({ok:true,json:()=>Promise.resolve(catalog)})});
+    fetch:()=>offline?Promise.reject(new Error("offline")):Promise.resolve({ok:true,text:()=>Promise.resolve(JSON.stringify(catalog))})});
   vm.runInContext(loader,ctx);return {notes:await ctx.ensureReleaseNotes(),saved};
 }
 const fresh=await loadCatalog(),envelope=fresh.saved.get("_rnBetaRound_"+tip+".1");
