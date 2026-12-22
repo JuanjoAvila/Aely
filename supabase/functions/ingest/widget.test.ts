@@ -93,8 +93,21 @@ Deno.test("widget: qué es una devolución de compra lo dicen la categoría, el 
   assertEquals(cifras(muda, ["otra-clave"]), [100, 50]);
   assertEquals(cifras({ cat: "otros", comercio: "Devolución Tienda sintetica" }), [80, 30]);
   for (const cat of ["ingreso", "bizum", "", undefined]) assertEquals(cifras({ cat, comercio: "Tienda sintetica" }), [100, 50]);
+  // Vuelve dinero sin deshacer una compra: no baja lo gastado, lo diga la categoría o el comercio…
+  for (const comercio of ["AEAT DEVOLUCION IRPF", "Devolución recibo sintético", "DEVOLUCION DE LA TRANSFERENCIA", "Recibo devuelto", "REEMBOLSO FONDO SINTETICO", "Devolución fianza"]) {
+    for (const cat of ["tasas", "ingreso"]) assertEquals(cifras({ cat, comercio }), [100, 50], cat + " · " + comercio);
+  }
+  assertEquals(cifras({ cat: "otros", comercio: "TRANSFERENCIA DE TIENDA DEVOLUCION PEDIDO" }), [80, 30]);
+  // …salvo que la app diga que el cargo que deshace contó. Y con «!» dice la que aquí parecería una compra y no lo es.
+  const recibo = { cat: "ingreso", comercio: "DEVOLUCION RECIBO SINTETICO" }, tienda = { cat: "super", comercio: "Tienda sintetica" };
+  assertEquals(cifras(recibo, [claveComoLaApp(unaCifra(recibo)[2])]), [80, 30]);
+  assertEquals(cifras(tienda, ["!" + claveComoLaApp(unaCifra(tienda)[2])]), [100, 50]);
   // Un ingreso grande que la app apartó no baja lo gastado aunque la tienda lo parezca.
   assertEquals(cifras({ cat: "super", comercio: "Tienda sintetica" }, undefined, true, [claveComoLaApp(unaCifra({ cat: "super", comercio: "Tienda sintetica" })[2])]), [100, 30]);
+});
+Deno.test("widget: la nómina que trae un reembolso de gastos es la nómina", () => {
+  const s = state(), w = widgetSnapshot(s, unaCifra({ cat: "ingreso", comercio: "NOMINA SINTETICA REEMBOLSO GASTOS", importe: -900 }), now, payment)!;
+  assertEquals([w.gastado, w.entrado], [100, 30]);
 });
 Deno.test("widget v2 no afirma scope cambiado, ancla ausente, futuro ni ciclo caducado", () => {
   const s = state(true);

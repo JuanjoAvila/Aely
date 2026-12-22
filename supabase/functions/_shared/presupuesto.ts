@@ -493,13 +493,16 @@ export const CATS_DE_GASTO = [
   "comisiones", "vivienda", "telefonia", "suscripciones", "juego", "tabaco", "hijos", "donaciones", "autonomo",
 ];
 export const DEVOLUCION_COMERCIO_RE = /\b(devolucion|devoluciones|reembolso|retrocesion|anulacion|refund|chargeback|reversal)\b/;
+/** Vuelve dinero, pero no de una compra (Hacienda, un recibo o una transferencia devueltos, una fianza…): espejo del cliente. */
+export const DEVOLUCION_AJENA_RE = /\b(aeat|agencia tributaria|hacienda|irpf)\b|\b(devolucion|devoluciones|reembolso|retrocesion|anulacion)( (de|del|la|el|los|las|su|tu|un|una))* (renta|iva|impuestos?|recibos?|adeudos?|domiciliacion|transferencias?|transf|traspasos?|fianzas?|depositos?|prestamos?|hipoteca|fondos?|participaciones|nomina)\b|\b(recibo|adeudo|transferencia|traspaso) devuelt[oa]\b/;
 /**
  * ¿Es la devolución de una compra? Espejo de `esDevolucionDeCompra()` del cliente: baja lo gastado; un
  * Bizum u otro ingreso, no (da margen al límite y nada más). El cliente mira además la nota y el
- * concepto, así que manda en `widgetPeriod.devoluciones` las que solo él puede reconocer.
+ * concepto, y si el cargo que deshace contó como gasto: manda en `widgetPeriod.devoluciones` las que solo él
+ * puede reconocer, y con «!» delante las que aquí lo parecerían y no lo son.
  */
 export function esDevolucionDeCompra(fila: FilaGasto): boolean {
-  if (!(Number(fila.importe) < 0)) return false;
+  if (!(Number(fila.importe) < 0) || DEVOLUCION_AJENA_RE.test(comercioLimpio(fila.comercio))) return false;
   return CATS_DE_GASTO.includes(String(fila.cat || "")) || DEVOLUCION_COMERCIO_RE.test(comercioLimpio(fila.comercio));
 }
 

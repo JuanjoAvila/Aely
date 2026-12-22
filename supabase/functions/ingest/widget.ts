@@ -147,8 +147,8 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
         const clave = claveComoLaApp(f), grande = grandes.has(clave);
         income -= amount;
         if (esNomina.get(f) || grande) nomina -= amount;
-        // La app aparta las grandes antes de mirar si algo es una devolución: aquí, en el mismo orden.
-        if (!grande && (devoluciones.has(clave) || esDevolucionDeCompra(f))) devol -= amount;
+        // La app aparta la nómina y las grandes antes de mirar si algo es una devolución: aquí, en el mismo orden.
+        if (!grande && !esNomina.get(f) && (devoluciones.has(clave) || !devoluciones.has("!" + clave) && esDevolucionDeCompra(f))) devol -= amount;
       }
       else if (amount > 0 && daily(f)) spent += amount;
     }
