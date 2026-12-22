@@ -18,6 +18,8 @@ if(_mcNative){
     if(_mcBN&&_mcBN.setEdgeBackEnabled) _mcBN.setEdgeBackEnabled({enabled:false});
   }catch(e){}
 }
+/* La web publicada: de aquí salen los manifiestos, `back.html` y la vuelta de los correos de la cuenta
+   (`enlaceVuelveA`, 00). Si se muda, la dirección nueva tiene que estar ANTES entre las permitidas de Supabase. */
 var _mcOtaBASE="https://juanjoavila.github.io/Aely/";
 var _mcOtaChecking=false;
 /* En iOS nativo el OTA está APAGADO (04/12/2026). La nativa de iPad se instala con un .ipa de
