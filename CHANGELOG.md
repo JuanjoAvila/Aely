@@ -1,3 +1,12 @@
+## [4.26.320] — 2026-12-22 · Candidata a producción: la bienvenida cabe a 360 px y pruebas al día
+
+- **Por qué**: desde la 4.26.318, el texto de la tarjeta 2 sin lector y el subtítulo del paso 2 ocupaban dos líneas a 360 px (`app-vacia` en rojo).
+- **Bienvenida (`01-i18n`)**: esos dos textos son más cortos en es/en/ca; la tarjeta sigue diciendo que el banco pide cuenta.
+- **`revisar-beta`**: la prueba abría el panel con el arranque aún en marcha; al llegar entonces la versión de producción, la tanda cambiaba de id y se replegaba. Ahora espera a que acabe.
+- **`otra-cuenta`**: la prueba plegaba «Tu cuenta» cuando ya estaba abierta. Ahora solo la toca si está plegada. La app no cambia.
+- **Descriptores de beta**: registro y pruebas «Integra» de la 4.26.317, la 4.26.318 y la 4.26.319 al día; `fin19-r8` también.
+- **Nativo**: solo web, sin APK nueva: la de producción sigue siendo la 4.26.310, `versionCode` 71.
+
 ## [4.26.319] — 2026-12-22 · Candidata de beta: la despensa dice la misma cifra que Plan
 
 - **Por qué**: con el límite pasado, la franja enseñaba todo lo guardado, incluido lo que solo tapa el exceso, y «Te sobran» de Plan decía menos. La cuenta estaba bien; la cifra enseñada, no. El motor no cambia.
