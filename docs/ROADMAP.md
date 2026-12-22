@@ -715,6 +715,12 @@ Muestra gasto del mes vs presupuesto + saldo de la cuenta diaria.
 
 Ver [CHANGELOG.md](../CHANGELOG.md) · [ARQUITECTURA.md](ARQUITECTURA.md) · [AMENAZAS.md](AMENAZAS.md) · [ADR](adr/) · [TESTING.md](TESTING.md) · [SENTRY.md](SENTRY.md) · [HOGAR.md](HOGAR.md) · [CATEGORIZE.md](CATEGORIZE.md) · [AGENTS.md](../AGENTS.md)
 
+### Tableta a lo ancho (rama `tanda/ipad-ancho`, pendiente de aprobar)
+
+Desde 720x600 px, Inicio, Gastos, Plan y Cartera van en dos columnas; Ajustes, a la izquierda; las hojas
+siguen estrechas. El móvil no cambia. Falta verla en un iPad y en una tableta Android de verdad.
+Véase docs/ios/PWA.md §6.
+
 ### Integración iOS en pruebas
 
 En Ajustes, Tu cuenta da acceso al bloqueo del dispositivo. Atajo de iPhone se conserva y

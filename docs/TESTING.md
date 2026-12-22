@@ -1340,10 +1340,15 @@ $env:MC_IOS_IPAD=1; npx playwright test --config=playwright.ios.config.mjs --pro
 **Un verde del humo en iPad no dice que se vea bien.** El humo solo mira que no haya desbordamiento
 horizontal y que la barra y el botón de apuntar quepan: el 3/12/2026 pasó entero con la pantalla
 visiblemente rota (Ajustes asomando y tapando títulos, la pestaña estirada a todo el ancho). Lo que
-lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: en pantalla ancha, cajón de Ajustes cerrado
-fuera de la vista, pestaña activa y barra en la misma columna de 520 px, el primer texto de cada
-pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
+lo vigila ahora es `e2e-ios/ipad-columna.spec.mjs`: cajón de Ajustes cerrado fuera de la vista, pestaña
+activa y barra con el mismo ancho (todo el iPad entero; la columna de 520 px en pantalla partida de
+700), el primer texto de cada pestaña sin tapar y nada de Inicio a los lados de Perfil y Apuntar. Fija él mismo el tamaño de iPad
 (vertical y horizontal), así que corre también sin `MC_IOS_IPAD`.
+
+`e2e/tableta-ancho.spec.mjs` (22/12/2026, Chromium, en `CROSSCUTTING`) vigila la maqueta de tableta a
+834x1194 y 1194x834, con 390x844 de control: ancho usado, qué va en cada columna, que nada se salga de
+lado, gestos entre pestañas y Ajustes, girar con Apuntar abierto y escribiendo, y que con la letra
+enorme vuelva la columna. Qué tamaños entran: [`docs/ios/PWA.md`](ios/PWA.md) §6.
 
 `e2e-ios/velo-perfil.spec.mjs` vigila que el velo del perfil salga del pintado al cerrarse
 (`visibility:hidden`, no solo opacidad 0) tras perfil → «Ir a Ajustes» → «Volver». En la app nativa
