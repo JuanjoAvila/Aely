@@ -228,6 +228,8 @@ const steps = [
   ["categoria-manual-persistente", ["node", "tests/categoria-manual-persistente.test.mjs"]],
   // La ficha de un ingreso del banco también deja cambiar la categoría, sin aprender ni comprar fondo (22/12).
   ["ingreso-categoria", ["node", "tests/ingreso-categoria.test.mjs"]],
+  // El dividendo que Trade Republic reinvierte solo no es ingreso ni gasto, y ante la duda cuenta (22/12).
+  ["dividendo-reinvertido", ["node", "tests/dividendo-reinvertido.test.mjs"]],
   // Lo que él corrige se aplica al siguiente cargo del mismo comercio sin pisar lo puesto a mano (19/11).
   ["categoria-aprendida", ["node", "tests/categoria-aprendida.test.mjs"]],
   ["security", ["node", "tests/security.test.mjs"]],
@@ -368,6 +370,7 @@ const steps = [
   ["recibos-240-saldo", ["node", "--test", "tests/recibos-240-saldo.test.mjs"]],
   ["saldos-240", ["node", "--test", "tests/saldos-240.test.mjs"]],
   ["dinero-240-clientes", ["node", "--test", "tests/dinero-240-clientes.test.mjs"]],
+  ["dinero-317", ["node", "--test", "tests/dinero-317.test.mjs"]],
   ["valor-con-marca", ["node", "--test", "tests/valor-con-marca.test.mjs"]],
   ["recibos-prueba-permanencia", ["node", "--test", "tests/recibos-prueba-permanencia.test.mjs"]],
   ["recibos-renombrar", ["node", "tests/recibos-renombrar.test.mjs"]],

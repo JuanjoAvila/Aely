@@ -861,8 +861,8 @@ function reciboNoPon(s,claves,vetar,ahora){
    los últimos en caer: son pocos, los confirmó él uno a uno y perderlos deja a una persona «pendiente»
    sin que nada lo diga, mientras que un veto viejo de un cargo de hace meses ya no se vuelve a ver
    (revisión de la 231). */
-/* Tampoco caduca el veto «no es un traspaso mío» (`traspasoNo|…`): si cayera, la pareja reaparecería sola. */
-function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("traspasoNo|")===0; }
+/* Tampoco caducan «no es un traspaso mío» (`traspasoNo|…`) ni «no es un dividendo»: si cayeran, la pareja reaparecería sola. */
+function reciboNoEsAlias(k){ k=String(k); return k.indexOf("debenAlias|")===0||k.indexOf("dividendoNo|")===0||k.indexOf("traspasoNo|")===0; }
 function reciboNoTope(no,at){
   var claves=Object.keys(at);
   if(claves.length>RECIBO_NO_MAX) claves.sort(function(a,b){ return (reciboNoEsAlias(b)-reciboNoEsAlias(a))||(at[b]-at[a]); }).slice(RECIBO_NO_MAX).forEach(function(k){ delete at[k]; });
@@ -4736,6 +4736,8 @@ function reciboPagadoCon(st){
    1903,71 → 1890,72 con el banco quieto). Se desplaza la base justo lo que cambia el saldo
    pintado, como hace `keepShownAcrossFlows`. Lo que SÍ cambia, a propósito, es el gastado. */
 function conSaldoMostrado(antes, despues){
+  // Ni por un gasto de un mes ya cerrado: se apunta sin mover el saldo.
+  if(despues.accounts) despues=gastoTardio(despues,despues);
   const insumos=function(x){ const i=insumosSaldoGasto(x); return {injTR:i.injTR,spentByBank:i.spentByBank,paidNetByBank:i.paidNetByBank,roundup:i.roundup,monthlyInvest:i.monthlyInvest}; };
   const a=insumos(antes), d=insumos(despues);
   let cambia=false;
@@ -6207,6 +6209,7 @@ function reconcileObDupes(state){
       return exps.find(function(e){
         // Lo que él ya clasificó a mano (`catStale`/`catAckAt`) no se toca.
         if(!esOb(e) || usadoTwin[e.id] || !sinComercioReal(e.obName!=null?e.obName:e.merchant) || e.ent!=="trade_republic" || e.catStale || e.catAckAt!=null || Math.round(Number(e.amount)*100)!==signo*c) return false;
+        if(reciboVetado(state,TRASPASO_NO,traspasoPropioClave(e))) return false;   // y si la nube ya la confirmó, queda su «no»
         const d=dateMs(e.date)-ms;
         return d>=-antes && d<=despues;
       });
@@ -6217,20 +6220,36 @@ function reconcileObDupes(state){
       if(e.category!=="inversion") recat.push({ expense:e, cat:"inversion" });
     });
   });
+  // El dividendo reinvertido de céntimos: las dos filas a Inversión, y firme (`catStale`) hasta que la nube lo tenga.
+  dividendosSolos(state).forEach(function(p){
+    if(usadoTwin[p[0].id]||usadoTwin[p[1].id]) return;
+    p.forEach(function(e){ usadoTwin[e.id]=1; if(e.category!=="inversion") recat.push({ expense:e, cat:"inversion", firme:true }); });
+  });
   exps.forEach(function(g){
     if(!esOb(g) || !(g.amount>0) || !sinNombre(g) || usadoTwin[g.id]) return;
+    // Entró lo mismo ese día o el anterior: lo decide la regla del dividendo o la persona, nunca solo media pareja.
+    const entro=exps.find(function(e){ return e&&e.amount<0&&sinNombre(e)&&dividendoCasan(e,g); });
+    if(entro){
+      // Un móvil sin actualizar pasa solo la salida a Inversión, también tras «No es un dividendo»: vuelve a contar.
+      // Sin ese «no» puede ser de un mes ya cerrado, que se queda como está.
+      const suelta=g.category==="inversion"&&!g.catStale&&!g.investInvId&&entro.category!=="inversion";
+      if(suelta&&(dividendoNegado(state,g)||entro.category==="ingreso"&&g.catAckAt==null&&String(entro.date||"").slice(0,7)===madridYmdParts(Date.now()).ym)) recat.push({ expense:g, cat:"otros" });
+      return;
+    }
     const acc=(state.accounts||[]).find(function(a){ return a.ent===g.ent && a.rewardInv; });
     if(!acc) return;
     if(acc.monthlyInvest>0 && Math.abs(g.amount-acc.monthlyInvest)<0.01) return;   // el aporte fijo va aparte
     const i=findCashbackTwin(exps, g);
     if(i<0 || usadoTwin[exps[i].id]) return;
     usadoTwin[exps[i].id]=1;
-    if(g.category!=="inversion") recat.push({ expense:g, cat:"inversion" });
+    // Solo lo que nadie ha clasificado: si él la sacó de Inversión, el pull siguiente se la devolvía (22/12/2026).
+    const vetada=[g,exps[i]].some(function(x){ return reciboVetado(state,TRASPASO_NO,traspasoPropioClave(x)); });
+    if(g.category==="otros" && !g.catStale && !vetada) recat.push({ expense:g, cat:"inversion" });
   });
   salidasTraspasoPropio(state).forEach(function(g){ if(!usadoTwin[g.id]&&!recat.some(function(r){ return r.expense===g; })) recat.push({ expense:g, cat:"traspaso" }); });
   if(!recat.length) return { state:state, borrar:[], recat:[] };
-  const nuevaCat={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; });
-  const quedan=exps.map(function(e){ return nuevaCat[e.id] ? Object.assign({},e,{category:nuevaCat[e.id]}) : e; });
+  const nuevaCat={}, firme={}; recat.forEach(function(r){ nuevaCat[r.expense.id]=r.cat; if(r.firme) firme[r.expense.id]=1; });
+  const quedan=exps.map(function(e){ return nuevaCat[e.id] ? Object.assign({},e,{category:nuevaCat[e.id]},firme[e.id]?{catStale:catStaleAfter(e,nuevaCat[e.id])}:null) : e; });
   return { state:Object.assign({},state,{expenses:quedan}), borrar:[], recat:recat };
 }
 /* reconcileObDupes TAMBIÉN TRAS LEER EL BANCO (#684, 2/12/2026). Solo corría al bajar los gastos de la
@@ -6312,7 +6331,8 @@ function aNombreDelTitular(s,e){
    · únicas en los dos sentidos, contando TODA fila viva del importe (también las que no serían aptas:
      un cobro de un tercero por lo mismo crea la duda, y con duda no se empareja);
    · la entrada, sin nombre o a nombre del titular, y sin rastro de nómina, Bizum ni de un ingreso de Plan;
-   · la salida, ya marcada traspaso, o en «Otros» y dirigida a ti, a ese banco o sin beneficiario.
+   · la salida, dirigida a ti, a ese banco o a nadie: en «Otros» y también ya marcada traspaso, porque la
+     categoría no dice a quién fue (`traspasoNombraOtro`; revisión de dinero del 22/12/2026).
    Lo que él decidió manda: «no es un traspaso» (`traspasoPropioNoPon`) rompe la pareja en los dos móviles. */
 const TRASPASO_VENTANA_DIAS=3;
 // «PAGO TRANSFERENCIAS» es como titula CaixaBank la salida sin beneficiario: no nombra a nadie, igual que «TRANSFERENCIA».
@@ -6338,19 +6358,35 @@ function traspasoEntradaApta(s,e,titular){
   const banco=expenseBankOf(e), importe=Math.abs(Number(e.amount));
   return !(s.flows||[]).some(function(f){ return f&&f.kind==="income"&&flowBancoEntra(f)===banco&&recAmtClose(Number(f.amount),importe); });
 }
+/* ¿El texto nombra a alguien que no eres tú, o a un banco que no es ninguno de los dos? Una salida «traspaso» a
+   Marta Vidal se emparejaba con un cobro ajeno del mismo importe, y ese cobro desaparecía de tus ingresos
+   (22/12/2026). Lo que solo describe una transferencia, tu nombre a medias o cortado por el banco no es de otro.
+   Sin tu nombre en el perfil, quien salga nombrado es una duda, y con duda el ingreso no se quita. */
+const TRASPASO_GENERICA=/^(?:pagos?|transferencias?|transfer|traspasos?|transf|emitida|realizada|enviada|ordenada|recibida|inmediata|sepa|nacional|internacional|ordinaria|periodica|online|issued|credit|payment|orden|envio|movimientos?|ingreso|para|por|entre|mis|favor|cuentas?|cta|propias?|mismo|titular|ahorros?|inversion|concepto|ref|referencia|num|banco|bank|gmbh|sucursal|espana)$/;
+function traspasoNombraOtro(titular,bancos,x){
+  const t=titular.split(" "), w=recNorm(x).split(" ").filter(function(k){ return k.length>2&&!DEBEN_PALABRAS_NO[k]&&!/\d/.test(k)&&(t.indexOf(k)>=0||bancos.indexOf(k)<0&&!TRASPASO_GENERICA.test(k)); });
+  // Tu nombre entero y por delante basta, aunque siga el segundo apellido que no pusiste: «Marta Vidal, de <tú>» no.
+  return !(t.indexOf(w[0])>=0&&t.every(function(k){ return w.indexOf(k)>=0; }))&&w.some(function(k){ return !t.some(function(p){ return p.indexOf(k)===0; }); });
+}
 function traspasoSalidaApta(s,o,destino,e,titular){
   if(isAtmWithdrawal(o.merchant)||isAtmWithdrawal(o.obName)||o.withdrawalConfirmedAt) return false;
-  if(o.category==="traspaso") return true;
+  const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
+  const bancos=(banco+" "+recNorm(entOf(expenseBankOf(o)).label)).split(" ");
+  // «A Trade Republic» es a ti; «A Trade Republic Marta Vidal», a ella. Una referencia con cifras no es un nombre.
+  const aTi=aNombreDelTitular(s,o)||sinPre!==benef&&banco.length>=4&&(sinPre+" ").indexOf(banco+" ")===0&&!traspasoNombraOtro(titular,bancos,sinPre);
+  const deTi=[e.merchant,e.obName].some(function(x){ return traspasoDelTitular(titular,x); });
+  if(o.category==="traspaso"){
+    // El concepto lo escribe él («Vacaciones»): si la llegada ya viene a tu nombre no la desmiente. Las filas viejas solo
+    // lo llevan en la nota, que es «concepto · tipo de operación».
+    return aTi||![o.obName,o.merchant].concat(deTi?[]:o.concept||String(o.note||"").split(" · ")[0]).some(function(x){ return traspasoNombraOtro(titular,bancos,x); });
+  }
   if(o.category!=="otros"||o.catAckAt!=null) return false;
   const reglas=(typeof USER_CAT_RULES!=="undefined"&&USER_CAT_RULES)||{}, rule=reglas[catRuleKey(o)], ov=s.catOverrides&&s.catOverrides[catKey(o.merchant)];
   if(rule&&rule.cat==="otros"||ov==="otros") return false;
-  if(aNombreDelTitular(s,o)) return true;
-  const benef=recNorm(o.obName!=null&&String(o.obName).trim()?o.obName:o.merchant), sinPre=benef.replace(TRASPASO_A_RE,""), banco=recNorm(entOf(destino).label);
-  if(TRASPASO_SOLO_RE.test(benef)) return traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
+  if(aTi) return true;
   /* TR nombra «Movimiento» a sus salidas: sin beneficiario solo vale si la llegada del otro banco lleva el
      nombre ENTERO del titular (una llegada también anónima, o de un tercero, no basta). */
-  if(benef==="movimiento") return !!(e&&titular)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note)&&[e.merchant,e.obName].some(function(x){ return x!=null&&String(x).trim()&&traspasoDelTitular(titular,x); });
-  return sinPre!==benef&&banco.length>=4&&(sinPre===banco||sinPre.indexOf(banco+" ")===0);
+  return (TRASPASO_SOLO_RE.test(benef)||benef==="movimiento"&&deTi)&&traspasoTextoNeutro("",o.concept)&&traspasoTextoNeutro("",o.note);
 }
 function traspasosPropiosCalc(s){
   const out=new Map(), propios=new Set((s.accounts||[]).map(function(a){ return a&&a.ent; }).filter(function(b){ return b&&b!=="efectivo"&&b!=="familia"; }));
@@ -6395,6 +6431,88 @@ function traspasosPropiosDe(s){
   const pares=traspasosPropiosCalc(s);
   traspasosPropiosCache.set(lista,{accounts:s.accounts,deleted:deleted,reciboNo:s.reciboNo,flows:s.flows,ov:s.catOverrides,nombre:nombre,reglas:reglas,pares:pares});
   return pares;
+}
+/* EL DIVIDENDO QUE TRADE REPUBLIC REINVIERTE SOLO (22/12/2026). El banco trae dos «Movimiento» sin nada
+   más: entra el dividendo y sale, al céntimo, para comprar el mismo valor. La salida pasaba a Inversión y
+   la entrada se quedaba como ingreso del mes.
+   El banco no dice que sea un dividendo, y un cobro de 25 € con un pago de 25 € se ve igual (las
+   transferencias de TR no dejan aviso). Por eso:
+   · hasta 1 €, el mismo día y del mes en curso, lo aparta solo `reconcileObDupes`;
+   · hasta 200 €, o al día siguiente, las dos cuentan y la ficha lo pregunta.
+   Apartar es pasar LAS DOS FILAS a Inversión, como el Saveback: la decisión queda en la fila, la nube, el
+   widget y un móvil sin actualizar cuentan lo mismo, y un mes cerrado no se recalcula con lo que haya hoy
+   en Plan. No se compran participaciones: ya las trae la cartera.
+   Ante la duda no se aparta ni se pregunta: otro apunte de ese importe a ±3 días, de cualquier banco o
+   fuente (una compra devuelta cae por ahí); algo que Plan espere por ese importe; el aporte fijo; o una
+   fila que él haya tocado (nombre, nota, categoría, subcategoría o «no es un dividendo»). */
+const DIVIDENDO_DESDE=Date.UTC(2026,11,1)/864e5, DIVIDENDO_DUDA_DIAS=3, DIVIDENDO_LECTOR_DIAS=7, DIVIDENDO_TOPE=200, DIVIDENDO_SOLO_CTS=100;
+const DIVIDENDO_NO="dividendoNo";
+function dividendoNegado(s,x){ return reciboVetado(s,DIVIDENDO_NO,traspasoPropioClave(x)); }
+function dividendoNoPon(s,filas,vetar){ return reciboNoPon(s,filas.map(function(x){ return DIVIDENDO_NO+"|"+traspasoPropioClave(x); }),vetar,Date.now()); }
+// ¿Entra una y sale la otra, lo mismo y menos de 200 €, en Trade Republic, y sale ese día o el siguiente?
+function dividendoCasan(a,b){
+  if(!a||!b||a.source!=="ob"||b.source!=="ob"||!Number(a.amount)||!(Math.abs(a.amount)<DIVIDENDO_TOPE)||ownTransferCents(a)!==-ownTransferCents(b)) return false;
+  if(expenseBankOf(a)!=="trade_republic"||expenseBankOf(b)!=="trade_republic") return false;
+  const entra=a.amount<0?a:b, dias=diaCivilDe(entra===a?b:a)-diaCivilDe(entra);
+  return diaCivilDe(entra)>=DIVIDENDO_DESDE&&(dias===0||dias===1);
+}
+function dividendoFilaApta(s,x){
+  if(!x.id||x.obPending||x.possibleDup||x.autoGemelo||x.renamePending) return false;
+  if(x.status&&String(x.status).toUpperCase()!=="BOOK") return false;
+  if((x.cur||x.currency)&&String(x.cur||x.currency).toUpperCase()!=="EUR") return false;
+  if(x.reciboId||x.debtId||x.goalId||x.metaPend||x.investInvId||x.ownTransferRejected||x.catAckAt!=null||incomeOwnTransferPending(x)) return false;
+  if(!sinComercioReal(x.merchant)||x.obName!=null&&!sinComercioReal(x.obName)||String(x.concept||"").trim()||String(x.note||"").trim()) return false;
+  if(!(x.amount<0?x.category==="ingreso":x.category==="otros"||x.category==="inversion")||subOf(x,s)) return false;
+  return !dividendoNegado(s,x)&&!reciboVetado(s,TRASPASO_NO,traspasoPropioClave(x));
+}
+// Lo que Plan espera por un importe parecido en ese banco es eso, no un dividendo. Una cuota o un recibo a 0
+// no espera nada: con la holgura de 50 céntimos taparía los dividendos de céntimos, que son los normales.
+function dividendoEsperadoEnPlan(s,importe){
+  const espera=function(x){ x=Number(x); return x>0&&recAmtClose(x,importe); };
+  return (s.flows||[]).some(function(f){ return f&&(f.from==="trade_republic"||flowBancoEntra(f)==="trade_republic")&&espera(f.amount); })
+    ||(s.fixed||[]).concat(s.oneoffs||[]).some(function(f){ return f&&espera(f.amount); })
+    ||(s.debts||[]).some(function(d){ return d&&espera(d.monthly); });
+}
+// → la otra pata si `e` puede ser medio dividendo reinvertido que sigue contando, o null.
+function dividendoPosible(e,s){
+  if(!e||!s||e.source!=="ob"||expenseBankOf(e)!=="trade_republic"||!dividendoFilaApta(s,e)) return null;
+  const cuentas=(s.accounts||[]).filter(function(a){ return a&&a.ent==="trade_republic"&&a.rewardInv; }), importe=Math.abs(e.amount);
+  if(!cuentas.length||cuentas.some(function(c){ return c.monthlyInvest>0&&Math.abs(importe-c.monthlyInvest)<0.01; })||dividendoEsperadoEnPlan(s,importe)) return null;
+  const deleted=expenseDeletedSet(s), cts=Math.round(importe*100), igual=function(x){ return Math.round(Math.abs(Number(x.amount))*100)===cts; };
+  const filas=(s.expenses||[]).filter(function(x){ return x&&igual(x)&&!expenseIsTombstoned(x,deleted); });
+  // Los bancos que no son de gasto diario solo están aquí: el dinero que viene de otro banco tuyo y sigue a otro no es un dividendo.
+  const todas=filas.concat((s.bankTx||[]).filter(function(x){ return x&&x.ent!=="trade_republic"&&igual(x); }));
+  const cerca=function(p){ return todas.filter(function(q){ return q!==p&&q.id!==p.id&&Math.abs(diaCivilDe(q)-diaCivilDe(p))<=DIVIDENDO_DUDA_DIAS; }); };
+  const a=cerca(e), o=a[0];
+  if(a.length!==1||filas.indexOf(o)<0||!dividendoCasan(e,o)||cerca(o).length!==1||!dividendoFilaApta(s,o)) return null;
+  const tras=traspasosPropiosDe(s);
+  return tras.has(String(e.id))||tras.has(String(o.id))?null:o;
+}
+// → la otra pata de la pareja a la que él dijo que no, si nadie la ha cambiado después: así puede volverse atrás desde cualquiera de las dos.
+function dividendoDescartado(e,s){
+  return dividendoNegado(s,e)&&(s.expenses||[]).find(function(x){ return x&&dividendoCasan(e,x)&&dividendoNegado(s,x)&&x.category===(x.amount<0?"ingreso":"otros"); })||null;
+}
+// Los que se apartan solos: céntimos, el mismo día, de este mes y con el lector de avisos de TR funcionando
+// (sin él no se puede descartar una compra). → entradas con su salida.
+function dividendosSolos(s){
+  const mes=madridYmdParts(Date.now()).ym, exps=s.expenses||[], out=[]; let avisos=null;
+  exps.forEach(function(e){
+    if(!e||e.source!=="ob"||!(e.amount<0)||Math.round(-e.amount*100)>DIVIDENDO_SOLO_CTS||String(e.date||"").slice(0,7)!==mes) return;
+    const o=dividendoPosible(e,s), d=diaCivilDe(e);
+    if(!o||diaCivilDe(o)!==d) return;
+    if(!avisos) avisos=exps.filter(function(x){ return x&&x.source==="macrodroid"&&expenseBankOf(x)==="trade_republic"; }).map(diaCivilDe);
+    if(avisos.some(function(x){ return Math.abs(x-d)<=DIVIDENDO_LECTOR_DIAS; })) out.push([e,o]);
+  });
+  return out;
+}
+/* → la otra pata si `e` ya está apartada como dividendo, o null. Solo pone el nombre y deja deshacerlo: que no
+   cuente lo dice su categoría. El abono y la retirada del Saveback son iguales, pero tienen su aviso. */
+function dividendoReinvertido(e,s){
+  const es=function(x){ return x.category==="inversion"&&x.source==="ob"&&sinComercioReal(x.obName!=null?x.obName:x.merchant); };
+  if(!e||!s||!es(e)) return null;
+  const deleted=expenseDeletedSet(s), o=!expenseIsTombstoned(e,deleted)&&(s.expenses||[]).find(function(x){ return x&&x.id!==e.id&&es(x)&&dividendoCasan(e,x)&&!expenseIsTombstoned(x,deleted); });
+  if(!o||(s.expenses||[]).some(function(x){ return Math.abs(x.amount)===Math.abs(e.amount)&&recompensaDe(x)==="saveback"&&Math.abs(diaCivilDe(x)-diaCivilDe(e))<=10; })) return null;
+  return o;
 }
 // Por id y céntimo: Gastos pinta con el estado diferido y la fila puede ser otra copia del mismo apunte.
 function traspasoPropioDerivado(e,s){
