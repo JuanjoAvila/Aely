@@ -47,18 +47,40 @@ ni duplicar nada con una nube simulada; NO cubre dos iPhone reales, ni la app su
 segundo plano (el segundo plano se finge con `visibilityState`).
 
 ## 6. iPad
-**No está probado en un iPad real.** Lo de abajo sale del mismo motor de pruebas, a tamaño de iPad
-de 10,2" (810x1080), en vertical y en horizontal (`MC_IOS_IPAD=1`, ver `docs/TESTING.md`).
+**La maqueta de tableta no está probada en un iPad real.** Lo de abajo sale de los motores de pruebas
+(Chromium y WebKit de escritorio) a tamaño de tableta; ver `docs/TESTING.md`.
 
 Instalar: igual que en iPhone (sección 1), con Safari. En iPad el botón **Compartir** suele estar
 arriba, junto a la barra de direcciones, en vez de abajo.
 
-Cómo se ve (3/12/2026): la app entera va en una columna centrada del ancho de un móvil grande
-(520 px), con los lados vacíos. No hay diseño propio de tableta. Antes asomaba un trozo de Ajustes a
-la izquierda tapando títulos y la pestaña se estiraba a todo el ancho; eso está arreglado y lo vigila
-`e2e-ios/ipad-columna.spec.mjs`. La pantalla de arranque con el logo está en vertical y tumbado.
-Desde el 8/12/2026 los lados vacíos también responden al dedo: deslizar en ellos cambia de pestaña,
-y Ajustes se abre arrastrando desde el borde de la pantalla, no desde el de la columna.
+Cómo se ve (desde la 4.26.314): desde 720x600 px, la app usa
+todo el ancho y reparte Inicio, Gastos, Plan y Cartera en dos columnas (clase `mc-ancho`, la decide
+`mcAncho` en el `<head>` de `src/shell.html`). Las hojas, como Apuntar, siguen estrechas y centradas.
+Con menos sitio (móvil, móvil tumbado, ventana estrecha) sigue la columna centrada de 520 px.
+La cuenta descuenta la letra: con «Muy grande» hacen falta 807x672 px y con «Enorme», 908x756.
+
+| Pantalla, en px CSS | Vertical | Tumbada | Medida |
+|---|---|---|---|
+| iPad mini 8,3" · 744x1133 | ancha | ancha | sin comprobar con fuente |
+| iPad 10,2" · 810x1080 | ancha | ancha | Playwright |
+| iPad 10,9" y Air 11" · 820x1180 | ancha | ancha | sin comprobar con fuente |
+| iPad Pro 11" · 834x1194 | ancha | ancha | Playwright |
+| iPad 13" · 1024x1366 | ancha | ancha | sin comprobar con fuente |
+| Tableta Android de 800x1280 | ancha | ancha | tamaño genérico |
+| Galaxy Tab S4 · 712x1138 | columna | ancha | Playwright |
+| Galaxy Tab S9 · 640x1024 | columna | ancha, por 40 px de alto | Playwright |
+| Tableta Android de 600x960 | columna | ancha, sin margen de alto | tamaño genérico |
+| Galaxy Z Fold 6 abierto · 928x1004 | ancha | ancha | Playwright |
+| Móvil tumbado · 932x430 | n/a | columna | tamaño genérico |
+
+La maqueta de cada fila se comprobó abriendo la app a ese tamaño con las cuatro letras; la columna
+«Medida» dice de dónde sale el tamaño. La tabla vale para la letra «Grande», la de fábrica. En las
+filas justas de alto, las barras del sistema o del navegador pueden dejarla en la columna. En
+pantalla partida o en ventana manda el tamaño de la ventana, no el del aparato.
+
+`public/manifest.json` pide `orientation: "portrait"`. Safari no admite ese campo, así que no fija el
+giro en iPad; Chrome de Android sí lo admite, y la web instalada desde ahí se queda en vertical también
+en tabletas. La APK no fija el giro. No se ha cambiado: quitarlo dejaría girar también los móviles.
 
 Quien lo pruebe en un iPad, además de la lista de la sección 4:
 - [ ] Lo de arriba se ve igual en el iPad de verdad (o no).

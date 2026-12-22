@@ -2522,17 +2522,28 @@ function App(){
   const drawerRecorrido=function(){
     const w=window.innerWidth||360;
     if(w<=520) return 0;
+    // Tableta a lo ancho: el cajón sale del borde izquierdo y viaja solo su ancho.
+    if(mcEsAncho()) return (drawerRef.current&&drawerRef.current.offsetWidth)||520;
     return (w+((drawerRef.current&&drawerRef.current.offsetWidth)||520))/2;
   };
-  const drawerRec=useRef(0);
+  const drawerRec=useRef(0), ajVeloRef=useRef(null);
   /* El cajón no sale de la columna en pantalla ancha (08/12/2026): sin esto, en el iPad Ajustes
      cruzaba el margen izquierdo mientras entraba y salía, con Inicio todavía quieto en la columna.
      Durante el arrastre el `clip-path` acompaña al `transform` escrito a mano (lo que asoma por la
      izquierda de la columna es justo lo que se ha desplazado); en reposo y al soltar lo lleva
-     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca. */
+     `.aj-cajon` en shell.html con la misma curva. `drawerRec` vale 0 en el móvil: ahí no se toca.
+     A lo ancho no hay margen que tapar y recortar repinta el panel entero en cada movimiento del
+     dedo (22/12/2026): ahí solo va el velo. */
   const cajonRecorte=function(px){
     const el=drawerRef.current; if(!el||!drawerRec.current) return;
-    el.style.clipPath=px==null?"":"inset(0 -40px 0 "+px+"px)";
+    el.style.clipPath=px==null||mcEsAncho()?"":"inset(0 -40px 0 "+px+"px)";
+    // El velo de tableta va con el dedo: es un color liso en su capa, solo cambia la opacidad.
+    const velo=ajVeloRef.current;
+    if(velo){
+      velo.style.transition=px==null?"":"none";
+      velo.style.visibility=px==null?"":"visible";
+      velo.style.opacity=px==null?"":String(1-px/drawerRec.current);
+    }
   };
   const setSettingsProgress=function(p){
     const v=Math.min(1,Math.max(0,p));
@@ -2659,7 +2670,7 @@ function App(){
       const w=el.offsetWidth||window.innerWidth||360;
       const L=el.offsetLeft||0;   // panel fixed centrado (max-width 520): su borde izquierdo real
       el.style.setProperty("--pp-ox",Math.round(a.left+a.width/2-L)+"px");
-      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2)+"px");
+      el.style.setProperty("--pp-oy",Math.round(a.top+a.height/2-(el.offsetTop||0))+"px");   // en tableta es una tarjeta: no empieza arriba
       el.style.setProperty("--pp-s0",String(Math.max(0.06,a.width/Math.max(1,w))));
     }catch(e){}
   };
@@ -2771,6 +2782,12 @@ function App(){
     setDrawerOpen(!(closeProg>0.35 || flick));
     setSettingsProgress(!(closeProg>0.35 || flick)?1:0);
     dAx.current=null;
+  };
+  // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
+  // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
+  const cierraAjustes=function(){
+    if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
+    setDrawerOpen(false);
   };
   // El navegador se lleva el gesto (ver `onCancel`): Ajustes se queda como estaba, sin decidir.
   const drawerCancel=function(){
@@ -4471,7 +4488,7 @@ function App(){
         const dist=dx.current;
         const dt=Math.max(1,Date.now()-startT.current);
         const vel=dist/dt;
-        const distTh=Math.max(50, w*0.20);
+        const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
         let nt=tab;
         if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;
@@ -4724,6 +4741,12 @@ function App(){
     window.addEventListener("orientationchange",alRedimensionar);
     return function(){ window.removeEventListener("resize",alRedimensionar); window.removeEventListener("orientationchange",alRedimensionar); };
   },[tab]);
+  /* La letra también cambia el ancho, y sin `resize`: con el viejo guardado el siguiente cambio de
+     pestaña deslizaba hasta donde ya no era (22/12/2026). El aparcado va en px: se recoloca igual. */
+  useEffect(function(){
+    trackW.current=0;
+    if(scrollHostOn.current&&trackRef.current) trackRef.current.style.left=-(tabRef.current*trackAnchoAhora())+"px";
+  },[state.settings&&state.settings.textSize, state.settings&&state.settings.bigText]);
   // `data-noswipe` además del stopPropagation: los toques de las pestañas van por listener nativo
   // y ese se dispara antes que los de React (ver `onStart`).
   const stopSwipe={ "data-noswipe":"1", onTouchStart:(e)=>e.stopPropagation(), onTouchMove:(e)=>e.stopPropagation() };
@@ -5046,6 +5069,10 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     showAuth && React.createElement(AuthPanel,{session:session,onClose:function(){ setShowAuth(false); setRecovery(false); },showToast:showToast,recovery:recovery,startMode:authStart}),
+    // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
+    React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
+      onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,
+      onTouchEnd:drawerOpen?drawerEnd:undefined,onTouchCancel:drawerOpen?drawerCancel:undefined}),
     React.createElement("div",{
       className:"settings-push aj-cajon"+(drawerOpen?" open":""),
       ref:drawerRef,
@@ -5057,25 +5084,19 @@ function App(){
       onTouchCancel:drawerOpen?drawerCancel:undefined
     },
       React.createElement("div",{className:"settings-push-h"},
-        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:function(){
-          // 15/9: cerrar Ajustes con el panel beta abierto también olvida la marca
-          // (si no, Ajustes se reabre en bucle tras cada muerte de WebView).
-          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
-          setDrawerOpen(false);
-        }},"‹"),
+        React.createElement("button",{className:"back","aria-label":t("v4_back"),onClick:cierraAjustes},"‹"),
         React.createElement("h1",null, t("settings"))
       ),
       /* «Sincronizar bancos» de Ajustes ahora sincroniza TAMBIÉN Trade Republic, como ya hacía el
          de Cartera. Antes solo lanzaba `runBankSync` (Open Banking), así que el botón que él usa
          para arreglar TR ni siquiera lo tocaba: para él TR es un banco más —lo tiene en el widget—
          y esperar que adivine que va por otro camino es cosa nuestra, no suya. */
-      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:function(){
-          if(typeof betaOlvidarVuelta==="function") betaOlvidarVuelta();
-          setDrawerOpen(false);
-        },showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
+      drawerMounted && React.createElement(SettingsPanel,{state:state,set:set,onClose:cierraAjustes,showToast:showToast,uid:uid,onTour:openTour,totals:totals,refreshFx:refreshFx,
         goGastos:function(){ setDrawerOpen(false); setGastosForceAll(Date.now()); const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }})
     ),
-    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true"}),
+    React.createElement("div",{className:"profile-dim-layer"+(profileOpen?" on":""),ref:dimLayerRef,style:profileOpen?{opacity:"1"}:undefined,"aria-hidden":"true",
+      // Solo recibe toques en tableta a lo ancho, donde el perfil es una tarjeta con fondo alrededor.
+      onClick:function(){ setProfileOpen(false); }}),
     /* Los gestos NO van por props de React (ver el efecto `profileOpen` de arriba): React registra
        `onTouchMove` como pasivo y ahí `preventDefault()` no hace nada. */
     React.createElement("div",{

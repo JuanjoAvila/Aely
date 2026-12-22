@@ -4815,6 +4815,8 @@ function applyTextSize(size){
     el.classList.toggle("smalltext", size==="small");
     el.classList.toggle("bigtext", size==="big");
     el.classList.toggle("hugetext", size==="huge");
+    // La maqueta ancha cuenta con la letra ya descontada (`mcAncho`, en el <head>).
+    if(window.mcAncho) window.mcAncho({small:.92,big:1.12,huge:1.26}[size]||1);
   }catch(e){}
 }
 function applyReduceMotion(on){ try{ document.documentElement.classList.toggle("reduce-motion", !!on); }catch(e){} }

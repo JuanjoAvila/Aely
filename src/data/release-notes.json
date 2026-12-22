@@ -1,5 +1,52 @@
 [
  {
+  "v": "4.26.315",
+  "d": "2026-12-22",
+  "t": {
+   "es": "En iPad y tabletas, a toda la pantalla",
+   "en": "Full screen on iPad and tablets",
+   "ca": "A l’iPad i a les tauletes, a tota la pantalla"
+  },
+  "items": {
+   "es": [
+    "En iPad y en tabletas, Inicio, Gastos, Plan y Cartera usan todo el ancho, en vertical y en horizontal.",
+    "En Gastos, el resumen y las categorías quedan a un lado y los movimientos al otro.",
+    "Al girar la pantalla mientras apuntas un gasto no se pierde lo que llevabas escrito.",
+    "En Gastos, al filtrar mirando un mes pasado, la lista se queda en ese mes."
+   ],
+   "en": [
+    "On iPad and tablets, Home, Spending, Plan and Portfolio use the full width, upright and sideways.",
+    "In Spending, the summary and categories sit on one side and the transactions on the other.",
+    "Turning the screen while adding an expense no longer risks losing what you had typed.",
+    "In Spending, filtering while looking at a past month keeps the list on that month."
+   ],
+   "ca": [
+    "A l’iPad i a les tauletes, Inici, Despeses, Pla i Cartera fan servir tota l’amplada, en vertical i en horitzontal.",
+    "A Despeses, el resum i les categories queden a un costat i els moviments a l’altre.",
+    "En girar la pantalla mentre apuntes una despesa no es perd el que ja havies escrit.",
+    "A Despeses, en filtrar mirant un mes passat, la llista es queda en aquell mes."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre la app en el iPad y pasa por Inicio, Gastos, Plan y Cartera. BIEN: llenan la pantalla en dos columnas. MAL: sigue una columna estrecha en el centro o algo sale cortado.",
+    "Pulsa el «+», escribe un importe y gira el iPad. BIEN: la pantalla se recoloca y el importe sigue. MAL: se cierra o se borra.",
+    "Abre la app en el móvil. BIEN: todo está como siempre. MAL: algo ha cambiado de sitio."
+   ],
+   "en": [
+    "Open the app on the iPad and go through Home, Spending, Plan and Portfolio. RIGHT: they fill the screen in two columns. WRONG: there is still a narrow column in the middle or something is cut off.",
+    "Tap “+”, type an amount and turn the iPad. RIGHT: the screen rearranges and the amount is still there. WRONG: it closes or is cleared.",
+    "Open the app on your phone. RIGHT: everything is as usual. WRONG: something has moved."
+   ],
+   "ca": [
+    "Obre l’app a l’iPad i passa per Inici, Despeses, Pla i Cartera. BÉ: omplen la pantalla en dues columnes. MALAMENT: encara hi ha una columna estreta al centre o alguna cosa surt tallada.",
+    "Toca el «+», escriu un import i gira l’iPad. BÉ: la pantalla es recol·loca i l’import continua. MALAMENT: es tanca o s’esborra.",
+    "Obre l’app al mòbil. BÉ: tot és com sempre. MALAMENT: alguna cosa ha canviat de lloc."
+   ]
+  }
+ },
+ {
   "v": "4.26.314",
   "d": "2026-12-22",
   "t": {

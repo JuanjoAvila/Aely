@@ -1,3 +1,15 @@
+## [4.26.315] — 2026-12-22 · Candidata de beta: la tableta a todo el ancho, en vertical y en horizontal
+
+- **Por qué**: en iPad y en tabletas la app era la columna del móvil en el centro, con media pantalla vacía a los lados.
+- **Cuándo es ancha (`mcAncho`, `<head>` de `src/shell.html`)**: lo decide el tamaño de la ventana, no el aparato: desde 720x600 px con la letra ya descontada pone `mc-ancho` en `<html>`. Vale para iPad, tabletas Android y media pantalla. Por debajo sigue la columna de 520 px y el móvil no cambia. Tamaños en `docs/ios/PWA.md` §6.
+- **Pantallas**: Inicio, Gastos, Plan y Cartera van en dos columnas; en Gastos, el resumen y las categorías quedan fijos a un lado y los movimientos al otro. Ajustes se abre a la izquierda con velo y las hojas, como Apuntar, siguen estrechas y centradas. Plan enseña hasta ocho recibos sin plegar; en el móvil siguen siendo tres.
+- **Gestos**: cambiar de pestaña pide los mismos 104 px que en la columna. Con el umbral en proporción al ancho hacían falta 239 y el gesto parecía roto.
+- **Girar o pasar a media pantalla** cambia la maqueta sin perder la pestaña ni lo que se está escribiendo.
+- **Gastos**: al filtrar con un mes pasado la lista se queda en ese mes, y la subcategoría se suelta al volver a tocarla.
+- **Letra**: al cambiar su tamaño, el carrusel de pestañas vuelve a medir su ancho, también en el móvil.
+- **Pruebas**: e2e nuevo `tableta-ancho` (834x1194 y 1194x834, con 390x844 de control) y los de `e2e-ios` al día con la maqueta. Sin ver aún en un iPad ni en una tableta Android de verdad.
+- **Nativo**: solo web, sin APK nueva: `versionCode` sigue en la 73.
+
 ## [4.26.314] — 2026-12-22 · Candidata de beta: abre del color de tu tema, la ardilla se viste de temporada y Android no gira en el móvil
 
 - **Por qué**: la carga era verde oscura con los cinco temas y en claro se pasaba de casi negro a blanco; en la app de iPhone y con el tema claro la ardilla se paraba encima de Inicio antes de saltar a su botón; y en la primera apertura tras actualizar todo lo que contesta la nube caía con ella en el aire.

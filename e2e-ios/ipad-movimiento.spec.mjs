@@ -11,6 +11,9 @@ import { seedLoggedInDashboard, dismissNews, estadoHeredado } from "../e2e/fixtu
 const HOY = "2026-10-14";
 const { defaultBrowserType, ...IPAD } = devices["iPad (gen 7)"];
 test.use(IPAD);
+/* Dos maquetas (22/12/2026): entero, a todo el ancho y Ajustes pegado a la izquierda; en pantalla
+   partida de menos de 720 px, la columna de 520 con sus márgenes. */
+const MAQUETAS = [["entero", 810], ["pantalla partida", 700]];
 
 async function arranca(page) {
   const b = estadoHeredado(HOY);
@@ -52,9 +55,10 @@ const animando = (page, sel) => page.evaluate((sel) => {
 const PINTA = /max-height|padding|^top$|box-shadow|border-.*radius|backdrop-filter/;
 const conDuracion = (l) => (l || []).filter((a) => a.dur > 0);
 
-test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page }) => {
+for (const [maqueta, vw] of MAQUETAS) test("iPad " + maqueta + ": el movimiento va por la GPU y con el muelle de Apple", async ({ page }) => {
+  await page.setViewportSize({ width: vw, height: 1080 });
   await arranca(page);
-  const vw = page.viewportSize().width, col = (vw - 520) / 2;
+  const ancho = vw >= 720, col = ancho ? 0 : (vw - 520) / 2;
 
   const base = await page.evaluate(() => ({
     ios: document.documentElement.classList.contains("mc-ios"),
@@ -85,8 +89,9 @@ test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page
   expect(toque.dentro).toContain("0.97");
   expect(toque.vuelta).toBeGreaterThan(0);
 
-  // Margen derecho: deslizar a la izquierda cambia de pestaña, y el asiento del carrusel es el muelle.
-  expect(await desliza(page, vw - 20, vw - 150, 500)).toContain("mc-margen");
+  // Junto al borde derecho (en columna, su margen): deslizar a la izquierda cambia de pestaña, y el asiento del carrusel es el muelle.
+  const tocado = await desliza(page, vw - 20, vw - 260, 500);
+  if (!ancho) expect(tocado).toContain("mc-margen");
   await expect.poll(() => page.evaluate(() => document.querySelector(".botnav-tab.active").getAttribute("data-tour")), { timeout: 5_000 }).toBe("gastos");
   const asiento = await page.evaluate(async () => {
     document.querySelector('.botnav-tab[data-tour="inicio"]').click();
@@ -114,7 +119,7 @@ test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page
   expect(barra.props).toEqual(expect.arrayContaining(["transform", "opacity"]));
   expect(barra.props.filter((p) => PINTA.test(p))).toEqual([]);
 
-  // Ajustes desde el borde REAL de la pantalla (fuera de la columna): abre, no cruza el margen y
+  // Ajustes desde el borde REAL de la pantalla (en columna, fuera de ella): abre, no cruza el margen y
   // al cerrar no anima la sombra.
   await desliza(page, 4, 300, 500);
   await expect(page.locator(".settings-push.aj-cajon.open")).toHaveCount(1, { timeout: 5_000 });
@@ -126,13 +131,15 @@ test("iPad: el movimiento va por la GPU y con el muelle de Apple", async ({ page
   const cierre = conDuracion(await animando(page, ".settings-push.aj-cajon"));
   expect(cierre.map((a) => a.prop)).toContain("transform");
   expect(cierre.filter((a) => PINTA.test(a.prop))).toEqual([]);
-  // Mientras sale, lo que asoma por la izquierda de la columna está recortado (clip-path).
+  // Mientras sale, lo que asoma por la izquierda de la columna está recortado (clip-path). A lo ancho no
+  // hay margen que tapar y recortar solo repinta.
   const recorte = await page.evaluate(() => {
     const d = document.querySelector(".settings-push.aj-cajon");
     const r = d.getBoundingClientRect(), cp = getComputedStyle(d).clipPath;
     return { left: r.left, cp };
   });
-  expect(recorte.cp).toMatch(/inset/);
+  if (ancho) expect(recorte.cp).toBe("none");
+  else expect(recorte.cp).toMatch(/inset/);
   await expect(page.locator(".settings-push.aj-cajon.open")).toHaveCount(0);
 
   // Perfil: crece desde el avatar con el muelle y ni al abrir ni al cerrar interpola el radio.
