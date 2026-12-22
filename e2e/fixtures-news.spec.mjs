@@ -68,7 +68,8 @@ for (const viewport of [{ width: 834, height: 1194 }, { width: 390, height: 844 
     await expect(async () => {
       const end = await news.evaluate(el => { el.scrollTop = el.scrollHeight; return el.scrollTop; });
       expect(end).toBeGreaterThan(viewport.height);
-      await expect(news.getByRole("button", { name: okName, exact: true })).toBeInViewport({ ratio: 1, timeout: 500 });
+      // 0.99 y no 1: WebKit redondea a medio píxel y da 0,99996 con el botón entero a la vista.
+      await expect(news.getByRole("button", { name: okName, exact: true })).toBeInViewport({ ratio: 0.99, timeout: 500 });
     }).toPass({ timeout: 10_000 });
     const close = news.getByRole("button", { name: closeName, exact: true });
     await expect(close).toBeInViewport({ ratio: 1 });
