@@ -1,0 +1,4 @@
+{"rojos":["e2e/gastos-dividendo.spec.mjs"],
+"verdes":["e2e/gastos-dividendo.spec.mjs e2e/gastos-ficha-ingreso.spec.mjs e2e/gastos-traspaso-propio.spec.mjs e2e/gastos-inversion-gris.spec.mjs e2e/gastos-meta-aportacion.spec.mjs e2e/gastos-cajones.spec.mjs e2e/gastos-concepto.spec.mjs e2e/listas-render.spec.mjs",
+"e2e/plan-reparto.spec.mjs e2e/plan-cascada.spec.mjs e2e/plan-cifras-255.spec.mjs e2e/ciclo-varios-sueldos.spec.mjs e2e/inicio-traspasos.spec.mjs",
+"e2e/persistencia.spec.mjs e2e/dos-moviles-convergen.spec.mjs e2e/otra-cuenta.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs"]}
