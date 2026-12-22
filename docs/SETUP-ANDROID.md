@@ -401,3 +401,11 @@ Hasta la APK 64 la web guardaba el informe con `<a download>` sobre una URL `blo
 - **Android 6–9**: en la carpeta de la app (`Android/data/…/files/Download`) vía `FileProvider` (`file_paths.xml`), sin `WRITE_EXTERNAL_STORAGE`; la web lo sabe por `inDownloads:false` y no promete «Descargas».
 
 Después `Notif.showFile` publica un aviso cuyo `PendingIntent` es un `ACTION_VIEW` sobre la URI con `FLAG_GRANT_READ_URI_PERMISSION`: tocarlo abre el PNG en la app de imágenes. La web (vista previa → Guardar) viaja por OTA; con una APK anterior detecta que falta `saveToDownloads` y dice «actualiza la app» en vez de fingir. Prueba de humo en el móvil: Ajustes → Informe del mes → Guardar → el aviso abre la imagen y `Descargas/aely-informe-AAAA-MM.png` existe.
+
+## Icono de la app (la ardilla, 22/12/2026)
+
+- **Adaptable (Android 8+)**: `mipmap-*/ic_launcher_{foreground,background,monochrome}.png`, montado en `mipmap-anydpi-v26/ic_launcher*.xml`. El monocromo es el que tiñe Android 13+.
+- **Clásico (Android 7 o anterior)**: `mipmap-*/ic_launcher.png` e `ic_launcher_round.png`, ya recortados.
+- **Avisos**: `drawable-*/ic_stat_micartera.png`, blanco sobre transparente.
+- **Splash nativo**: usa una copia aparte, `mipmap-*/splash_icono.png`, con la ardilla de la pantalla de carga web (`#mc-load`); las dos salen de `scripts/ardilla.mjs`. En Android 12+ va en `windowSplashScreenAnimatedIcon`; en anteriores, `drawable/splash.xml` la centra sobre `colorPrimary`.
+- Un icono nativo no viaja por OTA: hace falta APK.

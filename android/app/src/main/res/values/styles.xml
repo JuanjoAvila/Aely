@@ -39,7 +39,9 @@
              `minSdkVersion` (23): ahí SÍ se sigue leyendo (comportamiento clásico de windowBackground). -->
         <item name="android:background">@drawable/splash</item>
         <item name="windowSplashScreenBackground">@color/colorPrimary</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+        <!-- La ardilla (22/12/2026), en copia aparte del icono del lanzador. La usan este atributo y
+             drawable/splash.xml, que es lo que se ve en Android anterior al 12. -->
+        <item name="windowSplashScreenAnimatedIcon">@mipmap/splash_icono</item>
         <!-- ⚠ SIN ESTO (2026-08-06): tras el splash Android NO cambia al tema sin ActionBar.
              En su Oppo quedaba una franja nativa bajo la cámara (ActionBar / chrome del
              Theme.SplashScreen) encima de la WebView — la «ralla gigante» que no era temática

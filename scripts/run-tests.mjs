@@ -154,6 +154,7 @@ const steps = [
   ["i18n-bundle", ["node", "tests/i18n-bundle.test.mjs"]],
   ["novedades-vinnetas", ["node", "tests/novedades-vinnetas.test.mjs"]],
   ["aely-logo-unico", ["node", "tests/aely-logo-unico.test.mjs"]],
+  ["icono-fuvy", ["node", "tests/icono-fuvy.test.mjs"]],
   ["release-notes-max", ["node", "tests/release-notes-max.test.mjs"]],
   ["beta-tandas-vacias", ["node", "tests/beta-tandas-vacias.test.mjs"]],
   ["beta-pruebas-cada-beta", ["node", "tests/beta-pruebas-cada-beta.test.mjs"]],
