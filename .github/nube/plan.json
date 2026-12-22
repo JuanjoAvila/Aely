@@ -1,0 +1,3 @@
+{"rojos":["e2e/plan-ahorro-sin-recibos.spec.mjs"],
+"verdes":["e2e/plan-ahorro-sin-recibos.spec.mjs e2e/plan-recibos-t6.spec.mjs e2e/plan-cascada.spec.mjs e2e/plan-i-discreta-hoja-inset.spec.mjs e2e/plan-reparto.spec.mjs",
+"e2e/pantallas-vacias.spec.mjs e2e/listas-render.spec.mjs e2e/cartera-inversiones.spec.mjs e2e/lo-descuento-undo.spec.mjs"]}

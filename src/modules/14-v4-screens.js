@@ -1225,6 +1225,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     };
     const bancos=Array.from(new Set(importables.map(function(d){ return entOf(d.bank).label; })));
     return React.createElement(React.Fragment,null,
+      React.createElement(PlanSueldoVacio,{state:state,totals:totals,month:month,onOpen:onAbrirReparto,cifra:importables.length?"—":eur(pack.pendingBillsTotal)}),
       tabs,
       React.createElement("section",{className:"v4-card rise pr6-onb","data-testid":"plan-onb"},
         // La flecha que da la vuelta es de «cargos que se repiten»; sin ninguno, el «+» de empezar uno.
