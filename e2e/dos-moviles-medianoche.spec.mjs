@@ -43,7 +43,7 @@ async function dosMoviles(browser,baseURL,info,{ahora,historico,desfase,vieja}){
    if(method==='GET'){const sel=entry.select||'';data=row?[Object.fromEntries(sel.split(',').map(k=>[k,copy(row[k])]))]:[];}
    else if(method==='POST'){if(row){status=409;data={code:'23505',message:'Synthetic unique user_id'};}else{nube.row=copy(body);data=[{updated_at:body.updated_at}];}}
    else if(method==='PATCH'){
-    if(row&&url.searchParams.get('user_id')==='eq.'+row.user_id&&url.searchParams.get('updated_at')==='eq.'+row.updated_at){nube.row=copy(body);data=[{updated_at:body.updated_at}];entry.ok=true;}
+    if(row&&url.searchParams.get('user_id')==='eq.'+row.user_id&&url.searchParams.get('updated_at')==='eq.'+row.updated_at){entry.cambia=Object.keys({...row.data,...body.data}).filter(k=>JSON.stringify(row.data[k])!==JSON.stringify(body.data[k]));nube.row=copy(body);data=[{updated_at:body.updated_at}];entry.ok=true;}
     else entry.conflict=true;
    }else throw Error('Unexpected app_state method '+method);
   }
@@ -116,6 +116,13 @@ async function medianoche(browser,baseURL,info,{corte,adelante,vieja}){
   }
   await expect.poll(async()=>(await h.cierres(m[adelante])).some(p=>p[0]===hoy),{timeout:15_000}).toBe(true);
   const saldoNube=()=>h.nube.row.data.accounts.find(a=>a.id==='x').value;
+  const subidas=()=>h.requests.filter(r=>r.table==='app_state'&&r.ok).length;
+  // Solo con abrir los dos ya se respondían: el arranque también tiene que callarse.
+  await m.A.waitForTimeout(6000);
+  const arranque=subidas();
+  await m.A.waitForTimeout(6000);
+  expect(subidas()-arranque,'subidas al abrir, sin que nadie toque nada').toBe(0);
+  expect(arranque).toBeLessThanOrEqual(4);
   await h.corregirSaldo(m.A,'x',['1','2','3','4']);
   await expect.poll(()=>h.saldo(m.B,'x'),{timeout:15_000}).toBe(1234);
   await h.corregirSaldo(m.B,'x',['5','6','7','8']);
@@ -123,11 +130,11 @@ async function medianoche(browser,baseURL,info,{corte,adelante,vieja}){
   await expect.poll(()=>h.saldo(m.A,'x'),{timeout:15_000}).toBe(5678);
   // Lo que quede por responder sale enseguida (sondeo de 1,5 s y 1,2 s de espera al subir); luego, silencio.
   await m.A.waitForTimeout(6000);
-  const subidas=()=>h.requests.filter(r=>r.table==='app_state'&&r.ok).length,asentado=subidas();
+  const asentado=subidas();
   await m.A.waitForTimeout(8000);
   expect(subidas()-asentado,'subidas sin que nadie toque nada').toBe(0);
-  // Una por el día nuevo y dos por corrección: la de quien corrige y, como mucho, la respuesta del otro.
-  expect(asentado).toBeLessThanOrEqual(vieja?7:5);
+  // Por corrección, la de quien corrige y, como mucho, la respuesta del otro; el viejo añade una más, la suya.
+  expect(asentado-arranque).toBeLessThanOrEqual(vieja?6:4);
   expect([saldoNube(),await h.saldo(m.A,'x'),await h.saldo(m.B,'x')]).toEqual([5678,5678,5678]);
   // Ni días perdidos, ni repetidos, ni inventados; y el cierre de la víspera sigue siendo el suyo.
   const bien=[[antes,900],[vispera,1000],[hoy,5678]];

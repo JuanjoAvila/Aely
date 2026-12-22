@@ -3882,7 +3882,9 @@ function reconcileTR(s){
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
   if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
-  s.trAnchor=cmKey;
+  // Un móvil que aún va por el mes anterior no reabre el que otro ya cerró: el otro lo cerraba otra vez
+  // (nómina y gasto por duplicado) y se respondían sin fin. Más de un mes adelante es un reloj mal puesto.
+  if(anchor!==mk(now.getFullYear()+(now.getMonth()===11?1:0),(now.getMonth()+1)%12)) s.trAnchor=cmKey;
   return s;
 }
 
