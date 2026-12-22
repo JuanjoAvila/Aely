@@ -74,7 +74,7 @@ test("cada banco conectado tiene su fila, también el que no re-ancla saldo",asy
     hasBankLink:true,bankTx:[],fixed:[],oneoffs:[],flows:[],debts:[],expenses:[],
     accounts:[{id:"sb",ent:"sabadell",value:700,role:"fijos"},{id:"tr",ent:"trade_republic",value:8645.66,role:"diario"}],
     investments:[{id:"i1",ent:"trade_republic",name:"ETF",shares:1,value:100,cost:100}],
-    settings:{autoPrices:false,lang:"es",brokersOn:["trade_republic"]},lastTrSync:FIXTURE_NOW-3*3600000,
+    settings:{autoPrices:false,lang:"es",brokersOn:["trade_republic"]},
     __cloudRows:{bank_links:[{aspsp_name:"Banco de Sabadell",status:"active"},{aspsp_name:"Trade Republic",status:"active"}]},
     __cloudFns:{"bank-sync":{data:{ok:true,links:[
       {aspsp:"Banco de Sabadell",ok:true,accountPhases:1,accounts:[{uid:"s1",ok:true,balanceOk:true,balances:bal(728),transactions:[],count:0}],transactions:[],count:0},

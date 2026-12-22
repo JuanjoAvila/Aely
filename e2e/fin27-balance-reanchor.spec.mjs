@@ -5,9 +5,7 @@ function fixture(bank='sabadell'){
  const f={id:'subscription',name:'Netflix',amount:12.99,freq:'mes',day:28,account:bank,paidYm:24322,paidDay:2};
  const book={id:'-REF-A',ent:bank,acc:'SYNTHETIC-ACCOUNT',date:'2026-10-02',merchant:'COMPRA NETFLIX',amount:12.99,status:'BOOK'};
  f.paymentProofs={24322:{kind:'book',key:bank+'|-REF-A',identity:JSON.stringify([bank,book.date,12.99,book.merchant]),date:book.date,bank,merchant:book.merchant,amount:12.99,modelVersion:2,receiptId:f.id,receiptName:f.name,model:JSON.stringify([f.id,bank,12.99,null])}};
- return {__seedOnce:true,_historyOwner:'e2e-user',accounts:[{id:'account',name:'Cuenta sintética',ent:bank,role:'ambos',spendFrom:true,value:1000,bankIban:'SYNTHETIC-ACCOUNT'}],fixed:[f],expenses:[{id:'charge',extId:'-REF-A',obAcc:'SYNTHETIC-ACCOUNT',date:'2026-09-30',merchant:'Netflix',obName:book.merchant,amount:12.99,ent:bank,category:'recibos',source:'ob',status:'BOOK'}],bankTx:[book],debts:[],oneoffs:[],flows:[],investments:[],deleted:[],budget:1000,settings:{autoPrices:false,theme:'green',lang:'es',expenseBanks:[bank],brokersOn:bank==='trade_republic'?['trade_republic']:[]},
-  // El puente solo manda si ha leído hace poco: aquí leyó tres horas antes.
-  lastTrSync:bank==='trade_republic'?epoch-3*3600000:undefined};
+ return {__seedOnce:true,_historyOwner:'e2e-user',accounts:[{id:'account',name:'Cuenta sintética',ent:bank,role:'ambos',spendFrom:true,value:1000,bankIban:'SYNTHETIC-ACCOUNT'}],fixed:[f],expenses:[{id:'charge',extId:'-REF-A',obAcc:'SYNTHETIC-ACCOUNT',date:'2026-09-30',merchant:'Netflix',obName:book.merchant,amount:12.99,ent:bank,category:'recibos',source:'ob',status:'BOOK'}],bankTx:[book],debts:[],oneoffs:[],flows:[],investments:[],deleted:[],budget:1000,settings:{autoPrices:false,theme:'green',lang:'es',expenseBanks:[bank],brokersOn:bank==='trade_republic'?['trade_republic']:[]}};
 }
 async function open(page,s){
  await page.route('**/*',route=>route.request().url().startsWith('http://127.0.0.1:')?route.continue():route.abort());

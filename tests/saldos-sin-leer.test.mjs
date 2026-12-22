@@ -217,8 +217,7 @@ const reglas=[
 
 ['Trade Republic con su puente: Open Banking no dice nada de su saldo',c=>{
   const TR='Trade Republic',tr={id:'t',ent:'trade_republic',name:'TR',value:400,role:'fijos'};
-  // Ha leído hace una hora: sin una lectura de los últimos 30 días, el saldo no lo pone el puente (tr-open-banking).
-  const con=(accounts,mas)=>vacio(c,{accounts,lastTrSync:AHORA-3600000,settings:{autoPrices:false,brokersOn:['trade_republic']},...mas});
+  const con=(accounts,mas)=>vacio(c,{accounts,settings:{autoPrices:false,brokersOn:['trade_republic']},...mas});
   igual(c,con([tr]),[caido(TR,'expired')]);
   for(const link of [caido(TR,'expired'),banco(TR,cuenta('t1')),banco(TR,cuenta('t1',null,10))]){
     // La marca de antes de encender el puente se va…
@@ -337,10 +336,10 @@ const reglas=[
 
 ['lo que decide si falta un saldo recalcula el total',c=>{
   const s=vacio(c),deps=x=>c.totalesDe(x,null,(f,d)=>d),a=deps(s);
-  for(const cambio of [{obSinSaldo:[{}]},{settings:{...s.settings,obHidden:[{}]}},{settings:{...s.settings,brokersOn:['x']}},{lastTrSync:1},{lastTrCash:1}])
+  for(const cambio of [{obSinSaldo:[{}]},{settings:{...s.settings,obHidden:[{}]}},{settings:{...s.settings,brokersOn:['x']}}])
     assert.ok(deps({...s,...cambio}).some((v,i)=>v!==a[i]),'sin dependencia: '+JSON.stringify(cambio));
 },[['state.obSinSaldo,(state.settings||{}).obHidden,','(state.settings||{}).obHidden,'],['.obHidden,(state.settings||{}).brokersOn,','.obHidden,'],
-  ['(state.settings||{}).obHidden,(state.settings||{}).brokersOn,','(state.settings||{}).brokersOn,'],['.brokersOn,state.lastTrSync,state.lastTrCash,','.brokersOn,state.lastTrCash,'],['.brokersOn,state.lastTrSync,state.lastTrCash,','.brokersOn,state.lastTrSync,']]],
+  ['(state.settings||{}).obHidden,(state.settings||{}).brokersOn,','(state.settings||{}).brokersOn,']]],
 
 ['con todo leído, 300 estados al azar dan el total, los cierres y la gráfica de la 4.26.311',c=>{
   let comparan=0;
@@ -417,7 +416,7 @@ const reglas=[
   // Las mismas cuentas en los dos y uno apunta la que falta: llega al otro.
   for(const antes of [[],undefined]) assert.deepEqual(une(est(1,quieta,antes),est(9,quieta,antes),est(2,quieta,[F])),[[100],['u2']]);
   assert.deepEqual(une(est(1,quieta),est(3,[ob('u1',120)]),est(2,quieta)),[[120],undefined]);   // no lo trae nadie
-},[['if(k==="obSinSaldo"&&todas.has("obAccounts"))return;',''],['de(deLocal?fl:fn,x)','de(fl,x)'],['pon(f,elegir(f,val(base,f),fl,fn));','pon(f,localNewer?fl:fn);']]],
+},[['if(k==="obSinSaldo"&&todas.has("obAccounts"))return;',''],['r===l?fl:fn','fl'],['pon(f,eq(l,n)?elegir(','pon(f,false?elegir(']]],
 ];
 
 const viejo=carga(execFileSync('git',['show','b345289b278e2fa12c3437c3c223eeb139787b5e:public/index.html'],{cwd:fileURLToPath(root),encoding:'utf8',maxBuffer:8e6}).replace(/\r\n/g,'\n'));

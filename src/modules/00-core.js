@@ -1518,16 +1518,10 @@ function mcSaveRaw(key, s, opts){
   // vuelve a haber espacio. Sin fallo, primer plano sólo escribe la parte ligera.
   if(!entry.durable){try{localStorage.setItem(key+"_balhist",entry.partition);entry.durable=true;delete _mem[key+"_balhist"];}catch(e){}}
   if(entry.durable)delete rest.accountBalanceHistory;
-  const expKey=key+EXP_SUFFIX;
-  const yaPartido=(function(){ try{ return localStorage.getItem(expKey)!=null; }catch(e){ return false; } })();
-  /* Lo que no cabe, `store.set` lo deja en `_mem`. El guardado siguiente ya viene con `expenses:false`
-     (los gastos no han vuelto a cambiar), así que el apunte no llegaba nunca al disco y se perdía al
-     cerrar (22/12/2026). Mientras siga ahí se reintenta en cada guardado; sin un fallo antes, el
-     histórico no se escribe ni una vez más. Devuelve si los gastos están en disco. */
-  const skipExp = yaPartido && !(expKey in _mem) && opts && opts.expenses===false;
-  if(!skipExp){ delete _mem[expKey]; store.set(expKey, s.expenses||[]); }   // primero los gastos: si algo peta a
-  store.set(key, rest);                                                      // medias, nunca queda un estado sin ellos
-  return !(expKey in _mem);
+  const yaPartido=(function(){ try{ return localStorage.getItem(key+EXP_SUFFIX)!=null; }catch(e){ return false; } })();
+  const skipExp = yaPartido && opts && opts.expenses===false;
+  if(!skipExp) store.set(key+EXP_SUFFIX, s.expenses||[]);   // primero los gastos: si algo peta a
+  store.set(key, rest);                                      // medias, nunca queda un estado sin ellos
 }
 
 /* ---------- BANCO DE PRUEBAS (modo sandbox) ----------
@@ -5025,18 +5019,12 @@ function reconcileConfirmedWithdrawal(state, expense, ack, confirmedAt){
   }
   return applyRecognizedWithdrawal(next,expense,confirmedAt);
 }
-function sinTrDelBanco(ob){ return ob.filter(function(o){ return !(o&&(o.ent||entFromAspsp(o.aspsp))==="trade_republic"); }); }
 /* EFECTIVO REAL DE TRADE REPUBLIC (availableCash) → base guardada de su cuenta.
    Lo usan los DOS botones que hablan con el puente nativo: la tarjeta de TR y el sincronizador
    general. Antes cada uno tenía un contrato distinto: la tarjeta aplicaba `cash` y el general lo
-   tiraba, así que el saldo solo cuadraba al volver a sincronizar por Open Banking.
-   Sella `lastTrCash`, la fecha del EFECTIVO: el puente puede traer las posiciones sin él, y con `lastTrSync`
-   a solas mandaba en un saldo que no había dado (22/12/2026). Un 0 leído es un dato y sella igual. Sin
-   efectivo no se renueva; si no había ninguna fecha queda 0, «no lo trae», y manda el banco (`trEfectivoAt`, 08). */
+   tiraba, así que el saldo solo cuadraba al volver a sincronizar por Open Banking. */
 function applyTrCash(state, cash, totals){
-  if(!state) return state;
-  if(cash==null || !isFinite(Number(cash))) return state.lastTrCash==null?Object.assign({},state,{lastTrCash:0}):state;
-  if(!totals) return state;
+  if(!state || cash==null || !isFinite(Number(cash)) || !totals) return state;
   const shown=Number(cash);
   const accounts=state.accounts||[];
   // Hora de esta lectura: «¿Te llega?» sabe así que lo cobrado antes ya está en el saldo
@@ -5055,10 +5043,7 @@ function applyTrCash(state, cash, totals){
     // así que no activa H3 (`lecturaDeSusRecibos` pide `t`).
     return Object.assign({},a,{value:+stored.toFixed(2),saldoLeidoAt:leido,anclaReglas:selloAncla(+stored.toFixed(2),null)});
   }) : accounts.concat([{id:uid(),ent:"trade_republic",name:"Trade Republic",value:+shown.toFixed(2),note:"",saldoLeidoAt:leido}]);
-  // Si TR también está por Open Banking, su efectivo es este mismo: sale de las cuentas del banco en el acto.
-  // Se quedaba hasta la siguiente lectura buena, que con el permiso caducado no llega, y sumaba dos veces.
-  const ob=state.obAccounts||[], otras=sinTrDelBanco(ob);
-  return Object.assign({},state,{accounts:next,lastTrCash:Date.now()},otras.length<ob.length?{obAccounts:otras}:null);
+  return Object.assign({},state,{accounts:next});
 }
 
 /* Orden visual de Gastos. El banco muchas veces solo trae DÍA, no hora: inventar una hora para
@@ -5539,8 +5524,6 @@ function preferBookedExpenses(rows,delSet){
    assetValueHistory/_balHistoryRevision/_historyOwner (mergeAccountBalanceHistory),
    settings.pr6Fotos (pr6FotosUnion), settings.profile (perfilSinDatosBanco: la nube no lleva lo
    del banco), ahorroMes (va con las reservas), y los sellos _savedAt/lastSync/lastBackup/_dataVer.
-   `lastTrCash` (hora del efectivo del puente de TR) no va por `_savedAt`: queda la lectura más reciente, y
-   su 0 («el puente no lo trae») no borra la buena del otro móvil.
    La marca de migración `_netoUnaCuenta` va con `accounts`, y el libro `trRecompensas` con
    `investments`: si cada lado trae una marca distinta, el grupo entero va al más nuevo (mezclar
    cuentas migradas con otras sin migrar, o posiciones con el libro de otras, descuadra euros). */
@@ -5649,43 +5632,16 @@ function fusionarEstado3(base, local, nube, opts){
       if(plano(r)&&plano(h)){r=Object.assign({},r);ESTADO3_AJUSTES_FUERA.forEach(function(sk){if(val(h,sk)!==AUSENTE)r[sk]=h[sk];});}
       pon(k,eq(r,l)?l:eq(r,n)?n:r);return;
     }
-    if(k==="lastTrCash"){
-      const f=[val(local,k),val(nube,k)].filter(function(v){return Number.isFinite(v);});
-      pon(k,f.length?Math.max.apply(null,f):AUSENTE);return;
-    }
-    const l=lista(local,nube,k),n=lista(nube,local,k);
-    /* CADA BANCO SE LEE POR SU CUENTA (22/12/2026). Son listas sin id y chocaban enteras: un móvil leía un
-       banco, el otro uno distinto, y el saldo nuevo de uno de los dos se perdía. Banco a banco, y sus saldos
-       que faltan con él, que salen de la misma lectura. En el mismo banco vale entera la más nueva. */
-    if(k==="obAccounts"&&Array.isArray(l)&&Array.isArray(n)&&!eq(l,n)){
-      const f="obSinSaldo",fl=lista(local,nube,f),fn=lista(nube,local,f),nom=function(r){return String(r&&r.aspsp||"").toLowerCase();};
-      const de=function(v,x){return Array.isArray(v)?v.filter(function(r){return nom(r)===x;}):[];};
-      const todos=(localNewer?l.concat(n):n.concat(l)).concat(Array.isArray(fl)?fl:[],Array.isArray(fn)?fn:[]),ob=[],faltan=[];
-      new Set(todos.map(nom)).forEach(function(x){
-        const L=de(l,x),N=de(n,x),B=de(val(base,k),x);
-        if(eq(L,N)){ob.push.apply(ob,L);faltan.push.apply(faltan,elegir(f,de(val(base,f),x),de(fl,x),de(fn,x)));return;}
-        const choca=!eq(L,B)&&!eq(N,B),deLocal=choca?localNewer:eq(N,B);
-        if(choca)apunta({clave:k,id:x,tipo:"valor",gana:gana});
-        ob.push.apply(ob,deLocal?L:N);faltan.push.apply(faltan,de(deLocal?fl:fn,x));
-      });
-      pon(k,eq(ob,l)?l:eq(ob,n)?n:ob);
-      if(todas.has(f))pon(f,eq(faltan,fl)?fl:eq(faltan,fn)?fn:faltan);
-      return;
-    }
-    const r=elegir(k,val(base,k),l,n);
+    const l=lista(local,nube,k),n=lista(nube,local,k),r=elegir(k,val(base,k),l,n);
     pon(k,r);
-    // Con las cuentas del banco iguales en los dos, lo que falta se decide como cualquier clave.
+    /* Los saldos que faltan salen de la misma lectura del banco que `obAccounts`: van con el lado que
+       gane ahí. Cada lista por su cuenta, una cuenta podía quedarse fuera de las dos y el total iba
+       sin ella y sin decirlo (22/12/2026). Con las cuentas iguales en los dos, como cualquier clave. */
     if(k==="obAccounts"&&todas.has("obSinSaldo")){
       const f="obSinSaldo",fl=lista(local,nube,f),fn=lista(nube,local,f);
-      pon(f,elegir(f,val(base,f),fl,fn));
+      pon(f,eq(l,n)?elegir(f,val(base,f),fl,fn):r===l?fl:fn);
     }
   });
-  /* El efectivo de TR, una vez: un móvil leyó el puente (`accounts`) y el otro el banco (`obAccounts`), y cada
-     lista venía de uno. Si la cuenta tiene saldo, la del banco sobra cuando manda el puente, y también cuando
-     ya no manda (más de 30 días, o sin la baldosa) si esa cuenta la puso él y no va atada al banco: es el
-     mismo dinero, y la siguiente lectura del banco la pone al día (22/12/2026). */
-  const mandaTr=saldoLoMandaPuenteNativo(estado,"trade_republic");
-  if(estado.obAccounts&&(estado.accounts||[]).some(function(a){ return a&&a.ent==="trade_republic"&&!cuentaSinLeer(a)&&(mandaTr||estado.lastTrCash>0&&!(a.bankIban||a.bankUid||a.balSaldo!=null)); })) estado.obAccounts=sinTrDelBanco(estado.obAccounts);
   return {estado:estado,conflictos:conflictos,claves:claves};
 }
 /* Al bajar: fusiona solo con base fiable (mismo titular, y quien llama lo exige además sin
@@ -6828,9 +6784,8 @@ var _bankConnectBusy=null;
      cuenta TR con `availableCash`; Open Banking re-anclaría la misma cuenta con su propio saldo y
      otra fórmula → bailaría según cuál sincronizara la última.
 
-   Reparto: el puente nativo manda en el saldo (`saldoLoMandaPuenteNativo`, en 08-motor-bank.js:
-   si ha leído en los últimos 30 días; si no, el saldo también es el de Open Banking) y en las
-   posiciones, y Open Banking aporta los MOVIMIENTOS — que es lo que se ganaba y nadie
+   Reparto: el puente nativo manda en el saldo y las posiciones (`saldoLoMandaPuenteNativo`, en
+   08-motor-bank.js), y Open Banking aporta los MOVIMIENTOS — que es lo que se ganaba y nadie
    estaba mirando: las compras con la tarjeta de TR entrando solas en Gastos en vez de a mano.
    Los movimientos van deduplicados por `ext_id`, así que no hay doble conteo posible. */
 /* LA VUELTA DEL BANCO SOLO VALE SI ESTE MÓVIL SALIÓ A CONECTAR (SEG-16, auditoría del 14/11).
@@ -6865,24 +6820,6 @@ function bankVueltaAdmite(tipo, uid, now){
   if(tipo!=="ok" || p.ok) return false;
   try{ localStorage.setItem(BANK_VUELTA_KEY, JSON.stringify({u:p.u, t:p.t, ok:1})); }catch(e){ return false; }
   return true;
-}
-/* LA MISMA VUELTA PUEDE LLEGAR DOS VECES (22/12/2026): `back.html` abre la app solo y deja además un
-   botón. La repetida encontraba la marca ya cerrada, o el token ya gastado, y daba un error con el banco
-   recién conectado. Se recuerda la huella —nunca el token— del que se está canjeando y del último que
-   aceptó el servidor. Cualquier otro sigue pasando por `bankVueltaAdmite`. */
-const BANK_HECHO_KEY="mc_bk_hecho";
-var _bankConfirmando="";
-function bankConfirmEmpieza(tok){
-  const h=obConfirmedHash(tok); let hecho=null;
-  try{ hecho=localStorage.getItem(BANK_HECHO_KEY); }catch(e){}
-  if(h===_bankConfirmando || h===hecho) return false;
-  _bankConfirmando=h;
-  return true;
-}
-function bankConfirmAcaba(tok, aceptado){
-  const h=obConfirmedHash(tok);
-  if(aceptado){ try{ localStorage.setItem(BANK_HECHO_KEY, h); }catch(e){} }
-  else if(_bankConfirmando===h) _bankConfirmando="";   // si no salió, la misma vuelta puede reintentarlo
 }
 /* En la APK la vuelta pasa por `back.html` de PRODUCCIÓN, y una versión de la app puede llegar
    al móvil antes que esa página (el canal beta solo cambia la app). Un `back.html` que no sepa

@@ -208,10 +208,6 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
   };
   const release=function(e){e.stopPropagation();clearTimeout(holdRef.current);gestureRef.current=null;cancelAnimationFrame(frameRef.current);frameRef.current=0;setTouch(null);};
   const id=React.useId();
-  // En tableta la gráfica se estira tanto que un círculo sale ovalado: allí el punto es la punta
-  // redonda de un trazo mínimo, que no se estira. En el móvil no existe: manda el círculo de siempre.
-  const ancho=useAncho();
-  const redondo=function(xy,cls){ return ancho&&React.createElement("polyline",{className:"v42-net-redondo"+cls,points:xy.x+","+xy.y+" "+(xy.x+.01)+","+xy.y,fill:"none",stroke:"currentColor",strokeLinecap:"round",vectorEffect:"non-scaling-stroke"}); };
   if(vacio) return React.createElement("div",{className:"v4-hero v42-net","data-tour":"hero","data-testid":"inicio-net-current"},
     React.createElement("div",{className:"v4-net-current-head"},
       React.createElement("div",{className:"v4-micro"}, t(simple?"v4_money_total":"d_networth"))),
@@ -263,11 +259,9 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
         React.createElement("path",{className:"v42-net-fill",d:chart.fill,fill:"url(#"+id+")"}),
         React.createElement("path",{className:"v42-net-line",d:chart.path,fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round",vectorEffect:"non-scaling-stroke",clipPath:"url(#"+id+"c)"}),
         React.createElement("circle",{className:"v42-net-dot",cx:chart.xy[points.length-1].x,cy:chart.xy[points.length-1].y,r:4,fill:"currentColor"}),
-        redondo(chart.xy[points.length-1]," hoy"),
         active&&React.createElement("g",{"data-testid":"inicio-net-guide"},
           React.createElement("line",{x1:chart.xy[touch].x,x2:chart.xy[touch].x,y1:0,y2:80,stroke:"var(--muted)",strokeDasharray:"2 3"}),
-          React.createElement("circle",{cx:chart.xy[touch].x,cy:chart.xy[touch].y,r:4,fill:"currentColor"}),
-          redondo(chart.xy[touch],""))
+          React.createElement("circle",{cx:chart.xy[touch].x,cy:chart.xy[touch].y,r:4,fill:"currentColor"}))
       )),
     valid&&ranges.length>0&&React.createElement("div",{className:"v42-net-ranges"},ranges.map(function(r){
       return React.createElement("button",{key:r.id,type:"button","aria-pressed":range.id===r.id,onClick:function(){ setPicked(r.id); setTouch(null); }},t("v42_range_"+r.id));
@@ -513,9 +507,6 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       [0,1,2].map(function(i){ return React.createElement("div",{key:"sk"+i,className:"v4-skel"}); })
     ),
 
-    // Dos columnas en tableta (`mc-ancho`); en el móvil los envoltorios no pintan caja
-    // (`display:contents`) y el orden del DOM, el de siempre, es el de lectura en los dos.
-    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && closedCard && React.createElement("div",{className:"v4-card rise","data-tour":"closed-month",style:{animationDelay:".02s",marginTop:4}},
       React.createElement("div",{style:{display:"flex",justifyContent:"space-between",alignItems:"flex-start",gap:10}},
         React.createElement("div",null,
@@ -642,10 +633,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
-    )
     ),
 
-    React.createElement("div",{className:"v4-inicio-col"},
     !showSkel && overdue.length>0 && React.createElement("div",{className:"v4-section rise"},
       React.createElement("div",{className:"v4-section-h"},
         // Mismo nombre que en Plan › Recibos («Para revisar» / «No ha llegado»): antes Inicio decía
@@ -683,10 +672,9 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       ),
       // stopPropagation: el carrusel scrollea en horizontal y sin esto el gesto burbujeaba al
       // viewport y cambiaba de pestaña a la vez (feedback 2026-07-18, aparecía al crear metas).
-      // En dos columnas van apiladas: no hay carrusel y el gesto es el de las pestañas.
       React.createElement("div",{className:"v4-goals",
-        onTouchStart:function(e){ if(!mcEsAncho()) e.stopPropagation(); },
-        onTouchMove:function(e){ if(!mcEsAncho()) e.stopPropagation(); }},
+        onTouchStart:function(e){ e.stopPropagation(); },
+        onTouchMove:function(e){ e.stopPropagation(); }},
         goals.map(function(g0){
           // Las cifras de la ficha de Plan (`metaTarjeta`): la misma meta no puede decir dos objetivos. Sin objetivo, «—».
           const mt=metaTarjeta(g0,state,totals), g=mt.gv, pct=mt.pct;
@@ -738,7 +726,6 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
               );
             })
       )
-    )
     )
   );
 }
