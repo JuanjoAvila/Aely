@@ -996,6 +996,8 @@ function categoriaNuevaDeAlta(c,cat){
   // «Clínica veterinaria» caía en Salud por «clinica» (salud va antes que mascotas en KW).
   if((cat==="salud"||cat==="otros"||cat==="compras") && /\b(veterinari[a-z]*|vet)\b/.test(c)) return "mascotas";
   /* BELLEZA (#1105): antes de las demás, que no casan estas palabras. */
+  // «Nails Bar» no es un bar: la palabra corta de Bares ganaba a la de uñas.
+  if(cat==="bares" && /\b(nails?|brows?|lash|manicura|pedicura|wax) bar\b/.test(c)) return "belleza";
   if((cat==="pelu"||cat==="compras"||cat==="regalos"||cat==="salud"||cat==="otros") && !/\b(peluquer[a-z]*|perruquer[a-z]*|barber[a-z]*|hair)\b/.test(c) &&
     /\b(estetica|belleza|beauty|nails|manicura|pedicura|lash|cejas|depilacion|depilacio|sephora|douglas|primor|perfumerias?|spa|masajes?|wax(?:ing)?)\b/.test(c)) return "belleza";
   /* LAS OCHO DE LA TAXONOMÍA (06/12, «todas y más»). Mismo trato que las de #794: solo altas, y cada
