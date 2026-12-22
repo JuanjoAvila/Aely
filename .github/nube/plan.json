@@ -1,0 +1,6 @@
+{"rojos":["e2e/splash-temas.spec.mjs"],
+ "verdes":["e2e/splash-temas.spec.mjs",
+  "e2e/splash.spec.mjs",
+  "e2e/ardilla-motor.spec.mjs",
+  "e2e/ardilla-inicio.spec.mjs",
+  "e2e/apariencia-temas.spec.mjs"]}

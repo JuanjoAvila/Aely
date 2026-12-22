@@ -1,0 +1,66 @@
+# TEMPORAL: navegador y build en la nube mientras el PC está ocupado. Solo en ramas claude/nube-*; no llega a beta ni a main.
+name: nube
+on:
+  push:
+    branches: ['claude/nube-*']
+permissions:
+  contents: read
+concurrency:
+  group: nube-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    outputs:
+      pruebas: ${{ steps.p.outputs.pruebas }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - id: p
+        run: |
+          C=false; test -f .github/nube/capturas.mjs && C=true
+          jq -c --argjson c $C '[(.rojos[]|{modo:"rojo",spec:.}),(.verdes[]|{modo:"verde",spec:.}),(if $c then {modo:"capturas",spec:""} else empty end)]' .github/nube/plan.json | tee lista
+          echo "pruebas=$(cat lista)" >> "$GITHUB_OUTPUT"
+  prueba:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.pruebas) }}
+    name: ${{ matrix.modo }} ${{ matrix.spec }}
+    env:
+      SPEC: ${{ matrix.spec }}
+      MODO: ${{ matrix.modo }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0   # el build lee commits viejos (scripts/beta-revisions.mjs)
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - name: Chromium
+        run: |
+          sudo rm -f /etc/apt/sources.list.d/google*.list /etc/apt/sources.list.d/google*.sources || true
+          sudo grep -rl "dl.google.com" /etc/apt/sources.list /etc/apt/sources.list.d/ 2>/dev/null | xargs -r sudo rm -f || true
+          npx playwright install chromium --with-deps
+      - name: Build (el rojo va sin él, con el public de la base)
+        run: if [ "$MODO" != rojo ]; then npm run build; fi
+      - name: Trabajo
+        run: |
+          set +e
+          mkdir -p test-results
+          if [ "$MODO" = capturas ]; then node .github/nube/capturas.mjs test-results; e=$?
+          else npx playwright test $SPEC --project=chromium --workers=2 --retries=0 2>&1 | tee "$RUNNER_TEMP/salida.txt"; e=${PIPESTATUS[0]}; cp "$RUNNER_TEMP/salida.txt" test-results/; fi   # Playwright vacia test-results al empezar
+          echo "EXIT $MODO $SPEC $e" | tee test-results/exit.txt
+          if [ "$MODO" = rojo ]; then test $e -ne 0; else exit $e; fi
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ matrix.modo }}-${{ strategy.job-index }}
+          path: test-results
+          retention-days: 3
