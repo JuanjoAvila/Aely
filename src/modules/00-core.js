@@ -4991,7 +4991,7 @@ function applyTrCash(state, cash, totals){
   const hasTR=accounts.some(function(a){ return a.ent==="trade_republic"; });
   const next=hasTR ? accounts.map(function(a){
     if(a.ent!=="trade_republic") return a;
-    const pn=paidNetDeCuenta(a, totals.paidNetByBank);
+    const pn=netoAlAnclar(state, a, paidNetDeCuenta(a, totals.paidNetByBank));
     const spentOwn=(totals.spentByBank&&totals.spentByBank[a.ent])||0;
     const stored=accDaily(a)
       ? valueDesdeSaldo({shown:shown,injTR:totals.injTR||0,spentOwn:spentOwn,roundup:totals.roundupThisMonth||0,monthlyInvest:totals.monthlyInvestThisMonth||0,ambos:accRole(a)==="ambos",paidNet:pn})
@@ -6362,8 +6362,8 @@ function manualBalanceWrite(s,readings){
     const typed=+(r.typed).toFixed(2),shown=saldoCuentaMostrada(a,input);
     // La misma cifra sigue siendo una lectura nueva (t3), aunque no acredite otra base manual.
     // Sin leer enseña 0 y su base no vale: teclear «0» también tiene que anclarla.
-    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
-    const pn=paidNetDeCuenta(a,input.paidNetByBank),spent=gastoDeCuenta(a,input.spentByBank);
+    if(!cuentaSinLeer(a)&&Math.round(typed*100)===Math.round(shown*100)&&!netoAlAnclar(s,a,0)){changed=true;return Object.assign({},a,{saldoLeidoAt:new Date().toISOString()});}
+    const pn=netoAlAnclar(s,a,paidNetDeCuenta(a,input.paidNetByBank)),spent=gastoDeCuenta(a,input.spentByBank);
     const value=accDaily(a)?valueDesdeSaldo({shown:typed,injTR:input.injTR,spentOwn:spent,roundup:input.roundup,monthlyInvest:input.monthlyInvest,ambos:accRole(a)==="ambos",paidNet:pn}):isEfectivoEnt(a)?+(typed+spent).toFixed(2):+(typed-pn).toFixed(2);
     const n=Object.assign({},a,{value:value,saldoLeidoAt:new Date().toISOString()});
     changed=true;
