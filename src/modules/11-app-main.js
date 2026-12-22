@@ -8,7 +8,7 @@ function receiptEveProducer(state,totals,now){
   const calculatedOn=dateKey(now), tomorrow=new Date(now.getFullYear(),now.getMonth(),now.getDate()+1,12);
   const current=totals.curYear===now.getFullYear()&&totals.curMonth===now.getMonth()+1&&totals.today===now.getDate();
   const readSince=new Date(now.getFullYear(),now.getMonth(),now.getDate()-1).getTime(), readNow=now.getTime();
-  const futureRead=function(v){ const at=Date.parse(v); return isFinite(at)&&at>readNow; };
+  const futureRead=function(v){ const at=typeof v==="number"?v:Date.parse(v); return isFinite(at)&&at>readNow; };   // la del puente de TR es un número
   const byBank=Object.create(null);
   let pending=null;
   return function(charge,bank){
@@ -32,7 +32,7 @@ function receiptEveProducer(state,totals,now){
         ||(state.obAccounts||[]).some(function(a){ return a&&a.ent===bank&&a.stale; });
       // Una lectura futura no se vuelve fiable porque otra cuenta o conexion tenga un sello anterior.
       if(bankOB&&!future) future=Object.keys(state.obBalAt||{}).some(function(asp){ return entFromAspsp(asp)===bank&&futureRead(state.obBalAt[asp]); });
-      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(state.lastTrSync);
+      if(!future&&bank==="trade_republic"&&saldoLoMandaPuenteNativo(state,bank)) future=futureRead(trEfectivoAt(state));
       const readAt=saldoLeidoDelBanco(state,bank);
       let min=null;
       if(typeof bal==="number"&&isFinite(bal)&&!stale&&readAt>0&&readAt>=readSince&&readAt<=readNow&&!future){
@@ -393,7 +393,11 @@ function App(){
        acababa de sembrar, y la cartera de pruebas volvía a estar llena. Ver `mcRecargarSinVolcar`
        en 00-core. Hallazgo de Cursor al revisar la tanda. */
     if(typeof mcSkipPersist==="function" && mcSkipPersist()) return;
-    if(v!=null) mcSaveRaw(mcStateKey(), v, {expenses:withExp});
+    // Sin sitio en el móvil los gastos no entran y en pantalla no se notaba. Se dice una vez por apertura
+    // (el reintento va en cada guardado) y nunca al esconder la app, que ahí no lo lee nadie.
+    if(v!=null && mcSaveRaw(mcStateKey(), v, {expenses:withExp})===false && !p.aviso && document.visibilityState!=="hidden"){
+      p.aviso=true; showToast("⚠ "+t("st_exp_nosave"));
+    }
   };
   const flushPersist=useCallback(function(){
     const p=persistRef.current;
@@ -1024,6 +1028,8 @@ function App(){
             /* `ahorroMes` lo subió esta versión; una nube sin él (versión anterior) no puede quedarse con el de OTRA
                cuenta de este móvil. Sin campo vale la suma de sus aportaciones y el próximo arranque lo fija. */
             if(cloudState.ahorroMes===undefined&&!sameOwner) delete baseObj.ahorroMes;
+            // Ni con la hora del efectivo de TR de esa otra cuenta: mandaría un puente que aquí no ha leído.
+            if(cloudState.lastTrCash===undefined&&!sameOwner) delete baseObj.lastTrCash;
           }
           /* Fusión a tres vías (03/12/2026, `fusionarEstado3` en 00-core): con base fiable de ESTE titular,
              las claves sin sincronización propia se deciden contra lo último que este móvil vio de la nube,
@@ -1514,7 +1520,8 @@ function App(){
       let next=Object.assign({},s,{investments:inv},stamp);
       // El sync general recibía `availableCash` de TR pero lo tiraba: solo la tarjeta de TR
       // re-anclaba el efectivo, así que ambos botones daban resultados distintos (2026-09-07).
-      if(stampKey==="lastTrSync" && cash!=null) next=applyTrCash(next,cash,totals);
+      // Sin efectivo también pasa por ahí: apunta que el puente no lo trae, y el saldo lo da el banco.
+      if(stampKey==="lastTrSync") next=applyTrCash(next,cash,totals);
       return next;
     });
   };
@@ -1577,7 +1584,7 @@ function App(){
       : (uno.ent==="trade_republic" ? runBrokerSync({manual:true, collect:col, soloTr:true})
         : (uno.ent==="myinvestor" ? runBrokerSync({manual:true, collect:col, soloMi:true}) : null));
     return Promise.all([runBankSync({manual:true, collect:col, solo:uno}), brk]).then(function(){
-      const rows=listaAvisosSync(col); if(rows.length) setSyncReport(rows);
+      const rows=listaAvisosSync(filasConPuenteLeido(col)); if(rows.length) setSyncReport(rows);
     });
   };
   const runBrokerSync=function(opts){
@@ -2031,8 +2038,10 @@ function App(){
   const vueltaBancoConfirma=function(raw){
     const tok=bankConfirmToken(raw);
     if(!tok){ showToast("⚠ "+t("bank_err_state")); return; }
+    if(!bankConfirmEmpieza(tok)) return;   // la misma vuelta, repetida: ni aviso ni servidor
     conTitular(function(u){
     if(!bankVueltaAdmite("confirm", u, Date.now())){
+      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_err_state")); return;
     }
     const canjea=function(){ return cloud.bankConfirm(tok).then(function(d){ if(!d) throw new Error("error"); }); };
@@ -2040,9 +2049,11 @@ function App(){
       if(!bankCanjeFalloDeRed(e)) throw e;
       return new Promise(function(res){ setTimeout(res,2500); }).then(canjea);
     }).then(function(){
+      bankConfirmAcaba(tok,true);
       bankVueltaCierra();
       bancoConectado();
     },function(e){
+      bankConfirmAcaba(tok,false);
       showToast("⚠ "+t("bank_error"));
       try{ cloud.logEvent("error","bankConfirm: "+String((e&&e.message)||e).slice(0,120)); }catch(_){}
     });
@@ -3157,7 +3168,7 @@ function App(){
        `state.loQueSea` que se lea aquí dentro (incluidos los que leen las funciones auxiliares:
        monthNetForAccount → fixed/debts/oneoffs/flows; flowPaidIn → bankTx;
        toEurAmt/invValueEur → fx y fxRates; el recorrido, `saldoLeidoDelBanco` → obBalAt;
-       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn). */
+       `saldosSinLeer` → obSinSaldo y los ajustes obHidden y brokersOn; quién da el efectivo de TR → lastTrCash o, antes, lastTrSync). */
     return {fxMissing:fxMissingOf(state),sinLeer,ningunSaldo,rewardsPending,liquid,invested,investedCost,assetsTotal,debtTotal,activos,netWorth,thisMonthSpent,spentByBank,injTR,fijosMensual,ahorroMensual,cargosMes,fijosEsteMes,liquidTrasFijos,curMonth,curYear,today,sinProgramar,bankBal,chargesByBank,pendingByBank,paidThisMonth,pendingThisMonth,mainBank,mainBal,mainCharges,mainPending,bankAlerts,incomeInByBank,transferOutByBank,transferInByBank,pendingIncome,pendingTransferOut,projectedByBank,mainIncome,mainTransferOut,mainProjected,minByBank,minDayByBank,mainMin,mainMinDay,evsByBank,roundupThisMonth,savebackThisMonth,monthlyInvestThisMonth,trRewardsTotal,paidNetByBank};
   // Antes esto dependía de `[state]` entero. Como `set()` sella `_savedAt` al editar, el
   // objeto de estado es nuevo siempre → el memo NUNCA acertaba y este cálculo (que recorre gastos,
@@ -3166,7 +3177,7 @@ function App(){
   // dinero de verdad (parte gorda del «se ralentiza cuanto más la uso» — 2026-07-24).
   },[state.accounts,state.expenses,state.bankTx,state.investments,state.assets,state.debts,state.fixed,
      state.flows,state.oneoffs,state.deleted,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,state.aportaciones,state.obAccounts,(state.settings||{}).accountShare,
-     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,
+     state.obSinSaldo,(state.settings||{}).obHidden,(state.settings||{}).brokersOn,state.lastTrSync,state.lastTrCash,
      state.trRewardsTotal,state.trRecompensas,state.fx,state.fxRates,state.reciboNo,state.trasAbonoDesde,state.obBalAt,calendarDay]);
 
   const budgetMonth=budgetYmKey();
@@ -3566,7 +3577,7 @@ function App(){
     return cal;
   },[state.fixed,state.debts,state.oneoffs,state.flows,state.accounts,state.obAccounts,state.expenses,state.bankTx,
      state.deleted,state.reciboNo,state.obAbsorbedPending,state.obAbsorbedConfirmed,state._historyOwner,
-     state.obBalAt,state.lastTrSync,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
+     state.obBalAt,state.lastTrSync,state.lastTrCash,state.bankIssues,state.settings,totals,calendarDay,CURLANG,DISP.k,DISP.sym]);
   const alertCalendarOf=function(){ return alertCalendar; };
   // Recordatorio de recibos: TODOS avisan LA VÍSPERA (petición 2026-07-18: «el banco no te
   // avisa, la app podría»); los gordos además con 2–3 días de antelación como hasta ahora.

@@ -2831,10 +2831,24 @@ function promoteObAccount(s, totals, key, role, id){
    las posiciones; Open Banking aporta los MOVIMIENTOS, que es justo lo que faltaba —las compras
    con la tarjeta de TR entrando solas en Gastos, en vez de a mano.
 
-   Solo aplica si el puente está encendido: quien tenga TR ÚNICAMENTE por Open Banking (nadie hoy,
-   pero es gratis dejarlo bien) sigue recibiendo su saldo por el camino normal. */
+   Solo manda si está encendido Y ha leído el EFECTIVO hace menos de 30 días (22/12/2026). Encendido a secas es
+   tocar su baldosa o tener una posición de TR: en iPhone y en la web no hay puente, y en Android sin
+   conectar nunca ha leído, así que el saldo de Open Banking se tiraba y el efectivo contaba 0. Por eso
+   no se mira si el puente existe sino cuándo leyó; pasado el plazo, el saldo vuelve a ser el del banco. */
 function saldoLoMandaPuenteNativo(s, ent){
-  if(ent!=="trade_republic") return false;
+  // La fecha la guarda la app como `Date.now()`; `new Date` vale también para la fecha en texto.
+  if(ent!=="trade_republic" || !(Date.now()-new Date(trEfectivoAt(s)).getTime()<30*86400000)) return false;
+  return puenteTrEncendido(s);
+}
+/* CUÁNDO LEYÓ EL PUENTE EL EFECTIVO DE TR. `lastTrSync` fecha las posiciones, que pueden venir sin él: mandaba
+   el puente y el saldo del banco se tiraba. `lastTrCash` (`applyTrCash`, 00) es solo del efectivo; 0 = el
+   puente no lo trae. Quien aún no lo tiene viene de antes y sigue con `lastTrSync` hasta su primera lectura. */
+function trEfectivoAt(s){ return s&&(s.lastTrCash!=null?s.lastTrCash:s.lastTrSync)||0; }
+// Ha leído sin efectivo y nunca lo ha dado: si tampoco lo da el banco, ese saldo falta (`saldosSinLeer`).
+function puenteTrSinEfectivo(s){
+  return s&&s.lastTrCash===0&&puenteTrEncendido(s)&&obApunteVale(s,{aspsp:"Trade Republic",ent:"trade_republic",key:null});
+}
+function puenteTrEncendido(s){
   const pref=(s&&s.settings||{}).brokersOn;
   if(Array.isArray(pref)) return pref.indexOf("trade_republic")>=0;
   // Sin preferencia guardada, el chip se deduce de si hay inversiones de ese bróker (misma regla
@@ -2887,7 +2901,10 @@ function applyBankBalances(s, links){
       // marcadas rancias (stale) para que Patrimonio enseñe «caducado» en vez de esfumarlas.
       // (Bug CaixaBank 2026-07-11: al reconstruir obAccounts sin el banco caído, desaparecía.)
       const asp=String((lk&&lk.aspsp)||"").toLowerCase();
-      (s.obAccounts||[]).forEach(function(o){ if(String(o.aspsp||"").toLowerCase()===asp) obAccts.push(Object.assign({},o,{stale:true,staleKind:lk.expired?"expired":"temporary"})); });
+      // Salvo si ese efectivo ya está en su cuenta, puesto por el puente: es el mismo dinero y sumaba dos
+      // veces mientras durara el permiso caducado. Una cuenta que aún no tiene saldo no lo sustituye.
+      const yaEsta=puente&&accounts.some(function(a){ return a&&a.ent===ent&&!cuentaSinLeer(a); });
+      if(!yaEsta) (s.obAccounts||[]).forEach(function(o){ if(String(o.aspsp||"").toLowerCase()===asp) obAccts.push(Object.assign({},o,{stale:true,staleKind:lk.expired?"expired":"temporary"})); });
       if(puente) return;
       (s.obSinSaldo||[]).forEach(function(p){ if(mismoBanco(p,lk)) sinSaldo.push(p); });   // lo que faltaba sigue faltando
       /* EL PRIMER INTENTO, Y NO HA CONTESTADO: falta el saldo de sus cuentas con uso o, si no hay
@@ -3085,7 +3102,7 @@ function obApunteVale(s, p){
     && !accs.some(function(a){ return a&&(a.bankUid===p.key||a.accountOrderKey==="ob:"+p.key); });
 }
 /* QUÉ SALDOS FALTAN, POR BANCO: [{ent,aspsp,n}], vacío si no falta ninguno. Junta las cuentas con uso
-   sin leer y los apuntes de `obSinSaldo`. `n` = cuántas cuentas, null si el banco no lo ha dicho;
+   sin leer, los apuntes de `obSinSaldo` y el efectivo de TR que su puente no trae. `n` = cuántas cuentas, null si el banco no lo ha dicho;
    `aspsp` es null si solo faltan cuentas con uso (no guardan el nombre del banco) y `ent` si la app no
    conoce el banco: siempre viene uno de los dos. */
 function saldosSinLeer(s){
@@ -3098,6 +3115,7 @@ function saldosSinLeer(s){
   };
   ((s&&s.accounts)||[]).forEach(function(a){ if(cuentaSinLeer(a)) suma(a.ent, null, 1); });
   ((s&&s.obSinSaldo)||[]).forEach(function(p){ if(obApunteVale(s, p)) suma(p.ent, p.aspsp, p.key==null?null:1); });
+  if(puenteTrSinEfectivo(s)) suma("trade_republic", null, null);
   return out;
 }
 /* ¿NO SE CONOCE NINGÚN SALDO? Falta alguno y no hay ni una cuenta leída o tecleada: no hay total que
@@ -3209,7 +3227,7 @@ function pendingWalkEvents(state, y, m, today){
    Con `soloCuenta`, la de esa cuenta (la que carga los recibos: `pendingWalkEvents`).
    Fuentes, todas con la misma señal (una hora de lectura en la cuenta o del banco):
    - Puente nativo de Trade Republic: `applyTrCash` (00 y la tarjeta de 06) sella `saldoLeidoAt`;
-     para estados anteriores al sello, `lastTrSync` si el puente manda.
+     para estados anteriores al sello, la hora del efectivo (`trEfectivoAt`) si el puente manda.
    - Saldo corregido a mano (Cartera → cuenta → corregir saldo): también sella `saldoLeidoAt`.
    - Open Banking: una cuenta re-anclada por la sincronización (IBAN, uid o saldo crudo) tiene la
      hora de `obBalAt` de ese banco (la más vieja si hay varias conexiones). Sin `obBalAt` propio
@@ -3221,17 +3239,18 @@ function pendingWalkEvents(state, y, m, today){
    Tener extracto en `bankTx` NO es una lectura: el saldo puede seguir siendo el tecleado (es el
    alquiler BOOK de 750 que fija `fixed-ispaidin`). */
 function saldoLeidoDelBanco(state, bank, soloCuenta){
-  const ms=function(v){ const t=Date.parse(v); return isFinite(t)&&t>0?t:0; };
+  const ms=function(v){ const t=typeof v==="number"?v:Date.parse(v); return isFinite(t)&&t>0?t:0; };   // la del puente es un número
   let ob=0;
   const at=state.obBalAt||{};
   Object.keys(at).forEach(function(asp){ if(entFromAspsp(asp)!==bank) return; const t=ms(at[asp]); if(t&&(!ob||t<ob)) ob=t; });
   const puente=saldoLoMandaPuenteNativo(state,bank);
-  const tr=puente&&state.lastTrSync?ms(state.lastTrSync):0;
+  const tr=puente?ms(trEfectivoAt(state)):0;
   const cuentas=soloCuenta?[soloCuenta]:(state.accounts||[]).filter(function(a){ return a&&a.ent===bank; });
   if(!cuentas.length) return 0;
   let viejo=Infinity;
   cuentas.forEach(function(a){
-    let t=Math.max(ms(a.saldoLeidoAt), ms(a.balanceAt), tr);
+    // Con su sello, manda el sello: el puente puede leer las posiciones sin efectivo, y el saldo es de antes.
+    let t=Math.max(ms(a.saldoLeidoAt)||tr, ms(a.balanceAt));
     if(!puente&&(a.bankIban||a.bankUid||a.balSaldo!=null)) t=Math.max(t,ob);
     if(t<viejo) viejo=t;
   });
@@ -3245,7 +3264,7 @@ function horaSaldoDeBanco(state, l){
   const ent=entFromAspsp(l&&l.aspsp_name);
   if(ent&&saldoLoMandaPuenteNativo(state,ent)){
     const ms=saldoLeidoDelBanco(state,ent);
-    return ms?new Date(ms).toISOString():(state.lastTrSync||null);
+    return ms?new Date(ms).toISOString():(trEfectivoAt(state)||null);
   }
   return (state.obBalAt||{})[l.aspsp_name]||l.last_sync||null;
 }
@@ -7009,6 +7028,19 @@ function listaAvisosSync(list){
   });
   return out;
 }
+// Una lectura de hace un día o más no es «al día»: se dice de cuándo es (`bkHace`).
+function lecturaVieja(at){ return !!at && Date.now()-new Date(at).getTime()>=86400000; }
+/* Banco y bróker se leen a la vez: si el banco contesta antes, la fila de Trade Republic trae la fecha
+   del efectivo que el puente acaba de cambiar. Leído ahora, y con efectivo, está al día. */
+function filasConPuenteLeido(rows){
+  const tr="Trade Republic", vieja=tf("bank_upd_puente_de",{bank:tr,x:""});
+  if(rows.indexOf(tf("v4_sync_broker_ok",{b:tr}))<0 || rows.indexOf("⚠ "+tf("v4_sync_broker_sin_efectivo",{b:tr}))>=0) return rows;
+  return rows.map(function(m){
+    if(m.indexOf(vieja)!==0) return m;
+    const movs=m.indexOf(" · ");
+    return tf("bank_upd_puente",{bank:tr})+(movs<0?"":m.slice(movs));
+  });
+}
 /* UNA FILA POR CADA BANCO CONECTADO, SIEMPRE (2/12/2026). Su captura de las 08:13: el resultado
    decía «Sabadell al día» y del efectivo de Trade Republic, conectado por Open Banking, ni una
    palabra. El servidor sí lo había leído, pero el resumen solo nombraba a los bancos cuyo saldo
@@ -7055,7 +7087,11 @@ function filasSyncBancos(s, links, dbLinks, synced, added, issues, warnings){
     }
     if(!lk){ out.push("⚠ "+tf("bank_upd_no_leido",{bank:label})); return; }
     if(lk.ok===false){ if(!avisos.length) out.push("⚠ "+tf("bank_syncsoft",{bank:label})); return; }
-    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){ out.push(conMovs(tf("bank_upd_puente",{bank:label}), b.ent)); return; }
+    if(b.ent && saldoLoMandaPuenteNativo(s, b.ent)){
+      const at=horaSaldoDeBanco(s,{aspsp_name:b.name});
+      out.push(conMovs(lecturaVieja(at) ? tf("bank_upd_puente_de",{bank:label, x:bkHace(at)}) : tf("bank_upd_puente",{bank:label}), b.ent));
+      return;
+    }
     // Banco sin cuenta propia en la app (sus cuentas van a `obAccounts`): su saldo es el que trae.
     let leido=null;
     (Array.isArray(lk.accounts)?lk.accounts:[]).forEach(function(a){

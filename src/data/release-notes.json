@@ -1,5 +1,93 @@
 [
  {
+  "v": "4.26.318",
+  "d": "2026-12-22",
+  "t": {
+   "es": "Ingresos del banco que se pueden corregir",
+   "en": "Bank income you can now correct",
+   "ca": "Ingressos del banc que es poden corregir"
+  },
+  "items": {
+   "es": [
+    "Un ingreso que llega del banco ya se puede abrir y cambiar de categoría.",
+    "En iPhone, los cuadros con un campo para escribir suben encima del teclado y sus botones quedan a la vista.",
+    "Sin cuenta, la app ya no habla de la nube ni de gastos que llegan solos, y el aviso sobre las notificaciones explica qué se envía y cuándo."
+   ],
+   "en": [
+    "Income coming from the bank can now be opened and moved to another category.",
+    "On iPhone, boxes with a field to type in now sit above the keyboard, with their buttons in view.",
+    "Without an account, the app no longer talks about the cloud or expenses arriving on their own, and the note about notifications explains what is sent and when."
+   ],
+   "ca": [
+    "Un ingrés que arriba del banc ja es pot obrir i canviar de categoria.",
+    "A l’iPhone, els quadres amb un camp per escriure pugen damunt del teclat i els botons queden a la vista.",
+    "Sense compte, l’app ja no parla del núvol ni de despeses que arriben soles, i l’avís sobre les notificacions explica què s’envia i quan."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "En Gastos, toca un ingreso que haya llegado del banco, cambia su categoría, cierra la app y vuelve a abrirla. BIEN: sigue con la categoría elegida y el mismo importe. MAL: vuelve a la de antes, o cambia el importe.",
+    "En un iPhone, entra en Plan, Deudas, abre una deuda y toca «Amortizar». BIEN: con el teclado abierto se ven el campo y los dos botones. MAL: el teclado tapa alguno.",
+    "En Gastos, abre Filtros con la sesión iniciada y baja al final. BIEN: el texto habla de los gastos guardados en la nube. MAL: dice solo que son los de este móvil."
+   ],
+   "en": [
+    "In Expenses, tap an income that came from the bank, change its category, close the app and open it again. RIGHT: it keeps the category you chose and the same amount. WRONG: it goes back to the old one, or the amount changes.",
+    "On an iPhone, go to Plan, Debts, open a debt and tap “Pay down”. RIGHT: with the keyboard open you can see the field and both buttons. WRONG: the keyboard covers any of them.",
+    "In Expenses, open Filters while signed in and scroll to the bottom. RIGHT: the text talks about expenses saved in the cloud. WRONG: it only says they are the ones on this phone."
+   ],
+   "ca": [
+    "A Despeses, toca un ingrés que hagi arribat del banc, canvia’n la categoria, tanca l’app i torna-la a obrir. BÉ: continua amb la categoria triada i el mateix import. MALAMENT: torna a la d’abans, o canvia l’import.",
+    "En un iPhone, entra a Pla, Deutes, obre un deute i toca «Amortitza». BÉ: amb el teclat obert es veuen el camp i els dos botons. MALAMENT: el teclat en tapa algun.",
+    "A Despeses, obre Filtres amb la sessió iniciada i baixa fins al final. BÉ: el text parla de les despeses desades al núvol. MALAMENT: només diu que són les d’aquest mòbil."
+   ]
+  }
+ },
+ {
+  "v": "4.26.316",
+  "d": "2026-12-22",
+  "t": {
+   "es": "El efectivo de Trade Republic, bien contado",
+   "en": "Trade Republic cash, counted properly",
+   "ca": "L’efectiu de Trade Republic, ben comptat"
+  },
+  "items": {
+   "es": [
+    "El efectivo de Trade Republic entra en tu total aunque solo llegue por el banco, y se cuenta una sola vez si llega por dos sitios.",
+    "Si no se ha podido leer, sale «—» y la app dice que falta, en vez de darlo por cero.",
+    "Al usar la app en dos móviles, se queda la lectura más reciente de cada cuenta.",
+    "Si el móvil se queda sin sitio para guardar tus gastos, la app te avisa y los guarda en cuanto lo haya."
+   ],
+   "en": [
+    "Your Trade Republic cash is included in your total even if it only comes through the bank, and it is counted once if it arrives both ways.",
+    "If it could not be read, you see “—” and the app says it is missing, instead of treating it as zero.",
+    "When you use the app on two phones, the most recent reading of each account is kept.",
+    "If your phone runs out of space to save your expenses, the app tells you and saves them as soon as there is room."
+   ],
+   "ca": [
+    "L’efectiu de Trade Republic entra al teu total encara que només arribi pel banc, i es compta una sola vegada si arriba per dos llocs.",
+    "Si no s’ha pogut llegir, surt «—» i l’app diu que falta, en lloc de donar-lo per zero.",
+    "En fer servir l’app en dos mòbils, es queda la lectura més recent de cada compte.",
+    "Si el mòbil es queda sense espai per desar les teves despeses, l’app t’avisa i les desa quan n’hi hagi."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Abre Cartera y mira el efectivo de Trade Republic. BIEN: es el que ves en Trade Republic y sale una sola vez. MAL: sale dos veces, o cero cuando sí tienes.",
+    "Mira el total de Inicio y actualiza los bancos. BIEN: el efectivo de Trade Republic sigue contado una vez. MAL: el total sube o baja justo en esa cantidad."
+   ],
+   "en": [
+    "Open Portfolio and look at your Trade Republic cash. RIGHT: it matches what Trade Republic shows and appears once. WRONG: it appears twice, or shows zero when you do have some.",
+    "Look at the total on Home and update your banks. RIGHT: the Trade Republic cash is still counted once. WRONG: the total goes up or down by exactly that amount."
+   ],
+   "ca": [
+    "Obre Cartera i mira l’efectiu de Trade Republic. BÉ: és el que veus a Trade Republic i surt una sola vegada. MALAMENT: surt dues vegades, o zero quan sí que en tens.",
+    "Mira el total d’Inici i actualitza els bancs. BÉ: l’efectiu de Trade Republic continua comptat una vegada. MALAMENT: el total puja o baixa justament en aquella quantitat."
+   ]
+  }
+ },
+ {
   "v": "4.26.315",
   "d": "2026-12-22",
   "t": {

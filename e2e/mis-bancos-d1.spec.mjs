@@ -105,6 +105,27 @@ test("Conectar: el ✓ de un bróker sale de su conexión real, no de tenerlo en
   await expect(p2.locator('.bk-pick [data-bk-tile="myinvestor"] .bk-tile-ok')).toHaveCount(1);
 });
 
+/* «Al día» solo si lo es (22/12/2026): el efectivo de TR lo pone el puente del bróker, y conectado o con el
+   banco recién leído el chip decía «Al día» con un saldo de hace días. Ahora dice de cuándo es, en las dos fichas. */
+for (const [horas, dicho, clase] of [[3, "● Al día", "bk-chip"], [12 * 24 + 1, "● hace 12 días", "bk-chip warn"]]) {
+  test(`el efectivo de TR leído hace ${horas} h: el chip de sus dos fichas dice «${dicho.slice(2)}»`, async ({ page }) => {
+    await page.addInitScript(() => { window.MiCarteraTR = { status: async () => ({ connected: true }) }; });
+    const push = await abre(page, {
+      __cloudRows: { bank_links: [{ aspsp_name: "Trade Republic", aspsp_country: "ES", iban: "DE44", status: "active", valid_until: en(60), last_sync: hace(1), accounts: [{ uid: "t1" }] }] },
+      accounts: [{ id: "tr", ent: "trade_republic", name: "Efectivo", value: 700, saldoLeidoAt: hace(horas) }],
+      obAccounts: [], obBalAt: { "Trade Republic": hace(1) }, lastTrSync: Date.now() - horas * 3600000,
+    });
+    for (const [abrir, quien] of [['[data-bk-list="inv"] .bk-row[data-broker="trade_republic"] .bk-nm', "trade_republic"], ['.bk-row[data-aspsp="Trade Republic"] .bk-nm', "Trade Republic"]]) {
+      await push.locator(abrir).click();
+      const ficha = page.locator(`.bk-ficha[data-bk-ficha="${quien}"]`);
+      await expect(ficha.locator(".bk-fh .bk-chip")).toHaveText(dicho);
+      await expect(ficha.locator(".bk-fh .bk-chip")).toHaveClass(clase);
+      await page.goBack();
+      await expect(ficha).toHaveCount(0);
+    }
+  });
+}
+
 test("con letra Enorme a 360, ningún trozo del subtítulo se parte («Permiso / caducado»)", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 800 });
   const push = await abre(page, { settings: { autoPrices: false, theme: "green", textSize: "huge", brokersOn: ["trade_republic"] } });

@@ -2338,6 +2338,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -4661,6 +4669,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -6814,6 +6830,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -10012,6 +10036,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -12165,6 +12197,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -12853,6 +12893,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "auditoria": {
@@ -14998,6 +15046,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -15641,6 +15697,14 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ]
   },
@@ -19002,6 +19066,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -21025,6 +21109,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -23163,6 +23255,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -24162,6 +24262,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ]
   },
@@ -26284,6 +26392,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -27612,6 +27728,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "RECIBO_NO_ADEUDO_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -28717,6 +28841,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "REC_NORM"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -29999,6 +30131,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -32469,6 +32609,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "edge": [
@@ -33264,6 +33412,26 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "BRK_SUYA"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasConPuenteLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
       }
     ],
     "unidades": true
@@ -35392,6 +35560,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -37731,6 +37907,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -39572,6 +39756,14 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -41829,6 +42021,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -42545,6 +42745,14 @@
         "file": "src/modules/07-tab-patri-fijos.js",
         "from": "    const abre=function(){ if(window.__mcAltaBien)",
         "to": "  },[parte]);"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ]
   },
@@ -44606,6 +44814,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -46759,6 +46979,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -48731,6 +48959,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -50869,6 +51109,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -52997,6 +53245,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -54962,6 +55218,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "edge": [
@@ -57712,6 +57980,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "edge": [
@@ -59643,6 +59931,18 @@
       {
         "file": "src/modules/03-tab-dash.js",
         "function": "netWorthSum"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -62927,6 +63227,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
       }
     ],
     "edge": [
@@ -63181,6 +63493,26 @@
       {
         "file": "src/modules/01-i18n.js",
         "function": "mcIsoDe"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "saldoLeidoDelBanco"
       }
     ],
     "edge": [
@@ -65055,6 +65387,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -67101,6 +67445,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -70104,6 +70456,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -71753,6 +72125,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -72698,6 +73082,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obAccountHidden"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -75308,6 +75704,26 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "obApunteVale"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "edge": [
@@ -75961,6 +76377,14 @@
       {
         "file": "src/modules/06-sync-brokers.js",
         "data": "brkDocMem"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "edge": [
@@ -77592,6 +78016,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -79916,6 +80348,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -82034,6 +82474,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -83488,6 +83936,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -84930,6 +85386,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -86461,6 +86925,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -88157,6 +88629,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -90963,6 +91443,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -95324,6 +95812,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -96722,6 +97218,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -98412,6 +98916,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -101917,6 +102429,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "eur"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -103926,6 +104446,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -106456,6 +106984,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -108495,6 +109031,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -110151,6 +110695,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "eur"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -112124,6 +112676,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -117845,6 +118405,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcAlPosarse"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasConPuenteLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankConfirmEmpieza"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankConfirmAcaba"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BANK_HECHO_KEY"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankConfirmando"
       }
     ],
     "unidades": true
@@ -121335,6 +121939,50 @@
       {
         "file": "src/modules/00-core.js",
         "function": "mcAlPosarse"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "horaSaldoDeBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "filasConPuenteLeido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankConfirmEmpieza"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "bankConfirmAcaba"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "BANK_HECHO_KEY"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "_bankConfirmando"
       }
     ],
     "unidades": true
@@ -123557,6 +124205,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -125221,6 +125877,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "eur"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -129951,6 +130615,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -132358,6 +133030,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "edge": [
@@ -133815,6 +134495,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -135349,6 +136037,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "edge": [
@@ -136971,6 +137667,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -139281,6 +139985,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -141932,6 +142644,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -144195,6 +144915,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -146453,6 +147181,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -148707,6 +149443,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -150680,6 +151424,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
       }
     ],
     "unidades": true
@@ -152987,6 +153743,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -155305,6 +156069,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
       }
     ],
     "unidades": true
@@ -157582,6 +158358,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -159947,6 +160731,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -160550,6 +161342,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -164337,6 +165137,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -166959,6 +167767,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -169257,6 +170073,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -171314,6 +172138,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -173545,6 +174377,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -175173,6 +176013,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "fixedPaymentMemo"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "edge": [
@@ -177668,6 +178516,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
       }
     ],
     "unidades": true
@@ -179464,6 +180324,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -180891,6 +181759,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "applyTrCash"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "native": [
@@ -184104,6 +184996,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -185537,6 +186437,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -188630,6 +189538,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -191044,6 +191960,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -193316,6 +194240,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -194173,6 +195105,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "native": [
@@ -196252,6 +197192,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -197589,6 +198537,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -199898,6 +200854,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -202075,6 +203039,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -203829,6 +204801,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -206159,6 +207139,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -207537,6 +208525,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -209312,6 +210308,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -211444,6 +212448,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -213841,6 +214853,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -216111,6 +217131,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -218393,6 +219421,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -221370,6 +222406,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -224371,6 +225415,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -227431,6 +228483,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -230193,6 +231257,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -233260,6 +234332,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -235479,6 +236559,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -238303,6 +239391,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -240184,6 +241280,14 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -242231,6 +243335,22 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "trasQuitarBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -243803,6 +244923,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -245745,6 +246873,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -247303,6 +248439,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -249471,6 +250615,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "function": "mesDelDia"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -251352,6 +252504,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "applyTrCash"
       }
     ],
     "unidades": true
@@ -253005,6 +254177,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -256071,6 +257251,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -257005,6 +258197,18 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
       }
     ],
     "unidades": true
@@ -258213,6 +259417,26 @@
       {
         "file": "src/modules/00-core.js",
         "function": "cuentaSinLeer"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "lecturaVieja"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "applyTrCash"
       }
     ],
     "unidades": true
@@ -260627,6 +261851,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -262682,6 +263914,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -264782,6 +266022,18 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrSinEfectivo"
       }
     ],
     "unidades": true
@@ -267033,6 +268285,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -269088,6 +270348,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -271510,6 +272778,14 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "DEVOLUCION_AJENA_RE"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
       }
     ],
     "unidades": true
@@ -272933,6 +274209,30 @@
       {
         "file": "src/modules/08-motor-bank.js",
         "data": "FIXED_PAYMENT_TXS"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "trEfectivoAt"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "puenteTrEncendido"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "sinTrDelBanco"
+      },
+      {
+        "file": "src/modules/08-motor-bank.js",
+        "function": "entFromAspsp"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "function": "applyTrCash"
+      },
+      {
+        "file": "src/modules/00-core.js",
+        "data": "ENT"
       }
     ],
     "unidades": true

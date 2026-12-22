@@ -808,6 +808,12 @@ Integración UI (candidata 4.26.77): `cyber-fab.spec.mjs` está en CROSSCUTTING 
 
 INC-0210-02 (4.26.86): `tests/categoria-manual-persistente.test.mjs`, en `run-tests`, usa datos ficticios. Fija que sin escritura confirmada la fila corregida no vuelve a la categoría que la nube repite y se reintenta con el id de la nube; que el `setExpenseCat` real devuelve 1, 0 o error ante un doble de tabla; que con la escritura confirmada una lectura posterior manda aunque devuelva la categoría original (segundo dispositivo) y una anterior o sin hora no pisa; que el pago equivalente posterior hereda la regla solo con el mismo comercio, banco y forma de pago; y que no se tocan el histórico, otro banco, cargos sin tarjeta, apuntes manuales, categorías especiales, fechas ilegibles ni reglas sin fecha. Sin nada que proteger exige las mismas referencias. `e2e/categoria-elegida.spec.mjs`, en `E2E_MAP` bajo Gastos, ejecuta el método real contra una tabla que responde cero filas, error y éxito, con reinicio y cambio desde otro dispositivo, en es/en/ca. No acredita la tabla real ni `ingest`.
 
+Ingreso del banco (22/12/2026): `tests/ingreso-categoria.test.mjs`, en `run-tests` y con datos ficticios, pinta la ficha de un ingreso desde `src/modules` (no necesita compilar) y fija que enseña sus categorías, que Apuntar sigue sin enseñarlas, que cambiarla no aprende reglas ni compra participaciones y que aguanta la siguiente bajada y el otro móvil. En el navegador lo recorre `e2e/gastos-ficha-ingreso.spec.mjs`.
+
+Sin cuenta (22/12/2026): `tests/sin-cuenta-textos.test.mjs`, en `run-tests`, fija en es/en/ca que la bienvenida, la pastilla sin conexión, Gastos vacío y el pie de Filtros no prometen nube a quien no tiene cuenta, y que el aviso previo al permiso de notificaciones dice que el texto de los pagos va a la cuenta. En el navegador, `e2e/gastos-filtros-sin-cuenta.spec.mjs` abre Filtros sin sesión; con sesión lo mira `e2e/gastos-sincronizar-alcance.spec.mjs`.
+
+Diálogos con campo y teclado (22/12/2026): `e2e/dialogo-teclado.spec.mjs` usa un `visualViewport` de mentira (el del iPhone no se puede sacar con Playwright) y mide que el campo y los botones quedan encima del teclado.
+
 Reloj de fixtures: `cuotas-deudas`, `invest-category`, `saldo-por-banco` y `rol-cuenta-sin-salto` fijan Date al15/9/2026 mediodía con `node:test`, tanto para la app como para sus filas. CI36783613129 falló al cruzar octubre en Madrid mientras UTC seguía en septiembre; el mismo fallo se reprodujo con el motor de main5ce3c846. Las aserciones financieras se mantienen: cuatro suites pasan en UTC, Europe/Madrid, America/New_York y Asia/Tokyo. Los casos de frontera horaria pertenecen a `month-window`; no se cambia la zona global de CI ni el calendario de producción.
 
 CI36784280322 superó Node y Deno,24 DOM propios de recibos y7 de rendimiento, pero30 casos antiguos fallaron al quedar sus fechas fuera del mes visible. Doce suites de listas optan por `FIXTURE_NOW` y `installFixtureClock`: Node siembra26/9/2026 mediodía UTC y la página aplica solo un offset a Date que avanza con el tiempo real. Conserva temporizadores, RAF, performance y timestamps nativos; no hay zona global ni cambio del reloj de las suites ajenas. Los casos con reloj Playwright llevan anotación own-clock y omiten el helper; septiembre→octubre en persistencia declara Europe/Madrid solo en su contexto. Se mantienen todas las aserciones de dinero. Dos rojos originales UTC reproducidos (cajones sin filas y anillo vacío) antes de comprobar103 casos afectados. Resultado final en el brief.
@@ -918,7 +924,7 @@ cobro, el simulador (`bankPendingEvents`) da el mismo mínimo que la hoja. Mutan
 dar por bueno cualquier pago tumba `fixed-ispaidin` y los tres casos «a mano»; no reconocer el
 saldo del banco tumba los dos «con saldo del banco». En los casos «a mano» que aún restan, la hoja
 enseña la fila «Pagado, aún sin restar del saldo − 300,00 €». Trade Republic: con la lectura del
-puente sellada hoy (`saldoLeidoAt`) o, en un estado viejo, `lastTrSync`, el recibo ya cobrado en TR
+puente sellada hoy (`saldoLeidoAt`) o, en un estado viejo, `lastTrCash` o `lastTrSync`, el recibo ya cobrado en TR
 no resta (350); leído antes del cobro, sí (50, con su fila). Mutante «ignorar la lectura del
 puente»: los dos de 350 en rojo. La lectura cuenta a partir del día SIGUIENTE al pago: sellada a
 las 7:30 del mismo día del cobro, 50 con su fila; al día siguiente, 350 (mutante «el mismo día
@@ -993,7 +999,7 @@ el siguiente trozo; repetirlo conserva el máximo de iguales, sin sumar la cach�
 `enablebanking.test.ts` amplía límites, repetición,100 filas, fallo del proveedor y timeout.
 `e2e/bancos-descarga-incompleta.spec.mjs` está en `E2E_MAP` de08: abre el sync manual y comprueba
 el aviso DOM y la conservación local en es/en/ca, y que cada banco conectado tenga su fila aunque no
-re-ancle saldo (el efectivo de TR con el puente del bróker, 2/12; `filasSyncBancos` en
+re-ancle saldo (el efectivo de TR con el puente del bróker recién leído, 2/12; `filasSyncBancos` en
 `tests/sync-manual-un-aviso.test.mjs`). Su registro no acredita una ejecución:
 la entrega documenta por separado si la CI llegó a Chromium.
 
@@ -2055,6 +2061,8 @@ Plan › reparto (fase 1): `tests/plan-reparto.test.mjs` (motor real con el relo
 Caídas de la 4.26.272 (QA con datos reales, 1/12/2026): `tests/caidas-273.test.mjs` (Gastos → «Todo», ventana desde −Infinity, con una deuda que resta del presupuesto: no cae ni reserva) y `e2e/caidas-273.spec.mjs` (Apuntar con letra Pequeña y seis categorías a 393×727 sin bucle de filas, y el filtro «Todo» con una deuda archivada que restaba), registrado para 02, 04, 14, 17 y `shell.html`. Datos sintéticos.
 
 Saldos y avisos de banco (2/12/2026, rama `claude/saldos-banco-cartera`): `e2e/bancos-caduca-aviso.spec.mjs` siembra Trade Republic con el permiso a 4 días y Sabadell a 40, y comprueba que Cartera avisa solo del primero con «Renovar» (tarjeta `.v4-bank-issues.soon`, umbral `BK_AVISO_CADUCA_DIAS`=7) y que Inicio no dice nada. `supabase/functions/bank-sync/demand-deadline.test.ts` (Deno) fija el reparto de los 60 s de la lectura a demanda entre las cuentas que quedan (`demandAccountDeadline`) y que `index.ts` ya no tiene el tope fijo de 15 s por cuenta.
+
+Efectivo de Trade Republic (22/12/2026): `tests/tr-open-banking.test.mjs` fija el total según quién da el saldo, Open Banking o el puente del bróker, con `lastTrSync` en número y en texto y con y sin plugin: el límite de 30 días, el permiso caducado que no suma dos veces, que actualizar la app sin leer nada no mueve el total, el puente que lee posiciones sin efectivo (`lastTrCash`: manda el banco, y si tampoco lo da, «—»), la fecha al juntar dos móviles, y 37 mutantes que tienen que morir. `tests/sync-manual-un-aviso.test.mjs` mira que el resultado diga de cuándo es una lectura vieja del puente. `e2e/tr-efectivo-total.spec.mjs` (en `E2E_MAP` de 00, 01, 06, 08 y 11) toca la baldosa de verdad, sincroniza y lee la Liquidez de Cartera y el total de Inicio; `e2e/mis-bancos-d1.spec.mjs`, el chip de las dos fichas. Importes sintéticos.
 
 ### Ajustes de iOS y controles Android
 

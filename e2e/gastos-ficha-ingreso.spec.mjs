@@ -57,3 +57,32 @@ test("★ volver a Gasto restaura el signo y la categoría, como hacía la fila"
   expect(e4.noCard).toBe(true);
   expect((await gastos(page)).find((e) => e.id === "e3")).toEqual(otro);
 });
+
+/* Lo que el banco trae como ingreso también se cambia (22/12/2026): su ficha no pintaba ninguna categoría
+   y no había forma de decir «esto no cuenta». Importe, sentido y fila siguen siendo los del banco. */
+test("★ un ingreso del banco se abre y se le cambia la categoría, y se puede volver atrás", async ({ page }) => {
+  const delBanco = { id: "00000000-0000-4000-8000-000000000051", date: iso(hoy.getDate()), amount: -7.31, merchant: "Movimiento", obName: "Movimiento", category: "ingreso", source: "ob", ent: "trade_republic", status: "BOOK" };
+  await seedLoggedInDashboard(page, { accounts, settings, expenses: [otro, delBanco], budget: 1000 });
+  await page.goto("/");
+  await expect(page.locator(".botnav")).toBeVisible({ timeout: 15_000 });
+  await dismissNews(page);
+  await page.locator('.botnav-tab[data-tour="gastos"]').click();
+  await gastosAbreGasto(page, "Movimiento");
+  const sheet = page.locator(".v4-exp-sheet");
+  await expect(sheet).toBeVisible();
+  await expect(sheet.getByTestId("exp-cat-ingreso")).toBeVisible();
+  const fila = async () => (await gastos(page)).find((e) => e.id === delBanco.id);
+  await sheet.getByTestId("exp-cat-inversion").click();
+  await expect.poll(async () => (await fila()).category).toBe("inversion");
+  expect((await fila()).amount).toBe(-7.31);
+  // Las demás, por «Todas ›», igual que en un gasto.
+  await sheet.getByTestId("exp-cat-more").click();
+  await page.getByTestId("expense-all-cat-traspaso").click();
+  await expect.poll(async () => (await fila()).category).toBe("traspaso");
+  await sheet.getByTestId("exp-cat-ingreso").click();
+  await expect.poll(async () => (await fila()).category).toBe("ingreso");
+  // El sentido sigue siendo del banco: el mando de arriba no lo cambia.
+  await sheet.locator(".v4-ficha-seg .v4-seg-btn").nth(0).click();
+  expect((await fila()).amount).toBe(-7.31);
+  expect((await gastos(page)).find((e) => e.id === "e3")).toEqual(otro);
+});
