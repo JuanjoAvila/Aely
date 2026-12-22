@@ -31,7 +31,8 @@ test("Inicio: un banco caído dice cuál y lleva a sus avisos en Cartera", async
   await expect(franja(page)).toHaveCount(1);
   await expect(franja(page)).toContainText("CaixaBank necesita tu permiso");
   await expect(franja(page)).toContainText("Revisar");
-  const alto = (await franja(page).boundingBox()).height;
+  // Redondeado: Inicio entra al abrirse la carga y, con ella aún subiendo, sus 44 px se miden como 43,99999 (22/12).
+  const alto = Math.round((await franja(page).boundingBox()).height * 100) / 100;
   expect(alto).toBeGreaterThanOrEqual(44);
   expect(alto).toBeLessThan(60);
   await franja(page).click();
