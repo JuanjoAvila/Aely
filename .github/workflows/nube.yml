@@ -1,0 +1,19 @@
+# TEMPORAL: huella de la 4.26.321. Solo en claude/nube-fit321; no llega a beta ni a main.
+name: nube
+on: { push: { branches: ['claude/nube-fit321'] } }
+permissions: { contents: read }
+jobs:
+  fit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix: { p: [tests/auth-disposal-fit.test.mjs, tests/auth-disposal.test.mjs, tests/docs-frescura.test.mjs, scripts/check-syntax.mjs] }
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with: { node-version: 20 }
+      - run: npm ci
+      - env: { GITHUB_REF_NAME: beta }
+        run: git checkout -q --detach HEAD~1 && node ${{ matrix.p }}
