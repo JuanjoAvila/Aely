@@ -105,6 +105,45 @@ Deno.test("widget: qué es una devolución de compra lo dicen la categoría, el 
   // Un ingreso grande que la app apartó no baja lo gastado aunque la tienda lo parezca.
   assertEquals(cifras({ cat: "super", comercio: "Tienda sintetica" }, undefined, true, [claveComoLaApp(unaCifra({ cat: "super", comercio: "Tienda sintetica" })[2])]), [100, 30]);
 });
+// Un recibo que contó y vuelve al banco: con la app cerrada, el widget seguía diciendo 40 € gastados de algo ya devuelto.
+Deno.test("widget: un recibo devuelto baja lo gastado solo si deshace un cargo que contó, sin esperar a la app", () => {
+  const cargo = { id: "cargo", fecha: "2026-10-07T10:00:00Z", importe: 40, cat: "luz", source: "ob:trade_republic", comercio: "RECIBO COMPAÑIA SINTETICA" };
+  const vuelve = { id: "payment", fecha: "2026-10-09T10:00:00Z", importe: -40, cat: "ingreso", source: "ob:trade_republic", comercio: "DEVOLUCION RECIBO COMPAÑIA SINTETICA" };
+  const gastado = (c: Record<string, unknown>, v: Record<string, unknown> = {}, cycle = false, lista?: string[]) => {
+    const s = state(cycle), w = s.widgetPeriod as Record<string, unknown>; if (lista) w.devoluciones = lista;
+    const r = widgetSnapshot(s, [rows[1], { ...cargo, ...c }, { ...vuelve, ...v }], now, payment)!; return [r.gastado, r.gastadoDelta, r.entrado];
+  };
+  for (const cycle of [false, true]) {
+    const nada = [40, 0, 40];
+    assertEquals(gastado({}, {}, cycle), [0, -40, 0], "mismo banco e importe");
+    assertEquals(gastado({ importe: 40.01 }, {}, cycle), [40.01, 0, 40], "otro importe");
+    assertEquals(gastado({ fecha: "2026-10-10T10:00:00Z" }, {}, cycle), nada, "el cargo es posterior");
+    assertEquals(gastado({ source: "macrodroid" }, {}, cycle), [0, -40, 0], "el mismo banco escrito de otra forma");
+    assertEquals(gastado({ source: "manual" }, {}, cycle), nada, "un gasto igual apuntado a mano, sin banco");
+    assertEquals(gastado({ source: "manual:sabadell" }, {}, cycle), [0, 0, 40], "de otro banco, que no cuenta");
+    // En Mi ciclo entra dinero de cualquier banco: el recibo del que no es de diario no contó, y al volver no resta.
+    assertEquals(gastado({ source: "ob:sabadell" }, { source: "ob:sabadell" }, cycle).slice(0, 2), [0, 0], "cargo y vuelta en el otro banco");
+    assertEquals(widgetSnapshot(state(cycle), [rows[1], { ...cargo, id: "otra", importe: 100 }, { ...cargo, source: "ob:sabadell" },
+      { ...vuelve, source: "ob:sabadell" }], now, payment)!.gastado, 100, "y no baja lo gastado en el de diario");
+    assertEquals(gastado({ source: "ob:trade_republic~recibo.r1" }, {}, cycle), [0, 0, 40], "un recibo del Plan nunca contó");
+    // La app, que ve la nota y el Plan, manda en los dos sentidos.
+    const clave = claveComoLaApp(vuelve);
+    assertEquals(gastado({}, {}, cycle, ["!" + clave]), nada, "la app dice que no");
+    assertEquals(gastado({ importe: 41 }, {}, cycle, [clave]), [1, -40, 0], "la app dice que sí");
+  }
+});
+// Si la nómina se retrasa el ciclo sigue abierto: el límite no puede subir lo que cuesta la cuota al pasar un mes.
+Deno.test("widget: con la nómina retrasada, la cuota restada del presupuesto sigue bajando el límite", () => {
+  const tarde = Date.parse("2026-11-08T12:00:00Z"), hoy = { ...rows[2], fecha: "2026-11-08T10:00:00Z" };
+  const con = (limite: number, devoluciones?: string[]) => {
+    const s = state(true) as Record<string, unknown>, w = s.widgetPeriod as Record<string, unknown>, scope = JSON.parse(String(w.scope));
+    s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres: true }];
+    scope[5] = limite; w.scope = JSON.stringify(scope); if (devoluciones) w.devoluciones = devoluciones;
+    return widgetSnapshot(s, [rows[1], hoy], tarde, payment);
+  };
+  assertEquals(con(80, [])?.budget, 80, "la web nueva"); assertEquals(con(100, []), null);
+  assertEquals(con(100)?.budget, 100, "la web anterior recibe su cifra"); assertEquals(con(80), null);
+});
 Deno.test("widget: la nómina que trae un reembolso de gastos es la nómina", () => {
   const s = state(), w = widgetSnapshot(s, unaCifra({ cat: "ingreso", comercio: "NOMINA SINTETICA REEMBOLSO GASTOS", importe: -900 }), now, payment)!;
   assertEquals([w.gastado, w.entrado], [100, 30]);

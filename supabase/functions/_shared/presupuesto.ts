@@ -502,8 +502,23 @@ export const DEVOLUCION_AJENA_RE = /\b(aeat|agencia tributaria|hacienda|irpf)\b|
  * puede reconocer, y con «!» delante las que aquí lo parecerían y no lo son.
  */
 export function esDevolucionDeCompra(fila: FilaGasto): boolean {
-  if (!(Number(fila.importe) < 0) || DEVOLUCION_AJENA_RE.test(comercioLimpio(fila.comercio))) return false;
+  if (!(Number(fila.importe) < 0) || esDevolucionAjena(fila)) return false;
   return CATS_DE_GASTO.includes(String(fila.cat || "")) || DEVOLUCION_COMERCIO_RE.test(comercioLimpio(fila.comercio));
+}
+
+export function esDevolucionAjena(fila: FilaGasto): boolean {
+  return DEVOLUCION_AJENA_RE.test(comercioLimpio(fila.comercio));
+}
+/**
+ * Un recibo, una transferencia o Hacienda que vuelven solo bajan lo gastado si deshacen un cargo que sí contó.
+ * Espejo de `deshaceUnGasto()`: mismo banco e importe, y no después. `gastos` son los cargos del periodo que han
+ * contado: nunca pasa de 45 días, así que su tope de días sobra aquí. Si el cargo es de un periodo anterior, lo dice
+ * la app al abrirse (`widgetPeriod.devoluciones`).
+ */
+export function deshaceUnGasto(fila: FilaGasto, gastos: FilaGasto[]): boolean {
+  const banco = bancoDeSource(fila.source), importe = Math.round(-Number(fila.importe) * 100), dia = String(fila.fecha || "").slice(0, 10);
+  return importe > 0 && gastos.some((g) => Math.round(Number(g.importe) * 100) === importe && bancoDeSource(g.source) === banco
+    && String(g.fecha || "").slice(0, 10) <= dia);
 }
 
 /** Lo apartado para metas desde `desdeMs`. Espejo de `reservedSince()`: se resta del presupuesto. */
@@ -643,7 +658,10 @@ export function reservadoDeudas(data: any, desdeMs: number, ahoraMs: number = Da
   if (!natural) meses.push({ y: fin.y, m: fin.m });
   const k = (y: number, m: number, d: number) => (y * 12 + m - 1) * 32 + d;
   // Solo el periodo en curso o futuro: uno ya cerrado no cambia por las deudas de hoy (espejo del cliente).
-  if (natural ? ini.y * 12 + ini.m < hoy.y * 12 + hoy.m : k(hoy.y, hoy.m, hoy.d) >= k(fin.y, fin.m, fin.d)) return 0;
+  // Un ciclo es siempre el abierto: si la nómina se retrasa, el límite no sube. La web que lo hace así manda
+  // `devoluciones`; la anterior dejaba de restar la cuota y con otra cifra su widget se quedaría sin foto.
+  const cicloAbierto = !natural && Array.isArray(data?.widgetPeriod?.devoluciones);
+  if (natural ? ini.y * 12 + ini.m < hoy.y * 12 + hoy.m : !cicloAbierto && k(hoy.y, hoy.m, hoy.d) >= k(fin.y, fin.m, fin.d)) return 0;
   const dentro = (y: number, m: number, day: number | null) => {
     if (natural) return true;
     const v = k(y, m, day == null ? 1 : Math.min(day, new Date(y, m, 0).getDate()));

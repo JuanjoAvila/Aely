@@ -1,6 +1,6 @@
 import {
-  bancoDeSource, bancosDeGastoDiario, claveComoLaApp, comercioDeNomina, esAportacionAMeta, esCargoDeRecibo,
-  esDevolucionDeCompra, esPosibleRepetido, filasComoLaApp, inicioDeMesMs, isoDe, statsDelMes, type FilaGasto,
+  bancoDeSource, bancosDeGastoDiario, claveComoLaApp, comercioDeNomina, deshaceUnGasto, esAportacionAMeta, esCargoDeRecibo,
+  esDevolucionAjena, esDevolucionDeCompra, esPosibleRepetido, filasComoLaApp, inicioDeMesMs, isoDe, statsDelMes, type FilaGasto,
 } from "../_shared/presupuesto.ts";
 
 const neutral = (f: FilaGasto) => ["inversion", "traspaso", "deudas"].includes(String(f.cat))
@@ -86,7 +86,7 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
   const traspasos = new Set<string>(Array.isArray(data.widgetPeriod?.traspasos) ? data.widgetPeriod.traspasos.filter((k: unknown) => typeof k === "string") : []);
   // Y en Mi ciclo, qué ingresos grandes no devuelven margen (espejo de `grandes` en `monthBudgetStats`).
   const grandes = new Set<string>(cycle && Array.isArray(w.grandes) ? w.grandes.filter((k: unknown) => typeof k === "string") : []);
-  // Las devoluciones que la app reconoce por la nota o el concepto, que aquí no se ven.
+  // Las devoluciones que la app reconoce por la nota o el concepto, que aquí no se ven. Con «!» delante, las que no lo son.
   const devoluciones = new Set<string>(Array.isArray(w.devoluciones) ? w.devoluciones.filter((k: unknown) => typeof k === "string") : []);
   const visible = filasComoLaApp(rows, data.deleted, data.obAbsorbedPending, owner, data.obAbsorbedConfirmed).filter(f => {
     const ms = Date.parse(String(f.fecha)); return ms >= start && ms < end;
@@ -139,6 +139,8 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
     // una categoría explícita ajena a Deudas sigue contando, igual que expenseCountsBudget.
     // La matriz diferencial 10/10 protege esta diferencia sin alterar month legacy.
     const result = statsDelMes([], scopedData, start);
+    const gastos = eligible.filter(f => Number(f.importe) > 0 && daily(f) && !fueraDelPresupuesto(f, cycle));
+    const vuelve = (f: FilaGasto) => esDevolucionAjena(f) ? deshaceUnGasto(f, gastos) : esDevolucionDeCompra(f);
     let spent = 0, income = 0, nomina = 0, devol = 0;
     for (const f of eligible) {
       if (fueraDelPresupuesto(f, cycle)) continue;
@@ -148,7 +150,7 @@ export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, paymen
         income -= amount;
         if (esNomina.get(f) || grande) nomina -= amount;
         // La app aparta la nómina y las grandes antes de mirar si algo es una devolución: aquí, en el mismo orden.
-        if (!grande && !esNomina.get(f) && (devoluciones.has(clave) || !devoluciones.has("!" + clave) && esDevolucionDeCompra(f))) devol -= amount;
+        if (!grande && !esNomina.get(f) && (devoluciones.has(clave) || !devoluciones.has("!" + clave) && vuelve(f))) devol -= amount;
       }
       else if (amount > 0 && daily(f)) spent += amount;
     }

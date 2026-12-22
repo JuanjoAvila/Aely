@@ -48,6 +48,20 @@ await t("servidor v2 no repite un scope si cambiaron las reservas", async () => 
   assert.equal(r.data.widget,null); assert.ok(r.data.month);
 });
 
+/* Sin foto el móvil no sabía por qué: si la nube ya tiene la nómina que abre otro ciclo, sumar el pago a la cifra del ciclo
+   anterior da un número falso (#1106, 22/12/2026). Con foto la respuesta es la de antes. */
+await t("sin foto del widget la respuesta dice el motivo, y con foto no lo lleva", async () => {
+  const now=Date.now(),start=now-10*864e5,dia=n=>new Date(now-n*864e5).toISOString();
+  const nomina={id:'nomina',user_id:'user',fecha:dia(10),importe:-1000,cat:'ingreso',source:'ob:sabadell',comercio:'NOMINA EMPRESA'};
+  const ancla=budget.claveComoLaApp(nomina),state={budget:100,accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],settings:{budgetCycle:true},
+    widgetPeriod:{v:2,kind:'ciclo',start,anchor:ancla,scope:JSON.stringify([2,start,'ciclo','neto',ancla,100,['trade_republic'],'trade_republic'])}};
+  const pago=filas=>post(fakeDb({state,rows:filas}),{fuente:'tr',titulo:'Trade Republic',texto:'Has gastado 5,45 € en Compra sintetica',fecha:String(now),evento:'motivo-'+filas.length});
+  const bien=await pago([nomina]); assert.equal(bien.data.widget.gastado,5.45); assert.ok(!("widgetMotivo" in bien.data));
+  const otro=await pago([nomina,{...nomina,id:'nueva',fecha:dia(1),importe:-1010}]);
+  assert.equal(otro.data.widget,null); assert.equal(otro.data.widgetMotivo,"ancla-posterior");
+  const sinAncla=await pago([]); assert.equal(sinAncla.data.widget,null); assert.equal(sinAncla.data.widgetMotivo,"ancla-no-visible");
+});
+
 await t("un error del widget opcional conserva el aviso y month para APK anteriores", async () => {
   const now=Date.now(),start=budget.inicioDeMesMs(now),state={budget:100,
     accounts:[{ent:'trade_republic',role:'diario',spendFrom:true}],settings:{},
