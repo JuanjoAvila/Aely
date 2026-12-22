@@ -1246,6 +1246,10 @@ Tras v3.108.0 la lógica vive en **`src/modules/*.js`**. No edites `public/index
   se deja anotado, no hecho.
 - `tests/wait-promote-deploy.test.mjs` — reproduce un deploy cuya suite supera diez minutos,
   un fallo real y la comprobación del sello de Pages; se ejecuta desde `scripts/run-tests.mjs`.
+- `.github/workflows/android-capturas.yml` — push a **`android/**`**: instala el APK de la rama en un
+  Android recién creado (emulador, sin red ni claves) y deja capturas del icono, el arranque y la
+  bienvenida como artefacto de 3 días. Antes de subirlas comprueba que no hay ni un dato real. No
+  publica nada. `ios-build.yml` hace lo mismo en el simulador de iPad para las ramas `ios/**`.
 - `.github/workflows/beta.yml` — push a **beta**: desde el 4/12/2026 el job `beta` **solo publica si
   `tests` sale verde**. Desde el 8/11/2026 `tests` es un agregador: el job `plan` saca el recorte por carpetas
   (`scripts/relevant-tests.mjs --ci`, que escribe el plan y el reparto en `GITHUB_OUTPUT`) y a la

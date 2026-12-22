@@ -1,0 +1,145 @@
+name: Capturas en Android (emulador)
+
+# Instala la app de la rama en un Android recién creado y captura lo que solo se ve en un móvil: el icono
+# en el escritorio y en el cajón, el arranque desde el icono y la bienvenida. No firma, no publica y no
+# usa ningún secret (repo público); el APK no sale del runner. Escucha únicamente ramas `android/**`:
+# main y beta no lo disparan.
+on:
+  push:
+    branches: ['android/**']
+    paths:
+      - 'android/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'capacitor.config.json'
+      - '.github/workflows/android-capturas.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-capturas-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capturas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      # google_apis y no la de Play Store: solo esta deja ser root, y hace falta para ponerla en español.
+      IMAGEN: system-images;android-34;google_apis;x86_64
+      # Sin fijarla, avdmanager crea el móvil en una carpeta de este runner y el emulador lo busca en otra.
+      ANDROID_AVD_HOME: /home/runner/.android/avd
+    steps:
+      # Historia completa: `build-app` lee fuentes históricas de beta por su commit
+      # (`scripts/beta-revisions.mjs`); con el clon superficial el build muere antes de llegar a Gradle.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # 22 y no 20 como en iOS: la CLI de Capacitor del repo es la 8 y con menos se niega a arrancar.
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+
+      - uses: actions/setup-java@c1e323688fd81a25caa38c78aa6df2d33d3e20d9 # v4.8.0
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      # El mismo camino que el APK de verdad: build, www/ sellado con VERSION y cap sync.
+      - name: Generar www/ y sincronizar Android
+        run: npm run apk:prep
+
+      # Sin local.properties a propósito: de ahí salen la dirección de ingest y la firma. Sin él la app
+      # nace vacía y abre en la bienvenida.
+      - name: assembleDebug
+        run: |
+          set -euo pipefail
+          test ! -e android/local.properties
+          cd android
+          bash ./gradlew --no-daemon assembleDebug > ../gradle.log 2>&1 || { grep -E -A 6 'error:|What went wrong' ../gradle.log | head -n 60; exit 1; }
+          tail -n 3 ../gradle.log
+
+      # Un bundle con APP_VERSION "dev" no es la app que se publica (incidente 2026-07-25).
+      - name: Comprobar el APK
+        run: |
+          set -euo pipefail
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          unzip -p "$APK" assets/public/index.html > indice.html
+          SELLO=$(grep -o 'APP_VERSION: "[^"]*"' indice.html | sort -u)
+          echo "Bundle web: $SELLO · $(du -h "$APK" | cut -f1)"
+          [ "$SELLO" = "APP_VERSION: \"$(cat VERSION)\"" ]
+          echo "APK=$APK" >> "$GITHUB_ENV"
+
+      # Sin KVM el emulador va por software y Android no termina de arrancar.
+      - name: Activar KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Instalar el emulador
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg python3-pil fonts-dejavu-core > /dev/null
+          (yes || true) | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install emulator platform-tools "$IMAGEN" > sdk.log 2>&1 || { tail -n 20 sdk.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+
+      # Las animaciones del sistema se quedan puestas: la del icono que se abre es parte de lo que se mira.
+      - name: Arrancar un Android recién creado
+        run: |
+          set -euo pipefail
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$ANDROID_HOME/cmdline-tools/latest/bin/avdmanager" create avd -n movil -k "$IMAGEN" -d pixel_6 > /dev/null
+          nohup emulator -avd movil -no-window -no-audio -no-boot-anim -no-snapshot -no-metrics \
+            -gpu swiftshader_indirect -memory 4096 -cores 4 > emulador.log 2>&1 &
+          espera() { # segundos y qué se espera: si no llega, el trabajo se corta aquí y no en la captura
+            local fin=$((SECONDS + $1)); shift
+            until "$@"; do
+              [ "$SECONDS" -lt "$fin" ] || { echo "::error::No llega: $*"; tail -n 20 emulador.log; return 1; }
+              sleep 2
+            done
+          }
+          arrancado() { [ "$(adb shell getprop sys.boot_completed 2> /dev/null)" = 1 ]; }
+          en_el_escritorio() { adb shell dumpsys window | grep 'mCurrentFocus=' | grep -q -i launcher; }
+          espera 300 arrancado
+          adb root
+          sleep 3
+          adb wait-for-device
+          # En español: la app toma el idioma del móvil en el primer arranque. Van los dos ajustes porque al
+          # reiniciar Android manda `system_locales`, que el primer arranque ya dejó en inglés.
+          # Y sin cuadros de «X no responde»: un runner lento los saca encima de lo que se captura.
+          adb shell 'settings put global hide_error_dialogs 1; settings put system system_locales es-ES; setprop persist.sys.locale es-ES; setprop sys.boot_completed 0; stop; sleep 3; start'
+          espera 300 arrancado
+          espera 120 en_el_escritorio
+          # Sin red: con ella la app bajaría la última versión publicada y se capturaría esa y no la de la
+          # rama, y un robot no pinta nada en la telemetría de producción.
+          adb shell 'svc wifi disable; svc data disable; svc power stayon true; wm dismiss-keyguard'
+          echo "Android $(adb shell getprop ro.build.version.release) en $(adb shell getprop persist.sys.locale)"
+          sleep 15
+
+      - name: Capturar
+        run: bash android/capturas/capturar.sh "$APK"
+
+      # La puerta: si no puede asegurar que en las capturas no hay ni un dato real, corta el trabajo y el
+      # paso de subida no llega a ejecutarse.
+      - name: Comprobar que no hay ni un dato real
+        run: python3 android/capturas/pantalla.py comprobar
+
+      # Sin `if`: solo se sube si todo lo de arriba ha salido bien, incluida la puerta.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: aely-android-capturas
+          path: capturas/
+          retention-days: 3
+          if-no-files-found: error
