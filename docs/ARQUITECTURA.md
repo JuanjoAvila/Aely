@@ -1318,9 +1318,17 @@ toques. Mientras cae, `body` lleva la clase `mcl-aire`, que esconde la de su bot
 `body:has(…)` porque ese selector rehacía los estilos de la página entera con cada fila que entraba o salía. En
 el suelo se le ofrece a `mcArdilla.vuela`: da una voltereta hasta ese botón, que lleva la misma figura
 (`ArdillaBoton`, 16-help-assistant.js), y luego gesticula allí (`mcArdilla.vive`). Si no hay voltereta (candado,
-bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto. El fondo es el mismo
-verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
-tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
+bienvenida), se va con la palabra, también en el aire: no aterriza encima del texto.
+
+**El color de la carga es el del tema (22/12/2026, #1185).** El script del `<head>` pone `data-theme` antes de que
+se pinte nada, y la cortina usa su `--bg`: antes era verde oscura en todos y en claro se pasaba de casi negro a
+blanco al abrir. También marca `html.mc-cargando`, que deja la página lisa, sin los brillos del tema, hasta que el
+vigilante empieza a levantar la cortina. En claro la ardilla es verde oscura: son otros dos ficheros
+(`ardilla-cuerpo-oscura.webp` y `ardilla-cola-oscura.webp`), no un filtro, que teñiría también lo que lleve puesto,
+y se aclara al llegar porque la de su botón es blanca. Si la nube trae otro tema con la carga puesta, `applyTheme`
+la cambia con `mcViste`. En la app de Android, lo que se ve antes de la web es de ese mismo color desde la APK 73:
+se lo dice `applyTheme` ([cómo](SETUP-ANDROID.md#abrir-del-color-del-tema-y-giro-de-la-pantalla-necesita-apk-73-1185)).
+En iPhone sigue siendo verde oscuro.
 
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se
