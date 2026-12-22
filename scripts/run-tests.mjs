@@ -122,6 +122,7 @@ const steps = [
   ["deudas-fin-centimos", ["node", "tests/deudas-fin-centimos.test.mjs"]],
   ["din05-dia-31", ["node", "tests/din05-dia-31.test.mjs"]],
   ["backfill-lotes", ["node", "tests/backfill-lotes.test.mjs"]],
+  ["versiones-gasto", ["node", "tests/versiones-gasto.test.mjs"]],
   ["f10-actualizar-en-curso", ["node", "tests/f10-actualizar-en-curso.test.mjs"]],
   ["din06-te-deben-remates", ["node", "tests/din06-te-deben-remates.test.mjs"]],
   ["deuda-ultima-marca", ["node", "tests/deuda-ultima-marca.test.mjs"]],
@@ -485,6 +486,7 @@ const steps = [
   ["recompensas-cualquier-banco", ["node", "tests/recompensas-cualquier-banco.test.mjs"]],
   ["errtxt-alta", ["node", "tests/errtxt-alta.test.mjs"]],
   ["auth-captcha", ["node", "tests/auth-captcha.test.mjs"]],
+  ["auth-enlace-web", ["node", "tests/auth-enlace-web.test.mjs"]],
 ];
 
 /* UN TEST QUE NO ESTÁ EN ESTA LISTA NO EXISTE (2026-08-17).
