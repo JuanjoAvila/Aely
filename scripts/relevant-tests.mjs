@@ -955,6 +955,8 @@ export const CROSSCUTTING = [
   /* Diccionarios fuera del index (recorte-lang 12/12): si es.json no llega sin red, TODA la app
      sale en claves crudas. Lo rompe el SW, el arranque o cualquier t() al cargar un módulo. */
   "e2e/arranque-offline-idiomas.spec.mjs",
+  /* PIEZA F (320): cartera vacía en las cuatro pestañas y Plan completo, es/en/ca — sin NaN ni claves crudas. */
+  "e2e/pantallas-vacias.spec.mjs",
   "e2e/tr-monthly-invest-confirm.spec.mjs",
   "e2e/inicio-mes-futuro.spec.mjs",
   "e2e/backclose-handover.spec.mjs", "e2e/botnav-indicador.spec.mjs",
