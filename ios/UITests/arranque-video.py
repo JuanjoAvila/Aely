@@ -21,16 +21,37 @@ GIRO = "/tmp/aely-girar"  # el mismo camino que en AelyGirar.swift: el simulador
 # condiciones ha arrancado. Así un «claro» o un «reducir» que no cuajó se sabe por el dato.
 # Al final, con el arranque ya grabado, pinta una marca en la esquina de arriba a la izquierda DE LA
 # PÁGINA: buscarla en el vídeo dice cómo está girado y si la app llena la pantalla, sin suponerlo.
+# EL RELOJ: la página da su primer pintado a 0,3-0,5 s y en el vídeo no se ve nada suyo hasta mucho
+# después. Desde que existe #mc-load se apuntan diez rAF seguidos, y cada uno cambia el color de dos
+# celdas abajo a la izquierda: el vídeo dice cuál se vio primero. Son fondos lisos en su propia capa:
+# no cuentan como primer pintado «con contenido» ni obligan a repintar la página.
 SONDA = """<script>(function(){var ido=null,alPintar=null,d=document.documentElement;
+var ya=function(){return Math.round(performance.now()*10)/10;},r={vis0:document.visibilityState,vis:[],raf:[],rafTs:[]};
+document.addEventListener("visibilitychange",function(){r.vis.push([document.visibilityState,ya()]);});
+document.addEventListener("DOMContentLoaded",function(){r.dcl=ya();});addEventListener("load",function(){r.load=ya();});
+var de=Element.prototype.animate;
+if(de)Element.prototype.animate=function(){var a=de.apply(this,arguments);
+if(this.classList.contains("ard-salto")){r.salto=ya();Element.prototype.animate=de;
+if(a.ready)a.ready.then(function(){r.saltoListo=ya();r.saltoInicio=a.startTime;},function(){});}return a;};
+var RGBW=["#f00","#0f0","#00f","#fff"],mira=new MutationObserver(function(){
+if(!document.getElementById("mc-load"))return;mira.disconnect();r.hay=ya();
+var c=document.createElement("div"),x=document.createElement("div"),y=document.createElement("div"),n=0;
+c.style.cssText="position:fixed;left:14vw;top:92vh;width:20vw;height:5vh;z-index:2147483647;pointer-events:none;will-change:transform";
+x.style.cssText="position:absolute;left:0;top:0;width:50%;height:100%";y.style.cssText="position:absolute;left:50%;top:0;width:50%;height:100%";
+function pon(){x.style.background=RGBW[n>>2];y.style.background=RGBW[n&3];}
+pon();c.appendChild(x);c.appendChild(y);d.appendChild(c);
+requestAnimationFrame(function paso(ts){n++;r.raf.push(ya());r.rafTs.push(Math.round(ts*10)/10);pon();if(n<10)requestAnimationFrame(paso);});
+});
+mira.observe(d,{childList:true,subtree:true});
 addEventListener("mc-splash-gone",function(){ido=Math.round(performance.now());});
 requestAnimationFrame(function(){alPintar=d.getAttribute("data-theme");});
 setTimeout(function(){var m=document.createElement("div");
 m.style.cssText="position:fixed;left:0;top:0;width:40vw;height:15vh;background:#f0f;z-index:2147483647;pointer-events:none";
-d.appendChild(m);},7500);
+d.appendChild(m);requestAnimationFrame(function(){r.marca=ya();});},7500);
 setTimeout(function(){var p=performance.getEntriesByType("paint").map(function(e){return [e.name,Math.round(e.startTime)];}),g=null;
 try{g=JSON.parse(localStorage.getItem("micartera_v3")).settings.theme||null;}catch(e){g="ERROR "+e;}
 console.log("SONDA_ANIM "+JSON.stringify({tema:d.getAttribute("data-theme"),temaAlPintar:alPintar,temaGuardado:g,siembra:window.__siembra||null,
-reducir:matchMedia("(prefers-reduced-motion:reduce)").matches,ancho:innerWidth,alto:innerHeight,cortinaFuera:ido,pintado:p}));},8500);
+reducir:matchMedia("(prefers-reduced-motion:reduce)").matches,ancho:innerWidth,alto:innerHeight,cortinaFuera:ido,pintado:p,reloj:r}));},8500);
 })();</script>"""
 # El tema vive en el estado guardado. Cambiarlo sobre «lo que hubiera» no hizo nada y nadie se
 # enteró hasta mirar los fotogramas (run 50955490530): se siembra el estado ENTERO, con datos
@@ -308,6 +329,53 @@ def enderezar(video):
     raise RuntimeError("la marca no sale en su esquina: la app no llena la pantalla o no llegó a pintarla")
 
 
+def ver_reloj(video, filtro):
+    """Segundos de vídeo en que se ve por primera vez cada paso del reloj (0: antes del primer rAF) y la marca."""
+    crudo = subprocess.run(["ffmpeg", "-v", "error", "-i", video, "-vf", "fps=%d,%sscale=100:100:flags=area" % (FPS, filtro),
+                            "-pix_fmt", "rgb24", "-f", "rawvideo", "-"], check=True, stdout=subprocess.PIPE).stdout
+
+    def color(ini, u, v):
+        i = ini + (v * 100 + u) * 3
+        p = [x > 150 for x in crudo[i:i + 3]]  # el vídeo no da colores puros, pero sí qué canales mandan
+        return {(1, 0, 0): 0, (0, 1, 0): 1, (0, 0, 1): 2, (1, 1, 1): 3, (1, 0, 1): 9}.get(tuple(map(int, p)))
+
+    pasos, marca = {}, None
+    for k in range(len(crudo) // 30000):
+        ini = k * 30000
+        a, b = ({color(ini, u, v) for u in us for v in (93, 94, 95)} for us in ((17, 19, 21), (27, 29, 31)))
+        # Celdas enteras de un solo color: a medio fundido o durante el zoom de apertura no cuenta.
+        if len(a) == len(b) == 1 and a | b <= {0, 1, 2, 3}:
+            n = a.pop() * 4 + b.pop()
+            if n <= 10:
+                pasos.setdefault(n, k / FPS)
+        if marca is None and all(color(ini, u, v) == 9 for u in (10, 20, 30) for v in (7, 9, 11)):
+            marca = k / FPS
+    return pasos, marca
+
+
+def cruzar(pagina, pasos, marca, web):
+    """Pasa el vídeo al reloj de la página. El cruce es la marca: se sabe cuándo la pintó y cuándo se ve."""
+    r = pagina.get("reloj") or {}
+    if marca is None or r.get("marca") is None:
+        raise RuntimeError("sin la marca no se puede cruzar el vídeo con el reloj de la página")
+    ms = lambda s: None if s is None else round(r["marca"] - (marca - s) * 1000)
+    primero = min(pasos, key=lambda n: (pasos[n], n)) if pasos else None
+    visto = ms(pasos[primero] if pasos else web)
+    senales = [("#mc-load existe", r.get("hay"), pasos.get(0))]
+    senales += [("rAF %d" % (n + 1), t, pasos.get(n + 1)) for n, t in enumerate(r.get("raf") or [])]
+    senales += [(n, t, None) for n, t in pagina.get("pintado") or []]
+    senales += [("visibilidad: " + n, t, None) for n, t in r.get("vis") or []]
+    senales += [("DOMContentLoaded", r.get("dcl"), None), ("load", r.get("load"), None), ("salto: animate()", r.get("salto"), None),
+                ("salto: ready", r.get("saltoListo"), None), ("salto: startTime", r.get("saltoInicio"), None),
+                ("cortina fuera", pagina.get("cortinaFuera"), None)]
+    # `ms_visto` es cuándo se vio ESA señal (solo la tienen los pasos del reloj; en los demás, null);
+    # `desfase`, lo que faltaba desde la señal hasta que se vio la página por primera vez.
+    return {"primer_visible_ms": visto, "primer_paso_visto": primero, "segun": "reloj" if pasos else "dibujo" if web is not None else None,
+            "dibujo_ms": ms(web), "visibilidad_inicial": r.get("vis0"), "margen_ms": round(1000 / FPS),
+            "tabla": [{"senal": n, "ms_web": t, "ms_visto": ms(s), "desfase": None if visto is None else round(visto - t)}
+                      for n, t, s in sorted((x for x in senales if x[1] is not None), key=lambda x: x[1])]}
+
+
 def medidas(imagen):
     return tuple(map(int, subprocess.check_output(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                                                    "stream=width,height", "-of", "csv=p=0", imagen], text=True).strip().split(",")[:2]))
@@ -324,8 +392,6 @@ def fotogramas(salida):
             print(v, tiempos[v], flush=True)
             if abre is None:
                 raise RuntimeError("en el vídeo no se abre nada")
-            if web is None:
-                fallos.append(v + ": no se distingue el paso del fondo liso a la web; fotogramas desde que se abre")
             tumbado = "-tumbado-" in v
             try:
                 gira = enderezar(origen)
@@ -333,6 +399,19 @@ def fotogramas(salida):
                 fallos.append("%s: %s" % (v, ex))
                 gira = ""
             tiempos[v]["giro"] = gira
+            pasos, marca = ver_reloj(origen, gira)
+            tiempos[v]["reloj_video"] = {"pasos": pasos, "marca": marca}
+            try:
+                pagina = json.load(open("%s/%s-resumen.json" % (salida, v.rsplit("-", 1)[0]), encoding="utf-8"))["tomas"][v]["pagina"]
+                tiempos[v]["reloj"] = cruzar(pagina or {}, pasos, marca, web)
+                print(v, json.dumps(tiempos[v]["reloj"], ensure_ascii=False), flush=True)
+            except (OSError, KeyError, RuntimeError) as ex:
+                fallos.append("%s: reloj sin cruzar: %s" % (v, ex))
+            # Si el arranque del sistema sale negro no hay fondo liso del que pasar: vale el reloj.
+            if web is None and pasos:
+                web = min(pasos.values())
+            if web is None:
+                fallos.append(v + ": no se distingue cuándo se ve la web; fotogramas desde que se abre")
             ancho = 700 if tumbado else 420
             carpeta = "%s/fotogramas/%s" % (salida, v)
             os.makedirs(carpeta, exist_ok=True)
