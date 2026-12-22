@@ -5,6 +5,9 @@
   "server": {
     "androidScheme": "https"
   },
+  "ios": {
+    "backgroundColor": "#0B140F"
+  },
   "plugins": {
     "CapacitorUpdater": {
       "autoUpdate": false,

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import vm from "node:vm";
+import { inflateSync } from "node:zlib";
 import { loadPureLogic } from "../scripts/load-pure-logic.mjs";
 
 const read = file => readFileSync(file, "utf8").replace(/\r\n/g, "\n");
@@ -673,4 +674,44 @@ for(const platform of ["ios","android","web"]){
   }
   assert.equal(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g).length,2);
 }
-console.log("ios-nativa · puente, calendario, exportación, banco, plataforma, proyecto e icono OK");
+// Arranque sin destello blanco ni salto: mismo fondo en PNG, storyboard y WebView, y la ardilla
+// a 56 pt en cada escala, que es lo que mide el dibujo de #mc-load.
+{
+  const dir=ios+"Assets.xcassets/Splash.imageset/", N=2732, fondo=[0x0B,0x14,0x0F];
+  const {images}=JSON.parse(read(dir+"Contents.json"));
+  assert.deepEqual(images.map(i=>i.scale),["1x","2x","3x"]);
+  images.forEach(({filename:f},n)=>{
+    const png=readFileSync(dir+f), idat=[];
+    assert.ok(png.length<200000,f+" pesa demasiado");
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[24],png[25],png[28]],[N,N,8,2,0],f+": 2732 px, RGB sin alfa");
+    for(let p=8;p<png.length;p+=12+png.readUInt32BE(p)){
+      const tipo=png.toString("latin1",p+4,p+8);
+      assert.notEqual(tipo,"tRNS",f+" con transparencia");
+      if(tipo==="IDAT") idat.push(png.subarray(p+8,p+8+png.readUInt32BE(p)));
+    }
+    const raw=inflateSync(Buffer.concat(idat)), W=N*3;
+    let prev=Buffer.alloc(W), top=N, bottom=-1, left=N, right=-1;
+    for(let y=0;y<N;y++){
+      const filtro=raw[y*(W+1)], row=raw.subarray(y*(W+1)+1,(y+1)*(W+1));
+      for(let x=0;x<W;x++){
+        const a=x>2?row[x-3]:0, b=prev[x], c=x>2?prev[x-3]:0, q=a+b-c;
+        const pa=Math.abs(q-a), pb=Math.abs(q-b), pc=Math.abs(q-c);
+        row[x]+=[0,a,b,(a+b)>>1,pa<=pb&&pa<=pc?a:pb<=pc?b:c][filtro];
+      }
+      for(const x of [0,N-1]) if(y===0||y===N-1) assert.deepEqual([...row.subarray(x*3,x*3+3)],fondo,f+": color de la esquina");
+      for(let x=0;x<N;x++) if(Math.abs(row[x*3]-fondo[0])>12){
+        top=Math.min(top,y); bottom=y; left=Math.min(left,x); right=Math.max(right,x);
+      }
+      prev=row;
+    }
+    assert.ok(Math.abs(bottom-top+1-56*(n+1))<=2,f+": alto de la ardilla "+(bottom-top+1));
+    assert.ok(Math.abs(top+bottom+1-N)<=3&&Math.abs(left+right+1-N)<=3,f+": ardilla descentrada");
+  });
+  const launch=read(ios+"Base.lproj/LaunchScreen.storyboard");
+  const color=launch.match(/<color key="backgroundColor" red="([\d.]+)" green="([\d.]+)" blue="([\d.]+)" alpha="1" colorSpace="custom" customColorSpace="sRGB"\/>/);
+  assert.deepEqual(color?.slice(1).map(v=>Math.round(v*255)),fondo,"fondo del storyboard");
+  assert.match(launch,/contentMode="center"[^>]*image="Splash"/,"escalada mediría distinto en iPhone y en iPad");
+  assert.match(launch,/firstAttribute="centerY"[^>]*constant="-29"/);
+  assert.equal(JSON.parse(read("capacitor.config.json")).ios.backgroundColor,"#0B140F","WebView antes de pintar la web");
+}
+console.log("ios-nativa · puente, calendario, exportación, banco, plataforma, proyecto, icono y arranque OK");
