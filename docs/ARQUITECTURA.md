@@ -1294,12 +1294,14 @@ mismo hilo, así que mientras dura ese render la cortina no puede levantarse, y 
 Antes dependía de los huecos libres: medido con la CPU ×6, en la mitad de los arranques se entraba
 con 3 de 4 montadas y la que faltaba caía a la vista. Si la cortina ya no está
 (candado, alta), ese efecto no hace nada y sigue mandando el reparto en huecos libres.
-La animación del splash (tarjeta, la ardilla y un halo que respira) es CSS puro y solo anima
-`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Las
-entradas van con `animation-fill-mode:backwards`; con `both`, la animación terminada seguía
-mandando sobre el estilo en línea con que el vigilante desvanece la marca al salir. Dentro de la
-APK el script del `<head>` marca `html[data-mc-nativo]` y el primer frame web arranca con el
-color del splash nativo (`colorPrimary`), fundiéndose al del tema.
+El splash es la ardilla saliendo de un salto por detrás de «Fuvy»: imágenes y trazos dentro del HTML,
+y un guion pegado a `#mc-load`, antes de los scripts pesados, que la mueve con `Element.animate`. Solo
+`transform` y `opacity`: es lo único que el compositor mueve con el hilo principal ocupado. Sin JS o
+con «reducir movimiento» ya está puesta y quieta. Al levantarse la cortina la figura sale de `#mc-load`
+a `<body>`: si va por el aire, Inicio se enseña ya y ella aterriza por encima sin tapar toques; en el
+suelo se le ofrece a `mcArdilla.vuela` y, si no la quiere, se va con la palabra. El fondo es el mismo
+verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
+tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
 
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se

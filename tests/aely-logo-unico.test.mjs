@@ -17,7 +17,7 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { ALTO_DP, MAESTRO, SHELL, delHtml, lejos, maestro, puntos, trozos } from "../scripts/ardilla.mjs";
+import { LADO_CARGA, MAESTRO, SHELL, delHtml, lejos, maestro, puntos, trozos } from "../scripts/ardilla.mjs";
 import { createLogicSandbox, extractPureLogicSource } from "../scripts/load-pure-logic.mjs";
 
 const raiz = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -77,9 +77,9 @@ function revisa(lee) {
   exige(letras[0] === "Fuvy" && !letras.some((s) => s.includes("💼")), "la cabecera del informe no es la ardilla y el nombre");
   for (const f of readdirSync(join(raiz, MOD))) exige(!texto(lee, MOD + f).includes(web.d.slice(0, 40)), `${f} lleva una copia del trazo`);
 
-  // 3. Y mide lo que el e2e espera.
-  const css = shell.match(/#mc-load \.mcl-mark svg\{width:(\d+)px;height:(\d+)px;/);
-  exige(css && +css[1] === ALTO_DP && +css[2] === ALTO_DP, `shell.html: la ardilla de la carga ya no mide ${ALTO_DP} px`);
+  // 3. Y en la carga mide lo del encargo.
+  const css = shell.match(/\.mcl-tapa \.ard\{[^}]*width:(\d+)px;height:(\d+)px;/);
+  exige(css && +css[1] === LADO_CARGA && +css[2] === LADO_CARGA, `shell.html: la ardilla de la carga ya no mide ${LADO_CARGA} px`);
   return fallos;
 }
 
@@ -98,7 +98,7 @@ for (const [nombre, lee, re] of [
   ["el trazo de la carga, retocado a mano", cambia(SHELL, trazo, trazo.replace(/^M(\d+)/, (_, n) => "M" + (+n + 3))), /shell\.html: el cuerpo se aparta/],
   ["la carga pierde el ojo", cambia(SHELL, trazo, trazo.replace(ojo, "")), /shell\.html: la ardilla tiene 2 piezas/],
   ["el ojo sale tapado", cambia(SHELL, trazo, trazo.replace(ojo, alReves)), /shell\.html: el ojo gira/],
-  ["la carga cambia de tamaño", cambia(SHELL, "#mc-load .mcl-mark svg{width:56px;height:56px;", "#mc-load .mcl-mark svg{width:64px;height:64px;"), /ya no mide 56/],
+  ["la carga cambia de tamaño", cambia(SHELL, "width:116px;height:116px;", "width:120px;height:120px;"), /ya no mide 116/],
   ["I.logo con su propio dibujo", cambia(UI, 'React.createElement("path",{d:ARDILLA.d})', `React.createElement("path",{d:"${trazo}"})`), /^I\.logo/],
   ["el informe vuelve al maletín", cambia(UI, 'g.fillText("Fuvy", xNombre, 70)', 'g.fillText("💼 Fuvy", 72, 70)'), /cabecera del informe/],
   ["el informe sin ardilla", cambia(UI, "g.fill(new Path2D(ARDILLA.d));", ""), /el informe mensual no lleva/],

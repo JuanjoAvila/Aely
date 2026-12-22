@@ -1,6 +1,7 @@
 import { test, expect } from "@playwright/test";
+import { PNG } from "pngjs";
 import { seedLoggedInDashboard } from "./fixtures.mjs";
-import { ALTO_DP, SUBE_DP, delHtml } from "../scripts/ardilla.mjs";
+import { delHtml } from "../scripts/ardilla.mjs";
 
 /* SPLASH DE ENTRADA — que exista NO es que se vea.
  *
@@ -45,94 +46,196 @@ test("se ve de verdad: sigue en pantalla después de que React monte, y luego se
   // Montado React (#root con contenido) y el splash TODAVÍA encima: eso es lo que fallaba.
   await expect(page.locator("#root > *").first()).toBeAttached({ timeout: 15_000 });
   await expect(splash).toBeVisible();
-  await expect(splash.locator(".mcl-mark svg")).toBeVisible();
+  await expect(splash.locator(".ard-cuerpo")).toBeVisible();
+  await expect(splash.locator(".mcl-name")).toBeVisible();
 
-  // Y no se queda para siempre.
+  // Y no se queda para siempre. La ardilla sale de la cortina para acabar su salto: también se va.
   await expect(splash).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator(".mcl-tapa")).toHaveCount(0);
 });
 
-/* LA ENTRADA ANIMADA (2026-10-11). Petición suya: aprovechar la pantalla de carga con una
- * animación cuidada y que lo que tenga que cargar ocurra DETRÁS de ella, para que al entrar nada
- * vaya a tirones. Tres cosas que no se ven leyendo el diff:
- *   · que la animación se pinte sin una sola línea de JS (es lo que hay mientras el bundle carga),
+/* LA ARDILLA QUE SALTA (22/12, aprobada en vídeo): sale por detrás de «Fuvy» mientras lo que tenga que
+ * cargar ocurre DETRÁS, para que al entrar nada vaya a tirones. Lo que no se ve leyendo el diff:
+ *   · que sin una línea de JS, o con «reducir movimiento», ya esté puesta y quieta,
  *   · que solo mueva lo que anima el compositor (el hilo principal está ocupado justo entonces),
+ *   · que no retrase la entrada: si la app está lista a mitad del salto, ella aterriza por encima,
  *   · y que al levantarse la cortina las cuatro pestañas estén ya montadas.
  */
-test("la marca y su halo se pintan SIN JavaScript, y solo animan transform y opacity", async ({ browser }) => {
+const OSCURO = "rgb(11, 20, 15)"; // #0B140F, el del arranque del sistema
+
+/** Apunta la salida fotograma a fotograma. Dónde pilla a la ardilla depende de lo que tarde en arrancar este
+ *  ordenador, así que se fija: con `ms` antes de aterrizar (657), el salto se para ahí y sigue al empezar la
+ *  salida; con `ms` después, ya está en el suelo. `vuela` es lo que contesta el motor de la voltereta (sin
+ *  él no hay motor), y va con `set` vacío para que el de verdad no pise este. */
+async function apuntaSalida(page, { ms, vuela } = {}) {
+  await page.addInitScript(({ ms, vuela }) => {
+    const v = window.__salida = { anims: [], vuelos: [], fotos: [], vivas: null, antes: null };
+    const q = (s) => document.querySelector(s), opaca = (s) => { const n = q(s); return n ? +getComputedStyle(n).opacity : 0; }; // 0 también si ya no está
+    const alto = () => { const n = q(".ard-salto"); return n ? new DOMMatrix(getComputedStyle(n).transform).f : null; };
+    Object.defineProperty(window, "mcArdilla", { configurable: true, set() {}, get: () => vuela === undefined ? undefined : { vuela(figura) {
+      v.vuelos.push({ figura: figura.className, en: figura.parentNode.parentNode.nodeName, palabra: opaca(".mcl-name") }); return vuela;
+    } } });
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function (...a) { const x = animate.apply(this, a); if (this.closest(".mcl-tapa")) v.anims.push(x); return x; };
+    window.addEventListener("mc-splash-gone", () => { v.vivas = document.querySelectorAll(".track > .page-live").length; });
+    const mira = () => {
+      const n = q(".mcl-tapa .ard"), r = n && n.getBoundingClientRect(), debajo = r && document.elementFromPoint((r.left + r.right) / 2, (r.top + r.bottom) / 2);
+      v.fotos.push({ palabra: opaca(".mcl-name"), fondo: opaca("#mc-load"), ardilla: opaca(".mcl-tapa"), alto: alto(), toca: !!(debajo && debajo.closest("#root")), franja: n && getComputedStyle(n.parentNode).maskImage !== "none" });
+      if (q("#mc-load") || n) requestAnimationFrame(mira);
+    };
+    let saliendo = false;
+    new MutationObserver(() => {
+      if (!v.antes && q("#root")) { // el guion del salto va justo antes de #root: ya ha corrido
+        v.antes = { ardilla: opaca(".mcl-tapa"), palabra: opaca(".mcl-name"), alto: alto(), animando: document.getAnimations().filter((a) => a.effect.target.closest("#mc-load")).length };
+        if (ms !== undefined) v.anims.forEach((a) => { if (ms < 657) a.pause(); a.currentTime = ms; });
+      }
+      if (saliendo || !q("body > .mcl-tapa")) return;
+      saliendo = true; v.anims.forEach((a) => { if (a.playState === "paused") a.play(); }); requestAnimationFrame(mira);
+    }).observe(document, { subtree: true, childList: true });
+  }, { ms, vuela });
+}
+/** Entra y espera a que no quede nada de la carga. Un vaivén sin fin sigue gastando batería aunque su nodo ya
+ *  no esté en la página, y mirando el DOM no se entera nadie: por eso se preguntan las animaciones una a una. */
+async function entra(page, estado = {}) {
+  await seedLoggedInDashboard(page, estado);
+  await page.goto("/");
+  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator(".mcl-tapa")).toHaveCount(0, { timeout: 6_000 });
+  const visto = await page.evaluate(() => ({ ...window.__salida, anims: window.__salida.anims.map((a) => a.playState) }));
+  expect(visto.anims.filter((e) => e !== "idle" && e !== "finished"), "animaciones de la carga que siguen vivas").toEqual([]);
+  return visto;
+}
+
+test("sin JavaScript la ardilla y «Fuvy» se ven enteras y quietas", async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto("/");
-  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
+  await expect(page.locator("#mc-load .ard-cuerpo")).toBeVisible();
   const visto = await page.evaluate(() => {
-    const marca = document.querySelector("#mc-load .mcl-mark");
-    const dentro = (a) => { const t = a.effect && a.effect.target; return !!(t && t.closest && t.closest("#mc-load")); };
-    const anims = document.getAnimations().filter(dentro);
-    const props = new Set();
-    for (const a of anims) for (const k of a.effect.getKeyframes()) {
+    const caja = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((x) => x * devicePixelRatio); };
+    return { animando: document.getAnimations().filter((a) => a.effect.target.closest("#mc-load")).length, ardilla: caja(".mcl-tapa .ard"), palabra: caja("#mc-load .mcl-name") };
+  });
+  expect(visto.animando).toBe(0);
+  // En píxeles y no en cajas: con la máscara de la cola rota, la caja sigue midiendo lo mismo y no se ve nada.
+  const png = PNG.sync.read(await page.screenshot());
+  const claros = ([x0, y0, x1, y1]) => {
+    let n = 0, total = 0;
+    for (let y = Math.round(y0); y < y1; y++) for (let x = Math.round(x0); x < x1; x++) { const i = (y * png.width + x) * 4; total++; if (Math.min(png.data[i], png.data[i + 1], png.data[i + 2]) > 150) n++; }
+    return n / total;
+  };
+  const [x0, y0, x1, y1] = visto.ardilla, w = x1 - x0, h = y1 - y0;
+  expect(claros([x0 + .2 * w, y0 + .5 * h, x0 + .5 * w, y0 + .9 * h]), "el cuerpo").toBeGreaterThan(0.6);
+  expect(claros([x0 + .62 * w, y0 + .1 * h, x0 + .86 * w, y0 + .7 * h]), "la cola").toBeGreaterThan(0.6);
+  expect(claros(visto.palabra), "«Fuvy»").toBeGreaterThan(0.1);
+  expect(claros([0, 0, png.width, y0]), "y nada claro por encima").toBe(0);
+  await ctx.close();
+});
+
+test("el salto solo mueve lo que anima el compositor, y acaba en la pose del dibujo", async ({ page }) => {
+  await page.route("**/vendor/supabase.min.js", () => {}); // retenido: la carga se queda puesta
+  await page.goto("/", { waitUntil: "commit" });
+  await page.waitForFunction(() => { const l = document.getElementById("mc-load"); return !!(l && l.mcArd); });
+  const visto = await page.evaluate(() => {
+    const suyas = document.getElementById("mc-load").mcArd.anims, props = new Set();
+    const todas = new Set([...suyas, ...document.getAnimations().filter((a) => a.effect.target.closest("#mc-load"))]);
+    for (const a of todas) for (const k of a.effect.getKeyframes()) {
       for (const p of Object.keys(k)) if (!["offset", "easing", "composite", "computedOffset"].includes(p)) props.add(p);
     }
-    return {
-      nombres: anims.map((a) => a.animationName),
-      props: [...props].sort(),
-      tarjeta: getComputedStyle(marca, "::after").backgroundColor,
-      halo: getComputedStyle(marca, "::before").backgroundImage,
-      caja: marca.offsetWidth,   // no `getBoundingClientRect`: a media entrada vendría escalada
-    };
+    const salto = suyas[0].effect.getKeyframes().map((k) => k.transform);
+    return { cuantas: todas.size, nodos: new Set([...todas].map((a) => a.effect.target)).size, props: [...props], primera: salto[0], ultima: salto.at(-1), sinFin: suyas.at(-1).playState };
   });
-  expect(visto.caja, "la tarjeta de la marca mide 94 px").toBe(94);
-  expect(visto.tarjeta, "la tarjeta tiene que tener su fondo sin JS").not.toBe("rgba(0, 0, 0, 0)");
-  expect(visto.halo, "el halo es un degradado, no una imagen ni nada cargado").toContain("radial-gradient");
-  expect(visto.nombres, "el halo respira mientras se espera").toContain("mclhalo");
   // Un `stroke-dashoffset`, un `box-shadow` o un `background` animados se quedan clavados
   // mientras se evalúa el bundle: justo cuando se está mirando esta pantalla.
-  expect(visto.props, "el splash solo puede animar lo que mueve el compositor").toEqual(["opacity", "transform"]);
-  await ctx.close();
+  expect(visto.props.filter((p) => p !== "transform" && p !== "opacity"), "el splash solo puede animar lo que mueve el compositor").toEqual([]);
+  expect(visto.cuantas, "salto, cola, parpadeo y vaivén").toBe(4);
+  expect(visto.nodos, "dos animaciones de `transform` en el mismo elemento salen del compositor").toBe(4);
+  expect(visto.sinFin, "la cola se mece mientras se espera").toBe("running");
+  expect(parseFloat(visto.primera.match(/,\s*([\d.-]+)%/)[1]), "empieza escondida detrás de la palabra: " + visto.primera).toBeGreaterThan(100);
+  // Al terminar, la animación se quita sola: si no acaba en cero, se ve un brinco.
+  expect(new Set(visto.ultima.match(/-?[\d.]+/g).map(Number)), "última pose: " + visto.ultima).toEqual(new Set([0, 1]));
 });
 
-test("con «reducir movimiento» la marca está puesta y nada se mueve", async ({ browser }) => {
-  const ctx = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
-  const page = await ctx.newPage();
-  await page.goto("/");
-  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
-  const visto = await page.evaluate(() => ({
-    anims: document.getAnimations().filter((a) => { const t = a.effect && a.effect.target; return !!(t && t.closest && t.closest("#mc-load")); }).length,
-    opacidad: getComputedStyle(document.querySelector("#mc-load .mcl-mark")).opacity,
-  }));
-  expect(visto.anims, "ninguna animación del splash puede correr").toBe(0);
-  expect(visto.opacidad, "y la marca tiene que verse igualmente").toBe("1");
-  await ctx.close();
-});
-
-test("al levantarse la cortina las cuatro pestañas ya están montadas, y el logo se va antes que el fondo", async ({ page }) => {
-  await page.addInitScript(() => {
-    window.__splash = { vivas: null, muestras: [] };
-    window.addEventListener("mc-splash-gone", () => {
-      window.__splash.vivas = document.querySelectorAll(".track > .page-live").length;
-    });
-    // La salida empieza cuando el vigilante le quita los toques a la cortina; desde ahí se
-    // muestrea, frame a frame, la opacidad REAL de la marca y la del fondo.
-    new MutationObserver(() => {
-      const l = document.getElementById("mc-load");
-      if (!l || l.style.pointerEvents !== "none" || window.__splash.saliendo) return;
-      window.__splash.saliendo = true;
-      const mira = () => {
-        const c = document.getElementById("mc-load"); if (!c) return;
-        window.__splash.muestras.push([+getComputedStyle(c.querySelector(".mcl-mark")).opacity, +getComputedStyle(c).opacity]);
-        requestAnimationFrame(mira);
-      };
-      requestAnimationFrame(mira);
-    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] });
+for (const [quien, sistema, ajustes] of [["el móvil", true, {}], ["los Ajustes de la app", false, { settings: { reduceMotion: true } }]]) {
+  test(`con «reducir movimiento» en ${quien} la ardilla está puesta y nada se mueve`, async ({ page }) => {
+    if (sistema) await page.emulateMedia({ reducedMotion: "reduce" });
+    await apuntaSalida(page);
+    const visto = await entra(page, ajustes);
+    expect(visto.anims, "ninguna animación de la carga, tampoco al irse").toEqual([]);
+    expect(visto.antes, "y tiene que verse igualmente").toEqual({ ardilla: 1, palabra: 1, alto: 0, animando: 0 });
   });
-  await seedLoggedInDashboard(page);
-  await page.goto("/");
-  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
-  const visto = await page.evaluate(() => window.__splash);
+}
+
+test("al levantarse la cortina las cuatro pestañas ya están montadas, y la marca se va antes que el fondo", async ({ page }) => {
+  await apuntaSalida(page, { ms: 1300 });
+  const { vivas, fotos } = await entra(page);
   // Si las pestañas se montan después, el primer deslizamiento paga el montaje dentro del gesto.
-  expect(visto.vivas, "pestañas montadas en el momento de levantarse la cortina").toBe(4);
+  expect(vivas, "pestañas montadas en el momento de levantarse la cortina").toBe(4);
   // Con el logo todavía opaco sobre un fondo ya medio transparente se ven las dos pantallas a
   // la vez (su vídeo del 1/8). Tiene que haber un momento con el logo casi ido y el fondo entero.
-  const logoAntes = visto.muestras.some(([marca, fondo]) => marca < 0.5 && fondo > 0.95);
-  expect(logoAntes, "el logo no se desvanece antes que el fondo: " + JSON.stringify(visto.muestras.slice(0, 12))).toBe(true);
+  const antes = fotos.some((f) => f.palabra < 0.5 && f.ardilla < 0.5 && f.fondo > 0.95);
+  expect(antes, "la marca no se desvanece antes que el fondo: " + JSON.stringify(fotos.slice(0, 12))).toBe(true);
+  expect(fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05), "la ardilla del suelo no se queda encima de Inicio").toEqual([]);
+});
+
+test("si la app está lista a mitad del salto, Inicio se enseña ya y ella aterriza por encima sin tapar toques", async ({ page }) => {
+  await apuntaSalida(page, { ms: 130 });
+  const { fotos } = await entra(page);
+  const encima = fotos.filter((f) => f.fondo === 0 && f.ardilla === 1);
+  expect(encima.length, "la cortina no espera a la ardilla: " + JSON.stringify(fotos.slice(-12))).toBeGreaterThan(0);
+  expect(Math.abs(encima[0].alto), "aún va por el aire").toBeGreaterThan(5);
+  expect(encima.filter((f) => !f.toca), "debajo de ella se puede tocar").toEqual([]);
+  const seVa = fotos.find((f) => f.ardilla < 1);
+  expect(Math.abs(seVa.alto), "no se va hasta que aterriza").toBeLessThan(1);
+});
+
+test("la voltereta se queda la figura al empezar la salida, y si no la quiere se va con la palabra", async ({ page, context }) => {
+  await apuntaSalida(page, { ms: 1300, vuela: true });
+  const si = await entra(page);
+  // Se le da al empezar y no 130 ms después: se agacha a la vez que la palabra se va.
+  expect(si.vuelos).toEqual([{ figura: "ard", en: "BODY", palabra: 1 }]);
+  expect(si.fotos.filter((f) => f.ardilla > 0 && f.ardilla < 1), "la figura es suya: aquí no se desvanece").toEqual([]);
+  expect(si.fotos.some((f) => f.franja), "la franja que la esconde tras la palabra le cortaría el vuelo").toBe(false);
+  expect(si.fotos.filter((f) => f.ardilla && !f.toca), "y no tapa toques").toEqual([]);
+
+  const otra = await context.newPage();
+  await apuntaSalida(otra, { ms: 1300, vuela: false });
+  const no = await entra(otra);
+  expect(no.vuelos.length).toBe(1);
+  expect(no.fotos.filter((f) => f.fondo < 0.95 && f.ardilla > 0.05)).toEqual([]);
+});
+
+test("es oscura en todos los temas, y en claro la página no asoma blanca antes que ella", async ({ page }) => {
+  await page.addInitScript(() => { if (!localStorage.getItem("micartera_v3")) localStorage.setItem("micartera_v3", JSON.stringify({ settings: { theme: "light" } })); });
+  const fondo = () => page.evaluate(() => [document.documentElement, document.body].map((n) => { const c = getComputedStyle(n); return c.backgroundColor + " " + c.backgroundImage; }));
+  // Lo peor que puede pasar con una red lenta: que el navegador pinte con el HTML llegado solo hasta `<body>`.
+  const html = await (await page.request.get("/index.html")).text(), corte = html.indexOf("<body>", html.indexOf("</head>")) + 6;
+  const soloCabeza = (u) => u.pathname === "/";
+  await page.route(soloCabeza, (r) => r.fulfill({ contentType: "text/html; charset=utf-8", body: html.slice(0, corte) }));
+  await page.goto("/");
+  await expect(page.locator("#mc-load")).toHaveCount(0);
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
+  expect(await fondo(), "antes de la cortina").toEqual([OSCURO + " none", OSCURO + " none"]);
+
+  await page.unroute(soloCabeza);
+  await page.route("**/vendor/supabase.min.js", () => {});
+  await page.goto("/", { waitUntil: "commit" });
+  await expect(page.locator("#mc-load .mcl-name")).toBeVisible();
+  for (const tema of ["green", "dark", "light", "blue", "cyber"]) {
+    const visto = await page.evaluate((t) => {
+      document.documentElement.setAttribute("data-theme", t);
+      const color = (s, k) => getComputedStyle(document.querySelector(s))[k];
+      return { fondo: color("#mc-load", "backgroundColor"), palabra: color("#mc-load .mcl-name", "fill") };
+    }, tema);
+    expect(visto, "en " + tema).toEqual({ fondo: OSCURO, palabra: "rgb(232, 238, 236)" });
+  }
+});
+
+test("al levantarse la cortina la página recupera el fondo de su tema", async ({ page }) => {
+  await seedLoggedInDashboard(page, { settings: { theme: "light" } });
+  await page.goto("/");
+  await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 15_000 });
+  await expect(page.locator("html")).not.toHaveClass(/mc-cargando/);
+  expect(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)).toBe("rgb(242, 246, 242)");
 });
 
 test("el tope retira la cortina aunque la nube no conteste", async ({ page }) => {
@@ -148,32 +251,6 @@ test("el tope retira la cortina aunque la nube no conteste", async ({ page }) =>
   await expect(page.locator(".botnav")).toBeVisible();
 });
 
-/* LA ARDILLA NO SALTA AL PASAR DEL ARRANQUE NATIVO A ESTA PANTALLA (22/12). El PNG de Android y las
- * imágenes de arranque del iPhone ya la llevan pintada a esta medida y en este sitio: si aquí cambian
- * (un `gap`, el alto del nombre), al abrir se ve moverse. Las cifras son las del script que los pinta. */
-test("la ardilla mide y está como en el arranque nativo, y es blanca en todos los temas", async ({ browser }) => {
-  const ctx = await browser.newContext({ javaScriptEnabled: false, reducedMotion: "reduce" });
-  const page = await ctx.newPage();
-  await page.goto("/");
-  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
-  for (const tema of ["green", "dark", "light", "blue", "cyber"]) {
-    const visto = await page.evaluate((t) => {
-      document.documentElement.setAttribute("data-theme", t);
-      const marca = document.querySelector("#mc-load .mcl-mark"), dibujo = marca.querySelector("path"), r = dibujo.getBoundingClientRect();
-      return {
-        alto: r.height, sube: innerHeight / 2 - (r.top + r.bottom) / 2, aUnLado: innerWidth / 2 - (r.left + r.right) / 2,
-        color: getComputedStyle(dibujo).fill, tarjeta: getComputedStyle(marca, "::after").backgroundColor.match(/\d+/g).slice(0, 3).map(Number),
-      };
-    }, tema);
-    expect(Math.abs(visto.alto - ALTO_DP), `alto en ${tema}: ${visto.alto}`).toBeLessThan(0.5);
-    expect(Math.abs(visto.sube - SUBE_DP), `por encima del centro en ${tema}: ${visto.sube}`).toBeLessThan(0.6);
-    expect(Math.abs(visto.aUnLado), `centrada a lo ancho en ${tema}`).toBeLessThan(0.5);
-    expect(visto.color, "la ardilla es blanca en " + tema).toBe("rgb(255, 255, 255)");
-    expect(Math.max(...visto.tarjeta), `y su tarjeta oscura en ${tema}: ${visto.tarjeta}`).toBeLessThan(80);
-  }
-  await ctx.close();
-});
-
 test("la bienvenida lleva el mismo dibujo que la pantalla de carga", async ({ page }) => {
   // El trazo solo está en `#mc-load`, y para cuando se ve la bienvenida ese nodo ya se ha borrado.
   const carga = delHtml(await (await page.request.get("/index.html")).text());
@@ -183,34 +260,4 @@ test("la bienvenida lleva el mismo dibujo que la pantalla de carga", async ({ pa
   await expect(page.locator("#mc-load")).toHaveCount(0, { timeout: 10_000 });
   await expect(dibujo).toHaveAttribute("d", carga.d);
   expect(Math.round((await dibujo.boundingBox()).height), "se pinta entera en su insignia").toBe(40);
-});
-
-test("dentro de la APK el primer frame web arranca con el color del splash nativo", async ({ page }) => {
-  // Solo se mira el primer frame: el primer script externo se retiene para que la app no llegue
-  // a arrancar con un `Capacitor` de mentira.
-  await page.route("**/vendor/supabase.min.js", () => {});
-  await page.addInitScript(() => {
-    window.Capacitor = { isNativePlatform: () => true };
-    localStorage.setItem("micartera_v3", JSON.stringify({ settings: { theme: "light" } }));
-  });
-  await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
-  const visto = await page.evaluate(() => {
-    const velo = getComputedStyle(document.getElementById("mc-load"), "::before");
-    return { nativo: document.documentElement.getAttribute("data-mc-nativo"), color: velo.backgroundColor, anim: velo.animationName };
-  });
-  // #0A1310 = `colorPrimary` de android/app/src/main/res/values/colors.xml.
-  expect(visto).toEqual({ nativo: "1", color: "rgb(10, 19, 16)", anim: "mclnativo" });
-});
-
-test("fuera de la APK no hay velo oscuro: en tema claro el splash nace claro", async ({ page }) => {
-  await page.route("**/vendor/supabase.min.js", () => {});
-  await page.addInitScript(() => { localStorage.setItem("micartera_v3", JSON.stringify({ settings: { theme: "light" } })); });
-  await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator("#mc-load .mcl-mark svg")).toBeVisible();
-  const visto = await page.evaluate(() => ({
-    velo: getComputedStyle(document.getElementById("mc-load"), "::before").content,
-    fondo: getComputedStyle(document.getElementById("mc-load")).backgroundColor,
-  }));
-  expect(visto).toEqual({ velo: "none", fondo: "rgb(242, 246, 242)" });
 });

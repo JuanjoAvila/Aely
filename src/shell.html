@@ -43,8 +43,8 @@
      sin CSS bloqueante de terceros, y funcionan offline (las cachea el Service Worker). --><link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin><!-- Tema ANTES del primer pintado: evita el fogonazo oscuro del splash en temas claros --><!-- Tema ANTES del primer pintado (si no, destello blanco). Lee la cartera de pruebas cuando el
      modo pruebas está activo, para que el tema no baile al entrar y salir de él.
      De paso deja puestas las dos cosas que el splash necesita saber ANTES de pintarse y que solo
-     sabe JS (2026-10-11): si el usuario pidió reducir animaciones en Ajustes, y si esto corre
-     dentro de la APK (ver `data-mc-nativo` junto a `#mc-load`). --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}try{if(Capacitor.isNativePlatform())document.documentElement.setAttribute("data-mc-nativo","1");}catch(e){}</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
+     sabe JS: si el usuario pidió reducir animaciones en Ajustes, y que se está cargando (ver
+     `mc-cargando` junto a `#mc-load`). --><script>try{var _k=localStorage.getItem("_mcSandbox")==="1"?"micartera_sandbox":"micartera_v3";var _s=JSON.parse(localStorage.getItem(_k));var _th=_s&&_s.settings&&_s.settings.theme;if(_th)document.documentElement.setAttribute("data-theme",_th);if(_s.settings.reduceMotion)document.documentElement.classList.add("reduce-motion");}catch(e){}document.documentElement.classList.add("mc-cargando");</script><!-- Supabase (sincronización en la nube) AUTO-HOSPEDADO y con versión fijada (v2.110.0, public/vendor/).
      Antes venía de cdn.jsdelivr.net con la etiqueta @2 flotante: una versión nueva con breaking change
      podía romper la app sin tocar nosotros nada. Si falla (offline), la app sigue con localStorage. --><!-- Sentry: NO bloquea el arranque (~340 KB). Se inyecta tras el primer pintado si hay DSN (12-boot). -->
 
@@ -3941,83 +3941,43 @@
   @keyframes toastin{from{opacity:0;transform:translate(-50%,10px);}to{opacity:1;transform:translate(-50%,0);}}
   @keyframes toastsube{from{opacity:0;transform:translateY(10px);}to{opacity:1;transform:none;}}
 
-  /* SPLASH DE ENTRADA (#mc-load). Vive en el HTML, fuera de React: es LO ÚNICO que se ve
-     mientras arranca el bundle, y hasta ahora era un emoji con «Cargando…» en la tipografía del
-     sistema — la única pantalla de la app que no parecía la app. Ahora lleva su marca, su
-     tipografía y sus colores, y respeta el tema (el script del <head> pone data-theme antes del
-     primer pintado, así que en tema claro no hay fogonazo). */
-  #mc-load{position:fixed;inset:0;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:var(--bg,#0B140F);}
-  /* LA TARJETA Y SU HALO SON DOS CAPAS DE `.mcl-mark`, NO SU FONDO (2026-10-11). El halo tiene que
-     quedar DETRÁS de la tarjeta, y un pseudo-elemento con z-index negativo se pinta por encima
-     del fondo de su propio elemento: con el fondo puesto en `.mcl-mark`, la luz teñía la tarjeta
-     en vez de asomar por detrás. Así `::before` es el halo, `::after` la tarjeta y el dibujo va
-     encima de los dos. Y como siguen siendo parte de `.mcl-mark`, se van con ella cuando el
-     vigilante la desvanece al salir: nunca queda un resplandor suelto encima de la app.
-     ⚠ Las entradas usan `backwards`, NO `both`. Con `both` la animación, ya terminada, seguía
-     mandando sobre `opacity`/`transform`, y una animación CSS gana a un estilo en línea: el
-     fundido de salida que el vigilante le pone a la marca no llegaba a aplicarse, y el logo se
-     iba con la cortina en vez de antes que ella. El estado final de estas entradas es el natural
-     del elemento, así que no hace falta sostenerlo. */
-  #mc-load .mcl-mark{position:relative;isolation:isolate;width:94px;height:94px;display:grid;place-items:center;color:#fff;
-    animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}
-  #mc-load .mcl-mark::after{content:"";position:absolute;inset:0;z-index:-1;border-radius:26px;background:var(--sur,#132119);
-    border:1px solid var(--line-soft,#1C2A22);box-shadow:0 26px 60px -30px var(--mint,#6CC688);}
-  /* La ardilla es blanca en todos los temas, como en el icono. En el claro la tarjeta también sería
-     blanca y no se vería: ahí se queda con el verde oscuro de la marca. */
-  html[data-theme="light"] #mc-load .mcl-mark::after{background:#132119;border-color:#1C2A22;}
-  /* EL HALO QUE RESPIRA (2026-10-11, petición suya: aprovechar la pantalla de carga con una
-     animación cuidada). Es lo único que se mueve mientras se espera, y a propósito NO mide nada:
-     la barra de carga se quitó el 26/7 porque «una barra que no mide nada solo dice que esto va
-     lento». Una luz que respira dice que la app está viva, no cuánto falta.
-     ⚠ SOLO `transform` Y `opacity`. Detrás de esta pantalla el hilo principal está ocupado de
-     verdad (evaluar el bundle, montar React y las cuatro pestañas): cualquier propiedad que no
-     anime el compositor —un `stroke-dashoffset`, un `box-shadow`, un `background`— se queda
-     clavada justo mientras se mira. Por eso el halo es un degradado FIJO que solo cambia de
-     escala, y su entrada va por opacidad en otra animación. */
-  #mc-load .mcl-mark::before{content:"";position:absolute;inset:-39px;z-index:-2;border-radius:50%;
-    background:radial-gradient(closest-side,color-mix(in srgb,var(--mint,#6CC688) 24%,transparent),transparent);
-    animation:mclentra .7s ease-out .12s backwards, mclhalo 3.4s ease-in-out .12s infinite;}
-  /* El dibujo se asienta un instante después que su tarjeta: primero el sitio, luego la marca. */
-  #mc-load .mcl-mark svg{width:56px;height:56px;display:block;animation:mclmarca .62s cubic-bezier(.32,.72,0,1) .07s backwards;}
-  /* SIN SALTO DE COLOR AL PASAR DEL SPLASH NATIVO AL WEB (APK). El de Android es siempre
-     `colorPrimary` (#0A1310, android/app/src/main/res/values/colors.xml) porque se pinta antes
-     de saber el tema; con el tema claro —o el azul— el primer frame web cambiaba de color de
-     golpe. Dentro de la APK el primer frame web arranca con ESE mismo color y se funde al del
-     tema. Fuera de la APK no se pone: en un navegador no hay splash nativo y sería un fogonazo
-     oscuro inventado. La marca del <html> la deja el script del <head>. */
-  html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1310;opacity:0;pointer-events:none;
-    animation:mclnativo .34s ease-out backwards;}
-  /* EL NOMBRE NO SE ENSEÑA HASTA QUE ESTÁ SU TIPOGRAFÍA (2026-07-28). Con `font-display:swap`
-     el navegador pinta «Aely» en Georgia al momento y la CAMBIA a Fraunces cuando la
-     fuente carga: en un arranque en frío ese cambio de forma se ve, y es lo primero que enseña
-     la app. Feedback suyo: «antes aparece algo raro en vez de aparecer el icono». Ahora el icono
-     entra solo y el nombre se suma cuando puede hacerlo bien (tope de 500 ms en `mcl-fuente`,
-     abajo: si la fuente se atasca, mejor Georgia que un hueco). */
-  #mc-load .mcl-name{position:relative;font-family:'Fraunces',Georgia,serif;font-size:27px;font-weight:560;letter-spacing:-.3px;color:var(--brand-word,#E8EEEC);
-    opacity:0;}
-  #mc-load .mcl-name.lista{opacity:1;animation:mclpop .42s cubic-bezier(.32,.72,0,1) backwards;}
-  /* `--brand-word` es casi blanco y el tema claro no lo redefine: sobre su fondo el nombre no se
-     leía (cazado en la captura del 11/10). Ahí va con el color de texto del propio tema. */
-  html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}
-  /* SIN BARRA DE CARGA (2026-07-26). Había una barra indeterminada debajo del nombre; fuera, por
-     petición desde el móvil: «quitar lo de la barra de carga al abrir la app, el resto de apps no
-     lo tienen; el tiempo ese que se queda el logo está bien». Una barra que no mide nada solo
-     dice «esto va lento». El botón de reintentar SÍ se queda: ese aparece únicamente si algo se
-     ha atascado de verdad, y es la única salida cuando pasa. */
-  #mc-load .mcl-retry{position:relative;display:none;margin-top:2px;background:none;border:none;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;
-    color:var(--mint,#6CC688);text-decoration:underline;padding:8px 12px;cursor:pointer;}
-  @keyframes mclpop{from{opacity:0;transform:translateY(9px) scale(.94);}to{opacity:1;transform:none;}}
-  @keyframes mclmarca{from{opacity:0;transform:scale(.8);}to{opacity:1;transform:none;}}
-  @keyframes mclentra{from{opacity:0;}to{opacity:1;}}
-  @keyframes mclhalo{0%,100%{transform:none;}50%{transform:scale(1.2);}}
-  @keyframes mclnativo{from{opacity:1;}to{opacity:0;}}
-  /* Con «reducir movimiento» la marca está puesta desde el primer frame y nada entra, respira ni
-     se encoge al salir: solo queda el fundido. El `!important` del `transform` es para ganarle
-     al estilo en línea que pone el vigilante en la salida. (El ajuste propio de la app lo cubre
-     `html.reduce-motion *`, que el script del <head> deja puesto antes del primer pintado.) */
+  #mc-load{position:fixed;inset:0;z-index:9999;background:#0B140F;}
+  /* LA PANTALLA DE CARGA (#mc-load). Vive en el HTML, fuera de React: es LO ÚNICO que se ve mientras
+     arranca el bundle. Desde el 22/12 la ardilla sale de un salto por detrás de «Fuvy» (aprobada en
+     vídeo). El fondo es SIEMPRE este verde oscuro, también en tema claro: es el del arranque del
+     sistema, y así no hay cambio de color por el medio.
+     ⚠ SOLO `transform` Y `opacity`. Detrás el hilo principal está ocupado de verdad (evaluar el
+     bundle, montar React): lo que no mueva el compositor se queda clavado justo mientras se mira.
+     Sin barra de carga (26/7: «el resto de apps no lo tienen»): una barra que no mide nada solo dice
+     que esto va lento. El botón de reintentar sí: sale únicamente si algo se ha atascado. */
+  /* El de la página también, mientras dure: el navegador puede pintar nada más leer `<body>`, antes de
+     llegar a la cortina, y en tema claro era una pantalla blanca entera (22/12, cortando ahí el HTML). */
+  html.mc-cargando,html.mc-cargando body{background:#0B140F;}
+  #mc-load .mcl-trazo{display:none;}
+  #mc-load .mcl-luz{position:absolute;left:calc(50% - 150px);top:calc(50% - 154px);width:300px;height:300px;
+    background:radial-gradient(closest-side,rgba(108,198,136,.17),rgba(108,198,136,.06) 50%,transparent);}
+  /* La franja que esconde a la ardilla detrás de la palabra: opaca hasta los pies y transparente a la
+     altura de la «u». Va fija a la pantalla, y no a la cortina, porque al irse la cortina sale de ella
+     y tiene que quedarse en el mismo sitio. */
+  .mcl-tapa{position:fixed;z-index:9999;left:calc(50% - 118px);top:calc(50% - 168px);width:236px;height:222px;pointer-events:none;transform-origin:50% 89.27%;
+    -webkit-mask-image:linear-gradient(#000 201px,transparent 219px);mask-image:linear-gradient(#000 201px,transparent 219px);}
+  .mcl-tapa .ard{position:absolute;left:60px;top:90px;width:116px;height:116px;}
+  /* «Fuvy» es un dibujo (Fraunces 560 a 40 px), no texto: con la letra había que esperar a que cargara
+     o verla cambiar de forma, que es lo primero que enseña la app. */
+  #mc-load .mcl-name{position:absolute;left:calc(50% - 44.9px);top:calc(50% + 36.5px);width:90px;height:41px;fill:#E8EEEC;}
+  #mc-load .mcl-retry{position:absolute;left:0;right:0;top:calc(50% + 98px);width:max-content;margin:auto;display:none;background:none;border:none;font-family:'Manrope',sans-serif;font-size:13px;font-weight:700;
+    color:#6CC688;text-decoration:underline;padding:8px 12px;cursor:pointer;}
+  /* LA ARDILLA POR PIEZAS, la misma en la carga y en su botón de Inicio: todo en %, y quien la usa solo
+     le da el tamaño. Cada giro va en su propio elemento: dos animaciones de `transform` en el mismo
+     salen del compositor. El hueco es lo que separa la cola del cuerpo, y no gira con ella. */
+  .ard{position:relative;display:block;}
+  .ard-salto,.ard-cola,.ard-mece,.ard img{position:absolute;inset:0;width:100%;height:100%;display:block;}
+  .ard-salto{transform-origin:50% 93.26%;}
+  .ard-hueco{position:absolute;inset:-45%;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 441 441'%3E%3Cpath fill-rule='evenodd' d='M0 0h441v441H0zM140 215c6 5 17 2 8 16s11 22 9 30 1-8-1 5 1 26 1 27-6 18-3 22 4 9 13 9 38 4 40 3 9 3 27-12 21-21 22-39-9-29-25-47-10-39-13-56-2-14-2-24 3-18-6-21-13 9-15 8 0 0-10-5-12 18-21 22-32 31-33 42 3 15 9 20z'/%3E%3C/svg%3E") 0 0/100% 100%;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 441 441'%3E%3Cpath fill-rule='evenodd' d='M0 0h441v441H0zM140 215c6 5 17 2 8 16s11 22 9 30 1-8-1 5 1 26 1 27-6 18-3 22 4 9 13 9 38 4 40 3 9 3 27-12 21-21 22-39-9-29-25-47-10-39-13-56-2-14-2-24 3-18-6-21-13 9-15 8 0 0-10-5-12 18-21 22-32 31-33 42 3 15 9 20z'/%3E%3C/svg%3E") 0 0/100% 100%;}
+  .ard-cola,.ard-mece{transform-origin:55.263% 70%;}
+  .ard-ojo{position:absolute;left:26.184%;top:29.809%;width:4.056%;height:8.975%;border-radius:99px;background:#0A0A0C;transform:rotate(-13.45deg);}
   @media (prefers-reduced-motion:reduce){
-    #mc-load .mcl-mark,#mc-load .mcl-mark::before,#mc-load .mcl-mark svg,#mc-load .mcl-name,html[data-mc-nativo] #mc-load::before{animation:none !important;}
-    #mc-load,#mc-load .mcl-mark,#mc-load .mcl-name{transform:none !important;}
+    #mc-load,#mc-load>*,.mcl-tapa{transform:none !important;}
   }
 
 /* Ayuda: composer fijo abajo; el teclado (visualViewport) sube la hoja, no la tapa.
@@ -4073,26 +4033,44 @@ html:has(.aely-help-back) .askback{z-index:12001;}
      el usuario no viera splash ninguno, solo negro. Como hermano, React ni lo toca y se retira
      cuando nosotros decidimos. -->
 <!-- ⚠ EL TRAZO DE LA ARDILLA SE ESCRIBE SOLO AQUÍ, Y NO SE EDITA A MANO. Lo pone `node scripts/ardilla.mjs`
-     desde el maestro (scripts/recursos/ardilla.svg), y del mismo trazo pinta el arranque nativo de
-     Android, que se ve justo antes que esta pantalla: si no fueran iguales se notaría un salto.
-     Va a pelo en el HTML porque esto se pinta ANTES de que cargue nada de JS. `I.logo`
-     (02-ui-shared.js) no lleva copia: lo lee de este nodo al cargar. El 11/9 él vio dos logos
-     distintos —«se ve alargado y no es el mismo»— porque el dibujo estaba escrito en tres sitios.
-     Lo vigila `tests/aely-logo-unico.test.mjs`. -->
-<div id="mc-load"><div class="mcl-mark" aria-hidden="true"><svg viewBox="0 0 198 220" fill="currentColor"><path d="M1 93c4 7 2 6 17 12s12 15 3 19-4 15 2 17 8 0 4 23 8 22-2 40 30 13 45 16 36-11 48-30-1-43-13-55-24-27-23-52-5-25-3-55-21 23-24 5-8-9-11-2-2 7-18 19-29 36-25 43zM29 68a5 5 0 0 1 10-2l3 12a5 5 0 0 1 -10 2zM167 49c9 9 41 13 20-28s-79-14-85 18-2 50 12 69 18 44 15 55 4 17-8 34-28 19 4 23 69-30 72-63-7-67-26-84-13-33-4-24z"/></svg></div><div class="mcl-name">Fuvy</div><button class="mcl-retry" id="mcl-retry" type="button">Está tardando demasiado · reintentar</button></div>
-<div id="root"></div>
-<script id="mcl-fuente">/* Ver el comentario de `.mcl-name`: el nombre espera a Fraunces para no cambiar
-   de forma a la vista. Va aquí, pegado al splash y antes de los scripts pesados, para que la
-   petición de la fuente salga cuanto antes. El tope evita que un fallo de red deje la marca coja. */
+     desde el maestro (scripts/recursos/ardilla.svg). Aquí no se ve: la que salta son las dos imágenes
+     de `.mcl-tapa`. Es la marca del resto de la app: `I.logo` (02-ui-shared.js) no lleva copia, la lee
+     de este nodo al cargar. El 11/9 él vio dos logos distintos —«se ve alargado y no es el mismo»—
+     porque el dibujo estaba escrito en tres sitios. Lo vigila `tests/aely-logo-unico.test.mjs`. -->
+<div id="mc-load"><svg class="mcl-trazo" viewBox="0 0 198 220"><path d="M1 93c4 7 2 6 17 12s12 15 3 19-4 15 2 17 8 0 4 23 8 22-2 40 30 13 45 16 36-11 48-30-1-43-13-55-24-27-23-52-5-25-3-55-21 23-24 5-8-9-11-2-2 7-18 19-29 36-25 43zM29 68a5 5 0 0 1 10-2l3 12a5 5 0 0 1 -10 2zM167 49c9 9 41 13 20-28s-79-14-85 18-2 50 12 69 18 44 15 55 4 17-8 34-28 19 4 23 69-30 72-63-7-67-26-84-13-33-4-24z"/></svg><div class="mcl-luz"></div><div class="mcl-tapa" aria-hidden="true"><span class="ard"><span class="ard-salto"><span class="ard-hueco"><span class="ard-cola"><span class="ard-mece"><img alt="" decoding="sync" src="data:image/webp;base64,UklGRn4UAABXRUJQVlA4WAoAAAAQAAAAlQIAlQIAQUxQSE4OAAARwIb8vzuosb4/zsFBmTBScDBDUBxRFMMEFyOS3r3eMhfj9uJKRFyMW4xE0iMiGMz2NbKorCnbJBJTjNtSjClEFMXZYtAUg3EIozgoOsg5fL8vLLGcc8vvzT8iJgCN/xv/N/5v/N/4v/F/4//G/43/G/83/m/83/i/8X/j/8b/jf8b/zf+b/zf+L/xf+P/xv+N/xv/N/5v/GwX0vuYhWi4kBaDuR0L0XDm4GGjxk+f+dW58+fP/cZ/Xje+feggAAjR/I2ZGQCMmvaVpete239S533iHy+tmnv9SABm5mksGgCM7F6xee9xnZXnrTMH9jw7rx1AMC9jEUDrNUv+1ntaknJKJHXeZE5Jknp/d2sLED2MmQFtty3bpTNzytSFZk6S9NY3hsDMuVgwAFNXvidJJKmLTJLSu18FzDxLCMCIOW+dkJioSzVn6eWrAfMqZgZMWXFIUs7UpZyl44sNwaVYAHDb7/slkrrkKb00GsH8STDYjD8nKVGXJbM+vBVmzsQMmLFVUqIuV2YNfBcwT2IGTH9BIqnLmdJSwPxIBMasHZCyLndKywBzImYYvLhPStTlT2oZYC4kALe+K5EqIqkHYeY/LGDoT5IyVUpK8xHchwG37ZWyCkrl/0TwHRYQl2dlqqjU51cjeA4zjHtNyipt1vttML9hQHevMlXepLWOw4AHqawiU3MRnEZAywaJKlXfRASXEdD+F5EqddIWwBxGQOcuZRU8ayGCv4jo+kBJJaeOdMK8RcCUg0oqe9bv3UVA10FlFZ7SLERXETB2n5KKn7WzDeYoDCN2KamCST/0FIZBryqphlRvB8xLmGGNsupIPYngJQK+J7IaxybCfIRh2glRtcxai+AiDK27lFVNqn8KgocI+JmyKpq0Bh4y4k6KNZEGJsHcg6F1h5KqSq1xEfcrqTZ9nTDnYBh7RKyMslYiOoeAdaLqs78D5hoipp2okJIWIHgGM/xGSfWldgyBeQZMyWKFRN3pHNYpq06bPINh/AnVmTo6AeYWAlaJdRK1DNErGIZ/UK2s966AOYWIe8RakZqB6BMMYbOSap30M5hXuHpArBZ1cDjMKSxRVr2pmU4BtkOs2nqfYOhKqjl1YBDMIQQ8Ktbt5E0IDsHwhnLNRD2A6A8MEz8Tq5b0HII/iJgj1i1r+xCYOwj4uZKqTu0f4w8MbduVa/d5F4I/mHhCrF3/VI/QrazaHXMJy/8H8NkkfwBsFQtE8hLK6hkFcwdDDpUoSUq8ZJK2wryBYUJScSnlz45L+VLJehIR7uBuFZfS+juvvm7xP6R8SVCn/w3BGwQ8LBaGygtw5rBHTynzkvhnhDuMeLZAq2AxhAhM3yHxUlgMcwcB25TLQvWNhAGABbT+XMq8SNT+4f7A0NojliXrj4ZzBmD2YZEXhdQ3EOAPOj8tTdIy2DlghrEvS/liZD0LmDsIuO5YeZaeDxBgP+gX8wVL2jEcBncY0Z3L89j5wYCrt0qJF4RJPWNh8AhzxcJkrcYXtADM/1DK/GKkto9BhEtYoqSyUlsi7LwAA9qX90nK5LnILOnnVyDAJ6wo0IHWLwREYOzyQ5KYUs45p0RJ794OBLjEgF8WR+KYCwAzYNi8lw7qPA9tnmUwg0s0w4byUHdfCMAMQOesB9Zt2bb9L88t//oEAGZwCrCNJfr5hQEQAgC0XNE2xACEALdoaNlSoh0XDLAYDWeGaHCMhtbXlMvTNwl2oQDYWeEbDW3vFIhaiHgRXKRh2PvlUdJGmDmPEbsKRPVNRPAeuwukpEUw5zFyT4monlaYPxK1AMF3jNhVqIPtCK5j2I4iKetZwDzH0HfKROoHCJ6j9bUyiUrdCI6j5VWlIonqvwHBb9imUimr7xpEr2F4pljK+nQSgs+A4alyKevDCQg+I+KJginpwDhEp/FgyZT1QSeCz1ioXDAl7RuN4DK+KrJgytrbgegx7jyloilrVzuCuwiY0lc4Zb03AsFbGK76sHTK2j4UwV207FEunLL+MgTBVyDgjfIpa2OE+YqI58TikfoNYK4iYFkFRGoVzDyFYY5qSGopnMW0VANRmoPgKkYcr4KoNAPRTwCxR6yBsvq6EBwF/lgJZfW0I7gJw8PKdVDWlgjzE93VUNZPPMXkAbESouYhuIkRu5XrcWI6gpMwPKtUC2XtHQ5zEYhYUhElPQsnGXH7KbEaohYiuAjD8H116e9C8BAIeL4mStrWAvMRC1TVrEd9hGHMyapQA9NgDgLAa2JFRL0zCOYgDAuUayJqKaKLmHRcrEvfJAQPYc8r1URJv4OHjLhHZE1E/QfMPxjaD6g2OyLMPSBidWVELUL0D4ZrTquuWfvaYe4BwEtiVZR0n4cwzKgN9elImINo2aZUFVFLHQQi5oiszIdtMPdgaNmpuohahOgeEPDd2mS9MwTmHoC4U6wKqZkI/sEwqzJKWg8HaYhblapC9XfA3AMibs9iTUTN9xAwPFed15zEuGNiXY5OgPkHGB5Qromo+xBdxBW7lGqS9BLM/AMi/oNiRajeyQgOAoYNVVHSHC/R8alYkaxnDOYgYPhWVajekV4Cf1Sqh6gZPgIBYw+LNVnjJBAxty7/NDhJw++VK3JiOsxLdBxUroWoBxF9BCK+IrIWSZth5iPMsFbVoD7shJOAYdg/xFpk/Seik4DhNop1UNJymJdAwArlSlDbBsO8hGHwe8p1kE6N9hMIuPakWAdqtqNAwFLlWqz2FIb4hlIldnsKREw7Idbh6DiYn0DEilrwG4iOwnDFP8QKKOsnrgKGryjXIOnPgLmKQX9RqgD14VhXgYiviqwAdTuipzAMel+5fEq6F8FTIGCJWIW18JWGjmNi+aidrTBPAeC5GkinO5yFYUYVqNvcxfA9yjVY4iwQ8LhSDX7nL6YeEyuwx1vAsFW5Ar3tMF8RMEflp07chOArgLZDYvk0D9FZGH5WPmWtchjXVSBpI4K7aHtXuXRZbw2G+QpEPKxUOmr/GHcRcF2/WLzj1yI4CzNsVy4dNRPRWSBimVg4Jd2D4C0MXadVvsdh3gKw3WLhstbBXxoeVy7eqy0wf3GdWDhqT5vHaP+nWLrekQ7DsFapbFIa4y8QcY9y4aguhxEwpU8s3e0OwxDfVy7dNxwGItaKpVvkMQLmqvDUox7DMOlU8X7qMYD4sVi49T4Dm4q30WUYHi7eFqfRrVy4N5xGl8iyvec0rjqkwu10Gm3vKJdtj9MIzyuVrcdnGJ7ySAhYUbq9PiPi/tLt9hoLS7fDa8wv3Vte4x7lsv3Za8wr3SavsUCpbBu8xqLS/dxrLCnd417jwdLd6zMClpfuK17jydLd5DLM8FTpJvgMYEPRqP5RTiNuKtw/25xG69+UC5a1tcVpDNtRtKQ1cJmGK/eLRVuC4DPGHi1a1t2IPmNyLhl1YhqCz7hWVLmzeq6E+YxvKBcs6WWYywBWiwXLWokIl2k9JaPSLASPYZg8oIJTh0fCPEbAErFof4HBYxr+oly0H/qMgK4+sWDSRJ8RsVhJ5abeanEZhiFvKBcs6T4YXMb1ospNHZuC4DPWFS1pM8wchmF0vwpO6VuIcJgRK8Wi/bMFHtPQ8WHhlsA8RsBSJZWbOjzKZRhGHRQLlvQYDC7jMWWVmzo8DsFhGDqPigXLehIRDjPgGVHlpj4fDXMYETNZuOUw+EvD0L3KKjf16UiPYYa1yip40iIY3KUZFosqeNbONodhwL0qGqWvIsJZBoOtlKiivQyDr7QITN0mUQWnTnX5CjMDxv10QKRKnrQcBj9p0YCOJz6TqKJn7R3qKYIBE1b1SYkqOqVuRDhJMwA3//qERKrwWeth8JHBgPiVrQMSqdJTB9qdhAXgyoU9khJVfEqzEOAfzQzoWnFIUqYqmLUGZv4hApj+zFEpU1WkeobB4B0tANdtPi0lqo5UugkBztEMuGmjpEzVMutBBDjHAIzfMCCSqmbSS4A5h4CWJUekpIpSH3YgwDWa4UvbpExVlDp9GwJcYwDmH1emakrqhzC4RkP8iZRU16y1MN8Q0PJ7kapr1rYhMHhGQ/yjMlXXrA/HwOAcnlKm6kr1T0eAawxYKFJ1pTQbEa4x4Jp+UXWltBAG12jAJiXVldTjMHiH20XWhdQv4R6ATaLqmrXBYPCNhrEnVdmsF1pgcA/3qrJZW1oR4B0jnhdrwqwtrQjwjgbbpVwRZr3cigAH0fGhWA9Sm4cgwENMPlwRUhtaEOAgA7o+rwel1YYAD2mY8Fk1KC0DApxE+/5aZHEhYHAShveVq5DUPwtm8JIRz4g1yNo/DcHgJg1zVEFSf74KAY7S0H60fFlaPQgRzvLXyoXLOj4PCPCVhi8NiCXL1O5rYQZvYVitVLAkrWtDgL80XHlAuVSker8NBHjMgDspFolZ2tQJM/jMgHlSLlCmeucBEV7TDN+TMgtDSs91AgF+0wz/3SslFoRZ2tMNBPhOQ+cLEpMksgRJ6l3aCjN4zwDM3iaJlHi5kVL/L0cDweA/zTCoe+OAdKRfiZcRM6WBNdcAweBDI2DjH9w6+ev9Usq8PJgoHVkzGQgGN2oBZ+1af0gSz3opkaSkXcvGAghwpXZWYPzcZw7prEwpkxeNzImSdGT9rGGAGVyqBcCGTbtv076jSWcypZzJC0PmlLIknfzwudntAKLBrYaAM23C7Ec3vLbvmM7JC6izH935xwdvHgwAweBa7UycGa+aOnPe4+u27uk9rQt5tGfL6h92TxkGAGYGH2shRpy9pW3E6Mk3dM9ZeP+jK1auemLFY/cv/MbMqZ3tbYNwZojB4GrNQgyGixpiMDhdu5ho/N/4v/F/4//G/43/G/83/m/83/i/8X/j/8b/jf8b/zf+b/zf+L/xf+P/xv+N/xv/N/5v/N/4v/F/4/9mrVZQOCAKBgAAcIQAnQEqlgKWAj5tNppJP6krpCIe6BvwDYlpbvx8mcXKrqzXXD7Sd/Cv8AP0A+umgBpRRxPH1EquqXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8XppeKzLxeml4rMvF6aXisy8W5LaPKKtpJJ5l4vTS8VmXi9NLxWZeLylY1gHnQuIz6FwIQVpeL00vFZl4vTS8VmXi9KHJAKuYflVANZeqXisy8XppeKzLxeml4WJQrxriQWn6BtnGsh/c97PoMaXisy8XppeKzLxelDGuhP1wsbEgO89syYT/hcdoDrFka5XVLxWZeL00vFZl4vKqsA21mw4+74Fr5u6hTvEEzIGo4XOMnK6peKzLxeml4rCzE7jXBaKhN830k7FpW2ta5XVLxWZeL00vFZl4vKq29foJ/uUI/ohX+PRjS8VmXi9NLxWZeL00pRh5ftjBFJ2plsyusLuL00vFZl4vTS8VmXi9KFX4wDQZvi7Bf/YgJPGYl4rMvF6aXisy8XppeKwl6r/MjdTYUQ5+6zCBBk5XVLxWZeL00vFZl4vKuYVL3n+oViMKFDteBZ1B7yuqXisy8XppeKzLxemlKMRhh0l4tx3QbTGl4rMvF6aXisy8XppdMop6V+7wxj08y8XppeKzLxeml4rMqBsXN1VFNu1WHtQovTS8VmXi9NLxWZeL0ztAoz06kvb/39k3MvTS8VmXi9NLxWZeL0zumnVCcZ7q/slX8XfREIQUsOj9LxWZeL00vFZl4vTS8KZerEjZ+cK1DvwLqVzOKXUu9GY9sUiUbpiD78H34PvwffePRjS8VmXi9NKZidS8+I5ZJL7SP/9uRnXd9j6gY6aMlW0xvPxB9+D78H33j0Y0vFZl4vTSkxjJpkQDmi7RXb32OHkPeds+5JIqeUQP+QpgMnK6peKzLxeml4rMvF5Vy4TmP39hWvaQ1xRAoMaXisy8XppeKzLxeml+fYvTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTS8VmXi9NLxWZeL00vFZl4vTSkAAP795YAAAAAAAAAAAAAAAAAAAAqPw6QCr/DxT8Ot06PGoiPw8U/DpfpsD38K4Oa//+nVIAo/w6XIfP8V0QPu89Mc87WOAJj8Oy072Oj/X9ByWdY0lar9rIdvxtqEMs1AqOUwIFyksc4EmitnBIb5/9wp84LV1y5JxOOoT/rY2di1Mq3kCHkRXVFbL+9c8Pr8P/x4l2kCMCdg+YbboUGDOEr1y0UU52jISutAJ3VgW+PdFHPf7XBB9JghQjLrDDp8gsLcqL/suykHObjCgaWYLY9bYp622AFseviU1rrXOVvSitMwnuBEXy70ybgKK2UCCb/Dqfgv4OY0GRVGA8uvY5zQjms3gT4q9Y5Mattq1DtbnwHmO4ACS/Dun+372KcPOQ74TTFUiAEAwY1gjbyLIW1ECA/DxT8OqebUXcYEwtya5o9Q+3wJotgbO+b18btuzqTNQbv4dLkbE/18YoXW2F3xm/a/nnXEesp7cJnwuzuHbpgyRiVVVVVVVVVVVVCgiIlJHG7B4EVM0Tg5Wsbf8HsQ5fCPAHSXjO2wsamp2aZbTU8KVr2FB7LnTqcnoEiu7MN//y41+B73BtS9QGFr7bkaiC8f+0wHOxAIAAAAAAAAAAAAAAAAAAAAAAAAAA=="></span></span></span><img class="ard-cuerpo" alt="" decoding="sync" src="data:image/webp;base64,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"><i class="ard-ojo"></i></span></span></div><svg class="mcl-name" role="img" aria-label="Fuvy" viewBox="0 -600 1800 820"><path d="M350-560q14 0 24-4 9-4 16-7 8-3 15-3 11 0 16 5t9 19l32 120q3 8-1 13t-12 7q-7 1-13-2-6-2-10-11-21-43-39-65-17-22-36-30t-45-8h-91v467q0 9 5 14 5 6 15 7l38 5q9 2 13 6t4 11q0 8-5 12t-16 4h-208q-11 0-16-4t-5-12q0-12 15-17l25-5q10-2 14-7 5-5 5-14v-442q0-9-5-14-4-5-14-7l-25-5q-15-5-15-17 0-8 5-12t16-4zM171-286h127q26 0 38-10 11-11 16-41 2-8 6-11 4-4 10-4 14-1 18 14l30 121q2 9 0 14-3 5-9 7-7 2-13 0t-11-10q-11-18-21-28-9-10-21-14t-30-4h-140zM777-49v-25l-3-2v-222q0-9-2-13-3-3-10-5l-22-1q-7-1-10-4-2-3-2-8 0-6 3-9 3-4 12-7l79-27q12-5 20-7t15-2q11 0 16 6 6 6 6 16v302q0 11 3 17 4 5 11 7l17 4q6 3 10 6 3 4 3 9 0 6-5 10-4 4-14 4h-83q-19 0-31-14-13-13-13-35zM526-108v-190q0-9-3-13-3-3-9-5l-23-1q-6-1-9-4t-3-8q0-6 4-9 3-4 12-7l79-27q13-5 21-7t13-2q12 0 17 6 6 6 6 16v236q0 36 17 54 17 17 46 17 18 0 39-8 20-9 41-27l16-14 16 16-16 14q-48 45-85 62-36 18-69 18-49 0-79-31-31-32-31-86zM1175 3h-38q-11 0-18-5-7-6-12-17l-119-297q-5-14-10-20-4-5-10-6l-14-4q-6-2-9-5t-3-9q0-7 5-11 5-3 13-3h175q18 0 18 14 0 5-3 9-3 3-11 5l-16 3q-19 4-22 13-4 9 5 31l94 247-22 16 98-262q8-22 5-32-4-9-23-13l-16-3q-8-2-11-5t-3-9q0-7 4-11 5-3 14-3h108q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 6l-13 3q-8 2-14 11t-15 31l-111 284q-5 12-12 16-8 4-18 4zM1631-60l-55 106-158-357q-8-17-16-24t-24-11q-7-2-10-5-2-4-2-9 0-7 5-11 5-3 13-3h176q8 0 13 3 5 4 5 11 0 5-4 9-3 3-11 5l-17 3q-17 3-20 13-3 9 6 31zM1557 70l29-71 12-25 106-267q9-23 6-34t-22-15l-17-3q-8-2-11-6-4-3-4-9 0-7 5-11 5-3 13-3h112q8 0 13 3 5 4 5 11 0 5-3 8-3 4-11 7-18 5-28 14t-18 31l-146 364q-21 50-38 78-18 28-38 39-21 11-50 11-43 0-68-24-26-23-26-56 0-24 12-38t31-14 29 12q10 11 17 31l4 15q3 14 10 21t17 7 18-6 18-23 23-47z"/></svg><button class="mcl-retry" id="mcl-retry" type="button">Está tardando demasiado · reintentar</button></div>
+<script>/* EL SALTO DE LA ARDILLA. Va pegado a `#mc-load` y antes de los scripts pesados: en cuanto se pinta
+   el primer fotograma lo mueve el compositor, y le da igual que el bundle tenga ocupado el hilo.
+   La física es la del vídeo aprobado (parábola, aplastón y cola con muelles), con la fórmula de cada
+   muelle en vez de paso a paso: 7.800 pasos en frío retrasarían el primer pintado del móvil.
+   Sin `animate` o con «reducir movimiento», la ardilla ya está puesta y quieta: no se toca. */
 (function(){
-  var n=document.querySelector("#mc-load .mcl-name"); if(!n) return;
-  var ver=function(){ n.classList.add("lista"); };
-  setTimeout(ver,500);
-  try{
-    if(document.fonts&&document.fonts.load) document.fonts.load("560 27px Fraunces").then(ver,ver);
-    else ver();
-  }catch(e){ ver(); }
+  var l=document.getElementById("mc-load"), q=function(s){ return l.querySelector(s); }, salto=q(".ard-salto");
+  if(!salto.animate||document.documentElement.classList.contains("reduce-motion")||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  // Sale en T0, sube 0,22 por encima de su sitio, y aterriza en TL (0,66 s) a velocidad VL. Alturas en partes de ella.
+  var T0=.12, FIN=1.3, HONDO=1.12, CAE=.155, G=.44/CAE/CAE, V0=Math.sqrt(2*G*(HONDO+.22)), TL=T0+V0/G+CAE, VL=G*CAE, M=18*G/V0, D=.6*M/(4.6*Math.PI);
+  /** Muelle amortiguado soltado en x con velocidad v: dónde está y a cuánto va t segundos después. */
+  function muelle(x,v,f,z,t){
+    var w=2*Math.PI*f, d=w*Math.sqrt(1-z*z), b=(v+z*w*x)/d, e=Math.exp(-z*w*t), c=Math.cos(d*t), s=Math.sin(d*t), p=e*(x*c+b*s);
+    return [p,e*d*(b*c-x*s)-z*w*p];
+  }
+  var vuelo=muelle(-D,M,2.3,.3,TL-T0), cola0=18-M*(TL-T0)+D+vuelo[0], colav=vuelo[1]-M+115*VL;
+  function pose(t){
+    var u=Math.min(Math.max(t-T0,0),TL-T0), v=(V0-G*u)/V0, s=t-TL, w=Math.min(Math.max((t-1)/(FIN-1),0),1), y=0, e, r, c;
+    w=1-w*w*(3-2*w); // al final lo deja todo en cero exacto: la pose es la del dibujo
+    if(s<0){ y=HONDO-V0*u+G*u*u/2; e=.14*Math.pow(Math.abs(v),1.3); r=4*v; c=18-M*u+D+muelle(-D,M,2.3,.3,u)[0]; }
+    else{ e=muelle(.14*Math.pow(VL/V0,1.3),-1.8*VL,3.6,.45,s)[0]; r=muelle(-4*VL/V0,0,3,.5,s)[0]; c=muelle(cola0,colav,2.3,.3,s)[0]; }
+    e=1+e*w;
+    return ["translate("+(7*(1-u/(TL-T0))).toFixed(2)+"%,"+(100*y).toFixed(2)+"%) rotate("+(r*w).toFixed(2)+"deg) scale("+Math.pow(e,-.8).toFixed(4)+","+e.toFixed(4)+")","rotate("+(c*w).toFixed(2)+"deg)"];
+  }
+  var T=[TL,FIN], A=[], B=[], n, suave="cubic-bezier(.37,0,.63,1)", ojo=function(x,y){ return "rotate(-13.45deg) scale("+x+","+y+")"; };
+  for(n=0;n<78;n++) T.push(n/60);
+  T.sort(function(a,b){ return a-b; }).forEach(function(t){ var p=pose(t); A.push({offset:t/FIN,transform:p[0]}); B.push({offset:t/FIN,transform:p[1]}); });
+  // `quitar()` lo lee para saber si ya ha aterrizado y para pararlo todo: un vaivén sin fin gasta batería aunque su nodo ya no esté.
+  l.mcArd={cae:TL*1000,anims:[salto.animate(A,1300),q(".ard-cola").animate(B,1300),
+    q(".ard-ojo").animate([{transform:ojo(1,1)},{offset:1/3,transform:ojo(1.2,.1)},{offset:.5,transform:ojo(1.2,.1)},{transform:ojo(1,1)}],{delay:930,duration:150}),
+    q(".ard-mece").animate([{transform:"rotate(0deg)",easing:suave},{transform:"rotate(3deg)",easing:suave},{transform:"rotate(0deg)"}],{delay:1300,duration:2800,iterations:Infinity})]};
 })();</script>
+<div id="root"></div>
 
 
 <!-- LOS SCRIPTS PESADOS VAN AQUÍ, DESPUÉS DEL SPLASH, NO EN EL <head> (2026-07-25).
@@ -4436,6 +4414,7 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
   }
   function quitar(){
     if(fuera) return; fuera=true;
+    document.documentElement.classList.remove("mc-cargando"); // con la cortina aún entera: el cambio de fondo no se ve
     var l=document.getElementById("mc-load"); if(!l){ avisar(); return; }
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
       /* EL LOGO SE VA ANTES QUE LA CORTINA (2026-08-01, cazado en SU vídeo).
@@ -4447,12 +4426,33 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
          exactamente lo que él lleva rechazando desde el 29/7.
          Orden nuevo: primero se va lo que se ve (130 ms), y solo cuando el logo ya no está se
          retira el fondo. Nunca hay un frame con el logo sobre la app. */
-      var dentro=l.querySelectorAll(".mcl-mark,.mcl-name,.mcl-retry");
-      for(var i=0;i<dentro.length;i++){
-        dentro[i].style.transition="opacity .13s linear, transform .13s cubic-bezier(.32,.72,0,1)";
-        dentro[i].style.opacity="0";
-        dentro[i].style.transform="scale(.965)";
-      }
+      var apaga=function(n){
+        n.style.transition="opacity .13s linear, transform .13s cubic-bezier(.32,.72,0,1)";
+        n.style.opacity="0";
+        n.style.transform="scale(.965)";
+      };
+      var dentro=l.querySelectorAll(".mcl-luz,.mcl-name,.mcl-retry");
+      for(var i=0;i<dentro.length;i++) apaga(dentro[i]);
+      /* LA CORTINA NO ESPERA A LA ARDILLA (22/12). Ella sale de `#mc-load` antes de que se borre: si
+         aún va por el aire, Inicio se enseña ya y ella aterriza por encima, sin tapar toques. En el
+         suelo, la voltereta a su botón se queda la figura; si no la quiere (candado, bienvenida, sin
+         movimiento), se va con la palabra, antes que el fondo, como siempre. */
+      var tapa=l.querySelector(".mcl-tapa"), ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0;
+      var suelta=function(){
+        var figura=tapa.firstElementChild, de=function(s){ return new DOMMatrix(getComputedStyle(figura.querySelector(s)).transform); };
+        var cuerpo=de(".ard-salto"), cola=de(".ard-cola").multiply(de(".ard-mece")), para=function(){ ard.anims.forEach(function(a){ a.cancel(); }); };
+        tapa.style.webkitMaskImage=tapa.style.maskImage="none"; // la franja cortaría el vuelo
+        if(window.mcArdilla&&mcArdilla.vuela&&mcArdilla.vuela(figura)){
+          para();
+          // Lo que le quedara de rebote se apaga mientras se agacha; quitado de golpe, pega un salto.
+          tapa.animate([{transform:String(cuerpo)},{transform:"none"}],{duration:140,easing:"ease-out"});
+          figura.querySelector(".ard-mece").animate([{transform:String(cola)},{transform:"none"}],{duration:140,easing:"ease-out"});
+          setTimeout(function(){ tapa.remove(); },3000); return;
+        }
+        apaga(tapa); setTimeout(function(){ para(); tapa.remove(); },130);
+      };
+      document.body.appendChild(tapa);
+      if(falta>0) setTimeout(suelta,falta); else suelta();
       l.style.pointerEvents="none";
       setTimeout(function(){
         /* Y la cortina se va CRECIENDO un pelín, no solo desvaneciéndose: la app que hay debajo

@@ -18,7 +18,8 @@ export const MAESTRO = "scripts/recursos/ardilla.svg", SHELL = "src/shell.html";
 /* Rejilla de 220 de alto y 0,3 px de tolerancia a 94 px. El tope del encargo es 0,4, pero con esta
    rejilla afinar a 0,3 no cuesta letras (266 contra 248-289 de las demás probadas). */
 export const REJILLA = 220, TOLERANCIA = 0.3, LADO = 94;
-export const ALTO_DP = 56, SUBE_DP = 29;
+/* Lo que mide en la pantalla de carga, en px. */
+export const LADO_CARGA = 116;
 
 /* ---------- 1. Leer trazos ---------- */
 const CUANTOS = { M: 2, L: 2, C: 6, S: 4, A: 7, Z: 0 };
@@ -175,14 +176,14 @@ export function ojo(svg) {
 
 /** Lo que hay hoy en `#mc-load`: el trazo y el ancho de su caja. */
 export function delHtml(html) {
-  const m = html.match(/<div class="mcl-mark"[^>]*><svg viewBox="0 0 (\d+) (\d+)"[^>]*><path d="([^"]+)"\/><\/svg>/);
+  const m = html.match(/<svg class="mcl-trazo" viewBox="0 0 (\d+) (\d+)"><path d="([^"]+)"\/><\/svg>/);
   return m && { ancho: +m[1], alto: +m[2], d: m[3] };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const mira = process.argv.includes("--comprobar"), en = (f) => path.join(raiz, f), svg = fs.readFileSync(en(MAESTRO), "utf8"), { subs, ancho } = maestro(svg);
   const tope = TOLERANCIA / LADO * REJILLA * .93, d = escribe(simplifica(subs[0], tope)) + ojo(svg) + escribe(simplifica(subs[2], tope));
-  const html = fs.readFileSync(en(SHELL), "utf8"), nuevo = html.replace(/(<div class="mcl-mark"[^>]*>)<svg[\s\S]*?<\/svg>/, (_, a) => `${a}<svg viewBox="0 0 ${ancho} ${REJILLA}" fill="currentColor"><path d="${d}"/></svg>`);
+  const html = fs.readFileSync(en(SHELL), "utf8"), nuevo = html.replace(/<svg class="mcl-trazo"[\s\S]*?<\/svg>/, () => `<svg class="mcl-trazo" viewBox="0 0 ${ancho} ${REJILLA}"><path d="${d}"/></svg>`);
   let mal = 0; const dice = (f, igual) => { if (!igual) mal++; console.log(`${igual ? "igual " : mira ? "MAL   " : "escrito"} ${f}`); };
   dice(SHELL, nuevo === html); if (!mira && nuevo !== html) fs.writeFileSync(en(SHELL), nuevo);
   console.log(`${d.length} letras, caja ${ancho}x${REJILLA}`); if (mira && mal) process.exit(1);

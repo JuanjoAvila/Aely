@@ -1079,10 +1079,10 @@ test("Catálogo117 añade sólo la tanda de la pantalla de entrada y no mueve ni
   // Cada pieza vigilada reabre la tanda.
   for(const [file,from,to] of [
     [shell,"var _s=JSON.parse(localStorage.getItem(_k));","var _s=JSON.parse(localStorage.getItem(_k+\"x\"));"],
-    [shell,"animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}","animation:mclpop .5s cubic-bezier(.32,.72,0,1) both;}"],
-    [shell,"html[data-mc-nativo] #mc-load::before{content:\"\";position:absolute;inset:0;background:#0A1310;","html[data-mc-nativo] #mc-load::before{content:\"\";position:absolute;inset:0;background:#0A1311;"],
-    [shell,"html[data-theme=\"light\"] #mc-load .mcl-name{color:var(--text);}","html[data-theme=\"light\"] #mc-load .mcl-name{color:var(--brand-word);}"],
-    [shell,"<div class=\"mcl-mark\" aria-hidden=\"true\">","<div class=\"mcl-mark\">"],
+    [shell,".ard-salto{transform-origin:50% 93.26%;}",".ard-salto{transform-origin:50% 90%;}"],
+    [shell,"html.mc-cargando,html.mc-cargando body{background:#0B140F;}","html.mc-cargando,html.mc-cargando body{background:#0B1410;}"],
+    [shell,"width:90px;height:41px;fill:#E8EEEC;}","width:90px;height:41px;fill:#FFFFFF;}"],
+    [shell,"<div class=\"mcl-tapa\" aria-hidden=\"true\">","<div class=\"mcl-tapa\">"],
     [main,"if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById(\"mc-load\")) return;","if(state.onboarded===false||locked||window.__mcSplashGone) return;"]]){
     assert.equal(source(file).split(from).length,2,"mutante sobre fuente real: "+from);
     const changed=betaRevision(id,f=>f===file?source(f).replace(from,to):source(f),undefined,scopes[id]);
@@ -1123,10 +1123,10 @@ test("Splash117 conserva descriptor vivo, mutantes y retirada del panel",()=>{
   const source=f=>nl(read(f)),before=betaRevision(id,source,undefined,scopes[id]);
   for(const [file,from,to] of [
     ["src/shell.html",'var _s=JSON.parse(localStorage.getItem(_k));','var _s=JSON.parse(localStorage.getItem(_k+"x"));'],
-    ["src/shell.html",'animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}','animation:mclpop .5s cubic-bezier(.32,.72,0,1) both;}'],
-    ["src/shell.html",'html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1310;','html[data-mc-nativo] #mc-load::before{content:"";position:absolute;inset:0;background:#0A1311;'],
-    ["src/shell.html",'html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}','html[data-theme="light"] #mc-load .mcl-name{color:var(--brand-word);}'],
-    ["src/shell.html",'<div class="mcl-mark" aria-hidden="true">','<div class="mcl-mark">'],
+    ["src/shell.html",'.ard-salto{transform-origin:50% 93.26%;}','.ard-salto{transform-origin:50% 90%;}'],
+    ["src/shell.html",'html.mc-cargando,html.mc-cargando body{background:#0B140F;}','html.mc-cargando,html.mc-cargando body{background:#0B1410;}'],
+    ["src/shell.html",'width:90px;height:41px;fill:#E8EEEC;}','width:90px;height:41px;fill:#FFFFFF;}'],
+    ["src/shell.html",'<div class="mcl-tapa" aria-hidden="true">','<div class="mcl-tapa">'],
     ["src/modules/11-app-main.js",'if(state.onboarded===false||locked||window.__mcSplashGone||!document.getElementById("mc-load")) return;','if(state.onboarded===false||locked||window.__mcSplashGone) return;']
   ]){
     assert.equal(source(file).split(from).length,2,"mutación de fuente actual: "+from);
@@ -1817,9 +1817,9 @@ test("Catálogo121 histórico añade la tanda de Inicio v4.2 sobre la120 y decla
   // De las treinta sólo las dos de la 120 están en el panel, y ya lo estaban.
   for(const key of Object.keys(expectedMoves))assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===key),key===tr||key===bancos,key+(key===tr||key===bancos?": sigue en el panel con su huella nueva":": su huella cambia, pero no vuelve al panel"));
   // Una dependencia ajena que cambia debe fallar aunque el catálogo conserve sus textos.
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  const changed=f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f);
+  const changed=f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f);
   assert.throws(()=>verify(changed),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   assert.throws(()=>verify(source,{...expectedMoves,"splash-animado":"mutante: declarada sin cambio real"}),/lista cerrada/,"añadir una declaración vacía no permite heredar identidad");
   // Deshacer el escritor demuestra la otra dirección con una mutación real de fuente.
@@ -2135,9 +2135,9 @@ test("Catálogo122 histórico añade la tanda del cargo de recibo en Gastos sobr
   const enPanel=[inicio,tr,bancos];
   for(const key of Object.keys(expectedMoves))assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===key),enPanel.includes(key),key+(enPanel.includes(key)?": sigue en el panel con su huella nueva":": su huella cambia, pero no vuelve al panel"));
   // Una dependencia ajena que cambia debe fallar aunque el catálogo conserve sus textos.
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  const changed=f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f);
+  const changed=f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f);
   assert.throws(()=>verify(changed),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   assert.throws(()=>verify(source,{...expectedMoves,"splash-animado":["web"]}),/lista cerrada/,"añadir una declaración vacía no permite heredar identidad");
   const missing={...expectedMoves};delete missing["widget-ciclo-puente"];assert.throws(()=>verify(source,missing),/lista cerrada/,"una huella real no declarada pone rojo");
@@ -2266,9 +2266,9 @@ test("Catálogo123 histórico vuelve a presentar la tanda de Inicio sobre la122 
   for(const key of Object.keys(expectedMoves))why[key]=["web","edge"].flatMap(surface=>(integrated[key][surface]||[]).filter(u=>scopeText(u,old)!==scopeText(u,source)).map(u=>typeof u==="string"?u:(u.function||u.data||u.from)));
   assert.deepEqual(why,{[inicio]:units,[grafica]:units},"qué unidad mueve cada huella");
   assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===grafica),false,grafica+": su huella cambia, pero no vuelve al panel");
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
+  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   const missing={...expectedMoves};delete missing[grafica];assert.throws(()=>verify(source,missing),/lista cerrada/,"una huella real no declarada pone rojo");
   // Cada regla de dinero nueva reabre la tanda de Inicio, y sólo por la web.
   const current=betaRevision(inicio,source,undefined,scopes[inicio]);
@@ -2378,9 +2378,9 @@ test("Catálogo124 histórico añade la tanda del scroll lento de Plan sobre la1
   const sinComentarios=text=>codeMask(text).replace(/\s+/g," ");
   assert.equal(sinComentarios(source("src/modules/11-app-main.js")),sinComentarios(old("src/modules/11-app-main.js")),"en 11-app-main solo cambia un comentario");
   for(const key of Object.keys(expectedMoves))assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===key),false,key+": su huella cambia, pero no vuelve al panel");
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
+  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   assert.throws(()=>verify(source,{...expectedMoves,[recibo]:["web"]}),/lista cerrada/,"una huella declarada que no cambia pone rojo");
   // Cada pieza del gesto reabre la tanda de Plan, y solo por la web.
   const current=betaRevision(plan,source,undefined,scopes[plan]);
@@ -2524,9 +2524,9 @@ test("Catálogo125 histórico vuelve a presentar la tanda de Inicio sobre la124 
   const units=["NetWorthNow","    // INC-0810 es: patrimonio de ahora.","    // INC-0810 en: patrimonio de ahora.","    // INC-0810 ca: patrimonio de ahora.","netWorthSeries","netWorthRanges","netWorthDebtPolicy","  .v42-net{"];
   assert.deepEqual(why,{[inicio]:units,[grafica]:units},"qué unidad mueve cada huella");
   for(const key of [grafica,plan])assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===key),false,key+": no vuelve al panel");
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
+  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   const missing={...expectedMoves};delete missing[grafica];assert.throws(()=>verify(source,missing),/lista cerrada/,"una huella real no declarada pone rojo");
   assert.throws(()=>verify(source,{...expectedMoves,[plan]:["web"]}),/lista cerrada/,"la tanda de Plan no se mueve: declararla pone rojo");
   assert.throws(()=>verify(source,{...expectedMoves,[natural]:["web"]}),/lista cerrada/,"el mes natural de Inicio tampoco se mueve");
@@ -15851,9 +15851,9 @@ test("Catálogo126 histórico añade la tanda de la tarjeta del mes sobre la125,
   const tarjetaUnit='    !showSkel && state.budget>0 && React.createElement("div",{className:"v42-cycle-section"}';
   assert.deepEqual(why,{"inc-2909-02-inicio-natural":['    !showSkel && !(state.budget>0)'],"inc-3009-nomina-anticipada":['    !showSkel && !(state.budget>0)'],"inicio-grafica-vuelve":[tarjetaUnit,'  .v42-net{'],[flujos]:[tarjetaUnit,'  .v42-net{']},"qué unidad mueve cada huella");
   for(const key of Object.keys(expectedMoves))assert.equal(notes.flatMap(n=>n.tandas||[]).some(g=>g.id===key),false,key+": su huella cambia, pero no vuelve al panel");
-  const shell="src/shell.html",from='animation:mclpop .5s cubic-bezier(.32,.72,0,1) backwards;}';
+  const shell="src/shell.html",from='.ard-salto{transform-origin:50% 93.26%;}';
   assert.equal(source(shell).split(from).length,2,"mutante sobre el splash actual real");
-  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace(".5s",".6s")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
+  assert.throws(()=>verify(f=>f===shell?source(f).replace(from,from.replace("93.26%","90%")):source(f)),/lista cerrada/,"el splash no está declarado: no puede moverse por arrastre");
   assert.throws(()=>verify(source,{...expectedMoves,[plan]:["web"]}),/lista cerrada/,"una huella declarada que no cambia pone rojo");
   const missing={...expectedMoves};delete missing[flujos];assert.throws(()=>verify(source,missing),/lista cerrada/,"una huella real no declarada pone rojo");
   // Cada pieza de la tarjeta reabre la tanda, y solo por la web.
