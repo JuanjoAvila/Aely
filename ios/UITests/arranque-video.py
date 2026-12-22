@@ -44,6 +44,10 @@ pon();c.appendChild(x);c.appendChild(y);d.appendChild(c);
 requestAnimationFrame(function paso(ts){n++;r.raf.push(ya());r.rafTs.push(Math.round(ts*10)/10);pon();if(n<10)requestAnimationFrame(paso);});
 });
 mira.observe(d,{childList:true,subtree:true});
+// El hilo se queda ocupado montando la app: se apunta cuándo hay algo en #root y los dos fotogramas siguientes.
+var monta=new MutationObserver(function(){var q=document.getElementById("root");if(!q||!q.firstElementChild)return;monta.disconnect();r.montada=ya();
+requestAnimationFrame(function(){r.montadaRaf=ya();requestAnimationFrame(function(){r.montadaRaf2=ya();});});});
+monta.observe(d,{childList:true,subtree:true});
 addEventListener("mc-splash-gone",function(){ido=Math.round(performance.now());});
 requestAnimationFrame(function(){alPintar=d.getAttribute("data-theme");});
 setTimeout(function(){var m=document.createElement("div");
@@ -359,7 +363,15 @@ def cruzar(pagina, pasos, marca, web):
     r = pagina.get("reloj") or {}
     if marca is None or r.get("marca") is None:
         raise RuntimeError("sin la marca no se puede cruzar el vídeo con el reloj de la página")
-    ms = lambda s: None if s is None else round(r["marca"] - (marca - s) * 1000)
+    # La marca sale a los 7,5 s, con la página quieta, y ahí el vídeo del simulador se descuadra: en el
+    # run 50977953326 daba pasos vistos 1 s ANTES de pintarse y otros 3,6 s después. El último paso
+    # del reloj cae pegado al arranque: si los dos cruces no concuerdan, manda ese.
+    ancla_ms, ancla_s, cruce, difieren = r["marca"], marca, "marca", None
+    if pasos.get(10) is not None and len(r.get("raf") or []) == 10:
+        difieren = round((marca - pasos[10]) * 1000 - (r["marca"] - r["raf"][9]))
+        if abs(difieren) > 100:
+            ancla_ms, ancla_s, cruce = r["raf"][9], pasos[10], "rAF 10"
+    ms = lambda s: None if s is None else round(ancla_ms - (ancla_s - s) * 1000)
     primero = min(pasos, key=lambda n: (pasos[n], n)) if pasos else None
     visto = ms(pasos[primero] if pasos else web)
     senales = [("#mc-load existe", r.get("hay"), pasos.get(0))]
@@ -368,13 +380,15 @@ def cruzar(pagina, pasos, marca, web):
     senales += [("visibilidad: " + n, t, None) for n, t in r.get("vis") or []]
     senales += [("DOMContentLoaded", r.get("dcl"), None),
                 ("rAF tras DOMContentLoaded", r.get("dclRaf"), None), ("doble rAF tras DOMContentLoaded", r.get("dclRaf2"), None),
+                ("app montada en #root", r.get("montada"), None),
+                ("rAF tras montar", r.get("montadaRaf"), None), ("doble rAF tras montar", r.get("montadaRaf2"), None),
                 ("load", r.get("load"), None), ("salto: animate()", r.get("salto"), None),
                 ("salto: ready", r.get("saltoListo"), None), ("salto: startTime", r.get("saltoInicio"), None),
                 ("cortina fuera", pagina.get("cortinaFuera"), None)]
     # `ms_visto` es cuándo se vio ESA señal (solo la tienen los pasos del reloj; en los demás, null);
     # `desfase`, lo que faltaba desde la señal hasta que se vio la página por primera vez.
     return {"primer_visible_ms": visto, "primer_paso_visto": primero, "segun": "reloj" if pasos else "dibujo" if web is not None else None,
-            "dibujo_ms": ms(web), "visibilidad_inicial": r.get("vis0"), "margen_ms": round(1000 / FPS),
+            "cruce": cruce, "cruces_difieren_ms": difieren, "dibujo_ms": ms(web), "visibilidad_inicial": r.get("vis0"), "margen_ms": round(1000 / FPS),
             "tabla": [{"senal": n, "ms_web": t, "ms_visto": ms(s), "desfase": None if visto is None else round(visto - t)}
                       for n, t, s in sorted((x for x in senales if x[1] is not None), key=lambda x: x[1])]}
 
