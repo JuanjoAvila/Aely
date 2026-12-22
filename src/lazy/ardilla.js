@@ -2,7 +2,7 @@
    Tiempos y fórmulas, los del vídeo aprobado el 22/12/2026: no se tocan a ojo. Solo `transform` y `opacity`, y cada giro en su pieza: dos animaciones de
    `transform` en el mismo elemento salen del compositor y van a tirones. */
 (function(){
-  var PI2=Math.PI*2, SALE=.14, VUELA=.46, LLEGA=SALE+VUELA, SITIO=".ardilla", volando=null, vivo=null, mov=null;
+  var PI2=Math.PI*2, SALE=.14, VUELA=.46, LLEGA=SALE+VUELA, ACLARA=.1, SITIO=".ardilla", volando=null, retira=null, vivo=null, mov=null;
   function tope(u){ return Math.min(1,Math.max(0,u)); }
   function suave(u){ u=tope(u); return u*u*(3-2*u); }
   function rebote(u,a,f,z){ return u>0?a*Math.exp(-z*PI2*f*u)*Math.sin(PI2*f*u):0; }
@@ -83,9 +83,10 @@
     // La carga puede soltarla a medio rebote: lo que le quede se apaga, que quitado de golpe pega un salto.
     corta(figura.getAnimations({subtree:true}));
     calma("mece",cola); if(!cuerpo.isIdentity) antes.push(calma("salto",cuerpo));
-    var acaba=function(){ figura.remove(); suya.style.opacity=""; volando=null; };
+    var releva, acaba=retira=function(){ if(volando!==figura) return; volando=null; figura.remove(); suya.style.opacity=""; };
     var sale=function(){
-      if(!puede(boton)){ figura.animate({opacity:[1,0]},{duration:130,fill:"forwards"}).onfinish=acaba; return; }
+      if(volando!==figura) return;
+      if(!puede(boton)){ releva=figura.animate({opacity:[1,0]},{duration:130,fill:"forwards"}); releva.onfinish=releva.oncancel=acaba; return; }
       var d=hasta(figura,suya), h1=1500/lado-Math.min(0,d[1]), h2=h1+d[1], baja=VUELA/(1+Math.sqrt(h1/h2)), g=2*h2/baja/baja, v=Math.sqrt(2*g*h1);
       anima(pieza(figura,"salto"),LLEGA,function(t){ return estira(t<SALE?-.17*suave(t/SALE):.13*(1-suave((t-SALE)/.2))); });
       anima(pieza(figura,"cola"),LLEGA,function(t){ return gira(13*Math.sin(Math.PI*tope((t-SALE)/VUELA))); });
@@ -93,8 +94,13 @@
         return "translate("+d[0]*q+"%,"+(g*u*u/2-v*u)+"%) "+gira(360*suave((q-.06)/.88))+" scale("+(1+(d[2]-1)*suave(q))+")"; },{delay:SALE*1e3,fill:"forwards"});
       // El relevo lo da el compositor, en el mismo fotograma y aunque el hilo principal esté ocupado. Las dos tienen que
       // cambiar de valor: una de 0 a 0 la lleva el hilo, y se veían dos o, con él ocupado, ninguna (22/12).
-      figura.animate({opacity:[1,0]},{duration:LLEGA*1e3,easing:"step-end",fill:"forwards"}).onfinish=acaba;
+      releva=figura.animate({opacity:[1,0]},{duration:LLEGA*1e3,easing:"step-end",fill:"forwards"}); releva.onfinish=releva.oncancel=acaba;
       suya.animate({opacity:[0,1]},{duration:LLEGA*1e3,easing:"step-end"}); suya.style.opacity="";
+      // En el tema claro vuela oscura y su botón la tiene blanca: cambiada de golpe al llegar parpadea. Una copia blanca de
+      // cada pieza se enciende encima al final; la oscura sigue entera debajo, así que nunca se transparenta.
+      if(figura.querySelector(".ard-osc")) [".ard-mece img",".ard-cuerpo",".ard-ojo"].forEach(function(s){
+        var n=suya.querySelector(s).cloneNode(); figura.querySelector(s).after(n);
+        n.animate({opacity:[0,1]},{duration:ACLARA*1e3,delay:(LLEGA-ACLARA)*1e3,fill:"both"}); });
       mueve(boton,POSA);
     };
     if(antes.length) Promise.all(antes.map(function(n){ return n.finished; })).then(sale,sale); else sale();
@@ -135,6 +141,8 @@
     };
     vivo=yo; return yo.fin;
   }
-  window.mcArdilla={puede:puede,vuela:vuela,vive:vive};
+  // Para el tope de la carga: si el vuelo no acaba, ella aparece en su botón y no se queda por el camino.
+  function suelta(){ if(volando) retira(); }
+  window.mcArdilla={puede:puede,vuela:vuela,vive:vive,suelta:suelta};
   dispatchEvent(new Event("mc-ardilla"));
 })();
