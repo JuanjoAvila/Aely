@@ -1,51 +1,37 @@
-# Rotación del token de ingest (legacy)
+# La clave de `ingest` de cada persona
 
-> Para usuarios nuevos o la pareja: **no hace falta este documento**. Cada persona genera su token en **Ajustes → Notificaciones → Apuntar mis compras solas**. Eso crea una fila en `ingest_tokens` y el lector Android usa esa URL automáticamente.
-
-Este documento cubre el **secreto legacy** `INGEST_TOKEN` + `INGEST_USER_ID` (single-user, MacroDroid antiguo o builds muy viejos del APK).
+`ingest` apunta las compras que lee el móvil. Cada persona entra con su propia clave, guardada en la tabla `ingest_tokens` (una por persona). **La crea la app sola: no hay ningún secreto que configurar en Supabase.**
 
 ---
 
-## Cuándo rotar
+## Cómo se crea
 
-- Sospechas de que alguien vio el token (captura, repo público, log compartido).
-- Quieres dejar de usar el token compartido y pasar a tokens por usuario (recomendado).
-- Cambias de proyecto Supabase.
+| Móvil | Dónde se activa | Cómo llega la clave a `ingest` |
+|-------|-----------------|--------------------------------|
+| Android | **Ajustes → Notificaciones → Apuntar mis compras solas** | La app le pasa la URL al lector (`setIngestUrl`) y el lector manda la clave en la cabecera `x-ingest-token` |
+| iPhone | **Ajustes → Atajo de iPhone → Copiar URL del Atajo** | La URL copiada ya la lleva (`?token=`); se pega en el Atajo ([ATAJOS.md](ios/ATAJOS.md)) |
 
----
-
-## Pasos (legacy)
-
-1. **Genera un token nuevo** (32+ caracteres aleatorios). Ejemplo en PowerShell:
-   ```powershell
-   [Convert]::ToBase64String((1..32 | ForEach-Object { Get-Random -Maximum 256 }))
-   ```
-
-2. **Actualiza el secreto en Supabase**
-   - Dashboard → Project Settings → Edge Functions → Secrets
-   - Edita `INGEST_TOKEN` con el valor nuevo
-   - Redeploy de la función `ingest` si hace falta (push a `main` ya lo hace en CI)
-
-3. **Actualiza quien envía gastos**
-   - **App nativa (recomendado):** Ajustes → Notificaciones → activa «Apuntar mis compras solas» (genera token propio en `ingest_tokens`; el legacy deja de usarse).
-   - **MacroDroid (jubilado):** cambia la URL del POST a  
-     `https://<PROJECT_REF>.supabase.co/functions/v1/ingest?token=<NUEVO_TOKEN>`
-   - **APK muy antiguo** con `BuildConfig.INGEST_URL` fijo: recompila con el token nuevo o migra al toggle multiusuario.
-
-4. **Revoca el token antiguo** — al cambiar el secreto, el anterior deja de funcionar de inmediato.
-
-5. **Comprueba** — haz un gasto de prueba en TR (o un POST manual) y verifica que aparece en la app tras sincronizar.
+En los dos casos la app usa la clave que ya tenga esa persona y, si no hay ninguna, genera una aleatoria (`mcRandomToken()`) y la guarda en `ingest_tokens`. Con la sesión iniciada, la app de Android vuelve a pasarle la URL al lector cada vez que arranca, también después de reinstalar.
 
 ---
 
-## Multi-usuario (estado actual)
+## Cómo se cambia
 
-| Mecanismo | Tabla / secreto | Quién lo usa |
-|-----------|-----------------|--------------|
-| Token por persona | `ingest_tokens` | Toggle en Ajustes + lector Android (`setIngestUrl`) |
-| Legacy compartido | `INGEST_TOKEN` + `INGEST_USER_ID` | MacroDroid, APKs sin multiusuario |
+Hay una sola clave por persona: al cambiarla, la anterior deja de valer en todos sus móviles.
 
-La Edge Function `ingest` resuelve `?token=` → `user_id` en `ingest_tokens`; si no encuentra fila, cae al legacy.
+- **Con Android:** en **Ajustes → Notificaciones**, con conexión, apaga **Apuntar mis compras solas**, espera unos segundos y vuelve a encenderlo. Al apagarlo se borra su fila de `ingest_tokens`; al encenderlo se crea otra. Otro Android suyo coge la nueva al abrir la app; en el Atajo de iPhone hay que volver a pegar la URL.
+- **Solo con iPhone:** borra su fila de `ingest_tokens` en Supabase (Table Editor), copia otra vez la URL desde la app y pégala en el Atajo.
+
+---
+
+## Qué comprueba `ingest`
+
+- No pide sesión (`verify_jwt = false`): el lector trabaja con la app cerrada.
+- Busca la clave en `ingest_tokens`. Sin clave, o con una que no está en la tabla, responde 403.
+- Apunta el gasto en la cuenta de esa persona o, si es miembro de una cartera compartida, en la del titular (`duenoDeIngest`).
+- No necesita secretos propios: `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY` los pone Supabase. `INGEST_NATIVE_TWINS`, más abajo, es un interruptor opcional.
+
+Para probarlo, haz una compra y mira que sale en la app tras sincronizar. Si no entra, mira «Diagnosticar «no me entró un gasto»», al final.
 
 ---
 
@@ -53,7 +39,8 @@ La Edge Function `ingest` resuelve `?token=` → `user_id` en `ingest_tokens`; s
 
 - Setup Supabase: [SETUP-SUPABASE.md](SETUP-SUPABASE.md)
 - App Android: [SETUP-ANDROID.md](SETUP-ANDROID.md)
-- Migración multiusuario: `supabase/migrations/0008_ingest_tokens.sql`
+- Atajo de iPhone: [ios/ATAJOS.md](ios/ATAJOS.md)
+- Tabla `ingest_tokens`: `supabase/migrations/0008_ingest_tokens.sql`
 
 ## Identidad y reintentos de ingest (candidato SEC02 F2)
 

@@ -335,7 +335,7 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
     // debajo de la hora y los iconos (vídeo del dueño, 7/11). El mismo que la cabecera de Gastos.
     React.createElement("div",{className:"v4-plan-techo","aria-hidden":"true"}),
     React.createElement("div",{className:"v4-plan-cab"},
-      // Sin el ojo de ocultar importes (orden del dueño 24/11): se cambia desde Inicio y Plan respeta el ajuste guardado.
+      // Sin el ojo de ocultar importes (orden del dueño 24/11): Plan respeta el ajuste guardado.
       React.createElement("h1",{className:"v4-title serif"}, simple?t("v4s_plan_left_title"):t("v4_plan_title"))),
     simple && React.createElement("div",{className:"v4-card v4-card-hero rise v4-plan-cover v4-plan-cover-simple","data-plan-state":coverTone,role:"group","aria-label":coverAria},
       React.createElement("div",{className:"v4-plan-simple-hero"},
@@ -367,13 +367,20 @@ function PlanTab({state, set, totals, showToast, simple, gotoSeg, clearGoto}){
 }
 
 /* El ojo (SPEC Plan Recibos §8): esconde TODAS las cifras de dinero de la app («•••• €») desde los
-   formateadores; los conteos se siguen viendo. Va en la cabecera de Plan, donde se diseñó, y en la de
-   Inicio (decisión del dueño, 18/11/2026). Se guarda en `settings` para que dure y viaje. */
-function OjoImportes({state, set}){
-  const oculto=!!(state.settings&&state.settings.ocultarImportes);
+   formateadores; los conteos se siguen viendo. Vive en Ajustes, junto al buscador; en Inicio se hace
+   tocando el total (decisión del dueño, 22/12/2026). Se guarda en `settings` para que dure y viaje. */
+function alternaImportes(set){
+  mcTickHaptic();
+  // Los puntos caben en un renglón y, con letra grande, un total o una diferencia largos ocupan dos: al
+  // tapar, cada fila de la tarjeta de Inicio conserva el alto que tenía, y al enseñar lo suelta.
+  for(const n of document.querySelectorAll(".v42-net>*")) n.style.minHeight=DISP.oculto?"":getComputedStyle(n).height;
+  set(function(s){ const a=s.settings||{}; return Object.assign({},s,{settings:Object.assign({},a,{ocultarImportes:!a.ocultarImportes})}); });
+}
+function OjoImportes({set}){
+  const oculto=DISP.oculto;
   return React.createElement("button",{type:"button",className:"v4-ojo"+(oculto?" on":""),"data-testid":"ojo-importes",
-    "aria-pressed":oculto?"true":"false","aria-label":t(oculto?"pr6_ojo_ver":"pr6_ojo_ocultar"),
-    onClick:function(){ mcTickHaptic(); set(function(s){ return Object.assign({},s,{settings:Object.assign({},s.settings||{},{ocultarImportes:!oculto})}); }); }},
+    "aria-pressed":oculto,"aria-label":t(oculto?"pr6_ojo_ver":"pr6_ojo_ocultar"),
+    onClick:function(){ alternaImportes(set); }},
     React.createElement("svg",{width:22,height:22,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},
       React.createElement("path",{d:"M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"}),
       React.createElement("circle",{cx:12,cy:12,r:3}),
@@ -712,13 +719,16 @@ function planRecibosBancos(totals, pack, gasto){
   });
 }
 /* ¿Llega el dinero? La píldora suma lo que falta en cada banco con saldo conocido; sin ninguno no
-   se afirma nada (SPEC §4). «Falta» redondea hacia arriba en la moneda que se enseña. */
+   se afirma nada (SPEC §4). «Falta» redondea hacia arriba en la moneda que se enseña. Con un banco por
+   leer que paga recibos no se sabe si llega (`ok` null, «—»), aunque en los demás sobre. */
 function planRecibosLlega(totals, pack){
-  const bs=planRecibosBancos(totals,pack,null).filter(function(b){ return b.known; });
-  if(!bs.length) return null;
+  const todos=planRecibosBancos(totals,pack,null), bs=todos.filter(function(b){ return b.known; });
   const short=bs.reduce(function(s,b){ return b.min<0?s-b.min:s; },0);
-  return short>0.005?{ok:false,falta:Math.ceil(short*DISP.k-1e-9)/DISP.k}:{ok:true};
+  if(short>0.005) return {ok:false,falta:Math.ceil(short*DISP.k-1e-9)/DISP.k};
+  if(todos.some(function(b){ return bancoSinLeer(totals,b); })) return {ok:null};
+  return bs.length?{ok:true}:null;
 }
+function bancoSinLeer(totals,b){ return !b.known&&(totals.sinLeer||[]).some(function(x){ return x.ent===b.bank; }); }
 /* Hora de la última lectura buena del saldo de un banco (`obBalAt`, la que dice el servidor). Con
    dos conexiones del mismo banco manda la más vieja: decir «hace 2 h» de un saldo en parte de hace
    tres días sería mentir. Sin lectura (cuenta a mano, TR por el puente) no hay frescura: 0.
@@ -907,7 +917,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       });
     });
   };
-  const llega=useMemo(function(){ return planRecibosLlega(totals,pack); },[totals.minByBank,totals.minDayByBank,totals.bankBal,pack]);
+  const llega=useMemo(function(){ return planRecibosLlega(totals,pack); },[totals.minByBank,totals.minDayByBank,totals.bankBal,totals.sinLeer,pack]);
   // «Te deben» (SPEC §5): lo que te deben de sus partes este mes y aún no te han pagado. Lee los
   // ingresos del mes (`teDebenRecibido`), así que depende también de gastos y borrados.
   const deben=useMemo(function(){ return teDebenMes(state,year,month,today); },
@@ -1052,7 +1062,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name,React.createElement(PlanConflictDot,{record:conflictOf(x)})),
         React.createElement("span",{className:"sub"},
-          x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(month-1)),how?" · ":""),
+          x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
           how)),
       React.createElement("span",{className:"am num"}, planChargeAmount(x))));
   };
@@ -1076,7 +1086,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
     return React.createElement("button",{type:"button",className:"v4-charge pr6-row",key:x.id,"data-flujo":x.id,"aria-label":lbl,onClick:function(){ abrir(x); }},
       React.createElement("span",{className:"dt","aria-hidden":"true"},
         React.createElement("span",{className:"d"}, x.day||"—"),
-        React.createElement("span",{className:"m"}, monthShort((x.dayMes||month)-1))),
+        React.createElement("span",{className:"m"}, monthShort(mesDelDia(x,month)-1))),
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub pr6-sub-cat"}, mcTrozos(flowSub(x).split(" · "),"pr6-cat"))),
@@ -1095,7 +1105,7 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       React.createElement("span",{className:"nm"},
         React.createElement("span",{className:"pr6-nm"}, x.name),
         React.createElement("span",{className:"sub"},
-          x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort((x.dayMes||month)-1)),how?" · ":""),
+          x.day!=null&&React.createElement(React.Fragment,null,React.createElement("span",{className:"d"},x.day)," ",React.createElement("span",{className:"m"},monthShort(mesDelDia(x,month)-1)),how?" · ":""),
           how)),
       React.createElement("span",{className:"am num"+(x.kind==="income"?" pos":""),"data-testid":"plan-entrado-importe"}, x.kind==="income"?"+"+eur(entCifra(x)):flowAmt(x)));
   };
@@ -1184,12 +1194,12 @@ function PlanRecibos({state, set, totals, charges, evidence, manageOpen, setMana
       // (cifra que ya calcula la lista de abajo; no se inventa ninguna).
       !sig&&(llega&&nPend>0||debenTotal>0.005)&&React.createElement("div",{className:"pr6-pills"},
         !(llega&&nPend>0)&&pillPagado,
-        llega&&nPend>0&&React.createElement("button",{type:"button",className:"pr6-pill "+(llega.ok?"ok":"falta"),"data-testid":"plan-llega","aria-haspopup":"dialog",
+        llega&&nPend>0&&React.createElement("button",{type:"button",className:"pr6-pill "+(llega.ok?"ok":llega.ok===null?"":"falta"),"data-testid":"plan-llega","aria-haspopup":"dialog",
           onClick:function(){ if(llegaHost.current) llegaHost.current(true); }},
           // Dos líneas como las celdas de Metas: la pregunta y la respuesta.
           React.createElement("span",{className:"pr6-pill-t"},React.createElement("span",{className:"pr6-pill-l"},t("pr6_llega_t")),
             React.createElement("span",{className:"pr6-pill-v"},llega.ok&&React.createElement("span",{className:"pr6-pill-ok","aria-hidden":"true"},"✓ "),
-              llega.ok?t("pr6_llega"):tf("pr6_falta",{x:eur0(llega.falta)}))),
+              llega.ok?t("pr6_llega"):llega.ok===null?"—":tf("pr6_falta",{x:eur0(llega.falta)}))),
           // Sin la flecha no se ve que la píldora se abre.
           React.createElement("svg",{className:"pr6-pill-go",width:14,height:14,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round","aria-hidden":"true"},
             React.createElement("path",{d:"M9 6l6 6-6 6"}))),
@@ -1926,6 +1936,7 @@ function LlegaSheet({state, set, totals, pack, onClose, ensayo}){
           b.sinRestar>0.005&&fila("sinr",t("pr6_sin_restar"),"− "+eur(b.sinRestar)),
           b.yaRestado>0.005&&fila("yares",t("pr6_ya_restado"),"+ "+eur(b.yaRestado)),
           b.flows.map(flujoRow),
+          bancoSinLeer(totals,b)&&React.createElement("div",{className:"pr6-ll-tip","data-testid":"llega-sin-leer"}, saldosFaltaTexto({sinLeer:[{ent:b.bank}]})),
           b.known&&b.min<-0.005&&React.createElement("div",{className:"pr6-ll-tip","data-testid":"llega-tip"},
             React.createElement("svg",{width:16,height:16,viewBox:"0 0 24 24",fill:"none",stroke:"currentColor",strokeWidth:2.4,strokeLinecap:"round",strokeLinejoin:"round","aria-hidden":"true"},React.createElement("path",{d:"M5 12h14M13 6l6 6-6 6"})),
             pasa(b)))));
@@ -2204,7 +2215,7 @@ function DeudaFicha({row, state, set, showToast, totals, onClose, onGoDebts}){
             React.createElement(Mono,{ent:b,size:34}),
             React.createElement("span",{className:"pr6-cand-t"},
               React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-              React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort((Number(String(x.date).slice(5,7))||m)-1)+" · "+entOf(b).label+" · "+eur(Number(x.amount)))),
+              React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort(mesDelDia(x,m)-1)+" · "+entOf(b).label+" · "+eur(Number(x.amount)))),
             // El aro vacío parecía algo que marcar: solo sale, lleno, cuando el cargo paga la cuota.
             ce.acredita&&React.createElement("span",{className:"pr6-ring on","aria-hidden":"true"},"✓")),
           nota&&React.createElement("div",{className:"pr6-nota","data-testid":"deuda-nota"}, nota),
@@ -2386,7 +2397,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement(Mono,{ent:b,size:38}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort(m-1)+" · "+entOf(b).label)),
+        React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort(mesDelDia(x,m)-1)+" · "+entOf(b).label)),
       React.createElement("span",{className:"pr6-cand-a num"}, eur(Number(x.amount))),
       React.createElement("span",{className:"pr6-ring","aria-hidden":"true"},"✓"));
   };
@@ -2604,7 +2615,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement(Mono,{ent:expenseBankOf(cargoCand),size:34}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(cargoCand)||entOf(expenseBankOf(cargoCand)).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (recDay(cargoCand.date)||"")+" "+monthShort(m-1)+" · "+entOf(expenseBankOf(cargoCand)).label))),
+        React.createElement("span",{className:"pr6-cand-s"}, (recDay(cargoCand.date)||"")+" "+monthShort(mesDelDia(cargoCand,m)-1)+" · "+entOf(expenseBankOf(cargoCand)).label))),
     (ano!=null||compartido)&&React.createElement("div",{className:"pr6-chips"},
       ano!=null&&React.createElement("span",{className:"pr6-chip","data-testid":"recibo-ano"}, tf("pr6_este_ano",{x:eur(ano)})),
       compartido&&React.createElement("span",{className:"pr6-chip","data-testid":"recibo-tu-parte"}, tf("pr6_tu_parte",{x:eur(Math.abs(row.amount))}))),
@@ -2617,7 +2628,7 @@ function ReciboFicha({row, state, set, totals, evidence, showToast, onClose, onE
       React.createElement(Mono,{ent:pagoBanco,size:34}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, pagoTxt||entOf(pagoBanco).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (pagoDia!=null?pagoDia+" "+monthShort(m-1)+" · ":"")+entOf(pagoBanco).label)),
+        React.createElement("span",{className:"pr6-cand-s"}, (pagoDia!=null?pagoDia+" "+monthShort(mesDelDia(st&&st.expense,m)-1)+" · ":"")+entOf(pagoBanco).label)),
       React.createElement("span",{className:"pr6-ring on","aria-hidden":"true"},"✓")),
     par.length>0&&React.createElement("div",{className:"pr6-btns","data-testid":"recibo-par"},par),
     baja&&React.createElement("a",{className:"pr6-baja",href:baja.url,target:"_blank",rel:"noopener noreferrer","data-testid":"recibo-baja"}, tf("pr6_baja",{name:baja.name})),
@@ -2750,7 +2761,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
       React.createElement(Mono,{ent:b,size:38}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, reciboCargoTexto(x)||entOf(b).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort((+String(x.date).slice(5,7)||m)-1)+" · "+entOf(b).label)),
+        React.createElement("span",{className:"pr6-cand-s"}, (recDay(x.date)||"")+" "+monthShort(mesDelDia(x,m)-1)+" · "+entOf(b).label)),
       React.createElement("span",{className:"pr6-cand-a num"+(Number(x.amount)<0?" pos":"")}, (Number(x.amount)<0?"+":"")+eur(Math.abs(Number(x.amount)))),
       React.createElement("span",{className:"pr6-ring","aria-hidden":"true"},"✓"));
   };
@@ -2770,7 +2781,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
     React.createElement("div",{className:"pr6-ficha-h"},
       React.createElement("span",{className:"pr6-dt","aria-hidden":"true"},
         React.createElement("span",{className:"d serif num"}, (st.llego?st.day:dayF)||"—"),
-        React.createElement("span",{className:"m"}, monthShort((st.llego&&st.mes||m)-1))),
+        React.createElement("span",{className:"m"}, monthShort(mesDelDia(st,m)-1))),
       React.createElement("span",{className:"pr6-ficha-t"},
         React.createElement("span",{id:titleId,ref:titleRef,tabIndex:-1,className:"pr6-ficha-n"}, row.name),
         React.createElement("span",{className:"pr6-ficha-s"}, sub)),
@@ -2791,7 +2802,7 @@ function FlujoFicha({row, state, set, totals, showToast, onClose, onEdit, onDesh
       React.createElement(Mono,{ent:movBanco,size:34}),
       React.createElement("span",{className:"pr6-cand-t"},
         React.createElement("span",{className:"pr6-cand-n"}, movTxt||entOf(movBanco).label),
-        React.createElement("span",{className:"pr6-cand-s"}, (st.day!=null?st.day+" "+monthShort((st.mes||m)-1)+" · ":"")+entOf(movBanco).label+(st.amount>0&&Math.round(st.amount*100)!==Math.round(target*100)?" · "+eur(st.amount):""))),
+        React.createElement("span",{className:"pr6-cand-s"}, (st.day!=null?st.day+" "+monthShort(mesDelDia(st,m)-1)+" · ":"")+entOf(movBanco).label+(st.amount>0&&Math.round(st.amount*100)!==Math.round(target*100)?" · "+eur(st.amount):""))),
       React.createElement("span",{className:"pr6-ring on","aria-hidden":"true"},"✓")),
     /* Lo enlazado llegó a OTRO banco que el de la entrada: el saldo de la entrada lo sigue esperando en el
        suyo y el otro ya lo trae. No se cambia solo (la cuenta la eligió él): se dice y se ofrece cambiarla
@@ -3233,7 +3244,7 @@ function BillsManagePush({open, onClose, state, set, totals, simple, editId, add
         const st=fixedEstadoMes(state,e,y,m,i===0?totals.today:31);
         if(!st.paid) continue;
         const prev=e.bankAmount>0?Number(e.bankAmount):occAmountIn(e,m,y), x=Math.abs(Number(st.paidAmount)||0);
-        if(x>0&&Math.abs(x-prev)>=0.5) out[e.id]={x:x,day:st.day,m:m};
+        if(x>0&&Math.abs(x-prev)>=0.5) out[e.id]={x:x,day:st.day,m:mesDelDia(st.expense,m)};
         return;
       }
     });
@@ -4920,6 +4931,8 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     Promise.resolve(onBankSync(sel&&sel.soloBanco?sel:undefined)).finally(function(){ setBankBusy(false); });
   };
   const heroTarget=allOn ? (totals.netWorth||0) : active.reduce(function(a,x){ return a+x.v; },0);
+  // Un saldo que el banco aún no ha dado solo le falta a la cifra si «Cuentas» entra en ella.
+  const falta=selParts.liq&&saldosFaltaTexto(totals);
   // Sin nada que sumar, ni cifra ni barra ni «Deudas 0 €» en coral: la salida (mcSinNada). Y una
   // deuda de cero nunca va en coral, que es el color de lo que se debe.
   const sinNada=mcSinNada(state);
@@ -4938,7 +4951,10 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
     React.createElement("div",{className:"v4-card v4-card-hero rise",style:{animationDelay:".05s"}},
       React.createElement("div",{className:"v4-micro"}, heroLab),
       React.createElement(FxNotice,{missing:totals.fxMissing}),
-      sinNada ? React.createElement(PrimeraCuentaHero) : React.createElement(CarteraHeroAmt,{target:heroTarget}),
+      sinNada ? React.createElement(PrimeraCuentaHero)
+        : falta&&totals.ningunSaldo ? React.createElement("div",{className:"serif num cartera-hero-amt"},"—")
+        : React.createElement(CarteraHeroAmt,{target:heroTarget}),
+      falta&&React.createElement("div",{className:"hint","data-testid":"cartera-falta"}, falta),
       sinNada&&aMano,
       !sinNada && React.createElement("div",{className:"v4-stackbar",style:{marginTop:16}},
         active.map(function(x){
@@ -4950,9 +4966,11 @@ function CarteraTab({state, set, totals, fetchPrices, pricing, simple, onBankSyn
           const on=!!selParts[x.k];
           // Punto y texto, sin cápsula: con ella «Bienes» bajaba solo a otro renglón a 393 y a 360
           // iba una por renglón (auditoría de diseño 237, P2-9).
+          // Sin ningún saldo leído, la liquidez no es cero: no se sabe. Con alguno, suma los que hay.
+          const nada=x.k==="liq"&&totals.ningunSaldo&&!DISP.oculto;
           return React.createElement("button",{key:x.k,type:"button",className:"v4-legend-btn"+(on?"":" off"),
             "aria-pressed":on,onClick:function(){ togglePart(x.k); }},
-            React.createElement("b",{style:{background:x.color}}), x.lab+" "+eur0(x.v));
+            React.createElement("b",{style:{background:x.color}}), x.lab+" "+(nada?"—":eur0(x.v)));
         })
       ),
       allOn && !sinNada && React.createElement("div",{style:{marginTop:12,fontSize:13,color:"var(--muted)"}},

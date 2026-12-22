@@ -1,5 +1,58 @@
 [
  {
+  "v": "4.26.312",
+  "d": "2026-12-23",
+  "t": {
+   "es": "Inicio explica un total en negativo y avisa si falta un saldo",
+   "en": "Home explains a negative total and says when a balance is missing",
+   "ca": "Inici explica un total en negatiu i avisa si falta un saldo"
+  },
+  "items": {
+   "es": [
+    "Si el total de Inicio sale en negativo, debajo se ve la cuenta: lo que hay en cuentas menos lo que se debe. Desde ahí se puede añadir el piso o el coche.",
+    "Si aún no ha llegado el saldo de un banco, Inicio, Cartera, Plan y el hogar lo dicen en vez de contarlo como cero.",
+    "Toca el total de Inicio para tapar los importes y vuelve a tocarlo para verlos. El ojo está ahora en Ajustes, junto al buscador.",
+    "Lo gastado es la misma cifra en Gastos y en el Plan también cuando entra dinero en otro banco o la nómina se retrasa. Una devolución de Hacienda, un recibo devuelto o una fianza ya no lo bajan.",
+    "En Tus recibos, el mes que acompaña al día es el del cargo.",
+    "En Novedades, la ✕ para cerrar está siempre a la vista."
+   ],
+   "en": [
+    "If your Home total is negative, the sum is shown below it: what is in your accounts minus what you owe. From there you can add your home or your car.",
+    "If a bank’s balance has not arrived yet, Home, Portfolio, Plan and the household say so instead of counting it as zero.",
+    "Tap the Home total to hide the amounts, and tap it again to show them. The eye is now in Settings, next to the search box.",
+    "What you have spent is the same figure in Spending and in Plan, also when money comes into another bank or your salary is late. A tax refund, a returned bill or a deposit paid back no longer lowers it.",
+    "In Your bills, the month next to the day is the month of the charge.",
+    "In What’s new, the ✕ to close is always in view."
+   ],
+   "ca": [
+    "Si el total d’Inici surt en negatiu, a sota es veu el compte: el que hi ha als comptes menys el que es deu. Des d’allà es pot afegir el pis o el cotxe.",
+    "Si encara no ha arribat el saldo d’un banc, Inici, Cartera, Pla i la llar ho diuen en lloc de comptar-lo com a zero.",
+    "Toca el total d’Inici per tapar els imports i torna’l a tocar per veure’ls. L’ull és ara als ajustos, al costat del cercador.",
+    "El que has gastat és la mateixa xifra a Despeses i al Pla també quan entren diners en un altre banc o la nòmina es retarda. Una devolució d’Hisenda, un rebut retornat o una fiança ja no ho abaixen.",
+    "A Els teus rebuts, el mes que acompanya el dia és el del càrrec.",
+    "A Novetats, la ✕ per tancar és sempre a la vista."
+   ]
+  },
+  "tandas": [],
+  "pruebas": {
+   "es": [
+    "Toca el total en Inicio. BIEN: los importes se tapan y pone «Toca para verlos»; al tocar otra vez, vuelven. MAL: no pasa nada.",
+    "Mira el total de Inicio si es negativo. BIEN: debajo sale «Cuentas … − deudas …». MAL: no dice por qué.",
+    "Mira lo gastado en Gastos (sin la vista de balance) y en Plan > Tus recibos > «i». BIEN: es la misma cifra. MAL: no coincide."
+   ],
+   "en": [
+    "Tap the total on Home. RIGHT: the amounts are hidden and it says “Tap to show”; tapping again brings them back. WRONG: nothing happens.",
+    "Look at the Home total if it is negative. RIGHT: below it says accounts minus debts. WRONG: it does not say why.",
+    "Check what you have spent in Spending (not in balance view) and in Plan > Your bills > “i”. RIGHT: the same figure. WRONG: they differ."
+   ],
+   "ca": [
+    "Toca el total a Inici. BÉ: els imports es tapen i posa «Toca per veure’ls»; en tornar a tocar, tornen. MALAMENT: no passa res.",
+    "Mira el total d’Inici si és negatiu. BÉ: a sota surt «Comptes … − deutes …». MALAMENT: no diu per què.",
+    "Mira el que has gastat a Despeses (sense la vista de balanç) i a Pla > Els teus rebuts > «i». BÉ: és la mateixa xifra. MALAMENT: no coincideix."
+   ]
+  }
+ },
+ {
   "v": "4.26.311",
   "d": "2026-12-22",
   "t": {

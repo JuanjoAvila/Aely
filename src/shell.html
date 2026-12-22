@@ -87,6 +87,7 @@
     --shadow:0 20px 44px -26px rgba(0,0,0,.85);
   }
   html[data-theme="light"]{
+    --brand-word:var(--text);
     --bg:#F2F6F2; --bg-2:#FFFFFF; --bg2:#FFFFFF; --surface:#FFFFFF; --surface-2:#ECF2EC; --sur:#FFFFFF; --sur2:#ECF2EC;
     --line:#D9E3DA; --line-soft:#E5ECE5;
     /* Menta más honda que en oscuro: #249A5B como texto daba 3,6:1 sobre blanco y el blanco de
@@ -1070,12 +1071,15 @@
   .v4-net-current-head{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px;}
   .v42-net{position:relative;}
   .v42-net .v4-micro{font-size:11px;letter-spacing:2.4px;}
-  .v42-net .v4-hero-amt{font-size:var(--fs-hero);font-weight:560;margin-top:4px;}
+  /* El total es un botón y se ve igual que cuando era texto; el ancho mínimo es el dedo del «—». */
+  .v42-net .v4-hero-amt{font-size:var(--fs-hero);font-weight:560;margin-top:4px;padding:0;min-width:48px;border-radius:10px;}
   .v42-net .v4-hero-amt>span{font-size:23px;color:var(--muted);}
   .v42-net-info{width:16px;height:16px;border-radius:50%;border:1px solid var(--muted-2);background:none;color:var(--muted);font-size:10px;position:relative;padding:0;}
   .v42-net-info:before{content:"";position:absolute;inset:-15px;}
   .v42-net-date{position:absolute;right:0;top:0;font-size:11px;color:var(--muted);}
   .v42-net-delta{font-size:13.5px;font-weight:600;margin-top:5px;}
+  .tapado>.hint,.tapado>.v42-net-delta{visibility:hidden;position:relative;}
+  .v42-net-toca{visibility:visible;position:absolute;inset:0;font-size:13.5px;font-weight:600;color:var(--muted);}
   .v42-net-chart{height:80px;margin-top:10px;touch-action:pan-y;}
   .v42-net-chart svg{width:100%;height:80px;overflow:visible;}
   /* La línea se revela de izquierda a derecha con un recorte (clipPath), no con stroke-dasharray:
@@ -1993,10 +1997,10 @@
   .gx-titulo .v4-title{margin:0;min-width:0;}
   .v4-plan-cab{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 14px;}
   .v4-plan-cab .v4-title{margin:0;min-width:0;}
-  .v4-ojo{flex:none;width:44px;height:44px;margin-right:-8px;display:flex;align-items:center;justify-content:center;border:0;border-radius:22px;
-    background:transparent;color:var(--muted);cursor:pointer;transition:color .2s var(--ease),background .2s var(--ease);}
-  .v4-ojo.on{color:var(--mint-bright);background:var(--surface);}
-  .v4-ojo:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
+  .v4-ojo{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;padding:0;
+    background:var(--sur);color:var(--muted);transition:color .2s var(--ease);}
+  .v4-ojo.on{color:var(--mint-bright);}
+  .v4-ojo:focus-visible,.v42-net .v4-hero-amt:focus-visible{outline:2px solid var(--mint);outline-offset:2px;}
   .gx-secciones{display:flex;gap:8px;flex:0 0 auto;}
   .gx-sec{position:relative;width:44px;height:44px;border-radius:22px;padding:0;display:flex;align-items:center;justify-content:center;
     border:1px solid var(--line);background:var(--surface);color:var(--text);cursor:pointer;
@@ -3173,6 +3177,10 @@
     animation:wn-in .48s cubic-bezier(.32,.72,0,1) both;}
   @keyframes wn-in{from{transform:translate3d(0,12%,0);opacity:0;}to{transform:none;opacity:1;}}
   .wn-panel .wn-inner{max-width:480px;margin:0 auto;}
+  /* `top` negativo: el sticky se para en el padding del panel y dejaría pasar texto por encima,
+     también bajo la hora y la batería. Mismo truco que `.bf-foot`. */
+  .wn-panel .wn-head{position:sticky;top:calc(-1 * (var(--safe-top) + 18px));z-index:2;display:flex;align-items:center;justify-content:space-between;gap:12px;
+    margin:calc(-1 * (var(--safe-top) + 18px)) -18px 4px;padding:calc(var(--safe-top) + 10px) 18px 8px;background:var(--bg);}
   .v4-mov .nm-title{font-weight:700;font-size:var(--fs-row-title);line-height:1.25;}
   /* Concepto del movimiento (mensaje del bizum / descripción del banco). Una sola línea con
      puntos suspensivos: el detalle completo está en la ficha, aquí solo hay que reconocerlo
@@ -3245,10 +3253,7 @@
   .searchbar-in{flex:1;min-width:0;background:none;border:none;outline:none;color:var(--text);font-size:14px;font-family:inherit;}
   .searchbar-in::-webkit-search-cancel-button{display:none;}
   .searchbar-x{background:none;border:none;color:var(--muted);cursor:pointer;font-size:13px;padding:0 2px;}
-  .sub-row{display:flex;align-items:center;gap:11px;padding:8px 0;border-bottom:1px solid var(--line-soft);}
-  .sub-row:last-child{border-bottom:none;}
   .sub-mid{flex:1;min-width:0;}
-  .sub-name{font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .sub-meta{font-size:11.5px;color:var(--muted);margin-top:1px;}
   .chips{display:flex;gap:7px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
   .chip{flex:0 0 auto;padding:8px 13px;border-radius:11px;font-size:12.5px;font-weight:600;background:var(--surface);border:1px solid var(--line-soft);color:var(--muted);}
@@ -3382,8 +3387,6 @@
   .plan-summary{container-type:inline-size;}
   .plan-summary-amount{font-size:min(46px,13.5cqi);font-weight:600;letter-spacing:-1px;line-height:1;color:var(--text);overflow-wrap:anywhere;}
   .plan-item-main{flex:1 1 auto;min-width:0;}
-  .plan-rule-row{gap:8px;padding:12px 0;align-items:center;}
-  .plan-rule-row .sub-meta{line-height:1.45;}
   .plan-edit-sheet{max-height:calc(90dvh / var(--zoom,1));overflow-y:auto;overscroll-behavior:contain;}
   .plan-edit-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;}
   .plan-edit-head h2{font-size:22px;font-weight:560;margin:0;}
@@ -3600,7 +3603,6 @@
   .rpt-fold>div{overflow:hidden;min-height:0;}
   .rpt-sheet .chip{min-height:44px;}
   @media (prefers-reduced-motion:reduce){.rpt-fold,.rpt-bar i,.rpt-lvl>i{transition-duration:.01ms !important;}}
-  .v4-ghost-add{width:100%;margin-top:12px;min-height:52px;border-radius:18px;border:1.5px dashed var(--line);background:transparent;color:var(--muted);font-weight:700;font-size:14.5px;font-family:inherit;cursor:pointer;}
   .v4-goal-first{margin-top:12px;min-height:48px;font-size:15px;}
   /* Deudas › herramientas (asesor, archivadas, añadir) y sus hojas: lenguaje de Inicio — tarjeta de 24 px, cabeceras
      de 15/800 con apoyo en gris, cifras en serif y UN solo botón primario por vista. Sustituye al borde amarillo y
@@ -3993,8 +3995,8 @@
   #mc-load .mcl-name{position:relative;font-family:'Fraunces',Georgia,serif;font-size:27px;font-weight:560;letter-spacing:-.3px;color:var(--brand-word,#E8EEEC);
     opacity:0;}
   #mc-load .mcl-name.lista{opacity:1;animation:mclpop .42s cubic-bezier(.32,.72,0,1) backwards;}
-  /* `--brand-word` es casi blanco y el tema claro no lo redefine: sobre su fondo el nombre no se
-     leía (cazado en la captura del 11/10). Ahí va con el color de texto del propio tema. */
+  /* En claro el nombre va con el color de texto del propio tema: el casi blanco de la marca no se
+     leía sobre su fondo (cazado en la captura del 11/10). */
   html[data-theme="light"] #mc-load .mcl-name{color:var(--text);}
   /* SIN BARRA DE CARGA (2026-07-26). Había una barra indeterminada debajo del nombre; fuera, por
      petición desde el móvil: «quitar lo de la barra de carga al abrir la app, el resto de apps no
@@ -4048,8 +4050,6 @@ html:has(.aely-help-back) .askback{z-index:12001;}
 .aely-help-phrase{font-size:15px;font-weight:550;letter-spacing:-.1px;line-height:1.4;margin:4px 0 0;text-decoration:none !important;}
 .aely-help-steps{margin:8px 0 0;padding-left:22px;display:grid;gap:5px;line-height:1.35;}
 .aely-help-cta{width:auto !important;align-self:flex-start;margin-top:10px;padding:8px 12px !important;font-size:13.5px !important;font-weight:650 !important;}
-/* «Pregúntame» en Ajustes: el mismo «?» redondo de Inicio, al lado del buscador y ya con 44 px. */
-.aely-help-entry-set{width:44px;height:44px;flex:0 0 auto;border-radius:50%;border:1px solid var(--line);background:var(--sur);color:var(--text);font:550 19px/1 var(--serif,Georgia,serif);padding:0;cursor:pointer;}
 .aely-help-head-actions{display:flex;align-items:center;gap:8px;}
 .aely-help-entry-mini{position:relative;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--sur);color:var(--ink);font:550 18px/1 var(--serif,Georgia,serif);padding:0;}
 /* El dibujo sigue en 36 px; el dedo necesita 44 (auditoría 15/11). -5 y no -4: el inset cuenta desde

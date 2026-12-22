@@ -153,14 +153,15 @@ test("Perfil: «Nombre del titular» y sin «@usuario»", async ({ page }) => {
   await expect(page.locator(".askback .ts-title")).toHaveText("Nombre del titular");
 });
 
-test("Inicio: el ojo está en la cabecera y esconde todas las cifras, también la grande", async ({ page }) => {
+test("Inicio: tocar el total esconde todas las cifras, también la grande, y sin ojo en la cabecera", async ({ page }) => {
   await abre(page);
   const ini = page.locator(".page-scroll-host .v4-inicio").first();
-  const ojo = ini.locator(".v4-inicio-head [data-testid=ojo-importes]");
-  await expect(ojo).toHaveAttribute("aria-pressed", "false");
+  const total = ini.locator(".v4-hero-amt");
+  await expect(ini.getByTestId("ojo-importes")).toHaveCount(0);
+  await expect(total).toHaveAttribute("aria-label", /\d\s€\. Ocultar importes$/);
   await expect(ini).toContainText(/\d\s€/);
-  await ojo.click();
-  await expect(ojo).toHaveAttribute("aria-pressed", "true");
+  await total.click();
+  await expect(total).toHaveAttribute("aria-label", "Enseñar importes");
   // Ninguna cifra con «€» a la vista: ni el patrimonio (con su contador), ni el ciclo, ni las filas.
   await expect.poll(() => ini.evaluate((el) => (el.innerText.match(/\d[\d.,]*\s?€/g) || []))).toEqual([]);
   // Plan ya no lleva ojo (24/11) pero respeta el ajuste: sin icono y con las cifras escondidas.

@@ -146,15 +146,15 @@ test("Inicio › Tus metas: sin ritmo no se pinta la previsión", async ({ page 
 for (const [w, h] of ANCHOS) for (const letra of ["small", "huge"]) {
   test.describe(`Ajustes ${w} ${letra}`, () => {
     test.use({ viewport: { width: w, height: h }, hasTouch: true });
-    test(`Ajustes: iconos de trazo, buscador con «?», sin subtítulos y nada cortado — ${w} ${letra}`, async ({ page }) => {
+    test(`Ajustes: iconos de trazo, buscador con el ojo, sin subtítulos y nada cortado — ${w} ${letra}`, async ({ page }) => {
       await abre(page, { settings: { textSize: letra } });
       const aj = await abreAjustes(page);
       const buscador = aj.locator(".set-search-in");
       await expect(buscador).toHaveAttribute("placeholder", "Buscar en ajustes…");
       await expect(aj.locator(".set-search-ic")).toHaveCount(1);
-      const ayuda = aj.locator(".aely-help-entry-set");
-      await expect(ayuda).toHaveAttribute("aria-label", "Pregúntame");
-      const caja = await ayuda.boundingBox();
+      const ojo = aj.getByTestId("ojo-importes");
+      await expect(ojo).toHaveAttribute("aria-label", "Ocultar importes");
+      const caja = await ojo.boundingBox();
       const zoom = await page.evaluate(() => parseFloat(getComputedStyle(document.body).zoom) || 1);
       expect(caja.width / zoom).toBeGreaterThanOrEqual(43.5);
       expect(caja.height / zoom).toBeGreaterThanOrEqual(43.5);

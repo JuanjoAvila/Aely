@@ -23,7 +23,7 @@ const enCache = (page, f) => page.evaluate(async (f) => {
 }, f);
 async function esperaPrecache(page) {
   await page.waitForFunction(() => !!(navigator.serviceWorker && navigator.serviceWorker.controller), null, { timeout: 30_000 });
-  for (const f of ["compartir-datos.js", "conversor.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
+  for (const f of ["compartir-datos.js", "conversor.js", "import-banco.js"]) await expect.poll(() => enCache(page, f), { timeout: 30_000 }).toBeGreaterThan(0);
 }
 const filaCompartir = async (page) => {
   const fila = page.locator(".set-row", { hasText: "Compartir cartera" }).first();
@@ -76,4 +76,46 @@ test("sin red y sin el fichero en caché: avisa, la app sigue, y con red abre si
   await expect(page.locator('[data-sheet="compartir-datos"]')).toBeVisible({ timeout: 10_000 });
   expect(await page.locator('script[src="compartir-datos.js"]').count()).toBe(1);
   expect(errores.filter((m) => /already been declared|CompartirDatos/.test(m))).toEqual([]);
+});
+
+/* recorte-312 (22/12/2026): importar el histórico del banco también va aparte (public/import-banco.js). Su
+   pantalla la cubren `hist-pagos-mensuales` y `bancos-historico-filtro`; aquí, abrirla sin red y sin copia. */
+const abrirImportaciones = async (page) => {
+  await page.getByRole("button", { name: /Importaciones/i }).click();
+  return page.locator("button.set-row").filter({ hasText: /Importar histórico/i });
+};
+
+test("el histórico del banco no va en el index y, tras una primera carga, abre sin red", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await esperaPrecache(page);
+  expect(await page.evaluate(() => [typeof BankHistoryImport, typeof histClassifyCandidates]), "no se carga hasta abrirlo").toEqual(["undefined", "undefined"]);
+  await context.setOffline(true);
+  await (await abrirImportaciones(page)).click();
+  await expect(page.locator(".hist-import")).toBeVisible({ timeout: 10_000 });
+  await page.evaluate(() => history.back());
+  await expect(page.locator(".hist-import")).toHaveCount(0, { timeout: 10_000 });
+  await expect(page.locator(".set-card").first()).toBeVisible();
+  expect(errores).toEqual([]);
+});
+
+test("el histórico del banco: si el fichero no llega avisa y cierra, y con red abre sin cargarlo dos veces", async ({ page, context }) => {
+  const errores = [];
+  page.on("pageerror", (e) => errores.push(e.message));
+  await abrirAjustes(page);
+  await esperaPrecache(page);
+  await page.evaluate(async () => { for (const k of await caches.keys()) await (await caches.open(k)).delete("./import-banco.js"); });
+  expect(await enCache(page, "import-banco.js")).toBe(0);
+  await context.setOffline(true);
+  const fila = await abrirImportaciones(page);
+  await fila.click();
+  await expect(page.locator(".toast")).toHaveText(await page.evaluate(() => t("err_offline")));
+  await expect(page.locator(".hist-import")).toHaveCount(0);
+  await expect(fila, "Ajustes sigue abierto y la fila se puede volver a tocar").toBeVisible();
+  await context.setOffline(false);
+  await fila.click();
+  await expect(page.locator(".hist-import")).toBeVisible({ timeout: 10_000 });
+  expect(await page.locator('script[src="import-banco.js"]').count()).toBe(1);
+  expect(errores.filter((m) => /already been declared|BankHistoryImport|hist[A-Z]/.test(m))).toEqual([]);
 });

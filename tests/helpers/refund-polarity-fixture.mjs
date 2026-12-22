@@ -5,7 +5,8 @@ import {transformSync} from 'esbuild';
 import {createLogicSandbox} from '../../scripts/load-pure-logic.mjs';
 const root=new URL('../../',import.meta.url),read=p=>fs.readFileSync(new URL(p,root),'utf8');
 const names=fs.readdirSync(new URL('src/modules/',root)).filter(n=>n.endsWith('.js')).sort();
-export const clientSource=names.map(n=>read('src/modules/'+n)).join('\n');
+// El historico del banco va aparte (recorte-312). Delante: el corte de abajo tira lo que sigue a ErrorBoundary.
+export const clientSource=read('src/lazy/import-banco.js')+'\n'+names.map(n=>read('src/modules/'+n)).join('\n');
 export const serverSource=read('supabase/functions/_shared/presupuesto.ts');
 export function fixture(raw=clientSource,ts=serverSource){
 const source=raw.slice(0,raw.search(/\nclass ErrorBoundary\b/));

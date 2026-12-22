@@ -254,6 +254,28 @@ Deudas, mes de Madrid: `deudas-mes-madrid.test.mjs` (12 contratos Node, en el ru
 
 Deudas: `deudas-alargar-plazo.test.mjs` está en el runner Node; `deudas-alargar-plazo.spec.mjs` está en el mapa de `09-tab-debts-goals.js`. Cubre elección explícita, guardado, datos conservados y tres idiomas. [Casos y límites](briefs/deudas-alargar-plazo-20261019.md).
 
+## Saldos que faltan y total en negativo (4.26.312, 23/12/2026)
+
+Una cuenta conectada cuyo banco nunca ha dado su saldo no vale 0 €: su cifra es «—» y se dice qué banco falta.
+
+- `tests/saldos-sin-leer.test.mjs` (Node) ejecuta el motor real: qué apunte de `obSinSaldo` sigue valiendo, qué se lleva quitar el banco, y que el total, la gráfica, el hogar y el widget no cuentan ese hueco.
+- `e2e/total-explicado.spec.mjs` (412 px, y 320 con letra grande): en negativo, «Cuentas X − deudas Y» cuadra al céntimo con el total; el enlace del piso o el coche no vuelve con «No tengo»; si falta un saldo no se compara con el mes pasado; tapado, no sale ninguna cifra.
+- `e2e/patrimonio-otros-sitios.spec.mjs`: los demás sitios que enseñan un saldo. Cartera, hogar, la imagen de compartir, «Pregúntame», «¿Te llega?» de Plan, su portada en modo sencillo, el banco al añadir un recibo y la ficha de la cuenta.
+- `tests/gastado-paridad.test.mjs`: lo gastado es la misma cifra en Gastos, Inicio y Plan, también con dinero que vuelve, en otro banco y con la nómina retrasada.
+
+Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectura (`balSaldo`, `bankIban`, `bankUid`, `balanceAt`, `saldoLeidoAt`). Con una sola de ellas es una cuenta leída con el saldo viejo, que sí cuenta.
+
+## Tapar los importes: el ojo de Ajustes y el total de Inicio (22/12/2026)
+
+`e2e/importes-tapados.spec.mjs` abre Inicio y Ajustes a 360 px (y a 320 con «Enorme») con datos inventados. Fija que:
+
+- Tocar el total tapa y enseña los importes sin que se mueva ninguna fila de la tarjeta, tampoco cuando el total o la diferencia ocupan dos renglones y los puntos solo uno.
+- El nombre del total para el lector dice la cifra a la vista y no la dice tapada; el aviso «Toca para verlos» sale en es/en/ca.
+- El total tiene 44 px de dedo con la letra pequeña y se maneja con teclado; el dedo sobre la gráfica ni tapa ni enseña.
+- Lo tapado sigue tapado al recargar, y una cuenta vacía solo tiene ojo en Ajustes si ya estaba tapada.
+
+`ajustes-puertas` comprueba el ojo de Ajustes y que «Pregúntame» ya solo está en Inicio. Al escribir toques: Chrome se come el que llega justo después de arrastrar, así que la prueba de la gráfica lo cuenta para no pasar en falso.
+
 ## Las pruebas del panel beta salen solas (12/12/2026)
 
 Desde la 4.26.268 (29/11) todas las notas nacieron con `tandas:[]` («sin tanda nueva») y el panel beta se quedó vacío veinte versiones. Ahora `betaNotes` (`scripts/beta-revisions.mjs`, lo que ensambla el build) da a toda nota ≥ 4.26.268 con `tandas:[]` una tanda automática `pruebas-<versión>` con sus propios puntos numerados («1. Comprueba: …», es/en/ca). Sin alcance en `beta-sources.json`: se retira por versión al llegar a producción. Una tanda escrita a mano (pasos BIEN/MAL y alcance) sigue mandando. Si una nota de verdad no tiene nada que probar, o se retira su última tanda aprobada, lleva `sinPruebas:"motivo"`; si no, volvería como automática. Para un guion BIEN/MAL sin escribir alcance, la nota lleva `pruebas` (es/en/ca, sin numerar): esos pasos sustituyen a los `items`, que son lo que lee la familia en Novedades (desde la 4.26.295). Lo vigila `tests/beta-pruebas-cada-beta.test.mjs` (en `steps`): rojo si la versión de `VERSION` o cualquier nota desde la 268 sale sin pruebas.
@@ -1905,7 +1927,7 @@ CPU1, un worker y cero reintentos; no sustituye CI general ni aceptación móvil
 Pruebas dirigidas sin red ni proyecto vivo:
 
 ```sh
-deno test --cached-only --no-lock --no-prompt --fail-fast --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_TOKEN,INGEST_USER_ID --config=supabase/functions/ingest/native-identity.deno.json --import-map=supabase/functions/ingest/native-identity.imports.json supabase/functions/ingest/native-identity.test.ts
+deno test --cached-only --no-lock --no-prompt --fail-fast --allow-env=SUPABASE_URL,SUPABASE_SERVICE_ROLE_KEY,INGEST_NATIVE_TWINS --config=supabase/functions/ingest/native-identity.deno.json --import-map=supabase/functions/ingest/native-identity.imports.json supabase/functions/ingest/native-identity.test.ts
 node tests/ingest-native-slots.test.mjs
 ```
 

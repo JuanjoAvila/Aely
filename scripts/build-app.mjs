@@ -95,6 +95,10 @@ console.log(`  · public/compartir-datos.js (${(compartirDatos.length / 1024).to
 const conversor = fs.readFileSync(path.join(root, "src", "lazy", "conversor.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "conversor.js"), conversor);
 console.log(`  · public/conversor.js (${(conversor.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Importar el histórico del banco (recorte-312): se pide al abrirlo desde Ajustes (BankHistoryImport, 10-app-components). */
+const importBanco = fs.readFileSync(path.join(root, "src", "lazy", "import-banco.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "import-banco.js"), importBanco);
+console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 
 let shell = fs.readFileSync(path.join(root, "src", "shell.html"), "utf8");
 const MARK = "<!--MC_APP_SCRIPT-->";

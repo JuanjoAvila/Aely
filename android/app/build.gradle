@@ -1,7 +1,8 @@
 apply plugin: 'com.android.application'
 
 // URL de ingest (con su token) desde local.properties — NUNCA al repo (es público).
-// Clave: MICARTERA_INGEST_URL=https://<proyecto>.supabase.co/functions/v1/ingest?token=<INGEST_TOKEN>
+// Clave: MICARTERA_INGEST_URL=https://<proyecto>.supabase.co/functions/v1/ingest?token=<tu clave de ingest_tokens>
+// Opcional: solo la usa la APK .debug mientras la app no le haya pasado su URL al lector.
 def localProps = new Properties()
 def localPropsFile = rootProject.file('local.properties')
 if (localPropsFile.exists()) {
