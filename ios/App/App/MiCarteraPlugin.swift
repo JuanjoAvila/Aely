@@ -1,8 +1,21 @@
 import Capacitor
 import LocalAuthentication
 import UIKit
+#if FUVY_PRUEBA
+import WebKit
+#endif
 
 final class FuvyViewController: CAPBridgeViewController {
+    #if FUVY_PRUEBA
+    private let prueba120 = Prueba120()
+
+    override func webViewConfiguration(for instanceConfiguration: InstanceConfiguration) -> WKWebViewConfiguration {
+        let configuracion = super.webViewConfiguration(for: instanceConfiguration)
+        prueba120.preparar(configuracion)
+        return configuracion
+    }
+    #endif
+
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         // Capacitor puede instalar su propio router después de didFinishLaunching.
@@ -13,6 +26,9 @@ final class FuvyViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(plugin)
         PendingGoto.plugin = plugin
         bridge?.registerPluginInstance(AelyHapticsPlugin())
+        #if FUVY_PRUEBA
+        if let webView = webView { prueba120.instalar(en: webView) }
+        #endif
     }
 }
 

@@ -1,0 +1,143 @@
+name: iOS prueba 120 Hz (arranque en simulador)
+
+# Arranca la app de prueba de 120 Hz en un iPad simulado antes de instalarla en uno real. Comprueba
+# que abre y que el límite de 60 se apaga y se vuelve a poner; NO que llegue a 120: el simulador va a 60.
+# Fichero aparte de ios-build.yml para poder tocarlo sin gastar sus tres máquinas Mac.
+on:
+  push:
+    branches: ['ios/prueba-316']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-prueba120-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  humo:
+    if: github.ref == 'refs/heads/ios/prueba-316'
+    runs-on: macos-26
+    timeout-minutes: 40
+    steps:
+      # Historia completa: `build-app` lee fuentes históricas de beta por su commit.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Generar www/
+        run: |
+          npm run build
+          node scripts/build-www.mjs
+
+      - name: cap sync ios
+        run: npx -y -p @capacitor/cli@6.2.1 cap sync ios
+
+      # El estado se lee desde la página, que es como se leerá en el iPad, y así el Swift probado es
+      # el mismo del .ipa. Capacitor saca la consola por stdout; en Release solo si se le pide.
+      # Se repite porque la primera línea puede perderse si nadie escucha aún.
+      - name: Que la página cuente su estado (solo en este runner)
+        run: |
+          python3 - ios/App/App/public/index.html ios/App/App/capacitor.config.json <<'PY'
+          import json, sys
+          pagina, config = sys.argv[1:]
+          html = open(pagina, encoding="utf-8").read()
+          assert html.count("</body>") == 1, "index.html sin un </body> unico"
+          sonda = '<script>setInterval(function(){console.log("HUMO120 "+JSON.stringify(window.FUVY_PRUEBA||null));},2000);</script>'
+          open(pagina, "w", encoding="utf-8").write(html.replace("</body>", sonda + "</body>"))
+          datos = json.load(open(config, encoding="utf-8"))
+          datos["loggingBehavior"] = "production"
+          json.dump(datos, open(config, "w", encoding="utf-8"))
+          PY
+
+      # Release y no Debug: es lo que lleva el .ipa, y en Debug el proyecto no lee FUVY_CONDICIONES.
+      - name: xcodebuild de PRUEBA 120 Hz (iphonesimulator, Release, sin firma)
+        run: |
+          set -o pipefail
+          xcodebuild -version
+          xcodebuild -workspace ios/App/App.xcworkspace -scheme App -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath ios/App/build/DerivedData \
+            MARKETING_VERSION="$(cat VERSION)" FUVY_CONDICIONES=FUVY_PRUEBA \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build > xcodebuild.log 2>&1 || { grep -E 'error:|BUILD FAILED' xcodebuild.log | head -n 40; exit 1; }
+          tail -n 20 xcodebuild.log
+          grep -qaF fuvyPruebaLimite60 ios/App/build/DerivedData/Build/Products/Release-iphonesimulator/App.app/App
+
+      - name: Arrancar de fábrica, sin límite y con límite
+        run: |
+          set -euo pipefail
+          APP=ios/App/build/DerivedData/Build/Products/Release-iphonesimulator/App.app
+          ID=com.micartera.app
+          # Los iPad del iOS con el que se ha compilado: uno más nuevo que el Xcode puede no arrancar.
+          SDK=$(xcrun --sdk iphonesimulator --show-sdk-version)
+          IPADS=$(xcrun simctl list devices available | awk -v rt="-- iOS $SDK --" '/^-- /{dentro=($0==rt)} dentro && /^ +iPad/')
+          [ -n "$IPADS" ] || IPADS=$(xcrun simctl list devices available | grep -E '^ +iPad')
+          LINEA=$(echo "$IPADS" | tail -n 1)
+          echo "iOS $SDK · simulador:$LINEA"
+          UDID=$(echo "$LINEA" | grep -oE '[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}')
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "$APP"
+          mkdir -p humo
+          FALLO=0
+
+          pid_app() { xcrun simctl spawn "$UDID" launchctl list | awk -v id="UIKitApplication:$ID" 'index($3,id)==1 && $1 ~ /^[0-9]+$/ {print $1; exit}'; }
+
+          elegir() {
+            xcrun simctl spawn "$UDID" defaults write "$ID" fuvyPruebaLimite60 -bool "$1"
+            # Según el iOS, lo de arriba cae fuera del contenedor de la app, que es donde ella lee.
+            DATOS=$(xcrun simctl get_app_container "$UDID" "$ID" data)
+            xcrun simctl spawn "$UDID" defaults write "$DATOS/Library/Preferences/$ID" fuvyPruebaLimite60 -bool "$1"
+          }
+
+          # caso <nombre> <limite60 esperado> <aplicado esperado>
+          caso() {
+            local log="humo/$1.log" json="" pid1="" pid2="" i
+            echo "--- $1"
+            xcrun simctl launch --console-pty "$UDID" "$ID" > "$log" 2>&1 < /dev/null &
+            sleep 5
+            pid1=$(pid_app || true)
+            sleep 20
+            # Un simulador recién encendido puede tardar más en cargar la página.
+            for i in $(seq 1 30); do
+              json=$(tr -d '\r' < "$log" | sed -n 's/.*HUMO120 \({.*}\).*/\1/p' | tail -n 1)
+              [ -z "$json" ] || break
+              sleep 2
+            done
+            xcrun simctl io "$UDID" screenshot "humo/$1.png" || FALLO=1
+            pid2=$(pid_app || true)
+            echo "proceso: ${pid1:-ninguno} -> ${pid2:-ninguno}"
+            echo "estado: ${json:-no leído}"
+            if [ -z "$pid1" ] || [ "$pid1" != "$pid2" ]; then echo "::error::$1: la app no sigue viva"; FALLO=1; fi
+            node -e '
+              const [json,limite60,aplicado]=process.argv.slice(1);
+              const e=JSON.parse(json||"null");
+              if(!e || e.limite60!==(limite60==="true") || e.aplicado!==(aplicado==="true") || e.error!==null) process.exit(1);
+            ' "$json" "$2" "$3" || { echo "::error::$1: se esperaba limite60=$2 aplicado=$3 error=null"; tail -n 30 "$log"; FALLO=1; }
+            xcrun simctl terminate "$UDID" "$ID" || true
+            sleep 3
+          }
+
+          caso a-de-fabrica true false
+          elegir false
+          caso b-sin-limite false true
+          elegir true
+          caso c-con-limite true false
+          exit $FALLO
+
+      # También si falla: el log y la captura son la pista.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ !cancelled() }}
+        with:
+          name: fuvy-prueba-120-humo
+          path: humo/
+          retention-days: 7
+          if-no-files-found: warn
