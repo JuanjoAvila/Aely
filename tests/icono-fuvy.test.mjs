@@ -87,11 +87,14 @@ function revisa(lee, viejos = VIEJOS) {
 
   // Las dos capas de la ardilla que salta en la carga: sin una de ellas, o sin red y sin copia, sale la plana.
   for (const f of ["ardilla-cuerpo", "ardilla-cola"]) {
-    const b = lee(`public/${f}.webp`);
-    exige(b, `falta public/${f}.webp`);
-    exige(!b || b.length <= 8192, `public/${f}.webp pesa ${b && b.length} bytes y el tope son 8192`);
     exige(shell.includes(`src="${f}.webp"`), `shell.html no pide ${f}.webp con ruta relativa: la beta vive en una subcarpeta`);
-    exige(sw.includes(`"./${f}.webp"`), `sw.js no guarda ${f}.webp para abrir sin conexión`);
+    // La oscura, para el tema claro: la pide el guion del salto componiendo su nombre, y si falta sale la plana.
+    for (const n of [f, f + "-oscura"]) {
+      const b = lee(`public/${n}.webp`);
+      exige(b, `falta public/${n}.webp`);
+      exige(!b || b.length <= 8192, `public/${n}.webp pesa ${b && b.length} bytes y el tope son 8192`);
+      exige(sw.includes(`"./${n}.webp"`), `sw.js no guarda ${n}.webp para abrir sin conexión`);
+    }
   }
 
   // Android: las tres capas, los dos clásicos (Android 7) y el de los avisos, en las cinco densidades.
@@ -155,7 +158,10 @@ for (const [nombre, lee, re, viejos] of [
   ["falta una capa de la carga", con("public/ardilla-cola.webp", null), /falta public\/ardilla-cola/],
   ["una capa de la carga engorda", con("public/ardilla-cuerpo.webp", Buffer.alloc(8193)), /ardilla-cuerpo\.webp pesa 8193/],
   ["una capa se pide desde la raíz del dominio", cambia("src/shell.html", 'src="ardilla-cola.webp"', 'src="/ardilla-cola.webp"'), /shell\.html no pide ardilla-cola/],
-  ["una capa no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cuerpo.webp", ', ""), /sw\.js no guarda ardilla-cuerpo/],
+  ["una capa no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cuerpo.webp", ', ""), /sw\.js no guarda ardilla-cuerpo\.webp/],
+  ["falta una capa oscura", con("public/ardilla-cola-oscura.webp", null), /falta public\/ardilla-cola-oscura/],
+  ["una capa oscura engorda", con("public/ardilla-cuerpo-oscura.webp", Buffer.alloc(8193)), /ardilla-cuerpo-oscura\.webp pesa 8193/],
+  ["una capa oscura no se guarda sin conexión", cambia("public/sw.js", '"./ardilla-cola-oscura.webp", ', ""), /sw\.js no guarda ardilla-cola-oscura/],
 ]) {
   assert.ok(revisa(lee, viejos).some((x) => re.test(x)), `el mutante «${nombre}» pasa sin que nadie lo vea`);
   console.log(`  \u2713 mutante cazado: ${nombre}`);
