@@ -81,7 +81,7 @@ function transport(){
   const cloud=vm.runInContext("(function(sb){const statePushCache=new Map();return {"+["async session(","async pullState(","async pushState("].map(t=>block(core,t)).join(",")+"};})",c)(sb);
   const deps={cloudMergeKey:{current:Symbol("merge")},obAbsorbedWriteBlocked:{current:false},cloudPullRef:{current:null},cloudPushPendingRef:{current:false},cloudReadRef:{current:{owner,ready:true}},cloud,stateRef,cloudUpdatedAtRef,pullOkRef,sessionRef,uid:owner,useCallback:f=>f,setStateRaw:f=>{state=f(state);stateRef.current=state;},
    reconcileGemelosAutomaticos:x=>x,syncCloudExpenses:()=>Promise.resolve(),showToast:()=>{},mcBootReady:()=>{},t:x=>x,navigator:{onLine:true},
-   seedFlows:x=>x,fixMovInvasion:x=>x,fixRevoDupes:x=>x,fixInvAuto:x=>x,fixInvSold:x=>x,reconcileTR:x=>x,reconcileEarlyIncomeAnchors:x=>x,reservaMensualAlDia:()=>Promise.resolve()};
+   seedFlows:x=>x,fixMovInvasion:x=>x,fixRevoDupes:x=>x,fixInvAuto:x=>x,fixInvSold:x=>x,reconcileTR:x=>x,cierraMesEnCaliente:x=>x,reconcileEarlyIncomeAnchors:x=>x,reservaMensualAlDia:()=>Promise.resolve()};
   const applyState=deps.setStateRaw;deps.setStateRaw=f=>{applyState(f);commitCloudFixture(app,c,deps,state);};
   const start=app.indexOf("const set=useCallback((updater,edited=true)=>"),end=app.indexOf("},[]);",start)+"},[]);".length;
   const ef=app.indexOf("// Empuja el estado a la nube (debounced)"),a=app.indexOf("tmr=setTimeout(function(){",ef)+"tmr=setTimeout(function(){".length,b=app.indexOf("}, 1200);",a);

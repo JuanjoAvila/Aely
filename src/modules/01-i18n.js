@@ -230,11 +230,11 @@ const LANG = {
     v4_ob_c1s:"Cuentas, deudas, metas e inversiones.",
     v4_ob_c2t:"Se apunta solo",
     v4_ob_c2s:"Pagas y el aviso se apunta solo.",
-    v4_ob_c2s_banco:"Con cuenta, conecta tu banco.",
+    v4_ob_c2s_banco:"Toca + o conecta el banco cuando tengas cuenta.",
     v4_ob_c3t:"Para decidir",
     v4_ob_c3s:"Saber si puedes gastarte algo.",
     v4_ob_title2:"Apunta tus gastos",
-    v4_ob_sub2:"Toca + en Gastos y listo.",
+    v4_ob_sub2:"Toca + en Gastos. Del banco, solo con cuenta y banco conectado.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Café",
     v4_ob_start:"Empezar con {x} €/mes",
     v4_set_profile_sync:"sincronizado ✓", v4_set_profile_local:"en este dispositivo",
@@ -578,11 +578,11 @@ const LANG = {
     v4_ob_c1s:"Accounts, debts, goals and investments.",
     v4_ob_c2t:"It logs itself",
     v4_ob_c2s:"You pay and the alert logs itself.",
-    v4_ob_c2s_banco:"With an account, link your bank.",
+    v4_ob_c2s_banco:"Tap +, or link your bank once you're signed in.",
     v4_ob_c3t:"To decide with",
     v4_ob_c3s:"Know if you can afford it.",
     v4_ob_title2:"Log your spending",
-    v4_ob_sub2:"Tap + on Expenses and you're done.",
+    v4_ob_sub2:"Tap + on Expenses. From your bank, only when you're signed in and linked.",
     v4_ob_demo1:"Groceries", v4_ob_demo2:"Coffee",
     v4_ob_start:"Start with {x} €/month",
     v4_set_profile_sync:"synced ✓", v4_set_profile_local:"on this device",
@@ -915,11 +915,11 @@ const LANG = {
     v4_ob_c1s:"Comptes, deutes, metes i inversions.",
     v4_ob_c2t:"S'apunta sol",
     v4_ob_c2s:"Pagues i l'avís s'apunta sol.",
-    v4_ob_c2s_banco:"Amb compte, connecta el banc.",
+    v4_ob_c2s_banco:"Toca + o connecta el banc quan tinguis compte.",
     v4_ob_c3t:"Per decidir",
     v4_ob_c3s:"Saber si t'ho pots gastar.",
     v4_ob_title2:"Apunta les teves despeses",
-    v4_ob_sub2:"Toca + a Despeses i llestos.",
+    v4_ob_sub2:"Toca + a Despeses. Del banc, només amb compte i banc connectat.",
     v4_ob_demo1:"Mercadona", v4_ob_demo2:"Cafè",
     v4_ob_start:"Comença amb {x} €/mes",
     v4_set_profile_sync:"sincronitzat ✓", v4_set_profile_local:"en aquest dispositiu",
@@ -3733,7 +3733,7 @@ function accInject(a){ if(!a) return 0; return a.inject!=null ? a.inject : (a.id
      TR ya avisó de lo real (FIN-01, 9/9).
    `viejo`: el cierre de antes de la 240 (`cierreConReglaVieja`), que restaba también el posible
    repetido. Solo cambia el gastado: su redondeo ya se estimaba sin él. */
-function gastoDelCierre(s, acc, key, ay, am, viejo){
+function gastoDelCierre(s, acc, key, viejo){
   const delMes=(s.expenses||[]).filter(e=> mkOf(parseDate(e.date))===key);
   const monthExp=delMes.filter(e=> expenseCountsCash(e, s));
   const resta=viejo ? delMes.filter(e=> !cargoDeRecibo(e, s) && recompensaDe(e)!=="saveback") : monthExp;
@@ -3741,7 +3741,7 @@ function gastoDelCierre(s, acc, key, ay, am, viejo){
   // El sobre de efectivo, sus propias compras aunque no esté entre los bancos de gasto (`gastoDelSobre`, como al pintar).
   porBanco.efectivo=gastoDelSobre(delMes, s);
   const obFed=(s.expenses||[]).some(function(e){ return e.source==="ob" && e.ent===acc.ent && !cargoDeRecibo(e, s); });
-  const rec=obFed?{ru:0,sb:0}:recompensasEstimadas(s, acc, monthExp, +new Date(ay, am, 1), true);
+  const rec=obFed?{ru:0,sb:0}:recompensasEstimadas(s, acc, monthExp, +new Date(key+"-01T00:00"), true);
   return {spent:spent, porBanco:porBanco, obFed:obFed, ru:rec.ru, sb:rec.sb};
 }
 /* ¿Cierra esta cuenta con la regla de antes de la 240 (el posible repetido también resta)? (P2-B de la
@@ -3760,8 +3760,8 @@ function gastoDelCierre(s, acc, key, ay, am, viejo){
 function compraDeRecompensa(inv, eur, fx){
   const cInv = inv.cur==="USD" ? eur/(fx||1) : eur;              // a la moneda de la inversión
   const precio = (inv.shares>0 && inv.value>0) ? inv.value/inv.shares : 0;
-  return { cInv:cInv, precio:precio, shares:precio ? +(inv.shares + cInv/precio).toFixed(6) : inv.shares,
-    value:+((inv.value||0)+cInv).toFixed(2), cost:+((inv.cost||0)+cInv).toFixed(2) };
+  return { cInv:cInv, precio:precio, queda:{ shares:precio ? +(inv.shares + cInv/precio).toFixed(6) : inv.shares,
+    value:+((inv.value||0)+cInv).toFixed(2), cost:+((inv.cost||0)+cInv).toFixed(2) } };
 }
 function cierreConReglaVieja(acc){
   return !!acc && acc.balSaldo!=null && !anclaConReglas(acc);
@@ -3774,34 +3774,40 @@ function reconcileTR(s){
   // cierre se hace con las reglas de esta versión. Las demás siguen sin ella (ronda 240).
   const conMarca=s.accounts.filter(function(a){ return anclaConReglas(a); });
   /* Lo cobrado antes de su día que ya traía la lectura de la marca (`cobrosLeidosDelMes`, 07; H3 de la 237),
-     calculado ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
-     (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto). Solo para el mes de esa
-     lectura; los demás meses que se cierren de golpe no lo llevan. */
-  const devuelto=new Map();
-  conMarca.forEach(function(a){
-    const t=new Date(Date.parse(a.anclaReglas.t));
-    if(llevaNetoDeBanco(s.accounts, a)&&isFinite(t)) devuelto.set(a, {mk:mk(t.getFullYear(),t.getMonth()), eur:cobrosLeidosDelMes(s, a.ent, t.getFullYear(), t.getMonth()+1, null)});
-  });
-  const devueltoEn=function(a,key){ const d=devuelto.get(a); return d&&d.mk===key ? d.eur : 0; };
-  /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`, como `devuelto`.
+     con los saldos de ANTES de cerrar: la marca solo vale con el `value` con que se puso y el cierre lo va mutando
+     (a la cuenta «ambos» se le suma antes la inyección y se le resta el gasto): se mira en una copia de las
+     cuentas como llegaron. Solo para el mes de esa lectura; los demás meses que se cierren de golpe no lo llevan. */
+  const leido=Object.assign({}, s, {accounts:s.accounts.map(function(a){ return Object.assign({}, a); })});
+  /* Con qué regla cierra la diaria (`cierreConReglaVieja`), decidido ANTES de mutar `value`.
      Solo el mes de su última lectura, la que dejó el repetido dentro del `value` (si no se sabe cuándo
      fue, el primero que se cierra). Los demás no tienen ancla y se pintaron, en cualquier cliente, sin
      restarlo. */
-  const viejoPrimero=cierreConReglaVieja(acc), leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
-  const mesViejo=leidaEn>0 ? mkOf(new Date(leidaEn)) : null;
+  const leidaEn=saldoLeidoDelBanco(s, acc.ent, acc);
   const now=new Date();
   const cmKey=mkOf(now);
   /* Un estado sin `_netoUnaCuenta` se ancló con la regla vieja: cierra sus meses también con ella
      (el neto en cada cuenta) y `migraNetoUnaCuenta`, que corre justo después, lo pasa a la nueva
      sin mover lo que se pinta. Si no, el primer arranque tras cambiar de mes saltaba. */
-  const cargaNeto=function(a){ return !s._netoUnaCuenta || llevaNetoDeBanco(s.accounts, a); };
-  let anchor=s.trAnchor || cmKey;
-  let [ay,am]=anchor.split("-").map(Number); am=am-1;
-  let guard=0;
-  while(mk(ay,am) < cmKey && guard<120){
-    const key=mk(ay,am);
-    const viejo=viejoPrimero&&(mesViejo ? mesViejo===key : guard===0);
-    const cierre=gastoDelCierre(s, acc, key, ay, am, viejo);
+  const neto=function(a){
+    const lleva=llevaNetoDeBanco(s.accounts, a);
+    return lleva||!s._netoUnaCuenta ? monthNetForAccount(s, a.ent, ay, am, null) + (lleva ? cobrosLeidosDelMes(leido, a.ent, ay, am, null) : 0) : 0;
+  };
+  const anchor=s.trAnchor || cmKey, mesViejo=cierreConReglaVieja(acc)&&(leidaEn>0 ? mkOf(new Date(leidaEn)) : anchor);
+  let key=anchor, ay, am, guard=0;
+  // Lo que entra a la inversión destino al cerrar (recompensas y aporte del mes) compra participaciones.
+  const compra=function(id,eur){
+    const inv=(s.investments||[]).find(function(i){ return i.id===id; }), r=inv&&compraDeRecompensa(inv, eur, s.fx);
+    if(r) Object.assign(inv, r.queda);
+    return r;
+  };
+  while(key < cmKey && guard<120){
+    [ay,am]=key.split("-").map(Number);
+    /* Una cuenta leída del banco en un mes POSTERIOR al que se cierra ya lleva ese mes en su `value`: la ancló un
+       cliente que aún no cierra en caliente, y cerrarlo encima lo restaba dos veces (22/12/2026). La hora la dice
+       la marca de anclaje; la de Trade Republic, que lee el móvil, no la lleva: es `saldoLeidoAt`. */
+    const yaCerradas=conMarca.filter(function(a){ return mkOf(new Date(Date.parse(a.anclaReglas.t||a.saldoLeidoAt)||0))>key; }).map(function(a){ return [a, a.value]; });
+    const viejo=mesViejo===key;
+    const cierre=gastoDelCierre(s, acc, key, viejo);
     acc.value = acc.value + accInject(acc) - cierre.spent;          // mes cerrado: + inyección de nómina − gasto
     /* Qué meses cerró con la regla nueva, para que «son distintos» / «es el mismo» sobre un posible
        repetido de ese mes sepan si el cierre lo restó (`saldoTrasResolverRepetido`, 00). Un mes sin
@@ -3809,66 +3815,48 @@ function reconcileTR(s){
        Los últimos 12: más atrás nadie resuelve repetidos. */
     if(!viejo){
       const m=Object.assign({}, acc.cierreReglas||{}); m[key]=ANCLA_REGLAS;
-      const ks=Object.keys(m).sort(); ks.slice(0, Math.max(0, ks.length-12)).forEach(function(k){ delete m[k]; });
+      Object.keys(m).sort().slice(0,-12).forEach(function(k){ delete m[k]; });
       acc.cierreReglas=m;
     }
     // rol "ambos" (una cuenta para todo): además arrastra su neto de fijos/nómina/puntuales del mes
     // Solo si es la que carga el neto de su banco (`cuentaDelNetoDeBanco`): es la misma que lo
     // pinta durante el mes, y con dos cuentas del banco cada una lo arrastraba entero (ronda 238).
-    // Con lo cobrado antes de su día que ya traía la última lectura (`devuelto`, arriba; H3 de la 237): el
+    // Con lo cobrado antes de su día que ya traía la última lectura (`leido`, arriba; H3 de la 237): el
     // neto cerrado lo resta y ese saldo ya lo llevaba. Solo la que carga el neto, como al pintar.
-    if(accRole(acc)==="ambos" && cargaNeto(acc)) acc.value = +(acc.value + monthNetForAccount(s, acc.ent, ay, am+1, null) + devueltoEn(acc, key)).toFixed(2);
+    if(accRole(acc)==="ambos") acc.value = +(acc.value + neto(acc)).toFixed(2);
     // Round-up & Saveback (#19): al cerrar el mes, el round-up sale del efectivo y se abona
     // (junto al saveback, dinero gratis) a la inversión destino comprando participaciones.
-    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`).
-    if(!cierre.obFed){
-      const ru = cierre.ru, sb = cierre.sb;
+    // Solo sin movimientos reales del banco (`gastoDelCierre`, `obFed`) ni una lectura posterior al mes.
+    if(!cierre.obFed && !yaCerradas.some(function(x){ return x[0]===acc; })){
+      const ru = cierre.ru, contrib = ru + cierre.sb;                // total que entra a la inversión (€)
       if(ru>0) acc.value = +(acc.value - ru).toFixed(2);             // el round-up abandona el efectivo
-      const contrib = ru + sb;                                       // total que entra a la inversión (€)
       /* Lo estimado en ESTE cierre, por tipo (revisión 236, P2-E): si el primer aviso real de TR llega
          después con el dinero de este mismo mes, `aplicarRecompensasTR` lo deshace con estas cifras
          exactas y lo paga el aviso, en vez de contarlo dos veces. */
-      const est = { ym:key, at:+now };
-      if(ru>0) est.roundup = { eur:ru, inv:null, c:0, sh:0 };
-      if(sb>0) est.saveback = { eur:sb, inv:null, c:0, sh:0 };
-      if(contrib>0 && acc.rewardInv){
-        const inv = s.investments && s.investments.find(function(i){ return i.id===acc.rewardInv; });
-        if(inv){
-          const r = compraDeRecompensa(inv, contrib, s.fx), cInv = r.cInv, precio = r.precio;
-          inv.shares = r.shares; inv.value = r.value; inv.cost = r.cost;
-          ["roundup","saveback"].forEach(function(k){ const x=est[k]; if(!x) return; x.inv=inv.id; x.c=+(cInv*x.eur/contrib).toFixed(6); x.sh=precio?+(x.c/precio).toFixed(6):0; });
-        }
-        s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
-      }
+      const est = { ym:key, at:+now }, dest = contrib>0 && acc.rewardInv, r = dest && compra(dest, contrib);
+      Object.entries({roundup:ru, saveback:cierre.sb}).forEach(function(x){
+        const c=r ? +(r.cInv*x[1]/contrib).toFixed(6) : 0;
+        if(x[1]>0) est[x[0]]={ eur:x[1], inv:r?dest:null, c:c, sh:r&&r.precio ? +(c/r.precio).toFixed(6) : 0 };
+      });
+      if(dest) s.trRewardsTotal = +(((s.trRewardsTotal||0)+contrib)).toFixed(2);   // acumulado histórico (€)
       if(est.roundup || est.saveback) acc.trCierreEstimado = est; else delete acc.trCierreEstimado;
       // Aporte periódico a inversión (plan de ahorro, p.ej. 50€/mes al FTSE): sale del efectivo y
       // compra participaciones en su destino (por defecto el mismo del round-up).
       const mi = acc.monthlyInvest||0;
-      if(mi>0){
-        const dest = acc.monthlyInvestTo || acc.rewardInv;
-        const inv2 = s.investments && s.investments.find(function(i){ return i.id===dest; });
-        if(inv2){
-          acc.value = +(acc.value - mi).toFixed(2);
-          const cInv2 = inv2.cur==="USD" ? mi/(s.fx||1) : mi;
-          if(inv2.shares>0 && inv2.value>0) inv2.shares = +(inv2.shares + cInv2/(inv2.value/inv2.shares)).toFixed(6);
-          inv2.value = +((inv2.value||0)+cInv2).toFixed(2);
-          inv2.cost  = +((inv2.cost||0)+cInv2).toFixed(2);
-        }
-      }
+      if(mi>0 && compra(acc.monthlyInvestTo || acc.rewardInv, mi)) acc.value = +(acc.value - mi).toFixed(2);
     }
     // Interés del efectivo (TR lo abona el día 1 del mes siguiente = justo al cerrar):
     // estimación % anual / 12 sobre el saldo de cierre. Sin esto el saldo derivaba unos €/mes.
     if(acc.interestApr>0) acc.value = +(acc.value + acc.value*acc.interestApr/1200).toFixed(2);
     // los importes manuales de round-up/saveback eran de ESTE mes que se cierra → ya aplicados, se limpian
-    if(acc.roundupManual!=null) delete acc.roundupManual;
-    if(acc.savebackManual!=null) delete acc.savebackManual;
+    delete acc.roundupManual; delete acc.savebackManual;
     // Demás bancos (Sabadell, etc.): arrastran su neto del mes cerrado (ingresos − fijos − cuotas − puntuales − transfers)
     const sobre=sobreDelGasto(s.accounts);
     s.accounts.forEach(function(a2){
       if(a2.spendFrom) return;
       // El neto lo arrastra la misma cuenta que lo pinta durante el mes (ronda 238).
-      // Y lo cobrado antes de su día que ya traía la lectura (`devuelto`, arriba; H3 de la 237).
-      let v=(a2.value||0) + (cargaNeto(a2) ? monthNetForAccount(s, a2.ent, ay, am+1, null) + devueltoEn(a2, key) : 0);
+      // Y lo cobrado antes de su día que ya traía la lectura (`leido`, arriba; H3 de la 237).
+      let v=(a2.value||0) + neto(a2);
       // El sobre de efectivo SÍ arrastra sus propias compras al cerrar: durante el mes
       // `saldoCuentaMostrada` ya se las resta, y sin esto el saldo del sobre rebotaba hacia
       // arriba el día 1. Los demás bancos NO restan gastos a propósito (00-core, saldo mostrado:
@@ -3877,13 +3865,52 @@ function reconcileTR(s){
       if(a2===sobre) v -= (cierre.porBanco["efectivo"]||0);
       a2.value = +v.toFixed(2);
     });
-    am++; if(am>11){am=0;ay++;}
+    yaCerradas.forEach(function(x){ x[0].value=x[1]; });
+    key=mkOf(new Date(ay, am, 1));
     guard++;
   }
   // Se mutan en su sitio (como `value` arriba): la marca sigue al `value` cerrado.
-  if(guard) conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
   s.trAnchor=cmKey;
-  return s;
+  if(!guard) return s;
+  conMarca.forEach(function(a){ a.anclaReglas=selloAncla(a.value, a.anclaReglas.t); });
+  // Lo restado se apunta para el gasto que llegue tarde (`gastoTardio`); como mucho, de los tres últimos meses.
+  [acc,sobreDelGasto(s.accounts)].forEach(function(a){ if(a) a.cierreGasto={d:Math.max((a.cierreGasto||{d:+new Date(anchor+"-01T00:00")}).d,+new Date(now.getFullYear(),now.getMonth()-3,1))}; });
+  return gastoTardio(s,s);
+}
+/* EL MES TAMBIÉN SE CIERRA CON LA APP ABIERTA (22/12/2026). `reconcileTR` solo corría al arrancar en
+   frío y al bajar de la nube. Con la app viva el día 1, el saldo pintado ya restaba solo el mes nuevo
+   sobre un `value` del viejo: subía de golpe lo gastado el mes anterior. Y si ahí se leía el banco, el
+   `value` quedaba anclado al mes nuevo con `trAnchor` en el viejo, y el siguiente arranque lo cerraba
+   otra vez: bajaba lo mismo. `set` (11) pasa por aquí antes de cada cambio, así que nadie ancla sobre
+   un mes sin cerrar. Copia lo que el cierre muta: el estado de React no se toca en el sitio. */
+function cierraMesEnCaliente(s,antes){
+  if(!s||!s.accounts) return s;
+  if(antes) s=gastoTardio(s,antes);
+  // Sin cuenta de gasto diario `reconcileTR` no cierra ni mueve `trAnchor`: la copia saldría nueva en cada `set`.
+  if(!(s.trAnchor<mkOf(new Date()))||!s.accounts.find(a=>a.spendFrom)) return s;
+  return reconcileTR(Object.assign({},s,goalSyncCopy({accounts:s.accounts,investments:s.investments})));
+}
+/* LO QUE LOS MESES CERRADOS YA RESTARON, APUNTADO EN LA CUENTA (22/12/2026). Un gasto del mes viejo que llega
+   con el mes cerrado no se restaba nunca. `cierreGasto` nace al cerrar y dice cuánto se restó (`e`), desde
+   cuándo (`d`: el día siguiente a la última lectura del banco, que ya traía lo anterior) y qué saldo quedó (`v`).
+   Va en la fila: cambiar el nombre, reiniciar o subirla no lo pierde, y repetir la cuenta da lo mismo. */
+function gastoCerrado(s,a,de,gastos){
+  const ms=gastosMs(gastos), h=+new Date(s.trAnchor+"-01T00:00"), l=gastos.filter(function(e,i){ return ms[i]>=de&&ms[i]<h; });
+  return +(isEfectivoEnt(a)?gastoDelSobre(l,s):gastoDelMesPorBanco(l.filter(e=> expenseCountsCash(e, s)), a.ent)[a.ent]||0).toFixed(2);
+}
+/* Solo mueve el saldo si sigue siendo el que dejó el cierre: con otra lectura, otro saldo tecleado o un cliente
+   anterior que lo haya tocado, se apunta de nuevo y ya. Con la fila de este móvil se compara contra sus gastos
+   de antes, con los recibos de ahora: borrar un recibo no es un gasto que llega. Contra sí mismo, solo apunta. */
+function gastoTardio(s,antes){
+  const accounts=s.accounts.map(function(a){
+    const g=a&&a.cierreGasto;
+    if(!g) return a;
+    const de=Math.max(g.d,new Date(saldoLeidoDelBanco(s,a.ent,a)).setHours(24,0,0,0)), e=gastoCerrado(s,a,de,s.expenses);
+    let v=a.value;
+    if(de===g.d&&v===g.v) v=+(v-e+(antes.accounts.some(function(x){ return x&&x.cierreGasto===g; })?gastoCerrado(s,a,de,antes.expenses):g.e)).toFixed(2);
+    return Object.assign(conValor(a,v),{cierreGasto:{d:de,v:v,e:e}});
+  });
+  return goalSyncEqual(accounts,s.accounts)?s:Object.assign({},s,{accounts:accounts});
 }
 
 const uid=()=> Math.random().toString(36).slice(2,10);

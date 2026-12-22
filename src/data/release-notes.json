@@ -1,37 +1,5 @@
 [
  {
-  "v": "4.26.320",
-  "d": "2026-12-22",
-  "t": {
-   "es": "La bienvenida cabe en móviles estrechos",
-   "en": "The welcome screens fit narrow phones",
-   "ca": "La benvinguda cap en mòbils estrets"
-  },
-  "items": {
-   "es": [
-    "Los textos de la bienvenida ya caben enteros en los móviles de pantalla estrecha."
-   ],
-   "en": [
-    "The welcome texts now fit in full on phones with a narrow screen."
-   ],
-   "ca": [
-    "Els textos de la benvinguda ja caben sencers als mòbils de pantalla estreta."
-   ]
-  },
-  "tandas": [],
-  "pruebas": {
-   "es": [
-    "En un móvil estrecho y sin datos, pasa las tarjetas de la bienvenida. BIEN: cada texto se lee entero y en su sitio. MAL: alguno se corta o se monta con otro."
-   ],
-   "en": [
-    "On a narrow phone with no data, go through the welcome cards. RIGHT: every text can be read in full and in place. WRONG: any of them is cut off or overlaps another."
-   ],
-   "ca": [
-    "En un mòbil estret i sense dades, passa les targetes de la benvinguda. BÉ: cada text es llegeix sencer i al seu lloc. MALAMENT: algun es talla o se superposa a un altre."
-   ]
-  }
- },
- {
   "v": "4.26.319",
   "d": "2026-12-22",
   "t": {
