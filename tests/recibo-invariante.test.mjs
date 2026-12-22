@@ -148,7 +148,10 @@ function cifras(c,s,y,m,d){
   const hoy=s.accounts.map(a=>+c.monthNetForAccount(s,a.ent,y,m,d).toFixed(2)), cerrado=s.accounts.map(a=>+c.monthNetForAccount(s,a.ent,y,m,null).toFixed(2));
   // `nomina` (26/10/2026) no existe en la referencia: es lo que el mes natural aparta del ingreso, no
   // otra cifra del recibo. Las que sí comparten se siguen comparando todas.
-  const numeros={}; Object.keys(st).sort().forEach(k=>{ if(typeof st[k]==="number"&&k!=="nomina"&&CAMPOS_GASTADO.indexOf(k)<0) numeros[k]=+st[k].toFixed(2); });
+  // `apartado` y `despensa` (22/12/2026) tampoco: parten en dos lo que antes era un solo neto (`reserved`, que sí se
+  // compara). Aquí nadie aparta ni usa la despensa, así que valen 0; con otra cosa, un recibo estaría creando dinero.
+  if(c===cand.c) assert.deepEqual([st.apartado,st.despensa].map(x=>+x.toFixed(2)),[0,0],"apartado y despensa, a cero");
+  const numeros={}; Object.keys(st).sort().forEach(k=>{ if(typeof st[k]==="number"&&k!=="nomina"&&k!=="apartado"&&k!=="despensa"&&CAMPOS_GASTADO.indexOf(k)<0) numeros[k]=+st[k].toFixed(2); });
   return {presupuesto:numeros,pintado,base:s.accounts.map(a=>a.value),previsto:pintado.map((x,k)=>+(x+cerrado[k]-hoy[k]).toFixed(2))};
 }
 /* Quinta excepción (ronda 240 saldos, P3 de la revisión de la 237; la cuarta es la de recibos): el POSIBLE REPETIDO. Al pintar no resta
