@@ -39226,6 +39226,7 @@ function BetaReviewPanel({onClose, showToast}){
   // y con varias cosas en vuelo eso obliga a esperar a la más lenta para subir la más rápida.
   const [sent,setSent]=useState(function(){ return betaSavedVerdicts(pack); });
   // Lo aprobado ocupa solo su cabecera; abrirlo para consultar nunca cambia el veredicto.
+  // Va por huella: el id cambia al llegar la versión de producción, y la tanda abierta se replegaba sola.
   const [expanded,setExpanded]=useState({});
   /* UNO A UNO DENTRO DE LA TANDA (petición suya 2026-09-10, y no era una petición de estilo:
      «si estoy haciendo pruebas en 1, no quiero tener que bajar hasta abajo del todo para dar la
@@ -39499,11 +39500,11 @@ function BetaReviewPanel({onClose, showToast}){
          aprueban se encogen, las que se rechazan también se deberían poder encoger». Tenía razón
          y el motivo es el mismo en los dos casos: una tanda ya juzgada solo estorba entre las que
          le faltan por probar. Se sigue pudiendo abrir para repasar lo que escribió. */
-      const open=expanded[g.id]!==undefined ? expanded[g.id] : !v;
+      const open=expanded[g.huella]!==undefined ? expanded[g.huella] : !v;
       return React.createElement("div",{key:g.id,className:"beta-tanda","data-beta-historical":g.referenciaHistorica?"true":undefined},
         React.createElement("button",{type:"button",className:"beta-tanda-h beta-tanda-toggle",
           "aria-expanded":open,"aria-controls":"beta-body-"+g.id,
-          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.id]:!open}); }); }},
+          onClick:function(){ setExpanded(function(p){ return Object.assign({},p,{[g.huella]:!open}); }); }},
           React.createElement("span",{className:"beta-tanda-t"}, g.t||t("beta_group")),
           React.createElement("span",{className:"beta-tanda-n"+(v==="approved"?" ok":v==="rejected"?" ko":"")},
             v==="approved" ? "✅ aprobada" : v==="rejected" ? "⛔ rechazada" : g.referenciaHistorica?t("beta_historical_no_verdict"):(c.ok+c.ko+c.na)+"/"+g.idx.length),
