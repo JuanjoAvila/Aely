@@ -214,7 +214,7 @@ test("Recibos explica la cuota cobrada y Ahorro sin aportación enseña lo inver
    sumaba en el Plan y en Gastos no. Las dos mitades caen en meses distintos: la pareja se busca en todo el histórico. */
 test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", async ({ page }) => {
   const banco = (id, ent, f, amount, merchant, category) => ({ id, ent, date: f + "T10:00:00.000Z", amount, merchant, obName: merchant, category, source: "ob", status: "BOOK" });
-  await abrePlan(page, base({ budget: 0, fixed: [], debts: [], goals: [], aportaciones: [],
+  await abrePlan(page, base({ budget: 0, fixed: [{ id: "r1", name: "Comunidad", amount: 95, freq: "mes", day: 28, account: "cx" }], debts: [], goals: [], aportaciones: [],
     settings: Object.assign({}, settings, { reservaRules: [], gTotalMode: "net", expenseBanks: ["caixabank", "trade_republic"], profile: { fullName: "Marta Vidal Ejemplo" } }),
     accounts: [{ id: "cx", ent: "caixabank", name: "Cuenta", value: 1000, role: "ambos" }, { id: "tr", ent: "trade_republic", name: "Efectivo", value: 900, role: "diario", spendFrom: true }],
     expenses: [banco("n", "caixabank", "2026-09-03", -1500, "NOMINA ACME SL", "ingreso"), banco("g", "caixabank", "2026-09-20", 3.2, "Panaderia Ejemplo", "super"),
@@ -222,7 +222,7 @@ test("★ un traspaso entre tus cuentas no entra en el Plan y casa con Gastos", 
   await page.getByTestId("plan-reparto-chip").click();
   const hoja = page.getByTestId("plan-reparto-hoja");
   await expect(page.getByTestId("plan-reparto-entra")).toContainText(/1\.500,00/);
-  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/1\.496,80/);
+  await expect(page.getByTestId("plan-reparto-cifra")).toContainText(/1\.401,80/);
   await expect(hoja).toContainText(/Traspaso propio · no suma\s*120,00/);
   await hoja.locator(".rpt-sx").click();
   await expect(hoja).toHaveCount(0);
