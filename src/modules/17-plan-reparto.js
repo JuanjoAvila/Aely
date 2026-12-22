@@ -234,12 +234,14 @@ function planReparto(state, o){
   const resD=reservaDeudasPeriodo(state,P);
   /* ---- Metas: lo mayor entre el ritmo previsto y lo ya movido (reservas + gastos con meta) ---- */
   const hecho={};
-  let reservasC=0;
+  let reservasC=0, despensaC=0;
   (state.reservaLog||[]).forEach(function(x){
     const ms=new Date(x&&x.date).getTime();
     if(!isFinite(ms)||ms<P.startMs||ms>=P.gastoEndMs) return;
     const c=repCts(x.amount);
     reservasC+=c;
+    // Lo añadido desde la despensa sube el límite, pero no es dinero de ninguna meta.
+    if(esDespensa(x)){ despensaC-=c; return; }
     const id=x.goalId||"?"; hecho[id]=(hecho[id]||0)+c;
   });
   Object.keys(metaGastos).forEach(function(id){ hecho[id]=(hecho[id]||0)+metaGastos[id]; });
@@ -307,11 +309,105 @@ function planReparto(state, o){
   else if(bud==null) st="nobud";
   return {periodo:P,now:now,st:st,entra:entraC,esperaNomina:esperaNomina,trozos:trozos,total:total,libre:libre,falta:falta,
     siGastasTodo:lim!=null&&contra<lim,sinPresupuesto:bud==null,
-    faltaP:faltaP,rec:recC,deu:deuC,met:metC,aho:ahoC,gas:gasC,gastado:gastado,contra:contra,presupuesto:lim,presupuestoRaw:limRaw,presupuestoBruto:bud,reservasC:reservasC,inversion:inversion,ahoPlan:ahoPlan,bolsas:bolsas,ahoExtra:ahoExtra,
+    faltaP:faltaP,rec:recC,deu:deuC,met:metC,aho:ahoC,gas:gasC,gastado:gastado,contra:contra,presupuesto:lim,presupuestoRaw:limRaw,presupuestoBruto:bud,reservasC:reservasC,despensa:despensaC,inversion:inversion,ahoPlan:ahoPlan,bolsas:bolsas,ahoExtra:ahoExtra,
     previsto:gasQ,libreSiGastas:libre==null?null:libre-gasQ,
     reservaDeudas:resD.total,porDeuda:resD.porDeuda,pasa:pasa,pasaC:pasa?contra-limRaw:0,
     queda:quedaC,qRec:recQ,qDeu:deuQ,qGas:gasQ,qMet:metQ,qAho:ahoQ,saldo:saldoC,hueco:saldoC==null?0:Math.max(0,quedaC-saldoC),
     nRec:nRec,nCuotasPag:nCuotasPag,recPagado:recC-recQ,sinAportacion:!(ahoPlan>0),inversionIds:inversionIds,nDeu:nDeu,nMet:nMet,deudas:deudas,devolucion:devolucion,traspaso:traspaso,otros:otrosDia,quedaPagar:recQ+deuQ};
+}
+
+/* LA DESPENSA (22/12/2026): con el límite agotado, Inicio ofrece meter en el presupuesto lo que de verdad sobra este periodo.
+   Se guarda como un asiento NEGATIVO y sin meta en `reservaLog`, el registro que ya restan del límite la app, el servidor y las
+   versiones anteriores: así suben a la vez Inicio, Gastos, Plan, el mes cerrado, la racha, el widget y los avisos, sin tocar
+   `state.budget`. `despensa` es el inicio del periodo y `n` la vez que se usa en él. La unión entre móviles, en `despensaJunta`. */
+/* Lo que hay guardado, en céntimos, o null si no hay aviso que dar. `libre` ya lleva restado TODO lo gastado, también lo que
+   pasa del límite: se le devuelve ese exceso para no restarlo dos veces. */
+function despensaGuardado(r){
+  if(r.sinPresupuesto||r.libre==null||r.presupuestoRaw<0) return null;
+  return r.contra<r.presupuesto?null:Math.max(0,r.libre+r.contra-r.presupuestoRaw);
+}
+function despensaOferta(state, nowMs){
+  if(!(state&&state.budget>0)||(state.accounts||[]).some(cuentaSinLeer)) return null;
+  const r=planReparto(state,{nowMs:nowMs}), c=despensaGuardado(r);
+  if(!(c>0)) return null;
+  // El aviso sale en la tarjeta de Inicio: si Plan e Inicio no ven lo mismo, no se ofrece dinero.
+  const b=dashboardBudgetStats(state), P=r.periodo;
+  if(b.budget==null||b.periodStart!==P.startMs||!!b.cycle!==!!P.cycle||repCts(b.budget)!==r.presupuesto||repCts(b.against)!==r.contra) return null;
+  const n=(state.reservaLog||[]).reduce(function(a,x){
+    return esDespensa(x)&&despensaDe(x,P)?Math.max(a,x.n||0):a; },0)+1;
+  return {c:c,masC:r.contra-r.presupuesto,n:n,inicio:P.startMs,id:"despensa|"+P.startMs+"|"+n};
+}
+function despensaCuenta(x, P){ const ms=new Date(x.date).getTime(); return ms>=P.startMs&&ms<P.gastoEndMs; }
+// ¿Es de este periodo? Porque resta en él o porque se usó en él y su inicio se ha movido.
+function despensaDe(x, P){ return despensaCuenta(x,P)||!x.cerrada&&despensaMismo(x.despensa,P.startMs); }
+// Lo que metió el toque `o`, en céntimos.
+function despensaMetido(state, o){
+  return (state.reservaLog||[]).reduce(function(a,x){ return esDespensa(x)&&x.n===o.n&&despensaMismo(x.despensa,o.inicio)?a-repCts(x.amount):a; },0);
+}
+/* `o` es la oferta que se veía al tocar, con la hora del toque (`ms`). Se recalcula sobre el estado de ahora: un segundo toque
+   ya no la encuentra, y nunca entra más de lo que decía la franja ni de lo que hay. PURA. */
+function usarDespensa(state, o){
+  const of=despensaOferta(state,o.ms);
+  if(!of||of.n!==o.n||!despensaMismo(of.inicio,o.inicio)) return state;
+  const c=Math.min(of.c,o.c);
+  if(!(c>0)) return state;
+  return Object.assign({},state,{reservaLog:(state.reservaLog||[]).concat([
+    {id:of.id,amount:-c/100,date:new Date(o.ms).toISOString(),despensa:of.inicio,n:of.n}])});
+}
+function deshacerDespensa(state, o){
+  let hay=false;
+  const P=repPeriodo(state,o.ms);
+  const log=(state.reservaLog||[]).map(function(x){
+    // Por el periodo también: otro móvil pudo anotar este mismo toque con otro inicio.
+    if(!esDespensa(x)||!(x.amount<0)||x.n!==o.n||!despensaMismo(x.despensa,o.inicio)&&!despensaCuenta(x,P)) return x;
+    hay=true; return Object.assign({},x,{amount:0});
+  });
+  return hay?Object.assign({},state,{reservaLog:log}):state;
+}
+/* Lo añadido, al día. PURA; sin nada que cambiar devuelve el MISMO estado.
+   · Periodo: si la nómina se adelanta a antes del toque, el asiento caería en el ciclo nuevo; se cierra en el suyo. Si es el
+     mismo ciclo el que empieza unos días más tarde, se trae a su inicio para que siga contando.
+   · Una vez por toque: dos móviles que no conocen las mismas nóminas anotan el mismo toque con inicios distintos. Dentro del
+     periodo manda `n`, y como en `despensaJunta` se queda el importe menor.
+   · Tope: lo añadido no pasa de lo que de verdad sobra, también con más gastado que el límite (un recibo nuevo se lleva su
+     parte). Baja lo justo y no vuelve a subir solo (dos móviles se lo quitarían y pondrían): si vuelve a sobrar, se ofrece
+     otra vez al agotarse. */
+function despensaAlDia(state, nowMs){
+  if(!(state&&state.reservaLog||[]).some(function(x){ return esDespensa(x)&&x.amount<0; })) return state;
+  const P=repPeriodo(state,nowMs);
+  let cambia=false;
+  let log=state.reservaLog.map(function(x){
+    if(!esDespensa(x)||!(x.amount<0)||x.cerrada) return x;
+    const ms=new Date(x.date).getTime(), mismo=despensaMismo(x.despensa,P.startMs);
+    if(mismo?ms>=P.startMs:!(P.startMs>x.despensa&&ms>=P.startMs)) return x;
+    cambia=true;
+    return Object.assign({},x,mismo?{date:new Date(P.startMs).toISOString()}:{date:new Date(P.startMs-1).toISOString(),cerrada:true});
+  });
+  const usos={}, sobran=[];
+  log.forEach(function(x){ if(esDespensa(x)&&despensaDe(x,P)) (usos[x.n]=usos[x.n]||[]).push(x); });
+  Object.keys(usos).forEach(function(n){
+    const g=usos[n], k=g.find(function(x){ return !x.cerrada; })||g[0];
+    if(g.length<2) return;
+    const menor=g.reduce(function(a,x){ return Math.max(a,x.amount); },-Infinity);
+    g.forEach(function(x){ if(x!==k) sobran.push(x); });
+    if(menor!==k.amount) log[log.indexOf(k)]=Object.assign({},k,{amount:menor});
+  });
+  if(sobran.length){ cambia=true; log=log.filter(function(x){ return sobran.indexOf(x)<0; }); }
+  let out=cambia?Object.assign({},state,{reservaLog:log}):state;
+  const r=planReparto(out,{nowMs:nowMs});
+  if(r.libre==null||r.sinPresupuesto||!(r.despensa>0)) return out;
+  // `libre` ya lleva restado lo gastado: con eso de vuelta, es el límite que el dinero respalda.
+  const baja=Math.min(r.despensa,Math.max(0,r.presupuestoRaw-r.libre-r.contra));
+  if(!(baja>0)) return out;
+  let resta=baja;
+  log=out.reservaLog.slice();
+  for(let i=log.length-1;i>=0&&resta>0;i--){
+    const x=log[i];
+    if(!esDespensa(x)||!(x.amount<0)||!despensaCuenta(x,P)) continue;
+    const q=Math.min(resta,repCts(-x.amount)); resta-=q;
+    log[i]=Object.assign({},x,{amount:-(repCts(-x.amount)-q)/100||0});
+  }
+  return Object.assign({},out,{reservaLog:log});
 }
 
 /* MES DE LA ÚLTIMA CUOTA de una deuda (año*12+mes0), o null sin plazo ni saldo. UNA sola fuente: la usan la
