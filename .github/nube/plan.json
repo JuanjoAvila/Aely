@@ -1,0 +1,7 @@
+{
+ "rojos": [],
+ "verdes": [
+  "e2e/avisos.spec.mjs e2e/logs-privacidad.spec.mjs e2e/sin-candados.spec.mjs e2e/csp.spec.mjs",
+  "e2e/compartir-perezoso.spec.mjs e2e/atras-y-bienvenida.spec.mjs e2e/alta-terminos.spec.mjs"
+ ]
+}

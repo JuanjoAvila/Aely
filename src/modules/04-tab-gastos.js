@@ -3650,6 +3650,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
   const [calOpen,setCalOpen]=useState(false);
   const [bankOpen,setBankOpen]=useState(false);
   const [allCatsOpen,setAllCatsOpen]=useState(false);
+  const [avisoOpen,setAvisoOpen]=useState(false);
+  useEffect(function(){ if(!abierto) setAvisoOpen(false); },[abierto]);
   const [adjustOpen,setAdjustOpen]=useState(null);
   // El teclado del importe, plegado hasta que se toca el importe (16/11).
   const [editaImporte,setEditaImporte]=useState(false);
@@ -3914,7 +3916,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
     panelVisto && React.createElement("div",{className:"v4-ficha-fold"+(despliegue.dentro&&adjustOpen?" open":"")},
       React.createElement("div",Object.assign({className:"v4-ficha-fold-in"},adjustOpen?null:{"aria-hidden":"true",inert:""}),panelVisto)),
     exp.notePending&&React.createElement("div",{className:"hint",role:"status","data-testid":"expense-note-pending"},
-      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry")))
+      t("g_note_unconfirmed")," ",React.createElement("button",{type:"button",className:"btn btn-ghost",onClick:function(){saveNote(exp,exp.note);}},t("g_note_retry"))),
+    mcAvisosDe()&&React.createElement("button",{type:"button",className:"btn btn-ghost btn-block","data-testid":"exp-aviso",style:{marginTop:12},onClick:function(){ setAvisoOpen(true); }},t("av_title"))
   );
   const amountChange=auto?function(){ lockedToast(); }:function(updater){
     setEditExp(function(p){ const v=typeof updater==="function"?updater(p.amount):updater; return Object.assign({},p,{amount:v}); });
@@ -3961,7 +3964,8 @@ function ExpenseDetailSheet({exp, editExp, setEditExp, onClose, setCat, setSub, 
       )
     ),document.body);
   return React.createElement(React.Fragment,null,main,
-    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}));
+    React.createElement(ExpenseCategorySheet,{open:allCatsOpen,onClose:function(){ setAllCatsOpen(false); },items:catList,selected:exp.category,onPick:function(id){ setCat(exp,id); }}),
+    avisoOpen&&ReactDOM.createPortal(React.createElement(AvisosPanel,{exp:exp,state:state,showToast:showToast,onClose:function(){ setAvisoOpen(false); }}),document.body));
 }
 
 /* Solo el presupuesto del día a día. El «Ahorro al mes» que vivió aquí (25-30/11/2026) se quitó por orden del dueño

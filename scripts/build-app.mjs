@@ -73,6 +73,9 @@ fs.writeFileSync(pubNotes, notesJson);
 fs.writeFileSync(path.join(root, "public/beta-delivery.json"), JSON.stringify(betaDelivery(allNotes, leerFuente)));
 console.log(`  · public/release-notes.json (${(fs.statSync(pubNotes).size / 1024).toFixed(0)} KB, ${allNotes.length} versiones)`);
 
+/* Avisos ya arreglados (orden 69): [{id, v}], lo lee «Tus avisos» (src/lazy/paneles.js). */
+fs.writeFileSync(path.join(root, "public", "avisos-resueltos.json"), JSON.stringify(JSON.parse(leerFuente("src/data/avisos-resueltos.json"))));
+
 /* A/B idiomas (4.19.103; es desde recorte-lang 12/12): es/en/ca fuera del index → public/i18n/*.json. La fuente sigue
    con los tres; solo se vacía el JS que entra al bundle (si no, el gzip no baja). */
 const i18n = extraerIdiomasDelBundle(js);
@@ -103,6 +106,14 @@ console.log(`  · public/import-banco.js (${(importBanco.length / 1024).toFixed(
 const copias = fs.readFileSync(path.join(root, "src", "lazy", "copias.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "copias.js"), copias);
 console.log(`  · public/copias.js (${(copias.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Actividad, Privacidad y Sugerencias (4.26.319): se piden al abrirlas (PuertaPanel, 10-app-components). */
+const paneles = fs.readFileSync(path.join(root, "src", "lazy", "paneles.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "paneles.js"), paneles);
+console.log(`  · public/paneles.js (${(paneles.length / 1024).toFixed(0)} KB, aparte del bundle)`);
+/* Tour guiado (4.26.319): sale una vez o desde Ajustes (Tour, 02-ui-shared). */
+const tour = fs.readFileSync(path.join(root, "src", "lazy", "tour.js"), "utf8").trimEnd() + "\n";
+fs.writeFileSync(path.join(root, "public", "tour.js"), tour);
+console.log(`  · public/tour.js (${(tour.length / 1024).toFixed(0)} KB, aparte del bundle)`);
 /* La ardilla que se mueve (i312): voltereta de la carga a su botón de Inicio y gestos allí. */
 const ardilla = fs.readFileSync(path.join(root, "src", "lazy", "ardilla.js"), "utf8").trimEnd() + "\n";
 fs.writeFileSync(path.join(root, "public", "ardilla.js"), ardilla);
