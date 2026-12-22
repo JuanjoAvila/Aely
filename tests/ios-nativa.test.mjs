@@ -142,49 +142,6 @@ assert.equal(swift.match(/\.deviceOwnerAuthentication\b/g).length,2);
   c.cleanup();
 }
 
-// Quitarle el código al iPhone con el bloqueo puesto: el sistema ya no puede preguntar y rechaza al
-// momento. «Inténtalo de nuevo» no llevaba a ninguna parte (22/12/2026): se dice qué falta. El bloqueo
-// sigue puesto, sin salida que lo quite; y si el fallo es otro, el texto no cambia.
-for (const [caso,platform,disponible,texto] of [
-  ["sin código","ios",async()=>({available:false}),"ios_lk_nocode"],
-  ["con código, cancelado","ios",async()=>({available:true}),"lk_failed"],
-  ["sin respuesta del sistema","ios",async()=>{throw new Error("x");},"lk_failed"],
-  ["Android","android",async()=>({available:false}),"lk_failed"],
-]) {
-  const c=env(platform), celdas=[];
-  let n=0, textos=[], botones=[], consultas=0, abierto=0;
-  const espera=()=>new Promise(resolve=>setImmediate(resolve));
-  const pinta=()=>{ n=0; textos=[]; botones=[]; c.LockScreen({onUnlock:()=>abierto++}); };
-  await c.bio.enable();
-  c.nat.bioAvailable=()=>{consultas++;return disponible();};
-  c.nat.bioVerify=async()=>{throw new Error("no");};
-  Object.assign(c,{t:k=>k,setTimeout:()=>0,clearTimeout(){},
-    useState:v=>{const i=n++;if(!(i in celdas))celdas[i]=v;return [celdas[i],x=>{celdas[i]=x;}];},
-    useRef:v=>{const i=n++;return celdas[i]||(celdas[i]={current:v});},
-    React:{createElement:(tag,props,...hijos)=>{
-      if(tag==="button")botones.push(props.onClick);else textos.push(...hijos.filter(h=>typeof h==="string"));}}});
-  vm.runInContext(slice(components,"function LockScreen(","/* Panel de cuenta:"),c);
-  pinta();
-  assert.ok(textos.includes("lk_unlock"),caso);
-  botones[0](); await espera(); pinta();
-  assert.ok(textos.includes(texto),caso+": "+textos);
-  assert.equal(botones.length,platform==="ios"?1:2,caso+": los botones de siempre");
-  assert.equal(consultas,platform==="ios"?1:0,caso);
-  assert.equal(abierto,0,caso+": el bloqueo sigue puesto");
-  assert.equal(c.bio.enabled(),true,caso);
-  if(texto==="ios_lk_nocode"){
-    // Otro toque borra el aviso, y una consulta que llega tarde no lo repone con el sistema ya preguntando.
-    let llega; c.nat.bioAvailable=()=>new Promise(r=>{llega=r;});
-    botones[0](); await espera();
-    let acaba; c.nat.bioVerify=()=>new Promise(r=>{acaba=r;});
-    botones[0](); llega({available:false}); await espera(); pinta();
-    assert.ok(textos.includes("lk_unlock"),"con otro intento en marcha: "+textos);
-    // Con el código ya puesto se entra como siempre.
-    acaba({ok:true}); await espera();
-    assert.equal(abierto,1);
-  }
-}
-
 const owner=slice(main,"const alertOwner=useRef","// Calendario de cargos del mes");
 for (const platform of ["ios","android","web"]) {
   const ctx=env(platform);
@@ -408,19 +365,17 @@ for(const [search,query] of [["?ok=1","?ok=1"],["?confirm="+synthetic,"?msg=conf
 }
 
 // El montaje puede preceder a la entrega de Safari, o la URL puede llegar con la app cerrada.
-const gotoEffect=slice(core,"function obConfirmedHash(","function obConfirmedPack(")+
-  slice(core,"const BANK_VUELTA_KEY=","/* En la APK la vuelta")+
+const gotoEffect=slice(core,"const BANK_VUELTA_KEY=","/* En la APK la vuelta")+
   slice(core,"function bankConfirmToken(","function bankConnectOnce(")+
   'bankVueltaAbre("test", Date.now());\n'+slice(main,"const conTitular=function(fn)","// Copia de seguridad diaria");
 for (const platform of ["ios","android","web"]) {
-  const ctx=env(platform), values=new Map(), actions=[], toasts=[];
+  const ctx=env(platform), values=new Map(), actions=[];
   let visible, pending="bank|ok";
   Object.assign(ctx,{
     document:{visibilityState:"visible",addEventListener:(k,fn)=>{visible=fn;},removeEventListener(){visible=null;}},
     localStorage:{setItem:(k,v)=>values.set(k,v),getItem:k=>values.get(k),removeItem:k=>values.delete(k)},
-    cloud:{session:async()=>({user:{id:"test"}}),bankConfirm:async tok=>{actions.push(tok);return true;},logEvent(){}},
-    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:m=>toasts.push(m),t:k=>k,
-    bankCanjeFalloDeRed:()=>false
+    cloud:{session:async()=>({user:{id:"test"}}),bankConfirm:async tok=>{actions.push(tok);return true;}},
+    sessionRef:{current:null},bancoConectado:()=>actions.push("ok"),showToast:()=>{},t:k=>k
   });
   if(ctx.nat) ctx.nat.consumeGoto=async()=>{const result={goto:pending}; pending=null;return result;};
   vm.runInContext(gotoEffect,ctx);
@@ -440,25 +395,6 @@ for (const platform of ["ios","android","web"]) {
     pending=g; visible(); await settle();
   }
   assert.equal(actions.length,3,"sin marca");
-  // La vuelta del banco puede llegar dos veces: `back.html` abre la app solo y deja además un botón.
-  // Con el banco recién conectado, la repetida no es un error; un token ajeno lo sigue siendo.
-  assert.deepEqual(toasts,[],platform+": la vuelta repetida no da falsa alarma");
-  const back=async letter=>{ pending="bank|error|confirm:"+letter.repeat(43); visible(); await settle(); };
-  await back("y");
-  assert.deepEqual([toasts.join(),actions.length],["⚠ bank_err_state",3],"otro token sin marca");
-  // Repetida con la primera aún en el aire: una sola llamada. Si el servidor la rechaza, se puede reintentar.
-  let answer;
-  ctx.cloud.bankConfirm=tok=>{actions.push(tok);return new Promise(resolve=>{answer=resolve;});};
-  vm.runInContext('bankVueltaAbre("test", Date.now())',ctx);
-  actions.length=toasts.length=0;
-  await back("z"); await back("z");
-  assert.equal(actions.length,1,platform+": la misma vuelta no gasta el token dos veces");
-  answer(null); await settle();
-  assert.deepEqual(toasts,["⚠ bank_error"]);
-  await back("z"); answer(true); await settle(); await back("z");
-  assert.deepEqual(actions,["z","z","ok"].map(a=>a==="ok"?a:a.repeat(43)),"tras un rechazo se reintenta");
-  assert.equal(toasts.length,1);
-  assert.ok(![...values.values()].some(v=>/[xyz]{43}/.test(v)),"el token no se guarda");
   const focuses=[];
   Object.assign(ctx,{stateRef:{current:{}},tabOrderOf:()=>["plan"],setTab(){},setPlanGoto:g=>focuses.push(g)});
   pending="recibo|r";

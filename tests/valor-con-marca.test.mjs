@@ -24,6 +24,7 @@ const PERMITIDAS={
   "01-i18n.js|reconcileTR":[6,"muta la cuenta durante el cierre y renueva la marca al final (`conMarca`)"],
   // Lecturas nuevas, no de Open Banking: anclan con la regla de la 240 (`insumosSaldoGasto`).
   "00-core.js|applyTrCash":[1,"puente nativo de TR: ancla y pone la marca sin hora (`selloAncla(v,null)`)"],
+  "06-sync-brokers.js|TRSync":[1,"puente nativo de TR (la tarjeta): ancla y pone la marca sin hora"],
   "00-core.js|manualBalanceWrite":[1,"saldo tecleado: solo cuentas sin IBAN, uid ni `_obKey`, que no llevan marca ni `balSaldo` (cierran con la regla nueva)"],
   // Las restauraciones NO van aquí: reponen un `value` en una cuenta que puede llevar marca y usan `conValor`
   // (`fixedPausa`, `reponerBases`). La lista justificaba la de Plan › Recibos con «la marca vuelve a valer

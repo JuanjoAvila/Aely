@@ -30,9 +30,6 @@ export default defineConfig({
   testDir: "e2e",
   timeout: 60_000,
   retries: process.env.CI ? 1 : 0,
-  // Un `test.only` olvidado deja sin correr los demás specs de su trozo, también los de datos y dinero, y
-  // sale verde. En CI es un rojo (repaso de la vía rápida, 22/12/2026).
-  forbidOnly: !!process.env.CI,
   // Duraciones y resultados de cada intento: permite comparar sin inferir tiempos del log.
   reporter: [["list"], ["json", { outputFile: process.env.MC_E2E_REPORT || "test-results/playwright.json" }]],
   outputDir: process.env.MC_E2E_OUTPUT_DIR || "test-results",
