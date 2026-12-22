@@ -1,0 +1,1 @@
+{"rojos":[],"verdes":["e2e/ardilla-novedades.spec.mjs --repeat-each=4","e2e/splash.spec.mjs --repeat-each=2","e2e/rendimiento.spec.mjs --repeat-each=3","e2e/ardilla-motor.spec.mjs --repeat-each=2"]}
