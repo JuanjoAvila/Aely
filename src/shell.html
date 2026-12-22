@@ -4464,11 +4464,21 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
     window.__mcSplashGone=true;
     try{ window.dispatchEvent(new Event("mc-splash-gone")); }catch(e){}
   }
+  /* Y DE QUE LA ARDILLA SE HA POSADO, o de que no hay voltereta (22/12). En la primera apertura tras actualizar,
+     «Novedades», la respuesta de la nube y lo que la app deja para un hueco caían con ella en el aire: las cifras
+     de Inicio iban a saltos, y si la hoja le tapaba el botón no llegaba ni a volar. `mcAlPosarse` espera a esto. */
+  function posada(){
+    if(window.__mcVuelo===2) return; window.__mcVuelo=2;
+    try{ window.dispatchEvent(new Event("mc-posada")); }catch(e){}
+  }
   function quitar(){
     if(fuera) return; fuera=true;
     document.documentElement.classList.remove("mc-cargando"); // con la cortina aún entera: el cambio de fondo no se ve
-    var l=document.getElementById("mc-load"); if(!l){ avisar(); return; }
+    var l=document.getElementById("mc-load"); if(!l){ avisar(); posada(); return; }
     requestAnimationFrame(function(){ requestAnimationFrame(function(){
+      // El tope, por si no aterriza: 2 s como mucho esperando a que Inicio acabe de entrar, más la voltereta. Se cuenta desde
+      // aquí y no desde antes: con la app en segundo plano no hay fotogramas, y lo que espera no tiene que esperar a que vuelva.
+      window.__mcVuelo=1; setTimeout(posada,3500);
       /* EL LOGO SE VA ANTES QUE LA CORTINA (2026-08-01, cazado en SU vídeo).
          Todo se desvanecía a la vez, y eso deja ~260 ms en los que la cortina —un color plano—
          ya es casi transparente mientras el logo —verde brillante sobre fondo oscuro— se sigue
@@ -4491,35 +4501,50 @@ function(a,b,c){if(!Vd(b))throw Error(m(200));return Wd(null,a,b,!1,c)};Q.unmoun
          movimiento), se va con la palabra, antes que el fondo, como siempre.
          Y eso se pregunta YA, no cuando aterrice: en el iPad pasaba más de medio segundo encima del
          texto de la bienvenida para acabar apagándose. Sin el motor, basta con que esté su botón. */
-      var tapa=l.querySelector(".mcl-tapa"), ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
+      var tapa=l.querySelector(".mcl-tapa"), figura=tapa.firstElementChild, vuela=null, ard=l.mcArd||{cae:0,anims:[]}, falta=ard.anims[0]?ard.cae-(ard.anims[0].currentTime||0):0, motor=window.mcArdilla;
       if(falta>0&&!(motor&&motor.puede?motor.puede():document.querySelector(".ardilla"))) falta=0;
       var fin=function(){ tapa.remove(); document.body.classList.remove("mcl-aire"); };
       var suelta=function(){
         // El motor se la lleva a `body` y apaga él lo que le quedara de rebote y el vaivén.
-        if(window.mcArdilla&&mcArdilla.vuela(tapa.firstElementChild)){ fin(); return; }
+        vuela=!!(window.mcArdilla&&mcArdilla.vuela(figura));
+        if(vuela){ fin(); return; }
         apaga(tapa); setTimeout(function(){ ard.anims.forEach(function(a){ a.cancel(); }); fin(); },130);
       };
       // Con la plana, o si aún no ha salido (sin imágenes o, en el iPhone, sin verse todavía la página), no hay
       // figura que soltar: se va con la palabra.
-      if(/mcl-(espera|plana)/.test(l.className)) tapa.remove();
+      if(/mcl-(espera|plana)/.test(l.className)){ vuela=false; tapa.remove(); }
       else{
         document.body.appendChild(tapa);
         if(falta>0){ document.body.classList.add("mcl-aire"); setTimeout(suelta,falta); } else suelta();
       }
       l.style.pointerEvents="none";
-      setTimeout(function(){
+      /* SE AGACHA SOBRE LA CARGA, como en el vídeo aprobado, y el fondo se abre cuando despega (22/12). Se abría con un
+         reloj de 130 ms: ella aún acababa el rebote y se agachaba ya encima de Inicio. Si está en el suelo, o llega antes
+         de que el fondo empezara a abrirse, se mira en cada fotograma si ya se agacha (sus animaciones son la señal) y
+         los 130 ms van DENTRO de la transición: la lleva el compositor aunque el hilo esté ocupado. Con más aire por
+         delante no se espera, y tocar Inicio no espera nunca. */
+      var desde=performance.now();
+      (function abre(){
+        if((vuela===null?falta<130:vuela&&figura.isConnected&&!figura.getAnimations().length)&&performance.now()-desde<600){ requestAnimationFrame(abre); return; }
         /* Y la cortina se va CRECIENDO un pelín, no solo desvaneciéndose: la app que hay debajo
            entra con sus tarjetas subiendo (`.rise`), y un fondo que solo baja la opacidad se lee
            como un corte. Creciendo parece que te deja pasar. */
-        l.style.transition="opacity .2s ease, transform .2s cubic-bezier(.32,.72,0,1)";
+        l.style.transition="opacity .2s ease .13s, transform .2s cubic-bezier(.32,.72,0,1) .13s";
         l.style.opacity="0";
         l.style.transform="scale(1.04)";
         // El aviso va con la cortina ya en marcha, no al acabar de quitarla: así el contador del
         // patrimonio y el fundido corren a la vez y el número se ve subir desde el primer frame
         // visible. Va AQUÍ y no con el logo: 130 ms antes todavía no hay nadie mirando.
-        avisar();
-        setTimeout(function(){ try{ l.remove(); }catch(e){} },220);
-      },130);
+        var avisada=false, avisa=function(){
+          if(avisada) return; avisada=true; avisar();
+          var ojo=new MutationObserver(mira); ojo.observe(document.body,{childList:true}); mira();
+          function mira(){ if(!figura.isConnected){ ojo.disconnect(); posada(); } }
+        };
+        setTimeout(avisa,130);
+        // Se quita cuando ACABA de irse, no por reloj: con el hilo ocupado el fundido empieza tarde y se cortaba a medias.
+        l.addEventListener("transitionend",function(e){ if(e.target===l){ avisa(); l.remove(); } });
+        setTimeout(function(){ l.remove(); },1200);
+      })();
     }); });
   }
   var t=setInterval(function(){
