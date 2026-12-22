@@ -8,6 +8,11 @@
  * de e2e se mantiene a mano, y si se toca el NÚCLEO (dinero, shell, i18n, el runner) se corre
  * TODO. Promote y `main` no usan esto: ahí la suite entera, siempre.
  *
+ * DESDE EL 22/12/2026 EL PUSH A BETA NO USA ESTE RECORTE (orden de Juanjo: menos de 10 minutos). Con
+ * `--ci`, un push va por la vía rápida (scripts/beta-rapida.mjs: paquete fijo + lista a mano) y a mano
+ * o de noche corre la suite entera. El mapa por carpetas queda para uso local (`--git`, `--files`):
+ * es la ayuda para escribir esa lista. Tocar 01, 02, 00, 08 u 11 ya no es la suite entera en beta.
+ *
  * AGUJERO QUE QUEDA (a propósito, 2026-08-17): el guardián caza un spec HUÉRFANO, no uno
  * MAL COLGADO. Si `gastos-cajones.spec.mjs` se pone bajo `13-hogar.js`, el disco está
  * contento y `beta` sale verde sin haber abierto Gastos. El mapa es a mano porque un
@@ -17,7 +22,7 @@
  * Uso:
  *   node scripts/relevant-tests.mjs --files a.md b.md
  *   node scripts/relevant-tests.mjs --git          (diff HEAD~1, local)
- *   node scripts/relevant-tests.mjs --ci           (push de Actions; escribe GITHUB_OUTPUT + plan.json)
+ *   node scripts/relevant-tests.mjs --ci           (job «plan» de beta.yml; escribe GITHUB_OUTPUT + plan.json)
  *   node scripts/run-tests.mjs --plan relevant-plan.json
  */
 import { spawnSync } from "node:child_process";
@@ -25,6 +30,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { UNIT_SHARDS } from "./unit-shards.mjs";
+import { planRapido, trabajosRapidos } from "./beta-rapida.mjs";
 import { E2E_PERF_SHARDS } from "./e2e-shards.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -1252,9 +1258,10 @@ export { UNIT_SHARDS };
    Pages (scripts/suite-verificada.mjs) solo se saltan su suite si el run verde de ese árbol lo dice. */
 export function planCompleto(plan) {
   return !!plan && plan.build !== false && plan.deno !== false && plan.playwright !== false
-    && plan.e2e === "all" && (plan.steps === "all" || !plan.steps);
+    && !plan.rapida && plan.e2e === "all" && (plan.steps === "all" || !plan.steps);
 }
 export function ciJobs(plan, specsEnDisco) {
+  if (plan.rapida) return trabajosRapidos(plan);
   const steps = plan.steps === "all" || !plan.steps ? "all" : plan.steps;
   const betaSources = steps === "all" || steps.includes("beta-sources");
   const unit = steps === "all" || steps.some((s) => s !== "beta-sources") || plan.deno !== false;
@@ -1280,21 +1287,37 @@ export function filesFromGit(before, sha) {
   return r.stdout.split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
 }
 
+/** Los runs verdes de beta.yml en la rama beta, el más nuevo primero (o solo los de un commit). */
+async function runsVerdes({ repo, token, api = "https://api.github.com", headSha = "" }) {
+  const url = api + "/repos/" + repo + "/actions/workflows/beta.yml/runs?branch=beta&status=success&per_page=50" + (headSha ? "&head_sha=" + headSha : "");
+  // Tres intentos: un tropiezo de la API ya no tiene detrás la suite entera, deja el push sin publicar.
+  const espera = Number(process.env.MC_CI_ESPERA_MS || 5000);
+  for (let i = 1; ; i++) {
+    try {
+      const r = await fetch(url, {
+        headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+        signal: AbortSignal.timeout(20000),
+      });
+      if (!r.ok) throw new Error("API de Actions HTTP " + r.status);
+      return (await r.json()).workflow_runs;
+    } catch (e) {
+      if (i === 3) throw e;
+      await new Promise((ok) => setTimeout(ok, espera * i));
+    }
+  }
+}
+
 /**
  * CON QUÉ SE COMPARA EL PUSH: el último run de beta.yml en verde que sea ancestro de `sha`. Antes era
  * `event.before` (el push anterior), y si ese push había salido rojo el siguiente se saltaba sus e2e,
  * salía verde y publicaba con el rojo tapado (13/12/2026, runs 49108004142 → 49109899805). Ante
- * cualquier duda (API, permisos, un commit que no está en el clon) no hay base y corre la suite entera.
+ * cualquier duda (API, permisos, un commit que no está en el clon) no hay base: el push sale rojo y no
+ * publica (22/12/2026; antes corría la suite entera, que ya solo va de noche o a mano).
  * @returns {Promise<{base: string|null, motivo: string}>}
  */
 export async function baseVerde({ sha, before, repo, token, api = "https://api.github.com" }) {
   try {
-    const r = await fetch(api + "/repos/" + repo + "/actions/workflows/beta.yml/runs?branch=beta&status=success&per_page=50", {
-      headers: { Authorization: "Bearer " + token, Accept: "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
-      signal: AbortSignal.timeout(30000),
-    });
-    if (!r.ok) throw new Error("API de Actions HTTP " + r.status);
-    for (const run of (await r.json()).workflow_runs) {
+    for (const run of await runsVerdes({ repo, token, api })) {
       if (run.conclusion !== "success" || run.head_branch !== "beta") continue;
       const g = spawnSync("git", ["merge-base", "--is-ancestor", run.head_sha, sha], { cwd: root, encoding: "utf8" });
       if (g.status === 1) continue; // beta se reescribió: ese verde no está en esta historia
@@ -1334,10 +1357,11 @@ function printPlan(plan) {
 
 const self = fileURLToPath(import.meta.url);
 const invoked = process.argv[1] ? path.resolve(process.argv[1]) : "";
-if (self.toLowerCase() === invoked.toLowerCase()) {
+if (self.toLowerCase() === invoked.toLowerCase()) await main();
+async function main() {
   const opt = parseArgv(process.argv.slice(2));
   let files = opt.files;
-  let sinDiff = "no hay diff (rama nueva o git falló): suite entera";
+  let plan = null;
   if (opt.ci) {
     const event = process.env.GITHUB_EVENT_NAME || "";
     const before = process.env.GITHUB_EVENT_BEFORE || "";
@@ -1345,17 +1369,30 @@ if (self.toLowerCase() === invoked.toLowerCase()) {
     if (event !== "push") {
       files = null;
     } else {
-      const b = await baseVerde({ sha, before, repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, api: process.env.GITHUB_API_URL });
-      if (b.base) console.log("base: " + b.base.slice(0, 9) + " · " + b.motivo);
-      else sinDiff = "sin base verde (" + b.motivo.replace(/\s+/g, " ") + "): suite entera";
-      files = filesFromGit(b.base, sha);
+      /* LA VÍA RÁPIDA (22/12/2026, orden de Juanjo: a beta en menos de 10 minutos). Las pruebas del push
+         ya no salen de qué ficheros toca (01, 02 u 11 eran la suite entera), sino de la lista que escribe
+         quien sube más el paquete fijo. Si algo no cuadra, rojo y sin publicar. */
+      const gh = { repo: process.env.GITHUB_REPOSITORY, token: process.env.GH_TOKEN, api: process.env.GITHUB_API_URL };
+      try {
+        const b = await baseVerde({ sha, before, ...gh });
+        if (!b.base) throw new Error("sin base verde (" + b.motivo.replace(/\s+/g, " ") + "): no se sabe qué falta por probar. Relanza este run o pasa la suite entera a mano (gh workflow run beta.yml --ref refs/heads/beta)");
+        console.log("base: " + b.base.slice(0, 9) + " · " + b.motivo);
+        const r = await planRapido({ raiz: root, base: b.base, sha, before,
+          esVerde: async (c) => (await runsVerdes({ ...gh, headSha: c })).some((x) => x.head_sha === c && x.head_branch === "beta" && x.conclusion === "success") });
+        r.avisos.forEach((a) => console.log("::warning::" + a));
+        plan = r.plan;
+      } catch (e) {
+        console.log("::error::" + String(e.message || e).replace(/\s+/g, " "));
+        process.exitCode = 1;
+        return;
+      }
     }
   } else if (opt.git && !files.length) {
     files = filesFromGit("HEAD~1");
   }
-  const plan = files ? planFromFiles(files) : full(opt.ci && (process.env.GITHUB_EVENT_NAME || "") !== "push"
+  if (!plan) plan = files ? planFromFiles(files) : full(opt.ci
     ? "workflow_dispatch / no es un push: suite entera"
-    : sinDiff);
+    : "no hay diff (rama nueva o git falló): suite entera");
   printPlan(plan);
   const outPath = path.join(root, opt.write);
   fs.writeFileSync(outPath, JSON.stringify(plan, null, 2));

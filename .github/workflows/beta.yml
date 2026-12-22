@@ -8,7 +8,13 @@ name: Publicar BETA (solo el móvil del dueño)
 # se publica como assets de una Release con la etiqueta fija `beta`, y la app —solo en los móviles
 # con el canal beta activado en Ajustes → Dev → Pruebas— lee los manifiestos de esa release.
 #
-# Uso: push a la rama `beta` (o lanzarlo a mano desde Actions).
+# DOS VÍAS (orden de Juanjo, 22/12/2026):
+#   · push a `beta` = VÍA RÁPIDA, tope 10 minutos: sintaxis y build, las pruebas asociadas que quien
+#     sube escribe en `pruebas-beta/<VERSION>.json` y el paquete fijo de datos y dinero
+#     (scripts/beta-rapida.mjs). Si algo de eso sale rojo, no se publica.
+#   · a mano o de noche (`workflow_dispatch`, scripts/suite-noche.mjs) = la SUITE ENTERA. Es la única
+#     que vale para PROD: el promote y el deploy la exigen (scripts/suite-verificada.mjs), y un push no
+#     se puede hacer pasar por ella (tests/beta-rapida.test.mjs).
 # Para promocionar una beta a producción: mergea esa rama a `main` como siempre.
 
 on:
@@ -47,12 +53,7 @@ jobs:
       - name: Instalar dependencias
         run: npm ci
 
-      # PUBLICAR YA NO ESPERA A LA SUITE (orden suya, 2026-10-11: «¿cómo hemos pasado de 5 min a
-      # 55? recórtalo pero ya; prefiero que salte en beta y tener más cosas ahí más rápido»).
-      # La suite entera con Chromium eran ~50 de los ~55 minutos, y la beta solo la lleva su
-      # móvil: para eso existe el canal. Aquí queda lo mínimo para no servir un bundle que no
-      # arranca; la suite corre EN PARALELO en los jobs de abajo (veredicto en `tests`) y avisa en
-      # rojo, pero no frena. La red de seguridad antes de la familia sigue entera: promote y test.yml de main.
+      # Lo mínimo para no servir un bundle que no arranca, sobre la misma máquina que lo publica.
       - name: Sintaxis del bundle
         run: npm run test:syntax
 
@@ -118,6 +119,18 @@ jobs:
           OTA_SIGNING_KEY: ${{ secrets.OTA_SIGNING_KEY }}   # firma del OTA; sin el secreto no se firma
         run: |
           BETA="${{ steps.num.outputs.beta }}"
+
+          # LA SUITE ENTERA NO PISA UNA BETA MÁS NUEVA (22/12/2026). Tarda ~16 min y la vía rápida menos
+          # de 10: si entra un push mientras corre, su bundle ya es el viejo, tiene otra huella y saldría
+          # con un número MAYOR encima del bueno. Si no se puede leer la punta de beta, tampoco publica.
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            PUNTA=$(git ls-remote origin refs/heads/beta | cut -f1)
+            if [ "$PUNTA" != "$GITHUB_SHA" ]; then
+              echo "publicar=no" >> "$GITHUB_OUTPUT"
+              echo "### Beta NO republicada: la rama ya va por «${PUNTA:-no se pudo leer}»" >> $GITHUB_STEP_SUMMARY
+              exit 0
+            fi
+          fi
 
           # ¿HA CAMBIADO LA APP DE VERDAD? (2026-08-01)
           # Antes se publicaba en CADA push, así que un commit de documentación le subía el número
@@ -210,21 +223,25 @@ jobs:
   # vez. El job `tests` del final sigue existiendo con ese nombre, porque es el que se mira antes
   # de promocionar: solo sale verde si todos los trozos que tocaban salieron verdes.
   #
-  # Cada job tiene su propio grupo de concurrencia: un push nuevo cancela el mismo trozo de la
-  # pasada anterior, que es lo que interesa (el veredicto de la cabeza de beta, no el de un commit
-  # ya superado), sin cancelar nunca la publicación del job `beta` de arriba.
+  # Cada job tiene su propio grupo de concurrencia: un push nuevo cancela el mismo trozo del push
+  # anterior (sus pruebas las arrastra el nuevo, que se compara con el último verde), sin cancelar
+  # nunca la publicación del job `beta` de arriba. El evento va en el grupo para que un push no corte
+  # la suite de la noche a medias, ni ella a un push.
+  #
+  # En un push los trozos se llaman «rapida …»: scripts/suite-verificada.mjs busca «unit (i/N)»,
+  # «beta-sources (i/N)» y «e2e i/N», y así un verde rápido no puede contar como la suite entera.
   #
   # ⚠ Actions deja 20 jobs a la vez en la cuenta: 3 unit + 8 beta-sources + 6 e2e +
   # 2 de rendimiento = 19 (12/12/2026; `beta` espera a `tests` y no cuenta). Un trozo más en cualquier matriz y uno espera en cola a que
   # acabe otro, que es lo que tenía la CI en 22 min. Si subes un número, baja otro.
   plan:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 4
     permissions:
       contents: read
       actions: read       # buscar el último run verde de beta, la base del recorte
     concurrency:
-      group: beta-tests-plan
+      group: beta-tests-plan-${{ github.event_name }}
       cancel-in-progress: true
     outputs:
       plan: ${{ steps.plan.outputs.plan }}
@@ -242,12 +259,10 @@ jobs:
         with:
           node-version: 20
 
-      # Una beta que no arranca no sirve de nada para probar. PERO no hace falta la suite
-      # de 2005 e2e para un commit de documentación: `relevant-tests` recorta por carpetas
-      # (docs → sin Chromium; ingest → Deno; Gastos → sus specs). Si se toca el núcleo
-      # (motor, i18n, shell, el runner) o un workflow, corre TODO. Promote y test.yml
-      # de main NO usan esto — ahí la red de seguridad es la suite entera.
-      # Compara con el último run VERDE, no con el push anterior: si aquel salió rojo, este lo tapaba.
+      # En un push: paquete fijo + las listas de `pruebas-beta/` de todo lo que haya desde el último run
+      # VERDE (no desde el push anterior: si aquel salió rojo o se canceló, este lo tapaba). Sin lista,
+      # con un spec que no existe o sin poder leer ese verde, sale rojo y no se publica.
+      # A mano o de noche: la suite entera. Promote y test.yml de main no usan esto.
       - name: Plan de tests
         id: plan
         env:
@@ -262,7 +277,7 @@ jobs:
       # del job, y en la CI de la 4.26.274 esa lectura falló: nunca reconoció un run verde.
       # ⚠ No cambiar el nombre sin cambiar PASO_PLAN_COMPLETO en suite-verificada.mjs.
       - name: "Plan: suite entera"
-        if: steps.plan.outputs.completo == 'si'
+        if: github.event_name == 'workflow_dispatch' && steps.plan.outputs.completo == 'si'
         run: echo "plan-completo=si"
 
   # Unitarios en trozos (1/12/2026): en una sola máquina eran 27 min y el cuello de la CI. El reparto
@@ -272,15 +287,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.unit == 'true' && needs.plan.outputs.unit_shards != '[]' && needs.plan.outputs.unit_shards != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # La vía rápida tiene tope: un trozo colgado no puede comerse los 10 minutos.
+    timeout-minutes: ${{ github.event_name == 'push' && 7 || 45 }}
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.unit_shards) }}
     concurrency:
-      group: beta-tests-unit-${{ strategy.job-index }}
+      group: beta-tests-unit-${{ github.event_name }}-${{ strategy.job-index }}
       cancel-in-progress: true
-    name: unit (${{ matrix.shard }})
+    name: ${{ github.event_name == 'push' && 'rapida ' || '' }}unit (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -305,15 +321,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.beta_sources != '[]' && needs.plan.outputs.beta_sources != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # La vía rápida tiene tope: un trozo colgado no puede comerse los 10 minutos.
+    timeout-minutes: ${{ github.event_name == 'push' && 7 || 45 }}
     strategy:
       fail-fast: false
       matrix:
         shard: ${{ fromJSON(needs.plan.outputs.beta_sources) }}
     concurrency:
-      group: beta-tests-beta-sources-${{ strategy.job-index }}
+      group: beta-tests-beta-sources-${{ github.event_name }}-${{ strategy.job-index }}
       cancel-in-progress: true
-    name: beta-sources (${{ matrix.shard }})
+    name: ${{ github.event_name == 'push' && 'rapida ' || '' }}beta-sources (${{ matrix.shard }})
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -334,15 +351,16 @@ jobs:
     needs: plan
     if: needs.plan.outputs.e2e != '[]' && needs.plan.outputs.e2e != ''
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    # La vía rápida tiene tope: un trozo colgado no puede comerse los 10 minutos.
+    timeout-minutes: ${{ github.event_name == 'push' && 7 || 45 }}
     strategy:
       fail-fast: false
       matrix:
         include: ${{ fromJSON(needs.plan.outputs.e2e) }}
     concurrency:
-      group: beta-tests-e2e-${{ strategy.job-index }}
+      group: beta-tests-e2e-${{ github.event_name }}-${{ strategy.job-index }}
       cancel-in-progress: true
-    name: ${{ matrix.part }} ${{ matrix.shard }}
+    name: ${{ github.event_name == 'push' && 'rapida ' || '' }}${{ matrix.part }} ${{ matrix.shard }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -383,7 +401,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     concurrency:
-      group: beta-tests-resultado
+      group: beta-tests-resultado-${{ github.event_name }}
       cancel-in-progress: true
     steps:
       - name: Resultado de todos los trozos

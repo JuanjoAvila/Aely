@@ -183,6 +183,7 @@ mi-cartera/
 ├── tests/widget-puente-ciclo.test.mjs # JSON real del puente → plugin → widget con el Java de las APK 52, 53 y 54 a la vez
 ├── tests/                  # Unitarios en Node (lógica, parsers, i18n, seguridad, frescura de doc,
 │                           #  sintaxis de las Edge Functions, despliegue manual de Supabase y presupuesto de rendimiento)
+├── pruebas-beta/           # Una lista por versión con las pruebas que corren antes de publicar en beta (scripts/beta-rapida.mjs)
 ├── supabase/               # Postgres, Auth, Edge Functions
 │   └── functions/ingest/widget.ts · widget.test.ts # Contrato widget v2 separado del mes legado y guardián Deno
 ├── scripts/
