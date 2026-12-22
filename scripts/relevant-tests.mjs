@@ -672,6 +672,10 @@ export const E2E_MAP = [
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
+  // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
+  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/01-i18n.js"].map((file) => ({ file, specs: ["e2e/splash-temas.spec.mjs"] })),
+  // La ardilla vestida de temporada: la temporada se pone en el shell, la cambian Ajustes y la nube, y vuela con el motor.
+  ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/01-i18n.js", "src/modules/10-app-components.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-temporada.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },
