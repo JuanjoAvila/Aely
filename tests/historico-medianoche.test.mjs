@@ -69,3 +69,22 @@ test("el tope de 400 días se mantiene al meter la víspera que faltaba",()=>{
   assert.deepEqual(out.slice(-2),[p(dia(399),7),p(dia(400),400)]);
   assert.ok(out.every((x,i)=>!i||out[i-1].day<x.day));
 });
+
+// El cierre de mes: el móvil que aún va por el mes viejo devolvía `trAnchor` atrás y el otro volvía a cerrarlo.
+const conReloj=(t,fn)=>{ const D=c.Date; c.Date=class extends D{constructor(...a){super(...(a.length?a:[t]));}static now(){return t;}}; try{return fn();}finally{c.Date=D;} };
+const cierra=(s,t)=>plano(conReloj(t,()=>c.reconcileTR(plano(s))));
+const sinCerrar=ancla=>({accounts:[{id:"d",ent:"sabadell",role:"diario",spendFrom:true,value:1000,inject:1500},{id:"r",ent:"bbva",role:"fijos",value:800}],
+  settings:{},trAnchor:ancla,budget:0,fixed:[],debts:[],oneoffs:[],flows:[],goals:[],bankTx:[],deleted:[],investments:[],assets:[],aportaciones:[],obAccounts:[],_dynBalAnchored:true,_netoUnaCuenta:true,
+  expenses:[{id:"e",concept:"Compra inventada",amount:200,cat:"super",bank:"sabadell",date:ancla+"-15"}]});
+for(const [corte,ancla,sig,antes,despues] of [["mes","2026-11","2026-12",new Date(2026,10,30,23,55),new Date(2026,11,1,0,5)],["año","2026-12","2027-01",new Date(2026,11,31,23,55),new Date(2027,0,1,0,5)]])
+  test("cambio de "+corte+": el mes se cierra una sola vez aunque el otro móvil siga en el viejo",()=>{
+    const s0=sinCerrar(ancla),uno=cierra(s0,+despues);
+    assert.equal(uno.trAnchor,sig);
+    assert.notEqual(uno.accounts[0].value,s0.accounts[0].value,"el cierre mueve el saldo: si no, esto no prueba nada");
+    let s=uno;
+    for(let i=0;i<3;i++){ s=cierra(s,+antes); assert.deepEqual(s,uno,"el atrasado no toca nada"); s=cierra(s,+despues); assert.deepEqual(s,uno,"y el adelantado no lo cierra otra vez"); }
+  });
+test("un ancla más de un mes adelantada (reloj mal puesto) sigue volviendo a su sitio",()=>{
+  assert.equal(cierra(sinCerrar("2027-03"),+new Date(2026,11,10)).trAnchor,"2026-12");
+  assert.equal(cierra(sinCerrar("2027-01"),+new Date(2026,10,10)).trAnchor,"2026-11");
+});
