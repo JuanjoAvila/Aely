@@ -653,4 +653,24 @@ for(const platform of ["ios","android","web"]){
   const local=context.local({stringify:()=>1,parse:()=>2},{createPortal:()=>3},{prototype:{hasOwnProperty:()=>4}});
   assert.deepEqual(Array.from(local),[1,2,3,4],"no sustituir referencias locales");
 }
-console.log("ios-nativa · puente, calendario, exportación, banco, plataforma y proyecto OK");
+// La subida a la App Store rechaza el icono normal con alfa: que salte aquí y no el día de publicar.
+{
+  const dir=ios+"Assets.xcassets/AppIcon.appiconset/";
+  // Tipo de color de la cabecera PNG: 0 gris, 2 RGB sin alfa, 6 RGB con alfa.
+  const iconos=[["normal","icono-1024.png",2],["dark","icono-1024-oscuro.png",6],["tinted","icono-1024-tintado.png",0]];
+  const {images}=JSON.parse(read(dir+"Contents.json"));
+  assert.deepEqual(images.map(i=>[i.appearances?.[0].value||"normal",i.filename]),iconos.map(i=>i.slice(0,2)));
+  for(const i of images){
+    assert.deepEqual([i.idiom,i.platform,i.size],["universal","ios","1024x1024"]);
+    if(i.appearances) assert.deepEqual(i.appearances.map(a=>a.appearance),["luminosity"]);
+  }
+  assert.deepEqual(readdirSync(dir).sort(),["Contents.json",...iconos.map(i=>i[1])].sort(),"icono de más o de menos");
+  for(const [,file,color] of iconos){
+    const png=readFileSync(dir+file);
+    assert.equal(png.toString("latin1",1,4),"PNG",file);
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20),png[25]],[1024,1024,color],file);
+    if(color!==6) assert.equal(png.indexOf("tRNS"),-1,file+" con transparencia");
+  }
+  assert.equal(pbx.match(/ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;/g).length,2);
+}
+console.log("ios-nativa · puente, calendario, exportación, banco, plataforma, proyecto e icono OK");
