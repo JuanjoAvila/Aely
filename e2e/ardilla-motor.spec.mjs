@@ -108,6 +108,23 @@ test("a medio rebote y con la cabecera entrando: ni salto al soltarla ni aterriz
   expect(await page.evaluate(() => dobles)).toEqual([]);
 });
 
+/* En el tema claro la de la carga es oscura y la de su botón, blanca (#1185, 22/12). Cambiada de golpe al llegar parpadea. */
+test("en claro sale oscura y llega blanca: se aclara al final, encima de sí misma", async ({ page }) => {
+  await abre(page);
+  const v = await page.evaluate(() => {
+    figura.querySelector(".ard-ojo").classList.add("ard-osc");
+    const piezas = () => [...figura.querySelectorAll("img,.ard-ojo")], suyas = piezas(), r = { va: mcArdilla.vuela(figura) };
+    const blancas = piezas().filter((n) => !suyas.includes(n));
+    r.encima = blancas.map((n) => suyas.indexOf(n.previousElementSibling)); r.ojo = blancas.at(-1).className;
+    r.ven = [0, 490, 550, 599.9].map((ms) => { congela(ms); return [blancas.map(ve), suyas.map(ve)]; });
+    sigue(); return r;
+  });
+  const sin = [0, 0, 0], con = [1, 1, 1], casi = (n) => Array(3).fill(expect.closeTo(n, 2));
+  expect(v).toEqual({ va: true, encima: [0, 1, 2], ojo: "ard-ojo", ven: [[sin, con], [sin, con], [casi(0.5), con], [casi(1), con]] });
+  await expect.poll(() => activas(page)).toBe(0);
+  expect(await page.evaluate(() => [figura.isConnected, document.querySelectorAll(".ard img").length, document.querySelectorAll(".ard-ojo").length])).toEqual([false, 2, 1]);
+});
+
 test("solo transform y opacity, y un giro por pieza", async ({ page }) => {
   await abre(page);
   await page.evaluate(() => { $("#mc-load").remove(); mcArdilla.vuela(figura); });
