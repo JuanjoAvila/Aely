@@ -1121,7 +1121,7 @@
   /* Detrás de la carga, lo que entra en Inicio espera quieto en su primer fotograma, y arranca cuando ella se abre
      (`mcl-abre`, en `quitar()`). Lo mueve el CSS y no React: para que se viera entrar había que volver a montar la
      pantalla, y ese repintado le caía a la ardilla en pleno vuelo (22/12). La cabecera no espera: ahí mide su botón. */
-  #mc-load:not(.mcl-abre)~#root .v4-inicio>.rise:not(.v4-inicio-head),
+  #mc-load:not(.mcl-abre)~#root .v4-inicio>.v4-inicio-col>.rise,
   #mc-load:not(.mcl-abre)~#root .v4-inicio :is(.v4-goal .bar i,.v42-net-reveal,.v42-net-fill,.v42-net-dot,.v42-cycle-draw,.desp-arco){animation-play-state:paused;}
   @keyframes v42-net-line{from{transform:scaleX(0);}to{transform:scaleX(1);}}
   @keyframes v42-net-fill{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
@@ -39976,7 +39976,7 @@ var RELEASE_NOTES_MAX=20;
    lo rellena desde el JSON. NO pegues el histórico entero en este módulo. */
 var RELEASE_NOTES=[];
 var _rnLoad=null;
-var _rnSha="4e2b130b5a8566a8a56af17b56e813a52b3f75ca062b1769665ffb8bea837c2a";
+var _rnSha="e804dd65ee97f026f3317096b5b4a1366967059a42c332b65000a9d5d713bdde";
 function betaNotesVerified(arr){
   // El SW puede contestar con JSON viejo: una petición correcta no acredita esta compilación.
   return crypto.subtle.digest("SHA-256",new TextEncoder().encode(JSON.stringify(arr))).then(function(buf){

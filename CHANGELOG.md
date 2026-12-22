@@ -1,3 +1,17 @@
+## [4.26.317] — 2026-12-22 · Candidata de beta: lo que sobra se puede añadir al presupuesto agotado
+
+- **Por qué**: con el límite agotado, Inicio solo decía que te habías pasado, aunque de lo cobrado quedara dinero sin destino.
+- **La cuenta (`despensaOferta`, `src/lazy/despensa-oferta.js`)**: se ofrece `libre + contra - límite`, en céntimos: `libre` ya lleva restado lo gastado de más. Sin ingreso, con un saldo sin leer o si Plan e Inicio no ven el mismo límite, no hay aviso.
+- **Cómo se guarda**: asiento negativo y sin meta en `reservaLog`, que ya restan del límite la app, el widget, el servidor y las versiones anteriores; `state.budget` no cambia. Deshacer lo deja a 0.
+- **Dos móviles y meses cerrados (`despensaPar`, `despensaJunta`, `despensaAlDia`)**: un toque cuenta una vez y gana el importe menor; dos toques legítimos se suman. Un asiento no sale de su mes al pasar de «Mi ciclo» a mes ni por una nómina adelantada. Lo añadido nunca pasa de lo respaldado; si un recibo llega con el mes ya cerrado, la baja va al mes en curso (`q`).
+- **Sabido**: si un móvil sin red usa la despensa con datos que el otro no tenía, al unirse gana el importe menor y puede bajar el límite de un mes ya cerrado. No crea ni pierde dinero.
+- **Pantalla (`public/despensa.js`)**: la oferta y la animación son un trozo aparte y precacheado, que se pide con el límite agotado; si no llega no se ofrece nada y lo ya añadido sigue contando; el dinero se guarda al tocar, no al acabar. Con movimiento reducido no se mueve nada. El arco de la despensa en el anillo espera a que se abra la carga, como el resto de Inicio.
+- **Pruebas**: `tests/despensa.test.mjs` (26 mutantes) y `e2e/despensa.spec.mjs`. `recibo-invariante` deja fuera de la comparación los dos campos nuevos (`apartado` y `despensa`), y exige que ahí valgan 0.
+- **Copias automáticas (Ajustes)**: su pantalla sale del index a `src/lazy/copias.js` para que esto quepa sin subir el tope. Solo lee y ya necesitaba red; no cambia nada de lo que hace.
+- **Peso**: 2.228.778 B minificado y 627.154 B gzip con el sello .99999 y la reserva de 95 B (quedan 11.734 y 558 B); los topes no se tocan.
+- **Descriptores de beta**: sin actualizar en esta beta; el registro de huellas y la suite entera van en la pasada de la noche.
+- **Nativo**: nada. Solo web, sin APK nueva: sigue la 73 (4.26.314).
+
 ## [4.26.316] — 2026-12-22 · Candidata de beta: el efectivo de Trade Republic cuenta una sola vez
 
 - **Por qué**: el efectivo de Trade Republic llega por dos sitios, el banco (Open Banking) y el puente del bróker. Si solo lo daba el banco se quedaba fuera del total, y al juntar dos móviles podía sumarse dos veces.
