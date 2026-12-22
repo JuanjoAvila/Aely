@@ -239,11 +239,14 @@ async function arranca(page, { ms = 1300, dentro = true, candado = false, plataf
       return x;
     };
     window.setInterval = (f, ms, ...a) => cada(ms === 60 ? () => { if (!q("#mc-load.mcl-espera")) f(); } : f, ms, ...a); // el vigilante de la carga
-    new MutationObserver(() => { if (q("body>.mcl-tapa")) parados.splice(0).forEach((x) => x.play()); }).observe(document, { subtree: true, childList: true });
+    new MutationObserver((_, ojo) => { // el salto sigue en cuanto la carga empieza a irse
+      if (!q("#mc-load") || document.documentElement.classList.contains("mc-cargando")) return;
+      ojo.disconnect(); parados.splice(0).forEach((x) => x.play());
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
     let motor;
     Object.defineProperty(window, "mcArdilla", { configurable: true, get: () => motor, set(m) {
       motor = { ...m, vuela(figura) {
-        v.salto = saltos[0] && saltos[0].currentTime;
+        v.salto = saltos[0] && saltos[0].currentTime; v.entera = ["#mc-load", ".mcl-name"].map((s) => ve(q(s)));
         const va = m.vuela(figura); v.vuelos.push(va);
         if (va) figura.remove = function () { const suya = caja(q(".ardilla .ard")); v.lejos = Math.max(...caja(this).map((x, i) => Math.abs(x - suya[i]))); quita.call(this); };
         return va;
@@ -291,7 +294,7 @@ for (const [como, ms] of [["con ella en el suelo", 1300], ["con ella aún en el 
     // Desde que ella sale: con el móvil frenado, la cortina se pinta uno o dos fotogramas antes que la ardilla.
     expect(v.fotos.slice(v.fotos.findIndex((f) => f.una > 0.02)).filter((f) => f.una <= 0.02 && f.otra <= 0.02), "ninguna").toEqual([]);
     expect(v.fotos.filter((f) => f.telon < 1 && f.tapa), "debajo de ella se puede tocar").toEqual([]);
-    if (ms < 657) expect(v.fotos.some((f) => f.telon === 0 && f.una && !f.boca), "Inicio no espera a que aterrice").toBe(true);
+    expect(v.entera, "al ir a volar, la carga y la palabra siguen enteras").toEqual([1, 1]);
     await expect.poll(() => page.evaluate(() => document.querySelector(".ardilla").getAnimations({ subtree: true }).length), "quieta, nada activo").toBe(0);
     expect(v.vive, "un solo juego").toBe(1);
     await salta(page);
@@ -361,18 +364,20 @@ for (const [donde, estado, sale] of [["en la bienvenida", { dentro: false }, ".v
       await expect(page.locator(sale)).toBeVisible();
     });
 
-/* Al aterrizar también puede decir que no: si con ella en el aire te vas a otra pestaña, se apaga donde cae. Mientras
-   tanto la de su botón está escondida, y si nadie la destapa no se vuelve a ver hasta reabrir la app. */
+/* Al aterrizar también puede decir que no: Inicio ya se puede tocar con ella en el aire, y si te vas a otra pestaña se
+   apaga donde cae, sobre la carga. Al volver, la de su botón tiene que estar. */
 test("en la app, si te vas a otra pestaña con ella en el aire: se apaga al caer, y al volver la de su botón está", async ({ page }) => {
   await page.addInitScript(() => new MutationObserver((_, o) => {
-    if (!document.querySelector("body>.mcl-tapa")) return;
+    const l = document.getElementById("mc-load");
+    if (!l || l.style.pointerEvents !== "none") return; // ya se le ha dicho que la espera su botón
     o.disconnect(); document.querySelector('.botnav-tab[data-tour="gastos"]').click();
-  }).observe(document, { subtree: true, childList: true }));
+  }).observe(document, { subtree: true, attributes: true, attributeFilter: ["style"] }));
   await arranca(page, { ms: 130 });
   await acabada(page);
-  const { fotos, vuelos } = await page.evaluate(() => window.__v);
+  const { fotos, vuelos, salto } = await page.evaluate(() => window.__v);
   expect(vuelos, "se le ofrece al caer y no la quiere").toEqual([false]);
-  expect(fotos.some((f) => f.telon === 0 && f.una > 0.95), "iba por el aire con la app ya a la vista").toBe(true);
+  expect(salto, "y no antes de caer").toBeGreaterThan(400);
+  expect(fotos.filter((f) => f.telon < 0.95 && f.una > 0.05), "no se queda encima de la app").toEqual([]);
   expect(fotos.filter((f) => f.una > 0.02 && f.otra > 0.02), "dos ardillas a la vez").toEqual([]);
   await page.locator('.botnav-tab[data-tour="inicio"]').click();
   await expect(page.locator(".page-live .ardilla .ard")).toHaveCSS("opacity", "1");
