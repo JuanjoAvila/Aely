@@ -4463,7 +4463,7 @@ function App(){
         const dist=dx.current;
         const dt=Math.max(1,Date.now()-startT.current);
         const vel=dist/dt;
-        const distTh=Math.max(50, w*0.20);
+        const distTh=Math.max(50, mcAnchoGesto(w)*0.20);
         const flick=Math.abs(vel)>0.45 && Math.abs(dist)>32;
         let nt=tab;
         if((dist<-distTh || (flick&&dist<0)) && tab<tabIds.length-1) nt=tab+1;

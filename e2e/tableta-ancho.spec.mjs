@@ -56,11 +56,11 @@ const seSale = (page) => page.evaluate(() => {
 });
 
 /* Deslizar con el dedo de verdad (CDP). */
-async function desliza(page, x0, x1, y) {
+async function desliza(page, x0, x1, y, paso = 12) {
   const cdp = await page.context().newCDPSession(page);
   const t = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
   await t("touchStart", x0);
-  for (let i = 1; i <= 14; i++) { await t("touchMove", x0 + ((x1 - x0) * i) / 14); await page.waitForTimeout(12); }
+  for (let i = 1; i <= 14; i++) { await t("touchMove", x0 + ((x1 - x0) * i) / 14); await page.waitForTimeout(paso); }
   await t("touchEnd");
   await page.waitForTimeout(900);
 }
@@ -114,6 +114,21 @@ for (const t of TAMANOS) {
       expect(otros.length).toBeGreaterThan(0);
       if (t.ancho) for (const o of otros) expect(cuentas.r, o.id + " no va a la derecha de las cuentas").toBeLessThan(o.l);
       else for (const x of bl) expect(x.d).toBe("contents");
+    });
+
+    // Lento a propósito: por debajo de 0,45 px/ms solo decide la distancia, no el gesto rápido.
+    test("un arrastre lento de 130 px cambia de pestaña y uno de 60 no", async ({ page }) => {
+      await arranca(page);
+      const x = t.width * 0.8, activa = page.locator(".botnav-tab.active");
+      const lento = async (px) => {
+        const antes = await page.evaluate(() => performance.now());
+        await desliza(page, x, x - px, 200, 40);
+        expect(px / ((await page.evaluate(() => performance.now())) - antes - 900)).toBeLessThan(0.4);
+      };
+      await lento(60);
+      await expect(activa).toHaveAttribute("data-tour", "inicio");
+      await lento(130);
+      await expect(activa).toHaveAttribute("data-tour", "gastos");
     });
 
     test("deslizar cambia de pestaña y Ajustes abre y cierra", async ({ page }) => {
