@@ -271,6 +271,66 @@ function NetWorthNow({tt, simple, series, splashGone, vacio, set, avisado, ofrec
     React.createElement(NetWorthInfoSheet,{open:info,rows:infoRows,onClose:function(){ setInfo(false); }})
   );
 }
+/* LA DESPENSA (orden 33, 22/12/2026). Con el presupuesto agotado y dinero que sobra de verdad (`despensaOferta`), la ardilla ofrece
+   lo guardado debajo de la tarjeta del mes. El dinero se guarda al tocar; la animación (public/despensa.js) va después y aparte:
+   sin ella —sin red la primera vez, o si falla— la franja funciona igual. */
+function despensaPartes(clave,trozos){
+  return t(clave).split(/(\{\w+\})/).map(function(p,i){ const k=p.slice(1,-1); return trozos[k]?React.createElement(React.Fragment,{key:i},trozos[k]):p; });
+}
+// Sin céntimos cuando no los hay; al contar se fijan, para que no aparezcan y desaparezcan.
+function despensaTexto(c,centimos){ return centimos?eur(Math.abs(c)/100):cycleMoney(Math.abs(c)/100); }
+/* El trozo del anillo que pone la despensa, al final de lo gastado y separado por el mismo hueco a los dos lados. Nunca menos de
+   6,4: con menos se veía un punto. Sin sitio, no se pinta. */
+function despensaArco(pct,parte){
+  const fin=Math.min(95.6,pct-2.5), largo=Math.max(6.4,Math.min(parte,fin-8));
+  return fin-largo>4.4?{resto:fin-largo-4.4,desde:fin-largo,largo:largo}:null;
+}
+function Despensa({state, set, agotado, hoy, sec}){
+  const of=useMemo(function(){ return agotado?despensaOferta(state,Date.now()):null; },[agotado,hoy].concat(RPT_DEPS_REPARTO(state)));
+  const [hecho,setHecho]=useState(null), [avisa,setAvisa]=useState(false);
+  const ard=useRef(null), tocada=useRef(null), mueve=useRef(null), id=of&&of.id;
+  useEffect(function(){
+    if(!id) return undefined;
+    let vivo=true;
+    trozoCarga("despensa.js","mcDespensa").then(function(){ if(vivo) mcDespensa.pinta(ard.current); },function(){});
+    return function(){ vivo=false; };
+  },[id]);
+  useLayoutEffect(function(){ if(hecho&&mueve.current) mueve.current.arranca(); },[hecho]);
+  useEffect(function(){
+    if(!hecho) return undefined;
+    const sale=setTimeout(function(){ setAvisa(true); },hecho.aviso), quita=setTimeout(function(){ setHecho(null); },hecho.aviso+5000);
+    return function(){ clearTimeout(sale); clearTimeout(quita); setAvisa(false); };
+  },[hecho]);
+  useEffect(function(){ return function(){ if(mueve.current) mueve.current.corta(); }; },[]);
+  const usar=function(){
+    // El segundo toque llega antes que la pantalla nueva: se cierra aquí y no solo en la cuenta.
+    if(!of||tocada.current===of.id) return;
+    const o={n:of.n,inicio:of.inicio,c:of.c,ms:Date.now()}, c=despensaMetido(usarDespensa(state,o),o);
+    if(!(c>0)) return;
+    tocada.current=of.id;
+    if(mueve.current) mueve.current.corta();
+    mueve.current=null;
+    // Lo que se ve no puede parar lo que se guarda.
+    try{ if(typeof mcDespensa==="function") mueve.current=mcDespensa(sec.current,{llega:c>=of.masC,de:-of.masC,a:c-of.masC,texto:despensaTexto}); }catch(e){}
+    set(function(s){ return usarDespensa(s,o); });
+    setHecho({n:of.n,inicio:of.inicio,c:c,aviso:mueve.current?mueve.current.aviso:0});
+  };
+  const deshacer=function(){
+    if(mueve.current) mueve.current.corta();
+    const h=hecho; setHecho(null);
+    set(function(s){ return deshacerDespensa(s,h); });
+  };
+  return React.createElement(React.Fragment,null,
+    of&&React.createElement("div",{className:"desp-franja","data-testid":"despensa-franja"},
+      React.createElement("div",{className:"desp-t"}, despensaPartes("desp_t",{x:React.createElement("b",null,despensaTexto(of.c))})),
+      React.createElement("div",{className:"desp-s"}, t("desp_s")),
+      React.createElement("button",{type:"button",className:"btn btn-primary",onClick:usar}, t("desp_usar")),
+      React.createElement("span",{className:"ard","aria-hidden":true,ref:ard})),
+    hecho&&avisa&&ReactDOM.createPortal(React.createElement("div",{className:"v4-undo-toast",role:"status","data-testid":"despensa-deshacer"},
+      React.createElement("span",null, tf("desp_hecho",{x:despensaTexto(hecho.c)})),
+      React.createElement("button",{type:"button",onClick:deshacer}, t("f_undo"))),document.body));
+}
+
 function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGastos, onGoPlan, showToast}){
   const tt=totals;
   const simple=!!(state.settings&&state.settings.simpleMode);
@@ -462,6 +522,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
   // «libres de»: la cifra es lo que QUEDA y el anillo lo gastado; con «de» a secas se leía
   // «llevo 912 € gastados de 1.000» (auditoría 14/11/2026).
   const amountOf=tf(over?"v42_cycle_excess_of":"v42_cycle_of",{x:cycleMoney(budAmt)});
+  // Con algo de la despensa, la tarjeta dice de dónde sale: lo que queda y, debajo, el límite de siempre más lo añadido.
+  const despOn=bud.despensa>0&&budAmt>0, arco=despOn?despensaArco(ringPct*100,bud.despensa/budAmt*100):null, trazo=arco?arco.resto:ringPct*100, cicloRef=useRef(null);
   /* P6 — el anillo usa una animación de montaje, con estado final directo si se reduce
      el movimiento. Pausarla hasta que salga el splash evita gastarla detrás de la cortina. */
   const monthName=monthLong(new Date().getMonth());
@@ -542,7 +604,7 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       )
     ),
 
-    !showSkel && state.budget>0 && React.createElement("div",{className:"v42-cycle-section"},
+    !showSkel && state.budget>0 && React.createElement("div",{className:"v42-cycle-section",ref:cicloRef},
       React.createElement("div",{className:"v42-cycle-head"},
         React.createElement("span",null,t(bud.cycle?"v42_this_cycle":"v42_this_month")),
         // Sin un solo gasto, «Ver todo ›» llevaba a una lista vacía (app vacía, 08/12/2026).
@@ -550,7 +612,8 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
       /* El estado («Vas justito», «Te quedan…») dejó de pintarse en la tarjeta —molestaba al verlo un
          rato, feedback 2026-10-13— y lo dicen el color del anillo y el de la línea «al día». Sigue
          leyéndose entero para lectores de pantalla, con las mismas claves de texto de antes. */
-      React.createElement("div",{className:"v4-card v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
+      React.createElement("div",{className:"v4-card desp"},
+      React.createElement("div",{className:"v4-budget v42-cycle",role:"button",tabIndex:0,"data-state":paceState.id,
         "aria-label":tf("v42_cycle_"+paceState.id,{x:cycleMoney(paceState.excess)})+". "+(over?"":t("v42_remaining")+" ")+amountTxt+" "+amountOf+
           (dailyMoney!=null?". "+tf("v42_cycle_daily",{x:dailyMoney})+" "+tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}):""),
         style:{color:"var(--"+paceState.tone+")","--cycle-color":"var(--"+paceState.tone+")","--v42-play":splashGone?"running":"paused"},onClick:function(){ setBudgetOpen(true); },
@@ -559,20 +622,26 @@ function Dashboard({state, totals, set, onOpenSettings, onOpenProfile, onGoGasto
           React.createElement("svg",{width:76,height:76,viewBox:"0 0 76 76"},
             React.createElement("circle",{cx:38,cy:38,r:32,fill:"none",stroke:"var(--sur2)",strokeWidth:6}),
             React.createElement("circle",{className:"v42-cycle-draw",cx:38,cy:38,r:32,fill:"none",stroke:"currentColor",strokeWidth:6,
-              strokeLinecap:"round",pathLength:100,strokeDasharray:(ringPct*100)+" 100",transform:"rotate(-90 38 38)",
-              style:{"--cycle-pct":ringPct*100}})),
+              strokeLinecap:"round",pathLength:100,strokeDasharray:trazo+" 100",transform:"rotate(-90 38 38)",
+              style:{"--cycle-pct":trazo}}),
+            arco&&React.createElement("circle",{className:"desp-arco",cx:38,cy:38,r:32,fill:"none",stroke:"var(--bellota)",strokeWidth:6,
+              strokeLinecap:"round",pathLength:100,strokeDasharray:arco.largo+" 100",transform:"rotate("+(-90+3.6*arco.desde)+" 38 38)"})),
           React.createElement("div",{className:"v42-cycle-percent num"},ringLabel.slice(0,-1),React.createElement("span",null,"%"))),
         React.createElement("div",{className:"v4-budget-txt"},
           React.createElement("div",{className:"ph v42-cycle-amount"},
-            React.createElement("span",{className:"serif num",style:{color:"var(--text)"}},amountTxt),
-            React.createElement("span",{className:"v42-cycle-of"},amountOf)),
-          dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
+            despOn&&!over&&React.createElement("span",{key:"q",className:"v42-cycle-of"},t("v42_remaining")),
+            React.createElement("span",{key:"n",className:"serif num",style:{color:"var(--text)"}},amountTxt),
+            (!despOn||over)&&React.createElement("span",{key:"l",className:"v42-cycle-of"},amountOf)),
+          despOn?React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-despensa"},
+            despensaPartes("desp_linea",{b:cycleMoney(budAmt-bud.despensa),x:React.createElement("b",{style:{color:"var(--bellota)"}},cycleMoney(bud.despensa))}))
+          :dailyMoney!=null&&React.createElement("div",{className:"v42-cycle-pace","data-testid":"inicio-cycle-pace"},
             React.createElement("b",null,tf("v42_cycle_daily",{x:dailyMoney})),
             " ",tf(timing.left===1?"v42_cycle_day":"v42_cycle_days",{n:timing.left}))
         )
-      )
+      ),
+      React.createElement(Despensa,{state:state,set:set,agotado:bootReady&&limC>0&&usedC>=limC,hoy:seriesToday,sec:cicloRef}))
     ),
-    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,reserved:bud.reserved,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
+    React.createElement(BudgetSheet,{open:budgetOpen,budget:state.budget,apartado:bud.apartado,despensa:bud.despensa,onClose:function(){ setBudgetOpen(false); },onSave:function(b){
       set(function(s){
         const map=Object.assign({},s.budgetByMonth||{}); map[budgetYmKey()]=b;
         return Object.assign({},s,{budget:b,budgetByMonth:map});
