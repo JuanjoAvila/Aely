@@ -657,6 +657,9 @@ export const E2E_MAP = [
   // DIS-26: única puerta para amortizar (en la ficha desde la 242) y su línea viva de cuotas en el diálogo.
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
+  // El teclado del iPhone va encima de la página: los diálogos con campo suben sobre él (22/12/2026).
+  { file: "src/modules/05-dialogs-inv.js", specs: ["e2e/dialogo-teclado.spec.mjs"] },
+  { file: "src/shell.html", specs: ["e2e/dialogo-teclado.spec.mjs"] },
   { file: "src/modules/01-i18n.js", specs: ["e2e/deudas-amortizar-puerta.spec.mjs"] },
   // Ronda 242: «Amortizar ahora» dentro de la ficha (sin botón en la tarjeta, apagado con algo tecleado).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-amortizar-ficha.spec.mjs"] },
@@ -681,6 +684,9 @@ export const E2E_MAP = [
   { file: "src/lazy/import-banco.js", specs: ["e2e/compartir-perezoso.spec.mjs", "e2e/hist-pagos-mensuales.spec.mjs", "e2e/bancos-historico-filtro.spec.mjs", "e2e/hist-visor.spec.mjs", "e2e/tr-iguales-ordinal.spec.mjs", "e2e/recibo-cargo-en-gastos.spec.mjs", "e2e/ajustes-importaciones.spec.mjs", "e2e/ajustes-puertas.spec.mjs", "e2e/inicio-cargos.spec.mjs"] },
   // Copias automáticas (4.26.317): también van aparte; se listan, se abren y se comparan.
   { file: "src/lazy/copias.js", specs: ["e2e/backup-restauracion.spec.mjs", "e2e/fecha-y-cifra-pintadas.spec.mjs"] },
+  // Actividad, Privacidad y Sugerencias, y el tour guiado (4.26.319): también van aparte.
+  { file: "src/lazy/paneles.js", specs: ["e2e/alta-terminos.spec.mjs", "e2e/atras-y-bienvenida.spec.mjs", "e2e/logs-privacidad.spec.mjs", "e2e/sin-candados.spec.mjs"] },
+  { file: "src/lazy/tour.js", specs: ["e2e/tour-tutorial.spec.mjs", "e2e/app-vacia.spec.mjs", "e2e/primer-dia.spec.mjs"] },
   // La ardilla que se mueve (i312): el motor en una página propia y, dentro de la app, de la carga a su botón.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/03-tab-dash.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-motor.spec.mjs"] })),
   // La carga del color del tema (#1185): el fondo, la ardilla oscura en claro y que no cambie nada al llegar a Inicio.
@@ -692,7 +698,7 @@ export const E2E_MAP = [
   // Las tres a la vez, en una apertura normal tras actualizar: el color del tema, el gorro y «Novedades» al posarse.
   ...["src/lazy/ardilla.js", "src/shell.html", "src/modules/00-core.js", "src/modules/01-i18n.js", "src/modules/11-app-main.js", "src/modules/16-help-assistant.js"].map((file) => ({ file, specs: ["e2e/ardilla-juntas.spec.mjs"] })),
   // La despensa: la franja de Inicio con el presupuesto agotado, lo que se guarda al tocar y su animación, que va aparte.
-  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs"] })),
+  ...["src/lazy/despensa.js", "src/lazy/despensa-oferta.js", "src/shell.html", "src/modules/00-core.js", "src/modules/03-tab-dash.js", "src/modules/08-motor-bank.js", "src/modules/17-plan-reparto.js"].map((file) => ({ file, specs: ["e2e/despensa.spec.mjs", "e2e/despensa-banco-pruebas.spec.mjs"] })),
   { file: "src/modules/00-core.js", specs: ["e2e/hogar-endurecido.spec.mjs"] },
   // Revisión 237: fecha de fin de una deuda sin plazo contada en céntimos (`debtLeftInfo`).
   { file: "src/modules/09-tab-debts-goals.js", specs: ["e2e/deudas-fin-centimos.spec.mjs"] },

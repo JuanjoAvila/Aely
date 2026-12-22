@@ -1,4 +1,4 @@
-/* TOUR DE BIENVENIDA (coach-marks) — `Tour` en 02-ui-shared.js.
+/* TOUR DE BIENVENIDA (coach-marks) — `TourGuiado` en src/lazy/tour.js.
  *
  * Causa real del descuadre en su Oppo (CDP 4/8): `html.smalltext body{zoom:0.92}` — el rect
  * viene en px de pantalla y left/top fixed se leían en espacio pre-zoom. Aquí se prueba también
@@ -28,7 +28,7 @@ async function abrirAjustesConGesto(page) {
   await expect(page.locator(".settings-push.open")).toBeVisible({ timeout: 5_000 });
 }
 
-/* Mismo orden que `steps` en 02-ui-shared.js. tipOnly = velo sin recorte. */
+/* Mismo orden que `steps` en src/lazy/tour.js. tipOnly = velo sin recorte. */
 const PASOS = [
   { sel: ".page .v4-hero-amt, [data-tour='hero-amt']", pad: 18 },
   { tipOnly: true },

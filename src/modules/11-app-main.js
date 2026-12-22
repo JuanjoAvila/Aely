@@ -4283,12 +4283,6 @@ function App(){
     if(document.documentElement.classList.contains("sheet-open")) return;
     const x=e.touches?e.touches[0].clientX:e.clientX;
     const y=e.touches?e.touches[0].clientY:e.clientY;
-    const fingerStep=y-fingerLastY.current;
-    if(Math.abs(fingerStep)>=2){
-      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
-      fingerScrollDir.current=fingerStep<0?1:-1;
-      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
-    }
     const ddx=x-startX.current, ddy=y-startY.current;
     // Inicio arriba: cortar overscroll/rebote ANTES de fijar eje (vídeo 2026-07-18).
     if(axis.current===null && tab===0 && ddy>0 && Math.abs(ddy)>=Math.abs(ddx)){
@@ -4676,11 +4670,22 @@ function App(){
     const m=function(e){ gestRef.current.m(e); };
     const t=function(e){ gestRef.current.e(e); };
     const c=function(e){ gestRef.current.c(e); };
+    /* Hacia dónde va el dedo se apunta en CAPTURA: Plan corta el touchmove de su scroll y, sin
+       esto, tras tocar el fondo la barra no volvía al subir (22/12/2026). */
+    const d=function(e){
+      const y=e.touches[0].clientY, paso=y-fingerLastY.current;
+      if(!dragging.current||Math.abs(paso)<2) return;
+      // 1 = el dedo sube y empuja el contenido hacia el fondo; -1 = el usuario vuelve hacia arriba.
+      fingerScrollDir.current=paso<0?1:-1;
+      fingerScrollAt.current=Date.now(); fingerLastY.current=y;
+    };
+    el.addEventListener("touchmove", d, {passive:true, capture:true});
     el.addEventListener("touchstart", s, {passive:true});
     el.addEventListener("touchmove", m, {passive:false});
     el.addEventListener("touchend", t, {passive:true});
     el.addEventListener("touchcancel", c, {passive:true});
     return function(){
+      el.removeEventListener("touchmove", d, true);
       el.removeEventListener("touchstart", s);
       el.removeEventListener("touchmove", m);
       el.removeEventListener("touchend", t);
@@ -5086,7 +5091,7 @@ function App(){
       meEmail:(session&&session.user&&session.user.email)||null,onClose:function(){ setSharedOpen(false); }}),
     React.createElement(ApuntarSheet,{open:apuntarOpen,onClose:function(){ setApuntarOpen(false); },state:state,set:set,showToast:showToast,
       goGastos:function(){ const i=tabIds.indexOf("gastos"); if(i>=0) goTabTop(i); }}),
-    tourOpen && React.createElement(Tour,{onDone:endTour, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
+    tourOpen && React.createElement(Tour,{onDone:endTour, onClose:function(){ setTourOpen(false); }, showToast:showToast, goTab:goTab, tabIds:tabIds, corto:tourCorto}),
     whatsNew && React.createElement(WhatsNew,{onClose:function(){ setWhatsNew(false); },showToast:showToast,set:set,state:state}),
     (upd.updateReady||upd.otaReady) && React.createElement("button",{className:"update-pill",onClick:function(){ upd.applyUpdate(showToast); }},
       (upd.otaReady&&!upd.otaDownloaded)?t("upd_downloading"):t("upd_ready")),

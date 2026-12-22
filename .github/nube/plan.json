@@ -1,0 +1,10 @@
+{"rojos":[],
+"verdes":["e2e/despensa-banco-pruebas.spec.mjs e2e/dialogo-teclado.spec.mjs e2e/tour-tutorial.spec.mjs e2e/compartir-perezoso.spec.mjs",
+"e2e/app-vacia.spec.mjs e2e/ardilla-inicio.spec.mjs e2e/atras-y-bienvenida.spec.mjs e2e/backclose-handover.spec.mjs e2e/logs-privacidad.spec.mjs e2e/sin-candados.spec.mjs",
+"e2e/primer-dia.spec.mjs",
+"e2e/inicio-gastos-ronda-d.spec.mjs e2e/botnav-esconder.spec.mjs e2e/smoke.spec.mjs e2e/csp.spec.mjs",
+"e2e/persistencia.spec.mjs e2e/savedat-arranque.spec.mjs e2e/arranque-offline-idiomas.spec.mjs e2e/inicio-offline.spec.mjs e2e/sin-red-al-volver.spec.mjs",
+"e2e/dos-moviles-convergen.spec.mjs e2e/dos-moviles-relojes.spec.mjs",
+"e2e/otra-cuenta.spec.mjs",
+"e2e/despensa.spec.mjs e2e/tableta-ancho.spec.mjs",
+"e2e/revisar-beta.spec.mjs -g beta200"]}
