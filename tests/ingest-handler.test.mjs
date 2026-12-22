@@ -59,6 +59,10 @@ await t("sin foto del widget la respuesta dice el motivo, y con foto no lo lleva
   const bien=await pago([nomina]); assert.equal(bien.data.widget.gastado,5.45); assert.ok(!("widgetMotivo" in bien.data));
   const otro=await pago([nomina,{...nomina,id:'nueva',fecha:dia(1),importe:-1010}]);
   assert.equal(otro.data.widget,null); assert.equal(otro.data.widgetMotivo,"ancla-posterior");
+  // Desde la 4.26.313, otro sueldo a diez días o menos es del mismo ciclo: la compra lleva su foto.
+  state.widgetPeriod.reglas=313;
+  const sueldo=await pago([nomina,{...nomina,id:'nueva',fecha:dia(1),importe:-1010}]);
+  assert.deepEqual([sueldo.data.widget.gastado,sueldo.data.widget.entrado,sueldo.data.widget.budgetLeft],[5.45,0,94.55]); assert.ok(!("widgetMotivo" in sueldo.data));
   const sinAncla=await pago([]); assert.equal(sinAncla.data.widget,null); assert.equal(sinAncla.data.widgetMotivo,"ancla-no-visible");
 });
 

@@ -70,28 +70,23 @@ export function widgetStart(data: any, now: number, diag?: WidgetDiag): number |
   return w.start;
 }
 
-type Pago = { id: string; event: string; key: string };
-/* Pasado un mes sin nómina nueva, la web anterior dejaba de restar la cuota de «Restar del presupuesto» y su límite
-   subía; la de ahora no (22/12/2026). El alcance lleva el límite: cada una recibe la foto con el suyo. */
-// deno-lint-ignore no-explicit-any
-export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, payment: Pago, owner?: string,
-  diag?: WidgetDiag): Record<string, number | string> | null {
-  const d = diag || {}, foto = fotoDelWidget(data, rows, now, payment, owner, d, data?.widgetPeriod?.kind === "ciclo");
-  if (foto || d.motivo !== "alcance-distinto" || d.kind !== "ciclo") return foto;
-  const antes: WidgetDiag = {}, vieja = fotoDelWidget(data, rows, now, payment, owner, antes, false);
-  if (vieja) Object.assign(d, antes);
-  return vieja;
-}
+/* La web dice desde la 4.26.313 qué reglas sigue (`reglas`), y dos cambian el ciclo: pasado un mes sin nómina nueva el límite
+   sigue restando la cuota de «Restar del presupuesto», y otro sueldo a diez días o menos es del mismo ciclo. Una anterior
+   diría otra cosa al abrirse: se le responde como siempre (22/12/2026). */
+const REGLAS_CICLO = 313, NOMINAS_VENTANA_DIAS = 10;
 
 /** Contrato nuevo separado de month: una APK51 nunca debe recibir un neto de ciclo como mes. */
 // deno-lint-ignore no-explicit-any
-function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago, owner: string | undefined, d: WidgetDiag,
-  cicloAbierto: boolean): Record<string, number | string> | null {
+export function widgetSnapshot(data: any, rows: FilaGasto[], now: number, payment: {
+  id: string; event: string; key: string;
+}, owner?: string, diag?: WidgetDiag): Record<string, number | string> | null {
+  const d = diag || {};
   const candidateStart = widgetStart(data, now, d);
   if (candidateStart == null) return null;
   const start: number = candidateStart;
   // El mes de Madrid incluye sus días futuros, pero ni movimientos ni reservas del siguiente.
   const w = data.widgetPeriod, cycle = w.kind === "ciclo", end = cycle ? tomorrow(now) : inicioDeMesMs(start + 35 * 864e5);
+  const alDia = cycle && Number(w.reglas) >= REGLAS_CICLO;
   d.end = end;
   // La app dice qué filas son un traspaso entre cuentas propias: aquí valen como neutras, sin tocarlas.
   const traspasos = new Set<string>(Array.isArray(data.widgetPeriod?.traspasos) ? data.widgetPeriod.traspasos.filter((k: unknown) => typeof k === "string") : []);
@@ -102,6 +97,8 @@ function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago,
   const visible = filasComoLaApp(rows, data.deleted, data.obAbsorbedPending, owner, data.obAbsorbedConfirmed).filter(f => {
     const ms = Date.parse(String(f.fecha)); return ms >= start && ms < end;
   }).map(f => traspasos.has(claveComoLaApp(f)) ? { ...f, cat: "traspaso" } : f);
+  // Los otros sueldos de este ciclo que la app aún no ha visto.
+  const sueldos = new Set<FilaGasto>();
   // Una lectura vacía/parcial o una fila retirada no prueba el delta de este pago.
   if (!visible.some(f => String(f.id) === payment.id)) { d.motivo = "pago-no-visible"; return null; }
   if (cycle) {
@@ -112,8 +109,16 @@ function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago,
     // cobrado tras la nómina dejaba el widget sin foto todo el ciclo (#996, 10/12/2026).
     const vistos = new Set<string>([...(Array.isArray(w.grandes) ? w.grandes : []), ...(Array.isArray(w.noAnclas) ? w.noAnclas : [])]
       .filter((k: unknown) => typeof k === "string"));
-    if (visible.some(f => f !== anchor && Number(f.importe) <= -200 && !neutral(f) && !vistos.has(claveComoLaApp(f))
-      && f.cat !== "bizum" && Date.parse(String(f.fecha)) > Date.parse(String(anchor.fecha)))) { d.motivo = "ancla-posterior"; return null; }
+    const desde = Date.parse(String(anchor.fecha));
+    for (const f of visible) {
+      if (f === anchor || !(Number(f.importe) <= -200) || neutral(f) || f.cat === "bizum" || vistos.has(claveComoLaApp(f))) continue;
+      const ms = Date.parse(String(f.fecha)), otroCiclo = ms - desde > NOMINAS_VENTANA_DIAS * 864e5;
+      if (alDia ? otroCiclo : ms > desde) { d.motivo = "ancla-posterior"; return null; }
+      // Con dos sueldos en casa, el segundo ni abre otro ciclo ni da margen. Si no dice que lo es, no se adivina.
+      if (alDia && comercioDeNomina(f.comercio)) sueldos.add(f);
+      else if (alDia) d.motivo = "ingreso-sin-decidir";
+    }
+    if (d.motivo === "ingreso-sin-decidir") return null;
   }
   const ents = bancosDeGastoDiario(data);
   const daily = (f: FilaGasto) => { const bank = bancoDeSource(f.source); return !bank || ents.includes(bank); };
@@ -149,7 +154,7 @@ function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago,
     // El contrato antiguo filtra también la marca de cuota. Inicio manda por categoría:
     // una categoría explícita ajena a Deudas sigue contando, igual que expenseCountsBudget.
     // La matriz diferencial 10/10 protege esta diferencia sin alterar month legacy.
-    const result = statsDelMes([], scopedData, start, cicloAbierto);
+    const result = statsDelMes([], scopedData, start, alDia);
     const gastos = eligible.filter(f => Number(f.importe) > 0 && daily(f) && !fueraDelPresupuesto(f, cycle));
     const vuelve = (f: FilaGasto) => esDevolucionAjena(f) ? deshaceUnGasto(f, gastos) : esDevolucionDeCompra(f);
     let spent = 0, income = 0, nomina = 0, devol = 0;
@@ -157,7 +162,7 @@ function fotoDelWidget(data: any, rows: FilaGasto[], now: number, payment: Pago,
       if (fueraDelPresupuesto(f, cycle)) continue;
       const amount = Number(f.importe);
       if (amount < 0 && (cycle || daily(f))) {
-        const clave = claveComoLaApp(f), grande = grandes.has(clave);
+        const clave = claveComoLaApp(f), grande = grandes.has(clave) || sueldos.has(f);
         income -= amount;
         if (esNomina.get(f) || grande) nomina -= amount;
         // La app aparta la nómina y las grandes antes de mirar si algo es una devolución: aquí, en el mismo orden.

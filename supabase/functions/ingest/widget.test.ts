@@ -56,6 +56,8 @@ function state(cycle = false) {
       scope: JSON.stringify([2, from, kind, cycle ? "neto" : "gasto", cycle ? anchor : [[], []], 100, ["trade_republic"], "trade_republic"]) } };
 }
 const payment = { id: "payment", event: "tr:synthetic", key: "synthetic-key" };
+// El ciclo empieza a las 00:00 de Madrid del día del cobro, como `lastPaydayOf`.
+const inicioDeDia = (fecha: string) => Date.parse(fecha.slice(0, 10) + "T00:00:00+02:00");
 
 Deno.test("widget v2 mes natural y delta exacto; el contrato no copia Balance legacy", () => {
   const w = widgetSnapshot(state(), rows, now, payment)!;
@@ -133,24 +135,60 @@ Deno.test("widget: un recibo devuelto baja lo gastado solo si deshace un cargo q
   }
 });
 // Si la nómina se retrasa el ciclo sigue abierto: el límite no puede subir lo que cuesta la cuota al pasar un mes.
-Deno.test("widget: con la nómina retrasada, la cuota restada del presupuesto sigue bajando el límite", () => {
+Deno.test("widget: con la nómina retrasada, la cuota restada del presupuesto sigue bajando el límite a la web que sigue esa regla", () => {
   const tarde = Date.parse("2026-11-08T12:00:00Z"), hoy = { ...rows[2], fecha: "2026-11-08T10:00:00Z" };
-  const con = (limite: number, restarPres = true) => {
-    const s = state(true) as Record<string, unknown>, w = s.widgetPeriod as Record<string, unknown>, scope = JSON.parse(String(w.scope));
+  const con = (reglas: unknown, limite: number, restarPres = true, nomina = rows[1]) => {
+    const s = state(true) as Record<string, unknown>, ancla = claveComoLaApp(nomina), abre = inicioDeDia(nomina.fecha);
     s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres }];
-    scope[5] = limite; w.scope = JSON.stringify(scope);
-    const diag: WidgetDiag = {}, foto = widgetSnapshot(s, [rows[1], hoy], tarde, payment, undefined, diag);
+    s.widgetPeriod = { v: 2, reglas, kind: "ciclo", start: abre, anchor: ancla, scope: JSON.stringify([2, abre, "ciclo", "neto", ancla, limite, ["trade_republic"], "trade_republic"]) };
+    const diag: WidgetDiag = {}, foto = widgetSnapshot(s, [nomina, hoy], tarde, payment, undefined, diag);
     return [foto && foto.budget, foto && foto.budgetLeft, diag.motivo, JSON.parse(String(diag.edgeScope))[5]];
   };
-  assertEquals(con(80), [80, 74.55, "ok", 80], "la web de ahora");
-  assertEquals(con(100), [100, 94.55, "ok", 100], "la anterior dejaba de restarla: recibe la suya");
-  assertEquals(con(90), [null, null, "alcance-distinto", 80], "otro límite no es de ninguna");
-  assertEquals(con(80, false), [null, null, "alcance-distinto", 100], "sin el interruptor no hay cuota que restar");
+  assertEquals(con(313, 80), [80, 74.55, "ok", 80]);
+  assertEquals(con(314, 80), [80, 74.55, "ok", 80], "una web posterior también la sigue");
+  assertEquals(con(313, 100), [null, null, "alcance-distinto", 80]);
+  assertEquals(con(313, 80, false), [null, null, "alcance-distinto", 100], "sin el interruptor no hay cuota que restar");
+  // La web anterior dejaba de restarla: ni se le corrige el límite ni se da por bueno el que tenía antes de pasar el mes.
+  for (const reglas of [undefined, null, 312, "ayer"]) {
+    assertEquals(con(reglas, 100), [100, 94.55, "ok", 100], "sin la regla: " + reglas);
+    assertEquals(con(reglas, 80), [null, null, "alcance-distinto", 100], "sin la regla: " + reglas);
+  }
   // Y si la nómina entró el día 1, el ciclo empieza donde el mes: al pasar al siguiente se tomaba por un mes cerrado.
-  const uno = { ...rows[1], fecha: "2026-10-01T10:00:00Z" }, s = state(true) as Record<string, unknown>, ancla = claveComoLaApp(uno);
-  s.debts = [{ id: "d1", value: 200, monthly: 20, months: 10, day: 20, asOf: 2026 * 12 + 9, restarPres: true }];
-  s.widgetPeriod = { v: 2, kind: "ciclo", start, anchor: ancla, scope: JSON.stringify([2, start, "ciclo", "neto", ancla, 80, ["trade_republic"], "trade_republic"]) };
-  assertEquals(widgetSnapshot(s, [uno, hoy], tarde, payment)?.budget, 80, "ciclo que abre el día 1");
+  assertEquals(con(313, 80, true, { ...rows[1], fecha: "2026-10-01T10:00:00Z" }), [80, 74.55, "ok", 80], "ciclo que abre el día 1");
+});
+// Con dos sueldos en casa el segundo entra con la app cerrada: es del mismo ciclo, y cada compra se quedaba sin foto.
+Deno.test("widget: otro sueldo a diez días o menos ni abre ciclo ni da margen; más tarde puede ser otro ciclo", () => {
+  const hoy = Date.parse("2026-10-17T12:00:00Z"), pago = { ...rows[2], fecha: "2026-10-17T10:00:00Z" };
+  const con = (extra: Record<string, unknown> = {}, reglas: unknown = 313, vista = false, esElPago = false) => {
+    const s = state(true), w = s.widgetPeriod as Record<string, unknown>, diag: WidgetDiag = {};
+    const fila = { id: esElPago ? "payment" : "otro", fecha: "2026-10-09T10:00:00Z", importe: -900, cat: "ingreso", source: "ob:sabadell", comercio: "NOMINA OTRA SINTETICA", ...extra };
+    w.reglas = reglas; if (vista) w.noAnclas = [claveComoLaApp(fila)];
+    const foto = widgetSnapshot(s, [rows[1], fila, ...(esElPago ? [{ ...pago, id: "antes" }] : [pago])], hoy, payment, undefined, diag);
+    return [diag.motivo, foto && foto.gastado, foto && foto.entrado, foto && foto.budgetLeft];
+  };
+  const mismo = ["ok", 5.45, 0, 94.55], otro = ["ancla-posterior", null, null, null], duda = ["ingreso-sin-decidir", null, null, null];
+  assertEquals(con(), mismo, "cuatro días después");
+  assertEquals(con({ fecha: "2026-10-15T10:00:00Z" }), mismo, "diez justos");
+  assertEquals(con({ fecha: "2026-10-15T10:00:01Z" }), otro, "pasados los diez");
+  assertEquals(con({ fecha: "2026-10-05T10:00:00Z" }), mismo, "a la vez que la que abre");
+  assertEquals(con({ fecha: "2026-10-05T07:00:00Z" }), mismo, "antes que ella, el mismo día");
+  assertEquals(con({}, 313, false, true), mismo, "el aviso es el de la propia nómina");
+  // Sin decir que es una nómina no se adivina si da margen, pero no se confunde con otro ciclo.
+  assertEquals(con({ comercio: "Empresa sintetica" }), duda);
+  assertEquals(con({ comercio: "Empresa sintetica", fecha: "2026-10-05T07:00:00Z" }), duda);
+  assertEquals(con({ comercio: "Empresa sintetica", fecha: "2026-10-16T10:00:00Z" }), otro);
+  // Lo que nunca es un cobro no estorba: menos de 200 €, un Bizum, un traspaso o un posible repetido.
+  assertEquals(con({ importe: -199.99 }), ["ok", 5.45, 199.99, 100]);
+  assertEquals(con({ cat: "bizum" }), ["ok", 5.45, 900, 100]);
+  assertEquals(con({ comercio: "Empresa sintetica", cat: "traspaso" }), mismo);
+  assertEquals(con({ comercio: "Empresa sintetica", source: "ob:sabadell#dup" }), mismo);
+  assertEquals(con({ comercio: "Empresa sintetica" }, 313, true), ["ok", 5.45, 900, 100], "lo que la app ya miró no se vuelve a decidir");
+  // La web anterior: cualquier ingreso grande posterior podía ser la nómina nueva.
+  for (const reglas of [null, 312]) {
+    assertEquals(con({}, reglas), otro, "sin la regla: " + reglas);
+    assertEquals(con({ comercio: "Empresa sintetica" }, reglas), otro, "sin la regla: " + reglas);
+    assertEquals(con({ fecha: "2026-10-05T10:00:00Z" }, reglas), ["ok", 5.45, 900, 100], "a la vez que la que abre, como hasta ahora");
+  }
 });
 Deno.test("widget: la nómina que trae un reembolso de gastos es la nómina", () => {
   const s = state(), w = widgetSnapshot(s, unaCifra({ cat: "ingreso", comercio: "NOMINA SINTETICA REEMBOLSO GASTOS", importe: -900 }), now, payment)!;
