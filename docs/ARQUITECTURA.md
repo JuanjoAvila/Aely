@@ -1322,6 +1322,16 @@ bienvenida), se va con la palabra, también en el aire: no aterriza encima del t
 verde oscuro en todos los temas, y el script del `<head>` marca `html.mc-cargando` para que la página
 tampoco asome clara antes de la cortina; lo quita el vigilante al empezar a levantarla.
 
+**Con la ardilla en el aire no entra nada pesado (22/12/2026).** Mientras vuela a su botón la app acaba de
+montarse, y justo entonces caían «Novedades», las notas, lo que se deja para un hueco libre y la respuesta de la
+nube: con la CPU ×4 la hoja salía unos 700 ms antes de que ella se posara, y si la nube tardaba se abría detrás
+de la cortina, le tapaba el botón y no había voltereta. `window.__mcVuelo` dice dónde está (sin definir con la
+cortina puesta, 1 desde que se levanta, 2 posada o sin voltereta) y `mc-posada` avisa de que ya está. En
+`00-core.js`, `mcAlPosarse` y `mcEnTierra` esperan a ese aviso; la nube y las notas se piden igual de pronto, y es
+su respuesta la que espera. Sin ardilla, con «reducir movimiento» o con candado el aviso sale al irse la cortina;
+si ella no aterriza, a los 3,5 s. Y la cortina no empieza a abrirse hasta que ella se agacha (600 ms como mucho),
+aunque deja pasar los toques desde el primer momento. Lo comprueba `e2e/ardilla-novedades.spec.mjs`.
+
 Desde 4.25.1, si `navigator.onLine===false`, App y Dashboard abren `mcBootReady` inmediatamente:
 `loadState` ya terminó de forma síncrona y esperar a la nube solo creaba un frame vacío. Con red se
 mantiene el margen para evitar el salto de cifras. Ajustes guarda `_mcAdminProfile` únicamente con
