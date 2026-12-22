@@ -20,6 +20,7 @@ export const PESOS_E2E = {
   "e2e/fin04-plan-three-way.spec.mjs": 832,
   "e2e/deudas-metas-edicion-v4.spec.mjs": 501,
   "e2e/fin04-rename-note-ack.spec.mjs": 376,
+  "e2e/sin-sesion.spec.mjs": 380,
   "e2e/own-transfer-confirm.spec.mjs": 365,
   "e2e/inicio-cargos.spec.mjs": 331,
   "e2e/primer-dia.spec.mjs": 264,
