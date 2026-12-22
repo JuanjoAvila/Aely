@@ -51,10 +51,10 @@ test("el mes que viene la 1.ª cuota sí sale: pendiente en Recibos y en «Se te
   assert.equal(c.planChargesMonth(s,fm,fy,0).pendingBills.filter(x=>x.id==="debt_"+d.id).length,0,"tras la última, nada");
 });
 
-test("con el ancla en este mes o antes, mirar otro mes no cambia nada (`debtActiveIn` = `debtActive`)",()=>{
+test("con el ancla en este mes o antes, mirar otro mes no cambia nada (`debtActiveIn` = `debtActive`), salvo antes de la 1.ª cuota de un plazo: ahí no hay cuota (H4)",()=>{
   for(const d of [{id:"a",value:1200,monthly:100,months:12,asOf:ahora,day:1},{id:"b",value:1200,monthly:100,months:12,asOf:ahora-11,day:28},
     {id:"e",value:900,monthly:100,months:9,asOf:ahora-9,day:1},{id:"h",value:120000,monthly:660,asOf:ahora-3,day:2},{id:"z",value:0,monthly:50,months:6,asOf:ahora-2,day:3}])
-    for(const k of [-1,0,1,2,13]){const ym=ahora+k;assert.equal(c.debtActiveIn(d,Math.floor(ym/12),ym%12+1),c.debtActive(d),d.id+" mes "+k);}
+    for(const k of [-1,0,1,2,13]){const ym=ahora+k;assert.equal(c.debtActiveIn(d,Math.floor(ym/12),ym%12+1),d.months!=null&&ym<d.asOf?false:c.debtActive(d),d.id+" mes "+k);}
 });
 
 test("plazo no válido (0, 1 o más de 120) o nada que financiar: no hay deuda",()=>{
