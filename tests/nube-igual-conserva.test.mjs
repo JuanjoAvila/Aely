@@ -92,7 +92,8 @@ test("las pasadas que esperan a la nube se repiten en cada bajada aunque traiga 
   const m=movil(conBase(semilla()),{data:semilla(),updated_at:"r1"});
   await m.sync();const una=m.marca();await m.sync();assert.notEqual(m.marca(),una,"cada lectura estrena marca");
   for(const deps of ["state.expenses, state.debts, state.cuotaNo, state.cuotaAlias","state.expenses, state.fixed, state.reciboNo","state.expenses, state.accounts, state.investments, state.deleted, state.trRecompensas"])
-    assert.equal(app.split("  },["+deps+",state[cloudMergeKey.current]]);").length,2,deps);
+    // Se admiten más dependencias en medio: otra tanda puede sumar la suya sin quitar la marca.
+    assert.equal(app.split("  },["+deps).slice(1).filter(x=>x.split("]);")[0].endsWith("state[cloudMergeKey.current]")).length,1,deps);
 });
 /* VOLVER A LA APP (23/12/2026). Muchos `useMemo` leen la hora sin tenerla en sus deps y los refrescaba de rebote
    la lectura al volver. Conservar también ahí dejaba cifras del ciclo o del mes anterior; y mirar solo el día no
