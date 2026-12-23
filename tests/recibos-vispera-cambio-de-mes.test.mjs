@@ -98,6 +98,18 @@ check("un cargo de fin de mes con otro importe no adelanta nada: sigue avisando"
   const h=harness(2026,10,31),{keys}=h.run(s);
   assert(keys.includes("_rc1_alq_2026-11"));
 });
+// #1162, orden 99: el cargo del 2/12 pagó noviembre; la marca «diciembre, día 2» que dejó no calla la víspera del 30.
+check("la marca de un cargo que pagó el mes de antes no calla la víspera",()=>{
+  const s=fixture();s.debts=[];
+  Object.assign(s.fixed[0],{day:30,paidYm:2026*12+12,paidDay:2});
+  s.bankTx=["2026-10-30","2026-12-02"].map((date,i)=>({id:"t"+i,ent:"sabadell",date,amount:650,merchant:"Alquiler sintético",status:"BOOK"}));
+  const {cal,keys}=harness(2026,12,29).run(s);
+  assert(cal.charges.some(x=>x.id==="alq"),"en el calendario del worker");
+  assert(keys.includes("_rc1_alq_2026-12"),"aviso web: "+keys.join(","));
+  s.bankTx=s.bankTx.concat({id:"t9",ent:"sabadell",date:"2026-12-29",amount:650,merchant:"Alquiler sintético",status:"BOOK"});
+  const ya=harness(2026,12,29).run(s);
+  assert(!ya.cal.charges.some(x=>x.id==="alq")&&!ya.keys.includes("_rc1_alq_2026-12"),"con el del 30 ya cobrado, callado");
+});
 check("tocar el aviso abre ese recibo o esa cuota en Plan",()=>{
   const h=harness(2026,10,31),{sent}=h.run(fixture());
   const alq=sent.find(x=>/Alquiler sintético/.test(x.body)),deu=sent.find(x=>/Cuota sintética/.test(x.body));

@@ -1,19 +1,3 @@
-## [4.26.340] — 2026-12-23 · Candidata de beta: el calendario de suscripciones
-
-- **Por qué**: la lista de tarjetas no decía cuándo se cobra cada suscripción ni cuánto queda por pagar. Gastos → Suscripciones pasa a ser el calendario del mes; las tarjetas y su ficha se quitan.
-- **La cifra**: en el mes en curso, lo que falta por pagar; en uno pasado, lo pagado; en uno futuro, lo que toca.
-- **Si también es un recibo fijo, manda Recibos**: importe y estado salen de `fixedEstadoMes`, el mismo motor que Plan. Un cobro de otro importe sale como «cobro aparte» y no paga el recibo.
-- **La ficha**: sus cobros y «¿Qué es?» (suscripción, recibo o gasto suelto), «Ya la he dado de baja», «¿Es la misma que…?» y «La pagas dos veces». Todo se deshace.
-- **Letra Enorme en pantallas de 360 y 320**: el nombre baja de renglón entre palabras y, si no cabe, acaba en «…» (entero, en su ficha). En el calendario el número va debajo del icono cuando la casilla es estrecha: antes un día tapaba al siguiente. Y si la palabra más larga del nombre no cabe junto al importe, el importe baja debajo: lo decide la letra que se pinta, no un ancho fijo, porque en otra letra «Subscription» se partía a 412.
-- **La que viene dentro de un recibo** se añade con «+»: va sin importe y no suma.
-- **Lo que se guarda**: `subsDentro`, nuevo, y `subsBaja` y `subsDismissed`, que ya existían. Viajan a los demás móviles.
-- **Límite conocido, se arregla antes de producción**: un recibo anual que cambia de precio sigue pidiendo el importe viejo, igual que hasta ahora en Plan.
-- **Límite conocido, se arregla antes de producción**: al pasar de mes o entrar en Deudas y Metas puede haber un tirón leve. Sin comprobar en un móvil de verdad.
-- **Peso**: el calendario va aparte, en `public/calendario-subs.js`, y se carga en reposo al entrar en Gastos. La descarga principal queda en 628.566 B con gzip y 2.220.816 B minificada; no se toca ningún tope.
-- **Pruebas**: `calendario-subs` en Node y `gastos-calendario-subs` en el navegador. `gastos-suscripciones-movil` mide lo que se pinta y no admite palabras partidas, e `inicio-v42` encuentra Inicio también en la página minificada.
-- **Descriptores de beta**: ninguno nuevo; cinco cambian la ficha vieja por el calendario (`gastos-v5-subs` suma `accountIbanKey` y `fixedEstadoMes`).
-- **Nativo**: solo web, sin APK nueva; beta sigue anunciando la 4.26.314 (73).
-
 ## [4.26.339] — 2026-12-23 · Candidata de beta: buscar una categoría escribiendo, y renovar un banco sin llegar al final
 
 - **Buscar categorías**: «Todas» en Apuntar y en la ficha, y el catálogo de Gastos, llevan buscador. Mira la principal, las de dentro y los sinónimos de cada idioma (`cat_sinonimos`); sin identificadores nuevos.
