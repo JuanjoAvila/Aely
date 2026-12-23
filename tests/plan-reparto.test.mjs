@@ -4,6 +4,7 @@
 // suite tiene que caer; si un mutante sobrevive, la suite no vigilaba esa regla.
 import assert from "node:assert/strict";
 import fs from "node:fs";
+import vm from "node:vm";
 import {cargarMotor,base,NOV,mov,dia,escenariosApagado} from "./helpers/plan-reparto-fixture.mjs";
 
 // Lo que dieron monthBudgetStats/dashboardBudgetStats/reservedSince en la rama de antes (73e202963), sin interruptor.
@@ -46,8 +47,29 @@ const SUITE=[
   // Presupuesto 900, cuota 260: quedan 640. Gastado 700 y un Bizum de 100: contra el límite van 600, no se pasa.
   // Con lo gastado entero avisaba de 60 € de más (21/12/2026).
   const s=extra=>base({debts:[deuda()],expenses:[mov("n",1,-3000,{merchant:"Nómina"}),mov("g",5,700,{category:"super"})].concat(extra)});
-  assert.equal(c.rptRestarNums(s([mov("b",6,-100,{category:"bizum"})]),deuda()).w,"");
-  assert.notEqual(c.rptRestarNums(s([]),deuda()).w,"","sin el Bizum sí se pasa 60 €");
+  const nums=x=>c.rptRestarNums(x,deuda(),c.planReparto(x,{}));
+  assert.equal(nums(s([mov("b",6,-100,{category:"bizum"})])).w,"");
+  assert.notEqual(nums(s([])).w,"","sin el Bizum sí se pasa 60 €");
+}],
+["El interruptor de la ficha dice lo mismo que dos repartos enteros, con y sin la cuota, y no hace ninguno",c=>{
+  const eur=vm.runInContext("rptC",c), otra=extra=>deuda(Object.assign({id:"d2",monthly:90,day:12},extra||{}));
+  const gasto=[mov("n",1,-3000,{merchant:"Nómina"}),mov("g",5,700,{category:"super"})];
+  let casos=0;
+  for(const budget of [900,200,null]) for(const enc of [false,true]) for(const otras of [[],[otra()],[otra({restarPres:true})]])
+  for(const extra of [{},{goals:[meta()]},{fixed:[reciboAna]},{settings:Object.assign({},base().settings,{budgetCycle:true})}]){
+    const d=deuda(enc?{restarPres:true}:{});
+    let s=base(Object.assign({budget,expenses:gasto,debts:[d].concat(otras)},extra)); if(extra.goals) s=rr(s);
+    const r=c.planReparto(s,{}), con=on=>c.planReparto(Object.assign({},s,{debts:s.debts.map(x=>x.id==="d1"?deuda(on?{restarPres:true}:{}):x)}),{});
+    const off=con(false), on=con(true), pa=off.presupuesto||0, pb=on.presupuesto||0, pasa=on.presupuestoRaw==null?0:on.presupuestoRaw-on.contra;
+    const real=c.planReparto; let veces=0, n;
+    c.planReparto=function(){ veces++; return real.apply(this,arguments); };
+    try{ n=c.rptRestarNums(s,d,r); }finally{ c.planReparto=real; }
+    assert.equal(veces,0,"el reparto entero ya lo trae la ficha");
+    assert.deepEqual({...n},{sinPresupuesto:off.sinPresupuesto,p:pa!==pb?c.tf("rpt_gas_pasa",{a:eur(pa),b:eur(pb)}):"",
+      m:c.tf("rpt_salen",{x:eur(on.reservaDeudas-off.reservaDeudas)}),w:pasa<0?c.tf(enc?"rpt_te_pasas":"rpt_te_pasarias",{x:eur(-pasa)}):""});
+    if(n.p&&n.w) casos++;
+  }
+  assert.ok(casos>0,"algún caso baja el límite y se pasa");
 }],
 ["Sin nómina todavía: sin porcentajes ni Libre",c=>{
   const e=[mov("g1",5,120.5,{category:"super"}),mov("i2",6,-500,{merchant:"Venta sintética"})];
@@ -458,7 +480,7 @@ const MUTANTES=[
   ["Metas ignora lo ya movido","metC+=Math.max(ritmo,h);","metC+=ritmo;"],
   ["Ahorro cuenta lo que va a una meta","metaGastos[id]=(metaGastos[id]||0)+c; }","metaGastos[id]=(metaGastos[id]||0)+c; if(e.category===\"inversion\") inversion+=c; }"],
   ["El cargo de cuota sin enlazar cuenta como gasto","if(!sinEnlazar.has(e)) gastado+=c;","gastado+=c;"],
-  ["El interruptor no baja el límite","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-reservasC"],
+  ["El interruptor no baja el límite","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total)","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,0)"],
   ["Libre mal calculado","libre=entraC==null?null:entraC-total,","libre=entraC==null?null:entraC-total+1,"],
   ["Los traspasos entran como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(false){"],
   ["La llegada de un traspaso reconocido entra como ingreso","if(CAT_NEUTRAS[e.category]||propio){","if(CAT_NEUTRAS[e.category]){"],
@@ -467,7 +489,7 @@ const MUTANTES=[
   ["El saldo justo no cubre","saldoC>=quedaC","saldoC>quedaC"],
   ["El ciclo no acota recibos","return v>=k(P.ini.y,P.ini.m,P.ini.d) && (v<k(P.fin.y,P.fin.m,P.fin.d) || !!hastaHoy&&v<=k(P.hoy.y,P.hoy.m,P.hoy.d));","return true;"],
   ["El gasto con meta cuenta como gasto","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"meta\"){"],
-  ["El presupuesto ignora lo reservado","limRaw=bud==null?null:bud-reservasC-resD.total","limRaw=bud==null?null:bud-resD.total"],
+  ["El presupuesto ignora lo reservado","limRaw=bud==null?null:repLimiteRaw(bud,reservasC,resD.total)","limRaw=bud==null?null:repLimiteRaw(bud,0,resD.total)"],
   ["Otro banco cuenta como gasto del Plan","if(b===\"cuenta\"&&expenseCountsBudget(e,state)){","if((b===\"cuenta\"&&expenseCountsBudget(e,state))||b===\"otrobanco\"){"],
   ["El importe suelto de la meta cuenta como apartado","const ritmo=repCts(metaRitmoReglas(state,g))","const ritmo=repCts(metaRitmoMensual(state,g))"],
   ["Los porcentajes no reparten los restos",".slice(0,Math.max(0,resto))",".slice(0,0)"],
