@@ -2564,6 +2564,13 @@
   .v4-ficha-cat.on{background:rgba(108,198,136,.16);border-color:var(--mint-deep);color:var(--text);}
   .v4-ficha-cat-icon{font-size:19px;line-height:1;overflow:visible !important;}
   .v4-ficha-cat-sheet{max-height:calc(80dvh / var(--zoom,1));}
+  /* Buscando, el alto no cambia con cada letra. La caja se queda arriba al bajar por la lista: la sombra del color de
+     la hoja tapa lo que pasa por detrás (el -4 descuenta el relleno de la hoja: con 8 asomaban filas por encima). */
+  .v4-ficha-cat-sheet.buscando{height:calc(80dvh / var(--zoom,1));}
+  .cat-busca{position:sticky;top:-4px;z-index:2;margin-bottom:12px;min-height:44px;box-sizing:border-box;box-shadow:0 0 0 8px var(--bg-2);}
+  .cat-busca .searchbar-x{min-width:44px;min-height:44px;margin:-10px -12px -10px 0;}
+  .gx-cats-lista.cat-res{background:none;padding:0;}
+  .cat-res .gx-cat{padding-left:4px;padding-right:4px;}
   /* Recibo, deuda, meta, nota y retirada: UNA fila de baldosas iguales a las de categoría (16/11).
      Separadas de las categorías por un filete fino: son otra pregunta. Lo que llevan (el nombre del
      recibo, la nota) se lee en dos líneas como mucho. */
