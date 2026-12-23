@@ -62,7 +62,7 @@ function montar({yo=INV,dueno=TIT,rpc='ok',pruebas=false,invoke=null}={}){
   }
   const llamadasRpc=[],salidas=[];
   const sb={
-    auth:{signOut:async()=>{salidas.push(1);},getSession:async()=>({data:{session:sesion},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
+    auth:{_notifyAllSubscribers:async()=>{salidas.push(1);},storageKey:"sb",storage:{getItem:()=>JSON.stringify(sesion),removeItem(){}},getSession:async()=>({data:{session:sesion},error:null}),onAuthStateChange:()=>({data:{subscription:{unsubscribe(){}}}})},
     from:q,
     async rpc(nombre,args){
       llamadasRpc.push(nombre);
