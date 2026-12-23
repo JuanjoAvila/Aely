@@ -137,6 +137,31 @@ test("Deudas: cabecera, filas, ficha con escalera e interruptor que baja el pres
   await expect(ficha).toHaveCount(0);
 });
 
+/* La ficha rehacía el reparto entero dos veces en cada pintado: con muchos gastos la pantalla se quedaba quieta al tocar la deuda
+   (23/12/2026). Se cuentan los repartos, no los milisegundos, que en una máquina cargada bailan. */
+test("Deudas: abrir la ficha no rehace el reparto, y mover el interruptor sí", async ({ page }) => {
+  await abrePlan(page, base({ debts: [prestamo, gimnasio] }));
+  await page.locator('.v4-seg-btn[data-seg="deudas"]').click();
+  const fila = page.locator('[data-seg="deudas"] [data-debt-id="d1"]'), ficha = page.getByTestId("plan-deuda-ficha");
+  await expect(fila).toBeVisible();
+  await page.evaluate(() => {
+    const real = window.planReparto;
+    window.__veces = 0;
+    window.planReparto = function () { window.__veces++; return real.apply(this, arguments); };
+  });
+  const veces = () => page.evaluate(() => window.__veces);
+  // El arranque aún repinta por su cuenta: se espera a que lleve dos segundos callado.
+  await expect.poll(async () => { const a = await veces(); await page.waitForTimeout(2000); return (await veces()) - a; }, { timeout: 30_000 }).toBe(0);
+  await page.evaluate(() => { window.__veces = 0; });
+  await fila.click();
+  await expect(ficha.locator('[data-pv="m"]')).toContainText("260,00");
+  expect(await veces()).toBe(0);
+  // Y el contador cuenta: con el interruptor movido, el reparto se rehace.
+  await ficha.locator('[data-act="restar-presupuesto"]').click();
+  await expect(ficha.locator('[data-act="restar-presupuesto"]')).toHaveAttribute("aria-checked", "true");
+  await expect.poll(veces).toBeGreaterThan(0);
+});
+
 test("Deudas: puertas de siempre — editar, amortizar, poner día y archivadas siguen ahí", async ({ page }) => {
   const sinDia = { id: "d3", ent: "familia", name: "Portátil a plazos", value: 360, original: 550, monthly: 45, amort: 45, months: 10, asOf: YM - 2, account: "sabadell" };
   delete sinDia.day;

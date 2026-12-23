@@ -1,0 +1,1 @@
+{"rojos": [], "verdes": ["e2e/plan-reparto.spec.mjs e2e/hojas-restar-presupuesto.spec.mjs e2e/plan-cifras-255.spec.mjs e2e/plan-deudas-metas-hojas.spec.mjs e2e/deudas-amortizar-ficha.spec.mjs e2e/ajustes-sin-tiron.spec.mjs"], "maquinas": ["plan n3 c=pagados,mes,deuda", "ajustes n8 e1500", "unit"]}

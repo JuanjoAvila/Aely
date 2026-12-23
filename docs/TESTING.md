@@ -277,6 +277,8 @@ Para sembrar una cuenta sin leer: `balanceStale:true` y ninguna huella de lectur
 
 `ajustes-puertas` comprueba el ojo de Ajustes y que «Pregúntame» ya solo está en Inicio. Al escribir toques: Chrome se come el que llega justo después de arrastrar, así que la prueba de la gráfica lo cuenta para no pasar en falso.
 
+`ajustes-sin-tiron` (transversal, 22/12/2026) vigila el trabajo de abrir Ajustes y el perfil, no los milisegundos: ni recalcula el presupuesto del widget ni cambia el `pointer-events` heredado de las pestañas, y lo de debajo sigue sin recibir toques (`.shell-tapa`).
+
 ## Las pruebas del panel beta salen solas (12/12/2026)
 
 Desde la 4.26.268 (29/11) todas las notas nacieron con `tandas:[]` («sin tanda nueva») y el panel beta se quedó vacío veinte versiones. Ahora `betaNotes` (`scripts/beta-revisions.mjs`, lo que ensambla el build) da a toda nota ≥ 4.26.268 con `tandas:[]` una tanda automática `pruebas-<versión>` con sus propios puntos numerados («1. Comprueba: …», es/en/ca). Sin alcance en `beta-sources.json`: se retira por versión al llegar a producción. Una tanda escrita a mano (pasos BIEN/MAL y alcance) sigue mandando. Si una nota de verdad no tiene nada que probar, o se retira su última tanda aprobada, lleva `sinPruebas:"motivo"`; si no, volvería como automática. Para un guion BIEN/MAL sin escribir alcance, la nota lleva `pruebas` (es/en/ca, sin numerar): esos pasos sustituyen a los `items`, que son lo que lee la familia en Novedades (desde la 4.26.295). Lo vigila `tests/beta-pruebas-cada-beta.test.mjs` (en `steps`): rojo si la versión de `VERSION` o cualquier nota desde la 268 sale sin pruebas.

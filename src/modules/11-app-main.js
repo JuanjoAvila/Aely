@@ -3462,9 +3462,15 @@ function App(){
     query();
     return function(){ vivo=false; clearTimeout(tm); };
   },[]);
-  const budW=wV2?dashboardBudgetStats(state):monthBudgetStats(state,Date.now());
+  /* La cifra del widget solo cambia con los datos o con la hora, y se calculaba en CADA render de App:
+     abrir Ajustes la repetía entera y era casi todo su primer tirón (22 de los 29 ms del hilo con 6.000
+     gastos y la CPU a x6, 22/12/2026). El cuarto de hora cubre la medianoche y el día de cobro de
+     cualquier huso; las reglas y categorías aprendidas y la sesión se guardan fuera de `state`. */
+  const wCuarto=Math.floor(Date.now()/9e5);
+  const budW=useMemo(function(){ return wV2?dashboardBudgetStats(state):monthBudgetStats(state,Date.now()); },
+    [state,wV2,wCuarto,USER_CAT_RULES,USER_OVERRIDES,uid]);
   const trAccW=widgetBankOf(state);
-  const wPay=wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null;
+  const wPay=useMemo(function(){ return wV2&&budW.cycle?budgetPaydayOf(state,Date.now()):null; },[budW]);
   const wAnchor=wPay?keyOfExpense(wPay.inc):"";
   const wScope=wV2?widgetScopeOf(state,budW,wAnchor,trAccW&&trAccW.ent):"";
   // `noAnclas` no está en el alcance: sin compararla aparte, un ingreso grande nuevo que no cambia
@@ -5214,6 +5220,8 @@ function App(){
       focusAspsp:banks.focus,origen:banks.origen,accion:banks.accion,onClose:cierraBancos}),
     syncReport && ReactDOM.createPortal(React.createElement(SyncReportSheet,{items:syncReport,onClose:function(){ setSyncReport(null); }}),document.body),
     authHoja,
+    // Con Ajustes o el perfil encima, los toques se quedan aquí (el porqué, en `.shell-tapa` de shell.html).
+    React.createElement("div",{className:"shell-tapa","aria-hidden":"true"}),
     // Velo de Ajustes: solo en tableta a lo ancho (en el móvil el cajón tapa todo y esto no se pinta).
     React.createElement("div",{className:"aj-velo"+(drawerOpen?" on":""),ref:ajVeloRef,"aria-hidden":"true",
       onClick:cierraAjustes,onTouchStart:drawerOpen?drawerStart:undefined,onTouchMove:drawerOpen?drawerMove:undefined,

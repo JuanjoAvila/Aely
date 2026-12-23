@@ -173,23 +173,24 @@ function RptRepartoHoja({r,state,set,showToast,totals,onClose,onJump}){
 }
 
 /* ---------------- Interruptor «Restar del presupuesto» (ficha de una deuda y hoja de alta/edición) ---------------- */
-// Cuánto cambia el reparto al encender o apagar ESTA deuda; las demás se quedan como están. Todo sale de `planReparto`
-// con y sin el interruptor: aquí no se calcula dinero, solo se eligen las cifras que explican el efecto en tu presupuesto de Gastos.
-function rptRestarNums(state,d){
+// Cuánto cambia el reparto al encender o apagar ESTA deuda; las demás se quedan como están. El interruptor solo mueve
+// la reserva de las deudas, así que se rehace esa y lo demás sale del reparto `r` que la ficha ya tiene. Con dos `planReparto` enteros
+// aquí, abrir la ficha recorría todos los gastos dos veces más y dejaba la pantalla quieta (23/12/2026).
+function rptRestarNums(state,d,r){
   const con=function(on){ return Object.assign({},state,{debts:(state.debts||[]).map(function(x){
     if(x.id!==d.id) return x;
     const y=Object.assign({},x); if(on) y.restarPres=true; else delete y.restarPres;
     return y; })}); };
-  const off=planReparto(con(false),{}), on=planReparto(con(true),{}), enc=d.restarPres===true;
+  const off=reservaDeudasPeriodo(con(false),r.periodo).total, on=reservaDeudasPeriodo(con(true),r.periodo).total, enc=d.restarPres===true;
+  const limite=function(c){ return r.sinPresupuesto?0:repLimiteRaw(r.presupuestoBruto,r.reservasC,c); };
   // `contra`, como Gastos: lo que ha entrado aparte da margen. Con lo gastado entero avisaba de pasarse sin pasarse (21/12/2026).
-  const despues=on.presupuestoRaw==null?0:on.presupuestoRaw-on.contra;
-  const q=on.reservaDeudas-off.reservaDeudas;
+  const despues=r.sinPresupuesto?0:limite(on)-r.contra;
   // Tu presupuesto de Gastos, con y sin la cuota dentro; el aviso de pasarte compara lo gastado con el de después.
-  const pa=off.presupuesto==null?0:off.presupuesto, pb=on.presupuesto==null?0:on.presupuesto;
-  return {sinPresupuesto:off.sinPresupuesto,
+  const pa=Math.max(0,limite(off)), pb=Math.max(0,limite(on));
+  return {sinPresupuesto:r.sinPresupuesto,
     p:pa!==pb?tf("rpt_gas_pasa",{a:rptC(pa),b:rptC(pb)}):"",
     // La fila Gastos del reparto es lo gastado de verdad (26/11): el interruptor ya no mueve nada a «Te sobran», solo baja el presupuesto.
-    m:tf("rpt_salen",{x:rptC(q)}),
+    m:tf("rpt_salen",{x:rptC(on-off)}),
     w:despues<0?tf(enc?"rpt_te_pasas":"rpt_te_pasarias",{x:rptC(-despues)}):""};
 }
 /* La fila del interruptor, una sola para la ficha de la deuda, la hoja de alta y la de edición (y la de metas). */
@@ -206,8 +207,8 @@ function RptRestarHoja({state,on,cuota,sub,onToggle}){
   return React.createElement("div",{className:"rpt-rsv","data-testid":"hoja-restar"},
     React.createElement(RptSwitch,{on:on,onClick:onToggle,act:"hoja-restar",sub:sub!==undefined?sub:(cuota>0?tf("rpt_resta_s",{x:rptC(Math.round(cuota*100))}):"")}));
 }
-function RptRestar({state,set,d,cuota}){
-  const n=rptRestarNums(state,d), enc=d.restarPres===true;
+function RptRestar({state,set,d,r,cuota}){
+  const n=rptRestarNums(state,d,r), enc=d.restarPres===true;
   if(n.sinPresupuesto) return React.createElement("div",{className:"rpt-rsv"},React.createElement("span",{className:"rpt-rsv-t"},t("rpt_resta_t")),React.createElement("span",{className:"rpt-rsv-s"},t("rpt_sin_pres")));
   const cambia=function(){
     set(function(s){ return Object.assign({},s,{debts:(s.debts||[]).map(function(x){
@@ -308,7 +309,7 @@ function RptDeudaFicha({d,state,set,r,h,onClose}){
     viva&&React.createElement("div",{className:"rpt-hs"},tf("rpt_d_amortizado",{p:Math.round(pct)})),
     viva&&React.createElement("div",{className:"rpt-bar"},React.createElement("i",{style:{width:pct+"%"}})),
     !viva&&React.createElement("div",{className:"rpt-hs"},t(d.settledAt?"db_settled":"db_est_zero")),
-    viva&&React.createElement(RptRestar,{state:state,set:set,d:d,cuota:cuota}),
+    viva&&React.createElement(RptRestar,{state:state,set:set,d:d,r:r,cuota:cuota}),
     viva&&React.createElement(RptEscalera,{state:state,d:d}),
     viva&&day==null&&React.createElement("div",{className:"rpt-kv",style:{marginTop:10}},React.createElement("span",null,t("rpt_d_dia_cobro")),
       React.createElement("button",{type:"button",className:"rpt-link",style:{minHeight:44,padding:8,margin:"-10px -8px"},"data-act":"ficha-poner-dia",onClick:function(){ onClose(); h.ponerDia(d); }},t("rpt_d_poner_dia"))),
